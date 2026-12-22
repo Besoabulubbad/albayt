@@ -180,8 +180,12 @@ internal class IndexedQuranSearch(
         if (number == null && span == null) {
             return@runCatchingApp surahNamed(withoutSurahWord(parts, words))?.let { Reference.Surah(it.number) }
         }
+        // A number alone is a page.
+        if (parts.size == 1 && number != null) return@runCatchingApp page(number)
         numbered(parts.dropLast(1), number, span, words)
     }
+
+    private fun page(number: Int): Reference? = number.takeIf { it in 1..MushafPage.COUNT }?.let(Reference::Page)
 
     /** «name n», «name a-b», or a page, juz or hizb word and a number. */
     private suspend fun numbered(
@@ -204,7 +208,7 @@ internal class IndexedQuranSearch(
     }
 
     private fun division(word: String, number: Int, words: ReferenceWords): Reference? = when (word) {
-        in words.page.map(QuranText::searchForm) -> number.takeIf { it in 1..MushafPage.COUNT }?.let(Reference::Page)
+        in words.page.map(QuranText::searchForm) -> page(number)
         in words.juz.map(QuranText::searchForm) -> number.takeIf { it in 1..JUZ_COUNT }?.let(Reference::Juz)
         in words.hizb.map(QuranText::searchForm) -> number.takeIf { it in 1..HIZB_COUNT }?.let(Reference::Hizb)
         else -> null

@@ -115,6 +115,7 @@ All accepted forms, with Arabic-Indic or Latin digits, and with «:», «：» o
 | `البقرة ٢١٩`, `سورة البقرة ٢١٩`, `بقرة ٢١٩` | البقرة ٢١٩ |
 | `البقرة ٢١٩–٢٢٠`, `2:219-220` (– or -) | the range |
 | `ص ٥٦٢`, `صفحة ٥٦٢` | page 562 (1–604) |
+| `٢٥٥`, `255` (a number alone; owner, 2026-12-22) | page 255 (1–604) |
 | `الجزء ٢٩`, `جزء ٢٩` | juz 29 (1–30) |
 | `الحزب ٥٧`, `حزب ٥٧` | hizb 57 (1–60) |
 | a surah's name alone, with or without «سورة» and «ال» | that surah first, then any verse matches |

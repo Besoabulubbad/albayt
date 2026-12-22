@@ -119,5 +119,6 @@ class SmartSearchGoldenTest : PlatformTest() {
         )
         assertEquals(Reference.Ayah(AyahKey(2, 219)), (search.reference("٢:٢١٩", words) as AppResult.Success).value)
         assertEquals(Reference.Page(562), (search.reference("ص ٥٦٢", words) as AppResult.Success).value)
+        assertEquals(Reference.Page(255), (search.reference("٢٥٥", words) as AppResult.Success).value)
     }
 }
