@@ -30,10 +30,8 @@ object QuranText {
      * The letters only: vowel and other combining marks, tatweel and Quranic annotation marks removed. Two writings of
      * the same words with different marks (مِنْ / مِن) share a skeleton; different letters never do.
      */
-    fun skeleton(text: String): String = buildString {
-        text.forEach { c ->
-            if (c.category != CharCategory.NON_SPACING_MARK && c != TATWEEL && !isMarkOnly(c)) append(c)
-        }
+    fun skeleton(text: String): String = buildString(text.length) {
+        for (c in text) if (isLetter(c)) append(c)
     }
 
     /**
@@ -41,10 +39,11 @@ object QuranText {
      * typing without hamza or with a plain alef still finds the word: أ إ آ ٱ → ا، ى → ي، ة → ه، ؤ → و، ئ → ي, and a
      * standalone ء dropped. Applied the same way to the text and to the query.
      */
-    fun searchForm(text: String): String = buildString {
-        skeleton(text).forEach { c ->
+    fun searchForm(text: String): String = buildString(text.length) {
+        for (c in text) {
+            if (!isLetter(c)) continue
             when (c) {
-                in ALEF_FORMS -> append('ا')
+                'أ', 'إ', 'آ', 'ٱ' -> append('ا')
                 'ى', 'ئ' -> append('ي')
                 'ة' -> append('ه')
                 'ؤ' -> append('و')
@@ -73,10 +72,14 @@ object QuranText {
         val out = StringBuilder()
         var i = 0
         while (i < kept.length) {
-            if (kept[i].category == CharCategory.NON_SPACING_MARK) {
+            if (isCombining(kept[i])) {
                 val start = i
-                while (i < kept.length && kept[i].category == CharCategory.NON_SPACING_MARK) i++
-                kept.substring(start, i).toCharArray().sorted().forEach(out::append)
+                while (i < kept.length && isCombining(kept[i])) i++
+                if (i - start == 1) {
+                    out.append(kept[start])
+                } else {
+                    kept.substring(start, i).toCharArray().sorted().forEach(out::append)
+                }
             } else {
                 out.append(kept[i++])
             }
@@ -85,7 +88,14 @@ object QuranText {
     }
 
     private const val SMALL_ALIF = 'ٰ'
-    private const val ALEF_FORMS = "أإآٱ"
+
+    /** The combining marks below U+0900, which holds every mark of the text: [Char.category] is slow to ask. */
+    private val combining = BooleanArray(0x900) { it.toChar().category == CharCategory.NON_SPACING_MARK }
+
+    private fun isCombining(c: Char): Boolean =
+        if (c.code < combining.size) combining[c.code] else c.category == CharCategory.NON_SPACING_MARK
+
+    private fun isLetter(c: Char): Boolean = !isCombining(c) && c != TATWEEL && !isMarkOnly(c)
 
     private fun isMarkOnly(c: Char): Boolean = c in quranicMarks || c == RUB_EL_HIZB
 }

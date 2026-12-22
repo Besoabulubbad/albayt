@@ -105,11 +105,19 @@ FROM word w LEFT JOIN root r ON r.id = w.root LEFT JOIN lemma l ON l.id = w.lemm
 WHERE w.surah = ? AND w.ayah = ? AND w.is_end = 0
 ORDER BY w.position;
 
-allWordMorphology:
-SELECT w.surah, w.ayah, w.text, r.letters, l.clean, s.text AS stem_text
-FROM word w LEFT JOIN root r ON r.id = w.root LEFT JOIN lemma l ON l.id = w.lemma LEFT JOIN stem s ON s.id = w.stem
-WHERE w.is_end = 0
-ORDER BY w.id;
+-- The words with the ids of their root, lemma and stem: the whole text is read so, and the ids looked up in the three
+-- tables below, which is much faster than joining them to 77,000 words.
+allWords:
+SELECT surah, ayah, text, root, lemma, stem FROM word WHERE is_end = 0 ORDER BY id;
+
+allRoots:
+SELECT id, letters FROM root;
+
+allLemmas:
+SELECT id, clean FROM lemma;
+
+allStems:
+SELECT id, text FROM stem;
 
 wordInfo:
 SELECT w.text, w.root, w.lemma, w.stem, r.letters, l.text AS lemma_text, s.text AS stem_text

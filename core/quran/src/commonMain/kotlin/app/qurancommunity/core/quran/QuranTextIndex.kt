@@ -2,6 +2,8 @@ package app.qurancommunity.core.quran
 
 import app.qurancommunity.core.common.DispatcherProvider
 import app.qurancommunity.core.model.AyahKey
+import app.qurancommunity.core.quran.db.QuranQueries
+import kotlinx.coroutines.async
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -61,38 +63,70 @@ internal class QuranTextIndex(
         val quarters = queries.quarters().executeAsList().map { AyahKey(it.surah.toInt(), it.ayah.toInt()) }
         val meccan = queries.surahs { number, _, _, place, _, _ -> number.toInt() to (place == "meccan") }
             .executeAsList().toMap()
-        val morphology = queries.allWordMorphology().executeAsList()
-            .groupBy { AyahKey(it.surah.toInt(), it.ayah.toInt()) }
-        var quarter = 0
-        rows.map { row ->
-            val key = AyahKey(row.surah.toInt(), row.ayah.toInt())
-            while (quarter + 1 < quarters.size && !key.isBefore(quarters[quarter + 1])) quarter++
-            val tokens = QuranText.words(key, row.simple, basmala)
-            val forms = tokens.map(QuranText::searchForm)
-            val words = morphology[key].orEmpty()
-            val starts = IntArray(forms.size)
-            var offset = 0
-            forms.forEachIndexed { i, word ->
-                starts[i] = offset
-                offset += word.length + 1
+        // The text is prepared while the Mushaf's words are read: each takes about as long as the other.
+        val prepared = async(dispatchers.default) {
+            rows.map { row ->
+                val key = AyahKey(row.surah.toInt(), row.ayah.toInt())
+                PreparedText(key, QuranText.words(key, row.simple, basmala))
             }
-            IndexedAyah(
-                key = key,
-                tokens = tokens,
-                words = forms,
-                text = forms.joinToString(" "),
-                starts = starts,
-                quarter = quarter,
-                meccan = meccan.getValue(key.surah),
-                roots = words.map { it.letters?.let(::rootForm) },
-                lemmas = words.map { it.clean?.let(::lemmaForm) },
-                groups = MushafAlignment.groups(key, tokens),
-                mushafTexts = words.map { it.text },
-                shapes = words.map { it.stem_text ?: it.text },
-                shapeKeys = words.map { QuranText.skeleton(it.stem_text ?: it.text) },
-            )
+        }
+        val words = wordsByAyah(queries)
+        var quarter = 0
+        prepared.await().map { text ->
+            while (quarter + 1 < quarters.size && !text.key.isBefore(quarters[quarter + 1])) quarter++
+            indexed(text, words[text.key].orEmpty(), quarter, meccan.getValue(text.key.surah))
         }
     }
+
+    private fun indexed(text: PreparedText, words: List<IndexedWord>, quarter: Int, meccan: Boolean) = IndexedAyah(
+        key = text.key,
+        tokens = text.tokens,
+        words = text.forms,
+        text = text.forms.joinToString(" "),
+        starts = text.starts,
+        quarter = quarter,
+        meccan = meccan,
+        roots = words.map { it.root },
+        lemmas = words.map { it.lemma },
+        groups = text.groups,
+        mushafTexts = words.map { it.text },
+        shapes = words.map { it.stem?.text ?: it.text },
+        shapeKeys = words.map { it.stem?.letters ?: QuranText.skeleton(it.text) },
+    )
+
+    /** What an ayah's own text gives: its content words in search form, where each starts, and the Mushaf's words. */
+    private class PreparedText(val key: AyahKey, val tokens: List<String>) {
+        val forms = tokens.map(QuranText::searchForm)
+        val starts = IntArray(forms.size).also { starts ->
+            for (i in 1 until forms.size) starts[i] = starts[i - 1] + forms[i - 1].length + 1
+        }
+        val groups = MushafAlignment.groups(key, tokens)
+    }
+
+    /** Every Mushaf word with its root, lemma and stem, each of which is prepared once and shared by its words. */
+    private fun wordsByAyah(queries: QuranQueries): Map<AyahKey, List<IndexedWord>> {
+        val roots = queries.allRoots { id, letters -> id to rootForm(letters) }.executeAsList().toMap()
+        val lemmas = queries.allLemmas { id, clean -> id to lemmaForm(clean) }.executeAsList().toMap()
+        val stems = queries.allStems { id, text -> id to Stem(text, QuranText.skeleton(text)) }.executeAsList().toMap()
+        val byAyah = HashMap<AyahKey, MutableList<IndexedWord>>()
+        var last: AyahKey? = null
+        var inAyah = mutableListOf<IndexedWord>()
+        queries.allWords { surah, ayah, text, root, lemma, stem ->
+            val key = last?.takeIf { it.surah == surah.toInt() && it.ayah == ayah.toInt() }
+                ?: AyahKey(surah.toInt(), ayah.toInt()).also { new ->
+                    last = new
+                    inAyah = byAyah.getOrPut(new) { mutableListOf() }
+                }
+            inAyah += IndexedWord(text, root?.let(roots::get), lemma?.let(lemmas::get), stem?.let(stems::get))
+            key
+        }.executeAsList()
+        return byAyah
+    }
+
+    /** A Mushaf word as search reads it: [root] and [lemma] in their search forms. */
+    private class IndexedWord(val text: String, val root: String?, val lemma: String?, val stem: Stem?)
+
+    private class Stem(val text: String, val letters: String)
 }
 
 /** A lemma for comparison, without spaces as the query is joined: QUL writes a few lemmas as two words («بعد ما»). */

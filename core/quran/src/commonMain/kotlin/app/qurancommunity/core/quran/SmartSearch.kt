@@ -80,57 +80,75 @@ data class ReferenceWords(val page: Set<String>, val juz: Set<String>, val hizb:
  */
 internal class SearchVocabulary(val ayahs: List<IndexedAyah>) {
 
-    private val at = HashMap<String, MutableList<Long>>()
-    private val markedAt = HashMap<String, MutableList<Long>>()
-    private val byLemma = HashMap<String, MutableList<Long>>()
-    private val byRoot = HashMap<String, MutableList<Long>>()
-    private val lemmaOf = HashMap<Long, String>()
-    private val rootOf = HashMap<Long, String>()
+    private val at = HashMap<String, Places>(SPELLINGS)
+    private val markedAt = HashMap<String, Places>(SPELLINGS)
+    private val byLemma = HashMap<String, Places>()
+    private val byRoot = HashMap<String, Places>()
+
+    /** Per ayah, the lemma and the root of each content word. */
+    private val lemmas = ayahs.map { arrayOfNulls<String>(it.tokens.size) }
+    private val roots = ayahs.map { arrayOfNulls<String>(it.tokens.size) }
 
     init {
+        // The same words come again and again: each spelling is prepared once.
+        val prepared = HashMap<String, Drawing>(SPELLINGS)
+        fun drawing(word: String) = prepared.getOrPut(word) { Drawing(word) }
         ayahs.forEachIndexed { a, ayah ->
             ayah.tokens.forEachIndexed { w, token ->
-                val place = place(a, w)
-                QuranText.searchVariants(token).forEach { at.getOrPut(it) { mutableListOf() } += place }
-                markedAt.getOrPut(QuranText.markedForm(token)) { mutableListOf() } += place
+                val own = drawing(token)
+                own.variants.forEach { at.add(it, place(a, w)) }
+                markedAt.add(own.marked, place(a, w))
             }
             ayah.groups.forEachIndexed { m, group ->
-                // The Mushaf's drawing of the word is a second spelling of it (search-rules §2), when the Mushaf
-                // word is one content word.
-                val drawing = ayah.mushafTexts.getOrNull(m)
-                if (drawing != null && group.first == group.last) {
-                    val place = place(a, group.first)
-                    val own = QuranText.searchVariants(ayah.tokens[group.first])
-                    QuranText.searchVariants(drawing).filter { it !in own }
-                        .forEach { at.getOrPut(it) { mutableListOf() } += place }
-                    val marked = QuranText.markedForm(drawing)
-                    if (marked != QuranText.markedForm(ayah.tokens[group.first])) {
-                        markedAt.getOrPut(marked) { mutableListOf() } += place
-                    }
-                }
+                val lemma = ayah.lemmas.getOrNull(m)
+                val root = ayah.roots.getOrNull(m)
                 if (group.first == group.last) {
                     val place = place(a, group.first)
-                    openTaa(QuranText.searchForm(ayah.tokens[group.first]), ayah.lemmas.getOrNull(m))
-                        ?.let { at.getOrPut(it) { mutableListOf() } += place }
-                }
-                group.forEach { w ->
-                    val place = place(a, w)
-                    ayah.lemmas.getOrNull(
-                        m,
-                    )?.let {
-                        lemmaOf[place] = it
-                        byLemma.getOrPut(it) { mutableListOf() } += place
+                    val own = drawing(ayah.tokens[group.first])
+                    // The Mushaf's drawing of the word is a second spelling of it (search-rules §2), when the Mushaf
+                    // word is one content word.
+                    ayah.mushafTexts.getOrNull(m)?.let(::drawing)?.let { mushaf ->
+                        mushaf.variants.forEach { if (it !in own.variants) at.add(it, place) }
+                        if (mushaf.marked != own.marked) markedAt.add(mushaf.marked, place)
                     }
-                    ayah.roots.getOrNull(
-                        m,
-                    )?.let {
-                        rootOf[place] = it
-                        byRoot.getOrPut(it) { mutableListOf() } += place
+                    openTaa(ayah.words[group.first], lemma)?.let { at.add(it, place) }
+                }
+                for (w in group) {
+                    if (lemma != null) {
+                        lemmas[a][w] = lemma
+                        byLemma.add(lemma, place(a, w))
+                    }
+                    if (root != null) {
+                        roots[a][w] = root
+                        byRoot.add(root, place(a, w))
                     }
                 }
             }
         }
     }
+
+    /** What a word can be found by: its search spellings, and itself with its marks. */
+    private class Drawing(word: String) {
+        val variants = QuranText.searchVariants(word)
+        val marked = QuranText.markedForm(word)
+    }
+
+    /** Places in the order they are added; plain numbers, since the Quran's 77,000 words are added four times over. */
+    private class Places {
+        private var values = LongArray(4)
+        private var size = 0
+
+        fun add(place: Long) {
+            if (size == values.size) values = values.copyOf(size * 2)
+            values[size++] = place
+        }
+
+        fun addTo(set: MutableSet<Long>) {
+            for (i in 0 until size) set.add(values[i])
+        }
+    }
+
+    private fun HashMap<String, Places>.add(key: String, place: Long) = getOrPut(key) { Places() }.add(place)
 
     /**
      * The open taa (owner, 2026-12-02; search-rules §2): a noun of the closed Uthmani list written with ت where
@@ -169,21 +187,19 @@ internal class SearchVocabulary(val ayahs: List<IndexedAyah>) {
     /** W4: W3, plus every word sharing a root with a W3 match. */
     fun root(q: String): Set<Long> = widenRoot(allForms(q))
 
-    fun widenForms(base: Set<Long>): Set<Long> = widen(base, lemmaOf, byLemma)
-    fun widenRoot(base: Set<Long>): Set<Long> = widen(base, rootOf, byRoot)
+    fun widenForms(base: Set<Long>): Set<Long> = widen(base, lemmas, byLemma)
+    fun widenRoot(base: Set<Long>): Set<Long> = widen(base, roots, byRoot)
 
     /**
      * Every spelling broken into what may stand in front (prefixes, article) and the rest, sorted by the rest, so a
      * partial word is found by binary search: (rest, spelling).
      */
-    private val rests: List<Pair<String, String>> by lazy {
-        at.keys.flatMap { t ->
-            PREFIXES.filter { t.startsWith(it) }.flatMap { p ->
-                val afterPrefix = t.drop(p.length)
-                ARTICLES.filter { afterPrefix.startsWith(it) }.map { a -> afterPrefix.drop(a.length) to t }
-            }
-        }.filter { it.first.isNotEmpty() }.sortedBy { it.first }
-    }
+    private val rests: List<Pair<String, String>> = at.keys.flatMap { t ->
+        PREFIXES.filter { t.startsWith(it) }.flatMap { p ->
+            val afterPrefix = t.drop(p.length)
+            ARTICLES.filter { afterPrefix.startsWith(it) }.map { a -> afterPrefix.drop(a.length) to t }
+        }
+    }.filter { it.first.isNotEmpty() }.sortedBy { it.first }
 
     /** Wp: the bare typed word as the start of a word, with prefixes and article in front (a word being typed). */
     fun startingWith(q: String): Set<Long> {
@@ -205,7 +221,7 @@ internal class SearchVocabulary(val ayahs: List<IndexedAyah>) {
     /** W5's candidates: spellings one letter away (wrong, missing or extra), most common first, then by letters. */
     fun nearSpellings(q: String): List<String> {
         if (q.length < MIN_CORRECTED) return emptyList()
-        val words = { t: String -> at.getValue(t).toSet().size }
+        val words = { t: String -> lookUp(listOf(t)).size }
         return at.keys.filter { oneEditApart(q, it) }
             .sortedWith(compareByDescending(words).thenBy { it })
     }
@@ -223,15 +239,16 @@ internal class SearchVocabulary(val ayahs: List<IndexedAyah>) {
     }
 
     /** «طابق التشكيل»: the word letter for letter and mark for mark. */
-    fun exact(raw: String): Set<Long> = markedAt[QuranText.markedForm(raw)].orEmpty().toSet()
+    fun exact(raw: String): Set<Long> =
+        LinkedHashSet<Long>().also { markedAt[QuranText.markedForm(raw)]?.addTo(it) }
 
-    private fun widen(base: Set<Long>, valueOf: Map<Long, String>, places: Map<String, List<Long>>): Set<Long> {
-        val values = base.mapNotNull { valueOf[it] }.toSet()
-        return base + values.flatMap { places[it].orEmpty() }
+    private fun widen(base: Set<Long>, valueOf: List<Array<String?>>, places: Map<String, Places>): Set<Long> {
+        val values = base.mapNotNullTo(HashSet()) { valueOf[ayahOf(it)][wordOf(it)] }
+        return LinkedHashSet(base).also { all -> values.forEach { places[it]?.addTo(all) } }
     }
 
     private fun lookUp(candidates: List<String>): Set<Long> =
-        candidates.distinct().flatMap { at[it].orEmpty() }.toSet()
+        LinkedHashSet<Long>().also { found -> candidates.forEach { at[it]?.addTo(found) } }
 
     companion object {
         private const val ARTICLE = "ال"
@@ -239,6 +256,9 @@ internal class SearchVocabulary(val ayahs: List<IndexedAyah>) {
         private const val MIN_BARE = 2
         private const val MIN_CORRECTED = 4
         private const val WORD_BITS = 16
+
+        /** About how many spellings the Quran's words have, so the maps need not grow. */
+        private const val SPELLINGS = 40_000
         private const val WORD_MASK = 0xFFFF
 
         private val PREFIX_LETTERS = listOf("و", "ف", "ب", "ك", "ل", "س")

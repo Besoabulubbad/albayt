@@ -30,6 +30,7 @@ class SearchViewModel(
     private var running: Job? = null
 
     init {
+        viewModelScope.launch { search.prepare() }
         viewModelScope.launch { search.recent().collect { recent -> setState { copy(recent = recent) } } }
         if (!initialQuery.isNullOrBlank()) run(typing = false)
     }
@@ -145,7 +146,7 @@ class SearchViewModel(
         /** How many results load at a time. */
         const val PAGE = 20
 
-        /** The pause in typing that runs a live search. */
-        const val TYPING_PAUSE_MS = 250L
+        /** The pause in typing that runs a live search: a search takes a few milliseconds, so it need not be long. */
+        const val TYPING_PAUSE_MS = 100L
     }
 }

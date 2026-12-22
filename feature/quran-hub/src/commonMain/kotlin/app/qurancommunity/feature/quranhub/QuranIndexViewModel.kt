@@ -3,6 +3,7 @@ package app.qurancommunity.feature.quranhub
 import androidx.lifecycle.viewModelScope
 import app.qurancommunity.core.common.AppResult
 import app.qurancommunity.core.domain.GetQuranIndex
+import app.qurancommunity.core.domain.SearchQuranText
 import app.qurancommunity.core.navigation.MushafKey
 import app.qurancommunity.core.navigation.MushafSearchKey
 import app.qurancommunity.core.ui.ScreenState
@@ -11,10 +12,13 @@ import kotlinx.coroutines.launch
 
 class QuranIndexViewModel(
     private val getIndex: GetQuranIndex,
+    private val search: SearchQuranText,
 ) : ScreenViewModel<QuranIndexUiState, QuranIndexIntent, QuranIndexEffect>(QuranIndexUiState()) {
 
     init {
         load()
+        // The search field is on this screen: its index is built before the reader taps it.
+        viewModelScope.launch { search.prepare() }
     }
 
     override fun handle(intent: QuranIndexIntent) = when (intent) {

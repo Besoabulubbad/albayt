@@ -63,6 +63,8 @@ class SearchViewModelTest {
     }
 
     private class Search : QuranSearch {
+        override suspend fun prepare() = Unit
+
         val smartCalls = mutableListOf<Pair<String, Boolean>>()
         val manualForms = mutableListOf<WordForms>()
         var reference: Reference? = null

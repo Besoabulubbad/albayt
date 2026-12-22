@@ -75,6 +75,8 @@ class QuranHubTest {
     }
 
     private class Search : QuranSearch {
+        override suspend fun prepare() = Unit
+
         val manualQueries = mutableListOf<ManualQuery>()
         override suspend fun words(query: String, limit: Int): AppResult<SearchResult> = error("unused")
         override suspend fun jump(text: String, pageWords: Set<String>, surahWords: Set<String>): AppResult<Jump?> =
