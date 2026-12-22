@@ -47,6 +47,7 @@ import app.qurancommunity.core.designsystem.component.ReaderTopBarLabels
 import app.qurancommunity.core.designsystem.component.RepeatMode
 import app.qurancommunity.core.designsystem.component.Toast
 import app.qurancommunity.core.designsystem.icon.AppIcon
+import app.qurancommunity.core.designsystem.printedLineWidth
 import app.qurancommunity.core.designsystem.rememberMushafFontFamily
 import app.qurancommunity.core.designsystem.rememberSurahNameFontFamily
 import app.qurancommunity.core.designsystem.tokens.Layout
@@ -295,6 +296,7 @@ private fun Pages(
                         format,
                     ),
                     pageFont = family,
+                    printedLineWidth = font.printedLineWidth(),
                     surahNames = names,
                     basmalaFont = basmalaFamily,
                     onWordTap = { line, word -> onIntent(MushafIntent.TapWord(number, line, word)) },

@@ -51,6 +51,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import app.qurancommunity.core.designsystem.AppTheme
@@ -94,9 +95,11 @@ data class BandMark(val label: String, val value: String)
 
 /**
  * A printed Mushaf page (design v8 C2), right to left whatever the interface language (ADR 0014): the lines fill the
- * page from top to bottom, each full line justified edge to edge as in the printed Mushaf, centred lines centred. The
- * type is the largest at which every line fits the width and all the lines fit the height, measured for this page.
+ * page from top to bottom, each full line justified edge to edge as in the printed Mushaf, centred lines centred.
  * Words are the text the caller draws them with (the page's own font, or Digital Khatt, ADR 0013).
+ *
+ * The page's own font is drawn in one size on every page, as printed: [printedLineWidth] is its full line in ems.
+ * Without it (Digital Khatt), the type is the largest at which this page's lines fit.
  */
 @Composable
 fun PrintedPage(
@@ -104,6 +107,7 @@ fun PrintedPage(
     modifier: Modifier = Modifier,
     spoken: String? = null,
     pageFont: FontFamily? = null,
+    printedLineWidth: Float? = null,
     surahNames: FontFamily? = null,
     basmalaFont: FontFamily? = null,
     onWordTap: ((line: Int, word: Int) -> Unit)? = null,
@@ -135,8 +139,14 @@ fun PrintedPage(
         BoxWithConstraints(modifier.fillMaxSize().then(described).then(empty)) {
             val widthPx = constraints.maxWidth
             val heightPx = constraints.maxHeight
-            val fitted = remember(lines, widthPx, heightPx, base, basmalaBase, density) {
-                fit(lines, measurer, base, basmalaBase, widthPx, heightPx, with(density) { Space.s4.toPx() })
+            val fitted = remember(lines, widthPx, heightPx, base, basmalaBase, density, printedLineWidth) {
+                val measure = PageMeasure(lines, measurer, base, basmalaBase)
+                val page = PageArea(widthPx, heightPx)
+                if (printedLineWidth != null) {
+                    printed(measure, page, lines.size, printedLineWidth, density)
+                } else {
+                    fitted(measure, page, lines.size, gap = with(density) { Space.s4.toPx() })
+                }
             }
             val slot = with(density) { fitted.lineHeight.toDp() }
             // Every line sits in an equal share of the page's height, as the printed page's lines do.
@@ -148,7 +158,7 @@ fun PrintedPage(
                         onBand = { band -> if (band == null) bands.remove(index) else bands[index] = band },
                     )
                     Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                        PageLine(line, fitted, slot, surahNames, tap)
+                        PageLine(line, fitted, slot, surahNames, spaced = printedLineWidth == null, tap)
                     }
                 }
             }
@@ -163,48 +173,94 @@ private fun PageLine(
     fitted: Fitted,
     slot: Dp,
     surahNames: FontFamily?,
+    spaced: Boolean,
     taps: WordTaps,
 ) {
     when (line) {
-        is PrintedLine.Words -> WordsLine(line, fitted.words, taps)
+        is PrintedLine.Words -> WordsLine(line, fitted.words, spaced, taps)
         is PrintedLine.Basmala -> WordsLine(
             PrintedLine.Words(line.words, centered = true),
             fitted.basmala.copy(color = fitted.words.color),
+            spaced,
             WordTaps(),
         )
         is PrintedLine.Band -> PrintedSurahBand(line, slot, surahNames)
     }
 }
 
-/**
- * The largest type at which every line of words fits the width ([gap] between words) and all the lines fit the
- * height; the basmala is sized apart, to its printed share of the width, whatever its font's own size.
- */
-private fun fit(
-    lines: List<PrintedLine>,
-    measurer: TextMeasurer,
-    base: TextStyle,
-    basmalaBase: TextStyle,
-    widthPx: Int,
-    heightPx: Int,
-    gap: Float,
-): Fitted {
-    fun width(words: List<String>, style: TextStyle) =
+/** The page's area in pixels. */
+internal data class PageArea(val width: Int, val height: Int)
+
+/** Measures the page's lines in its two typefaces: the words' [words] and the basmala's [basmala]. */
+private class PageMeasure(
+    private val lines: List<PrintedLine>,
+    private val measurer: TextMeasurer,
+    val words: TextStyle,
+    val basmala: TextStyle,
+) {
+    private fun width(words: List<String>, style: TextStyle, gap: Float) =
         words.sumOf { measurer.measure(it, style).size.width } + gap * (words.size - 1)
-    val widest = lines.filterIsInstance<PrintedLine.Words>().maxOfOrNull { width(it.words, base) } ?: 1f
-    val lineHeight = measurer.measure("ب", base).size.height.toFloat()
-    val scale = minOf(widthPx / widest.coerceAtLeast(1f), heightPx / (lineHeight * lines.size.coerceAtLeast(1)))
-    val basmala = lines.filterIsInstance<PrintedLine.Basmala>().firstOrNull()?.let { width(it.words, basmalaBase) }
-    val basmalaScale = basmala?.let { widthPx * BASMALA_WIDTH_SHARE / it } ?: scale
+
+    /** The widest line of words, with [gap] between words. */
+    fun widest(gap: Float): Float =
+        lines.filterIsInstance<PrintedLine.Words>().maxOfOrNull { width(it.words, words, gap) }?.coerceAtLeast(1f) ?: 1f
+
+    val lineHeight: Float get() = measurer.measure("ب", words).size.height.toFloat()
+
+    /** The basmala, sized apart to its printed share of the width, whatever its font's own size. */
+    fun basmala(page: PageArea, gap: Float): TextStyle {
+        val line = lines.filterIsInstance<PrintedLine.Basmala>().firstOrNull() ?: return basmala
+        val scale = page.width * BASMALA_WIDTH_SHARE / width(line.words, basmala, gap).coerceAtLeast(1f)
+        return basmala.copy(fontSize = basmala.fontSize * scale, lineHeight = basmala.lineHeight * scale)
+    }
+}
+
+/**
+ * Digital Khatt: the largest type at which every line of words fits the width ([gap] between words) and all the lines
+ * fit the height, for this page.
+ */
+private fun fitted(measure: PageMeasure, page: PageArea, lines: Int, gap: Float): Fitted {
+    val height = measure.lineHeight
+    val scale = minOf(page.width / measure.widest(gap), page.height / (height * lines.coerceAtLeast(1)))
     return Fitted(
-        words = base.copy(fontSize = base.fontSize * scale, lineHeight = base.lineHeight * scale),
-        basmala = basmalaBase.copy(
-            fontSize = basmalaBase.fontSize * basmalaScale,
-            lineHeight = basmalaBase.lineHeight * basmalaScale,
+        words = measure.words.copy(
+            fontSize = measure.words.fontSize * scale,
+            lineHeight = measure.words.lineHeight * scale,
         ),
-        lineHeight = lineHeight * scale,
+        basmala = measure.basmala(page, gap),
+        lineHeight = height * scale,
     )
 }
+
+/**
+ * The page's own font: one size on every page, at which the printed line ([lineWidth] ems) fills the width. The font's
+ * words carry the printed space between them, so none is added.
+ */
+private fun printed(measure: PageMeasure, page: PageArea, lines: Int, lineWidth: Float, density: Density): Fitted =
+    with(density) {
+        val base = measure.words.fontSize.toPx()
+        val size = printedSize(page, lineWidth, widest = measure.widest(gap = 0f) / base)
+        // A line takes its share of the page's height at most; the marks may reach past it, as they do in print.
+        val height = minOf(measure.lineHeight * size / base, page.height.toFloat() / lines.coerceAtLeast(1))
+        Fitted(
+            words = measure.words.copy(fontSize = size.toSp(), lineHeight = height.toSp()),
+            basmala = measure.basmala(page, gap = 0f),
+            lineHeight = height,
+        )
+    }
+
+/**
+ * The printed type's size in pixels on [page]: the width over the printed line's [lineWidth] ems, the same for every
+ * page of an edition. Smaller only for a page whose [widest] line (in ems) is wider than that, or on a screen too short
+ * for the printed page's fifteen lines (a page of fewer lines keeps the same size).
+ */
+internal fun printedSize(page: PageArea, lineWidth: Float, widest: Float): Float =
+    minOf(page.width / maxOf(lineWidth, widest), page.height / (PRINTED_LINES * PRINTED_PITCH))
+
+private const val PRINTED_LINES = 15
+
+/** The least height of a printed line, in ems: about the printed page's own. */
+private const val PRINTED_PITCH = 1.55f
 
 /** The smallest rectangle covering [a] and [b]. */
 private fun cover(a: Rect, b: Rect) =
@@ -226,10 +282,11 @@ private class WordTaps(
 
 /**
  * A line of words. The [PrintedLine.Words.selected] words are lit as one band on `selection`, from the first to the
- * last, the gaps between them included, as a selected ayah reads in the printed page.
+ * last, the gaps between them included, as a selected ayah reads in the printed page. A centred line's words are [spaced]
+ * when their font does not carry the printed space itself.
  */
 @Composable
-private fun WordsLine(line: PrintedLine.Words, style: TextStyle, taps: WordTaps) {
+private fun WordsLine(line: PrintedLine.Words, style: TextStyle, spaced: Boolean, taps: WordTaps) {
     val selection = AppTheme.colors.selection
     val haptics = LocalHapticFeedback.current
     // Each word's start and end on the line, to draw the band behind the selected run.
@@ -260,10 +317,10 @@ private fun WordsLine(line: PrintedLine.Words, style: TextStyle, taps: WordTaps)
     }
     Row(
         modifier = Modifier.fillMaxWidth().then(band).then(reportBand),
-        horizontalArrangement = if (line.centered) {
-            Arrangement.spacedBy(Space.s4, Alignment.CenterHorizontally)
-        } else {
-            Arrangement.SpaceBetween
+        horizontalArrangement = when {
+            !line.centered -> Arrangement.SpaceBetween
+            spaced -> Arrangement.spacedBy(Space.s4, Alignment.CenterHorizontally)
+            else -> Arrangement.Center
         },
         verticalAlignment = Alignment.CenterVertically,
     ) {

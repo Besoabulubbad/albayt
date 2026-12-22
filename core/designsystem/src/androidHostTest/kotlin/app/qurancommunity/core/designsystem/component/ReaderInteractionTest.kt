@@ -1,15 +1,20 @@
 package app.qurancommunity.core.designsystem.component
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.IntSize
 import app.qurancommunity.core.designsystem.AppTheme
 import org.junit.Rule
@@ -93,4 +98,41 @@ class ReaderInteractionTest {
         val elsewhere = ayahBarPosition(null, 290f, 2200f, 24f, window, bar)
         assertEquals(2200 - 150 - 24, elsewhere.y, "selection on another page: at the page's foot")
     }
+
+    @Test
+    fun every_page_of_an_edition_has_the_same_type_whatever_its_words() {
+        val phone = PageArea(width = 1032, height = 2000)
+        // Pages 208, 602 (few words a line) and 1 (short, centred lines) of QPC V2: the widest line in ems.
+        val sizes = listOf(15.64f, 15.65f, 12.02f).map { widest -> printedSize(phone, lineWidth = 16.3f, widest) }
+        assertEquals(1, sizes.toSet().size, "one size: $sizes")
+        assertEquals(1032 / 16.3f, sizes.first(), "a full line fills the width")
+        assertTrue(printedSize(phone, lineWidth = 16.3f, widest = 20f) * 20f <= 1032f, "a line too wide still fits")
+        val short = PageArea(width = 1032, height = 900)
+        assertTrue(printedSize(short, lineWidth = 16.3f, widest = 15.6f) * 15 * 1.5f <= 900f, "fifteen lines fit")
+    }
+
+    @Test
+    fun the_printed_page_draws_pages_of_few_and_many_words_in_one_size() {
+        val few = "أول"
+        val many = "ثان"
+        compose.setContent {
+            AppTheme {
+                Column {
+                    for (words in listOf(List(4) { few }, List(11) { many })) {
+                        PrintedPage(
+                            lines = listOf(PrintedLine.Words(words, centered = false)),
+                            modifier = Modifier.weight(1f),
+                            printedLineWidth = 16.3f,
+                        )
+                    }
+                }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(typeSizeOf(few), typeSizeOf(many))
+    }
+
+    private fun typeSizeOf(word: String) = mutableListOf<TextLayoutResult>().also { results ->
+        compose.onAllNodesWithText(word)[0].performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
+    }.single().layoutInput.style.fontSize
 }

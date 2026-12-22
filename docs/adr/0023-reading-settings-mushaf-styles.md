@@ -1,6 +1,6 @@
 # 0023 — Reading settings: the Mushaf in QPC V2 or V4 (plain or tajweed), margins and page theme
 
-- **Status:** accepted
+- **Status:** accepted; see the correction of 2026-12-22 below
 - **Date:** 2026-12-04
 - **Deciders:** Mohammad Abu Lubad ("Both please with settings where we can change font, sizes"), Claude
 - **Tags:** quran, mushaf, settings, offline
@@ -60,3 +60,16 @@ The page view's type is set by the width, so it cannot grow without breaking the
 - **Tajweed colours** come from the font, not from the app. No interpretation is added: the colours are the KFGQPC tajweed rules as published. They do not show on Android 12 and older.
 - **The arrival highlight:** with tajweed colours, the highlighted verse's colour applies only to the parts the font draws in the text colour.
 - **Credits:** `THIRD_PARTY.md` lists V4 under the Quran Foundation terms. Like V2, it is never committed.
+
+## Correction (2026-12-22)
+
+**V4 does not share V2's lines.** This ADR checked that both fonts use the same glyph codes, which is true, and assumed the same line layout, which is not. There are three prints with three layouts: 1405H (QPC V1), 1421H (V2) and 1441H (V4). Measured with `tooling/mushaf-check` on all 604 pages:
+
+| Font | On the 1421H lines (used so far) | On its own lines |
+|---|---|---|
+| V2 | full lines 14.8 to 16.2 ems | the same |
+| V4 | full lines 12.9 to 22.2 ems | 99 % within 16.6 ems, median 16.1, widest 17.0 |
+
+So «الأرق» and «التجويد» have been drawn with the wrong line breaks, and their type shrinks on pages with one long line. They need QUL's «KFGQPC V4 layout (1441H print)». Until it is in the database, the page still fits, at an uneven size.
+
+**One type size.** The fonts carry the printed space between words, so the page's own font is now drawn in one size on every page, with no space added.
