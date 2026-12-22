@@ -76,12 +76,19 @@ class ReferenceProof : PlatformTest() {
         for (n in 1..PAGES) {
             expect("ص ${arabic(n)}", Reference.Page(n), problems)
             expect("صفحة $n", Reference.Page(n), problems)
+            // A number alone is a page (owner, 2026-12-22).
+            expect("$n", Reference.Page(n), problems)
+            expect(" ${arabic(n)} ", Reference.Page(n), problems)
         }
         for (n in 1..JUZ) expect("الجزء ${arabic(n)}", Reference.Juz(n), problems)
         for (n in 1..HIZB) expect("حزب $n", Reference.Hizb(n), problems)
         listOf(
             "ص 0",
             "ص ${PAGES + 1}",
+            "0",
+            "${PAGES + 1}",
+            arabic(PAGES + 1),
+            "99999999999",
             "الجزء ${JUZ + 1}",
             "حزب ${HIZB + 1}",
             "جزء 0",
