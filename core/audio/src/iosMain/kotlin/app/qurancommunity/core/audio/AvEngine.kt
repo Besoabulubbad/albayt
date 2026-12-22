@@ -12,9 +12,11 @@ import org.koin.dsl.module
 import platform.AVFAudio.AVAudioSession
 import platform.AVFAudio.AVAudioSessionCategoryPlayback
 import platform.AVFAudio.setActive
+import platform.AVFoundation.AVAudioTimePitchAlgorithmSpectral
 import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerItem
 import platform.AVFoundation.AVPlayerItemStatusReadyToPlay
+import platform.AVFoundation.audioTimePitchAlgorithm
 import platform.AVFoundation.currentItem
 import platform.AVFoundation.currentTime
 import platform.AVFoundation.duration
@@ -45,6 +47,8 @@ internal class AvEngine : AudioEngine {
         }
         val address = checkNotNull(NSURL.URLWithString(url)) { "Not a URL: $url" }
         val item = AVPlayerItem(uRL = address)
+        // The best voice iOS has at other speeds, as Android's VoiceStretcher (ADR 0035).
+        item.audioTimePitchAlgorithm = AVAudioTimePitchAlgorithmSpectral
         player = AVPlayer(playerItem = item)
         // Seeks sent before the item is ready are not reliable: wait until it can play.
         var waited = 0L

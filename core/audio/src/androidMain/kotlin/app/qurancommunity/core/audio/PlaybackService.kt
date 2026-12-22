@@ -8,6 +8,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
+import app.qurancommunity.core.audio.speed.RecitationRenderersFactory
 
 /**
  * Holds the recitation's player in a media session (ADR 0024): playback continues in the background, and the system
@@ -28,7 +29,8 @@ class PlaybackService : MediaSessionService() {
         val extractors = DefaultExtractorsFactory()
             .setConstantBitrateSeekingEnabled(true)
             .setConstantBitrateSeekingAlwaysEnabled(true)
-        val player = ExoPlayer.Builder(this, DefaultMediaSourceFactory(this, extractors))
+        val sources = DefaultMediaSourceFactory(this, extractors)
+        val player = ExoPlayer.Builder(this, RecitationRenderersFactory(this), sources)
             .setAudioAttributes(attributes, true)
             .setHandleAudioBecomingNoisy(true)
             .build()

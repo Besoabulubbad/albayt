@@ -41,5 +41,11 @@ kotlin {
             implementation(libs.ktor.client.mock)
             implementation(libs.kotlinx.datetime) // the clock the weekly check is tested with
         }
+        named("androidHostTest").dependencies {
+            implementation(libs.robolectric)
+            implementation(libs.robolectric.annotations)
+            implementation(libs.robolectric.shadowsFramework) // Shadows, RuntimeEnvironment
+            implementation(libs.junit)
+        }
     }
 }
