@@ -70,4 +70,44 @@
     <string name="search_surah_number">السورة %1$s</string>
     <string name="search_page">الصفحة %1$s</string>
     <string name="search_juz">الجزء %1$s</string>
+
+    <!-- «التنزيلات» (design v9 P3, ADR 0034) -->
+    <string name="downloads_title">التنزيلات</string>
+    <string name="downloads_entry">التلاوة وصفحات المصحف دون اتصال</string>
+    <string name="downloads_back">رجوع</string>
+    <string name="downloads_mushaf">المصحف</string>
+    <string name="downloads_pages">صفحات المصحف</string>
+    <string name="downloads_pages_count">%1$s من %2$s صفحة</string>
+    <string name="downloads_pages_get">نزّل صفحات المصحف</string>
+    <string name="downloads_network">التنزيل عبر</string>
+    <string name="downloads_network_wifi">Wi-Fi فقط</string>
+    <string name="downloads_network_any">أي شبكة</string>
+    <string name="downloads_recitation">التلاوة</string>
+    <string name="downloads_reciter">علي جابر</string>
+    <string name="downloads_used">المساحة المستخدمة</string>
+    <string name="downloads_all">نزّل كل القرآن</string>
+    <string name="downloads_stop">أوقف التنزيل</string>
+    <string name="downloads_no_space">لا توجد مساحة كافية على جهازك. احذف سورة أو أفرغ مساحة، ثم نزّل من جديد.</string>
+    <!-- A row's state: «١٢٠ م.ب ، على جهازك», «يُنزَّل ، ٦٠٪» -->
+    <string name="downloads_here">على جهازك</string>
+    <string name="downloads_coming">يُنزَّل ، %1$s</string>
+    <string name="downloads_waiting_turn">في الانتظار</string>
+    <string name="downloads_waiting_wifi">ينتظر Wi-Fi</string>
+    <string name="downloads_waiting_connection">ينتظر الاتصال</string>
+    <string name="downloads_waiting_space">ينتظر مساحة كافية</string>
+    <string name="downloads_failed">تعذّر التنزيل ، حاول مجددًا</string>
+    <string name="downloads_megabytes">%1$s م.ب</string>
+    <string name="downloads_gigabytes">%1$s غ.ب</string>
+    <!-- Spoken labels of the row's button -->
+    <string name="downloads_get">نزّل تلاوة %1$s</string>
+    <string name="downloads_cancel">ألغِ تنزيل %1$s</string>
+    <string name="downloads_delete_surah">احذف تلاوة %1$s</string>
+    <string name="downloads_delete_title">حذف تلاوة %1$s</string>
+    <string name="downloads_delete_body">تُحذف من جهازك %1$s. يمكنك تنزيلها من جديد متى شئت.</string>
+    <string name="downloads_delete">احذف</string>
+    <string name="downloads_delete_keep">أبقِها</string>
+    <string name="downloads_question_title">أنت على بيانات الهاتف</string>
+    <string name="downloads_question_body">الحجم نحو %1$s. نزّل الآن، أو انتظر حتى تتصل بشبكة Wi-Fi فيبدأ التنزيل وحده.</string>
+    <string name="downloads_question_now">نزّل الآن</string>
+    <string name="downloads_question_wifi">انتظر Wi-Fi</string>
 </resources>

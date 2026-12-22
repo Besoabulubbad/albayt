@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 class NavigationTest {
 
     private val samples: List<AppNavKey> = listOf(
-        HomeKey, MoonKey, SettingsKey, CityPickerKey, WhatWeCollectKey, FeedbackKey, OnboardingKey,
+        HomeKey, MoonKey, SettingsKey, CityPickerKey, WhatWeCollectKey, FeedbackKey, OnboardingKey, DownloadsKey,
         QuranHubKey, MushafKey(), MushafKey(page = 44), MushafKey(verseKey = "16:90"), MushafIndexKey,
         MushafSearchKey("صبر"), AyahStudyKey("2:219"), WordStudyKey("2:219:15"), SurahOverviewKey(2), HizbKey(),
         HizbKey(2), DoorsKey, DoorKey("infaq", "infaq-01"), DoorAllVersesKey("infaq"), HikmaPassageKey("isra"),

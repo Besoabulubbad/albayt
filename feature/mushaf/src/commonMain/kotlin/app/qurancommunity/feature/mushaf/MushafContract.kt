@@ -11,6 +11,7 @@ import app.qurancommunity.core.domain.ReaderPage
 import app.qurancommunity.core.model.AyahKey
 import app.qurancommunity.core.model.PageFont
 import app.qurancommunity.core.model.PlaybackState
+import app.qurancommunity.core.model.RecitationDownloads
 import app.qurancommunity.core.model.SurahNameFont
 import app.qurancommunity.core.navigation.AppNavKey
 import app.qurancommunity.core.ui.ScreenState
@@ -52,7 +53,11 @@ data class MushafUiState(
     val playingSurah: String? = null,
     val follow: Int? = null,
     val look: ReadingLook = ReadingLook(),
-) : UiState
+    /** The recitation on the device, for «نزّل تلاوة …» in «المزيد». */
+    val recitation: RecitationDownloads = RecitationDownloads(),
+) : UiState {
+    val sheetOpen: Boolean get() = settingsOpen || askMobileData || moreOpen && passage != null
+}
 
 /** The mini player's controls (design v8 §6). */
 enum class PlayerControl { PlayPause, Previous, Next, Repeat, Speed, Stop }
@@ -61,6 +66,9 @@ enum class PlayerControl { PlayPause, Previous, Next, Repeat, Speed, Stop }
 data class AyahSpan(val from: AyahKey, val to: AyahKey) {
     operator fun contains(key: AyahKey): Boolean =
         MushafOrder.compare(from, key) <= 0 && MushafOrder.compare(key, to) <= 0
+
+    /** The surahs it is in. */
+    val surahs: List<Int> get() = (from.surah..to.surah).toList()
 }
 
 /** The reading settings as chosen (ADR 0023): the margins and the page's theme. */
@@ -76,7 +84,7 @@ sealed interface ReadingChoice {
 }
 
 /** The short confirmation after an action (design v8 §6 Toast). */
-enum class Notice { Saved, Removed, Copied, CopiedMany, ListeningUnavailable }
+enum class Notice { Saved, Removed, Copied, CopiedMany, ListeningUnavailable, Downloading, DownloadWaitsForWifi }
 
 sealed interface MushafIntent : UiIntent {
     /** [page] is on screen; [turned] when the reader swiped to it (it then becomes the reading's place). */
@@ -107,6 +115,9 @@ sealed interface MushafIntent : UiIntent {
     data class Share(val text: String) : SheetAction
     data class Copy(val text: String) : SheetAction
     data object Ask : SheetAction
+
+    /** «نزّل تلاوة …»: the recitation of the selection's surahs, to listen without a connection. */
+    data object DownloadRecitation : SheetAction
     data object NoticeShown : SheetAction
 
     /**
@@ -133,11 +144,15 @@ sealed interface MushafIntent : UiIntent {
 
     /** The question was closed without an answer: nothing is remembered, and it is asked again next time. */
     data object PostponeMobileData : Reading
+
+    /** «التنزيلات», over the reader: back returns to the page. */
+    data object OpenDownloads : Reading
 }
 
 sealed interface MushafEffect : UiEffect {
     data object Back : MushafEffect
     data class OpenElsewhere(val path: List<AppNavKey>) : MushafEffect
+    data object OpenDownloads : MushafEffect
     data class Share(val text: String) : MushafEffect
     data class Copy(val text: String) : MushafEffect
 }

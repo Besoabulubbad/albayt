@@ -17,6 +17,7 @@ val domainModule: Module = module {
     factoryOf(::ReadMushaf)
     factoryOf(::AyahActions)
     factoryOf(::DownloadedMushafFonts) bind MushafFonts::class
+    factoryOf(::DeviceDownloads) bind Downloads::class
     factoryOf(::ReaderSettings)
     factoryOf(::Listening)
 }

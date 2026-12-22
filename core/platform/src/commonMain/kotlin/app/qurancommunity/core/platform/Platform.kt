@@ -20,7 +20,8 @@ interface MotionSettings {
 
 /**
  * Whether the connection in use is metered (mobile data), so the reader is asked about downloading the Mushaf's fonts
- * on it only when that is the case (ADR 0013). iOS answers false until it is distributed (ADR 0010).
+ * on it only when that is the case (ADR 0013); false without a connection. iOS answers false until it is distributed
+ * (ADR 0010).
  */
 interface NetworkInfo {
     fun metered(): Boolean

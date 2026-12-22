@@ -44,7 +44,7 @@ Each has an ADR. Per-screen decisions are in [specs/screens.md](specs/screens.md
 | The study engine: morphology, word study, related verses, surah overview, collections, advanced search | Done, without screens |
 | Astronomy: the moon, the sun, notable moments, the city list | Done, without screens (the Moon page comes in R1) |
 | Design-system components of v8 | Done; restyled when v9 lands |
-| Screens | The reader (printed pages of the 1405H Mushaf, selection and the ayah bar, listening, reading settings, font downloads), the Quran index and smart search, the v8 الذكر tab |
+| Screens | The reader (printed pages of the 1405H Mushaf, selection and the ayah bar, listening, reading settings, font downloads), «التنزيلات» (surahs to listen to offline), the Quran index and smart search, the v8 الذكر tab |
 | Audio | Streaming, following the ayah, playing a selection, speed, repeat, background controls |
 
 ## Release 1: the opening
@@ -70,7 +70,7 @@ Everything that works without live rooms. The workstreams can run side by side; 
    - Search simple by default, advanced options under it, faster (the whole-Quran proofs run with 0 problems).
    - The first-open speed fix.
    - Ayah and word study, surah overview and related-verse screens; collections.
-   - The full player with sleep timer; offline surah downloads.
+   - The full player with sleep timer. (Offline surah downloads: done, ADR 0034.)
    - *Exit:* Macrobenchmark budgets met (cold start, first open of the Quran, search results within 150 ms, page turn within 100 ms); downloads play offline.
 6. **الذكر.**
    - تلاوة الأحزاب: two hizbs a day, shown one at a time, with its own place and the two reminders by the sun.

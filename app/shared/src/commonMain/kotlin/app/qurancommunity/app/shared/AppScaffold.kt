@@ -46,7 +46,7 @@ import app.qurancommunity.core.designsystem.component.TabBar
 import app.qurancommunity.core.designsystem.component.TabItem
 import app.qurancommunity.core.designsystem.icon.AppIcon
 import app.qurancommunity.core.designsystem.tokens.Layout
-import app.qurancommunity.core.domain.MushafFonts
+import app.qurancommunity.core.domain.Downloads
 import app.qurancommunity.core.navigation.LocalScrollToTop
 import app.qurancommunity.core.navigation.Navigator
 import app.qurancommunity.core.navigation.Tab
@@ -75,10 +75,10 @@ internal fun AppScaffold(modifier: Modifier = Modifier) {
     val current = rememberSaveable(saver = TabSaver) { mutableStateOf(Tab.Dhikr) }
     val navigator = remember(stacks, current) { TabNavigator(stacks, current) }
 
-    // The exact Mushaf page fonts start downloading on Wi-Fi from the first launch (ADR 0013); the platform scheduler
-    // carries on in the background. (With onboarding this moves to its end.)
-    val fonts = koinInject<MushafFonts>()
-    LaunchedEffect(fonts) { fonts.begin() }
+    // The exact Mushaf page fonts start downloading on Wi-Fi from the first launch (ADR 0013), and the surahs asked for
+    // go on (ADR 0034); the platform carries on in the background. (With onboarding this moves to its end.)
+    val downloads = koinInject<Downloads>()
+    LaunchedEffect(downloads) { downloads.begin() }
 
     val entriesByTab = Tab.entries.associateWith { tab ->
         key(tab) {

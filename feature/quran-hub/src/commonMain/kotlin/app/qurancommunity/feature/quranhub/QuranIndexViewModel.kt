@@ -4,6 +4,7 @@ import androidx.lifecycle.viewModelScope
 import app.qurancommunity.core.common.AppResult
 import app.qurancommunity.core.domain.GetQuranIndex
 import app.qurancommunity.core.domain.SearchQuranText
+import app.qurancommunity.core.navigation.DownloadsKey
 import app.qurancommunity.core.navigation.MushafKey
 import app.qurancommunity.core.navigation.MushafSearchKey
 import app.qurancommunity.core.ui.ScreenState
@@ -24,6 +25,7 @@ class QuranIndexViewModel(
     override fun handle(intent: QuranIndexIntent) = when (intent) {
         is QuranIndexIntent.SelectTab -> setState { copy(tab = intent.tab) }
         QuranIndexIntent.OpenSearch -> sendEffect(QuranIndexEffect.Navigate(MushafSearchKey()))
+        QuranIndexIntent.OpenDownloads -> sendEffect(QuranIndexEffect.Navigate(DownloadsKey))
         is QuranIndexIntent.OpenPage -> sendEffect(QuranIndexEffect.Navigate(MushafKey(page = intent.page)))
         QuranIndexIntent.Retry -> load()
     }

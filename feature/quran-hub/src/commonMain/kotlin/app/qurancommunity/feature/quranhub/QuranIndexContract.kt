@@ -19,6 +19,7 @@ data class QuranIndexUiState(
 sealed interface QuranIndexIntent : UiIntent {
     data class SelectTab(val tab: IndexTab) : QuranIndexIntent
     data object OpenSearch : QuranIndexIntent
+    data object OpenDownloads : QuranIndexIntent
     data class OpenPage(val page: Int) : QuranIndexIntent
     data object Retry : QuranIndexIntent
 }

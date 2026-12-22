@@ -1,6 +1,8 @@
 package app.qurancommunity.core.audio
 
+import app.qurancommunity.core.audio.download.RecitationStore
 import app.qurancommunity.core.common.AppResult
+import app.qurancommunity.core.common.DispatcherProvider
 import app.qurancommunity.core.model.AyahKey
 import app.qurancommunity.core.model.PlayScope
 import app.qurancommunity.core.model.PlaybackState
@@ -15,10 +17,26 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Where a recitation comes from: one surah's file and its ayahs' timings (ADR 0007). */
 interface RecitationSource {
     suspend fun surah(surah: Int): AppResult<SurahRecitation>
+}
+
+/** The source's own words for a surah: the answer to keep with a downloaded file, read by `parse` when it is played. */
+internal interface RecitationRecords {
+    suspend fun record(surah: Int): AppResult<String>
+}
+
+/** A downloaded surah is played from the device, with or without a connection; the others from [remote]. */
+internal class DeviceFirstRecitationSource(
+    private val store: RecitationStore,
+    private val remote: RecitationSource,
+    private val dispatchers: DispatcherProvider,
+) : RecitationSource {
+    override suspend fun surah(surah: Int): AppResult<SurahRecitation> =
+        withContext(dispatchers.io) { store.recitation(surah) }?.let { AppResult.Success(it) } ?: remote.surah(surah)
 }
 
 /**

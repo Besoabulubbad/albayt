@@ -1,5 +1,9 @@
 package app.qurancommunity.core.audio
 
+import app.qurancommunity.core.audio.download.IosRecitationScheduler
+import app.qurancommunity.core.audio.download.IosRecitationStorage
+import app.qurancommunity.core.audio.download.RecitationDownloadScheduler
+import app.qurancommunity.core.audio.download.RecitationStorage
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.readValue
 import kotlinx.coroutines.delay
@@ -91,4 +95,6 @@ internal class AvEngine : AudioEngine {
 
 internal actual val audioEngineModule: Module = module {
     single<AudioEngine> { AvEngine() }
+    single<RecitationStorage> { IosRecitationStorage() }
+    single<RecitationDownloadScheduler> { IosRecitationScheduler(get()) }
 }

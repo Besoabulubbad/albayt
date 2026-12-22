@@ -23,8 +23,8 @@ enum class Tab(val root: AppNavKey) {
  */
 fun tabOf(key: AppNavKey): Tab = when (key) {
     CommunityKey, LiveKey, is VideoPlayerKey, is PostKey, is ComposeKey, VersePickerKey, is ProfileKey -> Tab.Community
-    QuranHubKey, is MushafKey, MushafIndexKey, is MushafSearchKey, is AyahStudyKey, is WordStudyKey,
-    is SurahOverviewKey, is HizbKey,
+    QuranHubKey, is MushafKey, MushafIndexKey, is MushafSearchKey, DownloadsKey, is AyahStudyKey,
+    is WordStudyKey, is SurahOverviewKey, is HizbKey,
     -> Tab.Quran
     SettingsKey, CityPickerKey, WhatWeCollectKey, FeedbackKey, CollectionsKey, is CollectionKey, MyProfileKey,
     AdminKey, AdminReviewKey, is AdminUserKey, AdminRolesKey, AdminLiveKey, AdminAnnounceKey, AdminFeedbackKey,

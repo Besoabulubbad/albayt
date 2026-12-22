@@ -8,6 +8,11 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import app.qurancommunity.core.audio.download.AndroidRecitationScheduler
+import app.qurancommunity.core.audio.download.AndroidRecitationStorage
+import app.qurancommunity.core.audio.download.RecitationDownloadScheduler
+import app.qurancommunity.core.audio.download.RecitationStorage
+import app.qurancommunity.core.audio.download.RecitationWorkerFactory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -90,4 +95,7 @@ internal class Media3Engine(private val context: Context) : AudioEngine {
 
 internal actual val audioEngineModule: Module = module {
     single<AudioEngine> { Media3Engine(get()) }
+    single<RecitationStorage> { AndroidRecitationStorage(get()) }
+    single<RecitationDownloadScheduler> { AndroidRecitationScheduler(get(), get()) }
+    single { RecitationWorkerFactory(get()) }
 }

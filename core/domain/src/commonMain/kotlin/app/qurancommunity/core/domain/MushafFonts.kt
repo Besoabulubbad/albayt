@@ -1,5 +1,6 @@
 package app.qurancommunity.core.domain
 
+import app.qurancommunity.core.common.DispatcherProvider
 import app.qurancommunity.core.data.PreferencesRepository
 import app.qurancommunity.core.model.MushafPage
 import app.qurancommunity.core.model.PageFont
@@ -10,7 +11,9 @@ import app.qurancommunity.core.quran.font.PageFontDownloader
 import app.qurancommunity.core.quran.font.PageFontProvider
 import app.qurancommunity.core.quran.font.SurahNameFontProvider
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 /** The reader's one-time answer about downloading the Mushaf on mobile data (ADR 0013). */
 enum class MobileData { NotAsked, Allowed, WifiOnly }
@@ -37,6 +40,9 @@ interface MushafFonts {
 
     suspend fun mobileData(): MobileData
 
+    /** [mobileData], as it changes. */
+    val network: Flow<MobileData>
+
     /** Starts (or resumes) the download with the remembered answer: on Wi-Fi only unless mobile data was allowed. */
     suspend fun begin()
 
@@ -55,6 +61,7 @@ internal class DownloadedMushafFonts(
     private val downloader: PageFontDownloader,
     private val scheduler: FontDownloadScheduler,
     private val preferences: PreferencesRepository,
+    private val dispatchers: DispatcherProvider,
 ) : MushafFonts {
     override fun font(page: Int): Flow<PageFont> = provider.font(page)
 
@@ -62,11 +69,15 @@ internal class DownloadedMushafFonts(
 
     override val progress: Flow<FontsProgress> = downloader.progress.map { FontsProgress(it.present, it.running) }
 
-    override suspend fun mobileData(): MobileData =
-        preferences.get(MOBILE_DATA)?.let { saved -> MobileData.entries.firstOrNull { it.name == saved } }
-            ?: MobileData.NotAsked
+    override val network: Flow<MobileData> = preferences.observe(MOBILE_DATA).map { saved ->
+        MobileData.entries.firstOrNull { it.name == saved } ?: MobileData.NotAsked
+    }
+
+    override suspend fun mobileData(): MobileData = network.first()
 
     override suspend fun begin() {
+        // Said before the download runs, which may wait long for its network.
+        withContext(dispatchers.io) { downloader.count() }
         scheduler.start(allowMobileData = mobileData() == MobileData.Allowed)
     }
 

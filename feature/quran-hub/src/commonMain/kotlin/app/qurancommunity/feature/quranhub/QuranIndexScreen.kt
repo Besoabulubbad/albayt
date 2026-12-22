@@ -16,9 +16,12 @@ import app.qurancommunity.core.designsystem.component.Card
 import app.qurancommunity.core.designsystem.component.Divider
 import app.qurancommunity.core.designsystem.component.EmptyState
 import app.qurancommunity.core.designsystem.component.IndexRow
+import app.qurancommunity.core.designsystem.component.ListRow
+import app.qurancommunity.core.designsystem.component.RowTrailing
 import app.qurancommunity.core.designsystem.component.ScreenTitle
 import app.qurancommunity.core.designsystem.component.SearchEntry
 import app.qurancommunity.core.designsystem.component.SegmentedControl
+import app.qurancommunity.core.designsystem.icon.AppIcon
 import app.qurancommunity.core.designsystem.tokens.Layout
 import app.qurancommunity.core.designsystem.tokens.Space
 import app.qurancommunity.core.domain.IndexPart
@@ -31,6 +34,8 @@ import app.qurancommunity.core.ui.Plural
 import app.qurancommunity.core.ui.ScreenState
 import app.qurancommunity.core.ui.pluralString
 import app.qurancommunity.feature.quranhub.resources.Res
+import app.qurancommunity.feature.quranhub.resources.downloads_entry
+import app.qurancommunity.feature.quranhub.resources.downloads_title
 import app.qurancommunity.feature.quranhub.resources.quran_ayahs_few
 import app.qurancommunity.feature.quranhub.resources.quran_ayahs_many
 import app.qurancommunity.feature.quranhub.resources.quran_ayahs_one
@@ -75,6 +80,19 @@ fun QuranIndexScreen(state: QuranIndexUiState, onIntent: (QuranIndexIntent) -> U
                 SearchEntry(stringResource(Res.string.quran_search_placeholder), {
                     onIntent(QuranIndexIntent.OpenSearch)
                 })
+            }
+        }
+        item {
+            Padded {
+                Card(Modifier.fillMaxWidth()) {
+                    ListRow(
+                        stringResource(Res.string.downloads_title),
+                        subtitle = stringResource(Res.string.downloads_entry),
+                        icon = AppIcon.Download,
+                        trailing = RowTrailing.Chevron,
+                        onClick = { onIntent(QuranIndexIntent.OpenDownloads) },
+                    )
+                }
             }
         }
         item {

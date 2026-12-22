@@ -129,6 +129,12 @@ class PageFontDownloader(
         focus.value = page
     }
 
+    /** Counts the pages already on the device, for the progress shown while no download runs. */
+    fun count() {
+        val here = store.present().size
+        state.update { if (it.running) it else it.copy(present = here) }
+    }
+
     suspend fun downloadAll(): DownloadOutcome {
         store.removeOtherPrints()
         val done = store.present().toMutableSet()

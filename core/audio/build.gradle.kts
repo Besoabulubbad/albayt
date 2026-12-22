@@ -4,6 +4,11 @@ plugins {
 }
 
 kotlin {
+    android {
+        androidResources {
+            enable = true // the download notification's strings
+        }
+    }
     sourceSets {
         commonMain.dependencies {
             api(project(":core:model"))
@@ -12,6 +17,9 @@ kotlin {
             api(libs.kotlinx.coroutines.core) // RecitationPlayer.state is a StateFlow
             implementation(libs.ktor.client.core) // calls the recitation function (ADR 0007)
             implementation(libs.kotlinx.serialization.json)
+            api(libs.kotlinx.io.core) // the downloaded surahs' files (ADR 0034)
+            implementation(libs.ktor.http)
+            implementation(libs.ktor.utils) // IOException, caught when there is no connection
         }
         androidMain.dependencies {
             // The recitation's player and its media session (ADR 0024).
@@ -22,7 +30,7 @@ kotlin {
             implementation(libs.media3.extractor) // exact seeking in constant-bitrate MP3
             implementation(libs.androidx.core)
             implementation(libs.ktor.client.okhttp)
-            implementation(libs.ktor.utils) // IOException, caught when there is no connection
+            api(libs.androidx.work.runtime) // RecitationWorkerFactory is a WorkerFactory (ADR 0034)
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
@@ -31,7 +39,7 @@ kotlin {
             implementation(project(":core:testing"))
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.ktor.client.mock)
-            implementation(libs.ktor.http) // HttpStatusCode in the source's tests
+            implementation(libs.kotlinx.datetime) // the clock the weekly check is tested with
         }
     }
 }

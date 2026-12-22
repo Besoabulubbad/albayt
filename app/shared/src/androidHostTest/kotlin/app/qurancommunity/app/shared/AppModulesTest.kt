@@ -6,6 +6,8 @@ import app.qurancommunity.core.domain.PlaceWords
 import app.qurancommunity.core.navigation.MushafKey
 import app.qurancommunity.feature.mushaf.MushafViewModel
 import app.qurancommunity.feature.quranhub.SearchViewModel
+import io.ktor.client.HttpClientConfig
+import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineScope
 import org.koin.dsl.module
 import org.koin.test.verify.definition
@@ -22,7 +24,15 @@ class AppModulesTest {
         module { includes(appModules) }.verify(
             // Analytics takes its initial consent as a defaulted enum, not a definition.
             // The recitation player is given its own scope and tick by its module, not by definitions.
-            extraTypes = listOf(Context::class, AnalyticsConsent::class, CoroutineScope::class, Long::class),
+            // The recitation's HTTP client picks its platform engine itself.
+            extraTypes = listOf(
+                Context::class,
+                AnalyticsConsent::class,
+                CoroutineScope::class,
+                Long::class,
+                HttpClientEngine::class,
+                HttpClientConfig::class,
+            ),
             // Search takes its query and the place words from its route (parametersOf).
             injections = injectedParameters(
                 definition<SearchViewModel>(String::class, PlaceWords::class),
