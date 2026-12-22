@@ -287,8 +287,12 @@ internal class SmartSearchEngine(private val vocabulary: SearchVocabulary) {
 
     private val ayahs get() = vocabulary.ayahs
 
-    /** [typing]: the last word is still being typed, so it also matches as the start of a word (search-rules §5). */
-    fun smart(text: String, scope: SearchScope, typing: Boolean = false): SmartResult {
+    /**
+     * [typing]: the last word is still being typed, so it also matches as the start of a word (search-rules §5).
+     * Without [everyCount], the forms and roots are looked up only when the words themselves find nothing: the same
+     * answer, sooner.
+     */
+    fun smart(text: String, scope: SearchScope, typing: Boolean = false, everyCount: Boolean = true): SmartResult {
         val trimmed = text.trim()
         val quoted = trimmed.length > 1 &&
             QUOTES.any { (open, close) -> trimmed.startsWith(open) && trimmed.endsWith(close) }
@@ -297,7 +301,7 @@ internal class SmartSearchEngine(private val vocabulary: SearchVocabulary) {
         if (words.sumOf { it.length } < MIN_LETTERS) return SmartResult.NOTHING.copy(quoted = quoted)
         val found = LinkedHashMap<SearchStep, Map<Int, Set<Int>>>()
         found[SearchStep.AsWritten] = inScope(adjacent(words.map(vocabulary::asWritten)), scope)
-        val corrections = if (quoted) emptyMap() else widen(words, scope, partial = typing, found)
+        val corrections = if (quoted) emptyMap() else widen(words, scope, partial = typing, everyCount, found)
         val step = found.keys.firstOrNull { found.getValue(it).isNotEmpty() }
         val chosen = step?.let(found::getValue).orEmpty()
         return SmartResult(
@@ -316,15 +320,17 @@ internal class SmartSearchEngine(private val vocabulary: SearchVocabulary) {
         words: List<String>,
         scope: SearchScope,
         partial: Boolean,
+        everyCount: Boolean,
         found: MutableMap<SearchStep, Map<Int, Set<Int>>>,
     ): Map<String, List<String>> {
         val w2 = words.mapIndexed { i, w ->
             val exact = vocabulary.withAffixes(w)
             if (partial && i == words.lastIndex) exact + vocabulary.startingWith(w) else exact
         }
+        found[SearchStep.AllWords] = inScope(together(w2, all = true), scope)
+        if (!everyCount && found.values.any { it.isNotEmpty() }) return emptyMap()
         val w3 = w2.map(vocabulary::widenForms)
         val w4 = w3.map(vocabulary::widenRoot)
-        found[SearchStep.AllWords] = inScope(together(w2, all = true), scope)
         found[SearchStep.AllForms] = inScope(together(w3, all = true), scope)
         found[SearchStep.Root] = inScope(together(w4, all = true), scope)
         if (found.values.any { it.isNotEmpty() }) return emptyMap()

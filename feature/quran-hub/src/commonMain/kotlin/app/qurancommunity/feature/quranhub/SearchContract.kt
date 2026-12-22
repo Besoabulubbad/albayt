@@ -1,18 +1,27 @@
 package app.qurancommunity.feature.quranhub
 
+import app.qurancommunity.core.domain.AdvancedSearch
 import app.qurancommunity.core.domain.AyahHit
 import app.qurancommunity.core.domain.FoundAyah
 import app.qurancommunity.core.domain.SearchAnswer
 import app.qurancommunity.core.domain.SearchLevel
+import app.qurancommunity.core.domain.SearchPlace
+import app.qurancommunity.core.model.Surah
 import app.qurancommunity.core.navigation.AppNavKey
 import app.qurancommunity.core.ui.UiEffect
 import app.qurancommunity.core.ui.UiIntent
 import app.qurancommunity.core.ui.UiState
 
+/** What the list of places offers: a surah, a juz or a hizb. */
+enum class PlaceKind { Surah, Juz, Hizb }
+
 /**
- * Search in القرآن (design v8 C4–C6). Before typing: the recent searches. While typing: live results. [answer] is the
- * smart search; [level] the step on screen (the one it stopped at, or a chip the reader chose) with its [hits];
- * [shown] the ones loaded so far, a page at a time.
+ * Search in القرآن (design v9 Q6, Q7; owner, 2026-12-22): simple by default, with places typed as «22:21» or
+ * «بقرة ٤٠», and «بحث متقدم» for the rest. Before typing: the recent searches. While typing: live results.
+ *
+ * Simple: [answer] is the smart search, [level] the step on screen with its [hits]. Advanced: [advanced] holds the
+ * reader's choices, and [hits] what they find; [panelOpen] while they are being made, [picking] while a surah, juz or
+ * hizb is chosen from a list. [shown] are the results loaded so far.
  */
 data class SearchUiState(
     val query: String = "",
@@ -21,14 +30,22 @@ data class SearchUiState(
     val level: SearchLevel? = null,
     val hits: List<AyahHit> = emptyList(),
     val shown: List<FoundAyah> = emptyList(),
-    val typing: Boolean = false,
     val failed: Boolean = false,
+    val advanced: AdvancedSearch? = null,
+    val panelOpen: Boolean = false,
+    val picking: PlaceKind? = null,
+    val surahs: List<Surah> = emptyList(),
 ) : UiState {
     val hasMore: Boolean get() = shown.size < hits.size
+
+    /** The verse a typed place names, shown under its row. */
+    val quickAyah: FoundAyah? get() = shown.singleOrNull()?.takeIf { answer?.place != null && answer.level == null }
 }
 
 sealed interface SearchIntent : UiIntent {
     data class Type(val text: String) : SearchIntent
+
+    /** The keyboard's search key: a typed place opens at once; words are searched and kept in the recent ones. */
     data object Submit : SearchIntent
     data class Pick(val text: String) : SearchIntent
     data object ForgetRecent : SearchIntent
@@ -37,6 +54,20 @@ sealed interface SearchIntent : UiIntent {
     data class OpenAyah(val verseKey: String) : SearchIntent
     data object OpenPlace : SearchIntent
     data object Back : SearchIntent
+
+    /** «بحث متقدم» and its choices. */
+    sealed interface Advanced : SearchIntent
+
+    /** The button opens the choices, or closes them over their results. */
+    data object ToggleAdvanced : Advanced
+    data class Choose(val choices: AdvancedSearch) : Advanced
+
+    /** A surah, juz or hizb is to be chosen from a list; null closes the list. */
+    data class ListPlaces(val kind: PlaceKind?) : Advanced
+    data class ChoosePlace(val place: SearchPlace) : Advanced
+
+    /** Back to the simple search. */
+    data object LeaveAdvanced : Advanced
 }
 
 sealed interface SearchEffect : UiEffect {

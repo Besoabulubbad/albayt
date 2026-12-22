@@ -30,6 +30,7 @@ import app.qurancommunity.core.quran.SearchTerm
 import app.qurancommunity.core.quran.SmartResult
 import app.qurancommunity.core.quran.WordForms
 import app.qurancommunity.core.quran.WordsMatch
+import app.qurancommunity.core.testing.TestDispatcherProvider
 import app.qurancommunity.core.testing.runAppTest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -83,7 +84,7 @@ class QuranHubTest {
             error("unused")
         override suspend fun advanced(query: SearchQuery, limit: Int): AppResult<GroupedResults> = error("unused")
         override suspend fun surahs(query: String): AppResult<List<Surah>> = error("unused")
-        override suspend fun smart(text: String, scope: SearchScope, typing: Boolean) =
+        override suspend fun smart(text: String, scope: SearchScope, typing: Boolean, everyCount: Boolean) =
             AppResult.Success(SmartResult.NOTHING)
         override suspend fun manual(query: ManualQuery): AppResult<ManualResult> {
             manualQueries += query
@@ -118,7 +119,7 @@ class QuranHubTest {
 
     @Test
     fun a_highlight_on_the_joined_call_lights_the_one_mushaf_word_that_shows_it() = runAppTest {
-        val searchText = SearchQuranText(Search(), quran, History())
+        val searchText = SearchQuranText(Search(), quran, History(), TestDispatcherProvider())
         // Content words 1–2 («يا أيها») are Mushaf word 1; content word 3 («الذين») is Mushaf word 2.
         val found = (searchText.show(listOf(AyahHit(call, listOf(WordRange(call, 1, 3))))) as AppResult.Success)
             .value.single()
@@ -129,7 +130,7 @@ class QuranHubTest {
     @Test
     fun each_step_chip_is_the_manual_search_with_its_forms() = runAppTest {
         val search = Search()
-        val searchText = SearchQuranText(search, quran, History())
+        val searchText = SearchQuranText(search, quran, History(), TestDispatcherProvider())
         SearchLevel.entries.forEach { searchText.atLevel("صبر", it) }
         assertEquals(
             listOf(
@@ -146,7 +147,7 @@ class QuranHubTest {
     @Test
     fun a_typed_reference_is_found_and_recent_searches_are_kept_newest_first() = runAppTest {
         val history = History()
-        val searchText = SearchQuranText(Search(), quran, history)
+        val searchText = SearchQuranText(Search(), quran, history, TestDispatcherProvider())
         val outcome = (searchText.smart("٢:١٠٤", typing = false, words) as AppResult.Success).value
         assertEquals(TypedPlace.Verse(AyahKey(2, 104)), outcome.place)
         assertEquals("البقرة", outcome.placeSurah)

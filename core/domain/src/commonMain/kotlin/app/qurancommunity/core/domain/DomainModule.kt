@@ -2,6 +2,7 @@ package app.qurancommunity.core.domain
 
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
+import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.bind
 import org.koin.dsl.module
 
@@ -12,8 +13,9 @@ val domainModule: Module = module {
     factoryOf(::GetTilawaToday)
     factory { PickTadhkira(get(), get(), get(), get()) }
     factoryOf(::GetReadingWeek)
-    factoryOf(::GetQuranIndex)
+    singleOf(::GetQuranIndex) // keeps the index it built
     factoryOf(::SearchQuranText)
+    factoryOf(::PrepareQuran)
     factoryOf(::ReadMushaf)
     factoryOf(::AyahActions)
     factoryOf(::DownloadedMushafFonts) bind MushafFonts::class

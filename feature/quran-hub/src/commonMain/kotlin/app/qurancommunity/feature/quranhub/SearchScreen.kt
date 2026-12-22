@@ -22,14 +22,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import app.qurancommunity.core.designsystem.component.Button
-import app.qurancommunity.core.designsystem.component.ButtonKind
 import app.qurancommunity.core.designsystem.component.Card
 import app.qurancommunity.core.designsystem.component.ChipChoice
 import app.qurancommunity.core.designsystem.component.Divider
 import app.qurancommunity.core.designsystem.component.EmptyState
 import app.qurancommunity.core.designsystem.component.IconButton
 import app.qurancommunity.core.designsystem.component.ListRow
+import app.qurancommunity.core.designsystem.component.ModalSheet
 import app.qurancommunity.core.designsystem.component.ResultsHeader
 import app.qurancommunity.core.designsystem.component.RowTrailing
 import app.qurancommunity.core.designsystem.component.SearchField
@@ -38,7 +37,6 @@ import app.qurancommunity.core.designsystem.component.SectionHeader
 import app.qurancommunity.core.designsystem.component.SmartLine
 import app.qurancommunity.core.designsystem.component.StepChips
 import app.qurancommunity.core.designsystem.component.SuggestionRow
-import app.qurancommunity.core.designsystem.component.TextLink
 import app.qurancommunity.core.designsystem.component.VerseCard
 import app.qurancommunity.core.designsystem.icon.AppIcon
 import app.qurancommunity.core.designsystem.tokens.Layout
@@ -55,17 +53,15 @@ import app.qurancommunity.feature.quranhub.resources.Res
 import app.qurancommunity.feature.quranhub.resources.quran_retry
 import app.qurancommunity.feature.quranhub.resources.quran_search_placeholder
 import app.qurancommunity.feature.quranhub.resources.search_back
-import app.qurancommunity.feature.quranhub.resources.search_chip_all_forms
 import app.qurancommunity.feature.quranhub.resources.search_chip_all_words
 import app.qurancommunity.feature.quranhub.resources.search_chip_as_written
-import app.qurancommunity.feature.quranhub.resources.search_chip_root
+import app.qurancommunity.feature.quranhub.resources.search_chip_attached
 import app.qurancommunity.feature.quranhub.resources.search_clear
 import app.qurancommunity.feature.quranhub.resources.search_clear_recent
 import app.qurancommunity.feature.quranhub.resources.search_did_you_mean
 import app.qurancommunity.feature.quranhub.resources.search_dropped
 import app.qurancommunity.feature.quranhub.resources.search_error
 import app.qurancommunity.feature.quranhub.resources.search_juz
-import app.qurancommunity.feature.quranhub.resources.search_more
 import app.qurancommunity.feature.quranhub.resources.search_nothing
 import app.qurancommunity.feature.quranhub.resources.search_nothing_hint
 import app.qurancommunity.feature.quranhub.resources.search_open_ayah
@@ -86,32 +82,51 @@ import app.qurancommunity.feature.quranhub.resources.search_step_all_forms
 import app.qurancommunity.feature.quranhub.resources.search_step_all_words
 import app.qurancommunity.feature.quranhub.resources.search_step_root
 import app.qurancommunity.feature.quranhub.resources.search_surah_number
-import app.qurancommunity.feature.quranhub.resources.search_typing
-import app.qurancommunity.feature.quranhub.resources.search_wider_all_forms
-import app.qurancommunity.feature.quranhub.resources.search_wider_all_words
-import app.qurancommunity.feature.quranhub.resources.search_wider_root
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Search, stateless (design v8 C4–C6): the field, then the recent searches before typing, or the place typed, what
- * smart search did (the line and the step chips), the count, and full verses with every match highlighted.
+ * Search, stateless (design v9 Q6, Q7): the field and «بحث متقدم»; before typing, the recent searches; then the place
+ * typed («22:21», «بقرة ٤٠»), or the count and full verses with every match highlighted.
  */
 @Composable
-fun SearchScreen(state: SearchUiState, onIntent: (SearchIntent) -> Unit, modifier: Modifier = Modifier) {
+fun SearchScreen(
+    state: SearchUiState,
+    onIntent: (SearchIntent) -> Unit,
+    modifier: Modifier = Modifier,
+    reducedMotion: Boolean = false,
+) {
     val language = LocalAppLanguage.current
     val format = remember(language) { AppFormatter(language) }
-    LazyColumn(
-        modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = Layout.screenPadding, end = Layout.screenPadding, bottom = Space.s16),
-        verticalArrangement = Arrangement.spacedBy(Space.s12),
-    ) {
-        item { Field(state, onIntent) }
-        val answer = state.answer
-        when {
-            state.query.isBlank() -> recent(state, onIntent)
-            state.failed -> item { Failed(onIntent) }
-            answer != null -> results(state, answer, format, onIntent)
+    Box(modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = Layout.screenPadding,
+                end = Layout.screenPadding,
+                bottom = Space.s16,
+            ),
+            verticalArrangement = Arrangement.spacedBy(Space.s12),
+        ) {
+            item(key = "field") { Field(state, onIntent) }
+            item(key = "advanced") { AdvancedEntry(state, format, onIntent) }
+            if (state.panelOpen && state.advanced != null) {
+                item(key = "panel") { AdvancedPanel(state, state.advanced, format, onIntent) }
+            }
+            val answer = state.answer
+            when {
+                state.query.isBlank() -> if (!state.panelOpen) recent(state, onIntent)
+                state.failed -> item { Failed(onIntent) }
+                answer != null -> results(state, answer, format, onIntent)
+                state.advanced != null -> advancedResults(state, format, onIntent)
+            }
+        }
+        ModalSheet(
+            visible = state.picking != null,
+            onDismiss = { onIntent(SearchIntent.ListPlaces(null)) },
+            reducedMotion = reducedMotion,
+        ) {
+            state.picking?.let { PlaceList(it, state, format, onIntent) }
         }
     }
 }
@@ -171,22 +186,35 @@ private fun LazyListScope.results(
     format: AppFormatter,
     onIntent: (SearchIntent) -> Unit,
 ) {
-    answer.place?.let { place -> item { Place(place, state, format, onIntent) } }
+    answer.place?.let { place -> item(key = "place") { Place(place, state, format, onIntent) } }
+    state.quickAyah?.let { found -> item(key = "quick") { Result(found, format, onIntent) } }
     if (answer.level == null) {
         if (answer.place == null) item { Nothing() }
         return
     }
-    item { Explanation(state, answer, format, onIntent) }
+    item(key = "explanation") { Explanation(state, answer, format, onIntent) }
+    found(state, format, onIntent)
+}
+
+/** What the reader's own choices found: the count and the verses, with nothing widened. */
+private fun LazyListScope.advancedResults(
+    state: SearchUiState,
+    format: AppFormatter,
+    onIntent: (SearchIntent) -> Unit,
+) {
+    if (state.hits.isEmpty()) {
+        item { Nothing() }
+        return
+    }
+    item(key = "count") { ResultsHeader(ayahCount(state.hits.size, format)) }
+    found(state, format, onIntent)
+}
+
+/** The verses loaded so far; the next ones load as the last of these comes near. */
+private fun LazyListScope.found(state: SearchUiState, format: AppFormatter, onIntent: (SearchIntent) -> Unit) {
     items(state.shown, key = { it.ayah.key.toString() }) { found -> Result(found, format, onIntent) }
-    if (state.hasMore) {
-        item {
-            Button(
-                stringResource(Res.string.search_more),
-                { onIntent(SearchIntent.More) },
-                Modifier.fillMaxWidth(),
-                kind = ButtonKind.Secondary,
-            )
-        }
+    if (state.hasMore && state.shown.size >= SearchViewModel.PAGE) {
+        item(key = "more${state.shown.size}") { LaunchedEffect(Unit) { onIntent(SearchIntent.More) } }
     }
 }
 
@@ -212,7 +240,7 @@ private fun Place(place: TypedPlace, state: SearchUiState, format: AppFormatter,
     }
 }
 
-/** What smart search did (SEARCH-ENGINE §3.2), the count, and the chips for this step and the narrower one. */
+/** The count; how the search was widened, if it was; and for words found as typed, the wider reading beside it. */
 @Composable
 private fun Explanation(
     state: SearchUiState,
@@ -221,18 +249,12 @@ private fun Explanation(
     onIntent: (SearchIntent) -> Unit,
 ) {
     val level = state.level ?: return
-    val header = countLine(state, answer, level, format)
-    val chips = stepChips(answer, level, format, onIntent)
-    val wider = widerLink(answer, level, onIntent)
     val line = explanationLine(answer, level)
+    val chips = simpleChips(state, answer, level, format, onIntent)
     Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
-        if (line != null) {
-            SmartLine(line, chips, wider = wider)
-            ResultsHeader(header)
-        } else {
-            ResultsHeader(header, note = if (state.typing) stringResource(Res.string.search_typing) else null)
-            StepChips(chips, wider = wider)
-        }
+        if (line != null) SmartLine(line, emptyList())
+        ResultsHeader(countLine(state, answer, level, format))
+        if (chips.isNotEmpty()) StepChips(chips)
         if (answer.dropped.isNotEmpty()) ResultsHeader(stringResource(Res.string.search_dropped))
     }
 }
@@ -240,36 +262,38 @@ private fun Explanation(
 /** «٤ آيات», or for one word at the step it stopped at, «١٢ موضعًا في ١٢ آية». */
 @Composable
 private fun countLine(state: SearchUiState, answer: SearchAnswer, level: SearchLevel, format: AppFormatter): String {
-    val count = state.hits.size
-    val ayahs = pluralString(Ayahs, count, format.digits(count))
+    val ayahs = ayahCount(state.hits.size, format)
     val places = answer.places?.takeIf { level == answer.level } ?: return ayahs
     return stringResource(Res.string.search_places, pluralString(Places, places, format.digits(places)), ayahs)
 }
 
-/** The chip for the step on screen and the one narrower (SEARCH-ENGINE §3.2); none for a quoted query. */
 @Composable
-private fun stepChips(
+internal fun ayahCount(count: Int, format: AppFormatter): String = pluralString(Ayahs, count, format.digits(count))
+
+/**
+ * The simple search's two readings, each with its count: «كما كتبتها ٤» and «وما اتصل بها ٢٥» (for several words,
+ * «الكلمات معًا»). Every form of a word and its root are in «بحث متقدم» (owner, 2026-12-22).
+ */
+@Composable
+private fun simpleChips(
+    state: SearchUiState,
     answer: SearchAnswer,
     level: SearchLevel,
     format: AppFormatter,
     onIntent: (SearchIntent) -> Unit,
 ): List<ChipChoice> {
-    if (answer.quoted || level == SearchLevel.NearSpelling) return emptyList()
-    val narrower = SearchLevel.entries.getOrNull(level.ordinal - 1)?.takeIf { answer.counts[it] != null }
-    return listOfNotNull(narrower, level).map { step ->
-        ChipChoice(chipLabel(step, answer.counts[step] ?: 0, format), step == level) {
-            onIntent(SearchIntent.ShowLevel(step))
-        }
-    }
-}
-
-/** «ابحث بكل الصيغ» / «ابحث بالجذر»: one step wider, up to the root. */
-@Composable
-private fun widerLink(answer: SearchAnswer, level: SearchLevel, onIntent: (SearchIntent) -> Unit): TextLink? {
-    if (answer.quoted) return null
-    val next = SearchLevel.entries.getOrNull(level.ordinal + 1)?.takeIf { it != SearchLevel.NearSpelling }
-        ?: return null
-    return TextLink(stringResource(widerLabel(next))) { onIntent(SearchIntent.ShowLevel(next)) }
+    val asWritten = answer.counts[SearchLevel.AsWritten] ?: 0
+    val wider = answer.counts[SearchLevel.AllWords] ?: 0
+    val both = asWritten in 1..<wider && (level == SearchLevel.AsWritten || level == SearchLevel.AllWords)
+    if (answer.quoted || !both) return emptyList()
+    val oneWord = !state.query.trim().contains(' ')
+    return listOf(
+        SearchLevel.AsWritten to stringResource(Res.string.search_chip_as_written, format.digits(asWritten)),
+        SearchLevel.AllWords to stringResource(
+            if (oneWord) Res.string.search_chip_attached else Res.string.search_chip_all_words,
+            format.digits(wider),
+        ),
+    ).map { (step, label) -> ChipChoice(label, step == level) { onIntent(SearchIntent.ShowLevel(step)) } }
 }
 
 /** The line on `accentTint`: the step it widened to, or «هل تقصد: …؟» (SEARCH-ENGINE §3.2). */
@@ -286,24 +310,6 @@ private fun stepLine(level: SearchLevel): StringResource? = when (level) {
     SearchLevel.AllForms -> Res.string.search_step_all_forms
     SearchLevel.Root -> Res.string.search_step_root
     SearchLevel.AsWritten, SearchLevel.NearSpelling -> null
-}
-
-@Composable
-private fun chipLabel(level: SearchLevel, count: Int, format: AppFormatter): String = stringResource(
-    when (level) {
-        SearchLevel.AsWritten -> Res.string.search_chip_as_written
-        SearchLevel.AllWords -> Res.string.search_chip_all_words
-        SearchLevel.AllForms -> Res.string.search_chip_all_forms
-        SearchLevel.Root, SearchLevel.NearSpelling -> Res.string.search_chip_root
-    },
-    format.digits(count),
-)
-
-/** The link to the next wider step: «وسّع البحث» (affixes), «ابحث بكل الصيغ», «ابحث بالجذر». */
-private fun widerLabel(level: SearchLevel): StringResource = when (level) {
-    SearchLevel.AllWords -> Res.string.search_wider_all_words
-    SearchLevel.AllForms -> Res.string.search_wider_all_forms
-    SearchLevel.Root, SearchLevel.AsWritten, SearchLevel.NearSpelling -> Res.string.search_wider_root
 }
 
 /**

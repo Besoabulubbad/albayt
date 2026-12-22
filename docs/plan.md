@@ -67,7 +67,7 @@ Everything that works without live rooms. The workstreams can run side by side; 
    - *Exit:* two players started at different times report the same position; the Moon page shows the engine's tested values.
 5. **المصحف.**
    - Full-screen reading.
-   - Search simple by default, advanced options under it, faster (the whole-Quran proofs run with 0 problems).
+   - ~~Search simple by default, advanced options under it, faster~~: done (design-requests #51).
    - The first-open speed fix.
    - Ayah and word study, surah overview and related-verse screens; collections.
    - The full player with sleep timer. (Offline surah downloads: done, ADR 0034.)

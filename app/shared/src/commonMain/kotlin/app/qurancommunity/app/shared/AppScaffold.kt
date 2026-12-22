@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -47,6 +48,7 @@ import app.qurancommunity.core.designsystem.component.TabItem
 import app.qurancommunity.core.designsystem.icon.AppIcon
 import app.qurancommunity.core.designsystem.tokens.Layout
 import app.qurancommunity.core.domain.Downloads
+import app.qurancommunity.core.domain.PrepareQuran
 import app.qurancommunity.core.navigation.LocalScrollToTop
 import app.qurancommunity.core.navigation.Navigator
 import app.qurancommunity.core.navigation.Tab
@@ -79,6 +81,12 @@ internal fun AppScaffold(modifier: Modifier = Modifier) {
     // go on (ADR 0034); the platform carries on in the background. (With onboarding this moves to its end.)
     val downloads = koinInject<Downloads>()
     LaunchedEffect(downloads) { downloads.begin() }
+    // Once the first screen is drawn, القرآن is made ready behind it.
+    val prepareQuran = koinInject<PrepareQuran>()
+    LaunchedEffect(prepareQuran) {
+        repeat(FRAMES_FIRST) { withFrameNanos { } }
+        prepareQuran()
+    }
 
     val entriesByTab = Tab.entries.associateWith { tab ->
         key(tab) {
@@ -129,6 +137,9 @@ private fun tabItems(): List<TabItem> = listOf(
     TabItem(AppIcon.TabQuran, stringResource(Res.string.tab_quran)),
     TabItem(AppIcon.TabSettings, stringResource(Res.string.tab_settings)),
 )
+
+/** The frames of the first screen and its fonts, before other work starts. */
+private const val FRAMES_FIRST = 30
 
 /** Saves the current tab by name, on every platform. */
 private val TabSaver = Saver<MutableState<Tab>, String>(

@@ -1,13 +1,16 @@
 package app.qurancommunity.feature.quranhub
 
+import app.qurancommunity.core.domain.AdvancedSearch
 import app.qurancommunity.core.domain.AyahHit
 import app.qurancommunity.core.domain.FontsProgress
+import app.qurancommunity.core.domain.FormsRule
 import app.qurancommunity.core.domain.FoundAyah
 import app.qurancommunity.core.domain.IndexPart
 import app.qurancommunity.core.domain.MobileData
 import app.qurancommunity.core.domain.QuranIndex
 import app.qurancommunity.core.domain.SearchAnswer
 import app.qurancommunity.core.domain.SearchLevel
+import app.qurancommunity.core.domain.SearchPlace
 import app.qurancommunity.core.domain.TypedPlace
 import app.qurancommunity.core.model.Ayah
 import app.qurancommunity.core.model.AyahKey
@@ -33,6 +36,9 @@ internal val quranHubSnapshots = listOf(
     SnapshotCase("search_results", fullMatrix = true) { SearchScreen(oneWord, {}) },
     SnapshotCase("search_widened", fullMatrix = true) { SearchScreen(widened, {}) },
     SnapshotCase("search_place_nothing") { SearchScreen(placeOnly, {}) },
+    SnapshotCase("search_quick") { SearchScreen(quick, {}) },
+    SnapshotCase("search_advanced", fullMatrix = true) { SearchScreen(advanced.copy(panelOpen = true), {}) },
+    SnapshotCase("search_advanced_results") { SearchScreen(advanced, {}) },
     SnapshotCase("downloads", fullMatrix = true) { DownloadsScreen(downloading, {}) },
     SnapshotCase("downloads_waiting") { DownloadsScreen(waiting, {}) },
     SnapshotCase("downloads_question") {
@@ -96,7 +102,6 @@ private val oneWord = SearchUiState(
     level = SearchLevel.AsWritten,
     hits = listOf(hit),
     shown = listOf(FoundAyah(fatiha2, "الفاتحة", setOf(0), juz = 1)),
-    typing = true,
 )
 
 private val widened = oneWord.copy(
@@ -108,10 +113,26 @@ private val widened = oneWord.copy(
     level = SearchLevel.AllForms,
     shown = listOf(FoundAyah(fatiha2, "الفاتحة", setOf(0, 2), juz = 1)),
     hits = List(42) { hit },
-    typing = false,
 )
 
 private val placeOnly = SearchUiState(
     query = "٢:٣٠٠",
     answer = answer(null, emptyMap(), place = null),
+)
+
+/** The advanced search: by root in سورة الفاتحة. */
+private val advanced = SearchUiState(
+    query = "الحمد",
+    hits = oneWord.hits,
+    shown = oneWord.shown,
+    advanced = AdvancedSearch(forms = FormsRule.Root, place = SearchPlace.Chapter(1)),
+    surahs = index.surahs,
+)
+
+/** «1:2» typed: the row that opens it, and the verse. */
+private val quick = SearchUiState(
+    query = "١:٢",
+    answer = SearchAnswer(place = TypedPlace.Verse(AyahKey(1, 2)), placeSurah = "الفاتحة"),
+    hits = listOf(AyahHit(AyahKey(1, 2), emptyList())),
+    shown = listOf(FoundAyah(fatiha2, "الفاتحة", emptySet(), juz = 1)),
 )
