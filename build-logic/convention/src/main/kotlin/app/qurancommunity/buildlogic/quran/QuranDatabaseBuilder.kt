@@ -55,6 +55,10 @@ object QuranDatabaseBuilder {
         val markers = texts.associate { "${it.surah}:${it.ayah}:${it.position}" to (it.text.firstOrNull() == AYAH_END) }
         val morphology = Morphology.read(sources.roots, sources.lemmas, sources.stems) { connect("jdbc:sqlite:${it.absolutePath}?open_mode=1") }
             .checked(markers)
+            .let { links ->
+                val drawn = texts.associate { "${it.surah}:${it.ayah}:${it.position}" to it.text }
+                MorphologyRepair(links, drawn.filterKeys { !markers.getValue(it) }).repaired()
+            }
 
         output.parentFile.mkdirs()
         output.delete()

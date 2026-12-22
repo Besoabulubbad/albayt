@@ -37,6 +37,21 @@ fun Switch(
     offLabel: String,
     modifier: Modifier = Modifier,
 ) {
+    TouchTarget(
+        modifier
+            .semantics {
+                contentDescription = label
+                stateDescription = if (checked) onLabel else offLabel
+            }
+            .tappable(RoundedCornerShape(Radius.pill), Role.Switch, { onCheckedChange(!checked) }),
+    ) {
+        SwitchTrack(checked)
+    }
+}
+
+/** The drawing of a [Switch], for a row that is itself the switch. */
+@Composable
+internal fun SwitchTrack(checked: Boolean) {
     val colors = AppTheme.colors
     val track by animateColorAsState(
         if (checked) colors.accent else colors.lineStrong,
@@ -47,22 +62,13 @@ fun Switch(
         if (checked) Size.switchW - knobSize - Space.s4 - Space.s4 else Space.s0,
         tween(Durations.fast, easing = Easings.standard),
     )
-    TouchTarget(
-        modifier
-            .semantics {
-                contentDescription = label
-                stateDescription = if (checked) onLabel else offLabel
-            }
-            .tappable(RoundedCornerShape(Radius.pill), Role.Switch, { onCheckedChange(!checked) }),
+    Box(
+        modifier = Modifier
+            .size(Size.switchW, Size.switchH)
+            .background(track, RoundedCornerShape(Radius.pill))
+            .padding(Space.s4),
+        contentAlignment = Alignment.CenterStart,
     ) {
-        Box(
-            modifier = Modifier
-                .size(Size.switchW, Size.switchH)
-                .background(track, RoundedCornerShape(Radius.pill))
-                .padding(Space.s4),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Box(Modifier.padding(start = offset).size(knobSize).background(colors.surface, CircleShape))
-        }
+        Box(Modifier.padding(start = offset).size(knobSize).background(colors.surface, CircleShape))
     }
 }
