@@ -4,6 +4,7 @@ import app.cash.turbine.test
 import app.qurancommunity.core.common.AppResult
 import app.qurancommunity.core.data.SearchHistoryRepository
 import app.qurancommunity.core.domain.AdvancedSearch
+import app.qurancommunity.core.domain.Change
 import app.qurancommunity.core.domain.FormsRule
 import app.qurancommunity.core.domain.GetQuranIndex
 import app.qurancommunity.core.domain.PlaceWords
@@ -48,6 +49,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class SearchViewModelTest {
 
@@ -75,6 +77,9 @@ class SearchViewModelTest {
         val smartCalls = mutableListOf<Pair<String, Boolean>>()
         val manual = mutableListOf<ManualQuery>()
         var reference: Reference? = null
+
+        /** What finds nothing. */
+        var nothing: (ManualQuery) -> Boolean = { false }
         private val found = AyahMatch(AyahKey(1, 2), listOf(WordRange(AyahKey(1, 2), 1, 1)))
         override suspend fun words(query: String, limit: Int): AppResult<SearchResult> = error("unused")
         override suspend fun jump(text: String, pageWords: Set<String>, surahWords: Set<String>): AppResult<Jump?> =
@@ -94,6 +99,7 @@ class SearchViewModelTest {
         }
         override suspend fun manual(query: ManualQuery): AppResult<ManualResult> {
             manual += query
+            if (nothing(query)) return AppResult.Success(ManualResult(emptyList(), 0, emptyList()))
             return AppResult.Success(ManualResult(listOf(found, found.copy(key = AyahKey(1, 3))), null, emptyList()))
         }
         override suspend fun reference(text: String, words: ReferenceWords): AppResult<Reference?> =
@@ -183,6 +189,7 @@ class SearchViewModelTest {
         model.onIntent(SearchIntent.ChoosePlace(SearchPlace.Juz(3)))
         testScheduler.advanceUntilIdle()
         val asked = ManualQuery("الحمد", WordsMatch.Any, WordForms.Root, SearchScope.Juz(3), exclude = "رب")
+        assertTrue(model.state.value.panelOpen, "choosing leaves the choices open")
         assertEquals(asked, search.manual.last())
         assertEquals(2, model.state.value.hits.size)
 
@@ -192,7 +199,63 @@ class SearchViewModelTest {
         model.onIntent(SearchIntent.LeaveAdvanced)
         testScheduler.advanceUntilIdle()
         assertNull(model.state.value.advanced)
-        assertEquals("الحمد" to true, search.smartCalls.last(), "back to the simple search")
+        assertEquals("الحمد" to false, search.smartCalls.last(), "back to the simple search")
+    }
+
+    @Test
+    fun the_search_key_closes_the_choices_over_the_results() = runAppTest {
+        val model = viewModel(Search())
+        model.onIntent(SearchIntent.ToggleAdvanced)
+        assertTrue(model.state.value.panelOpen)
+        model.onIntent(SearchIntent.Type("الحمد"))
+        assertFalse(model.state.value.panelOpen, "live results are under the field")
+        model.onIntent(SearchIntent.ToggleAdvanced)
+        model.onIntent(SearchIntent.Submit)
+        testScheduler.advanceUntilIdle()
+        assertFalse(model.state.value.panelOpen)
+        assertEquals(2, model.state.value.hits.size)
+        assertEquals(listOf("الحمد"), model.state.value.recent)
+    }
+
+    @Test
+    fun nothing_is_said_to_be_missing_until_typing_rests() = runAppTest {
+        val search = Search().apply { nothing = { it.text != "الحمد" } }
+        val model = viewModel(search)
+        model.onIntent(SearchIntent.ToggleAdvanced)
+        model.onIntent(SearchIntent.Type("الحم"))
+        testScheduler.runCurrent()
+        assertTrue(search.manual.last().typing, "the word may not be finished")
+        assertTrue(model.state.value.hits.isEmpty() && model.state.value.searching, "not yet «لم نجد»")
+        testScheduler.advanceUntilIdle()
+        assertFalse(model.state.value.searching)
+        assertFalse(search.manual.last().typing, "a rest is taken as finished")
+
+        model.onIntent(SearchIntent.Type("الحمد"))
+        testScheduler.advanceUntilIdle()
+        assertEquals(2, model.state.value.hits.size, "the next search finds")
+    }
+
+    @Test
+    fun when_nothing_is_found_each_way_on_is_one_change_that_finds_something() = runAppTest {
+        // Only the whole Quran, or without the exclusion, has it.
+        val search = Search().apply {
+            nothing = { it.scope != SearchScope.Quran && it.exclude.isNotEmpty() || it.words == WordsMatch.Any }
+        }
+        val model = viewModel(search)
+        model.onIntent(SearchIntent.ToggleAdvanced)
+        val choices = AdvancedSearch(place = SearchPlace.Chapter(1), exclude = "رب")
+        model.onIntent(SearchIntent.Choose(choices))
+        model.onIntent(SearchIntent.Type("الحمد"))
+        model.onIntent(SearchIntent.Submit)
+        testScheduler.advanceUntilIdle()
+        val ways = model.state.value.found?.ways.orEmpty()
+        assertEquals(listOf(Change.Exclude, Change.Place), ways.map { it.change })
+        assertEquals(listOf(2, 2), ways.map { it.ayahs })
+
+        model.onIntent(SearchIntent.Take(ways.last()))
+        testScheduler.advanceUntilIdle()
+        assertEquals(choices.copy(place = SearchPlace.WholeQuran), model.state.value.advanced)
+        assertEquals(2, model.state.value.hits.size)
     }
 
     @Test

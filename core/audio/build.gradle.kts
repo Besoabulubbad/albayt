@@ -29,6 +29,7 @@ kotlin {
             implementation(libs.media3.common)
             implementation(libs.media3.extractor) // exact seeking in constant-bitrate MP3
             implementation(libs.androidx.core)
+            implementation(project(":core:localization")) // the notifications' digits
             implementation(libs.ktor.client.okhttp)
             api(libs.androidx.work.runtime) // RecitationWorkerFactory is a WorkerFactory (ADR 0034)
         }

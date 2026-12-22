@@ -16,9 +16,11 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import app.qurancommunity.core.designsystem.AppTheme
 import app.qurancommunity.core.designsystem.icon.AppIcon
@@ -70,6 +72,11 @@ sealed interface RowTrailing {
     data class Action(val icon: AppIcon, val label: String, val onClick: () -> Unit) : RowTrailing
 }
 
+@Composable
+private fun Modifier.toggles(toggle: RowTrailing.Toggle, shape: Shape): Modifier = this
+    .semantics { stateDescription = if (toggle.checked) toggle.onLabel else toggle.offLabel }
+    .tappable(shape, Role.Switch, { toggle.onCheckedChange(!toggle.checked) })
+
 /**
  * A list row (design v8 §6): at least `rowMin` high (`settingsRowMin` when [settings]), an optional leading icon in
  * `accent`, the title in `subhead`, an optional subtitle in `meta`, and a [trailing] part. Rows inside one card are
@@ -87,7 +94,12 @@ fun ListRow(
 ) {
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(Radius.m)
-    val click = if (onClick != null) Modifier.tappable(shape, Role.Button, onClick) else Modifier
+    val click = when {
+        // The whole row is the switch, not only its knob.
+        trailing is RowTrailing.Toggle -> Modifier.toggles(trailing, shape)
+        onClick != null -> Modifier.tappable(shape, Role.Button, onClick)
+        else -> Modifier
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -108,13 +120,7 @@ fun ListRow(
                 Icon(AppIcon.Forward, contentDescription = null, tint = colors.iconQuiet, size = Size.iconM)
             is RowTrailing.Value -> BasicText(trailing.text, style = AppTheme.text.meta.copy(color = colors.textMuted))
             is RowTrailing.Badge -> Tag(trailing.text)
-            is RowTrailing.Toggle -> Switch(
-                checked = trailing.checked,
-                onCheckedChange = trailing.onCheckedChange,
-                label = title,
-                onLabel = trailing.onLabel,
-                offLabel = trailing.offLabel,
-            )
+            is RowTrailing.Toggle -> TouchTarget { SwitchTrack(trailing.checked) }
             is RowTrailing.Action -> IconButton(trailing.icon, trailing.label, trailing.onClick, tint = colors.accent)
         }
     }

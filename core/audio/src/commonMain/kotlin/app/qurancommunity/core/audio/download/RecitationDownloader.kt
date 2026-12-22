@@ -35,6 +35,9 @@ enum class RecitationOutcome {
     /** Nothing is left to fetch (some surahs may have failed; they are marked, and wait to be asked for again). */
     Done,
 
+    /** The reader let go of everything that was left. */
+    Stopped,
+
     /** The connection dropped; the system runs the queue again when it returns, from where it stopped. */
     NoConnection,
 
@@ -66,6 +69,9 @@ class RecitationDownloader internal constructor(
     private val runs = Mutex()
     private var loaded = false
 
+    /** The queue is empty because the reader emptied it, not because everything came. */
+    private var letGo = false
+
     val downloads: StateFlow<RecitationDownloads> = state.asStateFlow()
 
     /** Reads what is on the device and what was still asked for. */
@@ -73,6 +79,7 @@ class RecitationDownloader internal constructor(
 
     /** Adds [surahs] to the end of the queue; those here or already asked for stay as they are. */
     suspend fun ask(surahs: List<Int>): RecitationDownloads = change { now ->
+        letGo = false
         now.copy(
             queue = now.queue + surahs.filter { it !in now.present && it !in now.queue },
             failed = now.failed - surahs.toSet(),
@@ -82,7 +89,11 @@ class RecitationDownloader internal constructor(
 
     /** Takes [surahs] out of the queue; the file in progress stops and its part is deleted. */
     suspend fun cancel(surahs: List<Int>) {
-        change { it.copy(queue = it.queue - surahs.toSet(), noSpace = false) }
+        change { now ->
+            val left = now.queue - surahs.toSet()
+            letGo = left.isEmpty() && now.queue.isNotEmpty()
+            now.copy(queue = left, noSpace = false)
+        }
         withContext(dispatchers.io) { surahs.forEach(store::deletePartial) }
     }
 
@@ -104,8 +115,9 @@ class RecitationDownloader internal constructor(
 
     /** Fetches the queue's first surah; how the run ends, or null to go on with the next. */
     private suspend fun fetchNext(): RecitationOutcome? {
-        val surah = change { it.copy(running = it.queue.isNotEmpty(), fraction = 0f) }.queue.firstOrNull()
-            ?: return RecitationOutcome.Done
+        val surah = change { it.copy(running = it.queue.isNotEmpty(), fraction = here(it.queue.firstOrNull())) }
+            .queue.firstOrNull()
+            ?: return if (letGo) RecitationOutcome.Stopped else RecitationOutcome.Done
         val fetched = fetch(surah)
         when (fetched) {
             Fetched.Whole -> kept(surah)
@@ -120,6 +132,10 @@ class RecitationDownloader internal constructor(
             Fetched.Whole, Fetched.Cancelled, Fetched.Failed -> null
         }
     }
+
+    /** How much of [surah] is on the device before the rest of it comes: going on does not look like starting over. */
+    private fun here(surah: Int?): Float =
+        if (surah == null) 0f else (store.partialBytes(surah).toFloat() / RecitationFiles.bytes(surah)).coerceAtMost(1f)
 
     /**
      * Compares the kept records with the source once a week, as Quran Foundation's terms ask (ADR 0007): new timings

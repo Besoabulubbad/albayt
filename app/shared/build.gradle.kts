@@ -49,6 +49,27 @@ kotlin {
         named("androidHostTest").dependencies {
             implementation(libs.koin.test)
             implementation(libs.ktor.client.core) // the wiring test names the HTTP client's own types
+            implementation(project(":core:model")) // the downloads' state, which a journey changes
+            // The journeys: the real screens over the real Quran, used as a reader uses them.
+            runtimeOnly(libs.compose.uiTestManifest) // the activity they run in
+            implementation(libs.compose.uiTestJunit4)
+            implementation(libs.compose.uiTest)
+            implementation(libs.robolectric)
+            implementation(libs.robolectric.annotations)
+            implementation(libs.robolectric.shadowsFramework)
+            implementation(libs.junit)
+        }
+    }
+}
+
+// As in qurancommunity.screenshot: the Compose test stack's older Espresso cannot start on the newest Robolectric.
+dependencies {
+    constraints {
+        add("androidHostTestImplementation", libs.androidx.espresso.core) {
+            because("Espresso < 3.7 cannot initialise on the API 37 Robolectric runtime")
+        }
+        add("androidHostTestImplementation", "androidx.test:core:1.7.0") {
+            because("matches Espresso 3.7.0")
         }
     }
 }

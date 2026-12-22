@@ -86,17 +86,36 @@
     <string name="advanced_exclude">استبعد</string>
     <string name="advanced_exclude_hint">كلمات لا تريدها في الآية</string>
     <string name="advanced_exact">طابق التشكيل</string>
-    <string name="advanced_exact_details">الكلمة بحروفها وحركاتها كما كتبتها</string>
+    <string name="advanced_exact_details">تُشترط الحركات التي تكتبها، وما لم تكتبه لا يُشترط</string>
     <string name="advanced_on">مفعّل</string>
     <string name="advanced_off">مغلق</string>
     <string name="advanced_reset">إعادة ضبط</string>
     <string name="advanced_show">اعرض %1$s</string>
     <string name="advanced_show_none">لا نتائج</string>
     <string name="advanced_type_first">اكتب كلمة أولًا</string>
+    <!-- What the search is limited to, beside «بحث متقدم»: «دون: الناس» -->
+    <string name="advanced_without">دون: %1$s</string>
+    <!-- The root searched: «الجذر: ص ب ر»، and for a word of more than one: «الجذور: ت م م ، ي ت م» -->
+    <string name="advanced_root_used">الجذر: %1$s</string>
+    <string name="advanced_roots_used">الجذور: %1$s</string>
+    <!-- Nothing found: what would find something, each with its count. -->
+    <string name="advanced_none">لم نجد آية بهذه الاختيارات</string>
+    <string name="advanced_none_ways">هذه أقرب بحوث لها نتائج:</string>
+    <string name="advanced_way_marks">دون مطابقة التشكيل</string>
+    <string name="advanced_way_exclude">دون الاستبعاد</string>
+    <string name="advanced_way_place">في كل القرآن</string>
+    <string name="advanced_way_all_words">الكلمات متفرقة في الآية</string>
+    <string name="advanced_way_any_word">أي من الكلمات</string>
+    <string name="advanced_way_forms">بكل صيغ الكلمة</string>
+    <string name="advanced_way_root">بالجذر</string>
+    <string name="advanced_way_everything">دون أي شرط</string>
 
     <!-- «التنزيلات» (design v9 P3, ADR 0034) -->
     <string name="downloads_title">التنزيلات</string>
-    <string name="downloads_entry">التلاوة وصفحات المصحف دون اتصال</string>
+    <!-- The card in القرآن while nothing is downloaded; closed, it does not come back. -->
+    <string name="downloads_invite">استمع دون اتصال</string>
+    <string name="downloads_invite_details">نزّل تلاوة السور التي تريدها على جهازك</string>
+    <string name="downloads_invite_close">أخفِ هذه البطاقة</string>
     <string name="downloads_back">رجوع</string>
     <string name="downloads_mushaf">المصحف</string>
     <string name="downloads_pages">صفحات المصحف</string>
@@ -111,6 +130,8 @@
     <string name="downloads_all">نزّل كل القرآن</string>
     <string name="downloads_stop">أوقف التنزيل</string>
     <string name="downloads_no_space">لا توجد مساحة كافية على جهازك. احذف سورة أو أفرغ مساحة، ثم نزّل من جديد.</string>
+    <string name="downloads_notify">أظهر التنزيل في الإشعارات</string>
+    <string name="downloads_notify_details">لترى أين وصل بعد إغلاق التطبيق</string>
     <!-- A row's state: «١٢٠ م.ب ، على جهازك», «يُنزَّل ، ٦٠٪» -->
     <string name="downloads_here">على جهازك</string>
     <string name="downloads_coming">يُنزَّل ، %1$s</string>

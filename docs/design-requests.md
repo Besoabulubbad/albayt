@@ -209,7 +209,9 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
     - **«نزّل كل القرآن»** is above the surahs, not below all 114 of them. While surahs are on their way it reads «أوقف التنزيل».
     - **A row says** «١٢٠ م.ب», «يُنزَّل ، ٦٠٪», «في الانتظار», «ينتظر Wi-Fi», «ينتظر الاتصال», «ينتظر مساحة كافية», «على جهازك» or «تعذّر التنزيل».
     - **Deleting asks first.** On mobile data, a download says its size and offers «نزّل الآن» or «انتظر Wi-Fi».
-    - **Ways in:** a row in the القرآن tab, a row in «إعدادات القراءة», and «نزّل تلاوة …» in «المزيد» on the selected ayahs. The المصحف wing's tile (W1) comes with the wings.
+    - **The card in القرآن** («استمع دون اتصال») is an invitation (owner, 2026-12-22): it is there only while nothing is downloaded or asked for, and × closes it for good. The way in that always stays is the download button beside the page's title.
+    - **While something downloads and the phone's notifications are off for the app,** a row offers «أظهر التنزيل في الإشعارات».
+    - **Ways in:** the button beside القرآن's title, a row in «إعدادات القراءة», and «نزّل تلاوة …» in «المزيد» on the selected ayahs. The المصحف wing's tile (W1) comes with the wings.
     - **The question about the page fonts** no longer shows without a connection, or when every page is on the device.
     - **An open sheet hides the ayah bar,** which used to float over it.
 51. **Search: simple by default, one button for the rest (owner, 2026-12-22). Decided:**
@@ -218,4 +220,11 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
     - **«بحث متقدم»** is a button under the field (design v9 Q7's «خيارات»). It opens: صيغ الكلمة (كما كتبتها، كل الصيغ، الجذر), الكلمات (العبارة، كلها، أي منها), أين (كل القرآن، سورة، جزء، حزب), استبعد, and طابق التشكيل. «اعرض ٤٢ آية» counts as you choose. «البحث البسيط» leaves it.
     - **Q7's «بحث ذكي» switch is not used:** the button itself says which search is on.
     - **More results** load by themselves while scrolling; «اعرض المزيد» is gone.
+    - **The advanced search as it is used (owner, 2026-12-22: "not functional… press OK, keyboard still visible"). Decided:**
+        - **The keyboard's search key** closes the keyboard and the choices, and shows the results, from the main field and from «استبعد». Reading on (dragging the results) puts the keyboard away too, and «امسح» goes back to typing.
+        - **Typing closes the choices,** since live results are under the field. «اعرض ٤٢ آية» stays in sight under the open choices, on every phone and text size.
+        - **«لم نجد» is said only when typing rests,** never about a word that is not finished.
+        - **No dead end:** when the choices find nothing, the screen offers what would find something, each a single change with its count: the nearest spelling, «دون مطابقة التشكيل», «دون الاستبعاد», «في كل القرآن», «الكلمات متفرقة في الآية», «أي من الكلمات», «بكل صيغ الكلمة», «بالجذر»; and when no single change helps, «دون أي شرط».
+        - **Every condition in force is written** under «بحث متقدم» («الجذر ، سورة البقرة ، دون: الناس»), and the results of «الجذر» name the root they used («الجذر: ص ب ر»).
+        - **What the choices mean** changed with it: docs/specs/search-rules.md §6. A switch's whole row turns it.
 52. **Opening القرآن (owner, 2026-12-22: "slow why?"). Decided:** its data and the search's index are prepared after the first screen is drawn, and long lists build only the rows on screen (`CardRow`).

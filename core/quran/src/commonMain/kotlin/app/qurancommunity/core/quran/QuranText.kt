@@ -92,7 +92,8 @@ object QuranText {
     /** The combining marks below U+0900, which holds every mark of the text: [Char.category] is slow to ask. */
     private val combining = BooleanArray(0x900) { it.toChar().category == CharCategory.NON_SPACING_MARK }
 
-    private fun isCombining(c: Char): Boolean =
+    /** Whether [c] is a mark on the letter before it (tashkeel, the small alif), not a letter. */
+    fun isCombining(c: Char): Boolean =
         if (c.code < combining.size) combining[c.code] else c.category == CharCategory.NON_SPACING_MARK
 
     private fun isLetter(c: Char): Boolean = !isCombining(c) && c != TATWEEL && !isMarkOnly(c)
