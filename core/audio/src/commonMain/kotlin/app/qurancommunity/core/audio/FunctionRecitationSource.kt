@@ -31,29 +31,34 @@ import kotlinx.serialization.json.long
 internal class FunctionRecitationSource(
     private val client: HttpClient,
     private val url: String = RECITATION_URL,
-) : RecitationSource {
+) : RecitationSource, RecitationRecords {
 
     private val cache = mutableMapOf<Int, SurahRecitation>()
 
     override suspend fun surah(surah: Int): AppResult<SurahRecitation> {
         cache[surah]?.let { return AppResult.Success(it) }
-        return try {
-            val response = client.post(url) {
-                contentType(ContentType.Application.Json)
-                setBody("""{"data":{"surah":$surah}}""")
-            }
-            if (!response.status.isSuccess()) {
-                AppResult.Failure(AppError.Remote(response.status.value))
-            } else {
-                AppResult.Success(parse(response.bodyAsText()).also { cache[surah] = it })
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (@Suppress("SwallowedException") e: IOException) { // no connection: said as Offline, not a fault
-            AppResult.Failure(AppError.Offline)
-        } catch (e: IllegalArgumentException) {
-            AppResult.Failure(AppError.Unexpected(e)) // an answer that is not a recitation
+        return when (val answer = record(surah)) {
+            is AppResult.Success -> AppResult.Success(parse(answer.value).also { cache[surah] = it })
+            is AppResult.Failure -> answer
         }
+    }
+
+    override suspend fun record(surah: Int): AppResult<String> = try {
+        val response = client.post(url) {
+            contentType(ContentType.Application.Json)
+            setBody("""{"data":{"surah":$surah}}""")
+        }
+        if (response.status.isSuccess()) {
+            AppResult.Success(response.bodyAsText().also { parse(it) })
+        } else {
+            AppResult.Failure(AppError.Remote(response.status.value))
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (@Suppress("SwallowedException") e: IOException) { // no connection: said as Offline, not a fault
+        AppResult.Failure(AppError.Offline)
+    } catch (e: IllegalArgumentException) {
+        AppResult.Failure(AppError.Unexpected(e)) // an answer that is not a recitation
     }
 
     companion object {

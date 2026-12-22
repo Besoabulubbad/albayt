@@ -15,6 +15,7 @@ android {
 
 dependencies {
     implementation(project(":app:shared"))
+    implementation(project(":core:audio")) // RecitationDownloaderOwner, for the transfer service (ADR 0034)
     implementation(libs.androidx.activity) // enableEdgeToEdge
     implementation(libs.androidx.activity.compose)
     implementation(libs.compose.runtime) // setContent { App() }

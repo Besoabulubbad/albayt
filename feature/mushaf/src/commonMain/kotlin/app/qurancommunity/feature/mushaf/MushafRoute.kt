@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.qurancommunity.core.navigation.DownloadsKey
 import app.qurancommunity.core.navigation.MushafKey
 import app.qurancommunity.core.navigation.Navigator
 import app.qurancommunity.core.platform.MotionSettings
@@ -28,6 +29,7 @@ fun MushafRoute(key: MushafKey, navigator: Navigator) {
         when (effect) {
             MushafEffect.Back -> navigator.back()
             is MushafEffect.OpenElsewhere -> navigator.resetTo(effect.path)
+            MushafEffect.OpenDownloads -> navigator.goTo(DownloadsKey)
             is MushafEffect.Share -> share.shareText(effect.text)
             is MushafEffect.Copy -> clipboard.setText(AnnotatedString(effect.text))
         }

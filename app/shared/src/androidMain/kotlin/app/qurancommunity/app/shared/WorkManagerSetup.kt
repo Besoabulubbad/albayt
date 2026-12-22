@@ -1,6 +1,9 @@
 package app.qurancommunity.app.shared
 
 import androidx.work.Configuration
+import androidx.work.DelegatingWorkerFactory
+import app.qurancommunity.core.audio.download.RecitationDownloader
+import app.qurancommunity.core.audio.download.RecitationWorkerFactory
 import app.qurancommunity.core.quran.font.FontWorkerFactory
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
@@ -11,6 +14,19 @@ import org.koin.core.component.get
  */
 object WorkManagerSetup : KoinComponent {
     fun configuration(): Configuration = Configuration.Builder()
-        .setWorkerFactory(get<FontWorkerFactory>())
+        .setWorkerFactory(
+            DelegatingWorkerFactory().apply {
+                addFactory(get<FontWorkerFactory>())
+                addFactory(get<RecitationWorkerFactory>())
+            },
+        )
+        // The recitation's transfer is a job of its own, numbered below WorkManager's (ADR 0034).
+        .setJobSchedulerJobIdRange(FIRST_JOB, LAST_JOB)
         .build()
+
+    /** The app's one downloader, for the transfer service the system creates. */
+    fun recitationDownloader(): RecitationDownloader = get()
+
+    private const val FIRST_JOB = 1_000
+    private const val LAST_JOB = 100_000
 }

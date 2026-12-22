@@ -111,6 +111,8 @@ import app.qurancommunity.feature.mushaf.resources.reader_more
 import app.qurancommunity.feature.mushaf.resources.reader_next
 import app.qurancommunity.feature.mushaf.resources.reader_notice_copied
 import app.qurancommunity.feature.mushaf.resources.reader_notice_copied_many
+import app.qurancommunity.feature.mushaf.resources.reader_notice_download_waits
+import app.qurancommunity.feature.mushaf.resources.reader_notice_downloading
 import app.qurancommunity.feature.mushaf.resources.reader_notice_removed
 import app.qurancommunity.feature.mushaf.resources.reader_notice_saved
 import app.qurancommunity.feature.mushaf.resources.reader_of
@@ -191,6 +193,7 @@ private fun ReaderContent(
                 format = format,
                 onChoose = { onIntent(MushafIntent.Choose(it)) },
                 onNetwork = { onIntent(MushafIntent.AnswerMobileData(allow = it)) },
+                onDownloads = { onIntent(MushafIntent.OpenDownloads) },
             )
         }
         // «المزيد»: the selection's details: one ayah's doors and «اسأل عنها في المجتمع», or a range's title.
@@ -206,6 +209,7 @@ private fun ReaderContent(
             } else if (passage != null) {
                 RangeSheet(passage, format, onIntent)
             }
+            if (passage != null) RecitationRow(passage, state.recitation, format, onIntent)
         }
         ModalSheet(
             visible = state.askMobileData,
@@ -322,7 +326,9 @@ private fun Pages(
     var area by remember { mutableStateOf(Rect.Zero) }
     // The bar shows only on a page that holds part of the selection, once a page turn is over.
     val still by remember { derivedStateOf { pager.currentPage == pager.settledPage } }
-    selectionBounds[pager.currentPage + 1]?.takeIf { state.selection != null && still && it.overlaps(area) }?.let {
+    // It is a window of its own, over everything: an open sheet hides it.
+    val barFits = state.selection != null && !state.sheetOpen && still
+    selectionBounds[pager.currentPage + 1]?.takeIf { barFits && it.overlaps(area) }?.let {
         val underBar = with(LocalDensity.current) { scrolled?.top?.toPx() ?: 0f }
         SelectionBar(state, it.intersect(area), area.copy(top = area.top + underBar), format, onIntent)
     }
@@ -488,11 +494,14 @@ private fun Notice(notice: Notice?, onIntent: (MushafIntent) -> Unit, modifier: 
         Notice.Copied -> stringResource(Res.string.reader_notice_copied)
         Notice.CopiedMany -> stringResource(Res.string.reader_notice_copied_many)
         Notice.ListeningUnavailable -> stringResource(Res.string.reader_listening_unavailable)
+        Notice.Downloading -> stringResource(Res.string.reader_notice_downloading)
+        Notice.DownloadWaitsForWifi -> stringResource(Res.string.reader_notice_download_waits)
     }
     Box(modifier.padding(Layout.screenPadding)) {
         val icon = when (notice) {
             Notice.Saved -> AppIcon.Saved
             Notice.ListeningUnavailable -> AppIcon.Reciter
+            Notice.Downloading, Notice.DownloadWaitsForWifi -> AppIcon.Download
             else -> AppIcon.Done
         }
         Toast(text, icon = icon)

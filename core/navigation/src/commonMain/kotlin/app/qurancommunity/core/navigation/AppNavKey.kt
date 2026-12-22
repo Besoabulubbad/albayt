@@ -35,6 +35,9 @@ sealed interface AppNavKey : NavKey
 
 @Serializable data class MushafSearchKey(val query: String? = null) : AppNavKey
 
+/** The recitation and the Mushaf's pages on the device (design v9 P3). */
+@Serializable data object DownloadsKey : AppNavKey
+
 @Serializable data class AyahStudyKey(val verseKey: String) : AppNavKey
 
 @Serializable data class WordStudyKey(val location: String) : AppNavKey

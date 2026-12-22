@@ -74,6 +74,16 @@ class SelectionBarTest {
         assertBar(shown = false)
     }
 
+    @Test
+    fun an_open_sheet_hides_the_bar() {
+        show()
+        assertBar(shown = true)
+        state = state.copy(askMobileData = true)
+        assertBar(shown = false)
+        state = state.copy(askMobileData = false)
+        assertBar(shown = true)
+    }
+
     private fun show() = compose.setContent { AppTheme { MushafScreen(state, {}) } }
 
     private fun assertBar(shown: Boolean) {

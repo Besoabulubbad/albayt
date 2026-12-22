@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The download's system notification (ADR 0034); the app's own copy is in the features. -->
+<resources>
+    <string name="recitation_download_channel">تنزيل التلاوة</string>
+    <string name="recitation_download_title">يُنزَّل المصحف المرتّل</string>
+</resources>

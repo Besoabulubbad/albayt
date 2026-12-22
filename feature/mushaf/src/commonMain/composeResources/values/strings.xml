@@ -87,4 +87,16 @@
     <string name="reader_listening_unavailable">الاستماع غير متاح بعد</string>
     <string name="reader_error">تعذّر فتح الصفحة.</string>
     <string name="reader_retry">حاول مجددًا</string>
+
+    <!-- Downloading the recitation (ADR 0034) -->
+    <string name="reader_downloads">التنزيلات</string>
+    <string name="reader_downloads_details">التلاوة وصفحات المصحف دون اتصال</string>
+    <string name="reader_recitation_get">نزّل تلاوة %1$s</string>
+    <string name="reader_recitation_get_many">نزّل تلاوة السور المحددة</string>
+    <string name="reader_recitation_size">%1$s م.ب ، للاستماع دون اتصال</string>
+    <string name="reader_recitation_here">التلاوة على جهازك</string>
+    <string name="reader_recitation_coming">تُنزَّل التلاوة</string>
+    <string name="reader_recitation_see">تجدها في التنزيلات</string>
+    <string name="reader_notice_downloading">تُنزَّل التلاوة الآن ، تابعها في التنزيلات</string>
+    <string name="reader_notice_download_waits">تُنزَّل التلاوة حين تتصل بشبكة Wi-Fi ، غيّر ذلك من التنزيلات</string>
 </resources>

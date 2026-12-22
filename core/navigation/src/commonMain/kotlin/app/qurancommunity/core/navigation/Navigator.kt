@@ -53,6 +53,7 @@ val appNavSerializersModule: SerializersModule = SerializersModule {
         subclass(MushafKey::class, MushafKey.serializer())
         subclass(MushafIndexKey::class, MushafIndexKey.serializer())
         subclass(MushafSearchKey::class, MushafSearchKey.serializer())
+        subclass(DownloadsKey::class, DownloadsKey.serializer())
         subclass(AyahStudyKey::class, AyahStudyKey.serializer())
         subclass(WordStudyKey::class, WordStudyKey.serializer())
         subclass(SurahOverviewKey::class, SurahOverviewKey.serializer())

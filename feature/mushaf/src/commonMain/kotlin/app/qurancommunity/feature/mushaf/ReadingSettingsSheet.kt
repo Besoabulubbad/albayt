@@ -7,13 +7,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import app.qurancommunity.core.designsystem.AppTheme
+import app.qurancommunity.core.designsystem.component.Divider
+import app.qurancommunity.core.designsystem.component.ListRow
+import app.qurancommunity.core.designsystem.component.RowTrailing
 import app.qurancommunity.core.designsystem.component.SegmentedControl
+import app.qurancommunity.core.designsystem.icon.AppIcon
 import app.qurancommunity.core.domain.MobileData
 import app.qurancommunity.core.domain.MushafFonts
 import app.qurancommunity.core.domain.PageMargins
 import app.qurancommunity.core.domain.PageTheme
 import app.qurancommunity.core.localization.AppFormatter
 import app.qurancommunity.feature.mushaf.resources.Res
+import app.qurancommunity.feature.mushaf.resources.reader_downloads
+import app.qurancommunity.feature.mushaf.resources.reader_downloads_details
 import app.qurancommunity.feature.mushaf.resources.reader_fonts_any_network
 import app.qurancommunity.feature.mushaf.resources.reader_fonts_complete
 import app.qurancommunity.feature.mushaf.resources.reader_fonts_label
@@ -43,6 +49,7 @@ internal fun ReadingSettingsSheet(
     format: AppFormatter,
     onChoose: (ReadingChoice) -> Unit,
     onNetwork: (allowMobileData: Boolean) -> Unit,
+    onDownloads: () -> Unit,
 ) {
     val colors = AppTheme.colors
     BasicText(
@@ -76,6 +83,15 @@ internal fun ReadingSettingsSheet(
         selected = themes.indexOf(look.theme),
         onSelect = { onChoose(ReadingChoice.Theme(themes[it])) },
         modifier = Modifier.fillMaxWidth(),
+    )
+
+    Divider()
+    ListRow(
+        stringResource(Res.string.reader_downloads),
+        subtitle = stringResource(Res.string.reader_downloads_details),
+        icon = AppIcon.Download,
+        trailing = RowTrailing.Chevron,
+        onClick = onDownloads,
     )
 }
 

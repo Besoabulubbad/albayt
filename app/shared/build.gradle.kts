@@ -25,7 +25,7 @@ kotlin {
             implementation(project(":core:platform"))
             implementation(project(":core:analytics"))
             implementation(project(":core:quran"))
-            implementation(project(":core:audio")) // the recitation player (ADR 0007, 0024)
+            api(project(":core:audio")) // the recitation player (ADR 0007, 0024) and its downloads (0034)
             implementation(project(":core:astronomy"))
             implementation(project(":core:database"))
             implementation(project(":core:data"))
@@ -48,6 +48,7 @@ kotlin {
         }
         named("androidHostTest").dependencies {
             implementation(libs.koin.test)
+            implementation(libs.ktor.client.core) // the wiring test names the HTTP client's own types
         }
     }
 }

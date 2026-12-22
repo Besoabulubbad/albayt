@@ -23,8 +23,11 @@ internal class AndroidMotionSettings(private val context: Context) : MotionSetti
 }
 
 internal class AndroidNetworkInfo(private val context: Context) : NetworkInfo {
-    override fun metered(): Boolean =
-        context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered ?: false
+    override fun metered(): Boolean {
+        val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return false
+        // With no connection at all Android answers "metered": there is nothing to ask about then.
+        return connectivity.activeNetwork != null && connectivity.isActiveNetworkMetered
+    }
 }
 
 actual val platformModule: Module = module {

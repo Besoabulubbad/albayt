@@ -23,6 +23,7 @@ Every library and tool, the version we intend to pin, and where it was checked. 
 | kotlinx.coroutines | 1.11.0 |
 | kotlinx.serialization | 1.13.0 |
 | kotlinx-datetime | 0.8.0 |
+| kotlinx-io | 0.9.3 (files in common code, ADR 0034) |
 | SQLDelight | 2.4.1 |
 | Ktor client | 3.6.2 |
 | Coil | 3.6.3 |

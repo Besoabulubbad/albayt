@@ -3,9 +3,9 @@ package app.qurancommunity.feature.mushaf
 import androidx.lifecycle.viewModelScope
 import app.qurancommunity.core.common.AppResult
 import app.qurancommunity.core.domain.AyahActions
+import app.qurancommunity.core.domain.Downloads
 import app.qurancommunity.core.domain.Listening
 import app.qurancommunity.core.domain.MobileData
-import app.qurancommunity.core.domain.MushafFonts
 import app.qurancommunity.core.domain.MushafOrder
 import app.qurancommunity.core.domain.ReadMushaf
 import app.qurancommunity.core.domain.ReaderSettings
@@ -34,12 +34,13 @@ class MushafViewModel(
     private val key: MushafKey,
     private val reader: ReadMushaf,
     private val actions: AyahActions,
-    private val mushafFonts: MushafFonts,
     private val network: NetworkInfo,
     private val settings: ReaderSettings,
     private val listening: Listening,
+    private val downloads: Downloads,
 ) : ScreenViewModel<MushafUiState, MushafIntent, MushafEffect>(MushafUiState()) {
 
+    private val mushafFonts = downloads.fonts
     private var savedJob: Job? = null
     private val fontJobs = mutableMapOf<Int, Job>()
 
@@ -47,6 +48,8 @@ class MushafViewModel(
         open()
         viewModelScope.launch { mushafFonts.progress.collect { setState { copy(fontsProgress = it) } } }
         viewModelScope.launch { askAboutMobileData() }
+        viewModelScope.launch { mushafFonts.network.collect { setState { copy(mobileData = it) } } }
+        viewModelScope.launch { downloads.recitation.collect { setState { copy(recitation = it) } } }
         // Every surah's basmala is drawn in page 1's font (the printed basmala), so page 1 is followed from the start.
         followFont(BASMALA_PAGE)
         viewModelScope.launch { mushafFonts.surahNames().collect { setState { copy(surahNames = it) } } }
@@ -123,6 +126,7 @@ class MushafViewModel(
             setState { copy(notice = if (many) Notice.CopiedMany else Notice.Copied) }
         }
         MushafIntent.Ask -> ask()
+        MushafIntent.DownloadRecitation -> downloadRecitation()
         MushafIntent.NoticeShown -> setState { copy(notice = null) }
     }
 
@@ -131,14 +135,15 @@ class MushafViewModel(
         is MushafIntent.Choose -> choose(intent.choice)
         is MushafIntent.AnswerMobileData -> {
             setState { copy(askMobileData = false) }
-            viewModelScope.launch {
-                mushafFonts.answer(intent.allow)
-                val answer = mushafFonts.mobileData()
-                setState { copy(mobileData = answer) }
-            }
+            viewModelScope.launch { downloads.allowMobileData(intent.allow) }
             Unit
         }
         MushafIntent.PostponeMobileData -> setState { copy(askMobileData = false) }
+        MushafIntent.OpenDownloads -> {
+            setState { copy(settingsOpen = false) }
+            close()
+            sendEffect(MushafEffect.OpenDownloads)
+        }
     }
 
     /** A reading setting changed. */
@@ -153,9 +158,9 @@ class MushafViewModel(
 
     /** On mobile data, with the question never answered, ask once (ADR 0013); on Wi-Fi the download just runs. */
     private suspend fun askAboutMobileData() {
-        val answer = mushafFonts.mobileData()
-        setState { copy(mobileData = answer) }
-        if (network.metered() && answer == MobileData.NotAsked) {
+        // Nothing to ask once every page is on the device.
+        if (mushafFonts.progress.first().complete) return
+        if (network.metered() && mushafFonts.mobileData() == MobileData.NotAsked) {
             setState { copy(askMobileData = true) }
         }
     }
@@ -235,6 +240,19 @@ class MushafViewModel(
             keys.forEach { key -> if (actions.saved(key).first() == removing) actions.toggleSaved(key) }
             setState { copy(notice = if (removing) Notice.Removed else Notice.Saved) }
         }
+    }
+
+    /** Asks for the selection's surahs, or opens «التنزيلات» when they are here or on their way. */
+    private fun downloadRecitation() {
+        val surahs = currentState.selection?.surahs ?: return
+        val known = currentState.recitation
+        if (surahs.all { it in known.present || it in known.queue }) {
+            handle(MushafIntent.OpenDownloads)
+            return
+        }
+        val waits = network.metered() && currentState.mobileData != MobileData.Allowed
+        viewModelScope.launch { downloads.download(surahs) }
+        setState { copy(notice = if (waits) Notice.DownloadWaitsForWifi else Notice.Downloading, moreOpen = false) }
     }
 
     /** «اسأل عنها في المجتمع»: a question in المجتمع with this verse attached (design v8 B7). */

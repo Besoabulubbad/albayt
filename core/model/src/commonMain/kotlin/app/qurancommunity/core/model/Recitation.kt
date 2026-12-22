@@ -51,3 +51,22 @@ data class PlaybackState(
     /** Whether a recitation is under way (playing or paused), so the mini player shows. */
     val active: Boolean get() = scope != null
 }
+
+/**
+ * The recitation on the device and on its way there, by surah: [present] with each file's bytes; [queue] in order, its
+ * first being fetched while [running], [fraction] of it done; [failed] ones to try again; [noSpace] when the device is
+ * full.
+ */
+data class RecitationDownloads(
+    val present: Map<Int, Long> = emptyMap(),
+    val queue: List<Int> = emptyList(),
+    val running: Boolean = false,
+    val fraction: Float = 0f,
+    val failed: Set<Int> = emptySet(),
+    val noSpace: Boolean = false,
+) {
+    val usedBytes: Long get() = present.values.sum()
+
+    /** The surah being fetched now. */
+    val current: Int? get() = if (running) queue.firstOrNull() else null
+}

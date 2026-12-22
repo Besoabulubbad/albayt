@@ -10,6 +10,7 @@ import app.qurancommunity.core.data.CollectionsRepository
 import app.qurancommunity.core.data.PreferencesRepository
 import app.qurancommunity.core.data.ReadingRepository
 import app.qurancommunity.core.domain.AyahActions
+import app.qurancommunity.core.domain.Downloads
 import app.qurancommunity.core.domain.FontsProgress
 import app.qurancommunity.core.domain.Listening
 import app.qurancommunity.core.domain.MobileData
@@ -33,6 +34,7 @@ import app.qurancommunity.core.model.MushafPosition
 import app.qurancommunity.core.model.PageFont
 import app.qurancommunity.core.model.PlayScope
 import app.qurancommunity.core.model.QuranWord
+import app.qurancommunity.core.model.RecitationDownloads
 import app.qurancommunity.core.model.RevelationPlace
 import app.qurancommunity.core.model.RootUsage
 import app.qurancommunity.core.model.SharedPhrase
@@ -55,10 +57,12 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 
@@ -119,19 +123,38 @@ class MushafViewModelTest {
     }
 
     /** Page fonts: every page is on the fallback until [saved] says otherwise. */
-    private class Fonts(var answer: MobileData = MobileData.NotAsked) : MushafFonts {
+    private class Fonts(var answer: MobileData = MobileData.NotAsked, present: Int = 0) : MushafFonts {
         val saved = MutableStateFlow<Set<Int>>(emptySet())
         val answers = mutableListOf<Boolean>()
         override fun font(page: Int): Flow<PageFont> =
             saved.map { if (page in it) PageFont.Exact(page, bytes = byteArrayOf()) else PageFont.Fallback }
-        override val progress: Flow<FontsProgress> = flowOf(FontsProgress(present = 0, running = true))
+        override val progress: Flow<FontsProgress> = flowOf(FontsProgress(present, running = present < 604))
         override fun surahNames(): Flow<SurahNameFont?> = flowOf(null)
         override suspend fun mobileData(): MobileData = answer
+        private val answered = MutableStateFlow(answer)
+        override val network: Flow<MobileData> = answered
         override suspend fun begin() = Unit
         override suspend fun answer(allow: Boolean) {
             answers += allow
             answer = if (allow) MobileData.Allowed else MobileData.WifiOnly
+            answered.value = answer
         }
+    }
+
+    /** What was asked to be downloaded; the answer on networks goes to [fonts]. */
+    private class Kept(override val fonts: MushafFonts) : Downloads {
+        val asked = mutableListOf<Int>()
+        override val recitation = MutableStateFlow(RecitationDownloads())
+        override val network: Flow<MobileData> = fonts.network
+        override suspend fun begin() = Unit
+        override suspend fun downloadPages() = Unit
+        override suspend fun download(surahs: List<Int>) {
+            asked += surahs
+            recitation.value = RecitationDownloads(queue = surahs)
+        }
+        override suspend fun cancel(surahs: List<Int>) = Unit
+        override suspend fun delete(surah: Int) = Unit
+        override suspend fun allowMobileData(allow: Boolean) = fonts.answer(allow)
     }
 
     /** Preferences in memory. */
@@ -246,7 +269,7 @@ class MushafViewModelTest {
         key: MushafKey,
         reading: Reading,
         collections: Collections = Collections(),
-        fonts: MushafFonts = Fonts(),
+        downloads: Downloads = Kept(Fonts()),
         metered: Boolean = false,
         prefs: PreferencesRepository = Prefs(),
         listening: Listening = listening(),
@@ -254,11 +277,39 @@ class MushafViewModelTest {
         key,
         ReadMushaf(quran, reading),
         AyahActions(quran, study, collections),
-        fonts,
         Network(metered),
         ReaderSettings(prefs),
         listening,
+        downloads,
     )
+
+    @Test
+    fun with_every_page_here_mobile_data_is_not_asked_about() = runAppTest {
+        val model = model(MushafKey(page = 40), Reading(), downloads = Kept(Fonts(present = 604)), metered = true)
+        testScheduler.advanceUntilIdle()
+        assertFalse(model.state.value.askMobileData)
+    }
+
+    @Test
+    fun the_selection_s_recitation_is_asked_for_once_and_then_leads_to_the_downloads() = runAppTest {
+        val fonts = Fonts()
+        val downloads = Kept(fonts)
+        val model = model(MushafKey(page = 40), Reading(), downloads = downloads, metered = true)
+        val effects = mutableListOf<MushafEffect>()
+        backgroundScope.launch { model.effects.collect(effects::add) }
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
+        testScheduler.runCurrent()
+        model.onIntent(MushafIntent.DownloadRecitation)
+        testScheduler.runCurrent()
+        assertEquals(listOf(2), downloads.asked)
+        assertEquals(Notice.DownloadWaitsForWifi, model.state.value.notice, "on mobile data it says what it waits for")
+
+        model.onIntent(MushafIntent.DownloadRecitation)
+        testScheduler.runCurrent()
+        assertEquals(listOf(2), downloads.asked, "not asked for twice")
+        assertEquals(listOf<MushafEffect>(MushafEffect.OpenDownloads), effects)
+    }
 
     @Test
     fun a_tap_moves_the_selection_and_a_tap_on_the_selected_ayah_unselects_it() = runAppTest {
@@ -346,7 +397,7 @@ class MushafViewModelTest {
     fun the_reading_settings_open_and_each_choice_applies_and_is_kept() = runAppTest {
         val fonts = Fonts()
         val prefs = Prefs()
-        val model = model(MushafKey(page = 40), Reading(), fonts = fonts, prefs = prefs)
+        val model = model(MushafKey(page = 40), Reading(), downloads = Kept(fonts), prefs = prefs)
         testScheduler.advanceUntilIdle()
         assertEquals(ReadingLook(), model.state.value.look, "ضيقة، كالتطبيق by default")
 
@@ -359,7 +410,7 @@ class MushafViewModelTest {
         model.onIntent(MushafIntent.Settings(open = false))
         assertEquals(false, model.state.value.settingsOpen)
 
-        val again = model(MushafKey(page = 40), Reading(), fonts = fonts, prefs = prefs)
+        val again = model(MushafKey(page = 40), Reading(), downloads = Kept(fonts), prefs = prefs)
         testScheduler.advanceUntilIdle()
         assertEquals(PageMargins.Normal, again.state.value.look.margins, "kept on the device")
     }
@@ -367,7 +418,7 @@ class MushafViewModelTest {
     @Test
     fun a_page_is_drawn_in_its_exact_font_the_moment_it_is_saved() = runAppTest {
         val fonts = Fonts()
-        val model = model(MushafKey(page = 40), Reading(), fonts = fonts)
+        val model = model(MushafKey(page = 40), Reading(), downloads = Kept(fonts))
         testScheduler.advanceUntilIdle()
         assertEquals(PageFont.Fallback, model.state.value.fonts[40])
         fonts.saved.value = setOf(40)
@@ -382,7 +433,7 @@ class MushafViewModelTest {
         assertEquals(false, onWifi.state.value.askMobileData)
 
         val fonts = Fonts()
-        val metered = model(MushafKey(page = 40), Reading(), fonts = fonts, metered = true)
+        val metered = model(MushafKey(page = 40), Reading(), downloads = Kept(fonts), metered = true)
         testScheduler.advanceUntilIdle()
         assertEquals(true, metered.state.value.askMobileData)
         metered.onIntent(MushafIntent.AnswerMobileData(allow = false))
@@ -390,7 +441,7 @@ class MushafViewModelTest {
         assertEquals(false, metered.state.value.askMobileData)
         assertEquals(listOf(false), fonts.answers)
 
-        val again = model(MushafKey(page = 40), Reading(), fonts = fonts, metered = true)
+        val again = model(MushafKey(page = 40), Reading(), downloads = Kept(fonts), metered = true)
         testScheduler.advanceUntilIdle()
         assertEquals(false, again.state.value.askMobileData, "answered once, never asked again")
     }
@@ -398,13 +449,13 @@ class MushafViewModelTest {
     @Test
     fun closing_the_question_remembers_nothing_and_the_network_can_change_in_the_settings() = runAppTest {
         val fonts = Fonts()
-        val model = model(MushafKey(page = 40), Reading(), fonts = fonts, metered = true)
+        val model = model(MushafKey(page = 40), Reading(), downloads = Kept(fonts), metered = true)
         testScheduler.advanceUntilIdle()
         model.onIntent(MushafIntent.PostponeMobileData)
         testScheduler.advanceUntilIdle()
         assertEquals(false, model.state.value.askMobileData)
         assertEquals(emptyList(), fonts.answers, "closed, not answered")
-        val next = model(MushafKey(page = 40), Reading(), fonts = fonts, metered = true)
+        val next = model(MushafKey(page = 40), Reading(), downloads = Kept(fonts), metered = true)
         testScheduler.advanceUntilIdle()
         assertEquals(true, next.state.value.askMobileData, "asked again next time")
 

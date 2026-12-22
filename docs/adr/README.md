@@ -50,6 +50,7 @@ Design and content decisions made with the designer live in [`design/DECISIONS.m
 | [0031](0031-v9-main-page-radio-moon.md) | Design v9 assets: the main page, «إذاعة القرآن», and the moon in release 1 | accepted, amended by 0032 | 2026-12-06 |
 | [0032](0032-design-v9-r1.md) | Design v9 for release 1 is adopted: the yellow accent, two hizbs a day, Digital Khatt on cards | accepted, amended by 0033 | 2026-12-06 |
 | [0033](0033-one-printing-1405.md) | One printing: the Mushaf is مصحف المدينة 1405H, with its own fonts and lines | accepted | 2026-12-22 |
+| [0034](0034-recitation-downloads.md) | Recitation downloads: a queue of surahs, run as a user-initiated transfer | accepted | 2026-12-22 |
 
 ## How these were decided
 

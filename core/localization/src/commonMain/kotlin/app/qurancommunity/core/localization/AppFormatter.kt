@@ -22,6 +22,10 @@ class AppFormatter(val language: AppLanguage) {
 
     fun number(value: Int): String = number(value.toLong())
 
+    /** A number with one decimal, given in tenths: 14 is «١٫٤» / "1.4". */
+    fun tenths(value: Long): String =
+        digits(value / TENTHS) + (if (language == AppLanguage.Arabic) ARABIC_DECIMAL else ".") + digits(value % TENTHS)
+
     /** A range with an en dash and no spaces: «١٤٣–١٤٤» / "143–144" (DESIGN §2). */
     fun range(from: Int, to: Int): String = "${digits(from)}$EN_DASH${digits(to)}"
 
@@ -71,6 +75,8 @@ class AppFormatter(val language: AppLanguage) {
 
     private companion object {
         const val GROUP = 3
+        const val TENTHS = 10
+        const val ARABIC_DECIMAL = "٫"
         const val EN_DASH = '–'
         const val ARABIC_INDIC_ZERO = '٠'
         const val ARABIC_THOUSANDS = "٬"
