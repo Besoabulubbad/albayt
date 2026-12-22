@@ -10,7 +10,9 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -269,13 +271,18 @@ private fun Pages(
     // Where the selection is on each page, and the pages' area, to place the ayah bar beside it.
     val selectionBounds = remember { mutableStateMapOf<Int, Rect>() }
     var area by remember { mutableStateOf(Rect.Zero) }
-    if (state.selection != null) SelectionBar(state, selectionBounds[pager.currentPage + 1], area, format, onIntent)
+    // The bar shows only on a page that holds part of the selection, once a page turn is over.
+    val still by remember { derivedStateOf { pager.currentPage == pager.settledPage } }
+    selectionBounds[pager.currentPage + 1]?.takeIf { state.selection != null && still }?.let { anchor ->
+        SelectionBar(state, anchor, area.top, format, onIntent)
+    }
     HorizontalPager(
         state = pager,
         modifier = modifier.fillMaxWidth().onGloballyPositioned { area = it.boundsInRoot() },
         beyondViewportPageCount = 1,
     ) { index ->
         val number = index + 1
+        DisposableEffect(number) { onDispose { selectionBounds.remove(number) } }
         val font = state.fonts[number] ?: PageFont.Fallback
         val family = rememberMushafFontFamily(font)
         val names = rememberSurahNameFontFamily(state.surahNames)
@@ -523,14 +530,13 @@ private const val SPEED_SLOW = 0.75f
 
 /**
  * The ayah bar beside the selection (owner, 2026-12-04): play (from the ayah onwards, or exactly the selected ayahs),
- * save, share, copy and «المزيد». Above the selection, or below it near the page's top; at the page's foot when the
- * selection is on another page.
+ * save, share, copy and «المزيد». Above the selection, or below it near the page's top.
  */
 @Composable
 private fun SelectionBar(
     state: MushafUiState,
-    anchor: Rect?,
-    area: Rect,
+    anchor: Rect,
+    topLimit: Float,
     format: AppFormatter,
     onIntent: (MushafIntent) -> Unit,
 ) {
@@ -538,8 +544,7 @@ private fun SelectionBar(
     val text = passage?.let { passageText(it, format) }
     AyahBarPopup(
         anchor = anchor,
-        topLimit = area.top,
-        fallbackBottom = area.bottom,
+        topLimit = topLimit,
         onDismiss = { onIntent(MushafIntent.CloseSheet) },
     ) {
         AyahBar(
