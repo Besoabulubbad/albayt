@@ -41,6 +41,9 @@ sealed interface MushafLine {
 data class MushafPage(val number: Int, val lines: List<MushafLine>) {
     companion object {
         const val COUNT = 604
+
+        /** Pages 1 and 2, الفاتحة and the start of البقرة, are printed inside an illuminated frame. */
+        const val FRAMED = 2
     }
 }
 

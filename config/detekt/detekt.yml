@@ -83,7 +83,7 @@ Compose:
   active: true
   CompositionLocalAllowlist:
     active: true
-    allowedCompositionLocals: ['LocalAppPalette', 'LocalAppTextStyles', 'LocalReduceMotion']
+    allowedCompositionLocals: ['LocalAppPalette', 'LocalAppTextStyles', 'LocalReduceMotion', 'LocalFrameDrawing']
   ContentEmitterReturningValues:
     active: true
   ModifierMissing:

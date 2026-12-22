@@ -10,6 +10,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.qurancommunity.core.designsystem.AppTheme
+import app.qurancommunity.core.designsystem.component.LocalFrameDrawing
+import kotlin.coroutines.EmptyCoroutineContext
 
 /**
  * Renders [content] exactly as one [PreviewVariant]: theme and direction from [AppTheme], the font scale through
@@ -19,7 +21,10 @@ import app.qurancommunity.core.designsystem.AppTheme
 @Composable
 fun AppPreview(variant: PreviewVariant, content: @Composable () -> Unit) {
     val density = LocalDensity.current
-    CompositionLocalProvider(LocalDensity provides Density(density.density, variant.fontScale)) {
+    CompositionLocalProvider(
+        LocalDensity provides Density(density.density, variant.fontScale),
+        LocalFrameDrawing provides EmptyCoroutineContext,
+    ) {
         AppTheme(mode = variant.theme, language = variant.language) {
             Box(Modifier.width(variant.widthDp.dp).background(AppTheme.colors.bg)) {
                 content()

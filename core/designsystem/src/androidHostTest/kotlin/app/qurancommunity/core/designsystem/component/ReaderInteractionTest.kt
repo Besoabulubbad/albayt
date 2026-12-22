@@ -7,10 +7,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
@@ -24,6 +27,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -34,6 +38,7 @@ import kotlin.test.assertTrue
  * reports where it is, and the ayah bar sits beside the selection, never over it.
  */
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // the frame is drawn into a real bitmap
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
 class ReaderInteractionTest {
 
@@ -137,11 +142,29 @@ class ReaderInteractionTest {
     }.single().layoutInput.style.fontSize
 
     @Test
-    fun the_framed_first_pages_are_enlarged_to_the_size_of_the_others() {
+    fun the_framed_first_pages_share_one_size_of_their_own() {
         fun width(page: Int) = PageFont.Exact(page, file = "p$page.ttf").printedLineWidth()!!
-        assertEquals(width(3) * 0.75f, width(1), "page 1's font is cut at three quarters")
         assertEquals(width(1), width(2))
         assertEquals(width(3), width(604))
+        assertTrue(width(1) < width(3), "their lines are shorter, inside the frame")
         assertNull(PageFont.Fallback.printedLineWidth(), "Digital Khatt has no printed width")
+    }
+
+    @Test
+    fun a_framed_page_reads_its_title_out_and_reports_taps_inside_the_frame() {
+        val taps = mutableListOf<Pair<Int, Int>>()
+        val mark = BandMark("ترتيبها", "١")
+        val title = PrintedLine.Band(surah = 1, name = "سورة الفاتحة", details = "مكية", start = mark, end = mark)
+        val lines = listOf(title) + List(7) { PrintedLine.Words(words, centered = true) }
+        compose.setContent {
+            AppTheme { PrintedPage(lines, framed = true, onWordTap = { line, word -> taps += line to word }) }
+        }
+        compose.onAllNodesWithContentDescription("سورة الفاتحة ، مكية").assertCountEquals(1)
+        compose.onAllNodesWithText("ثان").assertCountEquals(7)[6].performClick()
+        compose.waitForIdle()
+        assertEquals(listOf(7 to 1), taps, "the line is counted from the title")
+        val page = compose.onRoot().getBoundsInRoot()
+        val word = compose.onAllNodesWithText("أول")[3].getBoundsInRoot()
+        assertTrue(word.right < page.right * 0.9f, "the lines leave room for the frame")
     }
 }
