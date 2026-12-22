@@ -12,6 +12,12 @@ Where SEARCH-ENGINE.md is silent or contradicts itself, this file decides. Each 
   - These are the **content words**. Word ranges count them, 1-based (as `QuranText.words`).
 - The **Mushaf words** are the printed page's words. A content word maps to the Mushaf word it is written in through `MushafAlignment` (يا / ويا / ها joined to the next word, «يا ابن أم», 37:130, 72:16). That mapping is proven on all 6,236 ayahs by `MushafAlignmentTest`.
 - **Roots and lemmas** come from QUL morphology (`word-root.db`, `word-lemma.db`, ADR 0012). They are attached to Mushaf words, and through `MushafAlignment` to every content word of that Mushaf word. Three lemma links in the source point at ayah-end markers (13:5:26, 2:275:46, 4:176:51); they are ignored.
+- **Slipped links are repaired (2026-12-22).** Checking the source against itself showed links that slipped onto a neighbouring word: «كَبُرَ» (10:71) linked to «كان», «حِزْبَهُ» (35:6) to «دعا». Every form of «كبر» then brought every «كان». The database build repairs them, in this order:
+  1. **Roots:** one link is extra: 2:282:116 («وَإِن») has the root of the word after it («تَفْعَلُوا۟»). It is dropped.
+  2. **Read by hand:** eight lemma links are on the wrong word and nothing else shows it: 4:162:19, 5:5:10, 5:5:13, 6:56:19, 28:79:12, 59:9:28, 60:10:24, 64:16:13. They are dropped.
+  3. **Against the root:** a lemma's **main root** is the root most of its words have (no root counts as one; on a tie there is none). A link is dropped when the word's root is not its lemma's main root, unless the word is written with the lemma's letters (at least two, ا aside).
+  4. **Filled in:** a word left without a lemma takes the one that the same drawing (pause marks aside) with the same root has everywhere else, if they all agree.
+- **A word's form is its lemma and its root together,** so «عاد» (the people, عود) and «عادٍ» (the transgressor, عدو) are two forms.
 
 ## 2. Normalisation (text and query, the same way)
 
@@ -41,19 +47,19 @@ On today's text, the Mushaf drawing alone adds 1,378 words whose drawings share 
 
 ## 4. How one typed word matches one text word
 
-Let `q` be a typed word and `t` a text word, both normalised (`t` through its variants). **P** is the set of attached prefix letters و ف ب ك ل س.
+Let `q` be a typed word and `t` a text word, both normalised (`t` through its variants). **P** is the set of attached prefixes: nothing; one of و ف ب ك ل س; or one of the pairs Arabic joins, وب وك ول وس فب فك فل فس فو لب (2026-12-22: any two letters were allowed before, so «يمن» found «سليمان» as س + ل + يمن).
 
-- **W1, as written (step 1; owner, 2026-12-02).** `t` = p + `q`, where p is 0, 1 or 2 different letters from P (never the same letter twice, so «لل» is not a prefix). When `q` starts with ال and p ends with ل, `t` may also be p + ل + (`q` without ال); this is how ل + ال is written (للصابرين). So «عباد» does not find «للعباد» (ل + ال + عباد: the article was not typed).
+- **W1, as written (step 1; owner, 2026-12-02).** `t` = p + `q`, where p is in P («لل» is not a prefix). When `q` starts with ال and p ends with ل, `t` may also be p + ل + (`q` without ال); this is how ل + ال is written (للصابرين). So «عباد» does not find «للعباد» (ل + ال + عباد: the article was not typed).
   - Examples: «الصابرين» matches الصابرين، والصابرين، للصابرين، فالصابرين.
   - No endings, and no letters inside.
   - **A one-letter typed word matches only itself** (no letters in front): «ق» finds the opening of ق (50:1), not «فوق».
 - **W2, with affixes (step 2).** Let `b` be `q` with a leading ال or لل removed, if at least 2 letters remain; otherwise `b` = `q`. Then `t` = p + a + `b` + s, where:
-  - p is 0–2 different letters from P, as in W1;
+  - p is an attached prefix, as in W1;
   - a is nothing, ال, or لل;
   - s is nothing, an attached pronoun (ه ها هم هما هن ك كم كن ي نا), or the accusative alif ا.
-  - `b` must keep at least 2 letters.
+  - `b` must keep at least 2 letters. **A one-letter typed word matches only itself, as in W1.**
   - Examples: «صبر» matches صبر، الصبر، بالصبر، صبرا، صبرهم، فاصبر is **not** a match (اصبر ≠ صبر), and neither is صبروا (وا is not an attached pronoun).
-- **W3, all forms (step 3).** Let L(`q`) be the lemmas of every text word in the Quran that matches `q` by W2. `t` matches if it matches by W2, or its lemma is in L(`q`).
+- **W3, all forms (step 3).** Let L(`q`) be the forms (lemma and root, §1) of every text word in the Quran that matches `q` by W2, and every form whose lemma is spelled `q`, or `q` without ال («استضعف» is a dictionary form the Quran never writes so). `t` matches if it matches by W2, or its form is in L(`q`).
 - **W4, root (step 4).** Let R(`q`) be the roots of every text word that matches `q` by W3. `t` matches if it matches by W3, or its root is in R(`q`).
 - **W5, near spelling (step 5).** For a typed word of 4 or more letters, the **candidates** are the distinct spellings of the Quran's words (every drawing, §2) at Levenshtein distance exactly 1: one letter wrong, missing or extra. They are ordered by how many words are spelled so, most first, then by their letters. `t` matches if it matches any candidate by W2. Words shorter than 4 letters are never corrected.
 - **Wp, a partial last word (while typing).** Let `b` be the typed word's bare form as in W2 (at least 2 letters). `t` matches if `t` = p + a + x, with p and a as in W2, and x **starts with** `b`. So «والصل» finds «والصلاة» before it is finished.
@@ -92,12 +98,28 @@ For a query of words `q1…qn` (n ≥ 1):
 | Option | Values | Rule |
 |---|---|---|
 | الكلمات | العبارة كما هي / كل الكلمات / أي كلمة | phrase = step 1's adjacency; all = every word in the ayah; any = at least one |
-| صيغ الكلمة | كما كتبتها / كل الصيغ / الجذر | W1 for a phrase or W2 otherwise / W3 / W4. A phrase with all forms or root uses W3 or W4 per word, still adjacent |
+| صيغ الكلمة | كما كتبتها / كل الصيغ / الجذر | W1 for a phrase or W2 otherwise / W3 / **WR** (below). A phrase with all forms or root uses W3 or WR per word, still adjacent |
 | أين | كل القرآن / سورة / جزء / حزب / من آية إلى آية | a filter on the ayahs; the result equals the whole-Quran result filtered to it |
-| استبعد | words | an ayah is dropped if any excluded word matches one of its words: by W2 (as typed), W3 or W4 per the forms option, or exactly when «طابق التشكيل» is on. Exclusions never highlight |
-| طابق التشكيل | on / off | each typed word must equal a text word letter for letter **and mark for mark** (after tatweel and pause marks are removed, marks compared in canonical order); no affixes, no forms |
+| استبعد | words | an ayah is dropped if any excluded word matches one of its words: by W2 (as typed), W3 or WR per the forms option, or exactly when «طابق التشكيل» is on. Exclusions never highlight |
+| طابق التشكيل | on / off | **what was typed is checked, what was left out is not** (below); no affixes, no forms |
 
 There is no widening in manual mode.
+
+**WR, the root (2026-12-22).** Someone who picks «الجذر» types a root, and most roots are not words of the Quran:
+- **A typed root** finds exactly the words of that root, and nothing spelled like it. A word is a typed root when its letters are a root's, every hamza (ء أ إ آ ؤ ئ) read as ا as QUL writes it, and otherwise after `N`.
+- **It may be typed letter by letter:** three to five single letters (two while typing), apart («ص ب ر») or joined by - – . ، , / («ص-ب-ر»), are one root.
+- **Any other word** is matched by W4: the roots of what it matches.
+- The result names the roots it used, so the reader sees what was searched.
+
+**«طابق التشكيل» (2026-12-22).** Before, a word typed without its marks found nothing, which is how nearly everyone types. Now, after tatweel and pause marks are removed, a text word (in any of its drawings) matches when it has the same number of letters and, letter by letter:
+- **the letter** is the same, and a bare ا also stands for أ إ آ ٱ. ه is not ة, and ي is not ى;
+- **every mark typed on it** is on the text's letter. A typed sukun also fits a letter with no vowel, tanween or shadda.
+
+So «ملك» finds «مَلِك», «مُلْك» and «مَلَك»; «مُلك» finds only «مُلْك».
+
+**While typing,** if the finished words find nothing, the last word is read as the start of a word: by Wp added to W2 (or W1 in a phrase) before W3 or W4; for the root, the roots that begin with its letters, or, when there are none, W4 from Wp; and with «طابق التشكيل», by its letters so far.
+
+**When nothing is found** (not while typing), the result names the nearest spellings (§5, step 5) of each word that W4 finds nowhere, and the app offers what would find something: each choice relaxed alone, with its count.
 
 ## 7. Highlights and the Mushaf
 
@@ -142,5 +164,11 @@ Computed on the shipped text under these rules. Small results list their ayahs. 
 | رحمة | step 1: 73 ayahs, including the open taa (7:56, 11:73…); counts by step 73 / 79 / 140 / 313 |
 | ق | step 1: 50:1 only |
 | ٢:٢١٩ | opens البقرة ٢١٩ |
+
+| «الجذر»: صبر, ص ب ر, ص-ب-ر, الصابرين | 103 words in 93 ayahs |
+| «الجذر»: جبر / جحم (never written so) | 10 in 10 / 26 in 26 |
+| «الجذر»: وفي | 66 words in 64 ayahs, none of them «وَفِي» (and in) |
+| «كل الصيغ»: استضعف (a dictionary form) | 8 ayahs |
+| «طابق التشكيل»: ملك / مُلك | 33 / 21 words |
 
 Engine and oracle agree on every count above; the golden test pins them on Android and iOS.

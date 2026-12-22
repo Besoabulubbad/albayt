@@ -1,11 +1,15 @@
 package app.qurancommunity.feature.quranhub
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -19,16 +23,23 @@ import app.qurancommunity.core.designsystem.component.Button
 import app.qurancommunity.core.designsystem.component.ButtonKind
 import app.qurancommunity.core.designsystem.component.Card
 import app.qurancommunity.core.designsystem.component.Chip
+import app.qurancommunity.core.designsystem.component.Divider
+import app.qurancommunity.core.designsystem.component.EmptyState
 import app.qurancommunity.core.designsystem.component.ListRow
+import app.qurancommunity.core.designsystem.component.ResultsHeader
 import app.qurancommunity.core.designsystem.component.RowTrailing
 import app.qurancommunity.core.designsystem.component.SearchField
 import app.qurancommunity.core.designsystem.component.SearchFieldLabels
 import app.qurancommunity.core.designsystem.component.SegmentedControl
 import app.qurancommunity.core.designsystem.icon.AppIcon
+import app.qurancommunity.core.designsystem.tokens.Layout
 import app.qurancommunity.core.designsystem.tokens.Space
+import app.qurancommunity.core.domain.AdvancedAnswer
 import app.qurancommunity.core.domain.AdvancedSearch
+import app.qurancommunity.core.domain.Change
 import app.qurancommunity.core.domain.FormsRule
 import app.qurancommunity.core.domain.SearchPlace
+import app.qurancommunity.core.domain.WayOn
 import app.qurancommunity.core.domain.WordsRule
 import app.qurancommunity.core.localization.AppFormatter
 import app.qurancommunity.feature.quranhub.resources.Res
@@ -41,6 +52,8 @@ import app.qurancommunity.feature.quranhub.resources.advanced_forms_all
 import app.qurancommunity.feature.quranhub.resources.advanced_forms_root
 import app.qurancommunity.feature.quranhub.resources.advanced_forms_typed
 import app.qurancommunity.feature.quranhub.resources.advanced_leave
+import app.qurancommunity.feature.quranhub.resources.advanced_none
+import app.qurancommunity.feature.quranhub.resources.advanced_none_ways
 import app.qurancommunity.feature.quranhub.resources.advanced_off
 import app.qurancommunity.feature.quranhub.resources.advanced_on
 import app.qurancommunity.feature.quranhub.resources.advanced_place
@@ -49,11 +62,22 @@ import app.qurancommunity.feature.quranhub.resources.advanced_place_hizb
 import app.qurancommunity.feature.quranhub.resources.advanced_place_juz
 import app.qurancommunity.feature.quranhub.resources.advanced_place_surah
 import app.qurancommunity.feature.quranhub.resources.advanced_reset
+import app.qurancommunity.feature.quranhub.resources.advanced_root_used
+import app.qurancommunity.feature.quranhub.resources.advanced_roots_used
 import app.qurancommunity.feature.quranhub.resources.advanced_show
 import app.qurancommunity.feature.quranhub.resources.advanced_show_none
 import app.qurancommunity.feature.quranhub.resources.advanced_surah_named
 import app.qurancommunity.feature.quranhub.resources.advanced_title
 import app.qurancommunity.feature.quranhub.resources.advanced_type_first
+import app.qurancommunity.feature.quranhub.resources.advanced_way_all_words
+import app.qurancommunity.feature.quranhub.resources.advanced_way_any_word
+import app.qurancommunity.feature.quranhub.resources.advanced_way_everything
+import app.qurancommunity.feature.quranhub.resources.advanced_way_exclude
+import app.qurancommunity.feature.quranhub.resources.advanced_way_forms
+import app.qurancommunity.feature.quranhub.resources.advanced_way_marks
+import app.qurancommunity.feature.quranhub.resources.advanced_way_place
+import app.qurancommunity.feature.quranhub.resources.advanced_way_root
+import app.qurancommunity.feature.quranhub.resources.advanced_without
 import app.qurancommunity.feature.quranhub.resources.advanced_words
 import app.qurancommunity.feature.quranhub.resources.advanced_words_all
 import app.qurancommunity.feature.quranhub.resources.advanced_words_any
@@ -61,40 +85,54 @@ import app.qurancommunity.feature.quranhub.resources.advanced_words_phrase
 import app.qurancommunity.feature.quranhub.resources.quran_hizb
 import app.qurancommunity.feature.quranhub.resources.quran_juz
 import app.qurancommunity.feature.quranhub.resources.search_clear
+import app.qurancommunity.feature.quranhub.resources.search_did_you_mean
+import app.qurancommunity.feature.quranhub.resources.search_dropped
+import app.qurancommunity.feature.quranhub.resources.search_nothing_hint
 import org.jetbrains.compose.resources.stringResource
 
 /** «بحث متقدم»: opens the choices; while they are in use it is lit, with what was chosen and the way back. */
 @Composable
 internal fun AdvancedEntry(state: SearchUiState, format: AppFormatter, onIntent: (SearchIntent) -> Unit) {
     val focus = LocalFocusManager.current
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Space.s8),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Chip(
-            stringResource(Res.string.advanced_title),
-            selected = state.advanced != null,
-            onClick = {
-                focus.clearFocus() // the keyboard makes room for the choices
-                onIntent(SearchIntent.ToggleAdvanced)
-            },
-            icon = AppIcon.SearchOptions,
-            action = true,
-        )
-        if (state.advanced != null && !state.panelOpen) {
-            BasicText(
-                format.parts(formsLabel(state.advanced.forms), placeLabel(state.advanced.place, state, format)),
-                style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted),
-                modifier = Modifier.weight(1f),
+    val inUse = state.advanced?.takeIf { !state.panelOpen }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s4)) {
+        FlowRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+            Chip(
+                stringResource(Res.string.advanced_title),
+                selected = state.advanced != null,
+                onClick = {
+                    focus.clearFocus() // the keyboard makes room for the choices
+                    onIntent(SearchIntent.ToggleAdvanced)
+                },
+                icon = AppIcon.SearchOptions,
+                action = true,
             )
-            Button(
-                stringResource(Res.string.advanced_leave),
-                { onIntent(SearchIntent.LeaveAdvanced) },
-                kind = ButtonKind.Text,
-            )
+            if (inUse != null) {
+                Button(
+                    stringResource(Res.string.advanced_leave),
+                    { onIntent(SearchIntent.LeaveAdvanced) },
+                    kind = ButtonKind.Text,
+                )
+            }
         }
+        if (inUse != null) Note(chosen(state, inUse, format))
     }
+}
+
+/** Every condition in force, so none is forgotten: «الجذر ، سورة البقرة ، دون: الناس». */
+@Composable
+private fun chosen(state: SearchUiState, choices: AdvancedSearch, format: AppFormatter): String {
+    val parts = listOfNotNull(
+        if (choices.exactMarks) stringResource(Res.string.advanced_exact) else formsLabel(choices.forms),
+        wordsLabel(choices.words).takeIf { choices.words != WordsRule.All },
+        placeLabel(choices.place, state, format).takeIf { choices.place != SearchPlace.WholeQuran },
+        choices.exclude.trim().takeIf { it.isNotEmpty() }?.let { stringResource(Res.string.advanced_without, it) },
+    )
+    return format.parts(parts)
 }
 
 /** The choices (design v9 Q7, search-rules §6): each change searches at once, and the button says how many it finds. */
@@ -111,16 +149,13 @@ internal fun AdvancedPanel(
         SegmentedControl(
             options = FormsRule.entries.map { formsLabel(it) },
             selected = choices.forms.ordinal,
-            onSelect = { choose(choices.copy(forms = FormsRule.entries[it])) },
+            // The marks are checked on the word as it is written, so asking for its forms lets go of them.
+            onSelect = { choose(choices.copy(forms = FormsRule.entries[it], exactMarks = false)) },
             modifier = Modifier.fillMaxWidth(),
         )
         Label(stringResource(Res.string.advanced_words))
         SegmentedControl(
-            options = listOf(
-                stringResource(Res.string.advanced_words_phrase),
-                stringResource(Res.string.advanced_words_all),
-                stringResource(Res.string.advanced_words_any),
-            ),
+            options = WordsRule.entries.map { wordsLabel(it) },
             selected = choices.words.ordinal,
             onSelect = { choose(choices.copy(words = WordsRule.entries[it])) },
             modifier = Modifier.fillMaxWidth(),
@@ -133,41 +168,34 @@ internal fun AdvancedPanel(
             onValueChange = { choose(choices.copy(exclude = it)) },
             placeholder = stringResource(Res.string.advanced_exclude_hint),
             labels = SearchFieldLabels(clear = stringResource(Res.string.search_clear)),
+            onSearch = { onIntent(SearchIntent.Submit) },
         )
         ListRow(
             stringResource(Res.string.advanced_exact),
             subtitle = stringResource(Res.string.advanced_exact_details),
             trailing = RowTrailing.Toggle(
                 checked = choices.exactMarks,
-                onCheckedChange = { choose(choices.copy(exactMarks = it)) },
+                onCheckedChange = { on ->
+                    choose(choices.copy(exactMarks = on, forms = if (on) FormsRule.AsTyped else choices.forms))
+                },
                 onLabel = stringResource(Res.string.advanced_on),
                 offLabel = stringResource(Res.string.advanced_off),
             ),
         )
-        Actions(state, format, onIntent)
+        Actions(choices, onIntent)
     }
 }
 
-/** «اعرض ٤٢ آية» closes the choices over their results; «إعادة ضبط» puts them back as they were. */
+/** «إعادة ضبط» puts the choices back as they were; «البحث البسيط» leaves them. */
 @Composable
-private fun Actions(state: SearchUiState, format: AppFormatter, onIntent: (SearchIntent) -> Unit) {
-    val show = when {
-        state.query.isBlank() -> stringResource(Res.string.advanced_type_first)
-        state.hits.isEmpty() -> stringResource(Res.string.advanced_show_none)
-        else -> stringResource(Res.string.advanced_show, ayahCount(state.hits.size, format))
-    }
-    Button(
-        show,
-        { onIntent(SearchIntent.ToggleAdvanced) },
-        Modifier.fillMaxWidth(),
-        enabled = state.query.isNotBlank() && state.hits.isNotEmpty(),
-    )
+private fun Actions(choices: AdvancedSearch, onIntent: (SearchIntent) -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.s8)) {
         Button(
             stringResource(Res.string.advanced_reset),
             { onIntent(SearchIntent.Choose(AdvancedSearch())) },
             Modifier.weight(1f),
             kind = ButtonKind.Secondary,
+            enabled = choices != AdvancedSearch(),
         )
         Button(
             stringResource(Res.string.advanced_leave),
@@ -177,6 +205,118 @@ private fun Actions(state: SearchUiState, format: AppFormatter, onIntent: (Searc
         )
     }
 }
+
+/**
+ * «اعرض ٤٢ آية», always in sight under the choices: it closes them over their results. Before anything is typed it
+ * goes to the field ([onType]).
+ */
+@Composable
+internal fun ShowResults(
+    state: SearchUiState,
+    format: AppFormatter,
+    onIntent: (SearchIntent) -> Unit,
+    onType: () -> Unit,
+) {
+    val focus = LocalFocusManager.current
+    val label = when {
+        state.query.isBlank() -> stringResource(Res.string.advanced_type_first)
+        state.hits.isEmpty() -> stringResource(Res.string.advanced_show_none)
+        else -> stringResource(Res.string.advanced_show, ayahCount(state.hits.size, format))
+    }
+    Column(Modifier.fillMaxWidth().background(AppTheme.colors.bg)) {
+        Divider()
+        Button(
+            label,
+            {
+                if (state.query.isBlank()) {
+                    onType()
+                } else {
+                    focus.clearFocus()
+                    onIntent(SearchIntent.Submit)
+                }
+            },
+            Modifier.fillMaxWidth().padding(horizontal = Layout.screenPadding, vertical = Space.s8),
+        )
+    }
+}
+
+/** What the reader's own choices found: the count, the root searched, and the verses, with nothing widened. */
+internal fun LazyListScope.advancedResults(
+    state: SearchUiState,
+    answer: AdvancedAnswer,
+    format: AppFormatter,
+    onIntent: (SearchIntent) -> Unit,
+) {
+    if (state.hits.isEmpty()) {
+        if (!state.searching) nothingChosen(answer.ways, format, onIntent)
+        return
+    }
+    item(key = "count") {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.s4)) {
+            ResultsHeader(countLine(answer.places, state.hits.size, format))
+            if (answer.roots.isNotEmpty()) Note(rootsLine(answer.roots, format))
+            if (answer.dropped.isNotEmpty()) Note(stringResource(Res.string.search_dropped))
+        }
+    }
+    found(state, format, onIntent)
+}
+
+/** Never a dead end: the nearest searches that do find something, each one tap away. */
+private fun LazyListScope.nothingChosen(ways: List<WayOn>, format: AppFormatter, onIntent: (SearchIntent) -> Unit) {
+    item(key = "none") {
+        EmptyState(
+            title = stringResource(Res.string.advanced_none),
+            body = stringResource(
+                if (ways.isEmpty()) Res.string.search_nothing_hint else Res.string.advanced_none_ways,
+            ),
+            action = null,
+            onAction = {},
+        )
+    }
+    if (ways.isEmpty()) return
+    item(key = "ways") {
+        Card(Modifier.fillMaxWidth()) {
+            ways.forEachIndexed { i, way ->
+                if (i > 0) Divider()
+                ListRow(
+                    wayLabel(way),
+                    subtitle = ayahCount(way.ayahs, format),
+                    trailing = RowTrailing.Chevron,
+                    onClick = { onIntent(SearchIntent.Take(way)) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun wayLabel(way: WayOn): String = when (way.change) {
+    Change.Spelling -> stringResource(Res.string.search_did_you_mean, way.text)
+    Change.Marks -> stringResource(Res.string.advanced_way_marks)
+    Change.Exclude -> stringResource(Res.string.advanced_way_exclude)
+    Change.Place -> stringResource(Res.string.advanced_way_place)
+    Change.AllWords -> stringResource(Res.string.advanced_way_all_words)
+    Change.AnyWord -> stringResource(Res.string.advanced_way_any_word)
+    Change.AllForms -> stringResource(Res.string.advanced_way_forms)
+    Change.Root -> stringResource(Res.string.advanced_way_root)
+    Change.Everything -> stringResource(Res.string.advanced_way_everything)
+}
+
+/** «الجذر: ص ب ر»: what «الجذر» searched, so a word of two roots is no surprise. */
+@Composable
+private fun rootsLine(roots: List<String>, format: AppFormatter): String {
+    // The data writes every hamza of a root as ا, and no root has an ا of its own.
+    val spelled = roots.map { root -> root.replace('ا', 'أ').toList().joinToString(" ") }
+    return if (spelled.size == 1) {
+        stringResource(Res.string.advanced_root_used, spelled.single())
+    } else {
+        stringResource(Res.string.advanced_roots_used, format.parts(spelled))
+    }
+}
+
+@Composable
+private fun Note(text: String) =
+    BasicText(text, style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted))
 
 /** «أين»: the whole Quran, or one surah, juz or hizb from a list; the chosen one shows its name. */
 @Composable
@@ -247,6 +387,15 @@ private fun formsLabel(forms: FormsRule): String = stringResource(
         FormsRule.AsTyped -> Res.string.advanced_forms_typed
         FormsRule.AllForms -> Res.string.advanced_forms_all
         FormsRule.Root -> Res.string.advanced_forms_root
+    },
+)
+
+@Composable
+private fun wordsLabel(words: WordsRule): String = stringResource(
+    when (words) {
+        WordsRule.Phrase -> Res.string.advanced_words_phrase
+        WordsRule.All -> Res.string.advanced_words_all
+        WordsRule.Any -> Res.string.advanced_words_any
     },
 )
 

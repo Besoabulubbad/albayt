@@ -17,7 +17,6 @@ import app.qurancommunity.core.quran.QuranText
 import app.qurancommunity.core.quran.Reference
 import app.qurancommunity.core.quran.ReferenceWords
 import app.qurancommunity.core.quran.SearchQuery
-import app.qurancommunity.core.quran.SearchScope
 import app.qurancommunity.core.quran.SearchStep
 import app.qurancommunity.core.quran.SearchTerm
 import app.qurancommunity.core.quran.WordForms
@@ -76,6 +75,8 @@ enum class SearchLevel { AsWritten, AllWords, AllForms, Root, NearSpelling }
 /** An ayah a search found, with the content-word ranges to highlight. */
 data class AyahHit(val key: AyahKey, val ranges: List<WordRange>)
 
+internal fun AyahMatch.toHit() = AyahHit(key, matches)
+
 /** A place typed instead of words (search-rules §8). */
 sealed interface TypedPlace {
     data class Verse(val key: AyahKey) : TypedPlace
@@ -85,32 +86,6 @@ sealed interface TypedPlace {
     data class Hizb(val number: Int) : TypedPlace
     data class Chapter(val number: Int) : TypedPlace
 }
-
-/** «الكلمات» in the advanced search (design v9 Q7): the phrase as typed, every word, or any of them. */
-enum class WordsRule { Phrase, All, Any }
-
-/** «صيغ الكلمة»: as typed, every form of the word, or every word of its root. */
-enum class FormsRule { AsTyped, AllForms, Root }
-
-/** «أين»: the whole Quran, or one surah, juz or hizb. */
-sealed interface SearchPlace {
-    data object WholeQuran : SearchPlace
-    data class Chapter(val number: Int) : SearchPlace
-    data class Juz(val number: Int) : SearchPlace
-    data class Hizb(val number: Int) : SearchPlace
-}
-
-/**
- * The advanced search's choices (search-rules §6). [exclude] holds words no result may have; [exactMarks] asks for the
- * words letter for letter and mark for mark.
- */
-data class AdvancedSearch(
-    val words: WordsRule = WordsRule.All,
-    val forms: FormsRule = FormsRule.AllForms,
-    val place: SearchPlace = SearchPlace.WholeQuran,
-    val exclude: String = "",
-    val exactMarks: Boolean = false,
-)
 
 /** The words that name a page, juz, hizb or surah, from the app's strings (the parser carries no copy). */
 data class PlaceWords(val page: Set<String>, val juz: Set<String>, val hizb: Set<String>, val surah: Set<String>)
@@ -146,6 +121,7 @@ class SearchQuranText(
     private val dispatchers: DispatcherProvider,
 ) {
     private var basmala: List<String>? = null
+    private val chosen = ChosenSearch(search)
 
     /** Gets the search ready before the reader types; safe to call again. */
     suspend fun prepare() = search.prepare()
@@ -211,33 +187,8 @@ class SearchQuranText(
     }
 
     /** The ayahs that match [text] under the reader's own choices: nothing is widened (search-rules §6). */
-    suspend fun advanced(text: String, choices: AdvancedSearch): AppResult<List<AyahHit>> {
-        val query = ManualQuery(
-            text = text,
-            words = when (choices.words) {
-                WordsRule.Phrase -> WordsMatch.Phrase
-                WordsRule.All -> WordsMatch.All
-                WordsRule.Any -> WordsMatch.Any
-            },
-            forms = when (choices.forms) {
-                FormsRule.AsTyped -> WordForms.AsTyped
-                FormsRule.AllForms -> WordForms.AllForms
-                FormsRule.Root -> WordForms.Root
-            },
-            scope = when (val place = choices.place) {
-                SearchPlace.WholeQuran -> SearchScope.Quran
-                is SearchPlace.Chapter -> SearchScope.Surah(place.number)
-                is SearchPlace.Juz -> SearchScope.Juz(place.number)
-                is SearchPlace.Hizb -> SearchScope.Hizb(place.number)
-            },
-            exclude = choices.exclude,
-            exactMarks = choices.exactMarks,
-        )
-        return when (val result = search.manual(query)) {
-            is AppResult.Success -> AppResult.Success(result.value.ayahs.map { it.toHit() })
-            is AppResult.Failure -> result
-        }
-    }
+    suspend fun advanced(text: String, choices: AdvancedSearch, typing: Boolean): AppResult<AdvancedAnswer> =
+        withContext(dispatchers.default) { chosen(text, choices, typing) }
 
     /** [hits] as words to draw, with each content-word range highlighted on the Mushaf words that show it. */
     suspend fun show(hits: List<AyahHit>): AppResult<List<FoundAyah>> =
@@ -271,8 +222,6 @@ class SearchQuranText(
     suspend fun forget() = history.clear()
 
     private fun SearchStep.toLevel(): SearchLevel = SearchLevel.valueOf(name)
-
-    private fun AyahMatch.toHit() = AyahHit(key, matches)
 
     private fun Reference.toPlace(): TypedPlace = when (this) {
         is Reference.Ayah -> TypedPlace.Verse(key)

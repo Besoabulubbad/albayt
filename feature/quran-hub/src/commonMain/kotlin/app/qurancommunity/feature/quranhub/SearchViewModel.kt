@@ -15,12 +15,14 @@ import app.qurancommunity.core.domain.TypedPlace
 import app.qurancommunity.core.navigation.MushafKey
 import app.qurancommunity.core.ui.ScreenViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
  * The search, live with every letter (search-rules §5: the last word is a prefix until the reader stops or submits).
  * It answers in milliseconds, so it does not wait for a pause in typing: a new letter cancels the search before it.
- * Submitting runs it as finished and keeps it in the recent searches.
+ * Submitting runs it as finished and keeps it in the recent searches. Only when typing rests on a text that finds
+ * nothing is it searched as finished, so «لم نجد» is never said about a word that is not written yet.
  */
 class SearchViewModel(
     initialQuery: String?,
@@ -53,20 +55,36 @@ class SearchViewModel(
         is SearchIntent.Advanced -> advanced(intent)
     }
 
+    /** Live results are under the field, so typing closes the choices. */
     private fun type(text: String) {
-        setState { copy(query = text) }
-        if (text.isBlank()) {
+        setState { copy(query = text, panelOpen = panelOpen && text.isBlank()) }
+        search(typing = true)
+    }
+
+    private fun search(typing: Boolean) {
+        if (currentState.query.isBlank()) {
             running?.cancel()
-            setState { copy(answer = null, level = null, hits = emptyList(), shown = emptyList(), failed = false) }
+            setState { cleared() }
         } else {
-            run(typing = true)
+            run(typing)
         }
     }
+
+    private fun SearchUiState.cleared() = copy(
+        answer = null,
+        level = null,
+        found = null,
+        hits = emptyList(),
+        shown = emptyList(),
+        failed = false,
+        searching = false,
+    )
 
     /** «22:21» and the search key: straight to the place. A surah's name may also be a word, so it only searches. */
     private fun submit() {
         val text = currentState.query.trim()
         if (text.isEmpty()) return
+        setState { copy(panelOpen = false, searching = true) }
         running?.cancel()
         running = viewModelScope.launch {
             search.remember(text)
@@ -79,35 +97,45 @@ class SearchViewModel(
     private fun run(typing: Boolean, remember: Boolean = false) {
         val text = currentState.query.trim()
         if (text.isEmpty()) return
+        setState { copy(searching = true) }
         running?.cancel()
         running = viewModelScope.launch {
             if (remember) search.remember(text)
             search(text, typing)
+            if (typing && currentState.foundNothing) {
+                delay(REST)
+                search(text, typing = false)
+            }
         }
     }
+
+    private val SearchUiState.foundNothing get() = hits.isEmpty() && !failed && answer?.place == null
 
     /** The simple search, or the advanced one with the reader's choices; a typed place is a jump in both. */
     private suspend fun search(text: String, typing: Boolean) {
         val choices = currentState.advanced ?: return simple(text, typing)
         val jump = search.jump(text, words)
-        if (jump != null) return answered(jump)
-        when (val hits = search.advanced(text, choices)) {
-            is AppResult.Success ->
-                showFirst(hits.value) { copy(answer = null, level = null, failed = false) }
-            is AppResult.Failure -> setState { copy(failed = true) }
+        if (jump != null) return answered(jump, typing)
+        when (val found = search.advanced(text, choices, typing)) {
+            is AppResult.Success -> showFirst(found.value.hits, typing) {
+                copy(answer = null, level = null, found = found.value, failed = false)
+            }
+            is AppResult.Failure -> fail()
         }
     }
 
+    private fun fail() = setState { copy(failed = true, searching = false) }
+
     private suspend fun simple(text: String, typing: Boolean) = when (val result = search.smart(text, typing, words)) {
-        is AppResult.Success -> answered(result.value)
-        is AppResult.Failure -> setState { copy(failed = true) }
+        is AppResult.Success -> answered(result.value, typing)
+        is AppResult.Failure -> fail()
     }
 
     /** Shows what was found, or the one verse a typed place names. */
-    private suspend fun answered(answer: SearchAnswer) {
+    private suspend fun answered(answer: SearchAnswer, typing: Boolean) {
         val verse = (answer.place as? TypedPlace.Verse)?.key.takeIf { answer.level == null }
         val hits = verse?.let { listOf(AyahHit(it, emptyList())) } ?: answer.hits
-        showFirst(hits) { copy(answer = answer, level = answer.level, failed = false) }
+        showFirst(hits, typing) { copy(answer = answer, level = answer.level, found = null, failed = false) }
     }
 
     private fun showLevel(level: SearchLevel) {
@@ -115,20 +143,27 @@ class SearchViewModel(
         running?.cancel()
         running = viewModelScope.launch {
             when (val hits = search.atLevel(text, level)) {
-                is AppResult.Success -> showFirst(hits.value) { copy(level = level) }
-                is AppResult.Failure -> setState { copy(failed = true) }
+                is AppResult.Success -> showFirst(hits.value, typing = false) { copy(level = level) }
+                is AppResult.Failure -> fail()
             }
         }
     }
 
     /**
      * Shows the results that fill the screen, together with what [change] says about them, then the rest of the first
-     * page: the reader sees the answer without waiting for verses below the screen.
+     * page: the reader sees the answer without waiting for verses below the screen. While [typing], an empty answer is
+     * not the last word yet.
      */
-    private suspend fun showFirst(hits: List<AyahHit>, change: SearchUiState.() -> SearchUiState = { this }) {
+    private suspend fun showFirst(
+        hits: List<AyahHit>,
+        typing: Boolean,
+        change: SearchUiState.() -> SearchUiState,
+    ) {
         when (val first = search.show(hits.take(SCREENFUL))) {
-            is AppResult.Success -> setState { change().copy(hits = hits, shown = first.value) }
-            is AppResult.Failure -> setState { copy(failed = true) }
+            is AppResult.Success -> setState {
+                change().copy(hits = hits, shown = first.value).let { it.copy(searching = typing && it.foundNothing) }
+            }
+            is AppResult.Failure -> return fail()
         }
         val rest = hits.drop(SCREENFUL).take(PAGE - SCREENFUL)
         if (rest.isEmpty()) return
@@ -158,9 +193,13 @@ class SearchViewModel(
             setState { copy(picking = null) }
             choose((currentState.advanced ?: AdvancedSearch()).copy(place = intent.place))
         }
+        is SearchIntent.Take -> {
+            setState { copy(query = intent.way.text, advanced = intent.way.choices) }
+            search(typing = false)
+        }
         SearchIntent.LeaveAdvanced -> {
             setState { copy(advanced = null, panelOpen = false) }
-            type(currentState.query)
+            search(typing = false)
         }
     }
 
@@ -171,7 +210,7 @@ class SearchViewModel(
         }
         val first = currentState.advanced == null
         setState { copy(panelOpen = true, advanced = advanced ?: AdvancedSearch()) }
-        if (first) type(currentState.query)
+        if (first) search(typing = false)
         launch {
             val surahs = (getIndex() as? AppResult.Success)?.value?.surahs.orEmpty()
             setState { copy(surahs = surahs) }
@@ -180,7 +219,7 @@ class SearchViewModel(
 
     private fun choose(choices: AdvancedSearch) {
         setState { copy(advanced = choices) }
-        type(currentState.query)
+        search(typing = false)
     }
 
     /** A typed place opens the Mushaf there (search-rules §8); a juz or hizb at its first page. */
@@ -212,5 +251,8 @@ class SearchViewModel(
         /** How many results load at a time, and how many of the first fill a screen. */
         const val PAGE = 20
         const val SCREENFUL = 6
+
+        /** How long typing rests before a text that finds nothing is taken as finished. */
+        const val REST = 600L
     }
 }

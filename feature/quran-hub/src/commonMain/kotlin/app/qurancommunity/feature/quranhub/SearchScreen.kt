@@ -1,5 +1,6 @@
 package app.qurancommunity.feature.quranhub
 
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,7 +11,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import app.qurancommunity.core.designsystem.component.Card
 import app.qurancommunity.core.designsystem.component.ChipChoice
@@ -98,28 +102,14 @@ fun SearchScreen(
 ) {
     val language = LocalAppLanguage.current
     val format = remember(language) { AppFormatter(language) }
+    val field = remember { FocusRequester() }
+    val list = rememberLazyListState()
+    HideKeyboardOnDrag(list)
+    StartAtTheTop(state.panelOpen, list)
     Box(modifier.fillMaxSize()) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = Layout.screenPadding,
-                end = Layout.screenPadding,
-                bottom = Space.s16,
-            ),
-            verticalArrangement = Arrangement.spacedBy(Space.s12),
-        ) {
-            item(key = "field") { Field(state, onIntent) }
-            item(key = "advanced") { AdvancedEntry(state, format, onIntent) }
-            if (state.panelOpen && state.advanced != null) {
-                item(key = "panel") { AdvancedPanel(state, state.advanced, format, onIntent) }
-            }
-            val answer = state.answer
-            when {
-                state.query.isBlank() -> if (!state.panelOpen) recent(state, onIntent)
-                state.failed -> item { Failed(onIntent) }
-                answer != null -> results(state, answer, format, onIntent)
-                state.advanced != null -> advancedResults(state, format, onIntent)
-            }
+        Column(Modifier.fillMaxSize()) {
+            Results(state, format, field, list, onIntent, Modifier.weight(1f))
+            if (state.panelOpen) ShowResults(state, format, onIntent, onType = field::requestFocus)
         }
         ModalSheet(
             visible = state.picking != null,
@@ -131,10 +121,62 @@ fun SearchScreen(
     }
 }
 
+/** Reading the results puts the keyboard away. */
+@Composable
+private fun HideKeyboardOnDrag(list: LazyListState) {
+    val focus = LocalFocusManager.current
+    val dragged by list.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(dragged) { if (dragged) focus.clearFocus() }
+}
+
+/** The results of closed choices are read from the first one. (Not on coming back from a verse: the place is kept.) */
+@Composable
+private fun StartAtTheTop(panelOpen: Boolean, list: LazyListState) {
+    var wasOpen by rememberSaveable { mutableStateOf(panelOpen) }
+    LaunchedEffect(panelOpen) {
+        if (wasOpen && !panelOpen) list.scrollToItem(0)
+        wasOpen = panelOpen
+    }
+}
+
+@Composable
+private fun Results(
+    state: SearchUiState,
+    format: AppFormatter,
+    field: FocusRequester,
+    list: LazyListState,
+    onIntent: (SearchIntent) -> Unit,
+    modifier: Modifier,
+) {
+    LazyColumn(
+        modifier = modifier.fillMaxWidth(),
+        state = list,
+        contentPadding = PaddingValues(
+            start = Layout.screenPadding,
+            end = Layout.screenPadding,
+            bottom = Space.s16,
+        ),
+        verticalArrangement = Arrangement.spacedBy(Space.s12),
+    ) {
+        item(key = "field") { Field(state, field, onIntent) }
+        item(key = "advanced") { AdvancedEntry(state, format, onIntent) }
+        if (state.panelOpen && state.advanced != null) {
+            item(key = "panel") { AdvancedPanel(state, state.advanced, format, onIntent) }
+        }
+        val answer = state.answer
+        when {
+            state.query.isBlank() -> if (!state.panelOpen) recent(state, onIntent)
+            state.failed -> item { Failed(onIntent) }
+            answer != null -> results(state, answer, format, onIntent)
+            // Under the open choices only their count is said, on the button.
+            state.found != null -> if (!state.panelOpen) advancedResults(state, state.found, format, onIntent)
+        }
+    }
+}
+
 /** The field, focused with the keyboard up when search opens (once: not again on coming back from a result). */
 @Composable
-private fun Field(state: SearchUiState, onIntent: (SearchIntent) -> Unit) {
-    val focus = remember { FocusRequester() }
+private fun Field(state: SearchUiState, focus: FocusRequester, onIntent: (SearchIntent) -> Unit) {
     val keyboard = LocalSoftwareKeyboardController.current
     var focusedOnce by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -189,29 +231,15 @@ private fun LazyListScope.results(
     answer.place?.let { place -> item(key = "place") { Place(place, state, format, onIntent) } }
     state.quickAyah?.let { found -> item(key = "quick") { Result(found, format, onIntent) } }
     if (answer.level == null) {
-        if (answer.place == null) item { Nothing() }
+        if (answer.place == null && !state.searching) item { Nothing() }
         return
     }
     item(key = "explanation") { Explanation(state, answer, format, onIntent) }
     found(state, format, onIntent)
 }
 
-/** What the reader's own choices found: the count and the verses, with nothing widened. */
-private fun LazyListScope.advancedResults(
-    state: SearchUiState,
-    format: AppFormatter,
-    onIntent: (SearchIntent) -> Unit,
-) {
-    if (state.hits.isEmpty()) {
-        item { Nothing() }
-        return
-    }
-    item(key = "count") { ResultsHeader(ayahCount(state.hits.size, format)) }
-    found(state, format, onIntent)
-}
-
 /** The verses loaded so far; the next ones load as the last of these comes near. */
-private fun LazyListScope.found(state: SearchUiState, format: AppFormatter, onIntent: (SearchIntent) -> Unit) {
+internal fun LazyListScope.found(state: SearchUiState, format: AppFormatter, onIntent: (SearchIntent) -> Unit) {
     items(state.shown, key = { it.ayah.key.toString() }) { found -> Result(found, format, onIntent) }
     if (state.hasMore && state.shown.size >= SearchViewModel.PAGE) {
         item(key = "more${state.shown.size}") { LaunchedEffect(Unit) { onIntent(SearchIntent.More) } }
@@ -249,7 +277,7 @@ private fun Explanation(
     onIntent: (SearchIntent) -> Unit,
 ) {
     val level = state.level ?: return
-    val line = explanationLine(answer, level)
+    val line = explanationLine(answer, level, oneWord = !state.query.trim().contains(' '))
     val chips = simpleChips(state, answer, level, format, onIntent)
     Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
         if (line != null) SmartLine(line, emptyList())
@@ -262,8 +290,13 @@ private fun Explanation(
 /** «٤ آيات», or for one word at the step it stopped at, «١٢ موضعًا في ١٢ آية». */
 @Composable
 private fun countLine(state: SearchUiState, answer: SearchAnswer, level: SearchLevel, format: AppFormatter): String {
-    val ayahs = ayahCount(state.hits.size, format)
-    val places = answer.places?.takeIf { level == answer.level } ?: return ayahs
+    return countLine(answer.places?.takeIf { level == answer.level }, state.hits.size, format)
+}
+
+@Composable
+internal fun countLine(places: Int?, count: Int, format: AppFormatter): String {
+    val ayahs = ayahCount(count, format)
+    if (places == null) return ayahs
     return stringResource(Res.string.search_places, pluralString(Places, places, format.digits(places)), ayahs)
 }
 
@@ -296,9 +329,13 @@ private fun simpleChips(
     ).map { (step, label) -> ChipChoice(label, step == level) { onIntent(SearchIntent.ShowLevel(step)) } }
 }
 
-/** The line on `accentTint`: the step it widened to, or «هل تقصد: …؟» (SEARCH-ENGINE §3.2). */
+/**
+ * The line on `accentTint`: the step it widened to, or «هل تقصد: …؟» (SEARCH-ENGINE §3.2). [oneWord] has no «words
+ * together» to explain: the letters attached to it are what the chips say.
+ */
 @Composable
-private fun explanationLine(answer: SearchAnswer, level: SearchLevel): String? = when {
+private fun explanationLine(answer: SearchAnswer, level: SearchLevel, oneWord: Boolean): String? = when {
+    oneWord && level == SearchLevel.AllWords -> null
     level == SearchLevel.NearSpelling -> answer.corrections.values.mapNotNull { it.firstOrNull() }
         .joinToString(" ").takeIf { it.isNotEmpty() }?.let { stringResource(Res.string.search_did_you_mean, it) }
     level == answer.level -> stepLine(level)?.let { stringResource(it) }

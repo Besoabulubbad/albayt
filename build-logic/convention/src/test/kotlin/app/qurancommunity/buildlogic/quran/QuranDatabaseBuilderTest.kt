@@ -128,11 +128,29 @@ class QuranDatabaseBuilderTest {
     @Test
     fun `each word carries its root, lemma and stem`() {
         assertEquals("1642", scalar("SELECT COUNT(*) FROM root"))
-        assertEquals("50298", scalar("SELECT COUNT(root) FROM word"))
-        assertEquals("72507", scalar("SELECT COUNT(lemma) FROM word")) // three marker links dropped
+        assertEquals("50297", scalar("SELECT COUNT(root) FROM word")) // one extra link dropped
+        assertEquals("73630", scalar("SELECT COUNT(lemma) FROM word")) // slipped links dropped, gaps filled
         assertEquals("77427", scalar("SELECT COUNT(stem) FROM word"))
         assertEquals("0", scalar("SELECT COUNT(*) FROM word WHERE is_end = 1 AND (root IS NOT NULL OR lemma IS NOT NULL OR stem IS NOT NULL)"))
         assertEquals("0", scalar("SELECT COUNT(*) FROM root WHERE letters LIKE '% %'"))
+    }
+
+    @Test
+    fun `links that slipped onto a neighbouring word are repaired`() {
+        fun lemma(surah: Int, ayah: Int, position: Int) = scalar(
+            "SELECT IFNULL((SELECT l.clean FROM lemma l WHERE l.id = w.lemma), '-') FROM word w " +
+                "WHERE surah = $surah AND ayah = $ayah AND position = $position",
+        )
+        assertEquals("ما", lemma(2, 181, 4), "a gap filled from the same word elsewhere")
+        assertEquals("مومن", lemma(4, 162, 19), "«وَٱلْمُؤْمِنُونَ» was linked to the word before it, «المؤتون»")
+        assertEquals("-", lemma(5, 5, 10), "«لَّكُمْ» was linked to «حِلّ»; no «لَّكُمْ» has a lemma to take")
+        // No word is left with a lemma whose words have another root, unless it is written with that lemma.
+        val astray = scalar(
+            """SELECT COUNT(*) FROM word w JOIN lemma l ON l.id = w.lemma JOIN root r ON r.id = w.root
+               WHERE l.clean = 'كان' AND r.letters <> 'كون'""",
+        )
+        assertEquals("0", astray, "«كبر» is no form of «كان»")
+        assertEquals("108", scalar("SELECT COUNT(*) FROM word w JOIN root r ON r.id = w.root WHERE r.letters = 'فعل'"))
     }
 
     @Test

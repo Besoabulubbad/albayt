@@ -1,7 +1,9 @@
 package app.qurancommunity.feature.quranhub
 
+import app.qurancommunity.core.domain.AdvancedAnswer
 import app.qurancommunity.core.domain.AdvancedSearch
 import app.qurancommunity.core.domain.AyahHit
+import app.qurancommunity.core.domain.Change
 import app.qurancommunity.core.domain.FontsProgress
 import app.qurancommunity.core.domain.FormsRule
 import app.qurancommunity.core.domain.FoundAyah
@@ -12,6 +14,8 @@ import app.qurancommunity.core.domain.SearchAnswer
 import app.qurancommunity.core.domain.SearchLevel
 import app.qurancommunity.core.domain.SearchPlace
 import app.qurancommunity.core.domain.TypedPlace
+import app.qurancommunity.core.domain.WayOn
+import app.qurancommunity.core.domain.WordsRule
 import app.qurancommunity.core.model.Ayah
 import app.qurancommunity.core.model.AyahKey
 import app.qurancommunity.core.model.QuranWord
@@ -39,6 +43,7 @@ internal val quranHubSnapshots = listOf(
     SnapshotCase("search_quick") { SearchScreen(quick, {}) },
     SnapshotCase("search_advanced", fullMatrix = true) { SearchScreen(advanced.copy(panelOpen = true), {}) },
     SnapshotCase("search_advanced_results") { SearchScreen(advanced, {}) },
+    SnapshotCase("search_advanced_nothing", fullMatrix = true) { SearchScreen(nothingChosen, {}) },
     SnapshotCase("downloads", fullMatrix = true) { DownloadsScreen(downloading, {}) },
     SnapshotCase("downloads_waiting") { DownloadsScreen(waiting, {}) },
     SnapshotCase("downloads_question") {
@@ -126,7 +131,28 @@ private val advanced = SearchUiState(
     hits = oneWord.hits,
     shown = oneWord.shown,
     advanced = AdvancedSearch(forms = FormsRule.Root, place = SearchPlace.Chapter(1)),
+    found = AdvancedAnswer(oneWord.hits, places = 1, roots = listOf("حمد")),
     surahs = index.surahs,
+)
+
+/** Nothing under these choices, with the searches that do find something. */
+private val nothingChosen = advanced.copy(
+    query = "الصابرينن",
+    hits = emptyList(),
+    shown = emptyList(),
+    advanced = AdvancedSearch(
+        forms = FormsRule.AsTyped,
+        words = WordsRule.Phrase,
+        place = SearchPlace.Chapter(1),
+        exclude = "الناس",
+    ),
+    found = AdvancedAnswer(
+        ways = listOf(
+            WayOn(Change.Spelling, "الصابرين", AdvancedSearch(), 15),
+            WayOn(Change.Place, "الصابرينن", AdvancedSearch(), 2),
+            WayOn(Change.Root, "الصابرينن", AdvancedSearch(), 93),
+        ),
+    ),
 )
 
 /** «1:2» typed: the row that opens it, and the verse. */

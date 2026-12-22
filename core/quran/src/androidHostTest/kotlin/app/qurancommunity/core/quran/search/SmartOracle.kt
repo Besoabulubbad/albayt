@@ -22,7 +22,7 @@ internal data class SmartExpected(
  */
 internal class SmartOracle(private val sources: QuranSources = QuranSources.instance) {
 
-    private class Word(val ayah: Int, val index: Int, val variants: List<String>, val marked: Set<String>)
+    private class Word(val ayah: Int, val index: Int, val variants: List<String>, val drawings: List<String>)
 
     private val ayahs = sources.ayahs
 
@@ -35,7 +35,7 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
             val lemma = ayah.groups.indexOfFirst { w in it }.takeIf { ayah.groups[it].let { g -> g.first == g.last } }
                 ?.let { ayah.lemmas[it] }?.let { OracleText.normalise(it.filterNot(Char::isWhitespace)) }
             val spellings = all.flatMap(::variants) + listOfNotNull(openTaa(OracleText.normalise(token), lemma))
-            Word(a, w, spellings.distinct(), all.map(::marked).toSet())
+            Word(a, w, spellings.distinct(), all)
         }
     }
     private val allWords = words.flatten()
@@ -44,7 +44,7 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
     private val bySpelling: Map<String, List<Word>> =
         allWords.flatMap { word -> word.variants.map { it to word } }.groupBy({ it.first }, { it.second })
 
-    /** Per (ayah, word): the lemma and root of the Mushaf word it is written in, compared without spaces. */
+    /** Per (ayah, word): the form (lemma + root) and root of the Mushaf word it is written in, without spaces. */
     private val lemmaOf = HashMap<Pair<Int, Int>, String>()
     private val rootOf = HashMap<Pair<Int, Int>, String>()
 
@@ -52,7 +52,7 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
         ayahs.forEachIndexed { a, ayah ->
             ayah.groups.forEachIndexed { m, group ->
                 for (w in group) {
-                    ayah.lemmas[m]?.let { lemmaOf[a to w] = OracleText.normalise(it.filterNot(Char::isWhitespace)) }
+                    ayah.lemmas[m]?.let { lemmaOf[a to w] = letters(it) + "/" + letters(ayah.roots[m].orEmpty()) }
                     ayah.roots[m]?.let { rootOf[a to w] = OracleText.normalise(it.filterNot(Char::isWhitespace)) }
                 }
             }
@@ -61,7 +61,15 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
 
     // §4: one typed word against one text spelling.
 
-    private fun validPrefix(p: String) = p.length <= 2 && p.all { it in PREFIX_LETTERS } && p.toSet().size == p.length
+    private fun letters(text: String) = OracleText.normalise(text.filterNot(Char::isWhitespace))
+
+    /** One of و ف ب ك ل س; or و before ب ك ل س, ف before ب ك ل س و, or ل before ب. */
+    private fun validPrefix(p: String) = when (p.length) {
+        0 -> true
+        1 -> p in PREFIX_LETTERS
+        2 -> (p[0] == 'و' && p[1] in "بكلس") || (p[0] == 'ف' && p[1] in "بكلسو") || p == "لب"
+        else -> false
+    }
 
     fun w1(q: String, t: String): Boolean {
         if (q.length == 1) return t == q // §4: a one-letter word matches only itself
@@ -74,6 +82,7 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
     }
 
     fun w2(q: String, t: String): Boolean {
+        if (q.length == 1) return t == q
         val b = if ((q.startsWith("ال") || q.startsWith("لل")) && q.length >= 4) q.substring(2) else q
         if (b.length < 2) return false
         return SUFFIXES.any { s ->
@@ -110,21 +119,48 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
     private val placesOfRoot = rootOf.entries.groupBy({ it.value }, { it.key })
 
     /** W3 from W2's matches: add every word sharing a lemma with one of them. */
-    private fun w3From(
-        w2: Set<Pair<Int, Int>>,
-    ) = w2 + w2.mapNotNull { lemmaOf[it] }.toSet().flatMap { placesOfLemma.getValue(it) }
+    private fun w3From(q: String, w2: Set<Pair<Int, Int>>): Set<Pair<Int, Int>> {
+        val spelled = setOf(q, if ((q.startsWith("ال") || q.startsWith("لل")) && q.length >= 4) q.substring(2) else q)
+        val wanted = w2.mapNotNull { lemmaOf[it] }.toSet() +
+            placesOfLemma.keys.filter { form -> form.substringBefore('/') in spelled }
+        return w2 + wanted.flatMap { placesOfLemma.getValue(it) }
+    }
 
     /** W4 from W3's matches: add every word sharing a root with one of them. */
     private fun w4From(
         w3: Set<Pair<Int, Int>>,
     ) = w3 + w3.mapNotNull { rootOf[it] }.toSet().flatMap { placesOfRoot.getValue(it) }
 
-    fun byW3(q: String) = w3From(byW2(q))
+    fun byW3(q: String) = w3From(q, byW2(q))
     fun byW4(q: String) = w4From(byW3(q))
 
-    fun byExact(raw: String): Set<Pair<Int, Int>> {
-        val wanted = marked(raw)
-        return allWords.filter { wanted in it.marked }.map { it.ayah to it.index }.toSet()
+    /** «طابق التشكيل»: every distinct drawing is held against the typed word, letter by letter. */
+    fun byExact(raw: String, start: Boolean = false): Set<Pair<Int, Int>> {
+        val typed = spell(raw)
+        return byDrawing.filterKeys { drawing ->
+            val text = spell(drawing)
+            val lengths = if (start) typed.size <= text.size else typed.size == text.size
+            lengths && typed.zip(text).all { (mine, theirs) -> allows(mine, theirs) }
+        }.values.flatten().map { it.ayah to it.index }.toSet()
+    }
+
+    private val byDrawing: Map<String, List<Word>> by lazy {
+        allWords.flatMap { word -> word.drawings.map { it to word } }.groupBy({ it.first }, { it.second })
+    }
+
+    private val spelled = HashMap<String, List<Pair<Char, String>>>()
+
+    /** A word as letters, each with the marks written on it; tatweel and pause marks are not there. */
+    private fun spell(word: String): List<Pair<Char, String>> = spelled.getOrPut(word) {
+        Regex("""(\P{Mn})(\p{Mn}*)""").findAll(word.replace(Regex("[ـ۞\u06D6-\u06ED]"), ""))
+            .map { it.groupValues[1].single() to it.groupValues[2] }.toList()
+    }
+
+    private fun allows(mine: Pair<Char, String>, theirs: Pair<Char, String>): Boolean {
+        val letter = mine.first == theirs.first || (mine.first == 'ا' && theirs.first in "أإآٱ")
+        val vowels = "\u064B\u064C\u064D\u064E\u064F\u0650\u0651"
+        val quiet = mine.second == "\u0652" && theirs.second.none { it in vowels }
+        return letter && (quiet || mine.second.all { it in theirs.second })
     }
 
     // §5: the ladder.
@@ -197,7 +233,7 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
             if (partial && i == last) byW2(word) + matching { wp(word, it) } else byW2(word)
         }
         val name = { i: Int -> if (partial && i == last) "partial:${q[i]}" else q[i] }
-        val w3 = w2.mapIndexed { i, set -> widened.getOrPut("3${name(i)}") { w3From(set) } }
+        val w3 = w2.mapIndexed { i, set -> widened.getOrPut("3${name(i)}") { w3From(q[i], set) } }
         val w4 = w3.mapIndexed { i, set -> widened.getOrPut("4${name(i)}") { w4From(set) } }
         found[SearchStep.AllWords] = together(w2, all = true).filterKeys { inScope(it, scope) }
         found[SearchStep.AllForms] = together(w3, all = true).filterKeys { inScope(it, scope) }
@@ -221,30 +257,83 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
 
     // §6: the manual sheet.
 
-    fun manual(query: ManualQuery): Found {
-        val q = OracleText.queryWords(query.text).take(MAX_WORDS)
-        if (q.isEmpty()) return emptyList()
-        val raw = query.text.trim().split(
-            Regex("\\s+"),
-        ).filter { OracleText.normalise(it).isNotEmpty() }.take(MAX_WORDS)
+    /** What «بحث متقدم» should find, the roots it should name, and the spellings it should offer. */
+    class Manual(val found: Found, val roots: Set<String>, val corrections: Map<String, List<String>>)
+
+    fun manual(query: ManualQuery): Manual {
+        val typed = typedWords(query.text, query)
+        if (typed.isEmpty()) return Manual(emptyList(), emptySet(), emptyMap())
         val phrase = query.words == WordsMatch.Phrase
-        val sets = if (query.exactMarks) raw.map(::byExact) else q.map { byForms(it, query.forms, phrase) }
+        var sets = typed.map { byChoice(it, query, phrase) }
+        var found = chosen(sets.map { it.first }, query)
+        if (found.isEmpty() && query.typing) {
+            sets = sets.dropLast(1) + listOf(begun(typed.last(), query, phrase))
+            found = chosen(sets.map { it.first }, query)
+        }
+        val fixes = if (found.isNotEmpty() || query.typing) {
+            emptyMap()
+        } else {
+            typed.filter { word ->
+                val isRoot = query.forms == WordForms.Root && rootsLike(word).any { it in placesOfRoot }
+                !isRoot && byW4(OracleText.normalise(word)).isEmpty()
+            }.associateWith { candidates(OracleText.normalise(it)) }.filterValues { it.isNotEmpty() }
+        }
+        return Manual(collect(found), sets.flatMap { it.second }.toSet(), fixes)
+    }
+
+    private fun chosen(sets: List<Set<Pair<Int, Int>>>, query: ManualQuery): Map<Int, Set<Int>> {
         val found = when (query.words) {
             WordsMatch.Phrase -> adjacent(sets)
             WordsMatch.All -> together(sets, all = true)
             WordsMatch.Any -> together(sets, all = false)
         }
-        val excluded = query.exclude.trim().split(Regex("\\s+")).filter { OracleText.normalise(it).isNotEmpty() }
-            .flatMap { if (query.exactMarks) byExact(it) else byForms(OracleText.normalise(it), query.forms, false) }
-            .map { it.first }.toSet()
-        return collect(found.filterKeys { it !in excluded && inScope(it, query.scope) })
+        val excluded = typedWords(query.exclude, query)
+            .flatMap { byChoice(it, query, phrase = false).first }.map { it.first }.toSet()
+        return found.filterKeys { it !in excluded && inScope(it, query.scope) }
     }
 
-    private fun byForms(q: String, forms: WordForms, phrase: Boolean) = when (forms) {
-        WordForms.AsTyped -> if (phrase) byW1(q) else byW2(q)
-        WordForms.AllForms -> byW3(q)
-        WordForms.Root -> byW4(q)
+    /** The words typed; for the root, letters one by one are one word. */
+    private fun typedWords(text: String, query: ManualQuery): List<String> {
+        val words = text.trim().split(Regex("\\s+")).filter { OracleText.normalise(it).isNotEmpty() }.take(MAX_WORDS)
+        if (query.forms != WordForms.Root || query.exactMarks) return words
+        val apart = text.map { if (it in "-–.،,/ـ") ' ' else it }.joinToString("")
+        val letters = apart.split(' ').filter { it.isNotEmpty() }
+        val least = if (query.typing) 2 else 3
+        val oneByOne = letters.size in least..5 && letters.all { spell(it).size == 1 }
+        return if (oneByOne) listOf(letters.joinToString("")) else words
     }
+
+    private fun rootsLike(word: String): Set<String> =
+        setOf(OracleText.normalise(word), OracleText.normalise(word.replace(Regex("[ءأإآؤئ]"), "ا")))
+
+    /** One word's places under the reader's choices, with the roots searched for it. */
+    private fun byChoice(word: String, query: ManualQuery, phrase: Boolean): Pair<Set<Pair<Int, Int>>, Set<String>> {
+        val q = OracleText.normalise(word)
+        if (query.exactMarks) return byExact(word) to emptySet()
+        return when (query.forms) {
+            WordForms.AsTyped -> (if (phrase) byW1(q) else byW2(q)) to emptySet()
+            WordForms.AllForms -> byW3(q) to emptySet()
+            WordForms.Root -> byRoots(rootsLike(word).filter { it in placesOfRoot }.toSet()) ?: byRootOf(byW3(q))
+        }
+    }
+
+    /** The same for a word that is not finished: every word that begins with it. */
+    private fun begun(word: String, query: ManualQuery, phrase: Boolean): Pair<Set<Pair<Int, Int>>, Set<String>> {
+        val q = OracleText.normalise(word)
+        if (query.exactMarks) return byExact(word, start = true) to emptySet()
+        val from = (if (phrase) byW1(q) else byW2(q)) + matching { wp(q, it) }
+        return when (query.forms) {
+            WordForms.AsTyped -> from to emptySet()
+            WordForms.AllForms -> w3From(q, from) to emptySet()
+            WordForms.Root -> byRoots(placesOfRoot.keys.filter { r -> rootsLike(word).any(r::startsWith) }.toSet())
+                ?: byRootOf(w3From(q, from))
+        }
+    }
+
+    private fun byRoots(roots: Set<String>) =
+        if (roots.isEmpty()) null else roots.flatMap { placesOfRoot.getValue(it) }.toSet() to roots
+
+    private fun byRootOf(w3: Set<Pair<Int, Int>>) = w4From(w3) to w3.mapNotNull { rootOf[it] }.toSet()
 
     // Only the ayahs that hold a matching word are looked at; every other ayah cannot match.
 
@@ -318,22 +407,5 @@ internal class SmartOracle(private val sources: QuranSources = QuranSources.inst
         /** §2: the small alif dropped, or read as ا in its place. */
         fun variants(token: String): List<String> =
             listOf(OracleText.normalise(token), OracleText.normalise(token.replace('ٰ', 'ا'))).distinct()
-
-        /** §6: letters and marks, tatweel and pause marks out, each run of marks sorted. */
-        fun marked(token: String): String {
-            val kept = token.filter { it != 'ـ' && it !in 'ۖ'..'ۭ' }
-            val isMark = { c: Char -> Character.getType(c) == Character.NON_SPACING_MARK.toInt() }
-            val out = StringBuilder()
-            var run = StringBuilder()
-            for (c in kept) {
-                if (isMark(c)) {
-                    run.append(c)
-                } else {
-                    out.append(run.toList().sorted().joinToString("")).append(c)
-                    run = StringBuilder()
-                }
-            }
-            return out.append(run.toList().sorted().joinToString("")).toString()
-        }
     }
 }
