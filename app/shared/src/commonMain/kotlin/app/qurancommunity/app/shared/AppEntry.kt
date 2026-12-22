@@ -14,7 +14,7 @@ import kotlinx.coroutines.flow.asStateFlow
 object AppEntry {
     private val asked = MutableStateFlow<List<AppNavKey>?>(null)
 
-    val path: StateFlow<List<AppNavKey>?> = asked.asStateFlow()
+    internal val path: StateFlow<List<AppNavKey>?> = asked.asStateFlow()
 
     fun openDownloads() {
         asked.value = listOf(QuranHubKey, DownloadsKey)

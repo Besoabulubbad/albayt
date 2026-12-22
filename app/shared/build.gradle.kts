@@ -49,6 +49,7 @@ kotlin {
         named("androidHostTest").dependencies {
             implementation(libs.koin.test)
             implementation(libs.ktor.client.core) // the wiring test names the HTTP client's own types
+            implementation(project(":core:model")) // the downloads' state, which a journey changes
             // The journeys: the real screens over the real Quran, used as a reader uses them.
             runtimeOnly(libs.compose.uiTestManifest) // the activity they run in
             implementation(libs.compose.uiTestJunit4)
