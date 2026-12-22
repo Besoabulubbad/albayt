@@ -27,8 +27,6 @@ import app.qurancommunity.core.designsystem.AppTheme
 import app.qurancommunity.core.domain.PrepareQuran
 import app.qurancommunity.core.navigation.AppNavKey
 import app.qurancommunity.core.navigation.MushafKey
-import app.qurancommunity.core.navigation.Navigator
-import app.qurancommunity.core.navigation.Tab
 import app.qurancommunity.feature.quranhub.SearchRoute
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -67,7 +65,7 @@ class SearchJourneyTest {
         startKoin {
             modules(appModules + module { single<Context> { RuntimeEnvironment.getApplication() } })
         }
-        compose.setContent { AppTheme { SearchRoute(query = null, navigator = navigator) } }
+        compose.setContent { AppTheme { SearchRoute(query = null, navigator = RecordingNavigator(opened)) } }
         // The app prepares the search behind its first screen; here it is waited for, however slow the machine.
         runBlocking { GlobalContext.get().get<PrepareQuran>()() }
     }
@@ -332,17 +330,6 @@ class SearchJourneyTest {
             compose.mainClock.advanceTimeBy(STEP)
             compose.waitForIdle()
         }
-    }
-
-    private val navigator = object : Navigator {
-        override fun goTo(key: AppNavKey) {
-            opened += key
-        }
-        override fun back() = false
-        override fun popTo(key: AppNavKey) = Unit
-        override fun goToReplacing(key: AppNavKey, replaces: (AppNavKey) -> Boolean) = Unit
-        override fun openTab(tab: Tab) = Unit
-        override fun resetTo(path: List<AppNavKey>) = Unit
     }
 
     private companion object {

@@ -10,6 +10,7 @@ import app.qurancommunity.core.navigation.MushafKey
 import app.qurancommunity.core.navigation.Navigator
 import app.qurancommunity.core.platform.MotionSettings
 import app.qurancommunity.core.platform.ShareSheet
+import app.qurancommunity.core.platform.rememberNotificationPermission
 import app.qurancommunity.core.ui.CollectEffects
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -34,5 +35,14 @@ fun MushafRoute(key: MushafKey, navigator: Navigator) {
             is MushafEffect.Copy -> clipboard.setText(AnnotatedString(effect.text))
         }
     }
-    MushafScreen(state = state, onIntent = viewModel::onIntent, reducedMotion = motion.reduceMotion)
+    val notifications = rememberNotificationPermission()
+    MushafScreen(
+        state = state,
+        onIntent = { intent ->
+            // As in «التنزيلات»: a download asks to show its progress.
+            if (intent == MushafIntent.DownloadRecitation && !notifications.allowed) notifications.request()
+            viewModel.onIntent(intent)
+        },
+        reducedMotion = motion.reduceMotion,
+    )
 }

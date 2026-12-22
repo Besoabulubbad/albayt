@@ -30,6 +30,8 @@ How the transfer runs on Android:
 - **Android 14 and later:** `RecitationTransferService`, a `JobService` with `setUserInitiated(true)`. WorkManager's job numbers start at 1,000, so the two never meet.
 - **Android 8 to 13:** `RecitationDownloadWorker`, in the foreground.
 - **iOS:** the queue runs while the app is open, like the page fonts. A background `URLSession` comes before iOS is distributed.
+- **After a restart of the phone or an update of the app,** which end a transfer: a small WorkManager job looks in every 15 minutes while something is still asked for, and goes on with it. It ends itself with the queue. (Closing the app, or Android ending it, does not end a transfer: the system starts it again.)
+- **The notification** (owner, 2026-12-22): the surah, how far it is and how many wait, with «أوقف التنزيل»; then how it ended: done, some surahs missing, or what it waits for. Nothing when the reader stopped it. It is silent, and a tap opens «التنزيلات». Permission is asked for with the first download, never before; without it the download runs all the same, and «التنزيلات» offers to turn it on.
 - **Networks:** one choice, «Wi-Fi فقط» or «أي شبكة», covers the page fonts and the recitation.
 - **Freshness:** at the app's start, if a week has passed, each record is compared with the source. New timings replace the old, a file that moved is fetched again, and one that was withdrawn is deleted.
 - **New direct dependency:** `kotlinx-io-core`, for files in common code. Ktor already brings it.
@@ -40,9 +42,12 @@ How the transfer runs on Android:
 - **Good:** 50 MB is always left free on the device.
 - **Bad:** a single ayah cannot be downloaded alone: a surah is one file.
 - **Neutral:** the sizes shown before downloading are a table measured on 2026-12-22. A download itself trusts only the server.
-- **Neutral:** the download's notification shows only if the app may send notifications, which it does not ask for yet. The download runs either way.
+- **Neutral:** the download's notification shows only if the reader allows the app's notifications. The download runs either way.
+- **Neutral:** after a restart of the phone, a download may take up to 15 minutes to go on by itself; opening the app goes on at once.
 
 ### Confirmation
 
 - **`RecitationDownloaderTest`:** order, resuming, a file cut short, a refusal, cancelling, deleting, a full device, the kept queue, and the weekly check.
+- **`DownloadNotificationsTest`:** what the notification says on the way, and at each ending.
+- **On the emulator** (Android 17, 2026-12-22): closing the app from the recent apps, ending its process, and restarting the phone in the middle of «نزّل كل القرآن»; stopping from the notification with the app closed.
 - **On the emulators** (Android 17 and 13): downloading after leaving the app. On Android 17 also: losing and regaining the network, and playing offline.

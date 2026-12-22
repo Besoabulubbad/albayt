@@ -4,8 +4,13 @@ import app.qurancommunity.core.audio.RecitationPlayer
 import app.qurancommunity.core.audio.download.RecitationDownloadScheduler
 import app.qurancommunity.core.audio.download.RecitationDownloader
 import app.qurancommunity.core.audio.download.RecitationFiles
+import app.qurancommunity.core.data.PreferencesRepository
 import app.qurancommunity.core.model.RecitationDownloads
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 
 /**
  * What can be kept on the device (design v9 P3, ADR 0034): the recitation, surah by surah as the reader asks, and the
@@ -43,13 +48,35 @@ interface Downloads {
     }
 }
 
+/**
+ * The card in القرآن that says the recitation can be kept on the device (owner, 2026-12-22): only while nothing of it
+ * is here or asked for, and never again once it is closed. «التنزيلات» is always reached from the page's title.
+ */
+class DownloadsInvitation(downloads: Downloads, private val preferences: PreferencesRepository) {
+
+    val shown: Flow<Boolean> = combine(downloads.recitation, preferences.observe(KEY)) { recitation, closed ->
+        closed == null && recitation.present.isEmpty() && recitation.queue.isEmpty()
+    }.distinctUntilChanged()
+
+    suspend fun close() = preferences.put(KEY, CLOSED)
+
+    private companion object {
+        const val KEY = "downloads.invitation"
+        const val CLOSED = "closed"
+    }
+}
+
 internal class DeviceDownloads(
     private val downloader: RecitationDownloader,
     private val scheduler: RecitationDownloadScheduler,
     override val fonts: MushafFonts,
     private val player: RecitationPlayer,
 ) : Downloads {
-    override val recitation: Flow<RecitationDownloads> = downloader.downloads
+    // Read from the device first: «nothing is here» is never said before it is known.
+    override val recitation: Flow<RecitationDownloads> = flow {
+        downloader.load()
+        emitAll(downloader.downloads)
+    }
     override val network: Flow<MobileData> = fonts.network
 
     override suspend fun begin() {

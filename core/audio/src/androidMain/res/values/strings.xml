@@ -1,6 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The download's system notification (ADR 0034); the app's own copy is in the features. -->
+<!-- What the system shows for the recitation: the player's line, and the downloads' notifications (ADR 0034). -->
 <resources>
+    <string name="recitation_reciter">علي جابر</string>
     <string name="recitation_download_channel">تنزيل التلاوة</string>
-    <string name="recitation_download_title">يُنزَّل المصحف المرتّل</string>
+    <string name="recitation_download_title">تنزيل التلاوة</string>
+    <string name="recitation_download_surah">تنزيل سورة %1$s</string>
+    <!-- «٦٠٪ ، في الانتظار ٣» -->
+    <string name="recitation_download_queue">%1$s ، في الانتظار %2$s</string>
+    <string name="recitation_download_stop">أوقف التنزيل</string>
+    <string name="recitation_download_done">اكتمل التنزيل</string>
+    <string name="recitation_download_done_details">التلاوة على جهازك ، استمع دون اتصال</string>
+    <string name="recitation_download_partly">لم يكتمل التنزيل</string>
+    <string name="recitation_download_partly_details">بقيت سور لم تُنزَّل ، حاول مرة أخرى من «التنزيلات»</string>
+    <string name="recitation_download_paused">توقّف التنزيل</string>
+    <string name="recitation_download_waiting">يُكمل وحده حين يعود الاتصال</string>
+    <string name="recitation_download_no_space">لا توجد مساحة كافية على جهازك</string>
 </resources>

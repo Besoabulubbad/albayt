@@ -25,6 +25,7 @@ import kotlinx.io.IOException
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
+import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -114,6 +115,23 @@ class RecitationDownloaderTest {
     }
 
     @Test
+    fun going_on_starts_from_what_is_here_not_from_nothing() = runAppTest { dispatchers ->
+        known(112)
+        store.openPartial(112, append = false).use { it.write(bufferOf(ByteArray(400_000)), 400_000) }
+        store.saveRecord(112, answer(112))
+        val downloader = downloader(dispatchers)
+        downloader.ask(listOf(112))
+        val seen = mutableListOf<Float>()
+        serve = {
+            seen += downloader.downloads.value.fraction // before the first byte of the rest
+            throw IOException("no connection")
+        }
+        downloader.run()
+        val here = 400_000f / RecitationFiles.bytes(112)
+        assertTrue(abs(seen.single() - here) < 0.01f, "shown ${seen.single()}, here $here")
+    }
+
+    @Test
     fun a_file_that_ends_early_is_never_taken_for_whole() = runAppTest { dispatchers ->
         known(112)
         serve = { respond(FILE.copyOf(300), HttpStatusCode.OK, headersOf(HttpHeaders.ContentLength, "${FILE.size}")) }
@@ -157,6 +175,23 @@ class RecitationDownloaderTest {
         downloader.delete(112)
         assertNull(store.recitation(112))
         assertEquals(0, downloader.downloads.value.usedBytes)
+    }
+
+    @Test
+    fun letting_go_of_what_is_left_is_not_the_same_as_being_done() = runAppTest { dispatchers ->
+        known(112, 113, 114)
+        val downloader = downloader(dispatchers)
+        serve = {
+            if ("113" in it.url.toString()) downloader.cancel(listOf(113, 114))
+            whole(FILE)
+        }
+        downloader.ask(listOf(112, 113, 114))
+        assertEquals(RecitationOutcome.Stopped, downloader.run())
+        assertEquals(setOf(112), downloader.downloads.value.present.keys, "what came before stays")
+
+        downloader.ask(listOf(113))
+        serve = { whole(FILE) }
+        assertEquals(RecitationOutcome.Done, downloader.run(), "asked for again, and done")
     }
 
     @Test

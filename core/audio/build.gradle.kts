@@ -29,6 +29,7 @@ kotlin {
             implementation(libs.media3.common)
             implementation(libs.media3.extractor) // exact seeking in constant-bitrate MP3
             implementation(libs.androidx.core)
+            implementation(project(":core:localization")) // the notifications' digits
             implementation(libs.ktor.client.okhttp)
             api(libs.androidx.work.runtime) // RecitationWorkerFactory is a WorkerFactory (ADR 0034)
         }
@@ -40,6 +41,12 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.ktor.client.mock)
             implementation(libs.kotlinx.datetime) // the clock the weekly check is tested with
+        }
+        named("androidHostTest").dependencies {
+            implementation(libs.robolectric)
+            implementation(libs.robolectric.annotations)
+            implementation(libs.robolectric.shadowsFramework) // Shadows, RuntimeEnvironment
+            implementation(libs.junit)
         }
     }
 }

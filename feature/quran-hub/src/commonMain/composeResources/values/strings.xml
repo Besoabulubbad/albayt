@@ -112,7 +112,10 @@
 
     <!-- «التنزيلات» (design v9 P3, ADR 0034) -->
     <string name="downloads_title">التنزيلات</string>
-    <string name="downloads_entry">التلاوة وصفحات المصحف دون اتصال</string>
+    <!-- The card in القرآن while nothing is downloaded; closed, it does not come back. -->
+    <string name="downloads_invite">استمع دون اتصال</string>
+    <string name="downloads_invite_details">نزّل تلاوة السور التي تريدها على جهازك</string>
+    <string name="downloads_invite_close">أخفِ هذه البطاقة</string>
     <string name="downloads_back">رجوع</string>
     <string name="downloads_mushaf">المصحف</string>
     <string name="downloads_pages">صفحات المصحف</string>
@@ -127,6 +130,8 @@
     <string name="downloads_all">نزّل كل القرآن</string>
     <string name="downloads_stop">أوقف التنزيل</string>
     <string name="downloads_no_space">لا توجد مساحة كافية على جهازك. احذف سورة أو أفرغ مساحة، ثم نزّل من جديد.</string>
+    <string name="downloads_notify">أظهر التنزيل في الإشعارات</string>
+    <string name="downloads_notify_details">لترى أين وصل بعد إغلاق التطبيق</string>
     <!-- A row's state: «١٢٠ م.ب ، على جهازك», «يُنزَّل ، ٦٠٪» -->
     <string name="downloads_here">على جهازك</string>
     <string name="downloads_coming">يُنزَّل ، %1$s</string>

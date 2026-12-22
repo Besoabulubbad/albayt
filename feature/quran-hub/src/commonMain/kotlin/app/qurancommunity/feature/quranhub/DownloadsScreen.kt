@@ -59,6 +59,8 @@ import app.qurancommunity.feature.quranhub.resources.downloads_network
 import app.qurancommunity.feature.quranhub.resources.downloads_network_any
 import app.qurancommunity.feature.quranhub.resources.downloads_network_wifi
 import app.qurancommunity.feature.quranhub.resources.downloads_no_space
+import app.qurancommunity.feature.quranhub.resources.downloads_notify
+import app.qurancommunity.feature.quranhub.resources.downloads_notify_details
 import app.qurancommunity.feature.quranhub.resources.downloads_pages
 import app.qurancommunity.feature.quranhub.resources.downloads_pages_count
 import app.qurancommunity.feature.quranhub.resources.downloads_pages_get
@@ -89,6 +91,8 @@ fun DownloadsScreen(
     onIntent: (DownloadsIntent) -> Unit,
     modifier: Modifier = Modifier,
     reducedMotion: Boolean = false,
+    /** Set while the phone's notifications are off for the app: turns them on. */
+    onNotify: (() -> Unit)? = null,
 ) {
     val language = LocalAppLanguage.current
     val format = remember(language) { AppFormatter(language) }
@@ -102,7 +106,7 @@ fun DownloadsScreen(
                 contentPadding = PaddingValues(horizontal = Layout.screenPadding, vertical = Space.s12),
             ) {
                 mushaf(state, format, onIntent)
-                recitation(state, format, onIntent)
+                recitation(state, format, onIntent, onNotify)
             }
         }
         ModalSheet(
@@ -152,6 +156,7 @@ private fun LazyListScope.recitation(
     state: DownloadsUiState,
     format: AppFormatter,
     onIntent: (DownloadsIntent) -> Unit,
+    onNotify: (() -> Unit)?,
 ) {
     spaced {
         SectionHeader(
@@ -167,6 +172,7 @@ private fun LazyListScope.recitation(
             )
         }
     }
+    if (onNotify != null && state.recitation.queue.isNotEmpty()) spaced { NotifyRow(onNotify) }
     when (val surahs = state.surahs) {
         is ScreenState.Content -> {
             spaced { All(state, surahs.data.size, format, onIntent) }
@@ -185,6 +191,20 @@ private fun LazyListScope.recitation(
             )
         }
         ScreenState.Loading, ScreenState.Empty -> Unit
+    }
+}
+
+/** While something downloads and notifications are off: the way to see it from outside the app. */
+@Composable
+private fun NotifyRow(onNotify: () -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        ListRow(
+            stringResource(Res.string.downloads_notify),
+            subtitle = stringResource(Res.string.downloads_notify_details),
+            icon = AppIcon.Reminders,
+            trailing = RowTrailing.Chevron,
+            onClick = onNotify,
+        )
     }
 }
 

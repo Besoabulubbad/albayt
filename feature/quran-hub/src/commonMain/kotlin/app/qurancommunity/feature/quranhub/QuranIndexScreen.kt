@@ -2,6 +2,7 @@ package app.qurancommunity.feature.quranhub
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,10 +13,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.qurancommunity.core.designsystem.component.Card
 import app.qurancommunity.core.designsystem.component.CardRow
 import app.qurancommunity.core.designsystem.component.EmptyState
+import app.qurancommunity.core.designsystem.component.IconButton
 import app.qurancommunity.core.designsystem.component.IndexRow
 import app.qurancommunity.core.designsystem.component.ListRow
 import app.qurancommunity.core.designsystem.component.RowTrailing
@@ -35,7 +38,9 @@ import app.qurancommunity.core.ui.Plural
 import app.qurancommunity.core.ui.ScreenState
 import app.qurancommunity.core.ui.pluralString
 import app.qurancommunity.feature.quranhub.resources.Res
-import app.qurancommunity.feature.quranhub.resources.downloads_entry
+import app.qurancommunity.feature.quranhub.resources.downloads_invite
+import app.qurancommunity.feature.quranhub.resources.downloads_invite_close
+import app.qurancommunity.feature.quranhub.resources.downloads_invite_details
 import app.qurancommunity.feature.quranhub.resources.downloads_title
 import app.qurancommunity.feature.quranhub.resources.quran_ayahs_few
 import app.qurancommunity.feature.quranhub.resources.quran_ayahs_many
@@ -75,7 +80,7 @@ fun QuranIndexScreen(state: QuranIndexUiState, onIntent: (QuranIndexIntent) -> U
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(vertical = Space.s16),
     ) {
-        item { Spaced { ScreenTitle(stringResource(Res.string.quran_title)) } }
+        item { Spaced { Title(onIntent) } }
         item {
             Spaced(Edges) {
                 SearchEntry(stringResource(Res.string.quran_search_placeholder), {
@@ -83,7 +88,7 @@ fun QuranIndexScreen(state: QuranIndexUiState, onIntent: (QuranIndexIntent) -> U
                 })
             }
         }
-        item { Spaced(Edges) { DownloadsEntry(onIntent) } }
+        if (state.invite) item(key = "invitation") { Spaced(Edges.animateItem()) { Invitation(onIntent) } }
         item {
             Spaced(Edges) {
                 SegmentedControl(
@@ -109,14 +114,31 @@ private fun Spaced(modifier: Modifier = Modifier, content: @Composable () -> Uni
     Box(modifier.padding(bottom = Space.s16)) { content() }
 }
 
+/** «القرآن», with the way to «التنزيلات» that is always there. */
 @Composable
-private fun DownloadsEntry(onIntent: (QuranIndexIntent) -> Unit) {
+private fun Title(onIntent: (QuranIndexIntent) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        ScreenTitle(stringResource(Res.string.quran_title), Modifier.weight(1f))
+        IconButton(
+            AppIcon.Download,
+            stringResource(Res.string.downloads_title),
+            { onIntent(QuranIndexIntent.OpenDownloads) },
+            Modifier.padding(end = Space.s8),
+        )
+    }
+}
+
+/** Says once that القرآن can be listened to offline: until something is downloaded, or the card is closed. */
+@Composable
+private fun Invitation(onIntent: (QuranIndexIntent) -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         ListRow(
-            stringResource(Res.string.downloads_title),
-            subtitle = stringResource(Res.string.downloads_entry),
+            stringResource(Res.string.downloads_invite),
+            subtitle = stringResource(Res.string.downloads_invite_details),
             icon = AppIcon.Download,
-            trailing = RowTrailing.Chevron,
+            trailing = RowTrailing.Action(AppIcon.Close, stringResource(Res.string.downloads_invite_close)) {
+                onIntent(QuranIndexIntent.CloseInvitation)
+            },
             onClick = { onIntent(QuranIndexIntent.OpenDownloads) },
         )
     }

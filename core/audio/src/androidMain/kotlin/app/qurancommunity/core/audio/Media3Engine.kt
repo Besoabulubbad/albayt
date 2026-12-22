@@ -50,7 +50,12 @@ internal class Media3Engine(private val context: Context) : AudioEngine {
     override suspend fun load(url: String, title: String) = onMain {
         val item = MediaItem.Builder()
             .setUri(url)
-            .setMediaMetadata(MediaMetadata.Builder().setTitle(title).build())
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(title)
+                    .setArtist(context.getString(R.string.recitation_reciter))
+                    .build(),
+            )
             .build()
         val player = controller()
         player.setMediaItem(item)
@@ -97,5 +102,5 @@ internal actual val audioEngineModule: Module = module {
     single<AudioEngine> { Media3Engine(get()) }
     single<RecitationStorage> { AndroidRecitationStorage(get()) }
     single<RecitationDownloadScheduler> { AndroidRecitationScheduler(get(), get()) }
-    single { RecitationWorkerFactory(get()) }
+    single { RecitationWorkerFactory(get(), get()) }
 }

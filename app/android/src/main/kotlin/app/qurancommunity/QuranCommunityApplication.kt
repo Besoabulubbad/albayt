@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.work.Configuration
 import app.qurancommunity.app.shared.WorkManagerSetup
 import app.qurancommunity.app.shared.initKoin
+import app.qurancommunity.core.audio.SurahNames
 import app.qurancommunity.core.audio.download.RecitationDownloader
 import app.qurancommunity.core.audio.download.RecitationDownloaderOwner
 import org.koin.android.ext.koin.androidContext
@@ -24,4 +25,7 @@ class QuranCommunityApplication : Application(), Configuration.Provider, Recitat
 
     override val recitationDownloader: RecitationDownloader
         get() = WorkManagerSetup.recitationDownloader()
+
+    override val surahNames: SurahNames
+        get() = WorkManagerSetup.surahNames()
 }

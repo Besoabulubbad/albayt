@@ -15,6 +15,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,6 +78,13 @@ internal fun AppScaffold(modifier: Modifier = Modifier) {
     }
     val current = rememberSaveable(saver = TabSaver) { mutableStateOf(Tab.Dhikr) }
     val navigator = remember(stacks, current) { TabNavigator(stacks, current) }
+
+    // A notification's tap opens its page.
+    val entry by AppEntry.path.collectAsState()
+    LaunchedEffect(entry) {
+        entry?.let(navigator::resetTo)
+        AppEntry.reached()
+    }
 
     // The exact Mushaf page fonts start downloading on Wi-Fi from the first launch (ADR 0013), and the surahs asked for
     // go on (ADR 0034); the platform carries on in the background. (With onboarding this moves to its end.)

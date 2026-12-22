@@ -2,6 +2,7 @@ package app.qurancommunity.app.shared
 
 import androidx.work.Configuration
 import androidx.work.DelegatingWorkerFactory
+import app.qurancommunity.core.audio.SurahNames
 import app.qurancommunity.core.audio.download.RecitationDownloader
 import app.qurancommunity.core.audio.download.RecitationWorkerFactory
 import app.qurancommunity.core.quran.font.FontWorkerFactory
@@ -26,6 +27,8 @@ object WorkManagerSetup : KoinComponent {
 
     /** The app's one downloader, for the transfer service the system creates. */
     fun recitationDownloader(): RecitationDownloader = get()
+
+    fun surahNames(): SurahNames = get()
 
     private const val FIRST_JOB = 1_000
     private const val LAST_JOB = 100_000

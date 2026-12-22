@@ -70,6 +70,7 @@ class RecitationPlayer(
     private val engine: AudioEngine,
     private val scope: CoroutineScope,
     private val tickMs: Long = TICK_MS,
+    private val names: SurahNames = SurahNames { null },
 ) {
     private val playback = MutableStateFlow(PlaybackState())
 
@@ -168,7 +169,7 @@ class RecitationPlayer(
         loaded?.takeIf { it.surah == number }?.let { return it }
         return when (val result = source.surah(number)) {
             is AppResult.Success -> result.value.also {
-                engine.load(it.audioUrl, title = "${it.surah}")
+                engine.load(it.audioUrl, title = names.of(it.surah) ?: "${it.surah}")
                 loaded = it
             }
             is AppResult.Failure -> {
