@@ -27,7 +27,7 @@ class FontDownloadWorkerTest {
 
     private fun worker(fetcher: FontFetcher, attempt: Int = 0): FontDownloadWorker {
         return TestListenableWorkerBuilder<FontDownloadWorker>(context)
-            .setWorkerFactory(FontWorkerFactory(testEditions(fetcher)))
+            .setWorkerFactory(FontWorkerFactory(PageFontDownloader(testStore(), fetcher)))
             .setRunAttemptCount(attempt)
             .build()
     }

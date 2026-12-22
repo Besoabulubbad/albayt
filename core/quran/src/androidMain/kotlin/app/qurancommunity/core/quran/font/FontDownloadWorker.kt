@@ -20,10 +20,10 @@ import java.util.concurrent.TimeUnit
 class FontDownloadWorker(
     context: Context,
     params: WorkerParameters,
-    private val editions: MushafFontEditions,
+    private val downloader: PageFontDownloader,
 ) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result = when (editions.downloadChosen()) {
+    override suspend fun doWork(): Result = when (downloader.downloadAll()) {
         DownloadOutcome.Complete -> Result.success()
         // The connection dropped: WorkManager runs it again, with growing pauses, when the network returns.
         DownloadOutcome.NoConnection -> Result.retry()
@@ -40,14 +40,14 @@ class FontDownloadWorker(
  * Builds [FontDownloadWorker] with its engine (constructor injection, ADR 0011). The app hands it to WorkManager's
  * configuration; other workers fall through to WorkManager's default.
  */
-class FontWorkerFactory(private val editions: MushafFontEditions) : WorkerFactory() {
+class FontWorkerFactory(private val downloader: PageFontDownloader) : WorkerFactory() {
     override fun createWorker(
         appContext: Context,
         workerClassName: String,
         workerParameters: WorkerParameters,
     ): ListenableWorker? =
         if (workerClassName == FontDownloadWorker::class.qualifiedName) {
-            FontDownloadWorker(appContext, workerParameters, editions)
+            FontDownloadWorker(appContext, workerParameters, downloader)
         } else {
             null
         }

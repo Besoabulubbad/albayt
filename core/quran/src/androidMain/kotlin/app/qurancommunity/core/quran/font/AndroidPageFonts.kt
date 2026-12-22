@@ -1,14 +1,12 @@
 package app.qurancommunity.core.quran.font
 
 import android.content.Context
-import android.os.Build
-import app.qurancommunity.core.model.MushafStyle
 import java.io.File
 
-/** Page fonts in `noBackupFilesDir/mushaf/<edition>`: rebuilt by download, so never in a backup. */
+/** Page fonts in `noBackupFilesDir/mushaf/<print>`: rebuilt by download, so never in a backup. */
 internal class AndroidFontFiles(private val directory: File) : FontFiles {
 
-    constructor(context: Context, edition: String) : this(File(context.noBackupFilesDir, "mushaf/$edition"))
+    constructor(context: Context) : this(File(context.noBackupFilesDir, "mushaf/${FontSource.DIRECTORY}"))
 
     override fun read(name: String): ByteArray? = File(directory, name).takeIf { it.isFile }?.readBytes()
 
@@ -27,6 +25,10 @@ internal class AndroidFontFiles(private val directory: File) : FontFiles {
     override fun delete(name: String) {
         File(directory, name).delete()
     }
+
+    override fun deleteSiblings() {
+        directory.parentFile?.listFiles().orEmpty().filter { it != directory }.forEach { it.deleteRecursively() }
+    }
 }
 
 /**
@@ -34,39 +36,28 @@ internal class AndroidFontFiles(private val directory: File) : FontFiles {
  * small cache of recent pages (ADR 0016). The cache is rebuilt from the stored WOFF if the system clears it.
  */
 class AndroidPageFontCache internal constructor(
-    private val editions: MushafFontEditions,
+    private val store: PageFontStore,
     private val directory: File,
     private val keep: Int = DEFAULT_KEEP,
-    /** Android draws COLRv1 colour fonts from Android 13; before that, tajweed draws in one colour. */
-    private val drawsColour: Boolean = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU,
 ) {
-    constructor(context: Context, editions: MushafFontEditions) : this(editions, File(context.cacheDir, DIRECTORY)) {
-        // Fonts cached before hinting was dropped draw some glyphs mangled: rebuild them.
-        // Earlier caches: hinted, then still with the hinting's per-size widths ('hdmx').
+    constructor(context: Context, store: PageFontStore) : this(store, File(context.cacheDir, DIRECTORY)) {
+        // Earlier caches: hinted, then with the hinting's per-size widths, then other prints.
         OLD_DIRECTORIES.forEach { File(context.cacheDir, it).deleteRecursively() }
     }
 
-    /** The page's TTF file in [style], or null when that edition's page is not downloaded. */
+    /** The page's TTF file, or null when the page is not downloaded. */
     @Synchronized
-    fun ttf(page: Int, style: MushafStyle = MushafStyle.Printed, dark: Boolean = false): File? {
+    fun ttf(page: Int): File? {
         PageFontStore.requirePage(page)
-        val edition = MushafEdition.of(style)
-        val colour = style == MushafStyle.Tajweed && drawsColour
-        val file = File(directory, "${prefix(edition, colour, dark)}p$page.ttf")
-        // A cached file outlives its edition's pages when that edition is removed (another style was completed): it
-        // is used only while the edition still holds the page, so a page never stays on a stale or partial font.
-        if (file.isFile && !editions.store(edition).has(page)) file.delete()
+        val file = File(directory, "p$page.ttf")
         if (file.isFile) {
             file.setLastModified(System.currentTimeMillis())
             return file
         }
-        val font = editions.store(edition).decoded(page) ?: return null
-        // No hinting (FreeType mangles some QPC glyphs with it); no colour tables unless tajweed is drawn in colour.
-        val drop = if (edition == MushafEdition.V4 && !colour) Woff.HINTING + Woff.COLOUR else Woff.HINTING
+        val font = store.decoded(page) ?: return null
         directory.mkdirs()
         val partial = File(directory, "${file.name}.partial")
-        val palette = if (colour && dark) Woff.DARK_PALETTE else Woff.LIGHT_PALETTE
-        partial.writeBytes(Woff.without(font, drop, palette))
+        partial.writeBytes(Woff.unhinted(font)) // FreeType mangles some QPC glyphs with their hinting
         partial.renameTo(file)
         prune()
         return file
@@ -77,7 +68,6 @@ class AndroidPageFontCache internal constructor(
     fun surahNamesTtf(): File? {
         val file = File(directory, SURAH_NAMES_TTF)
         if (file.isFile) return file
-        val store = editions.store(MushafEdition.V2)
         val font = store.readSurahNames()?.let { woff ->
             runCatching { Woff.decode(woff) }.getOrElse {
                 store.deleteSurahNames()
@@ -91,14 +81,6 @@ class AndroidPageFontCache internal constructor(
         return file
     }
 
-    /** One cache file per drawing: V2; V4 in one colour; V4 tajweed in colour, light or dark. */
-    private fun prefix(edition: MushafEdition, colour: Boolean, dark: Boolean) = when {
-        edition == MushafEdition.V2 -> ""
-        colour && dark -> "v4cd-"
-        colour -> "v4c-"
-        else -> "v4-"
-    }
-
     private fun prune() {
         directory.listFiles { f -> f.name.endsWith(".ttf") }.orEmpty()
             .sortedByDescending { it.lastModified() }
@@ -108,8 +90,8 @@ class AndroidPageFontCache internal constructor(
 
     private companion object {
         const val DEFAULT_KEEP = 30
-        const val DIRECTORY = "mushaf-ttf-outline-widths"
-        val OLD_DIRECTORIES = listOf("mushaf-ttf", "mushaf-ttf-unhinted")
+        const val DIRECTORY = "mushaf-ttf-1405"
+        val OLD_DIRECTORIES = listOf("mushaf-ttf", "mushaf-ttf-unhinted", "mushaf-ttf-outline-widths")
 
         /** Not ".ttf", so pruning the page cache leaves it alone. */
         const val SURAH_NAMES_TTF = "sura_names.font"

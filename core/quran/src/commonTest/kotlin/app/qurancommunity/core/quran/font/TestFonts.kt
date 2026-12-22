@@ -14,6 +14,12 @@ internal class MemoryFontFiles : FontFiles {
     override fun delete(name: String) {
         files.remove(name)
     }
+
+    /** How often the other prints' folders were cleared. */
+    var cleared = 0
+    override fun deleteSiblings() {
+        cleared++
+    }
 }
 
 /**
@@ -30,9 +36,6 @@ internal object TestFonts {
         "head" to ByteArray(HEAD_SIZE) { if (it in 8..11) 0x5A else it.toByte() },
         "name" to byteArrayOf(0, 0, 0, 1, 0, 6),
     )
-
-    /** The plain TrueType font of [tables] (as QPC V4 is served). */
-    fun ttf(tables: Map<String, ByteArray>): ByteArray = Woff.decode(woff(tables)).bytes
 
     fun woff(tables: Map<String, ByteArray>, corrupt: (ByteArray) -> Unit = {}): ByteArray {
         val entries = tables.entries.toList()
@@ -129,15 +132,13 @@ internal class FakeFontFetcher(
     val asked: MutableList<Int> = mutableListOf(),
     val override: (page: Int, attempt: Int) -> FetchResult? = { _, _ -> null },
 ) : FontFetcher {
-    /** What V4 pages are served as: [good] as a plain TTF. */
-    private val ttf: ByteArray = Woff.decode(good).bytes
     private val attempts = mutableMapOf<Int, Int>()
     var onFetch: (Int) -> Unit = {}
-    override suspend fun fetch(page: Int, edition: MushafEdition): FetchResult {
+    override suspend fun fetch(page: Int): FetchResult {
         asked += page
         onFetch(page)
         val attempt = attempts.getOrElse(page) { 0 }.also { attempts[page] = it + 1 }
-        return override(page, attempt) ?: FetchResult.Downloaded(if (edition == MushafEdition.V2) good else ttf)
+        return override(page, attempt) ?: FetchResult.Downloaded(good)
     }
 
     /** The surah names are not served unless a test sets [surahNames]. */
@@ -149,13 +150,5 @@ internal class FakeFontFetcher(
     }
 }
 
-/** Both editions over memory, every page needing [glyphs]; V4 pages are plain TTF ([TestFonts.ttf]). */
-internal fun testEditions(
-    fetcher: FontFetcher,
-    files: Map<MushafEdition, FontFiles> = MushafEdition.entries.associateWith { MemoryFontFiles() },
-    glyphs: Set<Int> = setOf(0xFC41),
-) = MushafFontEditions(
-    stores = files.mapValues { (edition, f) -> PageFontStore(f, edition) { glyphs } },
-    fetcher = fetcher,
-    choice = files.getValue(MushafEdition.V2),
-)
+/** A store over memory, every page needing the one glyph of [TestFonts]' test pages. */
+internal fun testStore(files: FontFiles = MemoryFontFiles()) = PageFontStore(files) { setOf(0xFC41) }

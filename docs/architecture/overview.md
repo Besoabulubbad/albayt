@@ -68,7 +68,7 @@ Navigation 3. Keys are `@Serializable` in `core:navigation`; each feature contri
 ### Quran engine (`core:quran`)
 
 - **Text:** Tanzil simple (matching base) and the King Fahd Hafs text (display), read with normalisation at load time.
-- **Pages:** QUL layout rows (page, line, type, centred, first and last word) joined to word glyphs; each page drawn with its QPC V2 font. One composable per word, so selection, the playing word, dimming and dark mode are per-word state.
+- **Pages:** QUL layout rows (page, line, type, centred, first and last word) joined to word glyphs; each page drawn with its QPC V1 font (1405H, ADR 0033). One composable per word, so selection, the playing word, dimming and dark mode are per-word state.
 - **Placement:** every quote and highlight in the content data is placed by word range and checked by a letter-skeleton match at build time.
 - **Search:** an offline index over normalised text, surah names and jumps.
 

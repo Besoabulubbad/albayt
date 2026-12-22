@@ -185,3 +185,9 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
     - No space is added between words: the font carries the printed one. What is left over (about 3 %) is shared between the words, so full lines reach both edges.
     - Pages 1 and 2 keep that size too, so their short lines no longer fill the width.
     - Lines still share the screen's height equally.
+46. **One printing, 1405H (owner, 2026-12-22, ADR 0033). Decided:**
+    - The «خط المصحف» choice («المطبوع»، «الأرق»، «التجويد») leaves «إعدادات القراءة».
+    - «تنزيل الخط» gives the size, «نحو ٥١ م.ب تُنزَّل مرة واحدة», until everything is on the device.
+    - The surah's name in the band is sized from the band's height, the same for all 114 names.
+    - Pages 1 and 2 are drawn in the size of the other pages.
+    - **Designer:** please take the Mushaf style out of Q5 (reading settings) and H2 (first launch), which then has one step.

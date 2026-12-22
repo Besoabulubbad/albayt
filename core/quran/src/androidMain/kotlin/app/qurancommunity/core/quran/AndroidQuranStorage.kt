@@ -3,7 +3,6 @@ package app.qurancommunity.core.quran
 import android.content.Context
 import app.cash.sqldelight.db.SqlDriver
 import app.cash.sqldelight.driver.android.AndroidSqliteDriver
-import app.qurancommunity.core.model.MushafStyle
 import app.qurancommunity.core.model.PageFont
 import app.qurancommunity.core.model.SurahNameFont
 import app.qurancommunity.core.quran.db.QuranDatabase
@@ -12,11 +11,10 @@ import app.qurancommunity.core.quran.font.AndroidFontFiles
 import app.qurancommunity.core.quran.font.AndroidPageFontCache
 import app.qurancommunity.core.quran.font.FontDownloadScheduler
 import app.qurancommunity.core.quran.font.FontFetcher
-import app.qurancommunity.core.quran.font.FontFilesFor
+import app.qurancommunity.core.quran.font.FontFiles
 import app.qurancommunity.core.quran.font.FontWorkerFactory
-import app.qurancommunity.core.quran.font.MushafEdition
-import app.qurancommunity.core.quran.font.MushafFontEditions
 import app.qurancommunity.core.quran.font.PageFontProvider
+import app.qurancommunity.core.quran.font.PageFontStore
 import app.qurancommunity.core.quran.font.StorePageFontProvider
 import app.qurancommunity.core.quran.font.StoreSurahNameFontProvider
 import app.qurancommunity.core.quran.font.SurahNameFontProvider
@@ -55,25 +53,20 @@ internal class AndroidQuranStorage(
 
 internal actual val quranStorageModule: Module = module {
     single<QuranStorage> { AndroidQuranStorage(get()) }
-    single<FontFilesFor> { FontFilesFor { AndroidFontFiles(get(), it.directory) } }
+    single<FontFiles> { AndroidFontFiles(get<Context>()) }
     single<FontFetcher> { AndroidFontFetcher() }
     single<FontDownloadScheduler> { WorkManagerFontScheduler(get()) }
     single { FontWorkerFactory(get()) }
     single<PageFontProvider> {
         val cache = get<AndroidPageFontCache>()
-        StorePageFontProvider(get()) { page, style ->
-            withContext(Dispatchers.IO) {
-                val light = cache.ttf(page, style) ?: return@withContext null
-                // Tajweed in colour has a dark-palette twin, so it stays readable on dark pages.
-                val dark = if (style == MushafStyle.Tajweed) cache.ttf(page, style, dark = true) else null
-                PageFont.Exact(page, light.path, style = style, darkFile = dark?.path)
-            }
+        StorePageFontProvider(get(), get()) { page ->
+            withContext(Dispatchers.IO) { cache.ttf(page) }?.let { PageFont.Exact(page, it.path) }
         }
     }
-    single { AndroidPageFontCache(get<Context>(), get<MushafFontEditions>()) }
+    single { AndroidPageFontCache(get<Context>(), get<PageFontStore>()) }
     single<SurahNameFontProvider> {
         val cache = get<AndroidPageFontCache>()
-        StoreSurahNameFontProvider(get<MushafFontEditions>().store(MushafEdition.V2)) {
+        StoreSurahNameFontProvider(get()) {
             withContext(Dispatchers.IO) { cache.surahNamesTtf() }?.let { SurahNameFont(file = it.path) }
         }
     }

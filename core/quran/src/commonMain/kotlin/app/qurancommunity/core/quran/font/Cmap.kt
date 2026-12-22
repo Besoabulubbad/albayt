@@ -20,8 +20,11 @@ object Cmap {
     }
 
     /** Every code point that maps to a real glyph (not glyph 0). */
-    fun mapped(cmap: ByteArray): Set<Int> {
-        val codes = HashSet<Int>()
+    fun mapped(cmap: ByteArray): Set<Int> = glyphs(cmap).keys
+
+    /** Each mapped code point and its glyph's index. */
+    fun glyphs(cmap: ByteArray): Map<Int, Int> {
+        val codes = HashMap<Int, Int>()
         val subtables = cmap.u16(2)
         for (i in 0 until subtables) {
             val offset = cmap.u32(4 + i * 8 + 4).toInt()
@@ -33,7 +36,7 @@ object Cmap {
         return codes
     }
 
-    private fun readFormat4(t: ByteArray, at: Int, out: MutableSet<Int>) {
+    private fun readFormat4(t: ByteArray, at: Int, out: MutableMap<Int, Int>) {
         val segments = t.u16(at + 6) / 2
         val ends = at + 14
         val starts = ends + segments * 2 + 2
@@ -46,7 +49,7 @@ object Cmap {
             val rangeOffset = t.u16(rangeOffsets + s * 2)
             for (code in start..end) {
                 val glyph = glyph4(t, rangeOffsets + s * 2, rangeOffset, code - start, code, delta)
-                if (code != NO_CHARACTER && glyph != 0) out += code
+                if (code != NO_CHARACTER && glyph != 0) out[code] = glyph
             }
         }
     }
@@ -58,14 +61,14 @@ object Cmap {
         return if (raw == 0) 0 else (raw + delta) and 0xFFFF
     }
 
-    private fun readFormat12(t: ByteArray, at: Int, out: MutableSet<Int>) {
+    private fun readFormat12(t: ByteArray, at: Int, out: MutableMap<Int, Int>) {
         val groups = t.u32(at + 12).toInt()
         for (g in 0 until groups) {
             val group = at + 16 + g * 12
             val first = t.u32(group).toInt()
             val last = t.u32(group + 4).toInt()
-            val glyph = t.u32(group + 8)
-            for (code in first..last) if (glyph + (code - first) != 0L) out += code
+            val glyph = t.u32(group + 8).toInt()
+            for (code in first..last) if (glyph + (code - first) != 0) out[code] = glyph + (code - first)
         }
     }
 }

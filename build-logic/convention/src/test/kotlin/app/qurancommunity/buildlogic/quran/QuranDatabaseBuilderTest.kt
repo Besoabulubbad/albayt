@@ -5,6 +5,7 @@ import java.sql.DriverManager
 import kotlin.io.path.createTempDirectory
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 
 /** Builds the database from the real committed sources and checks what the app relies on. */
 class QuranDatabaseBuilderTest {
@@ -15,8 +16,8 @@ class QuranDatabaseBuilderTest {
             QuranDatabaseBuilder.build(
                 QuranDatabaseBuilder.Sources(
                     tanzil = sources.resolve("quran-simple.txt"),
-                    layout = sources.resolve("qpc-v2-15-lines.db"),
-                    glyphWords = sources.resolve("qpc-v2.db"),
+                    layout = sources.resolve("qpc-v1-15-lines.db"),
+                    glyphWords = sources.resolve("qpc-v1-glyph-codes-wbw.json"),
                     textWords = sources.resolve("digital-khatt-v2.db"),
                     metadata = sources.resolve("quran-data.js"),
                     roots = sources.resolve("word-root.db"),
@@ -50,14 +51,52 @@ class QuranDatabaseBuilderTest {
     }
 
     @Test
-    fun `every word and glyph is copied byte for byte from its source`() {
-        val attach = "ATTACH '${sources.resolve("qpc-v2.db").absolutePath}' AS g; " +
-            "ATTACH '${sources.resolve("digital-khatt-v2.db").absolutePath}' AS t"
+    fun `the lines are those of the 1405H print`() {
+        fun lastWord(page: Int, line: Int) =
+            scalar("SELECT surah || ':' || ayah || ':' || position FROM word WHERE page = $page AND line = $line ORDER BY id DESC LIMIT 1")
+        // Lines that 1421H and 1441H break elsewhere, as Quran.com's 1405H Mushaf ends them (22 December 2026).
+        assertEquals("10:2:14", lastWord(208, 3))
+        assertEquals("10:4:16", lastWord(208, 9))
+        assertEquals("54:51:2", lastWord(531, 1))
+        assertEquals("55:16:5", lastWord(531, 15))
+        assertEquals("8820", scalar("SELECT COUNT(*) FROM line WHERE kind = 'ayah'"))
+    }
+
+    @Test
+    fun `each page draws its font's glyphs once and in order, and page 254 is corrected`() {
+        // 13:37 «بَعْدَ مَا» is one glyph in print: it stays on the first word, and the page ends at the mark of 13:42.
+        assertEquals("FB8F", scalar("SELECT printf('%X', unicode(glyph)) FROM word WHERE surah = 13 AND ayah = 37 AND position = 8"))
+        assertEquals("", scalar("SELECT glyph FROM word WHERE surah = 13 AND ayah = 37 AND position = 9"))
+        assertEquals("FB90", scalar("SELECT printf('%X', unicode(glyph)) FROM word WHERE surah = 13 AND ayah = 37 AND position = 10"))
+        assertEquals("FC14", scalar("SELECT printf('%X', unicode(glyph)) FROM word WHERE surah = 13 AND ayah = 42 AND is_end = 1"))
+        assertEquals("1", scalar("SELECT COUNT(*) FROM word WHERE glyph = ''"))
+        assertEquals("604", scalar("SELECT COUNT(DISTINCT page) FROM word WHERE unicode(glyph) = ${0xFB51}"))
+    }
+
+    @Test
+    fun `a shifted or repeated glyph fails the build`() {
+        val shipped = PageGlyphs.read(sources.resolve("qpc-v1-glyph-codes-wbw.json"))
+        val pages = DriverManager.getConnection("jdbc:sqlite:${db.absolutePath}").use { c ->
+            c.createStatement().executeQuery("SELECT id, page FROM word").use { rs ->
+                buildMap { while (rs.next()) put(rs.getInt(1), rs.getInt(2)) }
+            }
+        }
+        val printed = PageGlyphs.corrected(shipped, pages::getValue)
+        PageGlyphs.validate(printed, pages::getValue)
+        assertFailsWith<IllegalStateException>("as shipped") { PageGlyphs.validate(shipped, pages::getValue) }
+        val repeated = printed.map { if (it.id == 5000) it.copy(codes = printed[4998].codes) else it }
+        assertFailsWith<IllegalStateException>("a neighbour's glyph") { PageGlyphs.validate(repeated, pages::getValue) }
+        assertFailsWith<IllegalStateException>("corrected twice") { PageGlyphs.corrected(printed, pages::getValue) }
+    }
+
+    @Test
+    fun `every word's text is copied byte for byte from its source`() {
+        val attach = "ATTACH '${sources.resolve("digital-khatt-v2.db").absolutePath}' AS t"
         DriverManager.getConnection("jdbc:sqlite:${db.absolutePath}").use { c ->
             c.createStatement().use { s ->
-                attach.split("; ").forEach { s.execute(it) }
-                val sql = "SELECT COUNT(*) FROM word w JOIN g.words gw ON gw.id = w.id JOIN t.words tw ON tw.id = w.id " +
-                    "WHERE w.glyph = gw.text AND w.text = tw.text AND w.surah = tw.surah AND w.ayah = tw.ayah"
+                s.execute(attach)
+                val sql = "SELECT COUNT(*) FROM word w JOIN t.words tw ON tw.id = w.id " +
+                    "WHERE w.text = tw.text AND w.surah = tw.surah AND w.ayah = tw.ayah"
                 s.executeQuery(sql).use { rs ->
                     rs.next()
                     assertEquals(83668, rs.getInt(1))

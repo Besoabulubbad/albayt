@@ -1,6 +1,6 @@
 # 0016 — Mushaf page fonts are downloaded as WOFF, not WOFF2
 
-- **Status:** accepted
+- **Status:** accepted; amended by [0033](0033-one-printing-1405.md)
 - **Date:** 2026-11-27
 - **Deciders:** Mohammad Abu Lubad (delegated: "implemented the right way, users never face issues"), Claude
 - **Tags:** quran, mushaf, offline, performance

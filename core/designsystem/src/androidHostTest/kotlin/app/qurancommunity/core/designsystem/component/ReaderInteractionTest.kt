@@ -17,6 +17,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.IntSize
 import app.qurancommunity.core.designsystem.AppTheme
+import app.qurancommunity.core.designsystem.printedLineWidth
+import app.qurancommunity.core.model.PageFont
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -102,13 +104,13 @@ class ReaderInteractionTest {
     @Test
     fun every_page_of_an_edition_has_the_same_type_whatever_its_words() {
         val phone = PageArea(width = 1032, height = 2000)
-        // Pages 208, 602 (few words a line) and 1 (short, centred lines) of QPC V2: the widest line in ems.
-        val sizes = listOf(15.64f, 15.65f, 12.02f).map { widest -> printedSize(phone, lineWidth = 16.3f, widest) }
+        // Pages 208, 50 and 396 of the 1405H print: the widest line in ems (tooling/mushaf-check).
+        val sizes = listOf(14.07f, 14.25f, 14.58f).map { widest -> printedSize(phone, lineWidth = 14.7f, widest) }
         assertEquals(1, sizes.toSet().size, "one size: $sizes")
-        assertEquals(1032 / 16.3f, sizes.first(), "a full line fills the width")
-        assertTrue(printedSize(phone, lineWidth = 16.3f, widest = 20f) * 20f <= 1032f, "a line too wide still fits")
+        assertEquals(1032 / 14.7f, sizes.first(), "a full line fills the width")
+        assertTrue(printedSize(phone, lineWidth = 14.7f, widest = 20f) * 20f <= 1032f, "a line too wide still fits")
         val short = PageArea(width = 1032, height = 900)
-        assertTrue(printedSize(short, lineWidth = 16.3f, widest = 15.6f) * 15 * 1.5f <= 900f, "fifteen lines fit")
+        assertTrue(printedSize(short, lineWidth = 14.7f, widest = 14.2f) * 15 * 1.5f <= 900f, "fifteen lines fit")
     }
 
     @Test
@@ -122,7 +124,7 @@ class ReaderInteractionTest {
                         PrintedPage(
                             lines = listOf(PrintedLine.Words(words, centered = false)),
                             modifier = Modifier.weight(1f),
-                            printedLineWidth = 16.3f,
+                            printedLineWidth = 14.7f,
                         )
                     }
                 }
@@ -135,4 +137,13 @@ class ReaderInteractionTest {
     private fun typeSizeOf(word: String) = mutableListOf<TextLayoutResult>().also { results ->
         compose.onAllNodesWithText(word)[0].performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
     }.single().layoutInput.style.fontSize
+
+    @Test
+    fun the_framed_first_pages_are_enlarged_to_the_size_of_the_others() {
+        fun width(page: Int) = PageFont.Exact(page, file = "p$page.ttf").printedLineWidth()!!
+        assertEquals(width(3) * 0.75f, width(1), "page 1's font is cut at three quarters")
+        assertEquals(width(1), width(2))
+        assertEquals(width(3), width(604))
+        assertNull(PageFont.Fallback.printedLineWidth(), "Digital Khatt has no printed width")
+    }
 }

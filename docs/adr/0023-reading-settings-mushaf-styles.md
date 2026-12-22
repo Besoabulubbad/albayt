@@ -1,6 +1,6 @@
 # 0023 — Reading settings: the Mushaf in QPC V2 or V4 (plain or tajweed), margins and page theme
 
-- **Status:** accepted; see the correction of 2026-12-22 below
+- **Status:** accepted; see the correction of 2026-12-22 below; §1 superseded by [0033](0033-one-printing-1405.md)
 - **Date:** 2026-12-04
 - **Deciders:** Mohammad Abu Lubad ("Both please with settings where we can change font, sizes"), Claude
 - **Tags:** quran, mushaf, settings, offline

@@ -22,7 +22,7 @@ import kotlin.coroutines.resume
 @OptIn(ExperimentalForeignApi::class)
 internal class IosFontFetcher : FontFetcher {
 
-    override suspend fun fetch(page: Int, edition: MushafEdition): FetchResult = get(edition.url(page))
+    override suspend fun fetch(page: Int): FetchResult = get(FontSource.url(page))
 
     override suspend fun fetchSurahNames(): FetchResult = get(FontSource.SURAH_NAMES_URL)
 

@@ -49,6 +49,7 @@ class FontDownloadTest {
         assertEquals(DownloadOutcome.Complete, downloader.downloadAll())
         assertEquals(listOf(300, 301, 299, 302), fetcher.asked.take(4))
         assertEquals(MushafPage.COUNT - 1, fetcher.asked.size) // page 2 was already there
+        assertEquals(1, files.cleared, "the prints earlier versions downloaded are removed")
         assertTrue(downloader.progress.value.complete)
     }
 

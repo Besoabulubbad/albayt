@@ -20,7 +20,7 @@ Each has an ADR. Per-screen decisions are in [specs/screens.md](specs/screens.md
 |---|---|---|
 | Product and scope | «البيت»: a main page of doors, built in four releases with gates; the moon and «إذاعة القرآن» on the main page in R1 | [0026](adr/0026-albayt-courtyard-releases.md), [0031](adr/0031-v9-main-page-radio-moon.md), [0032](adr/0032-design-v9-r1.md) |
 | Design | v9 for R1 delivered and adopted (`design/v9/`): yellow accent, two hizbs a day, Digital Khatt on cards; v8 tokens drive the theme until the migration; decided product behaviour stands | [0001](adr/0001-design-handoff-and-enforcement.md), [0018](adr/0018-design-v7.md), [0022](adr/0022-design-v8.md), [0026](adr/0026-albayt-courtyard-releases.md) |
-| Quran assets | QUL page fonts, layout and data committed to the repo, credited; exact page fonts downloaded | [0004](adr/0004-quran-assets-in-repo.md), [0013](adr/0013-mushaf-fonts-download.md), [0016](adr/0016-mushaf-fonts-woff.md) |
+| Quran assets | مصحف المدينة 1405H only: its QUL layout and glyph codes committed, credited; its page fonts downloaded | [0004](adr/0004-quran-assets-in-repo.md), [0013](adr/0013-mushaf-fonts-download.md), [0016](adr/0016-mushaf-fonts-woff.md), [0033](adr/0033-one-printing-1405.md) |
 | Backend | Firebase on Blaze with Cloud Functions; every call behind our own interfaces so desktop can use Firebase's web API | [0005](adr/0005-firebase-blaze-push-notifications.md), [0028](adr/0028-desktop-app.md) |
 | Community | Review first, roles as data, trust levels without public points; text and verses only; block; no private messages; no age limit | [0006](adr/0006-community-users-and-permissions.md), [0022](adr/0022-design-v8.md), [0026](adr/0026-albayt-courtyard-releases.md) |
 | Live | The house hosts حلقات under a charter; voice only in the app on our own LiveKit server; the page synced as data; TikTok video drawn by our server to each حلقة's account | [0027](adr/0027-halaqat-live-rooms.md) |
@@ -44,7 +44,7 @@ Each has an ADR. Per-screen decisions are in [specs/screens.md](specs/screens.md
 | The study engine: morphology, word study, related verses, surah overview, collections, advanced search | Done, without screens |
 | Astronomy: the moon, the sun, notable moments, the city list | Done, without screens (the Moon page comes in R1) |
 | Design-system components of v8 | Done; restyled when v9 lands |
-| Screens | The reader (printed pages, three styles, selection and the ayah bar, listening, reading settings, font downloads), the Quran index and smart search, the v8 الذكر tab |
+| Screens | The reader (printed pages of the 1405H Mushaf, selection and the ayah bar, listening, reading settings, font downloads), the Quran index and smart search, the v8 الذكر tab |
 | Audio | Streaming, following the ayah, playing a selection, speed, repeat, background controls |
 
 ## Release 1: the opening

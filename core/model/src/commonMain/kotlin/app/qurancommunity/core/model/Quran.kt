@@ -37,7 +37,7 @@ sealed interface MushafLine {
     data class Words(override val number: Int, val centered: Boolean, val words: List<QuranWord>) : MushafLine
 }
 
-/** A page of مصحف المدينة: 15 lines, 8 on pages 1 and 2. */
+/** A page of مصحف المدينة, the 1405H print (ADR 0033): 15 lines, 8 on pages 1 and 2. */
 data class MushafPage(val number: Int, val lines: List<MushafLine>) {
     companion object {
         const val COUNT = 604
@@ -66,19 +66,8 @@ data class WordRange(val key: AyahKey, val first: Int, val last: Int) {
  * otherwise Digital Khatt, which draws the same words from their Unicode text.
  */
 sealed interface PageFont {
-    /**
-     * The page's own font in [style]: a TTF file on Android ([file]), the font's bytes on iOS ([bytes]). The style is
-     * the one drawn, which may differ from the chosen one while the chosen edition downloads.
-     */
-    class Exact(
-        val page: Int,
-        val file: String? = null,
-        val bytes: ByteArray? = null,
-        val style: MushafStyle = MushafStyle.Printed,
-        /** Tajweed only: the same page with the font's dark palette, for dark pages (the default one is for light). */
-        val darkFile: String? = null,
-        val darkBytes: ByteArray? = null,
-    ) : PageFont {
+    /** The page's own font: a TTF file on Android ([file]), the font's bytes on iOS ([bytes]). */
+    class Exact(val page: Int, val file: String? = null, val bytes: ByteArray? = null) : PageFont {
         init {
             require(file != null || bytes != null) { "An exact page font needs a file or bytes" }
         }
@@ -86,21 +75,6 @@ sealed interface PageFont {
 
     /** Digital Khatt, bundled; shown with the quiet note that the exact page is on its way. */
     data object Fallback : PageFont
-}
-
-/**
- * How the reader draws the Mushaf (the reading settings, ADR 0023): the King Fahd Complex page fonts in one of two
- * generations, each page's own font with the same glyph codes.
- */
-enum class MushafStyle {
-    /** QPC V2, as printed (the default). */
-    Printed,
-
-    /** QPC V4, the newer and finer letterforms, in one colour. */
-    Fine,
-
-    /** QPC V4 with its tajweed colours (where the platform draws colour fonts; one colour otherwise). */
-    Tajweed,
 }
 
 /**
