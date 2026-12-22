@@ -85,6 +85,8 @@ For a query of words `q1…qn` (n ≥ 1):
 - **Places:** for one-word queries, the number of highlighted words.
 - **Order:** Mushaf order (surah, then ayah). No ayah appears twice.
 
+**What the app asks for (owner, 2026-12-22):** the simple search shows steps 1 and 2 with their counts, so it asks for a quicker answer (`everyCount = false`). Steps 3 and 4 are then looked up only when steps 1 and 2 find nothing. The step, the ayahs, the highlights and the corrections are the same as the full answer's; the proofs compare the two on every query. Every form and the root are chosen by the reader in «بحث متقدم» (§6).
+
 ## 6. Manual search (C7)
 
 | Option | Values | Rule |

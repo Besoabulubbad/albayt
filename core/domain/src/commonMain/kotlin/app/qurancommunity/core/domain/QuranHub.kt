@@ -1,6 +1,7 @@
 package app.qurancommunity.core.domain
 
 import app.qurancommunity.core.common.AppResult
+import app.qurancommunity.core.common.DispatcherProvider
 import app.qurancommunity.core.data.SearchHistoryRepository
 import app.qurancommunity.core.model.Ayah
 import app.qurancommunity.core.model.AyahKey
@@ -16,12 +17,14 @@ import app.qurancommunity.core.quran.QuranText
 import app.qurancommunity.core.quran.Reference
 import app.qurancommunity.core.quran.ReferenceWords
 import app.qurancommunity.core.quran.SearchQuery
+import app.qurancommunity.core.quran.SearchScope
 import app.qurancommunity.core.quran.SearchStep
 import app.qurancommunity.core.quran.SearchTerm
 import app.qurancommunity.core.quran.WordForms
 import app.qurancommunity.core.quran.WordsMatch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 /** Where a juz or a hizb starts: its number, first page, and the surah and ayah it opens with. */
 data class IndexPart(val number: Int, val firstPage: Int, val surahName: String, val ayah: Int)
@@ -29,11 +32,16 @@ data class IndexPart(val number: Int, val firstPage: Int, val surahName: String,
 /** The القرآن index (design v8 C1): السور، الأجزاء، الأحزاب. */
 data class QuranIndex(val surahs: List<Surah>, val juz: List<IndexPart>, val hizbs: List<IndexPart>)
 
-/** Builds the index from the bundled text and the hizb data; a juz is two hizbs. */
+/** Builds the index from the bundled text and the hizb data, once; a juz is two hizbs. */
 class GetQuranIndex(private val quran: QuranReader, private val content: ContentReader) {
 
+    private var known: QuranIndex? = null
+
+    suspend operator fun invoke(): AppResult<QuranIndex> =
+        known?.let { AppResult.Success(it) } ?: build().also { known = (it as? AppResult.Success)?.value }
+
     @Suppress("ReturnCount") // one early failure exit per data source, via orReturn
-    suspend operator fun invoke(): AppResult<QuranIndex> {
+    private suspend fun build(): AppResult<QuranIndex> {
         val surahs = quran.surahs().orReturn { return it }
         val names = surahs.associate { it.number to it.name }
         val hizbs = content.hizbs().orReturn { return it }.map { hizb ->
@@ -42,6 +50,17 @@ class GetQuranIndex(private val quran: QuranReader, private val content: Content
         }
         val juz = hizbs.filter { it.number % 2 == 1 }.map { it.copy(number = (it.number + 1) / 2) }
         return AppResult.Success(QuranIndex(surahs, juz, hizbs))
+    }
+}
+
+/**
+ * Gets القرآن ready while the reader looks at the first screen: its index, then the search's word index. Opening the
+ * tab and typing the first letter then wait for nothing.
+ */
+class PrepareQuran(private val index: GetQuranIndex, private val search: SearchQuranText) {
+    suspend operator fun invoke() {
+        index()
+        search.prepare()
     }
 }
 
@@ -67,24 +86,50 @@ sealed interface TypedPlace {
     data class Chapter(val number: Int) : TypedPlace
 }
 
+/** «الكلمات» in the advanced search (design v9 Q7): the phrase as typed, every word, or any of them. */
+enum class WordsRule { Phrase, All, Any }
+
+/** «صيغ الكلمة»: as typed, every form of the word, or every word of its root. */
+enum class FormsRule { AsTyped, AllForms, Root }
+
+/** «أين»: the whole Quran, or one surah, juz or hizb. */
+sealed interface SearchPlace {
+    data object WholeQuran : SearchPlace
+    data class Chapter(val number: Int) : SearchPlace
+    data class Juz(val number: Int) : SearchPlace
+    data class Hizb(val number: Int) : SearchPlace
+}
+
+/**
+ * The advanced search's choices (search-rules §6). [exclude] holds words no result may have; [exactMarks] asks for the
+ * words letter for letter and mark for mark.
+ */
+data class AdvancedSearch(
+    val words: WordsRule = WordsRule.All,
+    val forms: FormsRule = FormsRule.AllForms,
+    val place: SearchPlace = SearchPlace.WholeQuran,
+    val exclude: String = "",
+    val exactMarks: Boolean = false,
+)
+
 /** The words that name a page, juz, hizb or surah, from the app's strings (the parser carries no copy). */
 data class PlaceWords(val page: Set<String>, val juz: Set<String>, val hizb: Set<String>, val surah: Set<String>)
 
 /**
  * What a smart search found (search-rules §5): the [level] it stopped at (null: nothing), its [hits] in Mushaf order,
- * the ayah count at every level for the chips, the [places] of a one-word query, the words past the 10-word limit,
- * the nearest spellings of words the Quran does not have, and the [place] the text names, if any, with the name of
- * its surah ([placeSurah]) for «افتح البقرة ٢٥٥».
+ * the ayah count at the levels it looked at, the [places] of a one-word query, the words past the 10-word limit, the
+ * nearest spellings of words the Quran does not have, and the [place] the text names, if any, with the name of its
+ * surah ([placeSurah]) for «افتح البقرة ٢٥٥».
  */
 data class SearchAnswer(
-    val level: SearchLevel?,
-    val hits: List<AyahHit>,
-    val counts: Map<SearchLevel, Int>,
-    val places: Int?,
-    val quoted: Boolean,
-    val dropped: List<String>,
-    val corrections: Map<String, List<String>>,
-    val place: TypedPlace?,
+    val level: SearchLevel? = null,
+    val hits: List<AyahHit> = emptyList(),
+    val counts: Map<SearchLevel, Int> = emptyMap(),
+    val places: Int? = null,
+    val quoted: Boolean = false,
+    val dropped: List<String> = emptyList(),
+    val corrections: Map<String, List<String>> = emptyMap(),
+    val place: TypedPlace? = null,
     val placeSurah: String? = null,
 )
 
@@ -98,29 +143,32 @@ class SearchQuranText(
     private val search: QuranSearch,
     private val quran: QuranReader,
     private val history: SearchHistoryRepository,
+    private val dispatchers: DispatcherProvider,
 ) {
     private var basmala: List<String>? = null
 
     /** Gets the search ready before the reader types; safe to call again. */
     suspend fun prepare() = search.prepare()
 
-    @Suppress("ReturnCount") // one early failure exit per call, via orReturn
-    suspend fun smart(text: String, typing: Boolean, words: PlaceWords): AppResult<SearchAnswer> {
-        val reference = search.reference(text, ReferenceWords(words.page, words.juz, words.hizb, words.surah))
-            .orReturn { return it }
-        val result = search.smart(text, typing = typing).orReturn { return it }
-        val place = reference?.toPlace()
-        val surah = when (place) {
-            is TypedPlace.Verse -> place.key.surah
-            is TypedPlace.Verses -> place.from.surah
-            is TypedPlace.Chapter -> place.number
-            else -> null
+    /** The smart search for [text], and the place it names, if any. */
+    suspend fun smart(text: String, typing: Boolean, words: PlaceWords): AppResult<SearchAnswer> =
+        withContext(dispatchers.default) {
+            when (val place = answerOf(text, words)) {
+                is AppResult.Success -> searched(place.value, text, typing)
+                is AppResult.Failure -> place
+            }
         }
-        val placeSurah = surah?.let { number ->
-            quran.surahs().orReturn { return it }.firstOrNull { it.number == number }?.name
-        }
+
+    /** The place [text] names and nothing else («22:21», «صفحة ٥٠»), or null when it is words, or a surah's name. */
+    suspend fun jump(text: String, words: PlaceWords): SearchAnswer? = withContext(dispatchers.default) {
+        (answerOf(text, words) as? AppResult.Success)?.value
+            ?.takeIf { it.place != null && it.place !is TypedPlace.Chapter }
+    }
+
+    private suspend fun searched(place: SearchAnswer, text: String, typing: Boolean): AppResult<SearchAnswer> {
+        val result = search.smart(text, typing = typing, everyCount = false).orReturn { return it }
         return AppResult.Success(
-            SearchAnswer(
+            place.copy(
                 level = result.step?.toLevel(),
                 hits = result.ayahs.map { it.toHit() },
                 counts = result.counts.mapKeys { it.key.toLevel() },
@@ -128,10 +176,24 @@ class SearchQuranText(
                 quoted = result.quoted,
                 dropped = result.droppedWords,
                 corrections = result.corrections,
-                place = place,
-                placeSurah = placeSurah,
             ),
         )
+    }
+
+    /** An answer with the place [text] names, if any, and nothing searched yet. */
+    private suspend fun answerOf(text: String, words: PlaceWords): AppResult<SearchAnswer> {
+        val typed = ReferenceWords(words.page, words.juz, words.hizb, words.surah)
+        val place = search.reference(text, typed).orReturn { return it }?.toPlace()
+        val surah = when (place) {
+            is TypedPlace.Verse -> place.key.surah
+            is TypedPlace.Verses -> place.from.surah
+            is TypedPlace.Chapter -> place.number
+            is TypedPlace.Page, is TypedPlace.Juz, is TypedPlace.Hizb, null -> null
+        }
+        val name = surah?.let { number ->
+            quran.surahs().orReturn { return it }.firstOrNull { it.number == number }?.name
+        }
+        return AppResult.Success(SearchAnswer(place = place, placeSurah = name))
     }
 
     /** The ayahs at one level of the ladder, for a chip (search-rules §5, §6). */
@@ -148,9 +210,41 @@ class SearchQuranText(
         }
     }
 
+    /** The ayahs that match [text] under the reader's own choices: nothing is widened (search-rules §6). */
+    suspend fun advanced(text: String, choices: AdvancedSearch): AppResult<List<AyahHit>> {
+        val query = ManualQuery(
+            text = text,
+            words = when (choices.words) {
+                WordsRule.Phrase -> WordsMatch.Phrase
+                WordsRule.All -> WordsMatch.All
+                WordsRule.Any -> WordsMatch.Any
+            },
+            forms = when (choices.forms) {
+                FormsRule.AsTyped -> WordForms.AsTyped
+                FormsRule.AllForms -> WordForms.AllForms
+                FormsRule.Root -> WordForms.Root
+            },
+            scope = when (val place = choices.place) {
+                SearchPlace.WholeQuran -> SearchScope.Quran
+                is SearchPlace.Chapter -> SearchScope.Surah(place.number)
+                is SearchPlace.Juz -> SearchScope.Juz(place.number)
+                is SearchPlace.Hizb -> SearchScope.Hizb(place.number)
+            },
+            exclude = choices.exclude,
+            exactMarks = choices.exactMarks,
+        )
+        return when (val result = search.manual(query)) {
+            is AppResult.Success -> AppResult.Success(result.value.ayahs.map { it.toHit() })
+            is AppResult.Failure -> result
+        }
+    }
+
     /** [hits] as words to draw, with each content-word range highlighted on the Mushaf words that show it. */
+    suspend fun show(hits: List<AyahHit>): AppResult<List<FoundAyah>> =
+        withContext(dispatchers.default) { found(hits) }
+
     @Suppress("ReturnCount") // one early failure exit per data source, via orReturn
-    suspend fun show(hits: List<AyahHit>): AppResult<List<FoundAyah>> {
+    private suspend fun found(hits: List<AyahHit>): AppResult<List<FoundAyah>> {
         val names = quran.surahs().orReturn { return it }.associate { it.number to it.name }
         val opening = basmala ?: quran.ayah(AyahKey(1, 1)).orReturn { return it }.tanzilText.split(' ')
             .also { basmala = it }
@@ -161,7 +255,7 @@ class SearchQuranText(
                 val highlighted = hit.ranges.flatMap { range ->
                     MushafAlignment.mushafPositions(range, contentWords).map { it - 1 }
                 }.toSet()
-                val juz = quran.position(hit.key).orReturn { return it }.juz
+                val juz = quran.juz(hit.key).orReturn { return it }
                 FoundAyah(ayah, names.getValue(hit.key.surah), highlighted, juz)
             },
         )

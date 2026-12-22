@@ -63,7 +63,7 @@ fun SmartLine(text: String, steps: List<ChipChoice>, modifier: Modifier = Modifi
             Icon(AppIcon.Reflect, null, colors.accent, Size.iconM)
             BasicText(text, style = AppTheme.text.bodyS.copy(color = colors.text), modifier = Modifier.weight(1f))
         }
-        StepChips(steps, wider)
+        if (steps.isNotEmpty() || wider != null) StepChips(steps, wider)
     }
 }
 

@@ -3,10 +3,14 @@ package app.qurancommunity.feature.quranhub
 import app.cash.turbine.test
 import app.qurancommunity.core.common.AppResult
 import app.qurancommunity.core.data.SearchHistoryRepository
+import app.qurancommunity.core.domain.AdvancedSearch
+import app.qurancommunity.core.domain.FormsRule
 import app.qurancommunity.core.domain.GetQuranIndex
 import app.qurancommunity.core.domain.PlaceWords
 import app.qurancommunity.core.domain.SearchLevel
+import app.qurancommunity.core.domain.SearchPlace
 import app.qurancommunity.core.domain.SearchQuranText
+import app.qurancommunity.core.domain.WordsRule
 import app.qurancommunity.core.model.Ayah
 import app.qurancommunity.core.model.AyahKey
 import app.qurancommunity.core.model.AyahPosition
@@ -35,11 +39,14 @@ import app.qurancommunity.core.quran.SearchScope
 import app.qurancommunity.core.quran.SearchStep
 import app.qurancommunity.core.quran.SmartResult
 import app.qurancommunity.core.quran.WordForms
+import app.qurancommunity.core.quran.WordsMatch
+import app.qurancommunity.core.testing.TestDispatcherProvider
 import app.qurancommunity.core.testing.runAppTest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 
 class SearchViewModelTest {
@@ -66,7 +73,7 @@ class SearchViewModelTest {
         override suspend fun prepare() = Unit
 
         val smartCalls = mutableListOf<Pair<String, Boolean>>()
-        val manualForms = mutableListOf<WordForms>()
+        val manual = mutableListOf<ManualQuery>()
         var reference: Reference? = null
         private val found = AyahMatch(AyahKey(1, 2), listOf(WordRange(AyahKey(1, 2), 1, 1)))
         override suspend fun words(query: String, limit: Int): AppResult<SearchResult> = error("unused")
@@ -74,13 +81,19 @@ class SearchViewModelTest {
             error("unused")
         override suspend fun advanced(query: SearchQuery, limit: Int): AppResult<GroupedResults> = error("unused")
         override suspend fun surahs(query: String): AppResult<List<Surah>> = error("unused")
-        override suspend fun smart(text: String, scope: SearchScope, typing: Boolean): AppResult<SmartResult> {
+        override suspend fun smart(
+            text: String,
+            scope: SearchScope,
+            typing: Boolean,
+            everyCount: Boolean,
+        ): AppResult<SmartResult> {
             smartCalls += text to typing
             val counts = mapOf(SearchStep.AsWritten to 1, SearchStep.AllWords to 2)
+            if (reference is Reference.Ayah) return AppResult.Success(SmartResult.NOTHING)
             return AppResult.Success(SmartResult(SearchStep.AsWritten, listOf(found), counts, 1, false, emptyList()))
         }
         override suspend fun manual(query: ManualQuery): AppResult<ManualResult> {
-            manualForms += query.forms
+            manual += query
             return AppResult.Success(ManualResult(listOf(found, found.copy(key = AyahKey(1, 3))), null, emptyList()))
         }
         override suspend fun reference(text: String, words: ReferenceWords): AppResult<Reference?> =
@@ -103,21 +116,18 @@ class SearchViewModelTest {
     private fun viewModel(search: Search, history: History = History()) = SearchViewModel(
         initialQuery = null,
         words = words,
-        search = SearchQuranText(search, quran, history),
+        search = SearchQuranText(search, quran, history, TestDispatcherProvider()),
         getIndex = GetQuranIndex(quran, content),
     )
 
     @Test
-    fun typing_searches_live_after_a_pause_and_submitting_keeps_it_in_the_recent_searches() = runAppTest {
+    fun every_letter_searches_at_once_and_submitting_keeps_it_in_the_recent_searches() = runAppTest {
         val search = Search()
         val history = History()
         val model = viewModel(search, history)
-        model.onIntent(SearchIntent.Type("الحم"))
         model.onIntent(SearchIntent.Type("الحمد"))
-        testScheduler.advanceTimeBy(SearchViewModel.TYPING_PAUSE_MS - 1)
-        assertNull(model.state.value.answer, "nothing runs before the pause")
-        testScheduler.advanceUntilIdle()
-        assertEquals(listOf("الحمد" to true), search.smartCalls, "one live search, for the last text")
+        testScheduler.runCurrent()
+        assertEquals("الحمد" to true, search.smartCalls.single(), "no pause before it")
         assertEquals(SearchLevel.AsWritten, model.state.value.level)
         assertEquals(setOf(0), model.state.value.shown.single().highlighted)
 
@@ -128,16 +138,61 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun a_step_chip_shows_that_step_through_the_manual_search() = runAppTest {
+    fun the_wider_reading_of_the_simple_search_is_one_tap_away() = runAppTest {
         val search = Search()
         val model = viewModel(search)
         model.onIntent(SearchIntent.Type("الحمد"))
         testScheduler.advanceUntilIdle()
-        model.onIntent(SearchIntent.ShowLevel(SearchLevel.AllForms))
+        model.onIntent(SearchIntent.ShowLevel(SearchLevel.AllWords))
         testScheduler.advanceUntilIdle()
-        assertEquals(listOf(WordForms.AllForms), search.manualForms)
-        assertEquals(SearchLevel.AllForms, model.state.value.level)
+        assertEquals(WordForms.AsTyped, search.manual.single().forms)
+        assertEquals(SearchLevel.AllWords, model.state.value.level)
         assertEquals(2, model.state.value.hits.size)
+    }
+
+    @Test
+    fun a_typed_verse_is_shown_and_the_search_key_opens_it() = runAppTest {
+        val search = Search().apply { reference = Reference.Ayah(AyahKey(1, 2)) }
+        val model = viewModel(search)
+        model.onIntent(SearchIntent.Type("1:2"))
+        testScheduler.advanceUntilIdle()
+        assertEquals(AyahKey(1, 2), model.state.value.quickAyah?.ayah?.key)
+
+        model.onIntent(SearchIntent.ToggleAdvanced)
+        testScheduler.advanceUntilIdle()
+        assertEquals(AyahKey(1, 2), model.state.value.quickAyah?.ayah?.key, "in the advanced search too")
+        assertEquals(emptyList(), search.manual)
+        model.effects.test {
+            model.onIntent(SearchIntent.Submit)
+            assertEquals(SearchEffect.Navigate(MushafKey(verseKey = "1:2")), awaitItem())
+        }
+    }
+
+    @Test
+    fun the_advanced_search_runs_with_the_reader_s_choices_until_they_leave_it() = runAppTest {
+        val search = Search()
+        val model = viewModel(search)
+        model.onIntent(SearchIntent.Type("الحمد"))
+        testScheduler.advanceUntilIdle()
+        model.onIntent(SearchIntent.ToggleAdvanced)
+        testScheduler.advanceUntilIdle()
+        assertEquals(WordForms.AllForms, search.manual.last().forms, "it opens on every form of the words")
+
+        val choices = AdvancedSearch(forms = FormsRule.Root, words = WordsRule.Any, exclude = "رب")
+        model.onIntent(SearchIntent.Choose(choices))
+        model.onIntent(SearchIntent.ChoosePlace(SearchPlace.Juz(3)))
+        testScheduler.advanceUntilIdle()
+        val asked = ManualQuery("الحمد", WordsMatch.Any, WordForms.Root, SearchScope.Juz(3), exclude = "رب")
+        assertEquals(asked, search.manual.last())
+        assertEquals(2, model.state.value.hits.size)
+
+        model.onIntent(SearchIntent.ToggleAdvanced)
+        assertFalse(model.state.value.panelOpen)
+        assertEquals(FormsRule.Root, model.state.value.advanced?.forms, "the choices stay when the panel closes")
+        model.onIntent(SearchIntent.LeaveAdvanced)
+        testScheduler.advanceUntilIdle()
+        assertNull(model.state.value.advanced)
+        assertEquals("الحمد" to true, search.smartCalls.last(), "back to the simple search")
     }
 
     @Test

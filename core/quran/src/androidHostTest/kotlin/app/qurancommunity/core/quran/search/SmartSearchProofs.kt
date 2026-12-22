@@ -165,7 +165,22 @@ abstract class SmartSearchSuite : PlatformTest() {
             out += "«$text»: corrections ${result.corrections}, oracle ${expected.corrections}"
         }
         out += Comparison.problems(text, result.ayahs.toFound(), expected.found, sources)
+        out += quickProblems(text, result, scope, typing)
         return out
+    }
+
+    /** The app's quicker search, which counts only the steps it needs, gives the same answer as the whole one. */
+    private suspend fun quickProblems(
+        text: String,
+        whole: SmartResult,
+        scope: SearchScope,
+        typing: Boolean,
+    ): List<String> {
+        val quick = (engine.smart(text, scope, typing, everyCount = false) as AppResult.Success).value
+        val same = quick.copy(counts = whole.counts) == whole
+        val counts = quick.counts.all { (step, count) -> whole.counts[step] == count }
+        val needed = whole.step == null || whole.step in quick.counts
+        return if (same && counts && needed) emptyList() else listOf("«$text»: the quick search differs: $quick")
     }
 
     internal suspend fun smart(text: String, scope: SearchScope = SearchScope.Quran, typing: Boolean = false) =

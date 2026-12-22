@@ -18,7 +18,7 @@ class QuranIndexViewModel(
 
     init {
         load()
-        // The search field is on this screen: its index is built before the reader taps it.
+        // The search field is on this screen: its index is built before the reader taps it (PrepareQuran began it).
         viewModelScope.launch { search.prepare() }
     }
 

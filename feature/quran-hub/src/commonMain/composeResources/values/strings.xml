@@ -26,7 +26,6 @@
     <string name="search_back">رجوع</string>
     <string name="search_recent">عمليات البحث الأخيرة</string>
     <string name="search_clear_recent">امسح الكل</string>
-    <string name="search_typing">تتحدّث وأنت تكتب</string>
     <!-- «١٢ موضعًا في ١٢ آية» for one word -->
     <string name="search_places">%1$s في %2$s</string>
     <string name="search_places_zero">لا مواضع</string>
@@ -43,12 +42,9 @@
     <string name="search_dropped">بحثنا بأول ١٠ كلمات.</string>
     <!-- Chips: the step and its count -->
     <string name="search_chip_as_written">كما كتبتها %1$s</string>
+    <!-- One word with what is attached to it: «والصبر»، «بالصبر»، «صبرهم» -->
+    <string name="search_chip_attached">وما اتصل بها %1$s</string>
     <string name="search_chip_all_words">الكلمات معًا %1$s</string>
-    <string name="search_chip_all_forms">كل الصيغ %1$s</string>
-    <string name="search_chip_root">بالجذر %1$s</string>
-    <string name="search_wider_all_words">وسّع البحث</string>
-    <string name="search_wider_all_forms">ابحث بكل الصيغ</string>
-    <string name="search_wider_root">ابحث بالجذر</string>
     <!-- References typed instead of words (search-rules §8) -->
     <string name="search_open_ayah">افتح %1$s</string>
     <string name="search_open_page">افتح الصفحة %1$s</string>
@@ -63,13 +59,40 @@
     <!-- Nothing found (SEARCH-ENGINE §3.2) -->
     <string name="search_nothing">لم نجد شيئًا</string>
     <string name="search_nothing_hint">جرّب كلمات أقل، أو تأكّد من الكتابة.</string>
-    <string name="search_more">اعرض المزيد</string>
     <string name="search_error">تعذّر البحث الآن.</string>
     <string name="search_listen">استمع</string>
     <!-- The line at the end of a result: «السورة ٢ ، البقرة ، الصفحة ٤٢ ، الجزء ٣» -->
     <string name="search_surah_number">السورة %1$s</string>
     <string name="search_page">الصفحة %1$s</string>
     <string name="search_juz">الجزء %1$s</string>
+
+    <!-- «بحث متقدم» (design v9 Q7) -->
+    <string name="advanced_title">بحث متقدم</string>
+    <string name="advanced_leave">البحث البسيط</string>
+    <string name="advanced_forms">صيغ الكلمة</string>
+    <string name="advanced_forms_typed">كما كتبتها</string>
+    <string name="advanced_forms_all">كل الصيغ</string>
+    <string name="advanced_forms_root">الجذر</string>
+    <string name="advanced_words">الكلمات</string>
+    <string name="advanced_words_phrase">العبارة</string>
+    <string name="advanced_words_all">كلها</string>
+    <string name="advanced_words_any">أي منها</string>
+    <string name="advanced_place">أين</string>
+    <string name="advanced_place_all">كل القرآن</string>
+    <string name="advanced_place_surah">سورة</string>
+    <string name="advanced_place_juz">جزء</string>
+    <string name="advanced_place_hizb">حزب</string>
+    <string name="advanced_surah_named">سورة %1$s</string>
+    <string name="advanced_exclude">استبعد</string>
+    <string name="advanced_exclude_hint">كلمات لا تريدها في الآية</string>
+    <string name="advanced_exact">طابق التشكيل</string>
+    <string name="advanced_exact_details">الكلمة بحروفها وحركاتها كما كتبتها</string>
+    <string name="advanced_on">مفعّل</string>
+    <string name="advanced_off">مغلق</string>
+    <string name="advanced_reset">إعادة ضبط</string>
+    <string name="advanced_show">اعرض %1$s</string>
+    <string name="advanced_show_none">لا نتائج</string>
+    <string name="advanced_type_first">اكتب كلمة أولًا</string>
 
     <!-- «التنزيلات» (design v9 P3, ADR 0034) -->
     <string name="downloads_title">التنزيلات</string>

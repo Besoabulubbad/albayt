@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -17,7 +18,7 @@ import app.qurancommunity.core.designsystem.AppTheme
 import app.qurancommunity.core.designsystem.component.Button
 import app.qurancommunity.core.designsystem.component.ButtonKind
 import app.qurancommunity.core.designsystem.component.Card
-import app.qurancommunity.core.designsystem.component.Divider
+import app.qurancommunity.core.designsystem.component.CardRow
 import app.qurancommunity.core.designsystem.component.EmptyState
 import app.qurancommunity.core.designsystem.component.HizbProgress
 import app.qurancommunity.core.designsystem.component.ListRow
@@ -99,7 +100,6 @@ fun DownloadsScreen(
             )
             LazyColumn(
                 contentPadding = PaddingValues(horizontal = Layout.screenPadding, vertical = Space.s12),
-                verticalArrangement = Arrangement.spacedBy(Space.s12),
             ) {
                 mushaf(state, format, onIntent)
                 recitation(state, format, onIntent)
@@ -122,16 +122,20 @@ fun DownloadsScreen(
     }
 }
 
+/** An item above the surahs' rows, which sit together: the space under it is its own. */
+private fun LazyListScope.spaced(content: @Composable () -> Unit) =
+    item { Box(Modifier.padding(bottom = Space.s12)) { content() } }
+
 /** The Mushaf's pages, and the networks: one choice for the pages and the recitation. */
 private fun LazyListScope.mushaf(
     state: DownloadsUiState,
     format: AppFormatter,
     onIntent: (DownloadsIntent) -> Unit,
 ) {
-    item { SectionHeader(stringResource(Res.string.downloads_mushaf)) }
-    item { state.pages?.let { Pages(it, state.network, format, onIntent) } }
-    item { SectionHeader(stringResource(Res.string.downloads_network)) }
-    item {
+    spaced { SectionHeader(stringResource(Res.string.downloads_mushaf)) }
+    spaced { state.pages?.let { Pages(it, state.network, format, onIntent) } }
+    spaced { SectionHeader(stringResource(Res.string.downloads_network)) }
+    spaced {
         SegmentedControl(
             options = listOf(
                 stringResource(Res.string.downloads_network_wifi),
@@ -149,14 +153,14 @@ private fun LazyListScope.recitation(
     format: AppFormatter,
     onIntent: (DownloadsIntent) -> Unit,
 ) {
-    item {
+    spaced {
         SectionHeader(
             format.parts(stringResource(Res.string.downloads_recitation), stringResource(Res.string.downloads_reciter)),
         )
     }
-    item { Used(state.recitation.usedBytes, format) }
+    spaced { Used(state.recitation.usedBytes, format) }
     if (state.recitation.noSpace) {
-        item {
+        spaced {
             BasicText(
                 stringResource(Res.string.downloads_no_space),
                 style = AppTheme.text.bodyS.copy(color = AppTheme.colors.danger),
@@ -165,17 +169,14 @@ private fun LazyListScope.recitation(
     }
     when (val surahs = state.surahs) {
         is ScreenState.Content -> {
-            item { All(state, surahs.data.size, format, onIntent) }
-            item {
-                Card(Modifier.fillMaxWidth()) {
-                    surahs.data.forEachIndexed { i, surah ->
-                        if (i > 0) Divider()
-                        SurahRow(surah, state.recitation.status(surah.number, state.network), format, onIntent)
-                    }
+            spaced { All(state, surahs.data.size, format, onIntent) }
+            itemsIndexed(surahs.data, key = { _, surah -> surah.number }) { i, surah ->
+                CardRow(first = i == 0, last = i == surahs.data.lastIndex) {
+                    SurahRow(surah, state.recitation.status(surah.number, state.network), format, onIntent)
                 }
             }
         }
-        is ScreenState.Error, is ScreenState.Offline -> item {
+        is ScreenState.Error, is ScreenState.Offline -> spaced {
             EmptyState(
                 title = stringResource(Res.string.quran_error),
                 body = null,

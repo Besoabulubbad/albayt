@@ -212,3 +212,10 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
     - **Ways in:** a row in the القرآن tab, a row in «إعدادات القراءة», and «نزّل تلاوة …» in «المزيد» on the selected ayahs. The المصحف wing's tile (W1) comes with the wings.
     - **The question about the page fonts** no longer shows without a connection, or when every page is on the device.
     - **An open sheet hides the ayah bar,** which used to float over it.
+51. **Search: simple by default, one button for the rest (owner, 2026-12-22). Decided:**
+    - **Simple:** results with every letter, with no pause. Two chips with their counts: «كما كتبتها ٤» and «وما اتصل بها ٥٢» (for several words, «الكلمات معًا»). The links to wider steps are gone.
+    - **Quick jumps** («22:21», «بقرة ٤٠», «صفحة ٥٠», «جزء ٢٩») show a row that opens the place, and for one verse, the verse itself. The keyboard's search key opens it. They work in the advanced search too.
+    - **«بحث متقدم»** is a button under the field (design v9 Q7's «خيارات»). It opens: صيغ الكلمة (كما كتبتها، كل الصيغ، الجذر), الكلمات (العبارة، كلها، أي منها), أين (كل القرآن، سورة، جزء، حزب), استبعد, and طابق التشكيل. «اعرض ٤٢ آية» counts as you choose. «البحث البسيط» leaves it.
+    - **Q7's «بحث ذكي» switch is not used:** the button itself says which search is on.
+    - **More results** load by themselves while scrolling; «اعرض المزيد» is gone.
+52. **Opening القرآن (owner, 2026-12-22: "slow why?"). Decided:** its data and the search's index are prepared after the first screen is drawn, and long lists build only the rows on screen (`CardRow`).

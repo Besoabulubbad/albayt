@@ -12,6 +12,7 @@ import app.qurancommunity.core.model.MushafPage
 import app.qurancommunity.core.model.QuranWord
 import app.qurancommunity.core.model.RevelationPlace
 import app.qurancommunity.core.model.Surah
+import app.qurancommunity.core.quran.db.QuranQueries
 import kotlinx.coroutines.withContext
 
 /** Reads the Mushaf and its ayahs from the bundled database. Every value is the shipped data, unchanged. */
@@ -27,12 +28,22 @@ interface QuranReader {
 
     /** The ayah's page, juz, hizb and quarter, and whether the Mushaf marks a sajda there. */
     suspend fun position(key: AyahKey): AppResult<AyahPosition>
+
+    /** The ayah's juz alone, without asking the database again. */
+    suspend fun juz(key: AyahKey): AppResult<Int> = when (val position = position(key)) {
+        is AppResult.Success -> AppResult.Success(position.value.juz)
+        is AppResult.Failure -> position
+    }
 }
 
 internal class SqlQuranReader(
     private val provider: QuranDatabaseProvider,
     private val dispatchers: DispatcherProvider,
 ) : QuranReader {
+
+    /** The surahs, and where the 240 quarters start: asked for with every search result, and never changing. */
+    private var knownSurahs: List<Surah>? = null
+    private var knownQuarters: List<AyahKey>? = null
 
     override suspend fun page(number: Int): AppResult<MushafPage> {
         require(number in 1..MushafPage.COUNT) { "Page $number is not 1..${MushafPage.COUNT}" }
@@ -73,7 +84,10 @@ internal class SqlQuranReader(
         }
     }
 
-    override suspend fun surahs(): AppResult<List<Surah>> = withContext(dispatchers.io) {
+    override suspend fun surahs(): AppResult<List<Surah>> =
+        knownSurahs?.let { AppResult.Success(it) } ?: readSurahs()
+
+    private suspend fun readSurahs(): AppResult<List<Surah>> = withContext(dispatchers.io) {
         runCatchingApp {
             provider.get().quranQueries.surahs { number, name, ayahs, place, order, page ->
                 Surah(
@@ -84,7 +98,7 @@ internal class SqlQuranReader(
                     revelationOrder = order.toInt(),
                     firstPage = page.toInt(),
                 )
-            }.executeAsList()
+            }.executeAsList().also { knownSurahs = it }
         }
     }
 
@@ -95,8 +109,7 @@ internal class SqlQuranReader(
             page is AppResult.Failure -> page
             (page as AppResult.Success).value == null -> AppResult.Failure(AppError.NotFound(key.toString()))
             else -> runCatchingApp {
-                val starts = queries.quarters().executeAsList()
-                val index = starts.indexOfLast { (it.surah to it.ayah).isAtOrBefore(key) }
+                val index = quarterOf(key, queries)
                 AyahPosition(
                     key = key,
                     page = page.value!!.toInt(),
@@ -109,8 +122,16 @@ internal class SqlQuranReader(
         }
     }
 
-    private fun Pair<Long, Long>.isAtOrBefore(key: AyahKey): Boolean =
-        first < key.surah || (first == key.surah.toLong() && second <= key.ayah)
+    override suspend fun juz(key: AyahKey): AppResult<Int> = withContext(dispatchers.io) {
+        runCatchingApp { quarterOf(key, provider.get().quranQueries) / QUARTERS_PER_JUZ + 1 }
+    }
+
+    /** Which of the 240 quarters [key] is in, from 0. */
+    private fun quarterOf(key: AyahKey, queries: QuranQueries): Int {
+        val starts = knownQuarters ?: queries.quarters().executeAsList()
+            .map { AyahKey(it.surah.toInt(), it.ayah.toInt()) }.also { knownQuarters = it }
+        return starts.indexOfLast { !key.isBefore(it) }
+    }
 
     /** A word and the page line it sits on. */
     @Suppress("LongParameterList") // the columns of one row, as SQLDelight's mapper passes them

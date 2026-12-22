@@ -1,19 +1,20 @@
 package app.qurancommunity.feature.quranhub
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import app.qurancommunity.core.designsystem.component.Card
-import app.qurancommunity.core.designsystem.component.Divider
+import app.qurancommunity.core.designsystem.component.CardRow
 import app.qurancommunity.core.designsystem.component.EmptyState
 import app.qurancommunity.core.designsystem.component.IndexRow
 import app.qurancommunity.core.designsystem.component.ListRow
@@ -55,6 +56,7 @@ import app.qurancommunity.feature.quranhub.resources.quran_tab_hizbs
 import app.qurancommunity.feature.quranhub.resources.quran_tab_juz
 import app.qurancommunity.feature.quranhub.resources.quran_tab_surahs
 import app.qurancommunity.feature.quranhub.resources.quran_title
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -72,31 +74,18 @@ fun QuranIndexScreen(state: QuranIndexUiState, onIntent: (QuranIndexIntent) -> U
         state = list,
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(vertical = Space.s16),
-        verticalArrangement = Arrangement.spacedBy(Space.s16),
     ) {
-        item { ScreenTitle(stringResource(Res.string.quran_title)) }
+        item { Spaced { ScreenTitle(stringResource(Res.string.quran_title)) } }
         item {
-            Padded {
+            Spaced(Edges) {
                 SearchEntry(stringResource(Res.string.quran_search_placeholder), {
                     onIntent(QuranIndexIntent.OpenSearch)
                 })
             }
         }
+        item { Spaced(Edges) { DownloadsEntry(onIntent) } }
         item {
-            Padded {
-                Card(Modifier.fillMaxWidth()) {
-                    ListRow(
-                        stringResource(Res.string.downloads_title),
-                        subtitle = stringResource(Res.string.downloads_entry),
-                        icon = AppIcon.Download,
-                        trailing = RowTrailing.Chevron,
-                        onClick = { onIntent(QuranIndexIntent.OpenDownloads) },
-                    )
-                }
-            }
-        }
-        item {
-            Padded {
+            Spaced(Edges) {
                 SegmentedControl(
                     options = listOf(
                         stringResource(Res.string.quran_tab_surahs),
@@ -108,34 +97,55 @@ fun QuranIndexScreen(state: QuranIndexUiState, onIntent: (QuranIndexIntent) -> U
                 )
             }
         }
-        item { Padded { Rows(state, format, onIntent) } }
+        rows(state, format, onIntent)
     }
 }
 
+private val Edges = Modifier.padding(horizontal = Layout.screenPadding)
+
+/** An item above the list's rows, which sit together: the space under it is its own. */
 @Composable
-private fun Padded(content: @Composable () -> Unit) {
-    Box(Modifier.padding(horizontal = Layout.screenPadding)) { content() }
+private fun Spaced(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Box(modifier.padding(bottom = Space.s16)) { content() }
 }
 
 @Composable
-private fun Rows(state: QuranIndexUiState, format: AppFormatter, onIntent: (QuranIndexIntent) -> Unit) {
+private fun DownloadsEntry(onIntent: (QuranIndexIntent) -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        ListRow(
+            stringResource(Res.string.downloads_title),
+            subtitle = stringResource(Res.string.downloads_entry),
+            icon = AppIcon.Download,
+            trailing = RowTrailing.Chevron,
+            onClick = { onIntent(QuranIndexIntent.OpenDownloads) },
+        )
+    }
+}
+
+/** The tab's rows, each an item: all 114 surahs at once would hold the first frame for most of a second. */
+private fun LazyListScope.rows(
+    state: QuranIndexUiState,
+    format: AppFormatter,
+    onIntent: (QuranIndexIntent) -> Unit,
+) {
     when (val index = state.index) {
-        is ScreenState.Content -> Card(Modifier.fillMaxWidth()) {
-            when (state.tab) {
-                IndexTab.Surahs -> index.data.surahs.forEachIndexed { i, surah ->
-                    if (i > 0) Divider()
+        is ScreenState.Content -> when (state.tab) {
+            IndexTab.Surahs -> itemsIndexed(index.data.surahs, key = { _, surah -> "s${surah.number}" }) { i, surah ->
+                CardRow(first = i == 0, last = i == index.data.surahs.lastIndex, Edges) {
                     SurahRow(surah, format, onIntent)
                 }
-                IndexTab.Juz -> PartRows(index.data.juz, Res.string.quran_juz, format, onIntent)
-                IndexTab.Hizbs -> PartRows(index.data.hizbs, Res.string.quran_hizb, format, onIntent)
             }
+            IndexTab.Juz -> parts(index.data.juz, "j", Res.string.quran_juz, format, onIntent)
+            IndexTab.Hizbs -> parts(index.data.hizbs, "h", Res.string.quran_hizb, format, onIntent)
         }
-        is ScreenState.Error, is ScreenState.Offline -> EmptyState(
-            title = stringResource(Res.string.quran_error),
-            body = null,
-            action = stringResource(Res.string.quran_retry),
-            onAction = { onIntent(QuranIndexIntent.Retry) },
-        )
+        is ScreenState.Error, is ScreenState.Offline -> item {
+            EmptyState(
+                title = stringResource(Res.string.quran_error),
+                body = null,
+                action = stringResource(Res.string.quran_retry),
+                onAction = { onIntent(QuranIndexIntent.Retry) },
+            )
+        }
         ScreenState.Loading, ScreenState.Empty -> Unit
     }
 }
@@ -157,15 +167,14 @@ private fun SurahRow(surah: Surah, format: AppFormatter, onIntent: (QuranIndexIn
     )
 }
 
-@Composable
-private fun PartRows(
+private fun LazyListScope.parts(
     parts: List<IndexPart>,
-    title: org.jetbrains.compose.resources.StringResource,
+    key: String,
+    title: StringResource,
     format: AppFormatter,
     onIntent: (QuranIndexIntent) -> Unit,
-) {
-    parts.forEachIndexed { i, part ->
-        if (i > 0) Divider()
+) = itemsIndexed(parts, key = { _, part -> "$key${part.number}" }) { i, part ->
+    CardRow(first = i == 0, last = i == parts.lastIndex, Edges) {
         IndexRow(
             number = format.digits(part.number),
             title = stringResource(title, format.digits(part.number)),
