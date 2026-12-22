@@ -111,6 +111,8 @@
     <string name="downloads_all">نزّل كل القرآن</string>
     <string name="downloads_stop">أوقف التنزيل</string>
     <string name="downloads_no_space">لا توجد مساحة كافية على جهازك. احذف سورة أو أفرغ مساحة، ثم نزّل من جديد.</string>
+    <string name="downloads_notify">أظهر التنزيل في الإشعارات</string>
+    <string name="downloads_notify_details">لترى أين وصل بعد إغلاق التطبيق</string>
     <!-- A row's state: «١٢٠ م.ب ، على جهازك», «يُنزَّل ، ٦٠٪» -->
     <string name="downloads_here">على جهازك</string>
     <string name="downloads_coming">يُنزَّل ، %1$s</string>

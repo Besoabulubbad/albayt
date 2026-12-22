@@ -1,24 +1,26 @@
 package app.qurancommunity.core.audio.download
 
+import android.app.Notification
 import android.app.job.JobParameters
 import android.app.job.JobService
 import android.os.Build
 import androidx.annotation.RequiresApi
+import app.qurancommunity.core.audio.SurahNames
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
-/** The application, which holds the app's one downloader: the system creates [RecitationTransferService] itself. */
+/** The application, which holds what the system's own creations need: the app's one downloader, and the names. */
 interface RecitationDownloaderOwner {
     val recitationDownloader: RecitationDownloader
+    val surahNames: SurahNames
 }
 
 /**
  * Runs the download queue as a user-initiated data transfer (Android 14 and later, ADR 0034): it goes on after leaving
- * the app, waits for the network the reader chose, and is listed in the system's running tasks, where it can be
- * stopped.
+ * or closing the app, waits for the network the reader chose, and shows its progress in a notification.
  */
 @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
 class RecitationTransferService : JobService() {
@@ -27,29 +29,39 @@ class RecitationTransferService : JobService() {
     private var work: Job? = null
 
     override fun onStartJob(params: JobParameters): Boolean {
-        val downloader = (application as RecitationDownloaderOwner).recitationDownloader
-        val notification = DownloadNotification(this)
-        // The system needs the notification at once.
-        setNotification(params, DownloadNotification.ID, notification.build(0), JOB_END_NOTIFICATION_POLICY_REMOVE)
+        val owner = application as RecitationDownloaderOwner
+        val downloader = owner.recitationDownloader
+        val notifications = DownloadNotifications(this, owner.surahNames)
+        // The system needs a notification at once.
+        show(params, notifications.starting())
         work = scope.launch {
-            val shown = launch {
-                notification.follow(downloader.downloads) {
-                    setNotification(params, DownloadNotification.ID, it, JOB_END_NOTIFICATION_POLICY_REMOVE)
-                }
-            }
+            val before = downloader.load()
+            val shown = launch { notifications.follow(downloader.downloads) { show(params, it) } }
             val outcome = downloader.run()
             shown.cancel()
-            jobFinished(params, outcome == RecitationOutcome.NoConnection)
+            notifications.ended(outcome, before, downloader.downloads.value)
+            val again = outcome == RecitationOutcome.NoConnection
+            if (!again) AndroidRecitationScheduler.cancelResume(this@RecitationTransferService)
+            jobFinished(params, again)
         }
         return true
     }
 
+    private fun show(params: JobParameters, notification: Notification) =
+        setNotification(params, DownloadNotifications.RUNNING, notification, JOB_END_NOTIFICATION_POLICY_REMOVE)
+
     /** The transfer uses the phone's network of the moment: a file cut off by the change is taken up again. */
     override fun onNetworkChanged(params: JobParameters) = Unit
 
-    /** The network went, or the reader stopped it from the system. What is here of a file is kept. */
+    /** The network went, or the reader stopped it from the system's running tasks. What is here of a file is kept. */
     override fun onStopJob(params: JobParameters): Boolean {
         work?.cancel()
+        when (params.stopReason) {
+            JobParameters.STOP_REASON_USER -> AndroidRecitationScheduler.cancelResume(this)
+            // Started again under another choice of networks, or let go: nothing to say.
+            JobParameters.STOP_REASON_CANCELLED_BY_APP -> Unit
+            else -> DownloadNotifications(this, (application as RecitationDownloaderOwner).surahNames).waiting()
+        }
         return params.stopReason != JobParameters.STOP_REASON_USER
     }
 }

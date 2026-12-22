@@ -160,6 +160,23 @@ class RecitationDownloaderTest {
     }
 
     @Test
+    fun letting_go_of_what_is_left_is_not_the_same_as_being_done() = runAppTest { dispatchers ->
+        known(112, 113, 114)
+        val downloader = downloader(dispatchers)
+        serve = {
+            if ("113" in it.url.toString()) downloader.cancel(listOf(113, 114))
+            whole(FILE)
+        }
+        downloader.ask(listOf(112, 113, 114))
+        assertEquals(RecitationOutcome.Stopped, downloader.run())
+        assertEquals(setOf(112), downloader.downloads.value.present.keys, "what came before stays")
+
+        downloader.ask(listOf(113))
+        serve = { whole(FILE) }
+        assertEquals(RecitationOutcome.Done, downloader.run(), "asked for again, and done")
+    }
+
+    @Test
     fun a_full_device_stops_before_downloading() = runAppTest { dispatchers ->
         known(112)
         free = 1_000

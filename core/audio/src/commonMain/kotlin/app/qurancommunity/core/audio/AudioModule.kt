@@ -20,5 +20,5 @@ val audioModule: Module = module {
     single { RecitationStore(get()) }
     single<RecitationSource> { DeviceFirstRecitationSource(get(), get<FunctionRecitationSource>(), get()) }
     single { RecitationDownloader(get(), get<FunctionRecitationSource>(), get(), get(), get()) }
-    single { RecitationPlayer(get(), get(), CoroutineScope(SupervisorJob() + Dispatchers.Main)) }
+    single { RecitationPlayer(get(), get(), CoroutineScope(SupervisorJob() + Dispatchers.Main), names = get()) }
 }

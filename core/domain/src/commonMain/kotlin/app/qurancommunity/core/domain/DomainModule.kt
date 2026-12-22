@@ -1,5 +1,8 @@
 package app.qurancommunity.core.domain
 
+import app.qurancommunity.core.audio.SurahNames
+import app.qurancommunity.core.common.AppResult
+import app.qurancommunity.core.quran.QuranReader
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
@@ -22,4 +25,8 @@ val domainModule: Module = module {
     factoryOf(::DeviceDownloads) bind Downloads::class
     factoryOf(::ReaderSettings)
     factoryOf(::Listening)
+    single<SurahNames> {
+        val quran = get<QuranReader>()
+        SurahNames { surah -> (quran.surahs() as? AppResult.Success)?.value?.firstOrNull { it.number == surah }?.name }
+    }
 }
