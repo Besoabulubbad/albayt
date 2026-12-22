@@ -115,7 +115,8 @@ class RecitationDownloader internal constructor(
 
     /** Fetches the queue's first surah; how the run ends, or null to go on with the next. */
     private suspend fun fetchNext(): RecitationOutcome? {
-        val surah = change { it.copy(running = it.queue.isNotEmpty(), fraction = 0f) }.queue.firstOrNull()
+        val surah = change { it.copy(running = it.queue.isNotEmpty(), fraction = here(it.queue.firstOrNull())) }
+            .queue.firstOrNull()
             ?: return if (letGo) RecitationOutcome.Stopped else RecitationOutcome.Done
         val fetched = fetch(surah)
         when (fetched) {
@@ -131,6 +132,10 @@ class RecitationDownloader internal constructor(
             Fetched.Whole, Fetched.Cancelled, Fetched.Failed -> null
         }
     }
+
+    /** How much of [surah] is on the device before the rest of it comes: going on does not look like starting over. */
+    private fun here(surah: Int?): Float =
+        if (surah == null) 0f else (store.partialBytes(surah).toFloat() / RecitationFiles.bytes(surah)).coerceAtMost(1f)
 
     /**
      * Compares the kept records with the source once a week, as Quran Foundation's terms ask (ADR 0007): new timings

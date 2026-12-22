@@ -25,6 +25,7 @@ import kotlinx.io.IOException
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
+import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
@@ -111,6 +112,23 @@ class RecitationDownloaderTest {
         assertEquals(RecitationOutcome.Done, downloader.run())
         assertEquals("bytes=400-", ranges.last())
         assertEquals(FILE.size.toLong(), downloader.downloads.value.present[112])
+    }
+
+    @Test
+    fun going_on_starts_from_what_is_here_not_from_nothing() = runAppTest { dispatchers ->
+        known(112)
+        store.openPartial(112, append = false).use { it.write(bufferOf(ByteArray(400_000)), 400_000) }
+        store.saveRecord(112, answer(112))
+        val downloader = downloader(dispatchers)
+        downloader.ask(listOf(112))
+        val seen = mutableListOf<Float>()
+        serve = {
+            seen += downloader.downloads.value.fraction // before the first byte of the rest
+            throw IOException("no connection")
+        }
+        downloader.run()
+        val here = 400_000f / RecitationFiles.bytes(112)
+        assertTrue(abs(seen.single() - here) < 0.01f, "shown ${seen.single()}, here $here")
     }
 
     @Test
