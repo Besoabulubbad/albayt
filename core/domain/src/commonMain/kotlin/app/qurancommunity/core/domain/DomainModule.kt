@@ -23,6 +23,7 @@ val domainModule: Module = module {
     factoryOf(::AyahActions)
     factoryOf(::DownloadedMushafFonts) bind MushafFonts::class
     factoryOf(::DeviceDownloads) bind Downloads::class
+    factoryOf(::DownloadsInvitation)
     factoryOf(::ReaderSettings)
     factoryOf(::Listening)
     single<SurahNames> {

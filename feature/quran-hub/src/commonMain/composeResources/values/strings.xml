@@ -112,7 +112,10 @@
 
     <!-- «التنزيلات» (design v9 P3, ADR 0034) -->
     <string name="downloads_title">التنزيلات</string>
-    <string name="downloads_entry">التلاوة وصفحات المصحف دون اتصال</string>
+    <!-- The card in القرآن while nothing is downloaded; closed, it does not come back. -->
+    <string name="downloads_invite">استمع دون اتصال</string>
+    <string name="downloads_invite_details">نزّل تلاوة السور التي تريدها على جهازك</string>
+    <string name="downloads_invite_close">أخفِ هذه البطاقة</string>
     <string name="downloads_back">رجوع</string>
     <string name="downloads_mushaf">المصحف</string>
     <string name="downloads_pages">صفحات المصحف</string>

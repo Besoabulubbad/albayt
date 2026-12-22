@@ -33,6 +33,9 @@ internal val quranHubSnapshots = listOf(
     SnapshotCase("quran_index", fullMatrix = true) {
         QuranIndexScreen(QuranIndexUiState(ScreenState.Content(index)), {})
     },
+    SnapshotCase("quran_index_invitation", fullMatrix = true) {
+        QuranIndexScreen(QuranIndexUiState(ScreenState.Content(index), invite = true), {})
+    },
     SnapshotCase("quran_index_juz") {
         QuranIndexScreen(QuranIndexUiState(ScreenState.Content(index), IndexTab.Juz), {})
     },

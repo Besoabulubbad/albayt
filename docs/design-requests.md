@@ -209,7 +209,9 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
     - **«نزّل كل القرآن»** is above the surahs, not below all 114 of them. While surahs are on their way it reads «أوقف التنزيل».
     - **A row says** «١٢٠ م.ب», «يُنزَّل ، ٦٠٪», «في الانتظار», «ينتظر Wi-Fi», «ينتظر الاتصال», «ينتظر مساحة كافية», «على جهازك» or «تعذّر التنزيل».
     - **Deleting asks first.** On mobile data, a download says its size and offers «نزّل الآن» or «انتظر Wi-Fi».
-    - **Ways in:** a row in the القرآن tab, a row in «إعدادات القراءة», and «نزّل تلاوة …» in «المزيد» on the selected ayahs. The المصحف wing's tile (W1) comes with the wings.
+    - **The card in القرآن** («استمع دون اتصال») is an invitation (owner, 2026-12-22): it is there only while nothing is downloaded or asked for, and × closes it for good. The way in that always stays is the download button beside the page's title.
+    - **While something downloads and the phone's notifications are off for the app,** a row offers «أظهر التنزيل في الإشعارات».
+    - **Ways in:** the button beside القرآن's title, a row in «إعدادات القراءة», and «نزّل تلاوة …» in «المزيد» on the selected ayahs. The المصحف wing's tile (W1) comes with the wings.
     - **The question about the page fonts** no longer shows without a connection, or when every page is on the device.
     - **An open sheet hides the ayah bar,** which used to float over it.
 51. **Search: simple by default, one button for the rest (owner, 2026-12-22). Decided:**
