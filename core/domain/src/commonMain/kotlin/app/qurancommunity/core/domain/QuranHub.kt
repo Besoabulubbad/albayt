@@ -101,6 +101,9 @@ class SearchQuranText(
 ) {
     private var basmala: List<String>? = null
 
+    /** Gets the search ready before the reader types; safe to call again. */
+    suspend fun prepare() = search.prepare()
+
     @Suppress("ReturnCount") // one early failure exit per call, via orReturn
     suspend fun smart(text: String, typing: Boolean, words: PlaceWords): AppResult<SearchAnswer> {
         val reference = search.reference(text, ReferenceWords(words.page, words.juz, words.hizb, words.surah))

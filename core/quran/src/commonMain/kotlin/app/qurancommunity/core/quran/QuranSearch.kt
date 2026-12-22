@@ -106,6 +106,9 @@ interface QuranSearch {
     /** Surahs whose name contains [query] by letters (with or without «ال»), or whose number it is. */
     suspend fun surahs(query: String): AppResult<List<Surah>>
 
+    /** Prepares the word index (about half a second, once), so the first search does not wait for it. */
+    suspend fun prepare()
+
     /**
      * Smart search (design v8, docs/specs/search-rules.md §5): the narrowest step of the ladder that finds something,
      * with the count at every step. Supersedes [words] and [advanced], which go when the screens move to v8.
@@ -142,6 +145,10 @@ internal class IndexedQuranSearch(
     private suspend fun engine(): SmartSearchEngine {
         val ayahs = index()
         return engineLock.withLock { engine ?: SmartSearchEngine(SearchVocabulary(ayahs)).also { engine = it } }
+    }
+
+    override suspend fun prepare() {
+        withContext(dispatchers.default) { runCatchingApp { engine() } }
     }
 
     override suspend fun smart(text: String, scope: SearchScope, typing: Boolean): AppResult<SmartResult> =
