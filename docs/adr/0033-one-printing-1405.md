@@ -38,7 +38,7 @@ The app also drew V4 on 1421H's lines, which are not its own.
 - **Letters:** QPC V1, one WOFF a page, from the same CDN and under the same terms as before (ADR 0016). About 51 MB in place of 104.
 - **The styles go:** «المطبوع», «الأرق» and «التجويد» leave the settings. Tajweed colours exist only for the 1441H printing, so the app has none.
 - **Fonts of the other printings** already on a phone are deleted when the new download starts. Until a page arrives it is drawn in Digital Khatt, on the same 1405H lines.
-- **One letter size:** a full line is 14.7 ems. The fonts of pages 1 and 2 are cut at three quarters, so they are drawn larger to match.
+- **One letter size:** a full line is 14.7 ems. The fonts of pages 1 and 2 are cut at three quarters, because the print sets them inside a frame; so does the app (design-requests #47).
 
 ### One correction to the source
 

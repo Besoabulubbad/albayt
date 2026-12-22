@@ -100,11 +100,14 @@ data class BandMark(val label: String, val value: String)
  *
  * The page's own font is drawn in one size on every page, as printed: [printedLineWidth] is its full line in ems.
  * Without it (Digital Khatt), the type is the largest at which this page's lines fit.
+ *
+ * A [framed] page (1 and 2) has its lines in an illuminated frame, its surah's name in the frame's title.
  */
 @Composable
 fun PrintedPage(
     lines: List<PrintedLine>,
     modifier: Modifier = Modifier,
+    framed: Boolean = false,
     spoken: String? = null,
     pageFont: FontFamily? = null,
     printedLineWidth: Float? = null,
@@ -129,29 +132,24 @@ fun PrintedPage(
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        val described = if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier
-        // A tap between words (the words' own taps come first) clears the selection.
-        val empty = if (onEmptyTap != null) {
-            Modifier.pointerInput(onEmptyTap) { detectTapGestures { onEmptyTap() } }
-        } else {
-            Modifier
-        }
-        BoxWithConstraints(modifier.fillMaxSize().then(described).then(empty)) {
-            val widthPx = constraints.maxWidth
-            val heightPx = constraints.maxHeight
-            val fitted = remember(lines, widthPx, heightPx, base, basmalaBase, density, printedLineWidth) {
-                val measure = PageMeasure(lines, measurer, base, basmalaBase)
-                val page = PageArea(widthPx, heightPx)
-                if (printedLineWidth != null) {
-                    printed(measure, page, lines.size, printedLineWidth, density)
-                } else {
-                    fitted(measure, page, lines.size, gap = with(density) { Space.s4.toPx() })
-                }
+        BoxWithConstraints(modifier.fillMaxSize().describedAs(spoken).onEmptyTap(onEmptyTap)) {
+            val page = PageArea(constraints.maxWidth, constraints.maxHeight)
+            val frame = remember(page, framed) {
+                if (framed) FrameLayout.of(Size(page.width.toFloat(), page.height.toFloat())) else null
+            }
+            val fitted = remember(lines, page, frame == null, base, basmalaBase, density, printedLineWidth) {
+                val type = if (frame != null) PageType.Framed else PageType.Plain
+                val measure = PageMeasure(lines, measurer, base, basmalaBase, type)
+                fit(measure, frame?.lines() ?: page, printedLineWidth, density)
             }
             val slot = with(density) { fitted.lineHeight.toDp() }
+            if (frame != null) {
+                PageFrame(frame, lines.filterIsInstance<PrintedLine.Band>().firstOrNull(), surahNames)
+            }
             // Every line sits in an equal share of the page's height, as the printed page's lines do.
-            Column(Modifier.fillMaxSize()) {
+            Column(if (frame == null) Modifier.fillMaxSize() else Modifier.placedAt(frame.onPage(frame.text))) {
                 lines.forEachIndexed { index, line ->
+                    if (frame != null && line is PrintedLine.Band) return@forEachIndexed
                     val tap = WordTaps(
                         onTap = onWordTap?.let { tapped -> { word: Int -> tapped(index, word) } },
                         onLongPress = onWordLongPress?.let { pressed -> { word: Int -> pressed(index, word) } },
@@ -165,6 +163,13 @@ fun PrintedPage(
         }
     }
 }
+
+private fun Modifier.describedAs(spoken: String?) =
+    if (spoken != null) semantics { contentDescription = spoken } else this
+
+/** A tap between words (the words' own taps come first) clears the selection. */
+private fun Modifier.onEmptyTap(onTap: (() -> Unit)?) =
+    if (onTap != null) pointerInput(onTap) { detectTapGestures { onTap() } } else this
 
 /** One line of the page in its fitted type. */
 @Composable
@@ -197,6 +202,7 @@ private class PageMeasure(
     private val measurer: TextMeasurer,
     val words: TextStyle,
     val basmala: TextStyle,
+    val type: PageType,
 ) {
     private fun width(words: List<String>, style: TextStyle, gap: Float) =
         words.sumOf { measurer.measure(it, style).size.width } + gap * (words.size - 1)
@@ -205,23 +211,34 @@ private class PageMeasure(
     fun widest(gap: Float): Float =
         lines.filterIsInstance<PrintedLine.Words>().maxOfOrNull { width(it.words, words, gap) }?.coerceAtLeast(1f) ?: 1f
 
+    /** The lines that share the page's height: in the frame, the surah's band is its title, not a line. */
+    val count: Int = lines.count { type != PageType.Framed || it !is PrintedLine.Band }.coerceAtLeast(1)
+
     val lineHeight: Float get() = measurer.measure("ب", words).size.height.toFloat()
 
     /** The basmala, sized apart to its printed share of the width, whatever its font's own size. */
     fun basmala(page: PageArea, gap: Float): TextStyle {
         val line = lines.filterIsInstance<PrintedLine.Basmala>().firstOrNull() ?: return basmala
-        val scale = page.width * BASMALA_WIDTH_SHARE / width(line.words, basmala, gap).coerceAtLeast(1f)
+        val scale = page.width * type.basmalaShare / width(line.words, basmala, gap).coerceAtLeast(1f)
         return basmala.copy(fontSize = basmala.fontSize * scale, lineHeight = basmala.lineHeight * scale)
     }
 }
+
+/** The type for [page]: the page's own font at its printed size, or Digital Khatt at the largest that fits. */
+private fun fit(measure: PageMeasure, page: PageArea, printedLineWidth: Float?, density: Density): Fitted =
+    if (printedLineWidth != null) {
+        printed(measure, page, printedLineWidth, density)
+    } else {
+        fitted(measure, page, gap = with(density) { Space.s4.toPx() })
+    }
 
 /**
  * Digital Khatt: the largest type at which every line of words fits the width ([gap] between words) and all the lines
  * fit the height, for this page.
  */
-private fun fitted(measure: PageMeasure, page: PageArea, lines: Int, gap: Float): Fitted {
+private fun fitted(measure: PageMeasure, page: PageArea, gap: Float): Fitted {
     val height = measure.lineHeight
-    val scale = minOf(page.width / measure.widest(gap), page.height / (height * lines.coerceAtLeast(1)))
+    val scale = minOf(page.width / measure.widest(gap), page.height / (height * measure.count))
     return Fitted(
         words = measure.words.copy(
             fontSize = measure.words.fontSize * scale,
@@ -236,12 +253,12 @@ private fun fitted(measure: PageMeasure, page: PageArea, lines: Int, gap: Float)
  * The page's own font: one size on every page, at which the printed line ([lineWidth] ems) fills the width. The font's
  * words carry the printed space between them, so none is added.
  */
-private fun printed(measure: PageMeasure, page: PageArea, lines: Int, lineWidth: Float, density: Density): Fitted =
+private fun printed(measure: PageMeasure, page: PageArea, lineWidth: Float, density: Density): Fitted =
     with(density) {
         val base = measure.words.fontSize.toPx()
-        val size = printedSize(page, lineWidth, widest = measure.widest(gap = 0f) / base)
+        val size = printedSize(page, lineWidth, measure.widest(gap = 0f) / base, measure.type.leastHeight)
         // A line takes its share of the page's height at most; the marks may reach past it, as they do in print.
-        val height = minOf(measure.lineHeight * size / base, page.height.toFloat() / lines.coerceAtLeast(1))
+        val height = minOf(measure.lineHeight * size / base, page.height.toFloat() / measure.count)
         Fitted(
             words = measure.words.copy(fontSize = size.toSp(), lineHeight = height.toSp()),
             basmala = measure.basmala(page, gap = 0f),
@@ -252,15 +269,28 @@ private fun printed(measure: PageMeasure, page: PageArea, lines: Int, lineWidth:
 /**
  * The printed type's size in pixels on [page]: the width over the printed line's [lineWidth] ems, the same for every
  * page of an edition. Smaller only for a page whose [widest] line (in ems) is wider than that, or on a screen too short
- * for the printed page's fifteen lines (a page of fewer lines keeps the same size).
+ * for the page's [leastHeight] (in ems; the printed page's fifteen lines, whatever this page has).
  */
-internal fun printedSize(page: PageArea, lineWidth: Float, widest: Float): Float =
-    minOf(page.width / maxOf(lineWidth, widest), page.height / (PRINTED_LINES * PRINTED_PITCH))
-
-private const val PRINTED_LINES = 15
+internal fun printedSize(
+    page: PageArea,
+    lineWidth: Float,
+    widest: Float,
+    leastHeight: Float = PageType.Plain.leastHeight,
+): Float = minOf(page.width / maxOf(lineWidth, widest), page.height / leastHeight)
 
 /** The least height of a printed line, in ems: about the printed page's own. */
 private const val PRINTED_PITCH = 1.55f
+
+/**
+ * How a page is printed: the basmala's share of the lines' width (page 1's own basmala, in the size of the page's other
+ * letters), and the least height its lines take, in ems.
+ */
+internal enum class PageType(val basmalaShare: Float, val leastHeight: Float) {
+    Plain(basmalaShare = 0.44f, leastHeight = 15 * PRINTED_PITCH),
+
+    /** Seven lines in the frame, in fonts cut at three quarters (their em is a third larger than their letters). */
+    Framed(basmalaShare = 0.515f, leastHeight = 7 * PRINTED_PITCH * 0.75f),
+}
 
 /** The smallest rectangle covering [a] and [b]. */
 private fun cover(a: Rect, b: Rect) =
@@ -268,9 +298,6 @@ private fun cover(a: Rect, b: Rect) =
 
 /** The page's type after fitting: the words', the basmala's, and one line's height in pixels. */
 private class Fitted(val words: TextStyle, val basmala: TextStyle, val lineHeight: Float)
-
-/** The basmala's share of the line: page 1's own, in the size of the page's other letters. */
-private const val BASMALA_WIDTH_SHARE = 0.44f
 
 /** What a word does when tapped or long-pressed (the reader selects its ayah, or starts or ends a range). */
 private class WordTaps(
@@ -363,8 +390,7 @@ private fun WordsLine(line: PrintedLine.Words, style: TextStyle, spaced: Boolean
 @Composable
 private fun PrintedSurahBand(band: PrintedLine.Band, height: Dp, names: FontFamily?, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
-    val density = LocalDensity.current
-    val spoken = "${band.name} ، ${band.details}"
+    val spoken = band.spoken()
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -377,24 +403,42 @@ private fun PrintedSurahBand(band: PrintedLine.Band, height: Dp, names: FontFami
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Medallion(band.start, height)
-        val fit = Modifier.weight(1f).padding(horizontal = Space.s8)
-        if (names != null) {
-            SurahName(band.surah, height, names, fit)
-        } else {
-            // The name shrinks to fit between the medallions (large text, narrow screens) and never wraps or cuts.
-            BasicText(
-                band.name,
-                style = AppTheme.text.quranCard.copy(
-                    lineHeight = with(density) { height.toSp() },
-                    color = colors.text,
-                    textAlign = TextAlign.Center,
-                ),
-                maxLines = 1,
-                autoSize = TextAutoSize.StepBased(maxFontSize = with(density) { (height * TEXT_NAME_SHARE).toSp() }),
-                modifier = fit,
-            )
-        }
+        BandName(band, height, names, Modifier.weight(1f).padding(horizontal = Space.s8))
         Medallion(band.end, height)
+    }
+}
+
+/** The band as read out: «سورة المائدة ، مدنية ، ١٢٠ آية ، …». */
+internal fun PrintedLine.Band.spoken() = "$name ، $details"
+
+/**
+ * The surah's name in a space [height] tall: in calligraphy ([names]), its size [share] of the height, or as text until
+ * that font is on the device.
+ */
+@Composable
+internal fun BandName(
+    band: PrintedLine.Band,
+    height: Dp,
+    names: FontFamily?,
+    modifier: Modifier = Modifier,
+    share: Float = NAME_SHARE,
+) {
+    if (names != null) {
+        SurahName(band.surah, height, names, share, modifier)
+    } else {
+        val density = LocalDensity.current
+        // The name shrinks to fit between the medallions (large text, narrow screens) and never wraps or cuts.
+        BasicText(
+            band.name,
+            style = AppTheme.text.quranCard.copy(
+                lineHeight = with(density) { height.toSp() },
+                color = AppTheme.colors.text,
+                textAlign = TextAlign.Center,
+            ),
+            maxLines = 1,
+            autoSize = TextAutoSize.StepBased(maxFontSize = with(density) { (height * TEXT_NAME_SHARE).toSp() }),
+            modifier = modifier,
+        )
     }
 }
 
@@ -492,9 +536,9 @@ private fun DrawScope.drawBandFrame(accent: Color, tint: Color, paper: Color) {
  * the longest name would not fit its width.
  */
 @Composable
-private fun SurahName(surah: Int, height: Dp, names: FontFamily, modifier: Modifier) {
+private fun SurahName(surah: Int, height: Dp, names: FontFamily, share: Float, modifier: Modifier) {
     BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
-        val size = minOf(height * NAME_SHARE, maxWidth / LONGEST_NAME)
+        val size = minOf(height * share, maxWidth / LONGEST_NAME)
         val style = with(LocalDensity.current) {
             TextStyle(
                 fontFamily = names,

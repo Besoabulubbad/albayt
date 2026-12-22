@@ -6,6 +6,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import app.qurancommunity.core.designsystem.resources.Res
 import app.qurancommunity.core.designsystem.resources.digital_khatt_v2
+import app.qurancommunity.core.model.MushafPage
 import app.qurancommunity.core.model.PageFont
 import app.qurancommunity.core.model.SurahNameFont
 import org.jetbrains.compose.resources.Font
@@ -24,11 +25,12 @@ fun rememberMushafFontFamily(font: PageFont): FontFamily {
 }
 
 /**
- * The printed line's width in ems of the page's letters, for `PrintedPage`. Null for Digital Khatt, which has none.
+ * The printed line's width in ems of the page's letters, for `PrintedPage`: a full line's, or inside the frame of
+ * pages 1 and 2 their widest line's. Null for Digital Khatt, which has none.
  */
 fun PageFont.printedLineWidth(): Float? = when (this) {
     PageFont.Fallback -> null
-    is PageFont.Exact -> if (page <= FRAMED_PAGES) PRINTED_LINE * FRAMED_SCALE else PRINTED_LINE
+    is PageFont.Exact -> if (page <= MushafPage.FRAMED) FRAMED_LINE else PRINTED_LINE
 }
 
 /**
@@ -37,9 +39,8 @@ fun PageFont.printedLineWidth(): Float? = when (this) {
  */
 private const val PRINTED_LINE = 14.7f
 
-/** The fonts of pages 1 and 2, printed inside frames, are cut at three quarters: their ayah marks are 0.75 as tall. */
-private const val FRAMED_PAGES = 2
-private const val FRAMED_SCALE = 0.75f
+/** The widest line of pages 1 and 2 (page 1, line 4). Their fonts are cut at three quarters, to fit in the frame. */
+private const val FRAMED_LINE = 9.42f
 
 /** The surah-name calligraphy font as a family, or null while it is not on the device (draw the name as text). */
 @Composable

@@ -301,6 +301,7 @@ private fun Pages(
                         basmalaFont,
                         format,
                     ),
+                    framed = number <= MushafPage.FRAMED,
                     pageFont = family,
                     printedLineWidth = font.printedLineWidth(),
                     surahNames = names,

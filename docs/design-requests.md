@@ -189,5 +189,13 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
     - The «خط المصحف» choice («المطبوع»، «الأرق»، «التجويد») leaves «إعدادات القراءة».
     - «تنزيل الخط» gives the size, «نحو ٥١ م.ب تُنزَّل مرة واحدة», until everything is on the device.
     - The surah's name in the band is sized from the band's height, the same for all 114 names.
-    - Pages 1 and 2 are drawn in the size of the other pages.
+    - Pages 1 and 2 have their own frame and letter size: see #47.
     - **Designer:** please take the Mushaf style out of Q5 (reading settings) and H2 (first launch), which then has one step.
+47. **The illuminated frame of pages 1 and 2 (owner, 2026-12-22: "Yes I like it"). Decided:**
+    - **What it is:** a wide band of lotuses and drops, a narrow band of buds, a blue panel with gold scrolls, the surah's name in a title, and the text in a scalloped oval. No other page has a frame: it would make the text about a quarter smaller.
+    - **Whose it is:** our own drawing, made in code (`FrameArt.kt`). The King Fahd Complex's artwork, and other apps', are not copied.
+    - **Its colours** (teal, blue, coral, gold; light and dark) are the frame's own (`FrameColors`), not tokens. **Designer:** please add them to the tokens, or adjust them.
+    - **Text size:** about 80 % of the other pages', as the print also sets these two pages smaller.
+    - **The medallions** «ترتيبها» and «آياتها» are not in the title; a screen reader still reads them with the name.
+    - **Screens:** the frame gets taller or shorter with the screen. On a phone on its side it is small, like every page of the reader there; landscape needs its own design.
+48. **The ayah bar and page turns (owner, 2026-12-22). Decided:** the bar shows only on a page that holds part of the selection. It leaves when the page is turned, comes back with the page, and shows on another page once the selection is extended to it.
