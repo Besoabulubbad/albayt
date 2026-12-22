@@ -91,14 +91,12 @@ class ReaderInteractionTest {
         val bar = IntSize(600, 150)
         val nearTop = Rect(0f, 300f, 1000f, 420f)
         val low = nearTop.copy(top = 1500f, bottom = 1620f)
-        val below = ayahBarPosition(nearTop, topLimit = 290f, fallbackBottom = 2200f, gap = 24f, window, bar)
+        val below = ayahBarPosition(nearTop, topLimit = 290f, gap = 24f, window, bar)
         assertTrue(below.y >= 420, "no room above: below the selection (y ${below.y})")
-        val above = ayahBarPosition(low, topLimit = 290f, fallbackBottom = 2200f, gap = 24f, window, bar)
+        val above = ayahBarPosition(low, topLimit = 290f, gap = 24f, window, bar)
         assertTrue(above.y + bar.height <= 1500, "room above: above the selection (bottom ${above.y + bar.height})")
-        val wide = ayahBarPosition(low.copy(left = 900f, right = 1080f), 290f, 2200f, 24f, window, bar)
+        val wide = ayahBarPosition(low.copy(left = 900f, right = 1080f), 290f, 24f, window, bar)
         assertTrue(wide.x >= 24 && wide.x + bar.width <= window.width - 24, "kept on screen")
-        val elsewhere = ayahBarPosition(null, 290f, 2200f, 24f, window, bar)
-        assertEquals(2200 - 150 - 24, elsewhere.y, "selection on another page: at the page's foot")
     }
 
     @Test

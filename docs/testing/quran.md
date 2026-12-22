@@ -40,7 +40,7 @@ The live checks follow the method that found the listening bugs:
   - tap an ayah to select it;
   - tap it again to unselect;
   - tap between words to clear.
-- **Nothing covers what the reader is looking at:** the ayah bar sits beside the selection, never over it.
+- **Nothing covers what the reader is looking at:** the ayah bar sits beside the selection, never over it. It shows only on a page that holds part of the selection, and comes back with that page (owner, 2026-12-22).
 - **Every action is undoable or harmless:** save, then unsave; selection never deletes anything.
 - **The reader never loses its place:** switching tabs, opening search, rotating, or the app being killed leaves the page and the reading where they were.
 - **Large text and small screens:** checked at 200% and 320 dp.

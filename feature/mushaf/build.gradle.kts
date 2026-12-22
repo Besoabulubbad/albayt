@@ -14,6 +14,12 @@ kotlin {
             implementation(project(":core:quran"))
             implementation(project(":core:audio"))
         }
+        // The reader's interaction tests (docs/testing/quran.md): real swipes through Compose's test rule.
+        named("androidHostTest").dependencies {
+            implementation(libs.compose.uiTestJunit4)
+            implementation(libs.compose.uiTest)
+            implementation(libs.robolectric.annotations)
+        }
     }
 }
 

@@ -61,14 +61,12 @@ fun AyahBar(play: AyahBarAction, actions: List<AyahBarAction>, modifier: Modifie
 
 /**
  * Shows [content] (the [AyahBar]) beside [anchor], the selection's bounds in the window: above it, or below it when
- * there is no room above [topLimit] (the page's top). Without an anchor (the selection is on another page) it sits at
- * [fallbackBottom]. Taps elsewhere reach the page; Back calls [onDismiss].
+ * there is no room above [topLimit] (the page's top). Taps elsewhere reach the page; Back calls [onDismiss].
  */
 @Composable
 fun AyahBarPopup(
-    anchor: Rect?,
+    anchor: Rect,
     topLimit: Float,
-    fallbackBottom: Float,
     onDismiss: () -> Unit,
     content: @Composable () -> Unit,
 ) {
@@ -78,14 +76,14 @@ fun AyahBarPopup(
         onBackCompleted = onDismiss,
     )
     val gap = with(LocalDensity.current) { Space.s8.toPx() }
-    val provider = remember(anchor, topLimit, fallbackBottom, gap) {
+    val provider = remember(anchor, topLimit, gap) {
         object : PopupPositionProvider {
             override fun calculatePosition(
                 anchorBounds: IntRect,
                 windowSize: IntSize,
                 layoutDirection: LayoutDirection,
                 popupContentSize: IntSize,
-            ): IntOffset = ayahBarPosition(anchor, topLimit, fallbackBottom, gap, windowSize, popupContentSize)
+            ): IntOffset = ayahBarPosition(anchor, topLimit, gap, windowSize, popupContentSize)
         }
     }
     Popup(popupPositionProvider = provider, properties = PopupProperties(focusable = false)) { content() }
@@ -93,24 +91,19 @@ fun AyahBarPopup(
 
 /**
  * Where the bar goes (window pixels): centred on [anchor]; above it when it fits under [topLimit], else below it (kept
- * on screen); at [fallbackBottom] without an anchor. Never over the anchor.
+ * on screen). Never over the anchor.
  */
 internal fun ayahBarPosition(
-    anchor: Rect?,
+    anchor: Rect,
     topLimit: Float,
-    fallbackBottom: Float,
     gap: Float,
     window: IntSize,
     bar: IntSize,
 ): IntOffset {
     val width = bar.width.toFloat()
     val height = bar.height.toFloat()
-    val centre = anchor?.center?.x ?: (window.width / 2f)
-    val x = (centre - width / 2).coerceIn(gap, (window.width - width - gap).coerceAtLeast(gap))
-    val y = when {
-        anchor == null -> fallbackBottom - height - gap
-        anchor.top - height - gap >= topLimit -> anchor.top - height - gap
-        else -> (anchor.bottom + gap).coerceAtMost(window.height - height - gap)
-    }
+    val x = (anchor.center.x - width / 2).coerceIn(gap, (window.width - width - gap).coerceAtLeast(gap))
+    val above = anchor.top - height - gap
+    val y = if (above >= topLimit) above else (anchor.bottom + gap).coerceAtMost(window.height - height - gap)
     return IntOffset(x.toInt(), y.toInt())
 }
