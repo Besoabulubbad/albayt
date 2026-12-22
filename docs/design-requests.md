@@ -180,3 +180,8 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
     - **Built screens follow what is built** (#86): Q3, Q5, P2, P3 and the Mushaf style names.
     - **«الموضوعات»** in Q4 and Q8 is hidden until the study room (R4).
     - **Previews in the repository:** three per screen. The board's preview fonts are not committed (their licences are not stated).
+45. **The printed page in one size (owner, 2026-12-22: "text size are not" the printed Mushaf's). Decided:**
+    - The page's own font has one letter size on every page, set by the printed line's width.
+    - No space is added between words: the font carries the printed one. What is left over (about 3 %) is shared between the words, so full lines reach both edges.
+    - Pages 1 and 2 keep that size too, so their short lines no longer fill the width.
+    - Lines still share the screen's height equally.
