@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -63,6 +64,8 @@ fun SearchField(
     val shape = RoundedCornerShape(Radius.pill)
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    val focus = LocalFocusManager.current
+    val field = focusRequester ?: remember { FocusRequester() }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -88,15 +91,26 @@ fun SearchField(
                 cursorBrush = SolidColor(colors.accent),
                 interactionSource = interaction,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { onSearch?.invoke() }),
+                keyboardActions = KeyboardActions(
+                    onSearch = {
+                        focus.clearFocus() // the keyboard makes room for the results
+                        onSearch?.invoke()
+                    },
+                ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(if (focusRequester != null) Modifier.focusRequester(focusRequester) else Modifier)
+                    .focusRequester(field)
                     .padding(vertical = Space.s8)
                     .semantics { contentDescription = placeholder },
             )
         }
-        if (value.isNotEmpty()) IconButton(AppIcon.Close, labels.clear, { onValueChange("") }, tint = colors.iconQuiet)
+        if (value.isNotEmpty()) {
+            val clear: () -> Unit = {
+                onValueChange("")
+                field.requestFocus() // clearing is for typing something else
+            }
+            IconButton(AppIcon.Close, labels.clear, clear, tint = colors.iconQuiet)
+        }
         if (onOptions != null && labels.options != null) {
             // C1, C4: a short hairline sets the options apart from the field.
             Box(Modifier.width(Border.hairline).height(Size.iconL).background(colors.line))

@@ -16,6 +16,7 @@ Committed per ADR 0004 (layout and word data) and ADR 0013 (the page fonts are *
 ## Checked facts
 
 - The morphology files link words by `surah:ayah:word` in the layout's numbering. Every link names a real word; no word has two roots, lemmas or stems. Words without a root (27,134) are particles, pronouns and the like; without a lemma, 4,925 (mostly pronoun forms); without a stem, 5 (2:181:4, 2:282:117, 2:282:124, 8:6:5, 13:37:9). Three lemma links point at ayah-end markers (13:5:26, 2:275:46, 4:176:51), an error in the source; the build drops exactly these three and fails on any other. The `words_count` columns are not used (14 roots disagree with their own links); counts come from the links. Root letters are stored with irregular spaces, removed when read.
+- **Links that slipped onto a neighbouring word** (one root, some 190 lemmas) are repaired by the build, not in these files: `MorphologyRepair`, by the rules in docs/specs/search-rules.md §1.
 - Reference counts for chosen roots match published concordance counts: صبر 103, رحم 339, علم 854, كتب 319, قول 1722, ذكر 292, أمر 248, نهى 56.
 
 - `quran-data.js` agrees with the rest: its 114 ayah counts equal the layout's; its 240 hizb-quarter starts equal `design/data/hizb-60.json`; its juz starts are every eighth quarter. Pages always come from `qpc-v1-15-lines.db`; Tanzil's page list is not used.

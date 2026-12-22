@@ -50,15 +50,17 @@ internal class QuranSources private constructor(val ayahs: List<OracleAyah>) {
                 .map { it.split('|') }
                 .filter { it.size == 3 && it[0].toIntOrNull() != null }
             val basmala = lines.first()[2].split(' ').map(OracleText::normalise)
-            val roots = links(
+            val mushaf = links(File(dir, "digital-khatt-v2.db"), "SELECT text, location FROM words")
+            val rawRoots = links(
                 File(dir, "word-root.db"),
                 "SELECT r.arabic_trilateral, w.word_location FROM root_words w JOIN roots r ON r.id = w.root_id",
             )
-            val lemmas = links(
+            val rawLemmas = links(
                 File(dir, "word-lemma.db"),
-                "SELECT l.text_clean, w.word_location FROM lemma_words w JOIN lemmas l ON l.id = w.lemma_id",
+                "SELECT l.id || '|' || l.text_clean, w.word_location " +
+                    "FROM lemma_words w JOIN lemmas l ON l.id = w.lemma_id",
             )
-            val mushaf = links(File(dir, "digital-khatt-v2.db"), "SELECT text, location FROM words")
+            val (roots, lemmas) = OracleRepair(mushaf, rawRoots, rawLemmas).links()
             val js = File(dir, "quran-data.js").readText()
             val quarterStarts = Regex("""\[(\d+),\s*(\d+)]""")
                 .findAll(js.substringAfter("QuranData.HizbQaurter = [").substringBefore("];"))

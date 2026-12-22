@@ -47,9 +47,8 @@ class WordStudyTest : PlatformTest() {
         assertEquals(1464, alladhina.occurrences.size)
         assertEquals(1243, alladhina.ayahCount)
 
-        val bare = studyOf(2, 181, 4) // one of the three words with no root, lemma or stem
-        assertEquals(StudyBasis.Word, bare.basis)
-        assertEquals(1, bare.occurrences.size)
+        // «مَا» here has no lemma in the source; the build takes it from every other «مَا» (search-rules §1).
+        assertEquals(StudyBasis.Lemma, studyOf(2, 181, 4).basis)
     }
 
     @Test

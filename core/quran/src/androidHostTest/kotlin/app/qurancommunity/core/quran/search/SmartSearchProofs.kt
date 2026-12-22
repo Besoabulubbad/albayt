@@ -117,8 +117,7 @@ abstract class SmartSearchSuite : PlatformTest() {
                 exclude = if (random.nextInt(3) == 0) vocabulary[random.nextInt(vocabulary.size)] else "",
                 exactMarks = random.nextInt(4) == 0,
             )
-            val found = (engine.manual(query) as AppResult.Success).value.ayahs.toFound()
-            problems += Comparison.problems(query.toString(), found, oracle.manual(query), sources)
+            problems += compareManual(query)
         }
         report("$SAMPLES random manual searches", problems)
     }
@@ -147,6 +146,18 @@ abstract class SmartSearchSuite : PlatformTest() {
             if (counts != counts.sorted()) problems += "«$plain»: the ladder narrows: $counts"
         }
         report("$SAMPLES words typed four ways", problems)
+    }
+
+    /** The engine's answer to the reader's own choices against the oracle's: ayahs, highlights, roots, corrections. */
+    internal suspend fun compareManual(query: ManualQuery): List<String> {
+        val result = (engine.manual(query) as AppResult.Success).value
+        val expected = oracle.manual(query)
+        val out = Comparison.problems(query.toString(), result.ayahs.toFound(), expected.found, sources).toMutableList()
+        if (result.roots.toSet() != expected.roots) out += "$query: roots ${result.roots}, oracle ${expected.roots}"
+        if (result.corrections != expected.corrections) {
+            out += "$query: corrections ${result.corrections}, oracle ${expected.corrections}"
+        }
+        return out
     }
 
     internal suspend fun compareSmart(

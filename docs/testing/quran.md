@@ -10,6 +10,7 @@ It applies to `feature/mushaf`, `feature/quran-hub`, `core:quran`, `core:audio`,
 2. **Check what the reader perceives, not what the code believes.**
    - The engine being "at the timing" proved nothing when the timings were wrong. The audio check compares timings with the audio itself.
    - A line that "fits by arithmetic" proves nothing if its words overlap on a device. The page check lays the pages out.
+   - Proofs that the search engine follows its rules proved nothing about the rules. «الجذر» found nothing for 626 of the 1,642 roots, as the rules then said, and the search key left the results behind the keyboard (owner, 2026-12-22). So: test what a person means by each choice, over everything they could type, and test the screen as they use it.
 3. **Every reader change is tried live** on the emulator, with recorded checks (positions, titles, screenshots), and on a phone before release.
 
 ## Layers
@@ -20,6 +21,7 @@ It applies to `feature/mushaf`, `feature/quran-hub`, `core:quran`, `core:audio`,
 | Whole-Quran proofs | Search is exact on all 6,236 ayahs | `:core:quran:testAndroidHostTest -PsearchProof=true` | Every search, data or source change (CLAUDE.md) |
 | ViewModel | Every reader interaction: tap, re-tap, long press, play the selection, close, full screen, follow the recitation, open elsewhere | `MushafViewModelTest`, `SearchViewModelTest` | Every PR touching the reader or search |
 | Compose UI | Real taps and long presses on the page and the ayah bar, asserted from the semantics tree: which ayahs are selected, the bar's actions, and that the bar never covers the selection | `runComposeUiTest` in `feature/mushaf` tests | Every reader UI change |
+| Journeys | The real screen over the real Quran, used as a person uses it: they type, press the keyboard's search key, and must see the right results with the keyboard gone; after a search that finds nothing, the next one works; every dead end offers a way on | `SearchJourneyTest` in `app:shared` | Every PR |
 | Page rendering | All 604 pages, V2 and V4, at 4 widths × 3 font scales: no word wider than its share of the line, no line wider than the page or taller than its slot | Host test in `core:designsystem` (real fonts when present, Digital Khatt otherwise) | Every change to `PrintedPage`, the fonts or the layout |
 | Screenshots | Light/dark × 100/130/200% × 320/390 dp | Roborazzi, Android and iOS | Every visual change; new baselines only when reviewed |
 | Recitation data | A reciter's timings against its audio (pauses at ayah ends, length) | `tooling/recitation-check` | When timings or the reciter change, and before release |
