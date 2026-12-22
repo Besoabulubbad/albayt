@@ -10,6 +10,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.layout
@@ -19,6 +20,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.roundToIntRect
 import app.qurancommunity.core.designsystem.AppTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -44,7 +47,15 @@ internal fun PageFrame(
     val picture by produceState<ImageBitmap?>(null, layout, colors) {
         value = withContext(drawing) { drawFrame(layout, colors) }
     }
-    Box(modifier.fillMaxSize().drawBehind { picture?.let { drawImage(it, layout.origin) } }) {
+    val drawn = Modifier.drawBehind {
+        picture?.let {
+            // One to one, on whole pixels, to stay sharp; larger only where the picture's size is capped.
+            val place = layout.onPage(Rect(0f, 0f, FrameLayout.WIDTH, layout.height)).roundToIntRect()
+            val size = if (layout.unit > FrameLayout.FINEST) place.size else IntSize(it.width, it.height)
+            drawImage(it, dstOffset = place.topLeft, dstSize = size, filterQuality = FilterQuality.High)
+        }
+    }
+    Box(modifier.fillMaxSize().then(drawn)) {
         if (band != null) {
             val title = layout.onPage(layout.title)
             val spoken = band.spoken()
