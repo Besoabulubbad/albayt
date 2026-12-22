@@ -12,13 +12,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import app.qurancommunity.core.designsystem.AppTheme
-import app.qurancommunity.core.domain.ReaderPage
-import app.qurancommunity.core.model.AyahKey
-import app.qurancommunity.core.model.MushafLine
-import app.qurancommunity.core.model.MushafPage
-import app.qurancommunity.core.model.QuranWord
-import app.qurancommunity.core.model.RevelationPlace
-import app.qurancommunity.core.model.Surah
 import app.qurancommunity.core.ui.ScreenState
 import org.junit.Rule
 import org.junit.Test
@@ -41,8 +34,8 @@ class SelectionBarTest {
         MushafUiState(
             opening = 50,
             current = 50,
-            pages = (49..52).associateWith { ScreenState.Content(page(it)) },
-            selection = AyahSpan(ayahOf(50), ayahOf(50)),
+            pages = (49..52).associateWith { ScreenState.Content(samplePage(it)) },
+            selection = AyahSpan(sampleAyah(50), sampleAyah(50)),
         ),
     )
 
@@ -63,7 +56,7 @@ class SelectionBarTest {
         show()
         turnForward()
         assertBar(shown = false)
-        state = state.copy(selection = AyahSpan(ayahOf(50), ayahOf(51)))
+        state = state.copy(selection = AyahSpan(sampleAyah(50), sampleAyah(51)))
         assertBar(shown = true)
         turnBack()
         assertBar(shown = true)
@@ -75,7 +68,7 @@ class SelectionBarTest {
     fun a_selection_moved_to_another_page_leaves_no_bar_on_the_first() {
         show()
         repeat(2) { turnForward() }
-        state = state.copy(selection = AyahSpan(ayahOf(52), ayahOf(52)))
+        state = state.copy(selection = AyahSpan(sampleAyah(52), sampleAyah(52)))
         assertBar(shown = true)
         repeat(2) { turnBack() }
         assertBar(shown = false)
@@ -97,23 +90,5 @@ class SelectionBarTest {
         // The bar is a window of its own while it shows: the page is the first root.
         compose.onAllNodes(isRoot())[0].performTouchInput(gesture)
         compose.waitForIdle()
-    }
-
-    private fun ayahOf(page: Int) = AyahKey(3, page)
-
-    /** A page of one ayah, numbered as the page is. */
-    private fun page(number: Int): ReaderPage {
-        val words = listOf("أول", "ثان").mapIndexed { i, text ->
-            QuranWord(i, ayahOf(number), i + 1, "", text, isAyahEnd = i == 1)
-        }
-        return ReaderPage(
-            page = MushafPage(number, List(15) { MushafLine.Words(it + 1, centered = false, words) }),
-            surah = Surah(3, "آل عمران", 200, RevelationPlace.Medinan, 89, 50),
-            juz = 3,
-            hizb = 5,
-            quarter = 4,
-            bands = emptyMap(),
-            basmala = emptyList(),
-        )
     }
 }

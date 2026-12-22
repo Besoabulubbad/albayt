@@ -63,6 +63,9 @@ internal data class FrameLayout(val unit: Float, val origin: Offset, val height:
         const val WIDTH = 393f
         const val SHORTEST = 1.3f
         const val TALLEST = 1.8f
+
+        /** The most pixels a unit is drawn with (1600 across): a phone on its side would take 30 MB otherwise. */
+        const val FINEST = 1600 / WIDTH
         const val RAY = 7f
         const val RULE = 2f
         const val NARROW = 8f

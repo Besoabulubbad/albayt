@@ -197,5 +197,10 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
     - **Its colours** (teal, blue, coral, gold; light and dark) are the frame's own (`FrameColors`), not tokens. **Designer:** please add them to the tokens, or adjust them.
     - **Text size:** about 80 % of the other pages', as the print also sets these two pages smaller.
     - **The medallions** «ترتيبها» and «آياتها» are not in the title; a screen reader still reads them with the name.
-    - **Screens:** the frame gets taller or shorter with the screen. On a phone on its side it is small, like every page of the reader there; landscape needs its own design.
+    - **Screens:** the frame gets taller or shorter with the screen. On a phone on its side it fills the width and is scrolled (#49).
 48. **The ayah bar and page turns (owner, 2026-12-22). Decided:** the bar shows only on a page that holds part of the selection. It leaves when the page is turned, comes back with the page, and shows on another page once the selection is extended to it.
+49. **The reader on a phone on its side (owner, 2026-12-22: "so it like this, scrollable"). Decided:**
+    - The page fills the width, with a 32 dp margin on each side, and is scrolled down. Each line is 1.6 times its letters' height, about as in print. A swipe sideways still turns the page, and the next one starts at its top.
+    - The top bar slides away while reading down. It comes back on scrolling up or turning the page. «الصفحة n من ٦٠٤» follows the page's last line.
+    - A jump to a verse, and each ayah of a recitation, scrolls to its first line when that line is out of sight.
+    - The same rule covers any screen wider than it is tall, tablets too.

@@ -31,12 +31,13 @@ import kotlin.math.sin
  * every frame of a page turn. The drawing is ours; the King Fahd Complex's artwork is not copied.
  */
 internal fun drawFrame(layout: FrameLayout, colors: FrameColors): ImageBitmap {
-    val width = ceil(FrameLayout.WIDTH * layout.unit).toInt()
-    val height = ceil(layout.height * layout.unit).toInt()
+    val unit = minOf(layout.unit, FrameLayout.FINEST)
+    val width = ceil(FrameLayout.WIDTH * unit).toInt()
+    val height = ceil(layout.height * unit).toInt()
     val picture = ImageBitmap(width, height)
     val size = Size(width.toFloat(), height.toFloat())
     CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(picture), size) {
-        withTransform({ scale(layout.unit, layout.unit, Offset.Zero) }) { FrameArtist(this, colors).frame(layout) }
+        withTransform({ scale(unit, unit, Offset.Zero) }) { FrameArtist(this, colors).frame(layout) }
     }
     return picture
 }

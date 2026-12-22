@@ -59,6 +59,7 @@ import app.qurancommunity.core.designsystem.tokens.Border
 import app.qurancommunity.core.designsystem.tokens.Radius
 import app.qurancommunity.core.designsystem.tokens.Space
 import app.qurancommunity.core.model.SurahNameFont
+import kotlin.math.roundToInt
 
 /** A line of a printed Mushaf page, as the layout gives it. */
 sealed interface PrintedLine {
@@ -108,6 +109,8 @@ fun PrintedPage(
     lines: List<PrintedLine>,
     modifier: Modifier = Modifier,
     framed: Boolean = false,
+    /** Set on a wide screen: the page fills the width and is scrolled, in place of fitting the height. */
+    scrolled: ScrolledPage? = null,
     spoken: String? = null,
     pageFont: FontFamily? = null,
     printedLineWidth: Float? = null,
@@ -123,6 +126,13 @@ fun PrintedPage(
     val bands = remember { mutableStateMapOf<Int, Rect>() }
     val union by remember { derivedStateOf { bands.values.reduceOrNull(::cover) } }
     LaunchedEffect(union) { onSelectionBounds?.invoke(union) }
+    val taps = { index: Int ->
+        WordTaps(
+            onTap = onWordTap?.let { tapped -> { word: Int -> tapped(index, word) } },
+            onLongPress = onWordLongPress?.let { pressed -> { word: Int -> pressed(index, word) } },
+            onBand = { band -> if (band == null) bands.remove(index) else bands[index] = band },
+        )
+    }
     val quran = AppTheme.text.quranCard.copy(color = AppTheme.colors.text, textDirection = TextDirection.Rtl)
     // The page's own font draws its words (glyph codes); the basmala and the bands stay in the bundled fonts, since a
     // page font holds only that page's word glyphs (ADR 0013).
@@ -133,7 +143,11 @@ fun PrintedPage(
     val density = LocalDensity.current
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
         BoxWithConstraints(modifier.fillMaxSize().describedAs(spoken).onEmptyTap(onEmptyTap)) {
-            val page = PageArea(constraints.maxWidth, constraints.maxHeight)
+            val viewport = constraints.maxHeight
+            val page = PageArea(
+                width = constraints.maxWidth,
+                height = if (scrolled == null) viewport else scrolledHeight(constraints.maxWidth, lines.size, framed),
+            )
             val frame = remember(page, framed) {
                 if (framed) FrameLayout.of(Size(page.width.toFloat(), page.height.toFloat())) else null
             }
@@ -142,27 +156,60 @@ fun PrintedPage(
                 val measure = PageMeasure(lines, measurer, base, basmalaBase, type)
                 fit(measure, frame?.lines() ?: page, printedLineWidth, density)
             }
-            val slot = with(density) { fitted.lineHeight.toDp() }
-            if (frame != null) {
-                PageFrame(frame, lines.filterIsInstance<PrintedLine.Band>().firstOrNull(), surahNames)
-            }
-            // Every line sits in an equal share of the page's height, as the printed page's lines do.
-            Column(if (frame == null) Modifier.fillMaxSize() else Modifier.placedAt(frame.onPage(frame.text))) {
-                lines.forEachIndexed { index, line ->
-                    if (frame != null && line is PrintedLine.Band) return@forEachIndexed
-                    val tap = WordTaps(
-                        onTap = onWordTap?.let { tapped -> { word: Int -> tapped(index, word) } },
-                        onLongPress = onWordLongPress?.let { pressed -> { word: Int -> pressed(index, word) } },
-                        onBand = { band -> if (band == null) bands.remove(index) else bands[index] = band },
-                    )
-                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                        PageLine(line, fitted, slot, surahNames, spaced = printedLineWidth == null, tap)
-                    }
+            val content = @Composable {
+                Box(Modifier.fillMaxWidth().height(with(density) { page.height.toDp() })) {
+                    PageLines(lines, frame, fitted, surahNames, spaced = printedLineWidth == null, taps)
                 }
+            }
+            if (scrolled == null) {
+                content()
+            } else {
+                PageScroll(scrolled, viewport, focus = focus(lines, page, frame), content)
             }
         }
     }
 }
+
+/** The page's lines, each in an equal share of its height, as the printed page's are; around them, the [frame]. */
+@Composable
+private fun PageLines(
+    lines: List<PrintedLine>,
+    frame: FrameLayout?,
+    fitted: Fitted,
+    surahNames: FontFamily?,
+    spaced: Boolean,
+    taps: (line: Int) -> WordTaps,
+) {
+    if (frame != null) PageFrame(frame, lines.filterIsInstance<PrintedLine.Band>().firstOrNull(), surahNames)
+    val slot = with(LocalDensity.current) { fitted.lineHeight.toDp() }
+    Column(if (frame == null) Modifier.fillMaxSize() else Modifier.placedAt(frame.onPage(frame.text))) {
+        lines.forEachIndexed { index, line ->
+            // The frame has the surah's name in its title.
+            if (frame != null && line is PrintedLine.Band) return@forEachIndexed
+            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                PageLine(line, fitted, slot, surahNames, spaced, taps(index))
+            }
+        }
+    }
+}
+
+/** The height of a page that fills [width]: the printed page's shape, or the frame's. */
+private fun scrolledHeight(width: Int, lines: Int, framed: Boolean): Int =
+    (width * if (framed) SCROLLED_FRAME else SCROLLED_LINE * lines).roundToInt()
+
+/** The first line with lit words (the arrival verse, or the ayah being recited). */
+private fun focus(lines: List<PrintedLine>, page: PageArea, frame: FrameLayout?): LineSpan? {
+    val index = lines.indexOfFirst { it is PrintedLine.Words && it.highlighted.isNotEmpty() }
+    if (index < 0) return null
+    if (frame == null) return (page.height.toFloat() / lines.size).let { LineSpan(top = it * index, height = it) }
+    val text = frame.onPage(frame.text)
+    val height = text.height / FrameLayout.LINES
+    return LineSpan(top = text.top + height * (index - 1), height)
+}
+
+/** A line's height as a share of the page's width: 1.6 ems of a printed line of 14.7. */
+private const val SCROLLED_LINE = 1.6f / 14.7f
+private const val SCROLLED_FRAME = 1.45f
 
 private fun Modifier.describedAs(spoken: String?) =
     if (spoken != null) semantics { contentDescription = spoken } else this
