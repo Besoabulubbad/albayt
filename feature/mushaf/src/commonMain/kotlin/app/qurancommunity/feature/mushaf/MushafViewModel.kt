@@ -52,7 +52,7 @@ class MushafViewModel(
         viewModelScope.launch { mushafFonts.surahNames().collect { setState { copy(surahNames = it) } } }
         viewModelScope.launch { listening.state.collect(::played) }
         viewModelScope.launch {
-            combine(mushafFonts.style, settings.margins, settings.theme, ::ReadingLook)
+            combine(settings.margins, settings.theme, ::ReadingLook)
                 .collect { setState { copy(look = it) } }
         }
     }
@@ -141,14 +141,10 @@ class MushafViewModel(
         MushafIntent.PostponeMobileData -> setState { copy(askMobileData = false) }
     }
 
-    /** A reading setting changed; a new font style starts its edition's download (on mobile data, after asking). */
+    /** A reading setting changed. */
     private fun choose(choice: ReadingChoice) {
         viewModelScope.launch {
             when (choice) {
-                is ReadingChoice.Style -> {
-                    mushafFonts.choose(choice.style)
-                    askAboutMobileData()
-                }
                 is ReadingChoice.Margins -> settings.setMargins(choice.margins)
                 is ReadingChoice.Theme -> settings.setTheme(choice.theme)
             }

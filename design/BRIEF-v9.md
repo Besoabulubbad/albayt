@@ -73,7 +73,7 @@ There is no tab bar. The app opens on **the courtyard (الصحن)**: a real cou
 
 | Wing | Shows in the courtyard | Inside | Release |
 |---|---|---|---|
-| المصحف | Where reading stopped | The Mushaf in three styles, the index, smart and advanced search, ayah and word study, surah overview, related verses, collections, recitation downloads | R1 |
+| المصحف | Where reading stopped | The Mushaf (1405H), the index, smart and advanced search, ayah and word study, surah overview, related verses, collections, recitation downloads | R1 |
 | الذكر | The next TikTok live or «مباشر الآن»; from R2, how many rooms are live | **التلاوات:** the daily hizb with its reminders, and listening to the recitation. **البثوث:** lives on TikTok (schedule, «ذكّرني», «مباشر الآن»). **الغرف** (R2): the حلقات, by language and reciter, each with its page and live sessions; applying for a حلقة | R1, grows in R2 |
 | المجتمع | New answers to my questions | Public questions, «اسأل المشرفين», my questions and messages, the house rules, «رأيك». R4: friends and open rooms | R1, grows in R4 |
 | الإشراف (staff only) | Items waiting | The moderator suite; from R2 applications and charter reports | R1 |
@@ -164,7 +164,7 @@ Every screen, by place. "From v8" names the v8 screen it grows from; empty means
 | Id | Screen | Release | From v8 | Notes |
 |---|---|---|---|---|
 | H1 | The main page (الصحن) | R1, grows in R2–R4 | A1 | The name and حسابي, the moon row, تلاوة اليوم and إذاعة القرآن, the arched doors (#78). Variants: first day (nothing read yet), signed out, offline, moderator, live now, 200% text as a list |
-| H2 | First launch | R1 | F1 | At most three steps: what البيت is, choose the Mushaf style, then the courtyard. Permissions asked later, in context |
+| H2 | First launch | R1 | F1 | What البيت is, then the main page (no Mushaf style, ADR 0033). Permissions asked later, in context |
 | H3 | Announcement in the courtyard | R1 | | One quiet line from the owner, dismissible |
 | W1 | المصحف wing | R1 | | Continue reading, search, the index, study tools, collections, downloads |
 | W2 | الذكر wing | R1, grows in R2 | | التلاوات (today's hizb, listening), البثوث (TikTok schedule); R2 adds الغرف (rooms live now, حلقات by language and reciter, the ones I follow) |
@@ -180,7 +180,7 @@ Every screen, by place. "From v8" names the v8 screen it grows from; empty means
 | Q2 | Reader | R1 | C2 | Printed page, top bar, page bar, full-screen reading (bars hidden; a tap brings them back) |
 | Q3 | Ayah bar | R1 | C3 | As built: a tap selects an ayah, a long press extends the selection; play, احفظ, شارك, انسخ, المزيد. Floats beside the selection, never over it |
 | Q4 | «المزيد» sheet | R1 | C3 | Ayah study, the topics it is in, «اسأل عنها» |
-| Q5 | Reading settings | R1 | | As built: Mushaf style, margins, page colour, font download progress and the Wi-Fi choice |
+| Q5 | Reading settings | R1 | | As built: margins, page colour, font download progress and the Wi-Fi choice |
 | Q6 | Search | R1 | C4–C6 | Simple by default: one field, results while typing, the smart widening line (SEARCH-ENGINE.md stands) |
 | Q7 | Advanced search options | R1 | C7 | Under the field, closed by default |
 | Q8 | Ayah study, word study, surah overview, related verses | R1 | | Reached from Q4 and from search results |

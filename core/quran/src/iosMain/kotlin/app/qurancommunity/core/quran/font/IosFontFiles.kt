@@ -15,7 +15,7 @@ import platform.Foundation.dataWithContentsOfFile
 import platform.Foundation.writeToFile
 import platform.posix.memcpy
 
-/** Page fonts in Application Support/mushaf/<edition>, excluded from iCloud and device backups. */
+/** Page fonts in Application Support/mushaf/<print>, excluded from iCloud and device backups. */
 @OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 internal class IosFontFiles(private val directory: String) : FontFiles {
 
@@ -41,10 +41,17 @@ internal class IosFontFiles(private val directory: String) : FontFiles {
         files.removeItemAtPath(path(name), null)
     }
 
+    override fun deleteSiblings() {
+        val parent = directory.substringBeforeLast('/')
+        val own = directory.substringAfterLast('/')
+        files.contentsOfDirectoryAtPath(parent, null).orEmpty().filter { it != own }
+            .forEach { files.removeItemAtPath("$parent/$it", null) }
+    }
+
     private fun path(name: String) = "$directory/$name"
 
     companion object {
-        fun forEdition(edition: String): IosFontFiles {
+        fun default(): IosFontFiles {
             val base = NSFileManager.defaultManager.URLForDirectory(
                 directory = NSApplicationSupportDirectory,
                 inDomain = NSUserDomainMask,
@@ -52,7 +59,8 @@ internal class IosFontFiles(private val directory: String) : FontFiles {
                 create = true,
                 error = null,
             )
-            return IosFontFiles(checkNotNull(base?.path) { "No Application Support directory" } + "/mushaf/$edition")
+            val support = checkNotNull(base?.path) { "No Application Support directory" }
+            return IosFontFiles("$support/mushaf/${FontSource.DIRECTORY}")
         }
     }
 }

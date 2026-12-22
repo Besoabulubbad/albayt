@@ -11,8 +11,7 @@ enum class PageMargins { Narrow, Normal }
 enum class PageTheme { System, Light, Dark }
 
 /**
- * The reading settings kept on the device besides the font style (which [MushafFonts] keeps with the fonts, ADR 0023):
- * the margins and the page theme.
+ * The reading settings kept on the device (ADR 0023): the margins and the page theme.
  */
 class ReaderSettings(private val preferences: PreferencesRepository) {
     val margins: Flow<PageMargins> = preferences.observe(MARGINS).map { saved ->

@@ -13,8 +13,8 @@ val generateQuranDatabase = tasks.register("generateQuranDatabase", GenerateQura
     description = "Builds the bundled Quran database from core/quran/sources."
     val sources = project.layout.projectDirectory.dir("sources")
     tanzil.set(sources.file("quran-simple.txt"))
-    layout.set(sources.file("qpc-v2-15-lines.db"))
-    glyphWords.set(sources.file("qpc-v2.db"))
+    layout.set(sources.file("qpc-v1-15-lines.db"))
+    glyphWords.set(sources.file("qpc-v1-glyph-codes-wbw.json"))
     textWords.set(sources.file("digital-khatt-v2.db"))
     metadata.set(sources.file("quran-data.js"))
     roots.set(sources.file("word-root.db"))

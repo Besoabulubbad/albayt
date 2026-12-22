@@ -51,18 +51,11 @@
     <string name="reader_fonts_running">يُنزَّل الآن ، %1$s من %2$s صفحة</string>
     <string name="reader_fonts_waiting">%1$s من %2$s صفحة ، يُكمل حين يعود الاتصال</string>
     <string name="reader_fonts_waiting_wifi">%1$s من %2$s صفحة ، يُكمل حين تتصل بشبكة Wi-Fi</string>
+    <string name="reader_fonts_size">نحو %1$s م.ب تُنزَّل مرة واحدة</string>
     <string name="reader_fonts_wifi_only">Wi-Fi فقط</string>
     <string name="reader_fonts_any_network">أي شبكة</string>
     <!-- «إعدادات القراءة» (ADR 0023). Copy per design/COPY.md, decided (design-requests §9, 38). -->
     <string name="reader_settings">إعدادات القراءة</string>
-    <string name="reader_style">خط المصحف</string>
-    <string name="reader_style_printed">المطبوع</string>
-    <string name="reader_style_fine">الأرق</string>
-    <string name="reader_style_tajweed">التجويد</string>
-    <string name="reader_style_printed_note">خط مصحف المدينة كما طُبع</string>
-    <string name="reader_style_fine_note">حروف الإصدار الأحدث، أرق وأوسع</string>
-    <string name="reader_style_tajweed_note">حروف الإصدار الأحدث ملوّنة بأحكام التجويد</string>
-    <string name="reader_style_size">نحو %1$s م.ب تُنزَّل مرة واحدة</string>
     <string name="reader_margins">الهوامش</string>
     <string name="reader_margins_narrow">ضيقة</string>
     <string name="reader_margins_normal">عادية</string>

@@ -10,15 +10,23 @@ import kotlinx.coroutines.flow.update
 import kotlin.math.abs
 import kotlin.time.Duration.Companion.seconds
 
-/** Where the exact page fonts come from (ADR 0013, 0016): the Quran Foundation CDN, as WOFF. */
+/**
+ * Where the exact page fonts come from (ADR 0013, 0016, 0033): the King Fahd Complex's fonts of the 1405H print
+ * (QPC V1), from the Quran Foundation CDN, as WOFF.
+ */
 object FontSource {
-    fun url(page: Int): String = MushafEdition.V2.url(page)
+    /** The folder the pages are kept in. Another print's fonts would need another: the glyph codes differ. */
+    const val DIRECTORY = "qpc-v1"
+
+    fun fileName(page: Int): String = "p$page.woff"
+
+    fun url(page: Int): String = "https://verses.quran.foundation/fonts/quran/hafs/v1/woff/${fileName(page)}"
 
     /** The surah names in calligraphy, drawn in the surah bands (same terms as the page fonts). */
     const val SURAH_NAMES_URL = "https://verses.quran.foundation/fonts/quran/surah-names/v1/sura_names.woff"
 
-    /** The whole Mushaf as WOFF, measured on the 604 files (ADR 0016). */
-    const val TOTAL_BYTES = 104L * 1024 * 1024 // MushafEdition.V2.totalBytes
+    /** The whole Mushaf as WOFF, measured on the 604 files. */
+    const val TOTAL_BYTES = 51L * 1024 * 1024
 }
 
 /** One page's download. */
@@ -30,7 +38,7 @@ sealed interface FetchResult {
 
 /** Downloads one page font; one implementation per platform. */
 interface FontFetcher {
-    suspend fun fetch(page: Int, edition: MushafEdition): FetchResult
+    suspend fun fetch(page: Int): FetchResult
 
     /** The surah-name font ([FontSource.SURAH_NAMES_URL]). */
     suspend fun fetchSurahNames(): FetchResult
@@ -109,8 +117,6 @@ sealed interface DownloadOutcome {
 class PageFontDownloader(
     private val store: PageFontStore,
     private val fetcher: FontFetcher,
-    /** Where the surah-name font is kept: the V2 store, whatever edition this downloads. */
-    private val names: PageFontStore = store,
 ) {
 
     private val focus = MutableStateFlow(1)
@@ -124,12 +130,13 @@ class PageFontDownloader(
     }
 
     suspend fun downloadAll(): DownloadOutcome {
+        store.removeOtherPrints()
         val done = store.present().toMutableSet()
         val failed = mutableSetOf<Int>()
         state.value = FontProgress(present = done.size, running = true)
         try {
             // The surah names first: one small file every band on every page uses.
-            if (!names.hasSurahNames() && fetchSurahNames() == PageResult.NoConnection) {
+            if (!store.hasSurahNames() && fetchSurahNames() == PageResult.NoConnection) {
                 return DownloadOutcome.NoConnection
             }
             while (true) {
@@ -170,7 +177,7 @@ class PageFontDownloader(
                 FetchResult.NoConnection -> PageResult.NoConnection
                 is FetchResult.Failed -> if (result.status == NOT_FOUND) PageResult.Failed else null
                 is FetchResult.Downloaded ->
-                    if (names.saveSurahNames(result.bytes) is AppResult.Success) PageResult.Kept else null
+                    if (store.saveSurahNames(result.bytes) is AppResult.Success) PageResult.Kept else null
             }
             attempt++
         }
@@ -178,7 +185,7 @@ class PageFontDownloader(
     }
 
     /** One attempt: a final result, or null to try again. */
-    private suspend fun tryOnce(page: Int): PageResult? = when (val result = fetcher.fetch(page, store.edition)) {
+    private suspend fun tryOnce(page: Int): PageResult? = when (val result = fetcher.fetch(page)) {
         FetchResult.NoConnection -> PageResult.NoConnection
         is FetchResult.Failed -> if (result.status == NOT_FOUND) PageResult.Failed else null
         is FetchResult.Downloaded -> if (store.save(page, result.bytes) is AppResult.Success) PageResult.Kept else null

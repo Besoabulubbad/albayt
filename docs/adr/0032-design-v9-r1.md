@@ -1,6 +1,6 @@
 # 0032 — Design v9 for release 1 is adopted: the yellow accent, two hizbs a day, Digital Khatt on cards
 
-- **Status:** accepted
+- **Status:** accepted; amended by [0033](0033-one-printing-1405.md)
 - **Date:** 2026-12-06
 - **Deciders:** Mohammad Abu Lubad (owner), the designer, Claude
 - **Tags:** design, tilawa, fonts

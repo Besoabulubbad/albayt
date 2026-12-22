@@ -13,12 +13,12 @@ import app.qurancommunity.core.domain.MushafFonts
 import app.qurancommunity.core.domain.PageMargins
 import app.qurancommunity.core.domain.PageTheme
 import app.qurancommunity.core.localization.AppFormatter
-import app.qurancommunity.core.model.MushafStyle
 import app.qurancommunity.feature.mushaf.resources.Res
 import app.qurancommunity.feature.mushaf.resources.reader_fonts_any_network
 import app.qurancommunity.feature.mushaf.resources.reader_fonts_complete
 import app.qurancommunity.feature.mushaf.resources.reader_fonts_label
 import app.qurancommunity.feature.mushaf.resources.reader_fonts_running
+import app.qurancommunity.feature.mushaf.resources.reader_fonts_size
 import app.qurancommunity.feature.mushaf.resources.reader_fonts_waiting
 import app.qurancommunity.feature.mushaf.resources.reader_fonts_waiting_wifi
 import app.qurancommunity.feature.mushaf.resources.reader_fonts_wifi_only
@@ -26,14 +26,6 @@ import app.qurancommunity.feature.mushaf.resources.reader_margins
 import app.qurancommunity.feature.mushaf.resources.reader_margins_narrow
 import app.qurancommunity.feature.mushaf.resources.reader_margins_normal
 import app.qurancommunity.feature.mushaf.resources.reader_settings
-import app.qurancommunity.feature.mushaf.resources.reader_style
-import app.qurancommunity.feature.mushaf.resources.reader_style_fine
-import app.qurancommunity.feature.mushaf.resources.reader_style_fine_note
-import app.qurancommunity.feature.mushaf.resources.reader_style_printed
-import app.qurancommunity.feature.mushaf.resources.reader_style_printed_note
-import app.qurancommunity.feature.mushaf.resources.reader_style_size
-import app.qurancommunity.feature.mushaf.resources.reader_style_tajweed
-import app.qurancommunity.feature.mushaf.resources.reader_style_tajweed_note
 import app.qurancommunity.feature.mushaf.resources.reader_theme
 import app.qurancommunity.feature.mushaf.resources.reader_theme_dark
 import app.qurancommunity.feature.mushaf.resources.reader_theme_light
@@ -41,9 +33,8 @@ import app.qurancommunity.feature.mushaf.resources.reader_theme_system
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * «إعدادات القراءة» (ADR 0023): the Mushaf's letters (المطبوع، الأرق، التجويد) with what each is and its download size,
- * where their download is and on which networks it runs, the margins, and the page's theme. Every change applies at
- * once; a new style's pages switch as they arrive.
+ * «إعدادات القراءة» (ADR 0023, 0033): where the page fonts' download is and on which networks it runs, the margins, and
+ * the page's theme. Every change applies at once.
  */
 @Composable
 internal fun ReadingSettingsSheet(
@@ -60,28 +51,6 @@ internal fun ReadingSettingsSheet(
         modifier = Modifier.semantics { heading() },
     )
 
-    Label(stringResource(Res.string.reader_style))
-    val styles = MushafStyle.entries
-    SegmentedControl(
-        options = listOf(
-            stringResource(Res.string.reader_style_printed),
-            stringResource(Res.string.reader_style_fine),
-            stringResource(Res.string.reader_style_tajweed),
-        ),
-        selected = styles.indexOf(look.style),
-        onSelect = { onChoose(ReadingChoice.Style(styles[it])) },
-        modifier = Modifier.fillMaxWidth(),
-    )
-    val note = when (look.style) {
-        MushafStyle.Printed -> Res.string.reader_style_printed_note
-        MushafStyle.Fine -> Res.string.reader_style_fine_note
-        MushafStyle.Tajweed -> Res.string.reader_style_tajweed_note
-    }
-    val megabytes = MushafFonts.totalBytes(look.style) / BYTES_PER_MEGABYTE
-    BasicText(
-        format.parts(stringResource(note), stringResource(Res.string.reader_style_size, format.digits(megabytes))),
-        style = AppTheme.text.bodyS.copy(color = colors.textMuted),
-    )
     Download(download, format, onNetwork)
 
     Label(stringResource(Res.string.reader_margins))
@@ -126,8 +95,11 @@ private fun Download(download: FontDownload, format: AppFormatter, onNetwork: (B
         download.mobileData == MobileData.Allowed -> stringResource(Res.string.reader_fonts_waiting, present, total)
         else -> stringResource(Res.string.reader_fonts_waiting_wifi, present, total)
     }
-    BasicText(status, style = AppTheme.text.bodyS.copy(color = AppTheme.colors.textMuted))
+    val quiet = AppTheme.text.bodyS.copy(color = AppTheme.colors.textMuted)
+    BasicText(status, style = quiet)
     if (progress.complete) return
+    val megabytes = format.digits(MushafFonts.TOTAL_BYTES / BYTES_PER_MEGABYTE)
+    BasicText(stringResource(Res.string.reader_fonts_size, megabytes), style = quiet)
     SegmentedControl(
         options = listOf(
             stringResource(Res.string.reader_fonts_wifi_only),

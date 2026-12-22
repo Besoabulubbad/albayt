@@ -12,7 +12,7 @@ import kotlinx.coroutines.launch
  * distributed (ADR 0010, 0016). [allowMobileData] is honoured by the caller's [DownloadPolicy] gate.
  */
 internal class IosFontScheduler(
-    private val editions: MushafFontEditions,
+    private val downloader: PageFontDownloader,
     private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
 ) : FontDownloadScheduler {
 
@@ -20,7 +20,7 @@ internal class IosFontScheduler(
 
     override fun start(allowMobileData: Boolean) {
         job?.cancel()
-        job = scope.launch { editions.downloadChosen() }
+        job = scope.launch { downloader.downloadAll() }
     }
 
     override fun stop() {

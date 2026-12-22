@@ -46,7 +46,7 @@ Every library and tool, the version we intend to pin, and where it was checked. 
 | Media3 (ExoPlayer, session) | 1.11.1 | Android playback, background service, media controls; iOS uses AVPlayer behind the same `core:audio` interface |
 | Astronomy Engine | source at commit `826e26f` (2025-01-27), vendored as common Kotlin | ADR 0017: the JVM-only artifact is not used; checked against USNO data |
 | android-youtube-player | 13.1.0 | Android wrapper of YouTube's official IFrame player, for the videos section |
-| QPC V2 fonts, QUL layout, Tanzil text, King Fahd Hafs text | pinned by checksum | `SOURCES.md` beside each asset (ADR 0004) |
+| QPC V1 fonts (1405H), QUL layout, Tanzil text, King Fahd Hafs text | pinned by checksum | `SOURCES.md` beside each asset (ADR 0004) |
 
 ## Testing and quality
 

@@ -10,12 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** Each edition's [FontFiles], in its own folder ([MushafEdition.directory]). */
-internal fun interface FontFilesFor {
-    fun files(edition: MushafEdition): FontFiles
-}
-
-/** Where one edition's page fonts live on the device: app storage that is never backed up (ADR 0016). */
+/** Where the page fonts live on the device: app storage that is never backed up (ADR 0016). */
 internal interface FontFiles {
     fun read(name: String): ByteArray?
     fun exists(name: String): Boolean
@@ -24,16 +19,17 @@ internal interface FontFiles {
     fun write(name: String, bytes: ByteArray)
 
     fun delete(name: String)
+
+    /** Deletes the other folders beside this one: the prints earlier versions downloaded (ADR 0033). */
+    fun deleteSiblings()
 }
 
 /**
- * One edition's downloaded QPC page fonts (ADR 0013, 0016, 0023). A file is kept only if it is an intact font (WOFF for
- * V2, TTF for V4) and maps every glyph code its page's words use; anything else is refused, so the Mushaf never draws
- * from a damaged font.
+ * The downloaded page fonts of the 1405H print (ADR 0013, 0016, 0033). A file is kept only if it is an intact WOFF and
+ * maps every glyph code its page's words use; anything else is refused, so the Mushaf never draws from a damaged font.
  */
 class PageFontStore internal constructor(
     private val files: FontFiles,
-    val edition: MushafEdition = MushafEdition.V2,
     private val requiredGlyphs: suspend (page: Int) -> Set<Int>,
 ) {
     private val savedPages = MutableSharedFlow<Int>(extraBufferCapacity = SAVED_BUFFER)
@@ -70,7 +66,7 @@ class PageFontStore internal constructor(
     suspend fun save(page: Int, font: ByteArray): AppResult<Unit> {
         requirePage(page)
         return try {
-            verify(decode(font), requiredGlyphs(page))
+            verify(font, requiredGlyphs(page))
             files.write(name(page), font)
             savedPages.tryEmit(page)
             AppResult.Success(Unit)
@@ -81,12 +77,12 @@ class PageFontStore internal constructor(
 
     fun has(page: Int): Boolean = files.exists(name(page))
 
-    /** The page's stored bytes (WOFF for V2, TTF for V4), or null when not downloaded. */
+    /** The page's stored WOFF, or null when not downloaded. */
     fun read(page: Int): ByteArray? = files.read(name(page))
 
     /** The page's stored font decoded, or null when not downloaded or damaged since (then it is deleted). */
     fun decoded(page: Int): Sfnt? = read(page)?.let { bytes ->
-        runCatching { decode(bytes) }.getOrElse {
+        runCatching { Woff.decode(bytes) }.getOrElse {
             delete(page)
             null
         }
@@ -94,13 +90,10 @@ class PageFontStore internal constructor(
 
     fun delete(page: Int) = files.delete(name(page))
 
-    /** Removes every page of this edition (the reader moved to the other one, and it is complete). */
-    fun deleteAll() = present().forEach(::delete)
+    /** Frees the space of the fonts earlier versions downloaded: their glyph codes are not this print's. */
+    fun removeOtherPrints() = files.deleteSiblings()
 
-    private fun decode(font: ByteArray): Sfnt =
-        if (edition == MushafEdition.V2) Woff.decode(font) else Woff.parseTtf(font)
-
-    private fun name(page: Int) = edition.fileName(page)
+    private fun name(page: Int) = FontSource.fileName(page)
 
     /** The pages already on the device. */
     fun present(): Set<Int> = (1..MushafPage.COUNT).filterTo(HashSet()) { has(it) }
@@ -119,10 +112,8 @@ class PageFontStore internal constructor(
         fun requirePage(page: Int) = require(page in 1..MushafPage.COUNT) { "Page $page is not 1..${MushafPage.COUNT}" }
 
         /** Decodes [woff] (every table and checksum) and checks its character map covers [glyphs]. */
-        fun verify(woff: ByteArray, glyphs: Set<Int>): Sfnt = verify(Woff.decode(woff), glyphs)
-
-        /** Checks [font]'s character map covers [glyphs]. */
-        fun verify(font: Sfnt, glyphs: Set<Int>): Sfnt {
+        fun verify(woff: ByteArray, glyphs: Set<Int>): Sfnt {
+            val font = Woff.decode(woff)
             val cmap = font.tables["cmap"] ?: throw InvalidFontException("no character map")
             val missing = Cmap.missing(cmap, glyphs)
             if (missing.isNotEmpty()) {

@@ -9,7 +9,6 @@ import app.qurancommunity.core.domain.PageTheme
 import app.qurancommunity.core.domain.Passage
 import app.qurancommunity.core.domain.ReaderPage
 import app.qurancommunity.core.model.AyahKey
-import app.qurancommunity.core.model.MushafStyle
 import app.qurancommunity.core.model.PageFont
 import app.qurancommunity.core.model.PlaybackState
 import app.qurancommunity.core.model.SurahNameFont
@@ -64,16 +63,14 @@ data class AyahSpan(val from: AyahKey, val to: AyahKey) {
         MushafOrder.compare(from, key) <= 0 && MushafOrder.compare(key, to) <= 0
 }
 
-/** The reading settings as chosen (ADR 0023): the letters' style, the margins and the page's theme. */
+/** The reading settings as chosen (ADR 0023): the margins and the page's theme. */
 data class ReadingLook(
-    val style: MushafStyle = MushafStyle.Printed,
     val margins: PageMargins = PageMargins.Narrow,
     val theme: PageTheme = PageTheme.System,
 )
 
 /** One reading setting changed in «إعدادات القراءة». */
 sealed interface ReadingChoice {
-    data class Style(val style: MushafStyle) : ReadingChoice
     data class Margins(val margins: PageMargins) : ReadingChoice
     data class Theme(val theme: PageTheme) : ReadingChoice
 }
@@ -145,5 +142,5 @@ sealed interface MushafEffect : UiEffect {
     data class Copy(val text: String) : MushafEffect
 }
 
-/** How far the chosen style's fonts are, and on which networks they download («تنزيل الخط»). */
+/** How far the page fonts are, and on which networks they download («تنزيل الخط»). */
 internal data class FontDownload(val progress: FontsProgress?, val mobileData: MobileData)

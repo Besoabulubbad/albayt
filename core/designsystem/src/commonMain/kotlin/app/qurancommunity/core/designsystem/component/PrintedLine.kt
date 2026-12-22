@@ -269,8 +269,8 @@ private fun cover(a: Rect, b: Rect) =
 /** The page's type after fitting: the words', the basmala's, and one line's height in pixels. */
 private class Fitted(val words: TextStyle, val basmala: TextStyle, val lineHeight: Float)
 
-/** The printed basmala spans about half the line. */
-private const val BASMALA_WIDTH_SHARE = 0.5f
+/** The basmala's share of the line: page 1's own, in the size of the page's other letters. */
+private const val BASMALA_WIDTH_SHARE = 0.44f
 
 /** What a word does when tapped or long-pressed (the reader selects its ayah, or starts or ends a range). */
 private class WordTaps(
@@ -377,24 +377,11 @@ private fun PrintedSurahBand(band: PrintedLine.Band, height: Dp, names: FontFami
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Medallion(band.start, height)
-        // The name shrinks to fit between the medallions (large text, narrow screens) and never wraps or cuts.
         val fit = Modifier.weight(1f).padding(horizontal = Space.s8)
         if (names != null) {
-            // The font's codes are left to right: the name, then «سورة», so «سورة» reads first on the
-            // right. An en space separates them: the font's own space is too narrow.
-            BasicText(
-                "${SurahNameFont.glyph(band.surah)}\u2002${SurahNameFont.SURAH_WORD}",
-                style = TextStyle(
-                    fontFamily = names,
-                    color = colors.text,
-                    textAlign = TextAlign.Center,
-                    textDirection = TextDirection.Ltr,
-                ),
-                maxLines = 1,
-                autoSize = TextAutoSize.StepBased(maxFontSize = with(density) { (height * NAME_SHARE).toSp() }),
-                modifier = fit,
-            )
+            SurahName(band.surah, height, names, fit)
         } else {
+            // The name shrinks to fit between the medallions (large text, narrow screens) and never wraps or cuts.
             BasicText(
                 band.name,
                 style = AppTheme.text.quranCard.copy(
@@ -500,8 +487,37 @@ private fun DrawScope.drawBandFrame(accent: Color, tint: Color, paper: Color) {
     }
 }
 
+/**
+ * «سورة» and the surah's name in calligraphy, one size for all 114: as tall as the cartouche takes, or smaller where
+ * the longest name would not fit its width.
+ */
+@Composable
+private fun SurahName(surah: Int, height: Dp, names: FontFamily, modifier: Modifier) {
+    BoxWithConstraints(modifier, contentAlignment = Alignment.Center) {
+        val size = minOf(height * NAME_SHARE, maxWidth / LONGEST_NAME)
+        val style = with(LocalDensity.current) {
+            TextStyle(
+                fontFamily = names,
+                fontSize = size.toSp(),
+                lineHeight = height.toSp(),
+                color = AppTheme.colors.text,
+            )
+        }
+        // Two texts, so the space between them is ours: the font has none of its own.
+        Row(horizontalArrangement = Arrangement.spacedBy(size * NAME_GAP)) {
+            listOf(SurahNameFont.SURAH_WORD, SurahNameFont.glyph(surah)).forEach { part ->
+                BasicText(part, style = style, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
+            }
+        }
+    }
+}
+
 /** Shares of the band's height and width, so the band scales with the page's type. */
-private const val NAME_SHARE = 0.6f
+private const val NAME_SHARE = 0.56f
+
+/** In ems of the surah-name font: «سورة» (1.2), a space, and the longest name (2.7). */
+private const val LONGEST_NAME = 4.2f
+private const val NAME_GAP = 0.3f
 private const val TEXT_NAME_SHARE = 0.42f
 private const val MEDALLION_TEXT_SHARE = 0.2f
 private const val CARTOUCHE_SHARE = 0.56f

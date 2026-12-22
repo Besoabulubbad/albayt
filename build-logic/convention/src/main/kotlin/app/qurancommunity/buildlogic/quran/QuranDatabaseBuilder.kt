@@ -6,7 +6,8 @@ import java.sql.Connection
 
 /**
  * Builds the app's read-only Quran database from the committed sources (core/quran/sources, ADR 0004 and ADR 0015).
- * It copies values only: the text, glyphs and layout are never edited. Every structural fact the app relies on is
+ * It copies values only: the text and layout are never edited, and the glyphs carry one correction, checked against the
+ * print ([PageGlyphs.corrected]). Every structural fact the app relies on is
  * checked here, so a broken or mismatched source fails the build instead of a page.
  */
 object QuranDatabaseBuilder {
@@ -42,10 +43,13 @@ object QuranDatabaseBuilder {
 
     fun build(sources: Sources, output: File) {
         val lines = readLayout(sources.layout)
-        val glyphs = readWords(sources.glyphWords)
+        val shipped = PageGlyphs.read(sources.glyphWords)
         val texts = readWords(sources.textWords)
         val tanzil = readTanzil(sources.tanzil)
-        val placement = validate(lines, glyphs, texts, tanzil)
+        val placement = validate(lines, shipped.map(::word), texts, tanzil)
+        val pageOf = { id: Int -> placement.getValue(id).first }
+        val printed = PageGlyphs.corrected(shipped, pageOf).also { PageGlyphs.validate(it, pageOf) }
+        val glyphs = printed.map(::word)
         val metadata = QuranMetadata.read(sources.metadata)
         validateMetadata(metadata, tanzil)
         val markers = texts.associate { "${it.surah}:${it.ayah}:${it.position}" to (it.text.firstOrNull() == AYAH_END) }
@@ -89,6 +93,9 @@ object QuranDatabaseBuilder {
             surah = rs.getString(7)?.takeIf { it.isNotBlank() }?.toInt(),
         )
     }
+
+    private fun word(glyph: PageGlyphs.Glyph) =
+        Word(glyph.id, glyph.surah, glyph.ayah, glyph.position, glyph.codes)
 
     private fun readWords(file: File): List<Word> =
         query(file, "SELECT id, surah, ayah, word, text FROM words ORDER BY id") { rs ->

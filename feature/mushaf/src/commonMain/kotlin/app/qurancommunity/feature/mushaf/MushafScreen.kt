@@ -62,7 +62,6 @@ import app.qurancommunity.core.localization.LocalAppLanguage
 import app.qurancommunity.core.model.AyahKey
 import app.qurancommunity.core.model.MushafLine
 import app.qurancommunity.core.model.MushafPage
-import app.qurancommunity.core.model.MushafStyle
 import app.qurancommunity.core.model.PageFont
 import app.qurancommunity.core.model.RecitationRepeat
 import app.qurancommunity.core.model.RevelationPlace
@@ -203,7 +202,7 @@ private fun ReaderContent(
             onDismiss = { onIntent(MushafIntent.PostponeMobileData) },
             reducedMotion = reducedMotion,
         ) {
-            MobileDataQuestion(state.look.style, format, onIntent)
+            MobileDataQuestion(format, onIntent)
         }
         // Over the sheet, so the confirmation is seen while the sheet is open.
         Notice(state.notice, onIntent, Modifier.align(Alignment.TopCenter))
@@ -444,8 +443,8 @@ private fun FontsLine(state: MushafUiState, format: AppFormatter) {
 
 /** The one-time question on mobile data (ADR 0013): the size, then «نزّل الآن» or «على Wi-Fi فقط». */
 @Composable
-private fun MobileDataQuestion(style: MushafStyle, format: AppFormatter, onIntent: (MushafIntent) -> Unit) {
-    val megabytes = MushafFonts.totalBytes(style) / BYTES_PER_MEGABYTE
+private fun MobileDataQuestion(format: AppFormatter, onIntent: (MushafIntent) -> Unit) {
+    val megabytes = MushafFonts.TOTAL_BYTES / BYTES_PER_MEGABYTE
     BasicText(
         stringResource(Res.string.reader_fonts_title),
         style = AppTheme.text.subhead.copy(color = AppTheme.colors.text),

@@ -45,21 +45,6 @@ class WoffTest {
     }
 
     @Test
-    fun the_dark_palette_becomes_the_default_one() {
-        // CPAL v0: version, 2 entries per palette, 2 palettes, 4 records, records at 16; then indices [0, 2]; records.
-        val cpal = byteArrayOf(
-            0, 0, 0, 2, 0, 2, 0, 4, 0, 0, 0, 16,
-            0, 0, 0, 2,
-            0, 0, 0, -1, 0, 0, 0, -1, -1, -1, -1, -1, -1, -1, -1, -1,
-        )
-        val dark = Woff.withDefaultPalette(cpal, Woff.DARK_PALETTE)
-        assertEquals(2, dark.u16(12), "palette 1's records come first")
-        assertEquals(0, dark.u16(14))
-        assertContentEquals(cpal.copyOfRange(16, cpal.size), dark.copyOfRange(16, dark.size), "colours untouched")
-        assertFailsWith<IllegalArgumentException> { Woff.withDefaultPalette(cpal, 2) }
-    }
-
-    @Test
     fun damage_of_any_kind_is_refused() {
         val good = TestFonts.woff(tables)
         val glyfData = good.u32(44 + 20 + 4).toInt() // second entry is 'glyf', stored compressed

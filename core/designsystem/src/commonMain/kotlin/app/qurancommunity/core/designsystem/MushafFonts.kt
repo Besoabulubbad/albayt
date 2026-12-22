@@ -6,8 +6,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import app.qurancommunity.core.designsystem.resources.Res
 import app.qurancommunity.core.designsystem.resources.digital_khatt_v2
-import app.qurancommunity.core.designsystem.tokens.DarkPalette
-import app.qurancommunity.core.model.MushafStyle
 import app.qurancommunity.core.model.PageFont
 import app.qurancommunity.core.model.SurahNameFont
 import org.jetbrains.compose.resources.Font
@@ -21,34 +19,27 @@ fun rememberMushafFontFamily(font: PageFont): FontFamily {
     val fallback = FontFamily(Font(Res.font.digital_khatt_v2, FontWeight.Normal))
     return when (font) {
         PageFont.Fallback -> fallback
-        is PageFont.Exact -> {
-            // Tajweed's dark twin on dark pages (its default palette has black text).
-            val dark = AppTheme.colors == DarkPalette && (font.darkFile != null || font.darkBytes != null)
-            remember(font.page, font.style, font.file, font.bytes, dark) {
-                val drawn = if (dark) PageFont.Exact(font.page, font.darkFile, font.darkBytes, font.style) else font
-                exactPageFontFamily(drawn, dark)
-            }
-        }
+        is PageFont.Exact -> remember(font.page, font.file, font.bytes) { exactPageFontFamily(font) }
     }
 }
 
 /**
- * The printed line's width in ems of the page's letters, for `PrintedPage`: just over the edition's widest line,
- * measured on all 604 pages (tooling/mushaf-check). Null for Digital Khatt, which has no printed width.
+ * The printed line's width in ems of the page's letters, for `PrintedPage`. Null for Digital Khatt, which has none.
  */
 fun PageFont.printedLineWidth(): Float? = when (this) {
     PageFont.Fallback -> null
-    is PageFont.Exact -> when (style) {
-        MushafStyle.Printed -> PRINTED_LINE_1421
-        MushafStyle.Fine, MushafStyle.Tajweed -> PRINTED_LINE_1441
-    }
+    is PageFont.Exact -> if (page <= FRAMED_PAGES) PRINTED_LINE * FRAMED_SCALE else PRINTED_LINE
 }
 
-/** QPC V2 (1421H): full lines are 14.8 to 16.15 ems, and half are within 1 % of 15.6. */
-private const val PRINTED_LINE_1421 = 16.3f
+/**
+ * QPC V1 (1405H), measured on all 604 pages (tooling/mushaf-check): the widest line is under 14.7 ems on 94 % of them,
+ * so those pages share one letter size. The widest page (15.1) is drawn 3 % smaller to fit.
+ */
+private const val PRINTED_LINE = 14.7f
 
-/** QPC V4 (1441H): on its own layout, the widest line is 17.0 ems and half are within 2 % of 16.1. */
-private const val PRINTED_LINE_1441 = 17.1f
+/** The fonts of pages 1 and 2, printed inside frames, are cut at three quarters: their ayah marks are 0.75 as tall. */
+private const val FRAMED_PAGES = 2
+private const val FRAMED_SCALE = 0.75f
 
 /** The surah-name calligraphy font as a family, or null while it is not on the device (draw the name as text). */
 @Composable
@@ -59,4 +50,4 @@ fun rememberSurahNameFontFamily(font: SurahNameFont?): FontFamily? =
 internal expect fun fontFamilyOf(identity: String, file: String?, bytes: ByteArray?): FontFamily
 
 /** The page's own font as a family; platform-specific because Android draws files and iOS draws bytes. */
-internal expect fun exactPageFontFamily(font: PageFont.Exact, dark: Boolean = false): FontFamily
+internal expect fun exactPageFontFamily(font: PageFont.Exact): FontFamily

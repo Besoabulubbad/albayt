@@ -1,8 +1,6 @@
 package app.qurancommunity.core.quran
 
-import app.qurancommunity.core.quran.font.FontFilesFor
-import app.qurancommunity.core.quran.font.MushafEdition
-import app.qurancommunity.core.quran.font.MushafFontEditions
+import app.qurancommunity.core.quran.font.PageFontDownloader
 import app.qurancommunity.core.quran.font.PageFontStore
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -25,11 +23,7 @@ val quranModule: Module = module {
             provider.get().quranQueries.pageGlyphs(page.toLong()).executeAsList()
                 .flatMapTo(HashSet()) { glyph -> glyph.map(Char::code) }
         }
-        val files = get<FontFilesFor>()
-        MushafFontEditions(
-            stores = MushafEdition.entries.associateWith { PageFontStore(files.files(it), it, glyphs) },
-            fetcher = get(),
-            choice = files.files(MushafEdition.V2),
-        )
+        PageFontStore(get(), glyphs)
     }
+    single { PageFontDownloader(get(), get()) }
 }

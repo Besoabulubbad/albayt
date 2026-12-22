@@ -1,10 +1,11 @@
-"""Measures every full line of the Mushaf in its page fonts, to check that an edition's fonts match its line layout.
+"""Measures every full line of the Mushaf in its page fonts, to check that the fonts match the line layout.
 
-A page font carries the printed width of each word, so on the right layout all full lines are about equally wide. On the
-wrong layout they are not: QPC V4 (1441H) on the 1421H lines runs from 12.9 to 22.2 ems.
+A page font carries the printed width of each word, so on the print's own lines a page's full lines are equally wide.
+Another print's font, or a word on the wrong line, is not: QPC V4 (1441H) on the 1421H lines ran from 12.9 to 22.2 ems.
 
-Usage: python measure.py <quran.db> <fonts folder> [v2|v4]
-The fonts are downloaded into the folder once. Never commit them (ADR 0013). Needs `pip install fonttools`.
+Usage: python measure.py <quran.db> <fonts folder>
+The database is core/quran/build/generated/quran/composeResources/files/quran.db. The fonts are downloaded into the
+folder once (about 51 MB). Never commit them (ADR 0013). Needs `pip install fonttools`.
 """
 import os
 import sqlite3
@@ -14,38 +15,43 @@ import urllib.request
 
 from fontTools.ttLib import TTFont
 
-BASE = "https://verses.quran.foundation/fonts/quran/hafs"
-EDITIONS = {"v2": ("v2/woff", "woff"), "v4": ("v4/colrv1/ttf", "ttf")}
+FONTS = "https://verses.quran.foundation/fonts/quran/hafs/v1/woff"
 LINES = "select line, first_word, last_word from line where page = ? and kind = 'ayah' and centered = 0"
 GLYPHS = "select glyph from word where id between ? and ? order by id"
 
 
-def font(folder, edition, page):
-    path, extension = EDITIONS[edition]
-    name = f"p{page}.{extension}"
-    file = os.path.join(folder, edition, name)
+def font(folder, page):
+    name = f"p{page}.woff"
+    file = os.path.join(folder, name)
     if not os.path.exists(file):
-        os.makedirs(os.path.dirname(file), exist_ok=True)
-        urllib.request.urlretrieve(f"{BASE}/{path}/{name}", file)
+        os.makedirs(folder, exist_ok=True)
+        urllib.request.urlretrieve(f"{FONTS}/{name}", file)
     return TTFont(file, lazy=True)
 
 
-def main(database, folder, edition="v2"):
+def main(database, folder):
     db = sqlite3.connect(database)
-    lines, missing = [], 0
+    lines, widest, missing = [], [], 0
     for page in range(1, 605):
-        f = font(folder, edition, page)
+        f = font(folder, page)
         glyphs, widths, em = f.getBestCmap(), f["hmtx"].metrics, f["head"].unitsPerEm
+        on_page = []
         for line, first, last in db.execute(LINES, (page,)):
             names = [glyphs.get(ord(c)) for (word,) in db.execute(GLYPHS, (first, last)) for c in word]
             missing += names.count(None)
-            lines.append((sum(widths[n][0] for n in names if n) / em, page, line))
+            on_page.append((sum(widths[n][0] for n in names if n) / em, line))
+        if on_page:
+            median = statistics.median(width for width, _ in on_page)
+            lines += [(width / median, page, line) for width, line in on_page]
+            widest.append((max(width for width, _ in on_page), page))
     lines.sort()
-    ems = [width for width, _, _ in lines]
-    print(f"{edition}: {len(lines)} full lines, {missing} missing glyphs")
-    print(f"ems: narrowest {ems[0]:.2f}, median {statistics.median(ems):.2f}, widest {ems[-1]:.2f}")
-    print("narrowest (page, line):", [(p, n, round(w, 2)) for w, p, n in lines[:5]])
-    print("widest (page, line):", [(p, n, round(w, 2)) for w, p, n in lines[-5:]])
+    widest.sort()
+    even = sum(abs(share - 1) <= 0.01 for share, _, _ in lines)
+    print(f"{len(lines)} full lines, {missing} missing glyphs, {100 * even / len(lines):.1f} % within 1 % of their page")
+    print("narrowest against their page:", [(p, n, round(s, 3)) for s, p, n in lines[:5]])
+    print("widest against their page:", [(p, n, round(s, 3)) for s, p, n in lines[-5:]])
+    print(f"widest line of a page, in ems: median {statistics.median(w for w, _ in widest):.2f}, "
+          f"95 % under {widest[len(widest) * 95 // 100][0]:.2f}, largest {widest[-1][0]:.2f} (page {widest[-1][1]})")
 
 
 if __name__ == "__main__":

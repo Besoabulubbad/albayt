@@ -59,70 +59,15 @@ object Woff {
     }
 
     /**
-     * Reads a plain TrueType font (QPC V4 is served as TTF): checks the header, that every table lies inside the file
-     * in order, and every table's checksum ('head' with its adjustment zeroed), so a damaged download is never used.
-     */
-    fun parseTtf(ttf: ByteArray): Sfnt {
-        check(ttf.size >= SFNT_HEADER_SIZE, "shorter than a font header")
-        check(ttf.u32(0) == TRUETYPE, "not a TrueType font")
-        val count = ttf.u16(4)
-        check(count > 0, "no tables")
-        check(SFNT_HEADER_SIZE + count * SFNT_ENTRY_SIZE <= ttf.size, "table directory runs past the end")
-        val tables = LinkedHashMap<String, ByteArray>()
-        var previous = ""
-        for (i in 0 until count) {
-            val at = SFNT_HEADER_SIZE + i * SFNT_ENTRY_SIZE
-            val tag = ttf.tag(at)
-            val offset = ttf.u32(at + 8)
-            val length = ttf.u32(at + 12)
-            check(tag > previous, "tables out of order at $tag")
-            check(offset + length <= ttf.size, "table $tag outside the file")
-            val table = ttf.copyOfRange(offset.toInt(), (offset + length).toInt())
-            check(checksum(table, zeroAdjustment = tag == "head") == ttf.u32(at + 4), "table $tag checksum mismatch")
-            tables[tag] = table
-            previous = tag
-        }
-        return Sfnt(ttf, tables)
-    }
-
-    /** [font] rebuilt without the tables in [drop], and with colour palette [palette] as its default. */
-    fun without(font: Sfnt, drop: Set<String>, palette: Int = 0): ByteArray {
-        val kept = font.tables.filterKeys { it !in drop }.mapValues { (tag, table) ->
-            if (tag == "CPAL" && palette != 0) withDefaultPalette(table, palette) else table
-        }
-        val checksums = kept.map { (tag, table) -> checksum(table, zeroAdjustment = tag == "head") }
-        return build(font.bytes.u32(0), kept, checksums)
-    }
-
-    /**
      * [font] as a plain font without its TrueType hinting programs ('fpgm', 'prep', 'cvt '). Android's FreeType runs
      * the QPC fonts' hinting and mangles some glyphs (page 2's «هُدٗى», «أُنزِلَ مِنۢ»); on phone screens hinting adds
      * nothing, and the outlines drawn unhinted are the printed ones (as CoreText draws them on iOS).
      */
-    fun unhinted(font: Sfnt): ByteArray = without(font, HINTING)
-
-    /**
-     * A CPAL table whose palette [palette] comes first, so it is the one drawn: palette 0 is the default, and Compose
-     * draws a colour font with its default palette. QPC V4's palette 1 is the dark one (white text, lighter colours).
-     */
-    internal fun withDefaultPalette(cpal: ByteArray, palette: Int): ByteArray {
-        val palettes = cpal.u16(PALETTES_AT)
-        require(palette in 0 until palettes) { "The font has $palettes palettes, not ${palette + 1}" }
-        val out = cpal.copyOf()
-        // colorRecordIndices[]: swap the first palette's start with the chosen one's.
-        val first = PALETTE_INDICES_AT
-        val chosen = PALETTE_INDICES_AT + 2 * palette
-        out[first] = cpal[chosen].also { out[chosen] = cpal[first] }
-        out[first + 1] = cpal[chosen + 1].also { out[chosen + 1] = cpal[first + 1] }
-        return out
+    fun unhinted(font: Sfnt): ByteArray {
+        val kept = font.tables.filterKeys { it !in HINTING }
+        val checksums = kept.map { (tag, table) -> checksum(table, zeroAdjustment = tag == "head") }
+        return build(font.bytes.u32(0), kept, checksums)
     }
-
-    /** QPC V4 tajweed's palettes: 0 for light pages, 1 for dark ones. */
-    const val LIGHT_PALETTE = 0
-    const val DARK_PALETTE = 1
-
-    private const val PALETTES_AT = 4
-    private const val PALETTE_INDICES_AT = 12
 
     /**
      * The TrueType hinting programs, and the per-size widths the hinting produced ('hdmx', 'LTSH'). FreeType takes a
@@ -130,12 +75,7 @@ object Woff {
      * ppem (a Galaxy S25 with display zoom) «ٱلْمَغْضُوبِ», 290 px wide, measured 34, and الفاتحة's last lines
      * overlapped. Without them every width comes from the outlines' own advances ('hmtx').
      */
-    val HINTING: Set<String> = setOf("fpgm", "prep", "cvt ", "hdmx", "LTSH")
-
-    /** The colour tables: without them a colour font draws its glyphs in the text's colour. */
-    val COLOUR: Set<String> = setOf("COLR", "CPAL")
-
-    private const val TRUETYPE = 0x00010000L
+    private val HINTING: Set<String> = setOf("fpgm", "prep", "cvt ", "hdmx", "LTSH")
 
     /** OpenType table checksum: the sum of big-endian 32-bit words, the last one zero-padded. */
     fun checksum(table: ByteArray, zeroAdjustment: Boolean = false): Long {

@@ -30,7 +30,6 @@ import app.qurancommunity.core.model.HizbPosition
 import app.qurancommunity.core.model.MushafLine
 import app.qurancommunity.core.model.MushafPage
 import app.qurancommunity.core.model.MushafPosition
-import app.qurancommunity.core.model.MushafStyle
 import app.qurancommunity.core.model.PageFont
 import app.qurancommunity.core.model.PlayScope
 import app.qurancommunity.core.model.QuranWord
@@ -121,12 +120,6 @@ class MushafViewModelTest {
 
     /** Page fonts: every page is on the fallback until [saved] says otherwise. */
     private class Fonts(var answer: MobileData = MobileData.NotAsked) : MushafFonts {
-        override val style = MutableStateFlow(MushafStyle.Printed)
-        val begun = mutableListOf<MushafStyle>()
-        override suspend fun choose(style: MushafStyle) {
-            this.style.value = style
-            begun += style
-        }
         val saved = MutableStateFlow<Set<Int>>(emptySet())
         val answers = mutableListOf<Boolean>()
         override fun font(page: Int): Flow<PageFont> =
@@ -355,16 +348,14 @@ class MushafViewModelTest {
         val prefs = Prefs()
         val model = model(MushafKey(page = 40), Reading(), fonts = fonts, prefs = prefs)
         testScheduler.advanceUntilIdle()
-        assertEquals(ReadingLook(), model.state.value.look, "المطبوع، ضيقة، كالتطبيق by default")
+        assertEquals(ReadingLook(), model.state.value.look, "ضيقة، كالتطبيق by default")
 
         model.onIntent(MushafIntent.Settings(open = true))
         assertEquals(true, model.state.value.settingsOpen)
-        model.onIntent(MushafIntent.Choose(ReadingChoice.Style(MushafStyle.Tajweed)))
         model.onIntent(MushafIntent.Choose(ReadingChoice.Margins(PageMargins.Normal)))
         model.onIntent(MushafIntent.Choose(ReadingChoice.Theme(PageTheme.Dark)))
         testScheduler.advanceUntilIdle()
-        assertEquals(ReadingLook(MushafStyle.Tajweed, PageMargins.Normal, PageTheme.Dark), model.state.value.look)
-        assertEquals(listOf(MushafStyle.Tajweed), fonts.begun, "the new style's download starts")
+        assertEquals(ReadingLook(PageMargins.Normal, PageTheme.Dark), model.state.value.look)
         model.onIntent(MushafIntent.Settings(open = false))
         assertEquals(false, model.state.value.settingsOpen)
 
