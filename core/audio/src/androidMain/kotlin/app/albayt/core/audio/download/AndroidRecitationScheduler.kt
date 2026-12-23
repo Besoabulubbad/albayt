@@ -4,9 +4,8 @@ import android.app.job.JobInfo
 import android.app.job.JobScheduler
 import android.content.ComponentName
 import android.content.Context
-import android.net.NetworkCapabilities
-import android.net.NetworkRequest
 import android.os.Build
+import android.os.PersistableBundle
 import androidx.annotation.RequiresApi
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -16,6 +15,8 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import androidx.work.workDataOf
+import app.albayt.core.common.Connections
 import java.util.concurrent.TimeUnit
 
 /**
@@ -47,28 +48,30 @@ internal class AndroidRecitationScheduler(
 
     @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
     private fun startTransfer(allowMobileData: Boolean) {
-        val network = NetworkRequest.Builder().addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-        if (!allowMobileData) network.addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
         val bytes = downloader.downloads.value.queue.sumOf(RecitationFiles::bytes)
-        val job = JobInfo.Builder(JOB_ID, ComponentName(context, RecitationTransferService::class.java))
-            .setUserInitiated(true)
-            .setRequiredNetwork(network.build())
-            .setEstimatedNetworkBytes(bytes, 0)
-            .build()
-        jobs().schedule(job)
+        jobs().schedule(transfer(context, allowMobileData, bytes))
     }
 
     private fun jobs() = context.getSystemService(JobScheduler::class.java)
 
-    private fun network(allowMobileData: Boolean) = Constraints.Builder()
-        .setRequiredNetworkType(if (allowMobileData) NetworkType.CONNECTED else NetworkType.UNMETERED)
-        .build()
+    private fun network(allowMobileData: Boolean): Constraints {
+        val constraints = Constraints.Builder()
+        if (allowMobileData) {
+            constraints.setRequiredNetworkType(NetworkType.CONNECTED)
+        } else {
+            constraints.setRequiredNetworkRequest(Connections.wifi(), NetworkType.UNMETERED)
+        }
+        return constraints.build()
+    }
+
+    private fun choice(allowMobileData: Boolean) = workDataOf(WIFI_ONLY to !allowMobileData)
 
     /** WorkManager keeps this over a restart; the worker ends it once nothing is asked for. */
     private fun keepResuming(allowMobileData: Boolean) {
         val request = PeriodicWorkRequestBuilder<RecitationDownloadWorker>(RESUME_MINUTES, TimeUnit.MINUTES)
             .setInitialDelay(RESUME_MINUTES, TimeUnit.MINUTES)
             .setConstraints(network(allowMobileData))
+            .setInputData(choice(allowMobileData))
             .build()
         WorkManager.getInstance(context)
             .enqueueUniquePeriodicWork(RESUME_NAME, ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE, request)
@@ -77,6 +80,7 @@ internal class AndroidRecitationScheduler(
     private fun startWork(allowMobileData: Boolean) {
         val request = OneTimeWorkRequestBuilder<RecitationDownloadWorker>()
             .setConstraints(network(allowMobileData))
+            .setInputData(choice(allowMobileData))
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_SECONDS, TimeUnit.SECONDS)
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(WORK_NAME, ExistingWorkPolicy.REPLACE, request)
@@ -95,6 +99,22 @@ internal class AndroidRecitationScheduler(
 
         /** Outside the range WorkManager may use for its own jobs (`WorkManagerSetup`). */
         const val JOB_ID = 1
+
+        /** Carried with the job and the work: true when the reader chose «Wi-Fi فقط». */
+        const val WIFI_ONLY = "wifiOnly"
+
+        /**
+         * The transfer of [bytes] as the system is asked to run it. «Wi-Fi فقط» is Wi-Fi also behind a VPN; any
+         * network is any, a VPN included ([Connections]).
+         */
+        @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+        internal fun transfer(context: Context, allowMobileData: Boolean, bytes: Long): JobInfo =
+            JobInfo.Builder(JOB_ID, ComponentName(context, RecitationTransferService::class.java))
+                .setUserInitiated(true)
+                .setRequiredNetwork(if (allowMobileData) Connections.any() else Connections.wifi())
+                .setEstimatedNetworkBytes(bytes, 0)
+                .setExtras(PersistableBundle().apply { putBoolean(WIFI_ONLY, !allowMobileData) })
+                .build()
         private const val BACKOFF_SECONDS = 30L
     }
 }

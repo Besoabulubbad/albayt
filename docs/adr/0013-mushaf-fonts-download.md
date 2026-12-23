@@ -43,7 +43,7 @@
 
 - **When:** right after onboarding, automatically for 1421; others on request in Settings → «شكل المصحف».
 - **Order:** the user's current page and its neighbours first, then outward; any page the user opens jumps to the front of the queue.
-- **Network:** on Wi-Fi automatically; on mobile data the app asks once, showing the size, and remembers the answer.
+- **Network:** on Wi-Fi automatically; on mobile data the app asks once, showing the size, and remembers the answer. Wi-Fi behind a VPN is Wi-Fi (ADR 0034, "What «Wi-Fi فقط» means").
 - **Robustness:** Android WorkManager / iOS background `URLSession`; per-file, resumable, retried with backoff; survives app kill and reboot; pause and resume; a notification shows progress.
 - **Space:** checks free storage before starting (≈150 MB needed for 1421 as WOFF2 plus working space) and explains if it is short.
 - **Integrity:** each file is checked (size, parses as a font, contains the glyphs its page's words use) before it is used; a bad file is fetched again.

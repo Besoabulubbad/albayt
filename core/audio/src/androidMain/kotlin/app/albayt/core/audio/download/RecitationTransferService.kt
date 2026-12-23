@@ -6,6 +6,7 @@ import android.app.job.JobService
 import android.os.Build
 import androidx.annotation.RequiresApi
 import app.albayt.core.audio.SurahNames
+import app.albayt.core.common.Connections
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -35,6 +36,14 @@ class RecitationTransferService : JobService() {
         // The system needs a notification at once.
         show(params, notifications.starting())
         work = scope.launch {
+            // The system woke this for a Wi-Fi network; one that spends mobile data all the same (a phone's hotspot)
+            // is not what «Wi-Fi فقط» allows. It waits, and is run again later.
+            val wifiOnly = params.extras.getBoolean(AndroidRecitationScheduler.WIFI_ONLY, false)
+            if (wifiOnly && Connections.metered(this@RecitationTransferService)) {
+                notifications.waiting()
+                jobFinished(params, true)
+                return@launch
+            }
             val before = downloader.load()
             val shown = launch { notifications.follow(downloader.downloads) { show(params, it) } }
             val outcome = downloader.run()
