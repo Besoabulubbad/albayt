@@ -37,7 +37,7 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0018](0018-design-v7.md) | Design v7 is adopted as a UI change; decided product behaviour stands | accepted | 2026-11-28 |
 | [0019](0019-app-name.md) | The app is called «مجتمع القرآن» | superseded by 0026 | 2026-11-28 |
 | [0020](0020-analytics-v7.md) | Analytics for design v7: remote settings, more events, zero-result searches; no A/B tests | accepted | 2026-11-28 |
-| [0021](0021-rename-to-qurancommunity.md) | The codebase, application id and repository are renamed to `qurancommunity` | accepted | 2026-11-28 |
+| [0021](0021-rename-to-qurancommunity.md) | The codebase, application id and repository are renamed to `qurancommunity` | superseded by 0037 | 2026-11-28 |
 | [0022](0022-design-v8.md) | Design v8: the owner review of 2 December, the search engine, and the community rules | accepted | 2026-12-02 |
 | [0023](0023-reading-settings-mushaf-styles.md) | Reading settings: the Mushaf in QPC V2 or V4 (plain or tajweed), margins and page theme | accepted, §1 superseded by 0033 | 2026-12-04 |
 | [0024](0024-recitation-playback-media3.md) | Recitation playback: Media3 behind a media session on Android, AVPlayer on iOS | accepted | 2026-12-04 |
@@ -53,6 +53,7 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0034](0034-recitation-downloads.md) | Recitation downloads: a queue of surahs, run as a user-initiated transfer | accepted | 2026-12-22 |
 | [0035](0035-voice-at-other-speeds.md) | The voice at other speeds: our own stretching (WSOLA) in place of Media3's Sonic | accepted | 2026-12-22 |
 | [0036](0036-design-v10-final.md) | Design v10 is the final design: four places, the Quran as a research place, a radio and one live room | accepted | 2026-12-23 |
+| [0037](0037-one-name-albayt.md) | One name: the app is «البيت», and `albayt` in code | accepted | 2026-12-23 |
 
 ## How these were decided
 

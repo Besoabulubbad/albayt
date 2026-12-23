@@ -1,4 +1,4 @@
-rootProject.name = "qurancommunity"
+rootProject.name = "albayt"
 
 pluginManagement {
     includeBuild("build-logic")

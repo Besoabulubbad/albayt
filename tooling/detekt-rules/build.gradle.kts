@@ -2,7 +2,7 @@ import org.jetbrains.kotlin.gradle.dsl.KotlinVersion
 
 plugins {
     alias(libs.plugins.kotlinJvm)
-    id("qurancommunity.detekt")
+    id("albayt.detekt")
     alias(libs.plugins.dependencyAnalysis)
 }
 

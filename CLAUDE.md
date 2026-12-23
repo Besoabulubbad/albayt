@@ -4,7 +4,7 @@ This file is the contract between the codebase and any AI agent (Claude Code, th
 
 ## What this is
 
-«البيت» (codename `qurancommunity`, ADR 0021, ADR 0036) is a non-profit, source-available (PolyForm Noncommercial, ADR 0030), **Arabic-first, Quran-only** Kotlin Multiplatform app with one shared Compose Multiplatform UI, built for Android and iPhone together. Design v10 is its final version (ADR 0036). It opens on a main page with no tab bar: قُرآن (the printed-page Mushaf as a place to read and research: index, search, listening, study, and the person's own shelf), ذِكر (a Quran radio and one live recitation room), the moon and حسابي; ضِياء and فُرقان are locked rows for later. The order of work and its gates are in docs/plan.md. It is a production app used by real people: the bar is [docs/guides/quality-bar.md](docs/guides/quality-bar.md), and the parts where a mistake is not acceptable are in [docs/testing/README.md](docs/testing/README.md).
+«البيت» (`albayt` in code, ADR 0037; design v10, ADR 0036) is a non-profit, source-available (PolyForm Noncommercial, ADR 0030), **Arabic-first, Quran-only** Kotlin Multiplatform app with one shared Compose Multiplatform UI, built for Android and iPhone together. Design v10 is its final version (ADR 0036). It opens on a main page with no tab bar: قُرآن (the printed-page Mushaf as a place to read and research: index, search, listening, study, and the person's own shelf), ذِكر (a Quran radio and one live recitation room), the moon and حسابي; ضِياء and فُرقان are locked rows for later. The order of work and its gates are in docs/plan.md. It is a production app used by real people: the bar is [docs/guides/quality-bar.md](docs/guides/quality-bar.md), and the parts where a mistake is not acceptable are in [docs/testing/README.md](docs/testing/README.md).
 
 ## Before you change anything
 
@@ -37,12 +37,12 @@ This file is the contract between the codebase and any AI agent (Claude Code, th
 ./gradlew :core:quran:testAndroidHostTest -PsearchProof=true   # the whole-Quran search proofs (not run on GitHub)
 ```
 
-Convention plugins live in `build-logic/` (`qurancommunity.*`); versions in `gradle/libs.versions.toml`.
+Convention plugins live in `build-logic/` (`albayt.*`); versions in `gradle/libs.versions.toml`.
 
 ## Conventions
 
 - Kotlin official style; detekt is the single linter (from Phase 1).
-- Package root `app.qurancommunity` (ADR 0021). Modules per ADR 0011.
+- Package root `app.albayt` (ADR 0037). Modules per ADR 0011.
 - Conventional Commits (`feat(mushaf): …`); scope = module name without `feature:`/`core:`. Agent-authored commits carry a `Co-Authored-By` trailer.
 - Every PR that adds or changes a screen meets the quality bar and states which design screen it implements.
 

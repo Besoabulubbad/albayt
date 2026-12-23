@@ -1,6 +1,6 @@
 plugins {
-    id("qurancommunity.kmp.library")
-    id("qurancommunity.koin")
+    id("albayt.kmp.library")
+    id("albayt.koin")
 }
 
 kotlin {

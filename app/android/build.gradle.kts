@@ -1,13 +1,13 @@
 plugins {
-    id("qurancommunity.android.application")
+    id("albayt.android.application")
 }
 
 android {
-    namespace = "app.qurancommunity"
+    namespace = "app.albayt"
 
     defaultConfig {
-        // Permanent: never change after the first install (ADR 0009, ADR 0021).
-        applicationId = "app.qurancommunity"
+        // Permanent after the first store upload (ADR 0037).
+        applicationId = "app.albayt"
         versionCode = 1
         versionName = "0.1.0"
     }

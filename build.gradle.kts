@@ -20,7 +20,7 @@ tasks.check {
 }
 
 // The analyser's per-module tasks are never taken from the build cache: their cache key misses a change of package
-// (the rename to app.qurancommunity, ADR 0021, restored summaries naming the old classes and buildHealth reported
+// (a rename of the package, ADR 0021 and ADR 0037, restored summaries naming the old classes and buildHealth reported
 // every module as unused). They are quick to recompute.
 subprojects {
     tasks.configureEach {
@@ -78,7 +78,7 @@ dependencyAnalysis {
             onAny { severity("warn") }
             onUnusedDependencies {
                 severity("fail")
-                // qurancommunity.kmp.library gives every module kotlin-test, ready for its first test.
+                // albayt.kmp.library gives every module kotlin-test, ready for its first test.
                 exclude("org.jetbrains.kotlin:kotlin-test")
             }
             onUsedTransitiveDependencies {

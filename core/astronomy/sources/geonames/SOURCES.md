@@ -1,6 +1,6 @@
 # GeoNames city list sources
 
-From [GeoNames](https://www.geonames.org/) (licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); credited in THIRD_PARTY.md and «مصادر النص والصوت»), downloaded 2026-12-02 from `https://download.geonames.org/export/dump/`. The app's list (`files/cities.tsv`, `countries.tsv`, `regions.tsv`) is generated from these at build time (`qurancommunity.city.list`); nothing here is edited by hand.
+From [GeoNames](https://www.geonames.org/) (licence: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); credited in THIRD_PARTY.md and «مصادر النص والصوت»), downloaded 2026-12-02 from `https://download.geonames.org/export/dump/`. The app's list (`files/cities.tsv`, `countries.tsv`, `regions.tsv`) is generated from these at build time (`albayt.city.list`); nothing here is edited by hand.
 
 | File | What | SHA-256 |
 |---|---|---|

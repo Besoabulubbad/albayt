@@ -1,0 +1,44 @@
+package app.albayt.app.shared
+
+import android.content.Context
+import app.albayt.core.analytics.AnalyticsConsent
+import app.albayt.core.domain.PlaceWords
+import app.albayt.core.navigation.MushafKey
+import app.albayt.feature.mushaf.MushafViewModel
+import app.albayt.feature.quranhub.SearchViewModel
+import io.ktor.client.HttpClientConfig
+import io.ktor.client.engine.HttpClientEngine
+import kotlinx.coroutines.CoroutineScope
+import org.koin.dsl.module
+import org.koin.test.verify.definition
+import org.koin.test.verify.injectedParameters
+import org.koin.test.verify.verify
+import kotlin.test.Test
+
+/** The Koin graph has no holes: every definition's dependencies are declared in [appModules] (Koin `verify()`). */
+class AppModulesTest {
+
+    @Test
+    fun `every dependency in the graph is declared`() {
+        // The application Context is registered by app:android at start-up, not by a module.
+        module { includes(appModules) }.verify(
+            // Analytics takes its initial consent as a defaulted enum, not a definition.
+            // The recitation player is given its own scope and tick by its module, not by definitions.
+            // The recitation's HTTP client picks its platform engine itself.
+            extraTypes = listOf(
+                Context::class,
+                AnalyticsConsent::class,
+                CoroutineScope::class,
+                Long::class,
+                HttpClientEngine::class,
+                HttpClientConfig::class,
+            ),
+            // Search takes its query and the place words from its route (parametersOf).
+            injections = injectedParameters(
+                definition<SearchViewModel>(String::class, PlaceWords::class),
+                // The reader takes the key it opens with.
+                definition<MushafViewModel>(MushafKey::class),
+            ),
+        )
+    }
+}

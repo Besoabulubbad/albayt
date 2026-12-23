@@ -22,7 +22,7 @@ export const PRELIVE: Environment = {
 };
 
 /** Quran Foundation blocks default user agents; this one says who calls. */
-const USER_AGENT = "qurancommunity-recitation-proxy";
+const USER_AGENT = "albayt-recitation-proxy";
 
 /** A failure the app can act on: the status to pass on, and nothing secret. */
 export class ProxyError extends Error {

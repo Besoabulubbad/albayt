@@ -1,3 +1,3 @@
 plugins {
-    id("qurancommunity.kmp.feature")
+    id("albayt.kmp.feature")
 }

@@ -1,5 +1,5 @@
-# Defaults for the مجتمع القرآن design rules; detekt validates config/detekt/detekt.yml against this file.
-qurancommunity:
+# Defaults for the البيت design rules; detekt validates config/detekt/detekt.yml against this file.
+albayt:
   active: true
   TokensOnly:
     active: true
