@@ -1,0 +1,99 @@
+# Testing the live
+
+A live is a reciter reading by voice to many listeners, with breaks for questions and talk (brief, section 7). People trust it with their voice, their name and their attention, so its rules must hold even against a changed app or a bad connection. This page says how that is tested.
+
+It applies to the live's shared rules, the small service, the voice server's settings, and the listener's, moderator's and reciter's screens. It adds to [the testing strategy](README.md). Verse tracking has its own page: [verse-tracking.md](verse-tracking.md).
+
+## The promises we test
+
+1. **During the recitation only the reciter is heard.** No other microphone can open, whatever an app sends.
+2. **A role is granted, never claimed.** Nobody becomes a speaker, a moderator or a reciter by asking the server nicely.
+3. **Nothing is recorded,** and chat text is gone when the live ends.
+4. **A question shows no name.** The reciter and moderators see counts by ayah and subject only.
+5. **Everyone sees the same live.** The state on every screen is the reciter's state, within moments.
+
+## Where the rules live
+
+- The live's state, its events and who may do what in each state are one piece of shared code, with no network in it. The service runs it to decide; the apps run it to show or hide controls.
+- **The service decides.** An app only asks. The voice server lets a person speak only when the service says so.
+
+So the rules are tested once, in the open, and then tested again from outside.
+
+## The layers
+
+| # | Layer | What it proves | Where | When |
+|---|---|---|---|---|
+| 1 | Rules | The promises hold under every sequence of events | Unit, property and small exhaustive tests of the shared rules | Every PR |
+| 2 | The service from outside | A changed client cannot break a rule | A test client that tries every forbidden request against a running service | Every PR touching the service or the rules |
+| 3 | The voice | Who is actually heard | Simulated speakers and a listener that records what it receives, on the test server | Every change to the voice settings; before release |
+| 4 | Staying in step | Every screen ends in the same state after joins, drops and delays | Many simulated clients with a network that delays, repeats and drops | Every change to the sync |
+| 5 | Screens by role | A listener, a moderator and a reciter can each do their whole task | Journeys on two or three devices at once; screenshots | Every screen change |
+| 6 | Load and time | A long, full live stays healthy | 9 speakers and 50 simulated listeners for 60 minutes on the MacBook | Before each rehearsal; before release |
+| 7 | Rehearsals | It works with real people | Test lives with a checklist | Before stage 5 is called done; before release |
+
+### 1. Rules
+
+Checked for every sequence of events a small live can produce (a reciter, two moderators, a few members, a visitor), and by generated sequences for larger ones:
+
+- **State:** only the reciter changes between تلاوة and استراحة, and ends the live.
+- **Microphones:** in تلاوة every microphone but the reciter's is closed, and an open request is refused. Moving to تلاوة closes them all in the same step.
+- **The stage:** never more than nine with the reciter. A person joins it only after an accepted request. A moderator cannot mute or remove the reciter.
+- **Chat:** closed in تلاوة. In the break, a member writes at most once in 30 seconds; moderators and the reciter are not limited. A person stopped from writing stays stopped until the live ends.
+- **Questions:** one for each person, ayah and subject. «تراجع» removes it within five seconds. Counts never go below zero.
+- **Nudges:** from moderators only, at most one in ten seconds each, delivered to the reciter only.
+- **Removal:** a removed person's later requests are all refused.
+- **Roles:** a visitor can listen and nothing else.
+
+### 2. The service from outside
+
+A test client plays each role in each state and sends what that role may not send: open a microphone during the recitation, write while the chat is closed, write too soon, accept its own request, nudge as a member, act after being removed, ask who sent a question, use an expired or borrowed pass.
+
+- Every such request is refused, and the live's state does not change.
+- No answer from the service carries a questioner's identity, or another person's account details beyond the name and initials they chose.
+
+### 3. The voice
+
+Simulated speakers send a known tone; a listener records what reaches it.
+
+- In تلاوة the listener hears the reciter's tone only, even when a stage member's app is made to send sound.
+- A muted or removed speaker's tone stops within a second.
+- In the break, exactly the open microphones are heard.
+- The server holds no recording afterwards, and recording features are off in its settings (a test reads them).
+
+### 4. Staying in step
+
+- Every client reaches the same state whatever the order of arrival, with messages delayed, repeated or lost.
+- A listener who joins late, or returns after a lost connection, shows the current state and place at once, never an old one.
+- A change of state reaches 9 in 10 listeners within one second on a local network.
+- If the reciter's app stops, listeners are told the live is waiting, and nobody else can become the reciter by accident.
+
+### 5. Screens by role
+
+- **Listener:** join, follow, scroll away and return, ask, undo, raise a hand, speak in a break, write, see the end.
+- **Moderator:** correct the place, change the range, nudge, accept and decline, mute, remove, delete a message.
+- **Reciter:** start, check, recite, show an ayah, break, answer from the questions list, resume, end.
+- Each journey is also done with large text (200%), a small screen, a screen reader, and with every permission refused once (microphone, notifications).
+- Every action behind a long press has a visible way too.
+
+### 6. Load and time
+
+- Joining takes under three seconds; the sound has no gaps a person can hear; a state change stays within the bar of layer 4.
+- The server's memory and the phones' battery cost per hour are written down, and neither grows through the hour.
+- The MacBook serves tens of listeners. The number it was tested with is written on the live's settings page for testers.
+
+### 7. Rehearsals
+
+A real reciter, a moderator and listeners on real phones, following a checklist: start on time from a reminder, a break with three speakers, a question shown, a person removed, a dropped connection, the end with and without the two hours of chat.
+
+- Each rehearsal is written up in the stage's PR: what failed, and the test that now covers it.
+
+## Privacy checks
+
+- After a live ends (and after its two hours, if kept), the service holds no chat text.
+- Logs hold no message text, no names and no sound.
+- The app's and the service's keys come from build settings; a test searches the built app for the server's secret.
+- Usage events from the live are only those in the tracking plan, and none before consent.
+
+## Done means
+
+The live is done when layers 1 to 6 pass, two rehearsals in a row end with nothing new to fix, and the verse tracking gate has been decided either way.

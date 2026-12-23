@@ -4,25 +4,27 @@ This file is the contract between the codebase and any AI agent (Claude Code, th
 
 ## What this is
 
-«البيت» (codename `qurancommunity`, ADR 0021, ADR 0026) is a non-profit, source-available (PolyForm Noncommercial, ADR 0030), **Arabic-only, Quran-only** Kotlin Multiplatform app with one shared Compose Multiplatform UI (Android first; iOS is built, not distributed). It opens on a courtyard of wings (ADR 0026): المصحف (the printed-page Mushaf, search and study tools), الذكر (the daily hizb, recitation, lives, and from R2 the حلقات live rooms, ADR 0027), المجتمع (a moderated community), and later giving and meals (ADR 0029) and a study room (الضياء, الفرقان, the moon). Release order and gates are in docs/plan.md. It is a production app used by real people: the bar is [docs/guides/quality-bar.md](docs/guides/quality-bar.md).
+«البيت» (codename `qurancommunity`, ADR 0021, ADR 0036) is a non-profit, source-available (PolyForm Noncommercial, ADR 0030), **Arabic-first, Quran-only** Kotlin Multiplatform app with one shared Compose Multiplatform UI, built for Android and iPhone together. Design v10 is its final version (ADR 0036). It opens on a main page with no tab bar: قُرآن (the printed-page Mushaf as a place to read and research: index, search, listening, study, and the person's own shelf), ذِكر (a Quran radio and one live recitation room), the moon and حسابي; ضِياء and فُرقان are locked rows for later. The order of work and its gates are in docs/plan.md. It is a production app used by real people: the bar is [docs/guides/quality-bar.md](docs/guides/quality-bar.md), and the parts where a mistake is not acceptable are in [docs/testing/README.md](docs/testing/README.md).
 
 ## Before you change anything
 
 1. Read [docs/plan.md](docs/plan.md) and the ADR index [docs/adr/README.md](docs/adr/README.md). Accepted ADRs are binding; if a change contradicts one, stop and propose a superseding ADR.
-2. Read the design: v9 for release 1 in `design/v9/` (`DESIGN-SYSTEM.md`, `SCREENS.md`, `COPY.md`, ADR 0032) and its brief `design/BRIEF-v9.md`; v8 (ADR 0018, ADR 0022) until the token migration lands: `design/DESIGN-SYSTEM.md` (strict), `design/SCREENS.md`, `design/SEARCH-ENGINE.md`, `design/DECISIONS.md`, `design/UX-STRATEGY.md`, `design/ICONS.md`, `design/COPY.md`, and our per-screen decisions in [docs/specs/screens.md](docs/specs/screens.md). The design is the UI; product decisions in the ADRs win over it (ADR 0018–0022). The design wins over screenshots; data wins over both.
+2. Read the design: v10 in `design/v10/` (`BRIEF-v10.md`, the board `board/index.html`, `COPY.md`, `tokens.json`) and the owner's rulings where they differ from it (ADR 0036). Until the token migration lands (plan, stage 1) the theme still reads v8's `design/tokens.json`, and `design/DESIGN-SYSTEM.md` holds the component rules v10 keeps. Our per-screen decisions are in [docs/specs/screens.md](docs/specs/screens.md); what the design leaves open is in [docs/design-requests.md](docs/design-requests.md). The design is the UI; product decisions in the ADRs win over it. The design wins over screenshots; data wins over both.
 3. For any library, follow its **official documentation for the version pinned** in `gradle/libs.versions.toml`. Use Context7 (`.mcp.json`) for version-exact docs. Do not rely on memory for APIs.
 
 ## Non-negotiable rules
 
 - **Search is proven, not sampled.** Any change to the search, `docs/specs/search-rules.md`, the Quran sources or the database build runs the whole-Quran proofs locally (`-PsearchProof=true`) with 0 problems, and the PR says so. They do not run on GitHub (owner, 2026-12-02).
 - **Quran text only from the verse data.** Never type, paraphrase or truncate a verse. A quote appears only with its full verse. Every quote and highlight is placed by its word range and checked by a build-time test; a broken quote fails the build.
+- **A verse keeps its printed shape.** Wherever a verse appears it is drawn with the 1405H page fonts; Digital Khatt draws it only while those fonts are not on the device (ADR 0036).
 - **The Quran is the only source.** No hadith, tafsir, or people cited as authorities. Three labelled levels: the text, «من اللغة», «تأمّل» (DESIGN §1).
-- **Tokens by name only.** No raw `dp`/`sp`, `Color(0x…)`, `TextStyle(` or durations outside `core:designsystem`. A value missing from `design/tokens.json` is a question for the designer, never an invented token.
+- **Tokens by name only.** No raw `dp`/`sp`, `Color(0x…)`, `TextStyle(` or durations outside `core:designsystem`. A value missing from the design's tokens is a question for the designer, never an invented token.
 - **Material stays inside `core:designsystem`.** Screens compose the design system's components and never restyle them.
 - **Arabic, right to left.** Start/end, never left/right. Arabic-Indic digits. «،» separates meta parts, never «·». Copy follows `design/COPY.md` and DESIGN §8: no exclamation marks, no emoji, no guilt, no streaks.
 - **Every screen models every state** (content, loading, empty, error, offline, no-location, signed-out, each permission) exhaustively.
 - **Privacy.** Analytics only through the allow-listed wrapper and only events in [docs/analytics/tracking-plan.md](docs/analytics/tracking-plan.md), after consent (ADR 0008). No personal data in events or logs. Never add an SDK that sends data without an ADR.
-- **Security.** Firestore rules and Cloud Functions enforce permissions; the client only shows or hides controls (ADR 0006). No secret in the repo or the APK: the Quran Foundation secret lives only in Firebase Secret Manager (ADR 0007); the signing key only in GitHub Actions secrets.
+- **The live keeps its promises.** During the recitation only the reciter is heard; nothing is recorded; chat text is deleted when a live ends; listeners never see a guessed verse. Any change to the live or to verse tracking follows [docs/testing/live.md](docs/testing/live.md) and [docs/testing/verse-tracking.md](docs/testing/verse-tracking.md).
+- **Security.** The service enforces permissions; the app only shows or hides controls (ADR 0036). No secret in the repo or the APK: the Quran Foundation secret lives only in Firebase Secret Manager (ADR 0007); the signing key only in GitHub Actions secrets; the live server's address and keys come from build settings.
 
 ## Commands
 

@@ -1,0 +1,63 @@
+# Testing strategy
+
+البيت is used to read the Quran and to listen to it with other people. A wrong word, a verse shown that is not the one recited, a microphone that opens when it must not, or a lost note each cost a person's trust. This page names the parts where a mistake is not acceptable, and how each is proven before it ships.
+
+- [The Quran: reader, listening and search](quran.md)
+- [Automatic verse tracking](verse-tracking.md)
+- [The live](live.md)
+- [The quality bar for every screen](../guides/quality-bar.md)
+
+## The rules
+
+1. **A bug becomes a test first.** It is reproduced in the lowest layer that can show it, then fixed. The PR names the test.
+2. **Check what the person perceives, not what the code believes.** Compare timings with the sound, lay the pages out, record what a listener's device hears.
+3. **Prove over everything where everything is finite.** The Quran has 6,236 ayahs and 604 pages: test them all, not a sample.
+4. **Test it as it is used.** Drive the real screen over the real data, on a device, before saying done.
+5. **A bar is a number.** It is set from a first measured run and is never loosened without an ADR.
+
+## The critical parts
+
+| Part | What must never happen | How it is proven | Where |
+|---|---|---|---|
+| The Quran's text | A wrong, cut or retyped verse | Every quote and highlight is placed by word range and checked at build time | `core:quran` tests |
+| The page | A word that overlaps, a line outside the page, a page unlike the printed one | All 604 pages laid out at several widths and text sizes; screenshots | [quran.md](quran.md) |
+| Search | A missed ayah, or one that does not belong | Proofs over the whole Quran, with 0 problems | `-PsearchProof=true` |
+| Listening | The lit ayah drifting from the voice | Timings checked against the audio itself | `tooling/recitation-check` |
+| The radio | Two people hearing different moments | The position is a function of the clock, tested by property and with two players | `core:audio` tests |
+| Verse tracking | Listeners shown an ayah the reciter is not reading | Six layers, from a word-by-word proof to rehearsals | [verse-tracking.md](verse-tracking.md) |
+| The live's rules | A voice heard during the recitation; a role taken without being given | Rules tested for every sequence, then attacked from outside | [live.md](live.md) |
+| Privacy | A recording, a kept message, a name beside a question, data sent without consent | Checks on the service, the logs and the network | [live.md](live.md), [verse-tracking.md](verse-tracking.md) |
+| A person's own shelf | A lost bookmark, note or collection | Every stored-data change tested from each shipped version; restart and killed-process tests | `core:database`, `core:data` tests |
+| Secrets | A key in the repository or the app | Secret scanning on push; a search of the built app | CI, release checks |
+
+## The layers
+
+| Layer | What it covers | When |
+|---|---|---|
+| Unit and property | Rules with no screen and no network: the engines, the live's rules, tracking rules, the radio's clock | Every PR |
+| Whole-Quran proofs | Search, word alignment, page layout | Every change to what they cover |
+| ViewModel | Every interaction of a screen | Every PR touching the screen |
+| Compose UI | Real taps on real components, read from the semantics tree | Every UI change |
+| Journeys | The real app over the real data, used as a person uses it | Every PR |
+| Screenshots | Light and dark, 100/130/200% text, 320 and 390 dp, Android and iPhone | Every visual change; new baselines only when reviewed |
+| From outside | The service and the voice server tried by a client that breaks the rules | Every change to the live |
+| On devices | Flows on emulators, then on real phones: one flagship, one mid-range Android, one iPhone | Before each stage is called done |
+| Load and time | A full, long live; a long recitation | Before rehearsals and before release |
+| Rehearsals | Real people, with a checklist | Before the live ships |
+
+## The gate of each stage
+
+A stage of [the plan](../plan.md) is done when:
+
+- its tests pass in every layer that applies;
+- the local gate passes: `check buildHealth`, the app builds for Android, and `xcodebuild` builds for iPhone;
+- the whole-Quran proofs pass with 0 problems when the stage touches what they cover;
+- its bars are met, with the measured numbers in the PR;
+- it was tried on a device, and what was tried is written in the PR;
+- nothing was skipped silently: a check that could not run is named.
+
+## What is not automated
+
+- **The ear and the eye.** A person listens to the voice at other speeds, and compares pages with the printed Mushaf.
+- **Real voices.** Reciters record for the tracking tests, with their consent.
+- **Rehearsals.** A live with real people before it is offered to anyone.

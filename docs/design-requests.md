@@ -1,6 +1,74 @@
 # Requests to the designer
 
-What engineering still needs from the design. Design v5 (26 Nov 2026, `design/REQUESTS-ANSWERED.md`) answered every request except «أوقات التسبيح»; answered items were removed. When an item is designed, delete it here and note the design version that answers it.
+What engineering still needs from the design. **The open list is the first section: design v10.** Everything after it is the record of requests on designs v4 to v9, kept as history; a later design or [ADR 0036](adr/0036-design-v10-final.md) has answered or ended them.
+
+## v10: questions for the designer (23 December 2026)
+
+Design v10 is adopted ([ADR 0036](adr/0036-design-v10-final.md)). These are the points the brief and the board leave open, or where the owner ruled differently. Screen codes are the board's. Until a point is answered, the app does what is written under "Meanwhile".
+
+### A. The owner's rulings the board must follow
+
+1. **Listening in the Mushaf stays** (owner, 23 Dec). The board removed «استمع». Please place:
+   - playing an ayah or a selection, from the ayah bar (Q3 has five actions; is play a sixth, or does it replace one?);
+   - the mini player on the page, and the full player with speed, repeat and the sleep timer;
+   - «التنزيلات» (surahs to listen to offline) and its way in;
+   - one dock for both the radio and the recitation, or two.
+   - *Meanwhile:* they stay where they are today.
+2. **Every verse is in its printed shape** (owner, 23 Dec): the 1405H page fonts, not a stand-in. Please check Q6, Q8, Q9 and the live's wheel (L3) with the real page fonts: sizes, line height, and a highlight that covers whole words (a page font cannot colour part of a word).
+3. **One printing.** Q5's «شكل المصحف» row is dropped (ADR 0033). Please remove it.
+4. **Hidden for now:** TikTok (S1's switch, the link in W2), and «الموضوعات» (Q1c's row, Q8's tab) until a source is named. Please show Q1c and Q8 without them.
+
+### B. قُرآن
+
+5. **«بحث ذكي» in Q7:** what does the switch do, and what happens to the choices under it when it is on? The built search also has «طابق التشكيل»; where does it go?
+   - *Meanwhile:* advanced search keeps today's choices.
+6. **A tap on the page (Q2).** A tap on an ayah selects it, and almost every point of a page is an ayah. What hides and shows the bars?
+   - *Meanwhile:* a tap on an ayah selects; a tap outside the words hides or shows the bars; they also hide by themselves.
+7. **The ayah bar and a full page (Q3).** The board's page has 8 lines. A real page has 15 and fills the screen, so a bar at the bottom covers the last lines. Does the page move up, or does the bar take the footer's place?
+8. **The page at night.** The page stays cream in dark mode on the board. Is that meant for reading at night as well?
+9. **Landscape and tablets:** the reader, the index and the live.
+10. **The first download of the Mushaf's pages** (about 52 MB): where its progress and its questions are shown. Q5 has only the Wi-Fi switch.
+
+### C. The live
+
+11. **Hidden gestures.** Three actions exist only as a long press: leaving the stage (L4c), nudging at a chosen word (M2), acting on a message (M6). The brief's own rule is "no main action hidden behind a gesture". Please add a visible way for each.
+12. **Reporting.** Both stores require that a member can report a message or a person, and block. Please design it for the chat (L4a).
+    - *Meanwhile:* «بلّغ» sits in a message's menu.
+13. **States that are not drawn:**
+    - joining, a lost connection and returning;
+    - the stage is full; the person was muted, stopped from writing, or removed;
+    - the microphone permission refused;
+    - the tracking file downloading (33 MB) in S2, and failing;
+    - the reciter's app stopped: what listeners and moderators see, and who may end the live.
+14. **A moderator asking.** M1 shows «نكز القارئ» where the listener has «اسأل عن الآية». Can a moderator also ask?
+15. **Listening in the background.** The live's notification and lock-screen control (leave, mute), as the radio has.
+16. **A scheduled live** for a listener in another country: whose clock does «غدًا ٦:٠٠ ص» follow? Is there a repeating live?
+17. **The chat:** the longest message, what a refused link looks like, and what a person who writes too soon sees.
+
+### D. حسابي and the rest
+
+18. **Pages named but not drawn:** «قواعد البيت», «عن البيت» (with «مصادر النص والصوت»), «رأيك», «ما نحفظه عنك», editing the name («عدّل»).
+19. **The trust mark** beside the name (A1): what earns it, now that there is no community?
+20. **The moon (H4):** rise, set and direction need a place. Where is it chosen, and what does H4 show without one?
+    - *Meanwhile:* the existing city choice, asked once on H4; the phase shows without a place.
+21. **Permissions:** the screens before the system asks for notifications and for the microphone.
+22. **Text size (A3):** does the slider add to the phone's own text size, or replace it?
+23. **Consent for usage data:** with no first launch, where is it asked?
+    - *Meanwhile:* nothing is sent.
+24. **Every screen's other states** (brief, section 11): loading, empty, error and offline are drawn for none of the screens. The most needed: an empty المرجعيات, search with no result, the radio and ذِكر offline, أسئلتي empty.
+
+### E. The files
+
+25. **Tokens:** `tokens.json` has no spacing scale, no motion and no elevation. Please add them.
+    - *Meanwhile:* read from the board's CSS and named in code.
+26. **Icons:** a list of every icon by place, as `ICONS.md` was.
+27. **The board's fonts** are not committed, because their licences are not stated. Please name them and their licences.
+28. **Widgets:** the Android sizes in cells, and what each shows before the app has been opened.
+29. **The desktop console (D1, D2):** the owner says its design is not final. It is built after mobile.
+
+---
+
+# History: designs v4 to v9
 
 ## 1. «أوقات التسبيح» (waiting since v4)
 

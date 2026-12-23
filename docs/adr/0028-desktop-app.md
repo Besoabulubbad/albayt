@@ -1,6 +1,6 @@
 # 0028 — A desktop app for Windows and Mac, from the shared code, in release 2
 
-- **Status:** accepted
+- **Status:** accepted, amended by [0036](0036-design-v10-final.md)
 - **Date:** 2026-12-06
 - **Deciders:** Mohammad Abu Lubad (owner), Claude
 - **Tags:** platforms, desktop, backend, live

@@ -1,12 +1,12 @@
-# Contributing to مجتمع القرآن
+# Contributing to البيت
 
-Thank you for wanting to help. This is a non-profit app used by real people to read the Quran, so correctness and care come before speed.
+Thank you for wanting to help. This is a non-profit app used by real people to read the Quran and listen to it together, so correctness and care come before speed.
 
 ## Before you start
 
 1. Read [CLAUDE.md](CLAUDE.md): the rules for every contributor, human or AI.
 2. Read the [plan](docs/plan.md) and the [ADRs](docs/adr/README.md). Accepted ADRs are binding.
-3. For anything visual, the [design](design/README.md) is binding. If it does not cover your case, open a **design request** issue instead of inventing a solution.
+3. For anything visual, the [design](design/v10/README.md) is binding. If it does not cover your case, open a **design request** issue instead of inventing a solution.
 4. Follow the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Ways to help

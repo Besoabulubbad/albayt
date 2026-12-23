@@ -1,6 +1,6 @@
 # 0031 — Design v9 assets: the main page, «إذاعة القرآن», and the moon in release 1
 
-- **Status:** accepted, amended by [0032](0032-design-v9-r1.md)
+- **Status:** accepted, amended by [0032](0032-design-v9-r1.md) and [0036](0036-design-v10-final.md)
 - **Date:** 2026-12-06
 - **Deciders:** Mohammad Abu Lubad (owner), the designer, Claude
 - **Tags:** design, navigation, audio, astronomy

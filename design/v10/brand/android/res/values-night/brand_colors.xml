@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Night: the lit door. White arch, yellow door, on black. -->
+<resources>
+  <color name="splash_background">#0B0B0C</color>
+  <color name="splash_mark">#FFFFFF</color>
+  <color name="splash_door">#FFD43B</color>
+</resources>
