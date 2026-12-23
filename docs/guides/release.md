@@ -27,8 +27,11 @@ The page of the release itself carries the words a person needs to install the f
 
 ## Publishing, step by step
 
+A version holds one thing a person can try ([the working rhythm](working-rhythm.md)). Before its tag, the commit passes the version's check, and the new thing is tried on the emulator as a person uses it.
+
 ```bash
 git switch main && git pull
+tooling/check/change.sh --no-format     # the version's check, on the commit that is tagged
 git tag -a v0.1.1 -m "صفحة القمر"      # the message's first line is the version's one line of notes
 git push origin v0.1.1                  # starts the workflow
 gh run watch --repo Besoabulubbad/albayt

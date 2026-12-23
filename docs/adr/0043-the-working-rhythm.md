@@ -1,0 +1,69 @@
+# 0043 — The working rhythm: checks by change, by version and by week, and two paces of versions
+
+- **Status:** accepted
+- **Date:** 2026-12-24
+- **Deciders:** the owner, engineering
+- **Tags:** process, testing, release
+
+## Context and problem statement
+
+The first two versions went out on 23 December 2026. The owner then asked how to work faster at the same quality: what each cycle must hold, what can wait, and how to send updates as often as they can be accurate. A day of work was measured to answer it.
+
+- Fifteen changes were merged and two versions published. Every change waited for one full check of 10 to 11 minutes.
+- More than half of that check was the iPhone tests and build (6 to 7 minutes). Nobody has the iPhone app yet.
+- About 3 minutes of every check were two whole-Quran search proofs that ran by mistake: their names end in A and B, and the filter that keeps the proofs for the proof run looked for names that end in "Proof".
+- Publishing a version cost about 15 minutes: 5 for the workflow, 5 to 8 for the trial by hand, up to a minute and a half before GitHub served it.
+- Every change also touched four to eight documents, and went two to four times around the formatter.
+- On the owner's phone each update asked for a few taps, and Play Protect offered a scan of each new file.
+
+## Decision drivers
+
+- The quality of what reaches a person does not go down.
+- A check runs when what it protects can be hurt.
+- A version is small enough to try in two minutes and to blame when something breaks.
+- A tester is not asked to update more often than is useful to them.
+
+## Options considered
+
+1. **Keep one full check before every merge,** and publish when a stage ends.
+2. **Three rhythms:** the checks that protect today's app with every change, the release steps with every version, the iPhone side weekly; small versions; two paces of versions.
+3. **Drop the iPhone checks until the iPhone app is handed out.**
+
+## Decision outcome
+
+**Chosen: option 2** (owner, 2026-12-24). It is written for daily use in [the working rhythm](../guides/working-rhythm.md).
+
+- **Every change** is formatted, then passes everything `check` runs except the iPhone tests, with the dependency check and both Android builds (`tooling/check/change.sh`).
+- **Every version** passes that check on its tagged commit, is tried on the emulator as a person uses it, and goes through candidate, trial and promotion (ADR 0041). `STATUS.md` gets its line then, not with every change.
+- **Every week** the iPhone tests, screenshots and build run (`tooling/check/weekly.sh`), and what they find is fixed before new work.
+- **The search proofs keep their rule:** with every change to what they cover, before it is merged. The two that ran on every check return to the proof run.
+- **A version holds one thing.** Bigger work is cut by screen, and each slice is whole in its states, its sizes of text and its tests.
+- **Two paces of versions (amends ADR 0041).** Every tried version goes to those who chose early versions; about once a week the newest of them becomes the newest for everyone. The app gets a switch for it, «النسخ المبكرة», off unless turned on.
+
+Option 3 was not taken: the app is built for both platforms together, and a week is the longest a break on the other one should stay unseen.
+
+### What this replaces
+
+- "The full gate before every merge" of the notes on working without GitHub's checks. The checks on GitHub stay off until stage 7; when they return, they follow these rhythms.
+- "`STATUS.md` in every pull request" becomes "with every version".
+- ADR 0041's single place to ask for the newest version gains a second, earlier one.
+
+### Consequences
+
+- **Good:** a change is checked in a few minutes, and a fix can reach a phone the same hour.
+- **Good:** when something breaks, the version that brought it is small.
+- **Good:** friends are asked to update about weekly, the owner as often as there is something to try.
+- **Bad:** an iPhone-only break can stay unseen for up to a week.
+- **Bad:** the iPhone screenshots are a week behind the Android ones at most times.
+- **Neutral:** more versions exist than most people ever install.
+
+### Confirmation
+
+- The check a change runs, from a clean checkout, is timed in the pull request that brings this record.
+- The Quran engine's ordinary tests run no proof class, and are skipped when nothing of theirs changed.
+- The weekly check is run once with this change, so its first run starts from a known state.
+
+## Links
+
+- [The working rhythm](../guides/working-rhythm.md), [Publishing a version](../guides/release.md), [the testing strategy](../testing/README.md)
+- ADR [0041](0041-round-2-and-the-apps-own-update.md), [0010](0010-self-updating-apk.md)

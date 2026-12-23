@@ -33,18 +33,22 @@
 | The app's own update | A file we did not sign installed; a broken version left running; an update that cannot finish | The file's checksum and its signer checked before it is offered; a required update that cannot be passed; the whole cycle run end to end on the emulator before each release | ADR 0041; `core:update` tests (the cycle, the file, the signer, the installer, the background check), `UpdateJourneyTest` in `app:shared`, `check…StoreRules` on every `play` build, and the trial of each candidate on the emulator before it is promoted ([the release guide](../guides/release.md)) |
 | Secrets | A key in the repository or the app | Secret scanning on push; a search of the built app | CI, release checks |
 
+## When each check runs
+
+Three rhythms (ADR 0043, [the working rhythm](../guides/working-rhythm.md)): every change passes the checks that protect the app people have today (`tooling/check/change.sh`); every version passes them again on its tagged commit and is tried before it becomes the newest; the iPhone side runs weekly (`tooling/check/weekly.sh`). In the table below, "every change" means the first of these.
+
 ## The layers
 
 | Layer | What it covers | When |
 |---|---|---|
-| Unit and property | Rules with no screen and no network: the engines, the live's rules, tracking rules, the radio's clock | Every PR |
+| Unit and property | Rules with no screen and no network: the engines, the live's rules, tracking rules, the radio's clock | Every change |
 | Whole-Quran proofs | Search, word alignment, page layout | Every change to what they cover |
-| ViewModel | Every interaction of a screen | Every PR touching the screen |
+| ViewModel | Every interaction of a screen | Every change |
 | Compose UI | Real taps on real components, read from the semantics tree | Every UI change |
-| Journeys | The real app over the real data, used as a person uses it | Every PR |
-| Screenshots | Light and dark, 100/130/200% text, 320 and 390 dp, Android and iPhone | Every visual change; new baselines only when reviewed |
+| Journeys | The real app over the real data, used as a person uses it | Every change |
+| Screenshots | Light and dark, 100/130/200% text, 320 and 390 dp, Android and iPhone | Android with every visual change, iPhone weekly; new baselines only when reviewed |
 | From outside | The service and the voice server tried by a client that breaks the rules | Every change to the live |
-| On devices | Flows on emulators, then on real phones: one flagship, one mid-range Android, one iPhone | Before each stage is called done |
+| On devices | The new thing on the emulator as a person uses it, and the update's trial; then real phones: one flagship, one mid-range Android, one iPhone | The emulator with every version; real phones before each stage is called done |
 | Load and time | A full, long live; a long recitation | Before rehearsals and before release |
 | Rehearsals | Real people, with a checklist | Before the live ships |
 
