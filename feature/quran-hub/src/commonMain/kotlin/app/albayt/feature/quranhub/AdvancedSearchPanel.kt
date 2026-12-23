@@ -32,7 +32,6 @@ import app.albayt.core.designsystem.component.SearchField
 import app.albayt.core.designsystem.component.SearchFieldLabels
 import app.albayt.core.designsystem.component.SegmentedControl
 import app.albayt.core.designsystem.icon.AppIcon
-import app.albayt.core.designsystem.tokens.Layout
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.AdvancedAnswer
 import app.albayt.core.domain.AdvancedSearch
@@ -235,7 +234,7 @@ internal fun ShowResults(
                     onIntent(SearchIntent.Submit)
                 }
             },
-            Modifier.fillMaxWidth().padding(horizontal = Layout.screenPadding, vertical = Space.s8),
+            Modifier.fillMaxWidth().padding(horizontal = Space.screenGutter, vertical = Space.s8),
         )
     }
 }

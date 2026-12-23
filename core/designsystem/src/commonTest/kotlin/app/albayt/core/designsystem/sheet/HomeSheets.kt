@@ -11,25 +11,21 @@ import app.albayt.core.designsystem.component.DayState
 import app.albayt.core.designsystem.component.MoonPhase
 import app.albayt.core.designsystem.component.MoonRow
 import app.albayt.core.designsystem.component.MoonRowState
-import app.albayt.core.designsystem.component.PagerDots
 import app.albayt.core.designsystem.component.ScopeTileItem
 import app.albayt.core.designsystem.component.ScreenTitle
 import app.albayt.core.designsystem.component.SectionTiles
 import app.albayt.core.designsystem.component.TilawaCard
 import app.albayt.core.designsystem.component.TilawaCardState
-import app.albayt.core.designsystem.component.VerseCard
-import app.albayt.core.designsystem.component.VerseSize
 import app.albayt.core.designsystem.component.WeekDay
 import app.albayt.core.designsystem.component.WeekStrip
 import app.albayt.core.designsystem.icon.AppIcon
-import app.albayt.core.designsystem.tokens.Layout
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.testing.SnapshotCase
 
 /**
- * The pieces of الذكر (A1, design v8 §6): the title, the moon row and the moon's phases, the تلاوة card, تذكرة, the
- * section tiles and the week strip. Sample copy only. Light and dark at 100, 130 and 200 %, also at 320 dp.
+ * The pieces of the earlier الذكر tab: the title, the moon row and the moon's phases, the reading card, the section
+ * tiles and the week strip. They leave with that tab (plan, stage 1); the moon's drawing stays. Sample copy only.
  */
 internal val homeSnapshots = listOf(
     SnapshotCase("moon", fullMatrix = true) { MoonSheet() },
@@ -57,21 +53,21 @@ private fun MoonSheet() = Column(verticalArrangement = Arrangement.spacedBy(Spac
     MoonRow(
         MoonRowState("القمر: تربيع أخير", "مضيء ٤٦٪ ، عمره ٢٢ يومًا ، المحاق بعد ٨ ليالٍ", lit = 0.46f, waxing = false),
         onClick = noop,
-        modifier = Modifier.padding(horizontal = Layout.screenPadding),
+        modifier = Modifier.padding(horizontal = Space.screenGutter),
     )
     // Waxing from new to full, then waning: the lit side moves from the right to the left.
     FlowRow(
-        Modifier.padding(horizontal = Layout.screenPadding),
+        Modifier.padding(horizontal = Space.screenGutter),
         horizontalArrangement = Arrangement.spacedBy(Space.s8),
         verticalArrangement = Arrangement.spacedBy(Space.s8),
     ) {
-        phases.forEach { (lit, waxing) -> MoonPhase(lit, waxing, Size.moonRow) }
+        phases.forEach { (lit, waxing) -> MoonPhase(lit, waxing, Size.tapTarget) }
     }
 }
 
 @Composable
 private fun TilawaSheet() = Column(
-    Modifier.padding(Layout.screenPadding),
+    Modifier.padding(Space.screenGutter),
     verticalArrangement = Arrangement.spacedBy(Space.s16),
 ) {
     val state = TilawaCardState(
@@ -93,17 +89,9 @@ private fun TilawaSheet() = Column(
 
 @Composable
 private fun DhikrBitsSheet() = Column(
-    Modifier.padding(Layout.screenPadding),
+    Modifier.padding(Space.screenGutter),
     verticalArrangement = Arrangement.spacedBy(Space.s16),
 ) {
-    VerseCard(
-        ref = "الفاتحة ٢",
-        words = fatiha2,
-        highlighted = setOf(2, 3),
-        size = VerseSize.Hero,
-        overline = "تذكرة",
-        footer = { PagerDots(count = 3, current = 2) },
-    )
     SectionTiles(
         listOf(
             ScopeTileItem(AppIcon.SectionStudy, "ادرس", onClick = noop),

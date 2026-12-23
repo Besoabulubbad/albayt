@@ -1,7 +1,6 @@
 package app.albayt.core.designsystem.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,9 +12,6 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -24,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -32,7 +27,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
-import app.albayt.core.designsystem.tokens.Border
+import app.albayt.core.designsystem.tokens.Corner
+import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
@@ -56,12 +52,12 @@ fun SmartLine(text: String, steps: List<ChipChoice>, modifier: Modifier = Modifi
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(colors.accentTint, RoundedCornerShape(Radius.l))
+                .background(colors.accentTint, RoundedCornerShape(Radius.card))
                 .padding(Space.s16),
             horizontalArrangement = Arrangement.spacedBy(Space.s8),
         ) {
-            Icon(AppIcon.Reflect, null, colors.accent, Size.iconM)
-            BasicText(text, style = AppTheme.text.bodyS.copy(color = colors.text), modifier = Modifier.weight(1f))
+            Icon(AppIcon.Reflect, null, colors.accentInk, Size.icon)
+            BasicText(text, style = AppTheme.text.body.copy(color = colors.text), modifier = Modifier.weight(1f))
         }
         if (steps.isNotEmpty() || wider != null) StepChips(steps, wider)
     }
@@ -117,16 +113,16 @@ fun IndexRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = Size.settingsRowMin)
-            .tappable(RoundedCornerShape(Radius.m), Role.Button, onClick)
+            .heightIn(min = Measure.rowTall)
+            .tappable(RoundedCornerShape(Corner.c12), Role.Button, onClick)
             .padding(horizontal = Space.s4, vertical = Space.s8),
         horizontalArrangement = Arrangement.spacedBy(Space.s12),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             Modifier
-                .defaultMinSize(Size.avatar, Size.avatar)
-                .background(colors.surfaceSunk, CircleShape)
+                .defaultMinSize(Measure.avatarSmall, Measure.avatarSmall)
+                .background(colors.surface2, CircleShape)
                 .padding(Space.s4)
                 .clearAndSetSemantics {},
             contentAlignment = Alignment.Center,
@@ -138,10 +134,10 @@ fun IndexRow(
             if (details != null) BasicText(details, style = AppTheme.text.meta.copy(color = colors.textMuted))
         }
         if (play != null) {
-            IconButton(AppIcon.Play, play.label, play.onClick, tint = colors.accent)
+            IconButton(AppIcon.Play, play.label, play.onClick, tint = colors.accentInk)
         } else {
             // A list that opens a page (الضياء's stations, A5) ends with the chevron.
-            Icon(AppIcon.Forward, null, colors.iconQuiet, Size.iconM)
+            Icon(AppIcon.Forward, null, colors.textMuted, Size.icon)
         }
     }
 }
@@ -162,14 +158,14 @@ fun SuggestionRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = Size.rowMin)
-            .tappable(RoundedCornerShape(Radius.m), Role.Button, onClick)
+            .heightIn(min = Measure.row)
+            .tappable(RoundedCornerShape(Corner.c12), Role.Button, onClick)
             .semantics(mergeDescendants = true) {}
             .padding(horizontal = Space.s4),
         horizontalArrangement = Arrangement.spacedBy(Space.s12),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(if (recent) AppIcon.Pending else AppIcon.Search, null, colors.iconQuiet, Size.iconM)
+        Icon(if (recent) AppIcon.Pending else AppIcon.Search, null, colors.textMuted, Size.icon)
         BasicText(
             phrase,
             style = AppTheme.text.subhead.copy(color = colors.text),
@@ -178,121 +174,5 @@ fun SuggestionRow(
             modifier = Modifier.weight(1f),
         )
         if (count != null) BasicText(count, style = AppTheme.text.meta.copy(color = colors.textMuted))
-    }
-}
-
-/**
- * A checkbox (the verse picker's results, B8): `iconM` square, `lineStrong` border off, `accent` with a check on. The
- * design draws none; this follows the Switch's colours (docs/design-requests.md §9). [label] is what it selects.
- */
-@Composable
-fun Checkbox(checked: Boolean, onCheckedChange: (Boolean) -> Unit, label: String, modifier: Modifier = Modifier) {
-    val colors = AppTheme.colors
-    val shape = RoundedCornerShape(Space.s4)
-    TouchTarget(
-        modifier
-            .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange)
-            .semantics { contentDescription = label },
-    ) {
-        Box(
-            modifier = Modifier
-                .size(Size.iconM)
-                .background(if (checked) colors.accent else colors.surface, shape)
-                .then(if (checked) Modifier else Modifier.border(Border.focus, colors.lineStrong, shape)),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (checked) Icon(AppIcon.Done, null, colors.onAccent, Size.iconS)
-        }
-    }
-}
-
-/**
- * An onboarding step (design v8 §6 OnboardingStep): the icon in a 64 `accentTint` circle, the title in `titleL`, the
- * body in `bodyS` `textMuted`, the progress dots (the active one 24 wide), «n من ٤», and the actions at the bottom
- * («تخطَّ» on steps 2 to 4, passed as [skip]).
- */
-@Composable
-fun OnboardingStep(
-    icon: AppIcon,
-    title: String,
-    body: String,
-    progress: OnboardingProgress,
-    next: TextLink,
-    modifier: Modifier = Modifier,
-    skip: TextLink? = null,
-) {
-    val colors = AppTheme.colors
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Space.s16),
-    ) {
-        Box(Modifier.size(Space.s40 + Space.s24).background(colors.accentTint, CircleShape), Alignment.Center) {
-            Icon(icon, null, colors.accent, Size.iconL)
-        }
-        BasicText(
-            title,
-            style = AppTheme.text.titleL.copy(color = colors.text, textAlign = TextAlign.Center),
-            modifier = Modifier.semantics { heading() },
-        )
-        BasicText(body, style = AppTheme.text.bodyS.copy(color = colors.textMuted, textAlign = TextAlign.Center))
-        Row(
-            modifier = Modifier.semantics(mergeDescendants = true) {},
-            horizontalArrangement = Arrangement.spacedBy(Space.s8),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            PagerDots(progress.count, progress.current, dotWidth = Space.s24)
-            BasicText(progress.label, style = AppTheme.text.meta.copy(color = colors.textMuted))
-        }
-        Button(next.label, next.onClick, Modifier.fillMaxWidth())
-        if (skip != null) Button(skip.label, skip.onClick, Modifier.fillMaxWidth(), kind = ButtonKind.Text)
-    }
-}
-
-/** Where onboarding is: [current] of [count] (0-based), said as [label] («٢ من ٤»). */
-data class OnboardingProgress(val current: Int, val count: Int, val label: String)
-
-/**
- * A video in الفيديوهات (design v8 §6 VideoRow): the [thumbnail] (`thumbW × thumbH`, radius `s`, drawn by the caller
- * from the network) with its duration on `inverse`, the title in `subhead` and the type in `meta`.
- */
-@Composable
-fun VideoRow(
-    title: String,
-    type: String,
-    duration: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    thumbnail: @Composable () -> Unit = {},
-) {
-    val colors = AppTheme.colors
-    val thumbShape = RoundedCornerShape(Radius.s)
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .tappable(RoundedCornerShape(Radius.m), Role.Button, onClick)
-            .semantics(mergeDescendants = true) {}
-            .padding(vertical = Space.s8),
-        horizontalArrangement = Arrangement.spacedBy(Space.s12),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier.width(Size.thumbW).heightIn(min = Size.thumbH).background(colors.surfaceSunk, thumbShape),
-            contentAlignment = Alignment.BottomEnd,
-        ) {
-            thumbnail()
-            BasicText(
-                duration,
-                style = AppTheme.text.caption.copy(color = colors.onInverse),
-                modifier = Modifier
-                    .padding(Space.s4)
-                    .background(colors.inverse, RoundedCornerShape(Space.s4))
-                    .padding(horizontal = Space.s4),
-            )
-        }
-        Column(Modifier.weight(1f)) {
-            BasicText(title, style = AppTheme.text.subhead.copy(color = colors.text), maxLines = 2)
-            BasicText(type, style = AppTheme.text.meta.copy(color = colors.textMuted))
-        }
     }
 }

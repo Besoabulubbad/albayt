@@ -42,7 +42,7 @@ internal fun PageFrame(
     surahNames: FontFamily?,
     modifier: Modifier = Modifier,
 ) {
-    val colors = if (AppTheme.colors.mushafBg.luminance() > HALF) FrameColors.Light else FrameColors.Dark
+    val colors = if (AppTheme.page.paper.luminance() > HALF) FrameColors.Light else FrameColors.Dark
     val drawing = LocalFrameDrawing.current
     val picture by produceState<ImageBitmap?>(null, layout, colors) {
         value = withContext(drawing) { drawFrame(layout, colors) }

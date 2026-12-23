@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -13,20 +14,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
 import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Durations
 import app.albayt.core.designsystem.tokens.Easings
+import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
-import app.albayt.core.designsystem.tokens.Size
-import app.albayt.core.designsystem.tokens.Space
 
 /**
- * A switch (design v8 §6): `switchW × switchH`; off `lineStrong`, on `accent`; the knob is `surface`. [label] is what
- * it turns on, spoken with its state ([onLabel] / [offLabel], from the caller's strings).
+ * A switch (the board's `.sw`): 44 × 26. Off: a `lineSoft` track and a `bg` thumb with a `line` outline. On: an
+ * `accent` track, and the thumb's outline turns `accent`. [label] is what it turns on, spoken with its state
+ * ([onLabel] / [offLabel], from the caller's strings).
  */
 @Composable
 fun Switch(
@@ -53,22 +57,27 @@ fun Switch(
 @Composable
 internal fun SwitchTrack(checked: Boolean) {
     val colors = AppTheme.colors
-    val track by animateColorAsState(
-        if (checked) colors.accent else colors.lineStrong,
-        tween(Durations.fast, easing = Easings.standard),
-    )
-    val knobSize = Size.switchH - Space.s4 - Space.s4
+    val motion = tween<Color>(Durations.fast, easing = Easings.standard)
+    val track by animateColorAsState(if (checked) colors.accent else colors.lineSoft, motion)
+    val outline by animateColorAsState(if (checked) colors.accent else colors.line, motion)
+    val inset = (Measure.switchHeight - Measure.switchThumb) / 2
     val offset by animateDpAsState(
-        if (checked) Size.switchW - knobSize - Space.s4 - Space.s4 else Space.s0,
+        if (checked) Measure.switchWidth - Measure.switchThumb - inset - inset else 0.dp,
         tween(Durations.fast, easing = Easings.standard),
     )
     Box(
         modifier = Modifier
-            .size(Size.switchW, Size.switchH)
+            .size(Measure.switchWidth, Measure.switchHeight)
             .background(track, RoundedCornerShape(Radius.pill))
-            .padding(Space.s4),
+            .padding(inset),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Box(Modifier.padding(start = offset).size(knobSize).background(colors.surface, CircleShape))
+        Box(
+            Modifier
+                .padding(start = offset)
+                .size(Measure.switchThumb)
+                .background(colors.bg, CircleShape)
+                .border(Border.hairline, outline, CircleShape),
+        )
     }
 }

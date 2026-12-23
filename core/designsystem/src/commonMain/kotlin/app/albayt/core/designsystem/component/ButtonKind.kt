@@ -23,28 +23,30 @@ import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
 import app.albayt.core.designsystem.tokens.Border
+import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.designsystem.tokens.button
 
-/** The button kinds of design v8 §6. One [Primary] per screen. */
+/** The button kinds of the board. One [Primary] per screen: the accent is for a screen's one main action. */
 enum class ButtonKind {
-    /** `inverse` fill, `onInverse` text. */
+    /** `.btn`: `accent` fill, `onAccent` words. */
     Primary,
 
-    /** `surface` fill, `lineStrong` border. */
+    /** `.btn2`: a `line` outline, no fill. */
     Secondary,
 
-    /** A secondary button with `danger` text: «ارفض» in the review queue (H2). */
+    /** `.btnd`: a `danger` outline and `danger` words. */
     Danger,
 
-    /** `accent` text, no fill. */
+    /** Words only, in `accentInk`. */
     Text,
 }
 
 /**
- * A button: `pill`, `label` text, 44 visible and at least 48 to touch (design v8 §4, §6). [icon] sits before the
- * text. The text is the button's spoken label.
+ * A button: a `pill`, 44 visible and at least 48 to touch. [icon] sits before the words. The words are the button's
+ * spoken label. Disabled, it is a `surface` fill with `textMuted` words (docs/design-requests.md).
  */
 @Composable
 fun Button(
@@ -58,35 +60,37 @@ fun Button(
     val shape = RoundedCornerShape(Radius.pill)
     val colors = AppTheme.colors
     val (fill, content) = when {
-        !enabled -> colors.surface to colors.textFaint
-        kind == ButtonKind.Primary -> colors.inverse to colors.onInverse
-        kind == ButtonKind.Secondary -> colors.surface to colors.text
-        kind == ButtonKind.Danger -> colors.surface to colors.danger
-        else -> Color.Transparent to colors.accent
+        !enabled -> colors.surface to colors.textMuted
+        kind == ButtonKind.Primary -> colors.accent to colors.onAccent
+        kind == ButtonKind.Danger -> Color.Transparent to colors.danger
+        kind == ButtonKind.Secondary -> Color.Transparent to colors.text
+        else -> Color.Transparent to colors.accentInk
     }
-    val border = if (!enabled || kind == ButtonKind.Secondary || kind == ButtonKind.Danger) {
-        Modifier.border(Border.hairline, colors.lineStrong, shape)
-    } else {
-        Modifier
+    val outline = when {
+        !enabled -> colors.lineSoft
+        kind == ButtonKind.Secondary -> colors.line
+        kind == ButtonKind.Danger -> colors.danger
+        else -> null
     }
+    val border = if (outline != null) Modifier.border(Border.hairline, outline, shape) else Modifier
     val click = if (enabled) Modifier.tappable(shape, Role.Button, onClick) else Modifier.semantics { disabled() }
     // Like TouchTarget, but the pill takes the caller's minimum width, so `Modifier.fillMaxWidth()` makes a full-width
     // button; the pill keeps its own height (`button`) inside the 48 dp target.
     Layout(
-        modifier = modifier.sizeIn(minWidth = Size.touchMin, minHeight = Size.touchMin),
+        modifier = modifier.sizeIn(minWidth = Size.tapTarget, minHeight = Size.tapTarget),
         content = {
             Row(
                 modifier = Modifier
-                    .heightIn(min = Size.button)
+                    .heightIn(min = Measure.button)
                     .background(fill, shape)
                     .then(border)
                     .then(click)
-                    .padding(horizontal = Space.s16),
-                horizontalArrangement = Arrangement.spacedBy(Space.s8, Alignment.CenterHorizontally),
+                    .padding(horizontal = Measure.buttonPadding, vertical = Space.s8),
+                horizontalArrangement = Arrangement.spacedBy(Space.s6, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (icon != null) Icon(icon, contentDescription = null, tint = content, size = Size.iconM)
-                BasicText(text, style = AppTheme.text.label.copy(color = content, textAlign = TextAlign.Center))
+                if (icon != null) Icon(icon, contentDescription = null, tint = content, size = Size.icon)
+                BasicText(text, style = AppTheme.text.button.copy(color = content, textAlign = TextAlign.Center))
             }
         },
     ) { measurables, constraints ->
@@ -98,9 +102,8 @@ fun Button(
 }
 
 /**
- * An icon-only button: the icon at [size] (`iconM` unless the design says otherwise) in a 48 × 48
- * target. [label] is spoken by TalkBack and VoiceOver and is
- * required (design v8 §9).
+ * An icon-only button: the icon at [size] (`icon` unless the board says otherwise) in a 48 × 48 target. [label] is
+ * spoken by TalkBack and VoiceOver and is required.
  */
 @Composable
 fun IconButton(
@@ -109,7 +112,7 @@ fun IconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     tint: Color = AppTheme.colors.text,
-    size: Dp = Size.iconM,
+    size: Dp = Size.icon,
 ) {
     TouchTarget(modifier.tappable(RoundedCornerShape(Radius.pill), Role.Button, onClick)) {
         Icon(icon, contentDescription = label, tint = tint, size = size)

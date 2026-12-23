@@ -18,7 +18,7 @@ dependencies {
     implementation(libs.dependencyAnalysis.gradlePlugin)
     implementation(libs.roborazzi.gradlePlugin)
 
-    // design/tokens.json → Kotlin (albayt.tokens, ADR 0001). Parsed as a JsonElement tree, so no serialization
+    // design/v10/tokens.json → Kotlin (albayt.tokens, ADR 0001). Parsed as a JsonElement tree, so no serialization
     // compiler plugin is needed inside the build logic.
     implementation(libs.kotlinx.serialization.json)
 
@@ -30,6 +30,8 @@ dependencies {
 
 tasks.test {
     // The generator test runs against the real token file, so the build logic is proven on every `check`.
-    systemProperty("albayt.tokensFile", rootDir.parentFile.resolve("design/tokens.json").absolutePath)
+    val tokens = rootDir.parentFile.resolve("design/v10/tokens.json")
+    inputs.file(tokens).withPathSensitivity(PathSensitivity.NONE) // a changed token file runs the test again
+    systemProperty("albayt.tokensFile", tokens.absolutePath)
     systemProperty("albayt.quranSources", rootDir.parentFile.resolve("core/quran/sources").absolutePath)
 }

@@ -5,9 +5,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeRight
@@ -70,7 +71,8 @@ class LandscapeTest {
 
     private fun assertShown(label: String, shown: Boolean) {
         compose.waitForIdle()
-        compose.onAllNodesWithContentDescription(label).assertCountEquals(if (shown) 1 else 0)
+        // A bar's button shows its name; an icon button speaks it.
+        compose.onAllNodes(hasText(label) or hasContentDescription(label)).assertCountEquals(if (shown) 1 else 0)
     }
 
     private fun swipe(gesture: TouchInjectionScope.() -> Unit) {

@@ -41,7 +41,7 @@ The app uses a feature through its navigation entries and its Koin module; the a
 | `:core:model` | Domain types, pure Kotlin | kotlinx-datetime | Exists |
 | `:core:common` | Dispatchers, clock, results and errors, logging | coroutines, Kermit | Exists |
 | `:core:localization` | Arabic formatting: digits, plurals, bidi isolation, references, separators | core-base, Compose Resources | Exists |
-| `:core:designsystem` | Generated tokens, the theme, fonts, icons, every component. The only module that imports Material 3 | `:core:localization`, core-base | Exists on v8 tokens; v10 in stage 1 |
+| `:core:designsystem` | The tokens generated from `design/v10/tokens.json`, the components' own measures read from the board, the theme, fonts, icons, every component. The only module that imports Material 3 | `:core:localization`, core-base | On the v10 tokens. The shared pieces follow the board; the pieces only قُرآن uses are redrawn in stage 2 |
 | `:core:ui` | `ScreenState`, the ViewModel base, the scaffold that owns insets, preview and screenshot helpers | `:core:designsystem`, core-base | Exists |
 | `:core:navigation` | Keys, serializers, the navigator interface, deep links | Navigation 3, core-base | Exists with four tabs; one history in stage 1 |
 | `:core:platform` | Location, haptics, share, local notifications, reduced motion, the microphone permission, external apps | core-base | Exists |

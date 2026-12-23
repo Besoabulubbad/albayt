@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -12,10 +13,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
-import app.albayt.core.designsystem.tokens.Size
+import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Space
+
+/** The top bar's least height, for a screen that keeps room for the bar before it has been measured. */
+val TopBarMinHeight: Dp = Measure.topBar
 
 /** An icon button in a [TopBar]: the icon and its spoken label. */
 data class TopBarAction(val icon: AppIcon, val label: String, val onClick: () -> Unit)
@@ -24,8 +29,8 @@ data class TopBarAction(val icon: AppIcon, val label: String, val onClick: () ->
 data class TopBarBack(val label: String, val onClick: () -> Unit)
 
 /**
- * The top bar (design v8 §6): `topBar` high on `bg`, no divider. Back (mirrored in RTL, from [AppIcon.Back]), the
- * title in `title`, and at most two actions on the far side.
+ * The top bar (the board's `.top`): at least 56 high on `bg`, no divider. Back (mirrored in RTL, from
+ * [AppIcon.Back]), the title in `title`, and at most two actions on the far side.
  */
 @Composable
 fun TopBar(
@@ -34,11 +39,11 @@ fun TopBar(
     back: TopBarBack? = null,
     actions: List<TopBarAction> = emptyList(),
 ) {
-    require(actions.size <= MAX_ACTIONS) { "A top bar has at most $MAX_ACTIONS actions (design v8 §6)" }
+    require(actions.size <= MAX_ACTIONS) { "A top bar has at most $MAX_ACTIONS actions" }
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = Size.topBar)
+            .heightIn(min = Measure.topBar)
             .background(AppTheme.colors.bg)
             .padding(horizontal = Space.s4),
         verticalAlignment = Alignment.CenterVertically,

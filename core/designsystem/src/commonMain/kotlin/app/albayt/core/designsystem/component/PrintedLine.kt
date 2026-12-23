@@ -49,15 +49,15 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.tokens.Border
-import app.albayt.core.designsystem.tokens.Radius
+import app.albayt.core.designsystem.tokens.Corner
 import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.designsystem.tokens.VerseSizes
 import app.albayt.core.model.SurahNameFont
 import kotlin.math.roundToInt
 
@@ -133,7 +133,7 @@ fun PrintedPage(
             onBand = { band -> if (band == null) bands.remove(index) else bands[index] = band },
         )
     }
-    val quran = AppTheme.text.quranCard.copy(color = AppTheme.colors.text, textDirection = TextDirection.Rtl)
+    val quran = AppTheme.verse(VerseSizes.searchResult).copy(color = AppTheme.page.ink)
     // The page's own font draws its words (glyph codes); the basmala and the bands stay in the bundled fonts, since a
     // page font holds only that page's word glyphs (ADR 0013).
     val base = if (pageFont != null) quran.copy(fontFamily = pageFont) else quran
@@ -355,26 +355,30 @@ private class WordTaps(
 )
 
 /**
- * A line of words. The [PrintedLine.Words.selected] words are lit as one band on `selection`, from the first to the
- * last, the gaps between them included, as a selected ayah reads in the printed page. A centred line's words are [spaced]
- * when their font does not carry the printed space itself.
+ * A line of words in the page's ink. The [PrintedLine.Words.selected] words stand on one neutral band, from the first
+ * to the last, the gaps between them included, as a selected ayah reads in the printed page; the
+ * [PrintedLine.Words.highlighted] words (the ayah being recited, or the one arrived at) stand on a band of the accent
+ * tint, drawn over it (the board's Q3 and Q4). A centred line's words are [spaced] when their font does not carry the
+ * printed space itself.
  */
 @Composable
 private fun WordsLine(line: PrintedLine.Words, style: TextStyle, spaced: Boolean, taps: WordTaps) {
-    val selection = AppTheme.colors.selection
+    val page = AppTheme.page
     val haptics = LocalHapticFeedback.current
-    // Each word's start and end on the line, to draw the band behind the selected run.
+    // Each word's start and end on the line, to draw a band behind a run of words.
     val spans = remember(line.words) { mutableStateMapOf<Int, Pair<Float, Float>>() }
     val band = Modifier.drawBehind {
-        val lit = line.selected.mapNotNull { spans[it] }
-        if (lit.isNotEmpty()) {
-            val start = lit.minOf { it.first }
-            drawRoundRect(
-                selection,
-                topLeft = Offset(start, 0f),
-                size = Size(lit.maxOf { it.second } - start, size.height),
-                cornerRadius = CornerRadius(Radius.s.toPx()),
-            )
+        listOf(line.selected to page.selection, line.highlighted to page.recited).forEach { (words, color) ->
+            val run = words.mapNotNull { spans[it] }
+            if (run.isNotEmpty()) {
+                val start = run.minOf { it.first }
+                drawRoundRect(
+                    color,
+                    topLeft = Offset(start, 0f),
+                    size = Size(run.maxOf { it.second } - start, size.height),
+                    cornerRadius = CornerRadius(Corner.c6.toPx()),
+                )
+            }
         }
     }
     val reportBand = Modifier.onGloballyPositioned { coordinates ->
@@ -399,7 +403,6 @@ private fun WordsLine(line: PrintedLine.Words, style: TextStyle, spaced: Boolean
         verticalAlignment = Alignment.CenterVertically,
     ) {
         line.words.forEachIndexed { index, word ->
-            val color = if (index in line.highlighted) AppTheme.colors.accent else AppTheme.colors.text
             val tap = if (taps.onTap != null || taps.onLongPress != null) {
                 Modifier.combinedClickable(
                     interactionSource = null,
@@ -418,7 +421,7 @@ private fun WordsLine(line: PrintedLine.Words, style: TextStyle, spaced: Boolean
             // Never clipped: marks, and the printed basmala's sweep, reach past the word's box and the line's slot.
             BasicText(
                 word,
-                style = style.copy(color = color),
+                style = style.copy(color = page.ink),
                 maxLines = 1,
                 overflow = TextOverflow.Visible,
                 modifier = Modifier
@@ -436,7 +439,9 @@ private fun WordsLine(line: PrintedLine.Words, style: TextStyle, spaced: Boolean
  */
 @Composable
 private fun PrintedSurahBand(band: PrintedLine.Band, height: Dp, names: FontFamily?, modifier: Modifier = Modifier) {
-    val colors = AppTheme.colors
+    // The band is part of the page, so it takes the page's colours, not the app's: the frame in the page's ink over
+    // the neutral band.
+    val page = AppTheme.page
     val spoken = band.spoken()
     Row(
         modifier = modifier
@@ -446,7 +451,7 @@ private fun PrintedSurahBand(band: PrintedLine.Band, height: Dp, names: FontFami
                 heading()
                 contentDescription = spoken
             }
-            .drawBehind { drawBandFrame(colors.accent, colors.accentTint, colors.mushafBg) },
+            .drawBehind { drawBandFrame(page.ink, page.selection, page.paper) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Medallion(band.start, height)
@@ -477,9 +482,9 @@ internal fun BandName(
         // The name shrinks to fit between the medallions (large text, narrow screens) and never wraps or cuts.
         BasicText(
             band.name,
-            style = AppTheme.text.quranCard.copy(
+            style = AppTheme.verse(VerseSizes.searchResult).copy(
                 lineHeight = with(density) { height.toSp() },
-                color = AppTheme.colors.text,
+                color = AppTheme.page.ink,
                 textAlign = TextAlign.Center,
             ),
             maxLines = 1,
@@ -495,7 +500,7 @@ private fun Medallion(mark: BandMark, height: Dp) {
     val density = LocalDensity.current
     val size = with(density) { (height * MEDALLION_TEXT_SHARE).toSp() }
     val style = AppTheme.text.caption.copy(
-        color = AppTheme.colors.accent,
+        color = AppTheme.page.ink,
         fontSize = size,
         lineHeight = size,
         textAlign = TextAlign.Center,
@@ -520,7 +525,7 @@ private fun DrawScope.drawBandFrame(accent: Color, tint: Color, paper: Color) {
     val inset = Space.s4.toPx()
     val h = size.height
     val w = size.width
-    val corner = CornerRadius(Radius.s.toPx())
+    val corner = CornerRadius(Corner.c8.toPx())
     // The band runs from one medallion's centre to the other's, so its ends sit under the medallions.
     val end = h / 2
     drawRoundRect(tint, topLeft = Offset(end, inset), size = Size(w - 2 * end, h - 2 * inset), cornerRadius = corner)
@@ -591,7 +596,7 @@ private fun SurahName(surah: Int, height: Dp, names: FontFamily, share: Float, m
                 fontFamily = names,
                 fontSize = size.toSp(),
                 lineHeight = height.toSp(),
-                color = AppTheme.colors.text,
+                color = AppTheme.page.ink,
             )
         }
         // Two texts, so the space between them is ours: the font has none of its own.

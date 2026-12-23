@@ -29,7 +29,6 @@ import app.albayt.core.designsystem.component.SegmentedControl
 import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.icon.AppIcon
-import app.albayt.core.designsystem.tokens.Layout
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.Downloads
 import app.albayt.core.domain.FontsProgress
@@ -103,7 +102,7 @@ fun DownloadsScreen(
                 back = TopBarBack(stringResource(Res.string.downloads_back)) { onIntent(DownloadsIntent.Back) },
             )
             LazyColumn(
-                contentPadding = PaddingValues(horizontal = Layout.screenPadding, vertical = Space.s12),
+                contentPadding = PaddingValues(horizontal = Space.screenGutter, vertical = Space.s12),
             ) {
                 mushaf(state, format, onIntent)
                 recitation(state, format, onIntent, onNotify)
@@ -168,7 +167,7 @@ private fun LazyListScope.recitation(
         spaced {
             BasicText(
                 stringResource(Res.string.downloads_no_space),
-                style = AppTheme.text.bodyS.copy(color = AppTheme.colors.danger),
+                style = AppTheme.text.body.copy(color = AppTheme.colors.danger),
             )
         }
     }
@@ -253,7 +252,7 @@ private fun Used(bytes: Long, format: AppFormatter) {
 
 @Composable
 private fun Progress(fraction: Float) {
-    Box(Modifier.padding(start = Layout.rowPaddingH, end = Layout.rowPaddingH, bottom = Layout.rowPaddingV)) {
+    Box(Modifier.padding(start = Space.s12, end = Space.s12, bottom = Space.s10)) {
         HizbProgress(fraction)
     }
 }
@@ -368,7 +367,7 @@ private fun MobileDataQuestion(
 private fun Question(title: String, body: String) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
         BasicText(title, style = AppTheme.text.subhead.copy(color = AppTheme.colors.text))
-        BasicText(body, style = AppTheme.text.bodyS.copy(color = AppTheme.colors.textMuted))
+        BasicText(body, style = AppTheme.text.body.copy(color = AppTheme.colors.textMuted))
     }
 }
 

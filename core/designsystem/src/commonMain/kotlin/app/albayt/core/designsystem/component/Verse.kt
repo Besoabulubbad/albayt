@@ -1,24 +1,25 @@
 package app.albayt.core.designsystem.component
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -26,6 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextDirection
@@ -33,35 +35,26 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
-import app.albayt.core.designsystem.icon.Icon
 import app.albayt.core.designsystem.tokens.Border
-import app.albayt.core.designsystem.tokens.Layout
+import app.albayt.core.designsystem.tokens.Corner
+import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
-import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
-
-/** Which Quran text size a [VerseCard] uses (design v8 §3). */
-enum class VerseSize {
-    /** `quranCard`: search results, topics, collections, stations. */
-    Card,
-
-    /** `quranHero`: تذكرة. */
-    Hero,
-
-    /** `quranAttach`: a verse attached to a post, on `surfaceSunk`, radius `m`. */
-    Attached,
-}
+import app.albayt.core.designsystem.tokens.VerseSizes
 
 /** The play button of a [VerseCard], with its spoken label. */
 data class VersePlay(val label: String, val onClick: () -> Unit)
 
 /**
- * The single way to show a verse outside the Mushaf (design v8 §6). [ref] in `meta` («إبراهيم ٧»), an optional
- * [play] button (`iconS`, `accent`) and drag handle, then the whole verse: [words] in order, never cut, with the words
- * at [highlighted] (0-based) in `accent` colour only, and the end [marker] («﴿٧﴾») in `verseNumber`.
+ * A verse outside the Mushaf, as a search result draws it (the board's `.res`): a `lineSoft` outline, radius `card`.
+ * [ref] in `meta` («إبراهيم ٧») with an optional [play] button, then the whole verse: [words] in order, never cut,
+ * with the end [marker] from the text, and [details] under it.
  *
- * The caller gives the words of the text it draws (Digital Khatt, ADR 0013) and maps content word ranges onto them;
- * this component only draws. Screen readers read the reference and the verse as one block (design v8 §9).
+ * The words at [highlighted] (0-based) are marked as the design marks a match: in the light theme a band of
+ * `searchHighlight` behind the words, in the dark theme no band and the words in `accentInk`.
+ *
+ * The caller gives the words of the text it draws and maps content word ranges onto them; this component only
+ * draws. Screen readers read the reference and the verse as one block.
  */
 @Composable
 fun VerseCard(
@@ -70,27 +63,15 @@ fun VerseCard(
     modifier: Modifier = Modifier,
     highlighted: Set<Int> = emptySet(),
     marker: String? = null,
-    size: VerseSize = VerseSize.Card,
     play: VersePlay? = null,
-    draggable: Boolean = false,
-    overline: String? = null,
-    link: VerseLink? = null,
-    check: VerseCheck? = null,
     details: String? = null,
-    footer: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) = VerseCard(
     ref = ref,
     ayahs = listOf(VerseAyah(words, marker, highlighted)),
     modifier = modifier,
     details = details,
-    size = size,
     play = play,
-    draggable = draggable,
-    overline = overline,
-    link = link,
-    check = check,
-    footer = footer,
     onClick = onClick,
 )
 
@@ -102,7 +83,7 @@ data class VerseAyah(val words: List<String>, val marker: String?, val highlight
 
 /**
  * A [VerseCard] for a passage of several ayahs («الرعد ٢١–٢٢»): every ayah in full, in order, each followed by its
- * own end marker. A quote is never shown without its full verses (DESIGN §1).
+ * own end marker. A quote is never shown without its full verses.
  */
 @Composable
 fun VerseCard(
@@ -110,166 +91,133 @@ fun VerseCard(
     ayahs: List<VerseAyah>,
     modifier: Modifier = Modifier,
     details: String? = null,
-    size: VerseSize = VerseSize.Card,
     play: VersePlay? = null,
-    draggable: Boolean = false,
-    overline: String? = null,
-    link: VerseLink? = null,
-    check: VerseCheck? = null,
-    footer: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
-    val attached = size == VerseSize.Attached
-    val shape = RoundedCornerShape(if (attached) Radius.m else Radius.l)
-    val style = when (size) {
-        VerseSize.Card -> AppTheme.text.quranCard
-        VerseSize.Hero -> AppTheme.text.quranHero
-        VerseSize.Attached -> AppTheme.text.quranAttach
-    }
-    val verse = verseText(ayahs, colors.accent)
+    val shape = RoundedCornerShape(Radius.card)
+    // In the dark theme the band is transparent and the matched words carry the accent instead.
+    val banded = colors.searchHighlight.alpha > 0f
+    val verse = verseText(ayahs, if (banded) colors.text else colors.accentInk)
     val spoken = listOfNotNull(ref, details, ayahs.joinToString(" ") { it.words.joinToString(" ") }).joinToString("، ")
     val click = if (onClick != null) Modifier.tappable(shape, Role.Button, onClick) else Modifier
-    val ground = if (attached) {
-        Modifier.background(colors.surfaceSunk, shape)
-    } else {
-        Modifier.background(colors.surface, shape).border(Border.hairline, colors.line, shape)
-    }
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .then(ground)
+            .border(Border.hairline, colors.lineSoft, shape)
             .then(click)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
-            .padding(Layout.cardPadding),
+            .padding(start = Space.s14, end = Space.s14, top = Space.s10, bottom = Space.s12),
         verticalArrangement = Arrangement.spacedBy(Space.s4),
     ) {
-        VerseHeader(ref, overline, play, draggable, link, check)
-        QuranText(verse, style.copy(color = colors.text))
+        if (ref != null || play != null) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BasicText(
+                    ref.orEmpty(),
+                    style = AppTheme.text.meta.copy(color = colors.textMuted),
+                    modifier = Modifier.weight(1f),
+                )
+                if (play != null) IconButton(AppIcon.Play, play.label, play.onClick, size = Measure.iconSmall)
+            }
+        }
+        QuranText(
+            text = verse.text,
+            style = AppTheme.verse(VerseSizes.searchResult).copy(color = colors.text),
+            bands = if (banded) verse.matches else emptyList(),
+            band = colors.searchHighlight,
+        )
         if (details != null) BasicText(details, style = AppTheme.text.meta.copy(color = colors.textMuted))
-        if (footer != null) Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { footer() }
     }
 }
 
 /**
  * Quran text: always Arabic and right to left, whatever the interface language (ADR 0014), so it starts on the right
  * even inside an English, left-to-right screen. Every component that shows Quran text draws it through this.
+ *
+ * [bands] are ranges of the text to mark with a band of [band] behind the words, drawn from 30% to 80% of the line
+ * as a marker pen would (the board's `.res .hl`).
  */
 @Composable
-internal fun QuranText(text: AnnotatedString, style: TextStyle, modifier: Modifier = Modifier) {
+internal fun QuranText(
+    text: AnnotatedString,
+    style: TextStyle,
+    modifier: Modifier = Modifier,
+    bands: List<IntRange> = emptyList(),
+    band: Color = Color.Transparent,
+) {
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
+    val marked = if (bands.isEmpty()) {
+        Modifier
+    } else {
+        Modifier.drawBehind {
+            val drawn = layout ?: return@drawBehind
+            bands.forEach { range ->
+                // A range that runs over a line's end is marked line by line.
+                for (line in drawn.getLineForOffset(range.first)..drawn.getLineForOffset(range.last)) {
+                    val from = maxOf(range.first, drawn.getLineStart(line))
+                    val until = minOf(range.last + 1, drawn.getLineEnd(line, visibleEnd = true))
+                    if (from >= until) continue
+                    val box = drawn.getPathForRange(from, until).getBounds()
+                    drawRoundRect(
+                        color = band,
+                        topLeft = Offset(box.left, box.top + box.height * BAND_TOP),
+                        size = Size(box.width, box.height * (BAND_BOTTOM - BAND_TOP)),
+                        cornerRadius = CornerRadius(Corner.c2.toPx()),
+                    )
+                }
+            }
+        }
+    }
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        BasicText(text, modifier = modifier.fillMaxWidth(), style = style.copy(textDirection = TextDirection.Rtl))
+        BasicText(
+            text = text,
+            modifier = modifier.fillMaxWidth().then(marked),
+            style = style.copy(textDirection = TextDirection.Rtl),
+            onTextLayout = { layout = it },
+        )
     }
 }
 
-/** The ayahs in order, each word highlighted or not, each ayah closed by its own mark. */
-private fun verseText(ayahs: List<VerseAyah>, accent: Color) = buildAnnotatedString {
-    ayahs.forEachIndexed { index, ayah ->
-        if (index > 0) append(WORD_SPACE)
-        ayah.words.forEachIndexed { i, word ->
-            if (i > 0) append(WORD_SPACE)
-            if (i in ayah.highlighted) withStyle(SpanStyle(color = accent)) { append(word) } else append(word)
-        }
-        if (ayah.marker != null) {
-            append(WORD_SPACE)
-            append(ayah.marker)
+/** A verse's text and the ranges of it that matched, neighbours joined so a phrase is one band. */
+private class VerseText(val text: AnnotatedString, val matches: List<IntRange>)
+
+/** The ayahs in order, each ayah closed by its own mark; matched words take [matched] as their colour. */
+private fun verseText(ayahs: List<VerseAyah>, matched: Color): VerseText {
+    val matches = mutableListOf<IntRange>()
+    val text = buildAnnotatedString {
+        ayahs.forEachIndexed { index, ayah ->
+            if (index > 0) append(WORD_SPACE)
+            ayah.words.forEachIndexed { i, word ->
+                if (i > 0) append(WORD_SPACE)
+                if (i in ayah.highlighted) {
+                    val start = length
+                    withStyle(SpanStyle(color = matched)) { append(word) }
+                    // A word that follows a matched word joins its band, with the space between them.
+                    val previous = matches.lastOrNull()
+                    if (i > 0 && (i - 1) in ayah.highlighted && previous != null) {
+                        matches[matches.lastIndex] = previous.first until length
+                    } else {
+                        matches += start until length
+                    }
+                } else {
+                    append(word)
+                }
+            }
+            if (ayah.marker != null) {
+                append(WORD_SPACE)
+                append(ayah.marker)
+            }
         }
     }
+    return VerseText(text, matches)
 }
 
 /**
  * The space between the words of a verse. The Quran font's own space is drawn for a justified page and is very narrow
  * in running text, so the words would seem to touch; an en space keeps them apart as in a printed line.
  */
-private const val WORD_SPACE = "\u2002"
+private const val WORD_SPACE = " "
 
-/** The line above a verse: the overline (تذكرة) and the ref, or the ref alone; then play and the drag handle. */
-@Composable
-private fun VerseHeader(
-    ref: String?,
-    overline: String?,
-    play: VersePlay?,
-    draggable: Boolean,
-    link: VerseLink?,
-    check: VerseCheck?,
-) {
-    val empty = ref == null && overline == null && play == null && link == null && check == null
-    if (empty && !draggable) return
-    val colors = AppTheme.colors
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        val metaStyle = AppTheme.text.meta.copy(color = colors.textMuted)
-        if (overline != null) BasicText(overline, style = metaStyle, modifier = Modifier.weight(1f))
-        BasicText(ref.orEmpty(), style = metaStyle, modifier = if (overline == null) Modifier.weight(1f) else Modifier)
-        if (play != null) IconButton(AppIcon.Play, play.label, play.onClick, tint = colors.accent, size = Size.iconS)
-        if (draggable) Icon(AppIcon.Reorder, contentDescription = null, tint = colors.iconQuiet, size = Size.iconM)
-        if (link != null) {
-            TouchTarget(Modifier.tappable(RoundedCornerShape(Radius.pill), Role.Button, link.onClick)) {
-                BasicText(link.label, style = AppTheme.text.label.copy(color = colors.accent))
-            }
-        }
-        if (check != null) Checkbox(check.checked, check.onCheckedChange, check.label)
-    }
-}
-
-/** A checkbox on a verse in the verse picker (B8): [label] says which verse («اختر البقرة ١٥٣»). */
-data class VerseCheck(val checked: Boolean, val label: String, val onCheckedChange: (Boolean) -> Unit)
-
-/** A link in a verse card's header: «اعرض ٣ آيات» on a range that shows its first verse (design v8 §6 Thread). */
-data class VerseLink(val label: String, val onClick: () -> Unit)
-
-/**
- * A verse reference as a chip (design v8 §6): an `accentTint` pill with a small quote icon and the ref («البقرة
- * ١٥٥»). Tapping opens the verse.
- */
-@Composable
-fun VerseChip(ref: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val colors = AppTheme.colors
-    val shape = RoundedCornerShape(Radius.pill)
-    TouchTarget(modifier) {
-        Row(
-            modifier = Modifier
-                .heightIn(min = Size.chip)
-                .background(colors.accentTint, shape)
-                .tappable(shape, Role.Button, onClick)
-                .padding(horizontal = Space.s12),
-            horizontalArrangement = Arrangement.spacedBy(Space.s4),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(AppIcon.ShareVerse, contentDescription = null, tint = colors.accent, size = Size.iconS)
-            BasicText(ref, style = AppTheme.text.label.copy(color = colors.accent))
-        }
-    }
-}
-
-/** A private note (design v8 §6): [title] («تأمّلي (خاص بي)») and the text on `noteBg`, radius `m`. Never shared. */
-@Composable
-fun NoteBox(title: String, text: String, modifier: Modifier = Modifier) {
-    val colors = AppTheme.colors
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(colors.noteBg, RoundedCornerShape(Radius.m))
-            .padding(Layout.cardPadding),
-        verticalArrangement = Arrangement.spacedBy(Space.s4),
-    ) {
-        BasicText(title, style = AppTheme.text.label.copy(color = colors.noteText))
-        BasicText(text, style = AppTheme.text.bodyS.copy(color = colors.noteText))
-    }
-}
-
-/**
- * A rule box of الضياء (design v8 §6): `surface`, an `accent` line on the start side, no rounded corners, the
- * [overline] in `accent`. The line is 3 dp; the tokens' only 3 dp size is `progress`, used here
- * (docs/design-requests.md §9).
- */
-@Composable
-fun RuleBox(overline: String, text: String, modifier: Modifier = Modifier) {
-    val colors = AppTheme.colors
-    Row(modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min).background(colors.surface)) {
-        Box(Modifier.width(Size.progress).fillMaxHeight().background(colors.accent))
-        Column(Modifier.padding(Layout.cardPadding), verticalArrangement = Arrangement.spacedBy(Space.s4)) {
-            BasicText(overline, style = AppTheme.text.label.copy(color = colors.accent))
-            BasicText(text, style = AppTheme.text.body.copy(color = colors.text))
-        }
-    }
-}
+/** Where the marker band sits in the line's height: from 30% to 80% (the board's `.res .hl`). */
+private const val BAND_TOP = 0.3f
+private const val BAND_BOTTOM = 0.8f

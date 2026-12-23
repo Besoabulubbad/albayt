@@ -10,7 +10,7 @@ import org.gradle.api.tasks.PathSensitive
 import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 
-/** Generates the design-token Kotlin sources from `design/tokens.json` (see [DesignTokenCodegen]). */
+/** Generates the design-token Kotlin sources from `design/v10/tokens.json` (see [DesignTokenCodegen]). */
 @CacheableTask
 abstract class GenerateDesignTokensTask : DefaultTask() {
 

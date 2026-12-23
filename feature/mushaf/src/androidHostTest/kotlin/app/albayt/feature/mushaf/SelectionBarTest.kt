@@ -7,7 +7,7 @@ import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
@@ -88,7 +88,7 @@ class SelectionBarTest {
 
     private fun assertBar(shown: Boolean) {
         compose.waitForIdle()
-        compose.onAllNodesWithContentDescription("احفظ").assertCountEquals(if (shown) 1 else 0)
+        compose.onAllNodesWithText("احفظ").assertCountEquals(if (shown) 1 else 0)
     }
 
     /** The Mushaf opens right to left: the next page comes from the left. */

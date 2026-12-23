@@ -111,7 +111,7 @@ private fun Download(download: FontDownload, format: AppFormatter, onNetwork: (B
         download.mobileData == MobileData.Allowed -> stringResource(Res.string.reader_fonts_waiting, present, total)
         else -> stringResource(Res.string.reader_fonts_waiting_wifi, present, total)
     }
-    val quiet = AppTheme.text.bodyS.copy(color = AppTheme.colors.textMuted)
+    val quiet = AppTheme.text.body.copy(color = AppTheme.colors.textMuted)
     BasicText(status, style = quiet)
     if (progress.complete) return
     val megabytes = format.digits(MushafFonts.TOTAL_BYTES / BYTES_PER_MEGABYTE)

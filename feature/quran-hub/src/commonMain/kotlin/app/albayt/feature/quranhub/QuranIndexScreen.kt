@@ -26,7 +26,6 @@ import app.albayt.core.designsystem.component.ScreenTitle
 import app.albayt.core.designsystem.component.SearchEntry
 import app.albayt.core.designsystem.component.SegmentedControl
 import app.albayt.core.designsystem.icon.AppIcon
-import app.albayt.core.designsystem.tokens.Layout
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.IndexPart
 import app.albayt.core.localization.AppFormatter
@@ -106,7 +105,7 @@ fun QuranIndexScreen(state: QuranIndexUiState, onIntent: (QuranIndexIntent) -> U
     }
 }
 
-private val Edges = Modifier.padding(horizontal = Layout.screenPadding)
+private val Edges = Modifier.padding(horizontal = Space.screenGutter)
 
 /** An item above the list's rows, which sit together: the space under it is its own. */
 @Composable

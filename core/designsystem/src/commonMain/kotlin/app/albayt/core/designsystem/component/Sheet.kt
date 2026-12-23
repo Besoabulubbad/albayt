@@ -1,12 +1,14 @@
 package app.albayt.core.designsystem.component
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -42,33 +44,38 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
+import app.albayt.core.designsystem.tokens.Border
+import app.albayt.core.designsystem.tokens.Corner
 import app.albayt.core.designsystem.tokens.Durations
 import app.albayt.core.designsystem.tokens.Easings
-import app.albayt.core.designsystem.tokens.Layout
+import app.albayt.core.designsystem.tokens.Elevations
+import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 
 /**
- * A sheet's body (design v8 §6): `surface`, radius `xl` on the top corners, the grab handle (`grab` wide,
- * `lineStrong`), padding `sheetPadding`. The handle's height is not in the tokens; it uses `space.4`
- * (docs/design-requests.md §9).
+ * A sheet's body (the board's `.sheet`): `bg`, radius `sheet` on the top corners, a `lineSoft` line along its top,
+ * the grab handle (36 × 4, `lineSoft`), 16 inside. It floats over the scrim with the third shadow.
  */
 @Composable
 fun SheetSurface(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(topStart = Radius.sheet, topEnd = Radius.sheet)
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(AppTheme.colors.surface, RoundedCornerShape(topStart = Radius.xl, topEnd = Radius.xl))
-            .padding(horizontal = Layout.sheetPadding)
-            .padding(bottom = Layout.sheetPadding),
+            .elevated(Elevations.level3, shape)
+            .background(AppTheme.colors.bg, shape)
+            .border(Border.hairline, AppTheme.colors.lineSoft, shape)
+            .padding(horizontal = Space.s16)
+            .padding(top = Space.s8, bottom = Space.s16),
         verticalArrangement = Arrangement.spacedBy(Space.s12),
     ) {
-        Box(Modifier.fillMaxWidth().padding(vertical = Space.s8), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Box(
                 Modifier
-                    .size(width = Size.grab, height = Space.s4)
-                    .background(AppTheme.colors.lineStrong, RoundedCornerShape(Radius.pill)),
+                    .size(width = Measure.grabWidth, height = Measure.grabHeight)
+                    .background(AppTheme.colors.lineSoft, RoundedCornerShape(Corner.c2)),
             )
         }
         content()
@@ -76,8 +83,9 @@ fun SheetSurface(modifier: Modifier = Modifier, content: @Composable ColumnScope
 }
 
 /**
- * A modal sheet over `scrim` (design v8 §2, §5): it slides up at `sheet` with `decelerate` and leaves with
- * `accelerate`; with [reducedMotion] it cross-fades at `fast` instead. Tapping the scrim calls [onDismiss].
+ * A modal sheet over `scrim`: it slides up at `base` with `standard` and leaves with `leaving`; with
+ * [reducedMotion] it only appears and goes (every duration is 0, design answers §25). Tapping the scrim calls
+ * [onDismiss].
  */
 @Composable
 fun ModalSheet(
@@ -90,14 +98,14 @@ fun ModalSheet(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val enter = if (reducedMotion) {
-        fadeIn(tween(Durations.fast))
+        fadeIn(snap())
     } else {
-        slideInVertically(tween(Durations.sheet, easing = Easings.decelerate)) { it }
+        slideInVertically(tween(Durations.base, easing = Easings.standard)) { it }
     }
     val exit = if (reducedMotion) {
-        fadeOut(tween(Durations.fast))
+        fadeOut(snap())
     } else {
-        slideOutVertically(tween(Durations.sheet, easing = Easings.accelerate)) { it }
+        slideOutVertically(tween(Durations.base, easing = Easings.leaving)) { it }
     }
     // Back (and the iOS swipe) closes the open sheet, not the screen under it.
     NavigationBackHandler(
@@ -108,8 +116,8 @@ fun ModalSheet(
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         AnimatedVisibility(
             visible && scrim,
-            enter = fadeIn(tween(Durations.fast)),
-            exit = fadeOut(tween(Durations.fast)),
+            enter = fadeIn(if (reducedMotion) snap() else tween(Durations.fast)),
+            exit = fadeOut(if (reducedMotion) snap() else tween(Durations.fast)),
         ) {
             Box(
                 Modifier
@@ -185,13 +193,13 @@ fun AyahSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = Size.touchMin)
-                    .tappable(RoundedCornerShape(Radius.m), Role.Button, ask.onClick),
+                    .heightIn(min = Size.tapTarget)
+                    .tappable(RoundedCornerShape(Corner.c12), Role.Button, ask.onClick),
                 horizontalArrangement = Arrangement.spacedBy(Space.s8),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(ask.icon, contentDescription = null, tint = colors.accent, size = Size.iconM)
-                BasicText(ask.label, style = AppTheme.text.label.copy(color = colors.accent))
+                Icon(ask.icon, contentDescription = null, tint = colors.accentInk, size = Size.icon)
+                BasicText(ask.label, style = AppTheme.text.label.copy(color = colors.accentInk))
             }
         }
     }
@@ -200,18 +208,18 @@ fun AyahSheet(
 @Composable
 private fun ActionTile(action: AyahAction, filled: Boolean, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
-    val shape = RoundedCornerShape(Radius.m)
-    val (fill, content) = if (filled) colors.accent to colors.onAccent else colors.surfaceSunk to colors.text
+    val shape = RoundedCornerShape(Corner.c12)
+    val (fill, content) = if (filled) colors.accent to colors.onAccent else colors.surface2 to colors.text
     Column(
         modifier = modifier
-            .heightIn(min = Size.settingsRowMin)
+            .heightIn(min = Measure.rowTall)
             .background(fill, shape)
             .tappable(shape, Role.Button, action.onClick)
             .padding(vertical = Space.s8, horizontal = Space.s2),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.s4, Alignment.CenterVertically),
     ) {
-        Icon(action.icon, contentDescription = null, tint = content, size = Size.iconM)
+        Icon(action.icon, contentDescription = null, tint = content, size = Size.icon)
         BasicText(
             action.label,
             style = AppTheme.text.label.copy(color = content, textAlign = TextAlign.Center),
