@@ -12,7 +12,7 @@ Every Gradle module of the final version (design v10, [ADR 0036](../adr/0036-des
 
 | Module | Owns | May depend on | State |
 |---|---|---|---|
-| `:app:android` | `MainActivity`, edge-to-edge, predictive back, the app icon and splash, widgets, shortcuts, the `direct` and `play` flavours | `:app:shared`, `:core:platform` | Exists; widgets and shortcuts in stage 6 |
+| `:app:android` | `MainActivity`, edge-to-edge, predictive back, the app icon and splash, widgets, shortcuts, the `direct` and `play` flavours | `:app:shared`, `:core:platform`, `:core:update` | Exists; the update in stage 1b, widgets and shortcuts in stage 6 |
 | `:app:shared` | `App()`, Koin start, `NavDisplay`, the navigator, iOS `MainViewController()` | everything | Exists |
 | `iosApp/` | The Xcode project, the widget extension, the Swift side of the voice library | the shared framework | Exists; the Swift side in stage 5, the extension in stage 6 |
 | `:app:desktop` | The reciter's console for Mac and Windows (D1, D2) | `:app:shared` | After this version's mobile release |
@@ -25,12 +25,12 @@ All features share one contract: they may depend on `:core:ui`, `:core:designsys
 |---|---|---|
 | `:feature:home` | H1, H1b, H1c: the main page | Exists as the v8 الذكر tab; rebuilt in stage 1 |
 | `:feature:moon` | H4 | Stage 1 |
-| `:feature:quran` | Q1, Q1b: the index. Q6, Q6b, Q6c: search. Q7: advanced search. «التنزيلات» | Exists as `:feature:quran-hub`; renamed in stage 2 |
-| `:feature:mushaf` | Q2, Q3, Q5: the reader. Q8: «دراسة». The player | Exists; «دراسة» in stage 3 |
+| `:feature:quran` | Q1, Q1b: the index. Q6, Q6b, Q6c: search. Q7: advanced search. Q10, Q10b: «التنزيلات» | Exists as `:feature:quran-hub`; renamed in stage 2 |
+| `:feature:mushaf` | Q2, Q3, Q3b to Q3d, Q5: the reader. Q4, Q4b: the player and the dock. Q8: «دراسة» | Exists; «دراسة» in stage 3 |
 | `:feature:shelf` | Q1c, Q9: المرجعيات: bookmarks, notes, collections | Stage 3 |
-| `:feature:dhikr` | W2, W2b, W2c, S0: the ذِكر page. R1, R2, R3: the radio | Stage 4 |
+| `:feature:dhikr` | W2, W2b to W2e, S0: the ذِكر page. R1, R2, R3: the radio | Stage 4 |
 | `:feature:live` | L, M and S screens: the listener, the moderator, the reciter on the phone | Stage 5 |
-| `:feature:account` | A1 to A4: حسابي, أسئلتي, settings, sign-in. «قواعد البيت», «رأيك», «عن البيت» | Stage 5 |
+| `:feature:account` | A1 to A9: حسابي, أسئلتي, settings, sign-in, «رأيك» and «الآراء», «قواعد البيت», «عن البيت», «ما نحفظه عنك» with the usage switch | Stage 1b (the switch and the pages that lead to it), stage 5 (the rest) |
 
 ## Core
 
@@ -50,9 +50,10 @@ All features share one contract: they may depend on `:core:ui`, `:core:designsys
 | `:core:tracking` | Verse tracking: our rules for what listeners see, and the seam over the listening library, wherever it runs | `:core:quran`, core-base | Stage 5 |
 | `:core:realtime` | The one interface to the server: join, leave, the microphone, state and events, the account, the schedule. The voice library sits behind it | `:core:live`, core-base | Stage 5 |
 | `:core:database` | SQLDelight schema and migrations: the shelf, settings, downloads, search history | core-base | Exists |
-| `:core:analytics` | The allow-listed event wrapper and the consent gate | core-base | Exists |
-| `:core:update` | The direct APK's own update: the check, the download, its verification (ADR 0010) | `:core:platform`, core-base | Stage 7 |
-| `:core:data` | Repositories (Flow), offline first | `:core:database`, `:core:quran`, `:core:astronomy`, `:core:audio`, `:core:tracking`, `:core:realtime`, core-base | Exists |
+| `:core:analytics` | The typed events of the tracking plan and the switch that gates them; it knows nothing of Firebase | core-base | Exists |
+| `:core:update` | The handed-out app's own update: the check, the download, its verification, the install (ADR 0010) | `:core:platform`, core-base | Stage 1b |
+| `:core:firebase` | The one seam over Firebase: usage counts and crash reports behind the switch, and the radio's on-air value | core-base | Stage 1b (usage), stage 4 (the radio) |
+| `:core:data` | Repositories (Flow), offline first | `:core:database`, `:core:quran`, `:core:astronomy`, `:core:audio`, `:core:tracking`, `:core:realtime`, `:core:firebase`, core-base | Exists |
 | `:core:domain` | Use cases and business rules | `:core:data` interfaces, the engines' readers, core-base | Exists |
 | `:core:testing` | Fixtures, fakes, screenshot runners, coroutine helpers | test-scoped | Exists |
 
@@ -76,6 +77,6 @@ All features share one contract: they may depend on `:core:ui`, `:core:designsys
 
 ## Removed in stage 0
 
-Empty shells of parts that design v10 ends or postpones: `:feature:admin`, `:feature:community`, `:feature:doors`, `:feature:diyaa`, `:feature:hizb`, `:feature:profile`, `:feature:settings`, `:feature:collections`, `:feature:live` (returns in stage 5), `:core:firebase`, `:core:update` (returns in stage 7).
+Empty shells of parts that design v10 ends or postpones: `:feature:admin`, `:feature:community`, `:feature:doors`, `:feature:diyaa`, `:feature:hizb`, `:feature:profile`, `:feature:settings`, `:feature:collections`, `:feature:live` (returns in stage 5), `:core:firebase` and `:core:update` (both return in stage 1b).
 
 The content engines for the doors and الضياء in `:core:quran` stay: they are proven, and ضِياء returns after this version.

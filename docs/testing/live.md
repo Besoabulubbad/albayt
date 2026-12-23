@@ -38,7 +38,10 @@ Checked for every sequence of events a small live can produce (a reciter, two mo
 - **State:** only the reciter changes between تلاوة and استراحة, and ends the live.
 - **Microphones:** in تلاوة every microphone but the reciter's is closed, and an open request is refused. Moving to تلاوة closes them all in the same step.
 - **The stage:** never more than nine with the reciter. A person joins it only after an accepted request. A moderator cannot mute or remove the reciter.
-- **Chat:** closed in تلاوة. In the break, a member writes at most once in 30 seconds; moderators and the reciter are not limited. A person stopped from writing stays stopped until the live ends.
+- **Chat:** off until the reciter turns it on, in a break or while reciting. Pressing play turns it off. Nobody can write while it is off. A message is at most 300 characters. A person stopped from writing stays stopped until the live ends.
+- **Reports:** a message reported by three different people is hidden until a moderator keeps or deletes it. One person's reports of a message count once. Nobody is shown who reported or who blocked.
+- **The reciter away:** ten seconds after his connection drops, the live is in a break. It stays open while a moderator is in it, and a moderator may end it only while the reciter is away. With no moderator it ends after ten minutes, or when fewer than three people listen.
+- **Listening only:** a person who listens from the card counts as a listener and can do nothing else.
 - **Questions:** one for each person, ayah and subject. «تراجع» removes it within five seconds. Counts never go below zero.
 - **Nudges:** from moderators only, at most one in ten seconds each, delivered to the reciter only.
 - **Removal:** a removed person's later requests are all refused.
@@ -46,7 +49,7 @@ Checked for every sequence of events a small live can produce (a reciter, two mo
 
 ### 2. The service from outside
 
-A test client plays each role in each state and sends what that role may not send: open a microphone during the recitation, write while the chat is closed, write too soon, accept its own request, nudge as a member, act after being removed, ask who sent a question, use an expired or borrowed pass.
+A test client plays each role in each state and sends what that role may not send: open a microphone during the recitation, write while the chat is off, write more than 300 characters, report one message many times, accept its own request, nudge as a member, end the live while the reciter is present, act after being removed, ask who sent a question or a report, use an expired or borrowed pass.
 
 - Every such request is refused, and the live's state does not change.
 - No answer from the service carries a questioner's identity, or another person's account details beyond the name and initials they chose.
@@ -58,6 +61,8 @@ Simulated speakers send a known tone; a listener records what reaches it.
 - In تلاوة the listener hears the reciter's tone only, even when a stage member's app is made to send sound.
 - A muted or removed speaker's tone stops within a second.
 - In the break, exactly the open microphones are heard.
+- A speaker's microphone closes when their app goes to the background; the reciter's stays open.
+- A person listening from the card hears exactly what a person inside the live hears.
 - The server holds no recording afterwards, and recording features are off in its settings (a test reads them).
 
 ### 4. Staying in step
@@ -65,15 +70,15 @@ Simulated speakers send a known tone; a listener records what reaches it.
 - Every client reaches the same state whatever the order of arrival, with messages delayed, repeated or lost.
 - A listener who joins late, or returns after a lost connection, shows the current state and place at once, never an old one.
 - A change of state reaches 9 in 10 listeners within one second on a local network.
-- If the reciter's app stops, listeners are told the live is waiting, and nobody else can become the reciter by accident.
+- If the reciter's app stops, the live is in a break within ten seconds, everyone is told it is waiting, and nobody else can become the reciter by accident.
 
 ### 5. Screens by role
 
-- **Listener:** join, follow, scroll away and return, ask, undo, raise a hand, speak in a break, write, see the end.
-- **Moderator:** correct the place, change the range, nudge, accept and decline, mute, remove, delete a message.
-- **Reciter:** start, check, recite, show an ayah, break, answer from the questions list, resume, end.
+- **Listener:** join, or listen only from the card and then open the live without a gap in the sound; follow, scroll away and return, ask, undo, raise a hand, speak in a break, write when the chat is on, report and block, see the end.
+- **Moderator:** correct the place, change the range, nudge at the recited word or a chosen one, accept and decline, mute, remove, delete a message, answer the reports, hold the live while the reciter is away.
+- **Reciter:** start now or on a repeating schedule, check, recite, turn the chat on and off, show an ayah, break, answer from the questions list, resume, lose the connection and return, end.
 - Each journey is also done with large text (200%), a small screen, a screen reader, and with every permission refused once (microphone, notifications).
-- Every action behind a long press has a visible way too.
+- No action exists only as a long press.
 
 ### 6. Load and time
 

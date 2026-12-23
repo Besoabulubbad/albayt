@@ -2,7 +2,8 @@
 
 البيت is used to read the Quran and to listen to it with other people. A wrong word, a verse shown that is not the one recited, a microphone that opens when it must not, or a lost note each cost a person's trust. This page names the parts where a mistake is not acceptable, and how each is proven before it ships.
 
-- [The Quran: reader, listening and search](quran.md)
+- [The Quran: reader and listening](quran.md)
+- [The search](search.md)
 - [Automatic verse tracking](verse-tracking.md)
 - [The live](live.md)
 - [The quality bar for every screen](../guides/quality-bar.md)
@@ -21,7 +22,7 @@
 |---|---|---|---|
 | The Quran's text | A wrong, cut or retyped verse | Every quote and highlight is placed by word range and checked at build time | `core:quran` tests |
 | The page | A word that overlaps, a line outside the page, a page unlike the printed one | All 604 pages laid out at several widths and text sizes; screenshots | [quran.md](quran.md) |
-| Search | A missed ayah, or one that does not belong | Proofs over the whole Quran, with 0 problems | `-PsearchProof=true` |
+| Search | A missed ayah, one that does not belong, or a wrong highlight | Two builders compared over the whole Quran, with 0 problems | [search.md](search.md) |
 | Listening | The lit ayah drifting from the voice | Timings checked against the audio itself | `tooling/recitation-check` |
 | The radio | Two people hearing different moments | The position is a function of the clock, tested by property and with two players | `core:audio` tests |
 | Verse tracking | Listeners shown an ayah the reciter is not reading | Six layers, from a word-by-word proof to rehearsals | [verse-tracking.md](verse-tracking.md) |

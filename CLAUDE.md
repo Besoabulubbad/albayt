@@ -9,8 +9,15 @@ This file is the contract between the codebase and any AI agent (Claude Code, th
 ## Before you change anything
 
 1. Read [docs/plan.md](docs/plan.md) and the ADR index [docs/adr/README.md](docs/adr/README.md). Accepted ADRs are binding; if a change contradicts one, stop and propose a superseding ADR.
-2. Read the design: v10 in `design/v10/` (`BRIEF-v10.md`, the board `board/index.html`, `COPY.md`, `tokens.json`) and the owner's rulings where they differ from it (ADR 0036). Until the token migration lands (plan, stage 1) the theme still reads v8's `design/tokens.json`, and `design/DESIGN-SYSTEM.md` holds the component rules v10 keeps. Our per-screen decisions are in [docs/specs/screens.md](docs/specs/screens.md); what the design leaves open is in [docs/design-requests.md](docs/design-requests.md). The design is the UI; product decisions in the ADRs win over it. The design wins over screenshots; data wins over both.
+2. Read the design: v10 in `design/v10/` (`BRIEF-v10.md`, `DESIGN-ANSWERS-v10.md`, the board `board/index.html`, `COPY.md`, `ICONS.md`, `tokens.json`) and the decisions around it (ADR 0036, ADR 0038). Until the token migration lands (plan, stage 1) the theme still reads v8's `design/tokens.json`, and `design/DESIGN-SYSTEM.md` holds the component rules v10 keeps. Our per-screen decisions are in [docs/specs/screens.md](docs/specs/screens.md); what the design leaves open is in [docs/design-requests.md](docs/design-requests.md). The design is the UI; product decisions in the ADRs win over it. The design wins over screenshots; data wins over both.
 3. For any library, follow its **official documentation for the version pinned** in `gradle/libs.versions.toml`. Use Context7 (`.mcp.json`) for version-exact docs. Do not rely on memory for APIs.
+
+## How we build (owner, 2026-12-23)
+
+- **The documents are the source of truth.** The plan, the ADRs, the specs, the design and the testing pages say what the app is and does; the code follows them. A change of behaviour starts in its document, in the same PR. Code and a document that disagree is a defect in one of them, and it is fixed before anything else.
+- **At its finest.** The cost of building something is not a reason to do it a lesser way. Choose the design that is right for the person using the app and for the Quran's text, then build all of it: every state, every size, both platforms.
+- **Accuracy and performance are the product.** Each has bars that are numbers, measured before a stage is called done ([docs/testing/README.md](docs/testing/README.md)). A result that cannot be measured is not claimed.
+- **Search is held to the strictest standard.** Its results are proven over the whole Quran, not sampled ([docs/testing/search.md](docs/testing/search.md)).
 
 ## Non-negotiable rules
 

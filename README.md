@@ -6,9 +6,9 @@ A calm, non-profit app built around the Quran, in Arabic. The Quran is its only 
 
 <p>
   <img src="design/v10/previews/01-H1-light.png" alt="The main page: قُرآن, ذِكر, ضِياء and فُرقان" width="180">
-  <img src="design/v10/previews/11-Q2-light.png" alt="The Mushaf page as printed" width="180">
-  <img src="design/v10/previews/08-Q6-light.png" alt="Search results, each ayah whole" width="180">
-  <img src="design/v10/previews/27-L3a-dark.png" alt="A live recitation, following the reciter verse by verse" width="180">
+  <img src="design/v10/previews/12-Q2-light.png" alt="The Mushaf page as printed" width="180">
+  <img src="design/v10/previews/09-Q6-light.png" alt="Search results, each ayah whole" width="180">
+  <img src="design/v10/previews/41-L3a-dark.png" alt="A live recitation, following the reciter verse by verse" width="180">
 </p>
 
 ## What it does

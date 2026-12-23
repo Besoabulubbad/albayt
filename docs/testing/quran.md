@@ -18,7 +18,7 @@ It applies to `feature/mushaf`, `feature/quran-hub`, `core:quran`, `core:audio`,
 | Layer | What it covers | Where | When |
 |---|---|---|---|
 | Unit | The Quran engine, search rules, the domain, `RecitationPlayer` (scope, ranges, repeat, seeks), reading settings, selection rules | `commonTest` of each module | Every PR |
-| Whole-Quran proofs | Search is exact on all 6,236 ayahs | `:core:quran:testAndroidHostTest -PsearchProof=true` | Every search, data or source change (CLAUDE.md) |
+| Whole-Quran proofs | Search is exact on all 6,236 ayahs ([search.md](search.md)) | `:core:quran:testAndroidHostTest -PsearchProof=true` | Every search, data or source change (CLAUDE.md) |
 | ViewModel | Every reader interaction: tap, re-tap, long press, play the selection, close, full screen, follow the recitation, open elsewhere | `MushafViewModelTest`, `SearchViewModelTest` | Every PR touching the reader or search |
 | Compose UI | Real taps and long presses on the page and the ayah bar, asserted from the semantics tree: which ayahs are selected, the bar's actions, and that the bar never covers the selection | `runComposeUiTest` in `feature/mushaf` tests | Every reader UI change |
 | Journeys | The real screen over the real Quran, used as a person uses it: they type, press the keyboard's search key, and must see the right results with the keyboard gone; after a search that finds nothing, the next one works; every dead end offers a way on | `SearchJourneyTest` in `app:shared` | Every PR |

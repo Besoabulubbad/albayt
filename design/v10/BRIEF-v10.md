@@ -2,7 +2,9 @@
 
 For Claude Code. This file replaces BRIEF-v9. It says what the app is, who uses it, and what every part must do. The look of every screen is on the board (`board/index.html`), in light and dark, with the same codes used here. If something is not covered, ask; do not guess.
 
-Written 22 December 2026. Updated 23 December: status of every part (section 0), قُرآن as a research place with a compact search, the daily reading moved to later, the live's server on the team's MacBook for now, the logo (the lit door), speakers (the strip).
+> This brief and the board now match `DESIGN-ANSWERS-v10.md`, the answers to the 29 points of `docs/design-requests.md`. That file has the exact rules and words for each point; where it is more detailed than this brief, follow it.
+
+Written 22 December 2026. Updated 23 December, final: the answers to Claude Code's 29 points are drawn and written in; status of every part (section 0), قُرآن as a research place with a compact search, the daily reading moved to later, the live's server on the team's MacBook for now, the logo (the lit door), speakers (the strip).
 
 ## 0. Status: what to build, what to keep for later
 
@@ -13,13 +15,13 @@ The board shows the same thing with a tag on every screen: a black «Build now»
 | Part | Codes | Notes |
 |---|---|---|
 | Main page and the moon | H1, H1b, H1c, H4 | |
-| قُرآن | Q1, Q1b, Q1c, Q6, Q6b, Q6c, Q7, Q2, Q3, Q8, Q5, Q9 | Section 5. Search was rebuilt on 23 Dec |
-| ذِكر: the page and the radio | W2, W2b, W2c, R1, R2, R3 | For now the تلاوة اليوم card is a placeholder, as drawn in W2c (section 6) |
-| The live, listener | L3a, L3c to L3h, L4a, L4b, L4c, L5 | |
-| The live, moderator | M1, M2, M3, M3b, M4, M5, M6 | |
-| The live, reciter on the phone | S0, S1, S2, S3, S3b, S3c, S4, S5, S6, S6b, S7 | |
-| The live, reciter on desktop | D1, D2 | |
-| حسابي | A1, A2, A3, A4 | Without the «وردي» row for now |
+| قُرآن | Q1, Q1b, Q1c, Q6, Q6b, Q6c, Q7, Q2, Q3, Q3b, Q3c, Q3d, Q4, Q4b, Q8, Q5, Q10, Q10b, Q9, E1, E2 | Section 5. Listening stays |
+| ذِكر: the page and the radio | W2, W2b, W2c, W2d, W2e, X1, E3, R1, R2, R3 | For now the تلاوة اليوم card is a placeholder, as drawn in W2c (section 6) |
+| The live, listener | L3a, L3c to L3j, L4a to L4e, L5, L6, L6a to L6d, X2, L7 | |
+| The live, moderator | M1, M2, M2b, M3, M3b, M4, M5, M6, M7, M8 | |
+| The live, reciter on the phone | S0, S1, S2, S2b, S2c, S3, S3b, S3c, S3d, S4, S5, S6, S6b, S7 | |
+| حسابي | A1, A1b, A2, A3, A4, A5, A6, A6b, A7, A8, A9, E4 | Feedback and its panel are new |
+| The moon | H4, H4b | The page will change later; build it as it is |
 | Logo, icons, splash, store | I1 to I4 | The lit door. Files in `brand/` |
 | Widgets, lock screen, shortcuts, notifications | G1 to G4, N1 | Only قُرآن, the radio, the moon and the live. The daily reading's widget, reminder and shortcut are later |
 
@@ -27,6 +29,7 @@ The board shows the same thing with a tag on every screen: a black «Build now»
 
 | Part | Codes | What hangs on it |
 |---|---|---|
+| The reciter on desktop | D1, D2 | Built after mobile, for Mac and Windows. Its design is not final |
 | The daily reading (تلاوة اليوم) | T1, T2, T3, T4 | The numbers on its card in ذِكر, the «تلاوة اليوم» widget and lock-screen ring, its two reminders, its shortcut, «وردي» in حسابي, the thin progress line in the reader |
 
 We are still working on it. Do not build these screens and do not store reading progress. Leave the slot for the card in ذِكر so it can be filled later without moving anything.
@@ -34,6 +37,8 @@ We are still working on it. Do not build these screens and do not store reading 
 ### Later: not designed yet
 
 - ضِياء and فُرقان. Build only their locked rows on the main page.
+- A fuller moon page, for following the moon and its calendar.
+- Hidden until decided: TikTok, and «الموضوعات» (until a source is named).
 - The owner's admin page (roles, stations, question subjects, the announcement line). Until it exists these are data on the server.
 - First launch. The app opens on the main page.
 
@@ -41,7 +46,7 @@ We are still working on it. Do not build these screens and do not store reading 
 
 - «مكية» and «مدنية» labels, anywhere.
 - «تابع» (resume reading): the button in the index, the «هنا» tag, the «عند فتح قُرآن» setting, the «تابع» block in the قُرآن widget and the «تابع القراءة» shortcut.
-- «استمع» on an ayah, and the memorizing helper (old Q8b). There is no ayah-by-ayah audio in this release. Listening is the radio and the live.
+- The memorizing helper (old Q8b), «شكل المصحف», «بحث ذكي», the trust mark, the chat's slow mode and link rule, and every action that existed only as a long press.
 - The «كما كتبتها» and «وسّع البحث» chips in the basic search. Those choices are in the advanced search.
 
 ### A good order to build in (a suggestion)
@@ -50,7 +55,7 @@ We are still working on it. Do not build these screens and do not store reading 
 2. قُرآن: the index, the reader, then the search.
 3. «دراسة» and المرجعيات.
 4. ذِكر and the radio.
-5. The live: the shared state on the local server first, then the listener, the reciter on the phone, the moderator, the desktop.
+5. The live: the shared state on the local server first, then the listener, the reciter on the phone, the moderator. The desktop comes after mobile.
 6. Widgets and notifications.
 
 ## 1. The product
@@ -88,9 +93,9 @@ One app for everyone. A role adds a few tools; it never opens a different app.
 
 | Person | Can do | What is added |
 |---|---|---|
-| Visitor (not signed in) | Read and study the Quran, play the radio, listen to a live | Nothing. Sign-in appears only when they try to ask, write, or raise a hand (A4) |
-| Member | Ask about an ayah in a live, write in the chat during breaks, ask to join the live | حسابي with their questions |
-| Moderator (مشرف) | Everything a member does. In a live: control verse tracking, nudge the reciter, accept or decline join requests, mute or remove speakers, delete messages, mute or remove a listener | A tool row inside the live (M1). Nothing on the main page |
+| Visitor (not signed in) | Read, listen to and study the Quran, play the radio, listen to a live, send feedback | Nothing. Sign-in appears only when they try to ask, write, or raise a hand (A4) |
+| Member | Ask about an ayah in a live, write in the chat when it is open, ask to join the live, report and block | حسابي with their questions |
+| Moderator (مشرف) | Everything a member does. In a live: control verse tracking, nudge the reciter, accept or decline join requests, mute or remove speakers, delete messages, mute or remove a listener | A tool row inside the live (M1), and «الآراء» in حسابي (A6). Nothing on the main page |
 | Reciter (قارئ) | Start and run a live from the phone or the desktop | «بث جديد» in ذِكر (S0) |
 | Owner | Gives the moderator and reciter roles, sets the four question subjects, the radio stations, the announcement line | An admin page, not designed yet |
 
@@ -108,17 +113,17 @@ Back always walks out the way you came in. Notifications, widgets and shortcuts 
 
 ## 5. قُرآن
 
-**Think of this place as a research tool for the Quran.** People come to find an ayah, read it on its page, and study it: its words, the verses like it, its topics, their own notes and collections. It is not a listening app, not a memorizing app, and it does not track reading.
+**Think of this place as a research tool for the Quran.** People come to find an ayah, read it on its page, and study it: its words, the verses like it, its topics, their own notes and collections. Listening to the recitation while reading stays, as built. It is not a memorizing app, and it does not track reading.
 
 **The index (Q1).** قُرآن opens here.
-- Top bar: back, «قُرآن», and ⋮. Nothing else.
+- Top bar: back, «قُرآن», and ⋮. The ⋮ menu has «إعدادات القراءة» and «التنزيلات».
 - A search field, then three tabs:
   - **سورة:** surahs in order, with a band where each juz starts. A row: number, name in the Mushaf font, number of ayahs, start page.
   - **الجزء:** each juz with its two hizbs in quarters (a full circle with the hizb number, then a pie for the quarter, half, three quarters), opening words, surah and ayah, page.
-  - **المرجعيات:** the study shelf: collections with notes, advanced search (Q7), topics, similar verses, all notes, bookmarks. Stored on the device; no account needed.
+  - **المرجعيات:** the study shelf: collections with notes, advanced search (Q7), similar verses, all notes, bookmarks. Stored on the device; no account needed. «الموضوعات» is hidden until a source is named.
 
 **Search (Q6, Q6b, Q6c).** Basic, fast, and compact. It searches what is typed, as written, with results while typing.
-- **The results are a flat list, not cards.** Each result is the whole ayah in the Mushaf font at a smaller size (17.5 against 23 on the page), right aligned, with the match marked. Under it one small line: surah, ayah and page. A thin line between results. No surah headers, no boxes, no buttons on a row. A tap opens the page with the ayah selected.
+- **The results are a flat list, not cards.** Each result is the whole ayah in its printed shape at 0.75 of the page's letter size, right aligned, with every word that holds the match lit as a whole word. Under it one small line: surah, ayah and page. A thin line between results. No surah headers, no boxes, no buttons on a row. A tap opens the page with the ayah selected.
 - One line above the list: the count («٥٧ موضعًا في ٥٦ آية») and a «بحث متقدّم» button.
 - The ayah keeps its Mushaf drawing and is always whole. A long ayah simply takes more lines.
 - **Quick open** stays, as one slim row above the results:
@@ -127,28 +132,51 @@ Back always walks out the way you came in. Notifications, widgets and shortcuts 
 - Before typing (Q6c): a few surahs to open quickly, the recent searches (each removable), and «بحث متقدّم».
 - If nothing matches as written, the search widens by itself and says so in one line (SEARCH-ENGINE.md from v8 still stands for matching).
 
-**Advanced search (Q7).** Opened by «بحث متقدّم» and from المرجعيات. All the research tools in one sheet:
-- الكلمات: the phrase, all the words, or any word.
-- صيغ الكلمة: as written, all forms, or by root.
-- أين: the whole Quran, a surah, a juz or a hizb.
+**Advanced search (Q7).** Opened by «بحث متقدّم» and from المرجعيات. As built, in v10's look:
+- صيغ الكلمة: كما كتبتها، كل الصيغ، الجذر.
+- الكلمات: العبارة، كلها، أي منها.
+- أين: كل القرآن، سورة، جزء، حزب.
 - استبعد: words to leave out.
-- «بحث ذكي», «إعادة ضبط», and a button that shows the count before opening («اعرض ٤٢»).
+- «طابق التشكيل», a switch, as the last row. There is no «بحث ذكي».
+- The conditions in force are written under the card. «اعرض ٤٢ آية» counts as you choose. «البحث البسيط» leaves it.
 - Its results use the same compact list as Q6.
 
-**The reader (Q2, Q3).** One switch on top: «قراءة» and «دراسة». Search is one tap away.
-- **قراءة:** the page with nothing on it. A tap hides the bars; a swipe turns the page.
-- A tap on an ayah selects it (a long press extends the selection). Five actions appear in a bar at the bottom, so nothing covers the page: علامة, ملاحظة, مجموعة, انسخ, ادرس. The first three save to المرجعيات.
-- **دراسة (Q8):** the same place, one ayah at a time, with arrows to the ayah before and after. Four parts: الكلمات (each word with its root, labelled «من اللغة»), المتشابهة, الموضوعات, ملاحظاتي. Bottom: ملاحظة, مجموعة, انسخ.
+**The reader (Q2).** One switch on top: «قراءة» and «دراسة». Search is one tap away.
+- A tap on an ayah selects it, and brings the bars back if they were hidden. A tap on the selected ayah, or Back, clears it.
+- A tap outside the words hides or shows the bars. They hide by themselves after 4 seconds and on a page turn; never while an ayah is selected, a sheet is open, or a screen reader is on.
+- **The page follows the app:** cream paper in light, dark paper (`#121214`) with light ink (`#E8E4D8`) in dark. «لون الصفحة» in reading settings changes it: كالتطبيق، فاتح، داكن. Only paper and ink change.
+- On a screen wider than it is tall the page fills the width and scrolls, as built. Every other screen keeps the phone layout in a centred column at most 560 dp wide.
 
-**Reading settings (Q5).**
-- «الضغط على آية يفتح»: the ayah tools, or study directly.
-- Keep the screen on, hide bars automatically, download pages on Wi-Fi only, and the Mushaf style (the three styles of the current build).
+**The ayah bar (Q3 to Q3d).** It floats beside the selection, above it or below it, and never covers the selected ayah.
+- Five buttons: استمع (the filled one), انسخ، شارك، علامة، المزيد.
+- «المزيد» holds ملاحظة and ادرس (ملاحظة only for several ayahs).
+- «علامة» saves at once and turns into «محفوظة». Its confirmation line offers «أضف إلى مجموعة».
+- One ayah plays from it onwards; several play exactly those.
+
+**Listening (Q4, Q4b).**
+- The player is one bar above the page's footer: what is playing, repeat (off, the ayah, the surah), previous, play or pause, next, speed, and × to stop and close.
+- The ayah being recited is lit in the accent tint behind its whole words; a selected ayah keeps the neutral band.
+- **One dock, one sound.** Only one of the radio, the recitation and a live plays at a time. One slot at the bottom of every screen shows whichever is playing. On the Mushaf page that slot is the player bar.
+
+**دراسة (Q8).** The same place, one ayah at a time, with arrows to the ayah before and after. Three parts: الكلمات (each word with its root, labelled «من اللغة»), المتشابهة, ملاحظاتي. Bottom: ملاحظة، علامة، انسخ.
+
+**Reading settings (Q5).** In this order:
+1. «الضغط على آية يفتح»: أدوات الآية (default)، الدراسة مباشرة.
+2. «لون الصفحة»: كالتطبيق (default)، فاتح، داكن.
+3. «استمع حتى»: نهاية السورة (default)، نهاية الحزب، نهاية الربع، آية أختارها. «مؤقت النوم»: متوقف، ١٥، ٣٠، ٦٠ دقيقة.
+4. «أبقِ الشاشة مضيئة» and «أخفِ الأشرطة وحدها».
+5. «التنزيلات», with its status in one line.
+
+**«التنزيلات» (Q10, Q10b).** Two ways in: the index's ⋮ menu and reading settings.
+- On top, the Mushaf's own pages (about 52 MB, once): their status and the app's one network choice, «Wi-Fi فقط» or «أي شبكة».
+- Under it, the recitation to hear offline, with «نزّل كل القرآن» above the surahs.
+- The first download starts by itself on Wi-Fi. On mobile data one sheet asks once. While a page waits for its font, a quiet line in the reader gives the progress. Nobody is stopped from reading.
 
 **Collections (Q9).** The person's own groups of ayahs with a note on each. On the device, no sign-in.
 
 ## 6. ذِكر
 
-One page (W2) with two cards side by side, then the live. The page and the radio are final. The daily reading is not.
+One page (W2) with two cards side by side, then the live. The page and the radio are final. The daily reading is not. Without a connection the page says so in place (E3).
 
 ### 6.1 تلاوة اليوم (T1 to T4): LATER, not final
 
@@ -161,6 +189,7 @@ One page (W2) with two cards side by side, then the live. The page and the radio
 ### 6.2 الإذاعة (R1 to R3)
 
 - A radio, not a player. One station per reciter; each station recites the Quran from start to end on a loop, and everyone hears the same moment. No seek, no skip, no queue.
+- **What is on air comes from Firebase** (owner, 23 Dec): for each station, a value says what is playing now. The app plays that recitation from its downloads when it has them, otherwise from the API, joined at the same moment. This replaces the clock rule of ADR 0031; the details are engineering's.
 - The first station is علي جابر (Hafs). More stations can be added by the owner without changing the screens.
 - **R1:** a dial with one button (play or stop), the station, what is on now and what comes next. Three rows: the station, the sleep timer, «افتح السورة التي تُتلى» (opens the Mushaf there).
 - **R2:** choose a station. Switching joins the new station where it is now.
@@ -169,8 +198,10 @@ One page (W2) with two cards side by side, then the live. The page and the radio
 
 ### 6.3 The live card
 
-- While a live is on: the account, how many are listening, the title, one line, «انضم للبث», and a link to the same live on TikTok if the reciter turned that on.
-- Otherwise: the next live with «ذكّرني», then the week.
+- While a live is on: the reciter, how many are listening, the title, one line, and «انضم للبث». TikTok is hidden for now.
+- **Listening without joining (W2d, W2e).** Beside «انضم للبث» the card has «استمع», which plays the live's sound right there: no wheel, no chat, no hand. The person can leave the page or the app. They count as a listener. The card then offers «أوقف» and «افتح البث», and the dock on every other screen shows the live with stop.
+- Otherwise: the next live with «ذكّرني», then the week. The first «ذكّرني» shows a small sheet before the system's question (X1).
+- A live's time is one moment, shown in each phone's own clock. No city is named.
 
 ## 7. The live
 
@@ -185,9 +216,11 @@ The reciter controls the state with one button. Everyone's screen follows at onc
 | Who is heard | The reciter only. Every other microphone is muted and cannot be opened | The reciter and anyone on the stage whose microphone is open |
 | Listener's screen | The verse wheel (L3) | One fixed ayah and the chat (L4) |
 | Questions about an ayah | Can be sent | Can be sent |
-| Chat | Closed | Open |
+| Chat | Off until the reciter turns it on (L3i) | Off until the reciter turns it on (L4d) |
 | Join requests | Can be sent; answered in the break | Can be sent; accepted or declined |
 | Verse tracking | Follows the reciter | Stays on the ayah the reciter chose |
+
+The chat does not follow the state: the reciter has a «المحادثة» switch and can use it at any time. It closes by itself when he presses play, and he can open it again while reciting.
 
 There are no tabs in the live. The pill in the top bar says the state: «مباشر ، تلاوة» or «مباشر ، استراحة».
 
@@ -221,23 +254,28 @@ There are no tabs in the live. The pill in the top bar says the state: «مبا�
 ### 7.5 Asking to join
 
 - The hand beside the ask button. One tap sends the request; the button turns dark with a check and a line says «أُرسل طلب الانضمام» (L3g). A second tap cancels.
-- Accepted: the hand becomes a microphone (L4c). One tap mutes or opens; a long press leaves the stage. In تلاوة it shows closed and cannot be opened.
+- Accepted: a small sheet asks for the microphone first (X2), then the hand becomes a microphone (L4c). One tap mutes or opens. «غادر المنصة» is a visible button beside it and asks once. In تلاوة it shows closed and cannot be opened.
+- If the stage is full the request still goes: «أُرسل طلبك ، المنصة ممتلئة الآن».
+- A speaker's microphone closes by itself when the app goes to the background.
 - Declined: it returns to the plain hand, with no message.
 
 ### 7.6 The break (listener, استراحة)
 
 - The wheel is replaced by one ayah: the one the reciter chose, or the last one recited. It does not scroll (L4a).
-- The chat is under it: initials, name, a role tag for moderators, the time. No photos, no reactions, no links.
-- Slow mode: one message every 30 seconds for members. Moderators and the reciter are not limited.
+- The chat is under it when the reciter has turned it on: initials, name, a role tag for moderators, the time. No photos, no reactions. When it is off: «المحادثة مغلقة الآن» (L4d).
+- No waiting between messages. The longest message is 300 characters, with a counter from 250. Links are plain text and cannot be tapped.
+- Every message ends with ⋮ (L4e). A member can «بلّغ» (one tap) and «احجب». Three reports hide a message for everyone until a moderator looks.
 - With the keyboard open (L4b): the speakers shrink to one line and the ayah to two lines beside its chip; the chat keeps the rest.
 - When the reciter presses play: the chat closes, every microphone mutes, and everyone returns to the wheel.
+
+**Other moments (L6 to L7).** Joining shows the screen at once with grey blocks. A lost connection turns the pill grey and retries. A person who is muted, stopped from writing or removed is always told in one line. In the background the live keeps playing with a notification that has mute and leave.
 
 ### 7.7 The moderator
 
 A moderator sees the listener's screen plus:
 
-- **A tool row (M1):** the tracking state, «السابقة», «التالية».
-- **«نكز القارئ» (M2):** tells the reciter he made a mistake. One tap nudges at the word being recited; a long press on a word nudges at that word. The reciter's device vibrates and the word gets a wavy line (S3c). Nobody else sees it. «تراجع» for five seconds. At most one nudge every ten seconds per moderator. Moderators only.
+- **A tool row (M1):** the tracking state, reported messages with a count (M7), «السابقة», «التالية». Beside «نكز القارئ» a smaller «اسأل» lets a moderator ask about the ayah like anyone.
+- **«نكز القارئ» (M2):** tells the reciter he made a mistake. One tap nudges at the word being recited. To nudge at another word, tap that word first; the button then reads «انكز عند هذه الكلمة» (M2b). The reciter's device vibrates and the word gets a wavy line (S3c). Nobody else sees it. «تراجع» for five seconds. At most one nudge every ten seconds per moderator. Moderators only.
 - **Verse tracking (M3, M3b, M4):**
   - Modes: **مقفل** (follow the reciter only inside the range; the default), **مفتوح** (follow anywhere), **يدوي** (the moderator moves it: drag, previous and next, or type «البقرة ١٥٣»).
   - Range: a hizb, a juz, a surah, from ayah to ayah, or open. Set by the reciter when starting (S1); a moderator can change it.
@@ -245,15 +283,17 @@ A moderator sees the listener's screen plus:
   - An ayah heard from outside the range: do not move; tell the moderator in one line with «اذهب إليها».
   - The place is lost: listeners keep the last ayah; offer «ضعها يدويًا».
 - **Join requests and the stage (M5):** accept or decline; mute or take off the stage. A moderator cannot mute the reciter.
-- **The chat (M6):** a long press on a message: delete it, stop that person writing until the live ends, or remove them from the live.
+- **The chat (M6, M7):** the ⋮ on a message: delete it, stop that person writing until the live ends, or remove them from the live. «البلاغات» lists reported messages with quick actions.
+- **The reciter is away (M8, L6b):** ten seconds after his connection drops the live moves to استراحة. Moderators hold his chat switch and can end the live. While a moderator is in the live it stays open with no time limit. With no moderator it ends after ten minutes, or as soon as fewer than 3 listeners remain.
 
 ### 7.8 The reciter on the phone
 
 - **Start (S0, S1, S2):**
   - «بث جديد» in ذِكر.
   - Choose what to read: a hizb (default, set to today's hizb), a juz, a surah, or from ayah to ayah. This opens the Mushaf at the right page, sets the tracking range, and tells listeners what the live is.
-  - A title, now or later (a scheduled live shows in ذِكر with «ذكّرني»), the moderators, and TikTok on or off.
-  - A check before going live: microphone level, tracking ready, a test ayah, moderators present, a headset tip. The live starts in تلاوة.
+  - A title, now or later (a scheduled live shows in ذِكر with «ذكّرني»), «يتكرر» (لا، كل يوم، أيام محددة), and the moderators.
+  - A check before going live: microphone level, tracking ready, a test ayah, moderators present, a headset tip. The tracking file (33 MB) downloads here, with progress; if it fails he can retry or start with يدوي (S2b, S2c). The live starts in تلاوة with the chat off.
+- **The chat switch (S3d, S5):** «المحادثة», behind a chat button in the top bar while reciting, and in الغرفة in the break.
 - **Reciting (S3):** the full Mushaf page. The ayah being read is marked by itself, and the word under it. Top: state, time, listeners, number of questions. Bottom: one big button «أوقف للاستراحة».
   - A tap on an ayah (S3b): «اعرضها» shows it to the listeners (it becomes the fixed ayah of the break); «أنا هنا» corrects the tracking.
   - The page turns by itself at its end; a swipe also turns it.
@@ -264,7 +304,9 @@ A moderator sees the listener's screen plus:
   - Play, from any of the three, returns to the page and to تلاوة.
 - **End (S7):** a short summary and one choice: keep the chat open for two hours after the live with the moderators, or close now. Nothing is recorded either way.
 
-### 7.9 The reciter on desktop
+### 7.9 The reciter on desktop (later)
+
+**Not final. Built after mobile.** What follows is the current direction.
 
 The same live in one window, nothing to switch between (D1, D2):
 
@@ -313,10 +355,15 @@ The voice needs a service that carries up to nine speakers to thousands of liste
 
 ## 8. حسابي
 
-- **A1:** initials, the chosen name, since when, a quiet trust mark. Rows: أسئلتي, مرجعياتي (the same shelf as in قُرآن), الإعدادات, قواعد البيت, رأيك, عن البيت, خروج. The board also shows a «وردي» row; leave it out until the daily reading is built. A moderator or reciter has a small role tag beside the name.
-- **A2 أسئلتي:** every question sent in a live: ayah, subject, and whether the reciter showed that ayah. Answers are by voice and are not kept.
-- **A3 الإعدادات:** appearance (device, light, dark); text size up to 200% (the app's words only, never the Mushaf page); notifications, one switch each; what is kept about the person; delete the account.
+- **A1:** initials, the chosen name, since when. «عدّل» opens a sheet with one field. Rows: أسئلتي, مرجعياتي (the same shelf as in قُرآن), الإعدادات, قواعد البيت, رأيك, عن البيت, خروج. A moderator or reciter has a small role tag beside the name (A1b). There is no trust mark and, for now, no «وردي» row.
+- **A2 أسئلتي:** every question sent in a live: ayah, subject, and whether the reciter showed that ayah. Answers are by voice and are not kept. Empty: E4.
+- **A3 الإعدادات:** appearance (device, light, dark); text size, which adds on top of the phone's own and never passes 200%; notifications, one switch each; «ما نحفظه عنك»; «المحجوبون»; delete the account.
 - **A4 sign-in:** Google and Apple. Shown only when needed. Keeps the name and the questions only.
+- **A5 رأيك:** a form: the kind (خلل، اقتراح، غير ذلك), the text, an optional way to reply. Works signed out and is sent later if there is no connection.
+- **A6 الآراء:** the panel for feedback, seen only by moderators and the owner: a list by state (جديد، قيد النظر، تم) and kind, and one item with a note for the readers (A6b).
+- **A7 قواعد البيت, A8 عن البيت** with «مصادر النص والصوت».
+- **A9 ما نحفظه عنك:** what is kept with us, on the phone, and never; then the «ساعدنا بتحسين البيت» switch, off by default. That switch is the only place consent for usage data is asked.
+- **The moon (H4, H4b):** the phase needs no place. Rise, set and direction need a city, chosen from a row on the page.
 
 ## 9. Outside the app
 
@@ -328,6 +375,7 @@ The voice needs a service that carries up to nine speakers to thousands of liste
 | Widget تلاوة اليوم (small) | The ring of dots; a tap opens T1 | Later |
 | Lock screen (iOS) | The radio, and قُرآن with «ابحث في القرآن»; drawn in white, tinted by the system. The daily reading's ring is later | Build now, without the ring |
 | Notifications | A live started («انضم»); the reminder asked for before a live; the reciter showing an ayah the person asked about. Each has its own channel. Quiet by default. The daily reading's two reminders are later | Build now, without the daily reading |
+| The live in the background (L7) | One notification and lock-screen control: the live's title, its state and the ayah, with «اكتم الصوت» and «غادر» | Build now |
 | Radio in the notification and lock screen | Title is the surah on air, one stop button, «على الهواء» | Build now |
 | Shortcuts (long press) | ابحث في القرآن, الفهرس, إذاعة القرآن. «تلاوة اليوم» is later | Build now |
 | App icon | The lit door (below) | Build now |
@@ -365,7 +413,7 @@ Widgets refresh on events (a station change, sunset, moonrise), not on a timer.
 - Tap targets 48. Icons 20 to 22, stroke 1.75.
 - Motion only to explain where something went. Respect reduced motion.
 
-`tokens.json` in this package holds these values for both themes. `COPY.md` lists the words on each screen, taken from the board. For component sizes and spacing, read the CSS inside `board/index.html`; it uses the same token names. `DESIGN-SYSTEM.md` from v9 is older than this brief and is not in the package. If two files disagree, the board and this file win.
+`tokens.json` in this package holds these values for both themes, with spacing, motion, elevation, the Mushaf page's light and dark colours, and verse sizes. `ICONS.md` lists every icon. `COPY.md` lists the words on each screen, taken from the board. For component sizes and spacing, read the CSS inside `board/index.html`; it uses the same token names. `DESIGN-SYSTEM.md` from v9 is older than this brief and is not in the package. If two files disagree, the board and this file win.
 
 ## 11. Screens
 
@@ -373,25 +421,35 @@ Codes match the board. Every screen exists in light and dark.
 
 | Area | Codes |
 |---|---|
-| Main page | H1, H1b (a live is on), H1c (signed out), H4 (the moon) |
-| قُرآن | Q1, Q1b, Q1c (index tabs); Q6 (results), Q6b (quick open), Q6c (before typing); Q7 (advanced search); Q2 (قراءة), Q3 (ayah tools), Q8 (دراسة), Q5 (settings), Q9 (collections) |
-| ذِكر | W2, W2b, W2c (what to build for now); R1 to R3 (radio); T1 to T4 (daily reading, later) |
-| Live, listener | L3a (reading), L3c (everyone), L3d (scrolled), L3e (ask), L3f (sent), L3g (join request), L3h (unsure), L4a (break), L4b (keyboard), L4c (on the stage), L5 (ended) |
-| Live, moderator | M1 (reading), M2 (nudge), M3, M3b, M4 (tracking), M5 (stage), M6 (chat) |
-| Live, reciter, phone | S0 (ذِكر for a reciter), S1 (new live), S2 (check), S3, S3b, S3c (reciting), S4 (break, page), S5 (room), S6, S6b (questions), S7 (end) |
-| Live, reciter, desktop | D1 (reciting), D2 (break) |
-| حسابي | A1, A2, A3, A4 |
+| Main page | H1, H1b (a live is on), H1c (signed out), H4 (the moon), H4b (its city) |
+| قُرآن | Q1, Q1b, Q1c (index tabs); Q6, Q6b, Q6c (search); Q2 (قراءة), Q3, Q3b, Q3c, Q3d (the ayah bar), Q4, Q4b (listening), Q8 (دراسة), Q5 (settings), Q10, Q10b (downloads), Q7 (advanced search), Q9 (collections), E1, E2 (states) |
+| ذِكر | W2, W2b, W2c (what to build for now), W2d, W2e (listening to the live without joining), X1 (notification permission), E3 (offline); R1 to R3 (radio); T1 to T4 (daily reading, later) |
+| Live, listener | L3a (reading), L3c (everyone), L3d (scrolled), L3e (ask), L3f (sent), L3g (join request), L3h (unsure), L3i, L3j (chat while reciting), L4a (break), L4b (keyboard), L4c (on the stage), L4d (chat off), L4e (a message's menu), L5 (ended), L6, L6a (joining, lost), L6b (reciter away), L6c, L6d (stopped, removed), X2 (microphone permission), L7 (background) |
+| Live, moderator | M1 (reading), M2, M2b (nudge), M3, M3b, M4 (tracking), M5 (stage), M6 (chat), M7 (reports), M8 (reciter away) |
+| Live, reciter, phone | S0 (ذِكر for a reciter), S1 (new live), S2, S2b, S2c (check), S3, S3b, S3c, S3d (reciting), S4 (break, page), S5 (room), S6, S6b (questions), S7 (end) |
+| Live, reciter, desktop (later) | D1 (reciting), D2 (break) |
+| حسابي | A1, A1b, A2, A3, A4, A5, A6, A6b, A7, A8, A9, E4 |
 | Outside the app | I1 to I4, G1 to G4, N1 |
 
-Each screen also needs its loading, empty, error and offline states in the same language. Offline: قُرآن and المرجعيات work; the radio and the live say they need a connection.
+Each screen also needs its loading, empty, error and offline states in the same language; the pattern is drawn in E1 to E4. Offline: قُرآن and المرجعيات work; the radio and the live say they need a connection.
 
 ## 12. Changed
 
-**23 December**
+**23 December, the answers to Claude Code's 29 points**
 
-- قُرآن is a research place. Removed: «مكية / مدنية», «تابع», «استمع», the memorizing helper (Q8b), the «عند فتح قُرآن» setting.
+- Listening in the Mushaf stays: a floating ayah bar (استمع، انسخ، شارك، علامة، المزيد), one player bar, one dock for all sound, «التنزيلات».
+- The page follows the app, with «لون الصفحة». One printing, so no «شكل المصحف». «بحث ذكي» is gone; «طابق التشكيل» is in.
+- The chat is off until the reciter turns it on, at any time. No slow mode, nothing refused, 300 characters. Members can report and block; moderators get «البلاغات».
+- A live whose reciter is away stays open while a moderator is in it.
+- A live can be listened to from ذِكر without joining it; that person counts as a listener.
+- Moderators can ask. A live can repeat. Times follow the listener's clock. TikTok and «الموضوعات» are hidden.
+- Feedback is a form with a panel for moderators. The trust mark is gone. Text size adds on top of the phone's. Consent is one switch in settings.
+- The radio reads what is on air from Firebase. The desktop console is later.
+
+**23 December, earlier**
+
+- قُرآن is a research place. Removed: «مكية / مدنية», «تابع», the memorizing helper (Q8b), the «عند فتح قُرآن» setting.
 - Search results became a compact flat list. «كما كتبتها» and «وسّع البحث» left the basic search; «بحث متقدّم» opens Q7.
-- The ayah tools moved to a bar at the bottom of the page: علامة, ملاحظة, مجموعة, انسخ, ادرس.
 - The daily reading (T1 to T4) and everything that hangs on it moved to later.
 - The قُرآن widget, lock-screen widget and shortcuts start from search, not from «تابع».
 - The live's server runs on the team's MacBook for now (7.12).
@@ -410,12 +468,12 @@ Each screen also needs its loading, empty, error and offline states in the same 
 ## 13. Open questions
 
 1. The four question subjects and their final names.
-2. Does Tilawa run on the reciter's desktop (the MacBook) and on iOS? If not, which device listens.
+2. Does Tilawa run on iOS, and later on the reciter's desktop? If not, which device listens.
 3. The voice server: confirm the choice (7.12), and where it moves after testing on the MacBook.
-4. The daily reading: its final design (T1 to T4).
-5. The owner's admin page (roles, stations, subjects, announcement) is not designed.
-6. First launch: nothing is designed beyond opening on the main page.
-7. The three Mushaf styles and their names, from the current build.
-8. TikTok: what exactly is sent (voice and the page), and whether it is in this release.
+4. The radio from Firebase: the shape of the value and who updates it. Engineering's to design.
+5. The daily reading: its final design (T1 to T4).
+6. The fuller moon page.
+7. The words of «قواعد البيت» are a draft until the owner chooses them.
+8. The owner's admin page (roles, stations, subjects, announcement) and first launch are not designed.
 9. ضِياء and فُرقان: content and design.
-10. Where the radio's stream comes from during testing: the same MacBook, or elsewhere.
+10. The real page fonts: Claude Code renders Q6, Q8, Q9, L3a and L4a with them and the designer reviews the screenshots.
