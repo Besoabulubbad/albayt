@@ -6,7 +6,7 @@
 
 ## Now
 
-**Version 0.1.0 is published** (23 December 2026): [the page to send](https://github.com/Besoabulubbad/albayt/releases/latest), and the link that always gives the newest file, `https://github.com/Besoabulubbad/albayt/releases/latest/download/albayt.apk`. From here every finished piece reaches people as an update.
+**Version 0.1.1 is the newest** (23 December 2026; 0.1.0 went out the same evening): [the page to send](https://github.com/Besoabulubbad/albayt/releases/latest), and the link that always gives the newest file, `https://github.com/Besoabulubbad/albayt/releases/latest/download/albayt.apk`. From here every finished piece reaches people as an update.
 
 **Stage 1b, an app to hand out** ([#187](https://github.com/Besoabulubbad/albayt/issues/187)). Done but for what was moved to version 0.1.2.
 
@@ -15,6 +15,7 @@
 - [x] The designer's final package is in the tree, and the theme follows it: every size by its name in the token file, the pressed and focused states, the corners, the update notification's words (#199)
 - [x] حسابي as a visitor sees it; الإعدادات with the appearance, the text size and the update's row in its six states; «عن البيت» and «مصادر النص والصوت» (A1, A3, A8, U7, U8) (#200)
 - [ ] The notification's other states and its «حدّث» (U6): downloading, ready and stopped, in place. Version 0.1.2
+- [ ] Found on the owner's phone with the first update: the app asks for leave to show notifications (none showed); a push when a version is published, so the phone learns of it at once (owner, 23 Dec); and a word that the update is done, since the app stayed closed after the install. With Firebase, in 0.1.2 or the version after
 - [x] Publishing: the version taken from the tag, the signing key (in GitHub's secrets, and with the owner), and the release workflow that makes the signed file and the small file beside it, as a candidate that is tried before it becomes the newest ([how](docs/guides/release.md)) (#201)
 - [x] On the emulator, with two builds signed by the real key and a temporary pre-release as the published place: an older version found the newer one, fetched it, checked it and installed it, both as a required update and as an ordinary one; the background check told of it with its notification. On Android 17 the system opened the app again by itself (#201)
 - [x] The first version through the workflow itself: the tag `v0.1.0`, the candidate, its trial on the emulator (found by «افحص الآن», fetched, checked, installed, opened again), its promotion; then installed fresh from the public link
@@ -44,9 +45,8 @@
 
 ## Next, in this order
 
-1. **Version 0.1.1:** downloads behind a VPN, found on the owner's phone the evening 0.1.0 went out (#203). It reaches the phones that have 0.1.0 by itself.
-2. **Version 0.1.2** (the two open lines of stage 1b above): the notification's other states, and usage counts with their switch.
-3. **Stage 1: the Moon page, sizes and the cleanup** (its open lines above).
+1. **Version 0.1.2** (the two open lines of stage 1b above): the notification's other states, and usage counts with their switch.
+2. **Stage 1: the Moon page, sizes and the cleanup** (its open lines above).
 
 ## What is left, stage by stage
 
@@ -68,7 +68,7 @@ Later, not in this version: the reciter's desktop console, the daily reading, ض
 
 **The owner**
 
-- Send the designer round 4 of the requests, five points ([design-requests.md](docs/design-requests.md))
+- Send the designer round 4 of the requests, six points ([design-requests.md](docs/design-requests.md))
 - The accounts of the other owners, when the live's service is built
 - Reciters for a test live (stage 5)
 - A domain, before the first store upload, so the application id can be made final
@@ -77,7 +77,8 @@ Later, not in this version: the reciter's desktop console, the daily reading, ض
 
 **The designer** (round 4, not sent yet)
 
-- What the update's row promises when Android does not open the app again after the install
+- What the update's row promises when Android does not open the app again after the install (it stayed closed on the owner's phone)
+- Where a person allows the update's notification
 - The required update when its download stops
 - The head's line before a city is chosen
 - The player while it loads
@@ -90,6 +91,7 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 23 Dec 2026 | **Version 0.1.1 published**, the first update: a phone on the real 0.1.0 found it and installed it by itself | tag `v0.1.1` |
 | 23 Dec 2026 | Downloads set to «Wi-Fi فقط» go on behind a VPN that runs over Wi-Fi | #203 |
 | 23 Dec 2026 | **Version 0.1.0 published**, after its trial on the emulator | tag `v0.1.0` |
 | 23 Dec 2026 | Publishing: the version from the tag, signing, the release workflow, the trial of a candidate | #201 |
@@ -119,5 +121,5 @@ Newest first.
 
 - It runs on Android and builds for iPhone in the new look. It opens on the main page, with no tabs; قُرآن is open, and ذِكر, ضِياء and فُرقان are closed. حسابي leads to الإعدادات (the appearance, the text size, the update) and to «عن البيت».
 - Reading the Mushaf, searching it (simple and advanced), listening with the recited ayah lit, changing speed, and downloading surahs all work.
-- Version 0.1.0 is handed out as a file for Android, and updates itself from GitHub. Nothing is sent anywhere about its use. The iPhone app is built and not handed out.
+- Version 0.1.1 is handed out as a file for Android, and updates itself from GitHub. Nothing is sent anywhere about its use. The iPhone app is built and not handed out.
 - The checks on GitHub are off until stage 7; every change is checked on the developer's machine before it is merged, and every version is tried on the emulator before it becomes the newest.
