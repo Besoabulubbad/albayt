@@ -1,17 +1,17 @@
 # Tech stack
 
-Every library and tool, the version we intend to pin, and where it was checked. **Checked 2026-11-26** against Maven Central and Google Maven metadata (latest stable releases; pre-releases noted). Sojourn's stack was verified on 2026-11-15/16 and is reused where it still holds. Versions are pinned in `gradle/libs.versions.toml` in Phase 1; Renovate keeps them current. Rules: stable releases only unless marked, and every entry is used through its official documentation for that version.
+Every library and tool, the version we intend to pin, and where it was checked. **Checked 2026-11-26** against Maven Central and Google Maven metadata (latest stable releases; pre-releases noted). **Upgraded 2026-12-23** (owner): Kotlin 2.5.0, Compose Multiplatform 1.13.0, Gradle 9.9.4, AGP 9.5.3 and the libraries that follow them. Sojourn's stack was verified on 2026-11-15/16 and is reused where it still holds. Versions are pinned in `gradle/libs.versions.toml` in Phase 1; Renovate keeps them current. Rules: stable releases only unless marked, and every entry is used through its official documentation for that version.
 
 ## Language, build, platform
 
 | Tool | Version | Notes |
 |---|---|---|
-| Kotlin | 2.4.21 | Latest stable; 2.5.0 is at RC2 |
-| Gradle / AGP | 9.7.1 / 9.3.1 | The newest pair inside Kotlin 2.4.21's documented compatibility window (as in Sojourn). AGP 9.5.3 is the newest stable but outside that window; re-checked when Kotlin moves |
+| Kotlin | 2.5.0 | Latest stable |
+| Gradle / AGP | 9.9.4 / 9.5.3 | Since 2026-12-23 (owner). Both are newer than Kotlin 2.5.0's fully supported range (Gradle up to 9.8.1, AGP up to 9.4.1), so they are held by our own full gate. If a build problem looks like the toolchain's, try that pair first |
 | JDK toolchain | 21 | JVM target 11 for Android bytecode |
-| compileSdk / targetSdk / minSdk | 37 / 37 / 26 | minSdk 26 (Android 8) for `PackageInstaller` session behaviour and adaptive icons; to confirm in Phase 1 |
-| Compose Multiplatform | 1.12.2 | 1.13.0 at RC |
-| Compose Material 3 (JetBrains) | 1.12.0-alpha03 *(pre-release)* | The only Material 3 line for CMP 1.12; used only inside `core:designsystem` |
+| compileSdk / targetSdk / minSdk | 37.1 / 37 / 26 | minSdk 26 (Android 8) for `PackageInstaller` session behaviour and adaptive icons |
+| Compose Multiplatform | 1.13.0 | |
+| Compose Material 3 (JetBrains) | 1.13.0 | Used only inside `core:designsystem` |
 
 ## Architecture
 
@@ -22,12 +22,12 @@ Every library and tool, the version we intend to pin, and where it was checked. 
 | Koin | 4.2.2 (4.3.0 at beta) |
 | kotlinx.coroutines | 1.11.0 |
 | kotlinx.serialization | 1.13.0 |
-| kotlinx-datetime | 0.8.0 |
+| kotlinx-datetime | 0.9.1 |
 | kotlinx-io | 0.9.3 (files in common code, ADR 0034) |
 | SQLDelight | 2.4.1 |
-| Ktor client | 3.6.2 |
-| Coil | 3.6.3 |
-| Kermit | 2.2.0 |
+| Ktor client | 3.6.3 |
+| Coil | 3.7.0 |
+| Kermit | 2.2.1 |
 | multiplatform-settings | 1.3.0 |
 
 ## Firebase and Google
@@ -44,7 +44,7 @@ Every library and tool, the version we intend to pin, and where it was checked. 
 
 | Item | Version | Notes |
 |---|---|---|
-| Media3 (ExoPlayer, session) | 1.11.1 | Android playback, background service, media controls; iOS uses AVPlayer behind the same `core:audio` interface |
+| Media3 (ExoPlayer, session) | 1.11.2 | Android playback, background service, media controls; iOS uses AVPlayer behind the same `core:audio` interface |
 | Astronomy Engine | source at commit `826e26f` (2025-01-27), vendored as common Kotlin | ADR 0017: the JVM-only artifact is not used; checked against USNO data |
 | android-youtube-player | 13.1.0 | Android wrapper of YouTube's official IFrame player, for the videos section |
 | QPC V1 fonts (1405H), QUL layout, Tanzil text, King Fahd Hafs text | pinned by checksum | `SOURCES.md` beside each asset (ADR 0004) |
@@ -53,15 +53,15 @@ Every library and tool, the version we intend to pin, and where it was checked. 
 
 | Tool | Version |
 |---|---|
-| kotlin-test, Turbine | 2.4.21, 1.2.1 |
-| Roborazzi | 1.79.0 |
+| kotlin-test, Turbine | 2.5.0, 1.2.1 |
+| Roborazzi | 1.82.0 |
 | Konsist | 0.18.1 (1.0.0 at beta) |
-| detekt + Compose rules | 1.23.8 + 0.6.8 |
-| dependency-analysis | 3.9.0 |
+| detekt + Compose rules | 1.23.8 + 0.7.0 (our rules are tested against the Kotlin 2.0.21 compiler that detekt contains) |
+| dependency-analysis | 3.9.0 (3.21.0 gives wrong advice with this toolchain) |
 | Macrobenchmark / baseline profiles | 1.5.0 |
 | Maestro | CLI 2.12.1 |
 | Firebase emulator suite | pinned in CI |
-| Dokka, MkDocs Material | 2.3.0, 9.8.1 |
+| Dokka, MkDocs Material | 2.3.1, 9.8.1 |
 
 ## Deliberately not used
 

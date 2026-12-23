@@ -24,7 +24,7 @@ class AnalyticsTest {
     }
 
     @Test
-    fun `nothing is sent before consent or after a denial`() {
+    fun `nothing_is_sent_before_consent_or_after_a_denial`() {
         val sink = RecordingSink()
         val analytics = Analytics(sink)
         analytics.log(AnalyticsEvent.MushafPage(1))
@@ -36,7 +36,7 @@ class AnalyticsTest {
     }
 
     @Test
-    fun `events flow only while consent is granted`() {
+    fun `events_flow_only_while_consent_is_granted`() {
         val sink = RecordingSink()
         val analytics = Analytics(sink)
         analytics.setConsent(AnalyticsConsent.Granted)
@@ -48,7 +48,7 @@ class AnalyticsTest {
     }
 
     @Test
-    fun `names and parameters follow the plan's rules`() {
+    fun `names_and_parameters_follow_the_plans_rules`() {
         val name = Regex("[a-z][a-z0-9_]{0,39}")
         allEvents.forEach { event ->
             assertTrue(name.matches(event.name), "bad event name ${event.name}")
@@ -63,13 +63,13 @@ class AnalyticsTest {
     }
 
     @Test
-    fun `every event has a distinct name per type`() {
+    fun `every_event_has_a_distinct_name_per_type`() {
         val byName = allEvents.groupBy { it.name }.mapValues { (_, events) -> events.map { it::class }.toSet() }
         byName.forEach { (name, types) -> assertEquals(1, types.size, "$name is used by $types") }
     }
 
     @Test
-    fun `an unlinked event never reaches the analytics sink`() {
+    fun `an_unlinked_event_never_reaches_the_analytics_sink`() {
         val sink = RecordingSink()
         val unlinked = mutableListOf<Pair<String, Map<String, Any>>>()
         val analytics = Analytics(sink, AnalyticsConsent.Granted) { name, params -> unlinked += name to params }
@@ -82,7 +82,7 @@ class AnalyticsTest {
     }
 
     @Test
-    fun `nothing unlinked is recorded without consent`() {
+    fun `nothing_unlinked_is_recorded_without_consent`() {
         val unlinked = mutableListOf<String>()
         val analytics = Analytics(RecordingSink(), AnalyticsConsent.Denied) { name, _ -> unlinked += name }
         analytics.log(assertNotNull(AnalyticsEvent.SearchZero.of("صبر", "صبر", SearchKind.Smart)))
@@ -90,7 +90,7 @@ class AnalyticsTest {
     }
 
     @Test
-    fun `zero-result words are sent only under the plan's conditions`() {
+    fun `zero_result_words_are_sent_only_under_the_plans_conditions`() {
         fun of(raw: String, normalised: String = raw, kind: SearchKind = SearchKind.Smart) =
             AnalyticsEvent.SearchZero.of(raw, normalised, kind)
 
@@ -111,7 +111,7 @@ class AnalyticsTest {
     }
 
     @Test
-    fun `positions and task outcomes are checked`() {
+    fun `positions_and_task_outcomes_are_checked`() {
         assertFailsWith<IllegalArgumentException> { AnalyticsEvent.DhikrCardOpen(DhikrCard.Moon, position = 0) }
         assertFailsWith<IllegalArgumentException> { AnalyticsEvent.AyahActionTap(AyahAction.Copy, position = 10) }
         assertFailsWith<IllegalArgumentException> {
@@ -120,7 +120,7 @@ class AnalyticsTest {
     }
 
     @Test
-    fun `result counts fall in v7's buckets`() {
+    fun `result_counts_fall_in_v7s_buckets`() {
         assertEquals(
             listOf("0", "1-10", "1-10", "11-100", "11-100", "100+"),
             listOf(0, 1, 10, 11, 100, 101).map { ResultsBucket.of(it).code },

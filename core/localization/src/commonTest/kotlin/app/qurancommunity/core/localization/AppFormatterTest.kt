@@ -10,14 +10,14 @@ class AppFormatterTest {
     private val en = AppFormatter(AppLanguage.English)
 
     @Test
-    fun `digits are Arabic-Indic in Arabic and Western in English`() {
+    fun `digits_are_Arabic_Indic_in_Arabic_and_Western_in_English`() {
         assertEquals("١٧٢", ar.digits(172))
         assertEquals("٠", ar.digits(0))
         assertEquals("172", en.digits(172))
     }
 
     @Test
-    fun `numbers group thousands`() {
+    fun `numbers_group_thousands`() {
         assertEquals("١٢٬٣٤٥", ar.number(12_345))
         assertEquals("٣٥٦٬٧٣٨", ar.number(356_738))
         assertEquals("999", en.number(999))
@@ -26,19 +26,19 @@ class AppFormatterTest {
     }
 
     @Test
-    fun `ranges use an en dash with no spaces`() {
+    fun `ranges_use_an_en_dash_with_no_spaces`() {
         assertEquals("١٤٣–١٤٤", ar.range(143, 144))
         assertEquals("143–144", en.range(143, 144))
     }
 
     @Test
-    fun `parts are separated by the Arabic comma and never a middle dot`() {
+    fun `parts_are_separated_by_the_Arabic_comma_and_never_a_middle_dot`() {
         assertEquals("تلاوة ، يوتيوب", ar.parts("تلاوة", "يوتيوب"))
         assertEquals("Recitation, YouTube", en.parts("Recitation", "YouTube"))
     }
 
     @Test
-    fun `verse references`() {
+    fun `verse_references`() {
         assertEquals("البقرة ١٧٢", ar.reference("البقرة", 172))
         assertEquals("البقرة ١٤٣–١٤٤", ar.reference("البقرة", 143, 144))
         assertEquals("البقرة ١٧٢", ar.reference("البقرة", 172, 172))
@@ -47,13 +47,13 @@ class AppFormatterTest {
     }
 
     @Test
-    fun `percent uses the Arabic percent sign in Arabic`() {
+    fun `percent_uses_the_Arabic_percent_sign_in_Arabic`() {
         assertEquals("٩٥٪", ar.percent(95))
         assertEquals("95%", en.percent(95))
     }
 
     @Test
-    fun `isolate wraps text in first-strong isolates`() {
+    fun `isolate_wraps_text_in_first_strong_isolates`() {
         assertEquals("⁨Quran Foundation⁩", ar.isolate("Quran Foundation"))
     }
 }

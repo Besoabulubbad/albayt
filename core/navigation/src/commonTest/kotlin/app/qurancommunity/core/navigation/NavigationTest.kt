@@ -27,7 +27,7 @@ class NavigationTest {
     private val serializer = PolymorphicSerializer(NavKey::class)
 
     @Test
-    fun `every key round-trips through the registered serializers`() {
+    fun `every_key_round_trips_through_the_registered_serializers`() {
         samples.forEach { key ->
             val encoded = json.encodeToString(serializer, key)
             assertEquals(key, json.decodeFromString(serializer, encoded), encoded)
@@ -42,7 +42,7 @@ class NavigationTest {
     private fun TabNavigator.keys(tab: Tab = this.tab): List<NavKey> = stack(tab).toList()
 
     @Test
-    fun `each tab keeps its own back stack`() {
+    fun `each_tab_keeps_its_own_back_stack`() {
         val nav = navigator()
         nav.goTo(MoonKey)
         nav.onTabTapped(Tab.Quran)
@@ -53,7 +53,7 @@ class NavigationTest {
     }
 
     @Test
-    fun `back pops the tab then returns to dhikr then leaves the app`() {
+    fun `back_pops_the_tab_then_returns_to_dhikr_then_leaves_the_app`() {
         val nav = navigator()
         nav.onTabTapped(Tab.Community)
         nav.goTo(PostKey("p1"))
@@ -65,7 +65,7 @@ class NavigationTest {
     }
 
     @Test
-    fun `tapping the current tab pops to its root and then asks to scroll to the top`() {
+    fun `tapping_the_current_tab_pops_to_its_root_and_then_asks_to_scroll_to_the_top`() {
         val nav = navigator()
         nav.onTabTapped(Tab.Quran)
         listOf(MushafIndexKey, MushafKey(page = 3)).forEach(nav::goTo)
@@ -77,7 +77,7 @@ class NavigationTest {
     }
 
     @Test
-    fun `popTo returns to a key or to the tab's root`() {
+    fun `popTo_returns_to_a_key_or_to_the_tabs_root`() {
         val nav = navigator()
         listOf(QuranHubKey, DoorsKey, DoorKey("infaq")).forEach(nav::goTo)
         nav.popTo(QuranHubKey)
@@ -87,7 +87,7 @@ class NavigationTest {
     }
 
     @Test
-    fun `goToReplacing hands a flow over to its result`() {
+    fun `goToReplacing_hands_a_flow_over_to_its_result`() {
         val nav = navigator()
         nav.onTabTapped(Tab.Community)
         listOf(VersePickerKey, ComposeKey(postType = "verse")).forEach(nav::goTo)
@@ -96,7 +96,7 @@ class NavigationTest {
     }
 
     @Test
-    fun `resetTo opens the deep link tab at its root and then the path`() {
+    fun `resetTo_opens_the_deep_link_tab_at_its_root_and_then_the_path`() {
         val nav = navigator()
         nav.goTo(MoonKey)
         nav.resetTo(listOf(CommunityKey, PostKey("p1", "r1")))
@@ -108,7 +108,7 @@ class NavigationTest {
     }
 
     @Test
-    fun `every key belongs to one tab and only reading video picker and onboarding hide the bar`() {
+    fun `every_key_belongs_to_one_tab_and_only_reading_video_picker_and_onboarding_hide_the_bar`() {
         samples.forEach { tabOf(it) }
         assertEquals(
             setOf(

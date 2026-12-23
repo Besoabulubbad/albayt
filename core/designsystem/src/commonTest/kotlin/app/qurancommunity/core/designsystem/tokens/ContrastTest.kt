@@ -38,7 +38,7 @@ class ContrastTest {
     )
 
     @Test
-    fun `every named pair meets WCAG AA in both themes`() {
+    fun `every_named_pair_meets_WCAG_AA_in_both_themes`() {
         val all = pairs(LightPalette, "light") + pairs(DarkPalette, "dark")
         val report = all.map { it to ratio(it.text, it.background) }
         val failures = report.filter { (pair, value) -> value < pair.minimum }
