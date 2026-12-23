@@ -9,9 +9,8 @@ kotlin {
             api(project(":core:common")) // HomeViewModel takes the DispatcherProvider
         }
         commonTest.dependencies {
-            // The ViewModel test runs the real use cases over fake data (see the Konsist rule's note).
+            // The ViewModel test runs the real use case over a fixed sky (see the Konsist rule's note).
             implementation(project(":core:data"))
-            implementation(project(":core:quran"))
             implementation(libs.kotlinx.datetime)
             implementation(libs.turbine)
         }

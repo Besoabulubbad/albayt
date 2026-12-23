@@ -18,6 +18,7 @@ data class QuranIndexUiState(
 ) : UiState
 
 sealed interface QuranIndexIntent : UiIntent {
+    data object Back : QuranIndexIntent
     data class SelectTab(val tab: IndexTab) : QuranIndexIntent
     data object OpenSearch : QuranIndexIntent
     data object OpenDownloads : QuranIndexIntent
@@ -29,5 +30,6 @@ sealed interface QuranIndexIntent : UiIntent {
 }
 
 sealed interface QuranIndexEffect : UiEffect {
+    data object Back : QuranIndexEffect
     data class Navigate(val key: AppNavKey) : QuranIndexEffect
 }

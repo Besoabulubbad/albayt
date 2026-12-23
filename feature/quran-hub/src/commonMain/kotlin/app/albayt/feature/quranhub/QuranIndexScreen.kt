@@ -2,29 +2,26 @@ package app.albayt.feature.quranhub
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.albayt.core.designsystem.component.Card
 import app.albayt.core.designsystem.component.CardRow
 import app.albayt.core.designsystem.component.EmptyState
-import app.albayt.core.designsystem.component.IconButton
 import app.albayt.core.designsystem.component.IndexRow
 import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.RowTrailing
-import app.albayt.core.designsystem.component.ScreenTitle
 import app.albayt.core.designsystem.component.SearchEntry
 import app.albayt.core.designsystem.component.SegmentedControl
+import app.albayt.core.designsystem.component.TopBar
+import app.albayt.core.designsystem.component.TopBarAction
+import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.IndexPart
@@ -32,7 +29,6 @@ import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.model.RevelationPlace
 import app.albayt.core.model.Surah
-import app.albayt.core.navigation.LocalScrollToTop
 import app.albayt.core.ui.Plural
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.pluralString
@@ -47,6 +43,7 @@ import app.albayt.feature.quranhub.resources.quran_ayahs_one
 import app.albayt.feature.quranhub.resources.quran_ayahs_other
 import app.albayt.feature.quranhub.resources.quran_ayahs_two
 import app.albayt.feature.quranhub.resources.quran_ayahs_zero
+import app.albayt.feature.quranhub.resources.quran_back
 import app.albayt.feature.quranhub.resources.quran_error
 import app.albayt.feature.quranhub.resources.quran_hizb
 import app.albayt.feature.quranhub.resources.quran_juz
@@ -71,15 +68,11 @@ import org.jetbrains.compose.resources.stringResource
 fun QuranIndexScreen(state: QuranIndexUiState, onIntent: (QuranIndexIntent) -> Unit, modifier: Modifier = Modifier) {
     val language = LocalAppLanguage.current
     val format = remember(language) { AppFormatter(language) }
-    val list = rememberLazyListState()
-    val scrollToTop = LocalScrollToTop.current
-    LaunchedEffect(scrollToTop) { if (scrollToTop > 0) list.animateScrollToItem(0) }
     LazyColumn(
-        state = list,
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(vertical = Space.s16),
+        contentPadding = PaddingValues(bottom = Space.s16),
     ) {
-        item { Spaced { Title(onIntent) } }
+        item { Spaced { Head(onIntent) } }
         item {
             Spaced(Edges) {
                 SearchEntry(stringResource(Res.string.quran_search_placeholder), {
@@ -113,18 +106,18 @@ private fun Spaced(modifier: Modifier = Modifier, content: @Composable () -> Uni
     Box(modifier.padding(bottom = Space.s16)) { content() }
 }
 
-/** «القرآن», with the way to «التنزيلات» that is always there. */
+/** The head (the board's Q1): back to the main page, «قُرآن», and the way to «التنزيلات» that is always there. */
 @Composable
-private fun Title(onIntent: (QuranIndexIntent) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        ScreenTitle(stringResource(Res.string.quran_title), Modifier.weight(1f))
-        IconButton(
-            AppIcon.Download,
-            stringResource(Res.string.downloads_title),
-            { onIntent(QuranIndexIntent.OpenDownloads) },
-            Modifier.padding(end = Space.s8),
-        )
-    }
+private fun Head(onIntent: (QuranIndexIntent) -> Unit) {
+    TopBar(
+        title = stringResource(Res.string.quran_title),
+        back = TopBarBack(stringResource(Res.string.quran_back)) { onIntent(QuranIndexIntent.Back) },
+        actions = listOf(
+            TopBarAction(AppIcon.Download, stringResource(Res.string.downloads_title)) {
+                onIntent(QuranIndexIntent.OpenDownloads)
+            },
+        ),
+    )
 }
 
 /** Says once that القرآن can be listened to offline: until something is downloaded, or the card is closed. */

@@ -1,14 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- الذكر (design v8 A1). Copy follows design/COPY.md: no exclamation marks, no guilt, no streaks. -->
+<!-- The main page (design v10 H1). Words follow design/v10/COPY.md: no exclamation marks, no guilt, no streaks. -->
 <resources>
     <string name="home_app_name">البيت</string>
-    <string name="home_settings">الإعدادات</string>
 
-
-    <string name="home_search">ابحث في القرآن</string>
-
-    <!-- The moon row -->
-    <string name="home_moon_title">القمر: %1$s</string>
+    <!-- The head: the night of the month where the place is known, otherwise the phase's name -->
+    <string name="home_night">الليلة %1$s من الشهر</string>
+    <string name="home_moon">القمر: %1$s</string>
     <string name="home_phase_new">محاق</string>
     <string name="home_phase_waxing_crescent">هلال</string>
     <string name="home_phase_first_quarter">تربيع أول</string>
@@ -17,58 +14,13 @@
     <string name="home_phase_waning_gibbous">أحدب متناقص</string>
     <string name="home_phase_last_quarter">تربيع أخير</string>
     <string name="home_phase_waning_crescent">هلال متناقص</string>
-    <string name="home_moon_lit">مضيء %1$s</string>
-    <string name="home_moon_age_zero">وُلد اليوم</string>
-    <string name="home_moon_age_one">عمره يوم</string>
-    <string name="home_moon_age_two">عمره يومان</string>
-    <string name="home_moon_age_few">عمره %1$s أيام</string>
-    <string name="home_moon_age_many">عمره %1$s يومًا</string>
-    <string name="home_moon_age_other">عمره %1$s يوم</string>
-    <string name="home_moon_new_in_zero">المحاق الليلة</string>
-    <string name="home_moon_new_in_one">المحاق بعد ليلة</string>
-    <string name="home_moon_new_in_two">المحاق بعد ليلتين</string>
-    <string name="home_moon_new_in_few">المحاق بعد %1$s ليالٍ</string>
-    <string name="home_moon_new_in_many">المحاق بعد %1$s ليلة</string>
-    <string name="home_moon_new_in_other">المحاق بعد %1$s ليلة</string>
+    <string name="home_sign_in">دخول</string>
 
-    <!-- The تلاوة card: the hizb reading, from where the reader left (ADR 0018) -->
-    <string name="home_tilawa_overline">تلاوة اليوم</string>
-    <string name="home_tilawa_portion">الحزب %1$s</string>
-    <string name="home_tilawa_place">%1$s ، الصفحات %2$s</string>
-    <string name="home_tilawa_not_started">لم تبدأ بعد</string>
-    <string name="home_tilawa_finished">أتممت الحزب</string>
-    <string name="home_tilawa_read_zero">لم تقرأ صفحة بعد من %2$s</string>
-    <string name="home_tilawa_read_one">قرأت صفحة من %2$s</string>
-    <string name="home_tilawa_read_two">قرأت صفحتين من %2$s</string>
-    <string name="home_tilawa_read_few">قرأت %1$s صفحات من %2$s</string>
-    <string name="home_tilawa_read_many">قرأت %1$s صفحة من %2$s</string>
-    <string name="home_tilawa_read_other">قرأت %1$s صفحة من %2$s</string>
-    <string name="home_tilawa_start">ابدأ الحزب %1$s</string>
-    <string name="home_tilawa_continue">أكمل من الصفحة %1$s</string>
-    <string name="home_tilawa_next">الحزب التالي</string>
-
-
-    <!-- The sections -->
-    <string name="home_section_study">ادرس</string>
-    <string name="home_section_diyaa">الضياء</string>
-    <string name="home_section_furqan">الفرقان</string>
+    <!-- The places -->
+    <string name="home_quran">قُرآن</string>
+    <string name="home_dhikr">ذِكر</string>
+    <string name="home_diyaa">ضِياء</string>
+    <string name="home_furqan">فُرقان</string>
+    <string name="home_locked">مقفل</string>
     <string name="home_soon">قريبًا</string>
-
-    <!-- «وقتك مع القرآن»: Sunday first (docs/specs/screens.md §3) -->
-    <string name="home_week_title">وقتك مع القرآن هذا الأسبوع</string>
-    <string name="home_week_letters">ح ن ث ر خ ج س</string>
-    <string name="home_week_minutes">%1$s د</string>
-    <string name="home_week_hours">%1$s س %2$s د</string>
-    <string name="home_week_days_zero">لا أيام بعد من ٧</string>
-    <string name="home_week_days_one">يوم من ٧</string>
-    <string name="home_week_days_two">يومان من ٧</string>
-    <string name="home_week_days_few">%1$s أيام من ٧</string>
-    <string name="home_week_days_many">%1$s يومًا من ٧</string>
-    <string name="home_week_days_other">%1$s يوم من ٧</string>
-
-    <!-- design/COPY.md, «Time empty state» -->
-    <string name="home_week_empty">هنا يظهر وقتك مع القرآن يوماً بيوم. يُحسب حين تقرأ في المصحف أو تستمع، ويبقى على جهازك.</string>
-
-    <string name="home_section_error">تعذّر عرض هذا الجزء.</string>
-    <string name="home_retry">حاول مجددًا</string>
 </resources>

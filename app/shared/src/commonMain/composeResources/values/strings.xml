@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The four tabs (design v8 §6 TabBar) -->
-    <string name="tab_dhikr">الذكر</string>
-    <string name="tab_community">المجتمع</string>
-    <string name="tab_quran">القرآن</string>
-    <string name="tab_settings">الإعدادات</string>
-    <!-- A tab whose screen is still being built (Phase 6) -->
+    <!-- The dock for the recitation (design v10 Q4b). The reciter is the app's one reciter today. -->
+    <string name="shell_dock_ayah">%1$s ، الآية %2$s</string>
+    <string name="shell_dock_recitation">علي جابر ، تلاوة</string>
+    <string name="shell_dock_play">شغّل</string>
+    <string name="shell_dock_pause">أوقف</string>
+    <string name="shell_dock_next">الآية التالية</string>
+    <!-- A place whose screen is still being built -->
     <string name="shell_soon_title">قريبًا</string>
     <string name="shell_soon_body">هذه الصفحة قيد البناء، وتصل في تحديث قريب.</string>
     <string name="shell_soon_action">رجوع</string>

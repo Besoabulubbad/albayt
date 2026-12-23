@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- القرآن (design v8 C1, C4–C6). Copy follows design/COPY.md and design/SEARCH-ENGINE.md §3. -->
 <resources>
-    <string name="quran_title">القرآن</string>
+    <string name="quran_title">قُرآن</string>
+    <string name="quran_back">رجوع</string>
     <string name="quran_search_placeholder">آية، كلمات، سورة، ٢:٢١٩</string>
     <string name="quran_tab_surahs">السور</string>
     <string name="quran_tab_juz">الأجزاء</string>

@@ -1,26 +1,21 @@
 package app.albayt.core.navigation
 
-import androidx.compose.runtime.mutableStateOf
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
 import kotlinx.serialization.PolymorphicSerializer
 import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
+/** The app's one history: every key is saved and restored, and Back walks out the way you came in. */
 class NavigationTest {
 
     private val samples: List<AppNavKey> = listOf(
-        HomeKey, MoonKey, SettingsKey, CityPickerKey, WhatWeCollectKey, FeedbackKey, OnboardingKey, DownloadsKey,
-        QuranHubKey, MushafKey(), MushafKey(page = 44), MushafKey(verseKey = "16:90"), MushafIndexKey,
-        MushafSearchKey("صبر"), AyahStudyKey("2:219"), WordStudyKey("2:219:15"), SurahOverviewKey(2), HizbKey(),
-        HizbKey(2), DoorsKey, DoorKey("infaq", "infaq-01"), DoorAllVersesKey("infaq"), HikmaPassageKey("isra"),
-        DiyaaKey, StationKey(4), CollectionsKey, CollectionKey("c1"), LiveKey, VideoPlayerKey("v1"), CommunityKey,
-        PostKey("p1", "r1"), ComposeKey(postType = "question", verseKey = "2:219"), VersePickerKey, ProfileKey("u1"),
-        MyProfileKey, AdminKey, AdminReviewKey, AdminUserKey("u1"), AdminRolesKey, AdminLiveKey, AdminAnnounceKey,
-        AdminFeedbackKey,
+        HomeKey, MoonKey, AccountKey, QuranHubKey, MushafKey(), MushafKey(page = 44), MushafKey(verseKey = "16:90"),
+        MushafSearchKey(), MushafSearchKey("صبر"), DownloadsKey,
     )
 
     private val json = Json { serializersModule = appNavSerializersModule }
@@ -34,93 +29,74 @@ class NavigationTest {
         }
     }
 
-    private fun navigator(): TabNavigator = TabNavigator(
-        stacks = Tab.entries.associateWith { NavBackStack<NavKey>(it.root) },
-        current = mutableStateOf(Tab.Dhikr),
-    )
-
-    private fun TabNavigator.keys(tab: Tab = this.tab): List<NavKey> = stack(tab).toList()
+    private val stack = NavBackStack<NavKey>(HomeKey)
+    private val nav = StackNavigator(stack)
+    private fun keys(): List<NavKey> = stack.toList()
 
     @Test
-    fun `each_tab_keeps_its_own_back_stack`() {
-        val nav = navigator()
-        nav.goTo(MoonKey)
-        nav.onTabTapped(Tab.Quran)
-        nav.goTo(MushafKey(page = 2))
-        nav.onTabTapped(Tab.Dhikr)
-        assertEquals(listOf<NavKey>(HomeKey, MoonKey), nav.keys())
-        assertEquals(listOf<NavKey>(QuranHubKey, MushafKey(page = 2)), nav.keys(Tab.Quran))
+    fun `the_main_page_is_the_bottom_of_the_history`() {
+        assertEquals(HomeKey, nav.top)
+        assertFailsWith<IllegalArgumentException> { StackNavigator(NavBackStack<NavKey>(QuranHubKey)) }
     }
 
     @Test
-    fun `back_pops_the_tab_then_returns_to_dhikr_then_leaves_the_app`() {
-        val nav = navigator()
-        nav.onTabTapped(Tab.Community)
-        nav.goTo(PostKey("p1"))
+    fun `back_walks_out_the_way_you_came_in_and_then_leaves_the_app`() {
+        listOf(QuranHubKey, MushafKey(page = 2), MushafSearchKey(), MushafKey(verseKey = "2:255")).forEach(nav::goTo)
+        assertEquals(MushafKey(verseKey = "2:255"), nav.top)
         assertTrue(nav.back())
-        assertEquals(Tab.Community, nav.tab)
+        assertEquals(MushafSearchKey(), nav.top)
         assertTrue(nav.back())
-        assertEquals(Tab.Dhikr, nav.tab)
-        assertFalse(nav.back())
+        assertEquals(MushafKey(page = 2), nav.top)
+        assertTrue(nav.back())
+        assertEquals(QuranHubKey, nav.top)
+        assertTrue(nav.back())
+        assertEquals(HomeKey, nav.top)
+        assertFalse(nav.back(), "at the main page, back is the platform's")
+        assertEquals(listOf<NavKey>(HomeKey), keys())
     }
 
     @Test
-    fun `tapping_the_current_tab_pops_to_its_root_and_then_asks_to_scroll_to_the_top`() {
-        val nav = navigator()
-        nav.onTabTapped(Tab.Quran)
-        listOf(MushafIndexKey, MushafKey(page = 3)).forEach(nav::goTo)
-        nav.onTabTapped(Tab.Quran)
-        assertEquals(listOf<NavKey>(QuranHubKey), nav.keys())
-        assertEquals(0, nav.scrollToTop.intValue)
-        nav.onTabTapped(Tab.Quran)
-        assertEquals(1, nav.scrollToTop.intValue)
+    fun `opening_the_place_already_on_screen_opens_it_once`() {
+        nav.goTo(QuranHubKey)
+        nav.goTo(QuranHubKey)
+        assertEquals(listOf<NavKey>(HomeKey, QuranHubKey), keys())
     }
 
     @Test
-    fun `popTo_returns_to_a_key_or_to_the_tabs_root`() {
-        val nav = navigator()
-        listOf(QuranHubKey, DoorsKey, DoorKey("infaq")).forEach(nav::goTo)
+    fun `popTo_returns_to_a_key_or_to_the_main_page`() {
+        listOf(QuranHubKey, MushafSearchKey(), MushafKey(page = 3)).forEach(nav::goTo)
         nav.popTo(QuranHubKey)
-        assertEquals(listOf<NavKey>(HomeKey, QuranHubKey), nav.keys())
-        nav.popTo(SettingsKey)
-        assertEquals(listOf<NavKey>(HomeKey), nav.keys())
+        assertEquals(listOf<NavKey>(HomeKey, QuranHubKey), keys())
+        nav.popTo(DownloadsKey)
+        assertEquals(listOf<NavKey>(HomeKey), keys())
     }
 
     @Test
-    fun `goToReplacing_hands_a_flow_over_to_its_result`() {
-        val nav = navigator()
-        nav.onTabTapped(Tab.Community)
-        listOf(VersePickerKey, ComposeKey(postType = "verse")).forEach(nav::goTo)
-        nav.goToReplacing(PostKey("p1")) { it is ComposeKey || it is VersePickerKey }
-        assertEquals(listOf<NavKey>(CommunityKey, PostKey("p1")), nav.keys())
+    fun `returnTo_goes_back_to_a_place_in_the_history_and_opens_one_that_is_not`() {
+        listOf(QuranHubKey, MushafSearchKey(), MushafKey(page = 3)).forEach(nav::goTo)
+        nav.returnTo(QuranHubKey)
+        assertEquals(listOf<NavKey>(HomeKey, QuranHubKey), keys())
+        // A reader that a notification opened has no index under it: the index opens on top, and back returns.
+        nav.resetTo(listOf(MushafKey(page = 3)))
+        nav.returnTo(QuranHubKey)
+        assertEquals(listOf<NavKey>(HomeKey, MushafKey(page = 3), QuranHubKey), keys())
     }
 
     @Test
-    fun `resetTo_opens_the_deep_link_tab_at_its_root_and_then_the_path`() {
-        val nav = navigator()
-        nav.goTo(MoonKey)
-        nav.resetTo(listOf(CommunityKey, PostKey("p1", "r1")))
-        assertEquals(Tab.Community, nav.tab)
-        assertEquals(listOf<NavKey>(CommunityKey, PostKey("p1", "r1")), nav.keys())
-        nav.resetTo(listOf(MushafKey(page = 562)))
-        assertEquals(listOf<NavKey>(QuranHubKey, MushafKey(page = 562)), nav.keys(Tab.Quran))
-        assertEquals(listOf<NavKey>(HomeKey, MoonKey), nav.keys(Tab.Dhikr), "other tabs keep their history")
+    fun `goToReplacing_hands_a_place_over_to_the_next_and_never_drops_the_main_page`() {
+        listOf(QuranHubKey, MushafSearchKey("صبر")).forEach(nav::goTo)
+        nav.goToReplacing(MushafKey(verseKey = "2:153")) { it is MushafSearchKey }
+        assertEquals(listOf<NavKey>(HomeKey, QuranHubKey, MushafKey(verseKey = "2:153")), keys())
+        nav.goToReplacing(DownloadsKey) { true }
+        assertEquals(listOf<NavKey>(HomeKey, DownloadsKey), keys())
     }
 
     @Test
-    fun `every_key_belongs_to_one_tab_and_only_reading_video_picker_and_onboarding_hide_the_bar`() {
-        samples.forEach { tabOf(it) }
-        assertEquals(
-            setOf(
-                MushafKey(),
-                MushafKey(page = 44),
-                MushafKey(verseKey = "16:90"),
-                VideoPlayerKey("v1"),
-                VersePickerKey,
-                OnboardingKey,
-            ),
-            samples.filter { it.hidesTabBar }.toSet(),
-        )
-        Tab.entries.forEach { assertEquals(it, tabOf(it.root)) }
+    fun `resetTo_opens_a_link_over_the_main_page_so_back_walks_home`() {
+        listOf(QuranHubKey, DownloadsKey).forEach(nav::goTo)
+        nav.resetTo(listOf(QuranHubKey, MushafKey(page = 562)))
+        assertEquals(listOf<NavKey>(HomeKey, QuranHubKey, MushafKey(page = 562)), keys())
+        nav.resetTo(listOf(HomeKey))
+        assertEquals(listOf<NavKey>(HomeKey), keys())
     }
 }

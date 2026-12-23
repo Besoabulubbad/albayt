@@ -108,6 +108,15 @@ internal object Measure {
     /** `.fbar span`: one button of the ayah bar, at its narrowest. */
     val barButton: Dp = 56.dp
 
+    /** `.hmoon`: the moon in the main page's head. */
+    val headMoon: Dp = 36.dp
+
+    /** `.hsq`: the side of قُرآن's square on the main page. */
+    val mainSquare: Dp = 164.dp
+
+    /** `.hrow`: the least height of a place on the main page. */
+    val mainRow: Dp = 72.dp
+
     /** `.badge`: a count. */
     val badge: Dp = 20.dp
 

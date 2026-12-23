@@ -109,12 +109,11 @@ sealed interface MushafIntent : UiIntent {
     sealed interface SheetAction : MushafIntent
     data object CloseSheet : SheetAction
 
-    /** «المزيد»: the selection's details (its doors, ask in the community) in a sheet. */
+    /** «المزيد»: the selection's details in a sheet. */
     data class More(val open: Boolean) : SheetAction
     data object ToggleSave : SheetAction
     data class Share(val text: String) : SheetAction
     data class Copy(val text: String) : SheetAction
-    data object Ask : SheetAction
 
     /** «نزّل تلاوة …»: the recitation of the selection's surahs, to listen without a connection. */
     data object DownloadRecitation : SheetAction
@@ -151,7 +150,12 @@ sealed interface MushafIntent : UiIntent {
 
 sealed interface MushafEffect : UiEffect {
     data object Back : MushafEffect
-    data class OpenElsewhere(val path: List<AppNavKey>) : MushafEffect
+
+    /** Open [key] on top of the reader; back returns to the page. */
+    data class Open(val key: AppNavKey) : MushafEffect
+
+    /** Go to [key] as the place above the reader: back to it where the reader was opened from it. */
+    data class ReturnTo(val key: AppNavKey) : MushafEffect
     data object OpenDownloads : MushafEffect
     data class Share(val text: String) : MushafEffect
     data class Copy(val text: String) : MushafEffect

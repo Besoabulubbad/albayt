@@ -26,6 +26,7 @@ class QuranIndexViewModel(
     }
 
     override fun handle(intent: QuranIndexIntent) = when (intent) {
+        QuranIndexIntent.Back -> sendEffect(QuranIndexEffect.Back)
         is QuranIndexIntent.SelectTab -> setState { copy(tab = intent.tab) }
         QuranIndexIntent.OpenSearch -> sendEffect(QuranIndexEffect.Navigate(MushafSearchKey()))
         QuranIndexIntent.OpenDownloads -> sendEffect(QuranIndexEffect.Navigate(DownloadsKey))

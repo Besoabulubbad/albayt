@@ -39,7 +39,7 @@ A calm, non-profit, source-available app built around the Quran. Arabic first, t
 | Listening: play an ayah or a selection, the lit ayah, speed, repeat, offline downloads with a notification | Done |
 | Astronomy: the moon, the sun, the city list | Done, without screens |
 | The theme and components | On the v10 tokens in both themes; the shared pieces follow the board, the pieces only قُرآن uses are redrawn in stage 2 |
-| Navigation | Four tabs of design v8; replaced in stage 1 |
+| Navigation | One history with the main page at its bottom, no tabs, and the dock for the recitation |
 | The radio, the live, حسابي, widgets | Not started |
 | One name and one toolchain | Done: `albayt` everywhere (ADR 0037); Kotlin 2.5.0, Compose Multiplatform 1.13.0, Gradle 9.9.4, AGP 9.5.3 |
 | Checks on GitHub | Off while the app is built; restored in stage 7 |
@@ -59,8 +59,9 @@ Android and iPhone move together: a stage is done on both.
 ### 1. The theme and the main page
 
 - Tokens of v10 in both themes; the shared pieces (top bar, rows, sheets, buttons). Done. Then the lit-door icon, splash and notification icon.
-- One history with the main page at its root; no tab bar; one dock at the bottom of every screen for whichever sound is playing.
-- The main page (H1, H1b, H1c) and the Moon page (H4).
+- One history with the main page at its root; no tab bar; one dock at the bottom of every screen for whichever sound is playing. Done.
+- The main page (H1, H1c). Done. H1b, the row that is on air, is drawn and waits for the live (stage 5).
+- The Moon page (H4, H4b).
    - *Exit:* the generator reads `design/v10/tokens.json`; every component's screenshots are re-recorded and reviewed in both themes; a navigation test reaches every built screen and Back walks out the way it came in; the v8 design files leave the tree.
 
 ### 1b. An app to hand out, with its whole update cycle
@@ -85,8 +86,9 @@ From then on, each merged screen or stage is published as a new version.
 - Advanced search as built, in the new look, with «طابق التشكيل» as its last row (Q7).
 - The reader (Q2, Q3, Q3b, Q3c, Q3d, Q5): «قراءة» and «دراسة», the floating ayah bar and «المزيد», hiding the bars, the page's colour, reading settings.
 - Listening (Q4, Q4b): the player bar, the lit ayah, «استمع حتى», the sleep timer, the dock outside the page.
+- **The player says that it is loading** (owner, 2026-12-23): from the tap on «استمع» until the first sound, the player bar and the dock show that the recitation is being fetched, so a slow connection never looks like a dead button. The same holds for the radio (stage 4) and the live (stage 5).
 - «التنزيلات» (Q10, Q10b), reached from the index's menu and from reading settings.
-   - *Exit:* the search proofs pass with 0 problems ([testing/search.md](testing/search.md)); results appear within 150 ms of the last key with the printed shapes; the page check passes on all 604 pages; the search and reader journeys pass; the screenshots of the answers file's point 2 are sent to the designer.
+   - *Exit:* the search proofs pass with 0 problems ([testing/search.md](testing/search.md)); results appear within 150 ms of the last key with the printed shapes; the page check passes on all 604 pages; the search and reader journeys pass; on a slow connection the player shows that it is loading until the sound starts (a test with a held connection); the screenshots of the answers file's point 2 are sent to the designer.
 
 ### 3. «دراسة» and المرجعيات
 
@@ -99,7 +101,7 @@ From then on, each merged screen or stage is published as a new version.
 ### 4. ذِكر and the radio
 
 - The ذِكر page (W2c) with the daily reading's card as a placeholder; the notification question before the first reminder (X1).
-- The radio (R1, R2, R3): the dial, stations, the sleep timer, the notification and the lock screen.
+- The radio (R1, R2, R3): the dial, stations, the sleep timer, the notification and the lock screen. Its player shows that it is loading until the sound starts, as in قُرآن (owner, 2026-12-23).
 - What is on air is read from Firebase: the shape of that value and what keeps it moving are designed here, with an ADR.
    - *Exit:* two phones with their clocks set apart play the same moment; the radio keeps playing in the background, yields to a recitation or a live, and says so when there is no connection.
 

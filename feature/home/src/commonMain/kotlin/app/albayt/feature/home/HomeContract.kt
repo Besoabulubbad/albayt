@@ -1,37 +1,33 @@
 package app.albayt.feature.home
 
 import app.albayt.core.domain.MoonToday
-import app.albayt.core.domain.ReadingWeek
-import app.albayt.core.domain.TilawaToday
 import app.albayt.core.navigation.AppNavKey
-import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.UiEffect
 import app.albayt.core.ui.UiIntent
 import app.albayt.core.ui.UiState
 
 /**
- * الذكر (design v8 A1, as the owner trimmed it on 2026-12-03: no title or day, and تذكرة waits for later). Each part
- * loads on its own: [moon] is computed at once, [tilawa] and [week] follow the reader. Everything is on the device.
+ * The main page (design v10 H1): the head with tonight's moon, قُرآن, and the places that are closed for now.
+ * [moon] is computed on the device, and is null only until that is done. [soon] is true while the line «قريبًا»
+ * answers a tap on a closed place.
  */
-data class HomeUiState(
-    val moon: MoonToday? = null,
-    val tilawa: ScreenState<TilawaToday> = ScreenState.Loading,
-    val week: ReadingWeek? = null,
-) : UiState
+data class HomeUiState(val moon: MoonToday? = null, val soon: Boolean = false) : UiState
 
 sealed interface HomeIntent : UiIntent {
-    data object OpenSearch : HomeIntent
+    /** The page is on screen again: the moon is read anew, since a night may have passed. */
+    data object Shown : HomeIntent
+    data object OpenQuran : HomeIntent
     data object OpenMoon : HomeIntent
-    data object OpenTilawa : HomeIntent
-    data object OpenStudy : HomeIntent
-    data object OpenDiyaa : HomeIntent
-    data object Retry : HomeIntent
+    data object OpenAccount : HomeIntent
+
+    /** A tap on a place that is closed for now. */
+    data object OpenClosed : HomeIntent
+
+    /** The line «قريبًا» has been shown long enough. */
+    data object SoonShown : HomeIntent
 }
 
 sealed interface HomeEffect : UiEffect {
-    /** Push [key] on الذكر's own stack. */
+    /** Open [key] on top of the main page. */
     data class Navigate(val key: AppNavKey) : HomeEffect
-
-    /** Open [path] in the tab it belongs to (search lives in القرآن). */
-    data class OpenElsewhere(val path: List<AppNavKey>) : HomeEffect
 }

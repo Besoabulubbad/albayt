@@ -17,37 +17,21 @@ import app.albayt.core.designsystem.component.ReaderTopBar
 import app.albayt.core.designsystem.component.ReaderTopBarLabels
 import app.albayt.core.designsystem.component.RepeatMode
 import app.albayt.core.designsystem.component.SurahBand
-import app.albayt.core.designsystem.component.TabBar
-import app.albayt.core.designsystem.component.TabItem
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.testing.SnapshotCase
 
 /**
- * The bars of design v8 §6: the tab bar, the mini player in its three repeat states, and the reader's top bar, hizb
- * line, page bar and surah band. Sample copy only. Light and dark at 100, 130 and 200 %, also at 320 dp.
+ * The bars: the player in its three repeat states, the ayah bar, and the reader's top bar, hizb line, page bar and
+ * surah band. Sample copy only. Light and dark at 100, 130 and 200 %, also at 320 dp.
  */
 internal val barSnapshots = listOf(
-    SnapshotCase("tabBar", fullMatrix = true) { TabBarSheet() },
     SnapshotCase("miniPlayer", fullMatrix = true) { MiniPlayerSheet() },
     SnapshotCase("reader", fullMatrix = true) { ReaderSheet() },
     SnapshotCase("ayahBar", fullMatrix = true) { AyahBarSheet() },
 )
 
 private val noop: () -> Unit = {}
-
-private val tabs = listOf(
-    TabItem(AppIcon.TabDhikr, "الذكر"),
-    TabItem(AppIcon.TabCommunity, "المجتمع"),
-    TabItem(AppIcon.TabQuran, "القرآن"),
-    TabItem(AppIcon.TabSettings, "الإعدادات"),
-)
-
-@Composable
-private fun TabBarSheet() = Column(verticalArrangement = Arrangement.spacedBy(Space.s16)) {
-    TabBar(tabs, selected = 0, onSelect = {})
-    TabBar(tabs, selected = 2, onSelect = {})
-}
 
 private val playerLabels = MiniPlayerLabels(
     play = "شغّل",
