@@ -75,7 +75,7 @@ A change that touches code runs again the tests of what it reaches, so its check
 | What | Result |
 |---|---|
 | The check of a change to 27 files in five modules, formatting included | 1 minute 46 seconds |
-| The trial of a candidate, once scripted | 1 minute 29 seconds; it took 5 to 8 minutes by hand |
+| The trial of a candidate, once scripted | 1 minute 29 seconds, and 1 minute 49 with Play Protect's scan of a new file (0.1.3); it took 5 to 8 minutes by hand |
 | From the merged change to the newest version for everyone | 16 minutes: 5 for the workflow on GitHub, 9 for the trial, still by hand that once, and the two promotions |
 
 ## Links
