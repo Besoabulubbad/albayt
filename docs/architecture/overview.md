@@ -1,6 +1,6 @@
 # Architecture overview
 
-One Kotlin Multiplatform codebase, one shared Compose Multiplatform UI, Arabic and right to left throughout, for Android and iPhone. Modules are split by **layer** (`core/*`) and by **screen** (`feature/*`), with thin application shells. Everything about the Quran works offline from data on the device; only the radio's sound and the live need a connection.
+One Kotlin Multiplatform codebase, one shared Compose Multiplatform UI, Arabic and right to left throughout, for Android and iPhone. Modules are split by **layer** (`core/*`) and by **screen** (`feature/*`), with thin application shells. Everything about the Quran works offline from data on the device; only the radio and the live need a connection.
 
 This page describes the final version (design v10, [ADR 0036](../adr/0036-design-v10-final.md)). [modules.md](modules.md) says which modules exist today and which stage of [the plan](../plan.md) builds the rest.
 
@@ -75,7 +75,8 @@ Navigation 3. Keys are `@Serializable` in `core:navigation`; each feature contri
 - **Bundled, read only:** the Quran database (text, layout, search and study data), the city list.
 - **Downloaded once:** the Mushaf's page fonts (ADR 0013); surahs to listen to offline (ADR 0034); the tracking model, wherever tracking runs.
 - **Through our Cloud Function:** recitation records (ADR 0007); the audio is streamed or downloaded to private storage.
-- **From our service:** the account's name and role, the schedule of lives, the person's questions, the radio's stations.
+- **From our service:** the account's name and role, the schedule of lives, the person's questions, the people they blocked.
+- **From Firebase:** what each radio station plays now. **To Firebase,** only while the person's switch is on: usage counts from the tracking plan, and crash reports.
 
 ### Quran engine (`core:quran`)
 
@@ -88,7 +89,8 @@ Navigation 3. Keys are `@Serializable` in `core:navigation`; each feature contri
 ### Audio (`core:audio`)
 
 - **Recitation:** Media3 behind a media session on Android, AVPlayer on iPhone; ayah timings from QUL; our own speed change; downloads that go on after the app closes.
-- **The radio:** no stream. Each phone works out the same moment from the clock and the lengths of the reciter's files (ADR 0031).
+- **The radio:** no stream. A value in Firebase says what each station plays now; each phone joins that moment from the reciter's files, from its downloads when it has them (ADR 0038).
+- **One sound:** the radio, the recitation and a live never play together; one dock, one notification and one lock-screen control show whichever plays.
 
 ### The live
 

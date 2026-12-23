@@ -1,6 +1,6 @@
 # 0010 — The directly distributed APK updates itself
 
-- **Status:** accepted
+- **Status:** accepted, amended by [0038](0038-design-v10-answers.md)
 - **Date:** 2026-11-26
 - **Deciders:** Mohammad Abu Lubad, Claude
 - **Tags:** release, android, distribution

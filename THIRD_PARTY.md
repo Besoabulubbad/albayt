@@ -18,6 +18,6 @@ The PolyForm Noncommercial 1.0.0 licence in [LICENSE](LICENSE) covers this proje
 | Lucide icons (1.82.0) | [lucide.dev](https://lucide.dev) | ISC | bundled as vectors (`core/designsystem/licenses/SOURCES.md`) |
 | Astronomy Engine (moon, sun, planets) | [cosinekitty/astronomy](https://github.com/cosinekitty/astronomy), Kotlin source at commit `826e26f` | MIT (© Don Cross); vendored with three marked patches (ADR 0017) | vendored (`core/astronomy/.../SOURCE.md`) |
 | USNO rise/set and moon-phase reference data (tests only) | US Naval Observatory, as published with Astronomy Engine | US government work; used only in tests | `core/astronomy/src/androidHostTest/resources/usno` |
-| Design board preview fonts (`design/board/fonts`): Amiri Quran, IBM Plex Sans Arabic | the design handoff v7 | SIL Open Font License 1.1; used only by the design board page, not shipped in the app | in `design/board` |
+| Design board preview fonts (`design/board/fonts`, `design/v10/board/fonts`): Amiri Quran, IBM Plex Sans Arabic | the design handoff v7 | SIL Open Font License 1.1; used only by the design board page, not shipped in the app | in `design/board` |
 | City list (every place of 15,000 people or more, with Arabic names) | [GeoNames](https://www.geonames.org/) | CC BY 4.0 | bundled; sources in `core/astronomy/sources/geonames` |
 | الضياء illustrations | the project's designer (`design/illustrations/`) | project-owned | in `design/` |

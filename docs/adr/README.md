@@ -24,9 +24,9 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0005](0005-firebase-blaze-push-notifications.md) | Firebase on Blaze with Cloud Functions for push notifications | accepted, amended by 0036 | 2026-11-26 |
 | [0006](0006-community-users-and-permissions.md) | Community: review by default, trust granted by moderators, roles as data | superseded by 0036 | 2026-11-26 |
 | [0007](0007-recitation-audio-quran-foundation.md) | Recitation audio and timings from the Quran Foundation API, through our backend | accepted | 2026-11-26 |
-| [0008](0008-analytics-and-crash-reporting.md) | Opt-in, purpose-limited analytics and crash reporting with Firebase | accepted | 2026-11-26 |
+| [0008](0008-analytics-and-crash-reporting.md) | Opt-in, purpose-limited analytics and crash reporting with Firebase | accepted, amended by 0038 | 2026-11-26 |
 | [0009](0009-app-identity.md) | App identity: `almuflihun`, application ID `app.almuflihun` | accepted | 2026-11-26 |
-| [0010](0010-self-updating-apk.md) | The directly distributed APK updates itself | accepted | 2026-11-26 |
+| [0010](0010-self-updating-apk.md) | The directly distributed APK updates itself | accepted, amended by 0038 | 2026-11-26 |
 | [0011](0011-architecture-from-sojourn.md) | Architecture and engineering setup reused from Sojourn | accepted | 2026-11-26 |
 | [0012](0012-study-engine.md) | A Quran study engine: collections, advanced search, word study, related verses | accepted | 2026-11-26 |
 | [0013](0013-mushaf-fonts-download.md) | The Mushaf: exact QPC page fonts downloaded once, Digital Khatt bundled as the fallback | accepted, amended by 0016, 0033 and 0036 | 2026-11-27 |
@@ -47,13 +47,14 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0028](0028-desktop-app.md) | A desktop app for Windows and Mac, from the shared code, in release 2 | accepted, amended by 0036 | 2026-12-06 |
 | [0029](0029-giving-and-meals.md) | Giving and meals: after the organization exists, private by design | accepted, amended by 0036 | 2026-12-06 |
 | [0030](0030-licence-polyform-noncommercial.md) | The code is licensed for non-profit use only: PolyForm Noncommercial 1.0.0 replaces MIT | accepted | 2026-12-06 |
-| [0031](0031-v9-main-page-radio-moon.md) | Design v9 assets: the main page, «إذاعة القرآن», and the moon in release 1 | accepted, amended by 0032 and 0036 | 2026-12-06 |
+| [0031](0031-v9-main-page-radio-moon.md) | Design v9 assets: the main page, «إذاعة القرآن», and the moon in release 1 | accepted, amended by 0032 and 0036 and 0038 | 2026-12-06 |
 | [0032](0032-design-v9-r1.md) | Design v9 for release 1 is adopted: the yellow accent, two hizbs a day, Digital Khatt on cards | accepted, amended by 0033 and 0036 | 2026-12-06 |
 | [0033](0033-one-printing-1405.md) | One printing: the Mushaf is مصحف المدينة 1405H, with its own fonts and lines | accepted | 2026-12-22 |
 | [0034](0034-recitation-downloads.md) | Recitation downloads: a queue of surahs, run as a user-initiated transfer | accepted | 2026-12-22 |
 | [0035](0035-voice-at-other-speeds.md) | The voice at other speeds: our own stretching (WSOLA) in place of Media3's Sonic | accepted | 2026-12-22 |
-| [0036](0036-design-v10-final.md) | Design v10 is the final design: four places, the Quran as a research place, a radio and one live room | accepted | 2026-12-23 |
+| [0036](0036-design-v10-final.md) | Design v10 is the final design: four places, the Quran as a research place, a radio and one live room | accepted, amended by 0038 | 2026-12-23 |
 | [0037](0037-one-name-albayt.md) | One name: the app is «البيت», and `albayt` in code | accepted | 2026-12-23 |
+| [0038](0038-design-v10-answers.md) | Design v10's answers: what the designer and the owner settled on 23 December | accepted | 2026-12-23 |
 
 ## How these were decided
 
