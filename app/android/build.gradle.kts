@@ -1,9 +1,28 @@
+import app.albayt.buildlogic.release.ReleaseFilesTask
+import app.albayt.buildlogic.release.ReleaseVersion
+import com.android.build.api.artifact.SingleArtifact
+import com.android.build.api.variant.ResValue
+
 plugins {
     id("albayt.android.application")
 }
 
-/** The small file beside the app file of the newest release (ADR 0041). */
-val updateFeed = "https://github.com/Besoabulubbad/albayt/releases/latest/download/latest.json"
+/** Where the releases are published (ADR 0041): the app file and the small file beside it. */
+val releases = "https://github.com/Besoabulubbad/albayt/releases"
+
+/**
+ * The version being built. The release workflow gives the tag's (`-Palbayt.version=0.1.0`); without it the build is
+ * a developer's, older than every release.
+ */
+val release: ReleaseVersion =
+    providers.gradleProperty("albayt.version").map(ReleaseVersion::parse).getOrElse(ReleaseVersion.Development)
+
+/**
+ * The key releases are signed with. It lives only in GitHub's secrets and with the owner (ADR 0010); the release
+ * workflow, or a trial on the owner's machine, names it through the environment. Without it a release build is
+ * unsigned and cannot be installed.
+ */
+val keystore: String? = providers.environmentVariable("ALBAYT_KEYSTORE").orNull
 
 android {
     namespace = "app.albayt"
@@ -11,18 +30,59 @@ android {
     defaultConfig {
         // Permanent after the first store upload (ADR 0037).
         applicationId = "app.albayt"
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = release.code
+        versionName = release.name
     }
 
     buildFeatures {
         resValues = true
     }
 
-    productFlavors {
-        named("direct") {
-            // Where the handed-out app asks for its next version (ADR 0041). A build for a trial names another place.
-            resValue("string", "update_feed", providers.gradleProperty("albayt.updateFeed").getOrElse(updateFeed))
+    signingConfigs {
+        if (keystore != null) {
+            create("release") {
+                // The second scheme is what every phone we support checks; the third lets the key be changed one
+                // day without losing the installed apps.
+                enableV2Signing = true
+                enableV3Signing = true
+                storeFile = file(keystore)
+                storePassword = providers.environmentVariable("ALBAYT_KEYSTORE_PASSWORD").get()
+                keyAlias = providers.environmentVariable("ALBAYT_KEY_ALIAS").get()
+                keyPassword = providers.environmentVariable("ALBAYT_KEY_PASSWORD").get()
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            signingConfig = signingConfigs.findByName("release")
+        }
+    }
+}
+
+androidComponents {
+    onVariants(selector().withFlavor("distribution" to "direct")) { variant ->
+        // Where the handed-out app asks for its next version (ADR 0041). Only a release asks by itself: a
+        // developer's build asks nowhere, unless a trial names a place (`-Palbayt.updateFeed=https://…`).
+        val published = if (variant.buildType == "release") "$releases/latest/download/latest.json" else ""
+        val feed = providers.gradleProperty("albayt.updateFeed").orElse(published)
+        variant.resValues.put(variant.makeResValueKey("string", "update_feed"), feed.map { ResValue(it) })
+
+        if (variant.buildType == "release") {
+            tasks.register<ReleaseFilesTask>("directReleaseFiles") {
+                group = "publishing"
+                description = "The signed app file and the small file beside it, as a release publishes them."
+                apkFolder.set(variant.artifacts.get(SingleArtifact.APK))
+                loader.set(variant.artifacts.getBuiltArtifactsLoader())
+                // Asked of the task itself, so a release is never made under the developer's version or unsigned.
+                version.set(providers.gradleProperty("albayt.version").orElse(""))
+                signed.set(keystore != null)
+                lowestAllowed.set(providers.gradleProperty("albayt.lowestAllowed"))
+                minSdk.set(libs.versions.android.minSdk.get().toInt())
+                notes.set(providers.gradleProperty("albayt.releaseNotes").orElse(""))
+                downloadFrom.set("$releases/download")
+                into.set(layout.buildDirectory.dir("release"))
+            }
         }
     }
 }

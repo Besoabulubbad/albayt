@@ -13,9 +13,10 @@
 - [x] The designer's final package is in the tree, and the theme follows it: every size by its name in the token file, the pressed and focused states, the corners, the update notification's words (#199)
 - [x] حسابي as a visitor sees it; الإعدادات with the appearance, the text size and the update's row in its six states; «عن البيت» and «مصادر النص والصوت» (A1, A3, A8, U7, U8) (#200)
 - [ ] The notification's other states and its «حدّث» (U6): downloading, ready and stopped, in place. Version 0.1.1
-- [ ] Publishing: the version taken from the tag, the signing key (in GitHub's secrets, with a copy for the owner to keep offline), and the release workflow that makes the signed file and the small file beside it
+- [x] Publishing: the version taken from the tag, the signing key (in GitHub's secrets, and with the owner), and the release workflow that makes the signed file and the small file beside it, as a candidate that is tried before it becomes the newest ([how](docs/guides/release.md)) (#201)
 - [ ] On the emulator: a published version updates itself to the next, end to end. Which way of installing ends with the app open again is decided there
-- [ ] The tester's page: how to install the first time. Then the file goes to the owner: **version 0.1.0**
+- [x] The tester's page: how to install the first time. It is the page of every release (#201)
+- [ ] The file goes to the owner: **version 0.1.0**
 - [ ] As version 0.1.1: usage counts, on by default, with their switch and the line that tells people (A8, A9, H1f), and the Firebase side. Nothing is counted in 0.1.0
 
 **Stage 1, the theme and the main page** ([#177](https://github.com/Besoabulubbad/albayt/issues/177)). The theme and the main page are in; the Moon page, the rules for sizes on what is built, and the cleanup follow stage 1b.
@@ -68,6 +69,7 @@ Later, not in this version: the reciter's desktop console, the daily reading, ض
 - Reciters for a test live (stage 5)
 - A domain, before the first store upload, so the application id can be made final
 - On GitHub: Settings → Emails → "Keep my email addresses private", so merges stop showing a real mailbox
+- **Copy the signing key somewhere that survives this Mac.** It is in the folder `albayt-signing` in the home folder, with a note that says what it is. Without it no installed app can ever be updated again
 
 **The designer** (round 4, not sent yet)
 
@@ -84,6 +86,7 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 23 Dec 2026 | Publishing: the version from the tag, signing, the release workflow, the trial of a candidate | #201 |
 | 23 Dec 2026 | حسابي, الإعدادات with the update's row, «عن البيت» and the sources | #200 |
 | 23 Dec 2026 | The designer's final package; the theme follows its token file | #199 |
 | 23 Dec 2026 | The update cycle inside the app, and the check that the store build has none of it | #198 |
