@@ -45,7 +45,8 @@ Checked for every sequence of events a small live can produce (a reciter, two mo
 - **Questions:** one for each person, ayah and subject. «تراجع» removes it within five seconds. Counts never go below zero.
 - **Nudges:** from moderators only, at most one in ten seconds each, delivered to the reciter only.
 - **Removal:** a removed person's later requests are all refused.
-- **Roles:** a visitor can listen and nothing else.
+- **Roles:** a visitor can listen and nothing else. A role is given only by an owner or by a moderator who holds the right to choose people; that right is given by an owner only; nobody changes their own role (ADR 0040).
+- **The list of accounts** is answered only to the roles allowed to see it.
 
 ### 2. The service from outside
 
