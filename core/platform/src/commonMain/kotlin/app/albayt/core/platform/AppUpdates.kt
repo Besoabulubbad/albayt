@@ -2,6 +2,7 @@ package app.albayt.core.platform
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlin.time.Instant
 
 /** A version of the app: its number, which only grows, and the name people read («٠٫١٫٠»). */
 data class AppVersion(val code: Int, val name: String)
@@ -66,6 +67,9 @@ sealed interface UpdateState {
     ) : Found
 }
 
+/** The last time the app asked for a newer version, and whether the place could be [reached]. */
+data class LastCheck(val at: Instant, val reached: Boolean)
+
 /** What asking for the latest version learned. */
 enum class CheckOutcome {
     /** A newer version that the app did not know of. */
@@ -105,6 +109,12 @@ interface AppUpdates {
 
     val state: StateFlow<UpdateState>
 
+    /** Whether the app is asking right now («نبحث عن تحديث», U8). */
+    val checking: StateFlow<Boolean>
+
+    /** The last time it asked, since the app started; null before the first answer. */
+    val lastCheck: StateFlow<LastCheck?>
+
     /** Asks whether a newer version is published: at start, in the background, and by hand. */
     suspend fun check(): CheckOutcome
 
@@ -122,6 +132,8 @@ interface AppUpdates {
 class NoAppUpdates(override val running: AppVersion) : AppUpdates {
     override val supported: Boolean = false
     override val state: StateFlow<UpdateState> = MutableStateFlow(UpdateState.UpToDate)
+    override val checking: StateFlow<Boolean> = MutableStateFlow(false)
+    override val lastCheck: StateFlow<LastCheck?> = MutableStateFlow(null)
     override suspend fun check(): CheckOutcome = CheckOutcome.UpToDate
     override fun download() = Unit
     override fun install(): InstallStart = InstallStart.NotReady

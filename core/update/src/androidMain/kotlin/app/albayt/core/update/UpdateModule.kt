@@ -28,11 +28,14 @@ fun updateModule(feed: String): Module = module {
         val file = PhoneAppFile(client, folder, PackageSigner(context), dispatchers)
         SelfUpdates(
             running = context.runningVersion(),
-            feed = HttpReleaseFeed(client, feed, dispatchers),
-            memory = FileUpdateMemory(folder, dispatchers),
-            file = file,
-            installer = AndroidInstaller(context, file, dispatchers),
+            ports = UpdatePorts(
+                feed = HttpReleaseFeed(client, feed, dispatchers),
+                memory = FileUpdateMemory(folder, dispatchers),
+                file = file,
+                installer = AndroidInstaller(context, file, dispatchers),
+            ),
             scope = CoroutineScope(SupervisorJob() + dispatchers.default),
+            clock = get(),
             android = Build.VERSION.SDK_INT,
         )
     }

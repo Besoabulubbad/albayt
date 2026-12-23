@@ -6,6 +6,7 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
+            api(project(":core:model")) // the page, its lines and its ayahs
             api(project(":core:platform")) // MushafViewModel takes NetworkInfo; sharing a verse, reduced motion
             implementation(project(":core:common"))
         }

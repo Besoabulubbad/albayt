@@ -63,7 +63,11 @@ Also decided while building, where the package is silent:
 
 - **A required update found in the background** takes U4's title in its notification, «حدّث البيت لتكمل», in place of «تحديث متوفر للبيت».
 - **The main page as built:** ذِكر is drawn closed, with the lock, until its stage; a tap on a closed place says «قريبًا» in a line of confirmation for four seconds; the dock for the recitation has the next ayah at its end and «علي جابر ، تلاوة» as its second line.
-- **A size the token file does not name** is read from the board's styles and kept in the design system (`BoardMeasure`): the moon in the head (36), the bar at the end of a line (56 wide, 8 tall), the tile of U4 (72) and its mark (56).
+- **A size the token file does not name** is read from the board's styles and kept in the design system (`BoardMeasure`): the moon in the head (36), the bar at the end of a line (56 wide, 8 tall), the tile of U4 (72) and its mark (56), a row's chip (36), the slider (a track of 4, a thumb of 20), the turning ring (20).
+- **The chip in the main page's head says «حسابي»** until sign-in exists; the board's «دخول» returns with accounts.
+- **حسابي for a visitor** is not drawn. It is A1 without what an account brings: the rows whose pages exist.
+- **The turning ring** turns once in 1.6 seconds, the time of the on-air pulse; with reduced motion it is still.
+- **«مصادر النص والصوت»** is named on the board and not drawn. It is a list of rows: what the app holds, then whose it is and on what terms, in our words.
 
 ### Still owed to the designer by engineering
 

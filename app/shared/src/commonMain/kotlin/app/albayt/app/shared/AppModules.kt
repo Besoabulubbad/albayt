@@ -14,6 +14,7 @@ import app.albayt.core.database.databaseModule
 import app.albayt.core.domain.domainModule
 import app.albayt.core.platform.platformModule
 import app.albayt.core.quran.quranModule
+import app.albayt.feature.account.accountModule
 import app.albayt.feature.home.homeModule
 import app.albayt.feature.mushaf.mushafModule
 import app.albayt.feature.quranhub.quranHubModule
@@ -42,6 +43,7 @@ val appModules: List<Module> = listOf(
     dataModule,
     domainModule,
     homeModule,
+    accountModule,
     quranHubModule,
     mushafModule,
 )

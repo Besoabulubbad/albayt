@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
@@ -47,6 +48,19 @@ fun Chip(
     icon: AppIcon? = null,
     trailing: AppIcon? = null,
     action: Boolean = false,
+) = Chip(text, selected, onClick, Measure.chip, modifier, icon, trailing, action)
+
+/** A chip whose body is [height] tall: 32, or 36 as a row's one action (U8). */
+@Composable
+internal fun Chip(
+    text: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    height: Dp,
+    modifier: Modifier = Modifier,
+    icon: AppIcon? = null,
+    trailing: AppIcon? = null,
+    action: Boolean = false,
 ) {
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(Radius.pill)
@@ -60,7 +74,7 @@ fun Chip(
     TouchTarget(modifier.then(state)) {
         Row(
             modifier = Modifier
-                .heightIn(min = Measure.chip)
+                .heightIn(min = height)
                 .background(fill, shape)
                 .then(border)
                 .tappable(shape, if (action) Role.Button else Role.Tab, onClick, ink = content)

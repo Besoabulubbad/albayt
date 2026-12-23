@@ -10,7 +10,10 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.work.testing.WorkManagerTestInitHelper
+import app.albayt.core.domain.AppSettings
+import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.PrepareQuran
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -55,7 +58,7 @@ class NavigationJourneyTest {
 
     @Test
     fun the_app_opens_on_the_main_page_and_has_no_tabs() {
-        listOf(APP, QURAN, "ذِكر", "ضِياء", "فُرقان", "دخول").forEach(::see)
+        listOf(APP, QURAN, "ذِكر", "ضِياء", "فُرقان", ACCOUNT).forEach(::see)
         listOf("الإعدادات", "المجتمع", "الذكر").forEach(::gone)
     }
 
@@ -90,8 +93,39 @@ class NavigationJourneyTest {
         see(FIRST_SURAH)
 
         back()
-        see("دخول")
+        see(ACCOUNT)
         gone(FIRST_SURAH)
+    }
+
+    @Test
+    fun حسابي_leads_to_the_settings_and_to_the_sources_and_back_walks_out() {
+        tap(ACCOUNT)
+        see("عن البيت")
+        tap("الإعدادات")
+        listOf("المظهر", "حجم الخط", "التحديث").forEach(::see)
+        back()
+
+        tap("عن البيت")
+        see("بيت هادئ للقرآن والذكر. غير ربحي ، بلا إعلانات.")
+        tap("مصادر النص والصوت")
+        see("نص القرآن ، وبيانات السور والأجزاء")
+        back()
+        see("مصادر النص والصوت")
+        back()
+        see("الإعدادات")
+        back()
+        see(QURAN)
+    }
+
+    @Test
+    fun the_look_chosen_in_the_settings_is_kept_on_the_device() {
+        tap(ACCOUNT)
+        tap("الإعدادات")
+        tap("داكن")
+        val settings = GlobalContext.get().get<AppSettings>()
+        compose.waitUntil(WAIT) { runBlocking { settings.look.first().appearance } == Appearance.Dark }
+        tap("حسب الجهاز")
+        compose.waitUntil(WAIT) { runBlocking { settings.look.first().appearance } == Appearance.System }
     }
 
     @Test
@@ -107,11 +141,6 @@ class NavigationJourneyTest {
         compose.onNode(hasContentDescription("القمر", substring = true)).performClick()
         see("هذه الصفحة قيد البناء، وتصل في تحديث قريب.")
         tap("رجوع")
-        see(QURAN)
-
-        tap("دخول")
-        see("هذه الصفحة قيد البناء، وتصل في تحديث قريب.")
-        back()
         see(QURAN)
     }
 
@@ -137,6 +166,7 @@ class NavigationJourneyTest {
 
     private companion object {
         const val APP = "البيت"
+        const val ACCOUNT = "حسابي"
         const val QURAN = "قُرآن"
         const val FIRST_SURAH = "الفاتحة"
         const val DOWNLOADS = "التنزيلات"

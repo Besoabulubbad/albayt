@@ -33,6 +33,7 @@ kotlin {
             implementation(project(":core:model")) // the ayah the dock names
             // Features, as they land.
             implementation(project(":feature:home"))
+            implementation(project(":feature:account"))
             implementation(project(":feature:quran-hub"))
             implementation(project(":feature:mushaf"))
             // initKoin returns Koin's KoinApplication and takes its KoinAppDeclaration.
@@ -45,6 +46,8 @@ kotlin {
         }
         androidMain.dependencies {
             api(libs.androidx.work.runtime) // WorkManagerSetup returns WorkManager's Configuration
+            implementation(libs.androidx.activity.compose) // the window whose bars follow the app's look
+            implementation(libs.androidx.core) // WindowCompat
             implementation(libs.kotlinx.coroutines.core)
         }
         named("androidHostTest").dependencies {

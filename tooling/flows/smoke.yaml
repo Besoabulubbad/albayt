@@ -19,4 +19,4 @@ appId: app.albayt
 - assertVisible: "الفاتحة"
 - back
 - assertVisible: "البيت"
-- assertVisible: "دخول"
+- assertVisible: "حسابي"

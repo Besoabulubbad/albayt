@@ -14,13 +14,15 @@ import app.albayt.core.audio.download.OPEN_DOWNLOADS
 /** The single Activity: edge-to-edge, hosting the shared UI. */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        // The splash is the mark alone, and leaves with the first frame (design v10 I3).
-        installSplashScreen()
+        // The splash is the mark alone (design v10 I3). It stays until the app knows the look the person chose, so
+        // the first thing drawn is already in it.
+        var ready = false
+        installSplashScreen().setKeepOnScreenCondition { !ready }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         // Only when it is new: turning the phone creates it again with the same intent.
         if (savedInstanceState == null) open(intent)
-        setContent { App() }
+        setContent { App(onReady = { ready = true }) }
     }
 
     override fun onNewIntent(intent: Intent) {

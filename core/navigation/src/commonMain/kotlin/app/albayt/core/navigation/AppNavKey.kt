@@ -20,6 +20,15 @@ sealed interface AppNavKey : NavKey
 /** حسابي (A1), also for a visitor. */
 @Serializable data object AccountKey : AppNavKey
 
+/** الإعدادات (A3), with the update's row (U7). */
+@Serializable data object SettingsKey : AppNavKey
+
+/** «عن البيت» (A8). */
+@Serializable data object AboutKey : AppNavKey
+
+/** «مصادر النص والصوت», from «عن البيت». */
+@Serializable data object SourcesKey : AppNavKey
+
 /** قُرآن: the index (Q1). */
 @Serializable data object QuranHubKey : AppNavKey
 

@@ -1,6 +1,7 @@
 package app.albayt.core.designsystem.sheet
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -15,16 +16,20 @@ import app.albayt.core.designsystem.component.Chip
 import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.ListRow
+import app.albayt.core.designsystem.component.MarkHead
+import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.SearchField
 import app.albayt.core.designsystem.component.SearchFieldLabels
 import app.albayt.core.designsystem.component.SectionHeader
 import app.albayt.core.designsystem.component.SegmentedControl
+import app.albayt.core.designsystem.component.StepSlider
 import app.albayt.core.designsystem.component.Switch
 import app.albayt.core.designsystem.component.Toast
 import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarAction
 import app.albayt.core.designsystem.component.TopBarBack
+import app.albayt.core.designsystem.component.TurningRing
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.testing.SnapshotCase
@@ -37,11 +42,63 @@ internal val componentSnapshots = listOf(
     SnapshotCase("buttons", fullMatrix = true) { ButtonsSheet() },
     SnapshotCase("chips") { ChipsSheet() },
     SnapshotCase("rows", fullMatrix = true) { RowsSheet() },
+    SnapshotCase("rowList", fullMatrix = true) { RowListSheet() },
+    SnapshotCase("settingsPieces") { SettingsPiecesSheet() },
     SnapshotCase("bars") { BarsSheet() },
     SnapshotCase("feedback") { FeedbackSheet() },
 )
 
 private val noop: () -> Unit = {}
+
+/** A list of rows as the board draws it (A1, U8): each kind of end a row can have. */
+@Composable
+private fun RowListSheet() = RowList {
+    ListRow(
+        "الإعدادات",
+        subtitle = "المظهر ، حجم الخط ، التحديث",
+        icon = AppIcon.Settings,
+        trailing = RowTrailing.Chevron,
+    )
+    Divider()
+    ListRow(
+        "البيت محدَّث",
+        subtitle = "الإصدار ١٫٠",
+        icon = AppIcon.Done,
+        trailing = RowTrailing.Button("افحص الآن", noop),
+    )
+    Divider()
+    ListRow(
+        "تحديث متوفر",
+        subtitle = "الإصدار ١٫١ ، ٢٤ م.ب",
+        icon = AppIcon.Download,
+        trailing = RowTrailing.Button("حدّث", noop, filled = true),
+    )
+    Divider()
+    ListRow(
+        "يُنزَّل التحديث ، ٤٠٪",
+        subtitle = "أكمل ما تفعل ، ونخبرك حين يجهز.",
+        icon = AppIcon.Download,
+        trailing = RowTrailing.Level(0.4f),
+    )
+    Divider()
+    ListRow(
+        "نبحث عن تحديث",
+        subtitle = "الإصدار ١٫٠",
+        icon = AppIcon.Download,
+        trailing = RowTrailing.Busy(still = true),
+    )
+}
+
+/** The slider at its first, a middle and its last step; the ring, still; the head of «عن البيت». */
+@Composable
+private fun SettingsPiecesSheet() = Column(verticalArrangement = Arrangement.spacedBy(Space.s12)) {
+    SectionHeader("حجم الخط", value = "١٣٠٪")
+    listOf(0, 2, 5).forEach { step ->
+        StepSlider(6, step, {}, "حجم الخط", "١٣٠٪", Modifier.padding(horizontal = Space.screenGutter))
+    }
+    Box(Modifier.padding(horizontal = Space.screenGutter)) { TurningRing(still = true) }
+    MarkHead("البيت", "الإصدار ١٫٠")
+}
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

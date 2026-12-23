@@ -1,0 +1,60 @@
+package app.albayt.core.domain
+
+import app.albayt.core.data.PreferencesRepository
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.test.runTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The app's own settings (design v10 A3): what a person chose is kept, and what is kept is always a real choice. */
+class AppSettingsTest {
+
+    private val preferences = Prefs()
+    private val settings = AppSettings(preferences)
+
+    @Test
+    fun before_anything_is_chosen_the_app_follows_the_phone() = runTest {
+        assertEquals(Look(Appearance.System, 1f), settings.look.first())
+    }
+
+    @Test
+    fun a_choice_is_kept_and_read_back() = runTest {
+        settings.setAppearance(Appearance.Dark)
+        settings.setTextScale(1.5f)
+        assertEquals(Look(Appearance.Dark, 1.5f), AppSettings(preferences).look.first())
+    }
+
+    @Test
+    fun the_text_size_is_always_one_of_its_six_steps() = runTest {
+        assertEquals(listOf(1f, 1.15f, 1.3f, 1.5f, 1.75f, 2f), TextSteps)
+        // A size between two steps is kept as the nearest one.
+        settings.setTextScale(1.2f)
+        assertEquals(1.15f, settings.look.first().textScale)
+        settings.setTextScale(9f)
+        assertEquals(2f, settings.look.first().textScale)
+        settings.setTextScale(0.2f)
+        assertEquals(1f, settings.look.first().textScale)
+    }
+
+    @Test
+    fun a_value_that_is_not_a_choice_falls_back_to_the_phones() = runTest {
+        preferences.put("app.appearance", "Sepia")
+        preferences.put("app.textScale", "large")
+        assertEquals(Look(Appearance.System, 1f), settings.look.first())
+    }
+
+    /** Preferences in memory. */
+    private class Prefs : PreferencesRepository {
+        private val values = MutableStateFlow<Map<String, String>>(emptyMap())
+        override fun observe(key: String): Flow<String?> = values.map { it[key] }
+        override suspend fun put(key: String, value: String) {
+            values.value = values.value + (key to value)
+        }
+        override suspend fun remove(key: String) {
+            values.value = values.value - key
+        }
+    }
+}

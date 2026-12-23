@@ -25,6 +25,7 @@ val domainModule: Module = module {
     factoryOf(::DeviceDownloads) bind Downloads::class
     factoryOf(::DownloadsInvitation)
     factoryOf(::ReaderSettings)
+    factoryOf(::AppSettings)
     factoryOf(::Listening)
     single<SurahNames> {
         val quran = get<QuranReader>()

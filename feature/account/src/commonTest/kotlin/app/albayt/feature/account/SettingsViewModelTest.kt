@@ -1,0 +1,162 @@
+package app.albayt.feature.account
+
+import app.albayt.core.common.AppClock
+import app.albayt.core.data.PreferencesRepository
+import app.albayt.core.domain.AppSettings
+import app.albayt.core.domain.Appearance
+import app.albayt.core.domain.Look
+import app.albayt.core.platform.AppRelease
+import app.albayt.core.platform.AppUpdates
+import app.albayt.core.platform.AppVersion
+import app.albayt.core.platform.CheckOutcome
+import app.albayt.core.platform.InstallStart
+import app.albayt.core.platform.LastCheck
+import app.albayt.core.platform.NoAppUpdates
+import app.albayt.core.platform.UpdateState
+import app.albayt.core.testing.runAppTest
+import app.cash.turbine.test
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.time.Instant
+
+/** الإعدادات over the real settings (kept in memory here) and an updater the test moves by hand. */
+class SettingsViewModelTest {
+
+    private val running = AppVersion(1000, "0.1.0")
+    private val release = AppRelease(AppVersion(1001, "0.1.1"), "https://example.org/a.apk", 10, "a".repeat(64), "", 0)
+    private val preferences = Prefs()
+    private val updates = HandUpdater(running)
+
+    // 06:41 in UTC is 09:41 in Amman.
+    private val clock = object : AppClock {
+        override val timeZone: TimeZone = TimeZone.of("Asia/Amman")
+        override fun now(): Instant = Instant.parse("2026-12-23T06:41:00Z")
+    }
+
+    private fun viewModel(updates: AppUpdates = this.updates) =
+        SettingsViewModel(AppSettings(preferences), updates, clock)
+
+    @Test
+    fun the_look_is_read_from_the_device_and_a_choice_is_kept() = runAppTest {
+        val viewModel = viewModel()
+        assertNull(viewModel.state.value.look, "nothing is shown before it is read")
+        testScheduler.runCurrent()
+        assertEquals(Look(Appearance.System, 1f), viewModel.state.value.look)
+
+        viewModel.onIntent(SettingsIntent.ChooseAppearance(Appearance.Dark))
+        viewModel.onIntent(SettingsIntent.ChooseTextStep(2))
+        testScheduler.runCurrent()
+        assertEquals(Look(Appearance.Dark, 1.3f), viewModel.state.value.look)
+
+        // Another start of the app finds what was chosen.
+        val again = viewModel()
+        testScheduler.runCurrent()
+        assertEquals(Look(Appearance.Dark, 1.3f), again.state.value.look)
+    }
+
+    @Test
+    fun a_step_outside_the_slider_is_held_to_its_ends() = runAppTest {
+        val viewModel = viewModel()
+        viewModel.onIntent(SettingsIntent.ChooseTextStep(99))
+        testScheduler.runCurrent()
+        assertEquals(2f, viewModel.state.value.look?.textScale)
+        viewModel.onIntent(SettingsIntent.ChooseTextStep(-3))
+        testScheduler.runCurrent()
+        assertEquals(1f, viewModel.state.value.look?.textScale)
+    }
+
+    @Test
+    fun the_updates_row_follows_the_update_through_its_states() = runAppTest {
+        val viewModel = viewModel()
+        testScheduler.runCurrent()
+        assertEquals(UpdateRow(running, selfUpdating = true), viewModel.state.value.update)
+
+        viewModel.onIntent(SettingsIntent.CheckNow)
+        testScheduler.runCurrent()
+        assertEquals(1, updates.checks)
+
+        updates.checking.value = true
+        testScheduler.runCurrent()
+        assertEquals(true, viewModel.state.value.update.checking)
+
+        updates.checking.value = false
+        updates.lastCheck.value = LastCheck(clock.now(), reached = true)
+        testScheduler.runCurrent()
+        val today = LocalDate(2026, 12, 23)
+        assertEquals(CheckedAt.At(LocalTime(9, 41), today, today), viewModel.state.value.update.checked)
+
+        updates.lastCheck.value = LastCheck(clock.now(), reached = false)
+        testScheduler.runCurrent()
+        assertEquals(CheckedAt.Unreachable, viewModel.state.value.update.checked)
+
+        updates.state.value = UpdateState.Available(release, required = false)
+        testScheduler.runCurrent()
+        assertEquals(UpdateState.Available(release, required = false), viewModel.state.value.update.update)
+        viewModel.onIntent(SettingsIntent.Download)
+        assertEquals(1, updates.downloads)
+    }
+
+    @Test
+    fun installing_is_the_shells_to_do_and_back_leaves() = runAppTest {
+        val viewModel = viewModel()
+        viewModel.effects.test {
+            viewModel.onIntent(SettingsIntent.Install)
+            assertEquals(SettingsEffect.Install, awaitItem())
+            viewModel.onIntent(SettingsIntent.Back)
+            assertEquals(SettingsEffect.Back, awaitItem())
+        }
+        assertEquals(0, updates.installs, "the first time, the sheet before Android's question comes first")
+    }
+
+    @Test
+    fun a_copy_that_its_store_updates_shows_its_version_only() = runAppTest {
+        val viewModel = viewModel(NoAppUpdates(running))
+        testScheduler.runCurrent()
+        assertEquals(UpdateRow(running, selfUpdating = false), viewModel.state.value.update)
+    }
+
+    /** Preferences in memory. */
+    private class Prefs : PreferencesRepository {
+        private val values = MutableStateFlow<Map<String, String>>(emptyMap())
+        override fun observe(key: String): Flow<String?> = values.map { it[key] }
+        override suspend fun put(key: String, value: String) {
+            values.value = values.value + (key to value)
+        }
+        override suspend fun remove(key: String) {
+            values.value = values.value - key
+        }
+    }
+
+    private class HandUpdater(override val running: AppVersion) : AppUpdates {
+        override val supported = true
+        override val state = MutableStateFlow<UpdateState>(UpdateState.UpToDate)
+        override val checking = MutableStateFlow(false)
+        override val lastCheck = MutableStateFlow<LastCheck?>(null)
+        var checks = 0
+        var downloads = 0
+        var installs = 0
+
+        override suspend fun check(): CheckOutcome {
+            checks++
+            return CheckOutcome.UpToDate
+        }
+
+        override fun download() {
+            downloads++
+        }
+
+        override fun install(): InstallStart {
+            installs++
+            return InstallStart.Started
+        }
+
+        override fun openInstallPermission() = Unit
+    }
+}

@@ -6,6 +6,7 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
+            api(project(":core:model")) // the moon as the main page shows it
             api(project(":core:common")) // HomeViewModel takes the DispatcherProvider
         }
         commonTest.dependencies {

@@ -1,6 +1,6 @@
 # Third-party content and assets
 
-The PolyForm Noncommercial 1.0.0 licence in [LICENSE](LICENSE) covers this project's source code only. Everything below keeps its own terms and is credited in the app under Settings → «مصادر النص والصوت». Each committed asset also has its source URL, download date and checksum in a `SOURCES.md` next to it.
+The PolyForm Noncommercial 1.0.0 licence in [LICENSE](LICENSE) covers this project's source code only. Everything below keeps its own terms and is credited in the app under حسابي → «عن البيت» → «مصادر النص والصوت». Each committed asset also has its source URL, download date and checksum in a `SOURCES.md` next to it.
 
 | Asset | Source | Terms | Status |
 |---|---|---|---|
@@ -10,7 +10,7 @@ The PolyForm Noncommercial 1.0.0 licence in [LICENSE](LICENSE) covers this proje
 | Quran text (Hafs, Uthmani) for cards | King Fahd Glorious Quran Printing Complex, via [QUL](https://qul.tarteel.ai/) | No written licence found; permission request planned (ADR 0004) | to add (Phase 3) |
 | KFGQPC V1 (1405H print) page layout and glyph codes | King Fahd Complex, via [QUL](https://qul.tarteel.ai/resources/mushaf-layout/15) | No written licence found; permission request planned (ADR 0004) | committed, with the Unicode words for Digital Khatt (`core/quran/sources/SOURCES.md`) |
 | Digital Khatt V2 (Quran text on cards; Mushaf fallback) | Amine Anane, Tarteel ([QUL](https://qul.tarteel.ai/resources/font/247)) | SIL Open Font License 1.1 | bundled (ADR 0013) |
-| QPC V1 page fonts (the exact 1405H Mushaf, ADR 0033) | [Quran Foundation](https://api-docs.quran.foundation/legal/developer-terms/) | Developer terms: downloaded at runtime, credited, never committed | in use: downloaded on first launch (Wi-Fi, or mobile data once allowed); credit in «مصادر النص والصوت» when Settings lands (ADR 0013, 0016) |
+| QPC V1 page fonts (the exact 1405H Mushaf, ADR 0033) | [Quran Foundation](https://api-docs.quran.foundation/legal/developer-terms/) | Developer terms: downloaded at runtime, credited, never committed | in use: downloaded on first launch (Wi-Fi, or mobile data once allowed); credited in «مصادر النص والصوت» (ADR 0013, 0016) |
 | Surah names in calligraphy (`sura_names`) | [Quran Foundation](https://api-docs.quran.foundation/legal/developer-terms/) | Developer terms: downloaded at runtime with the page fonts, credited, never committed | in use: the surah bands in the reader |
 | Recitation audio and timings: علي جابر | [Quran Foundation](https://api-docs.quran.foundation/legal/developer-terms/) | Developer terms: streamed or downloaded on request, credited, not rehosted (ADR 0007, 0034) | in use |
 | Ayah timings for علي جابر («Abdullah Ali Jabir (2)») | [QUL](https://qul.tarteel.ai/resources/recitation/404) | Licence "not yet confirmed" on QUL; confirmation requested by the owner (ADR 0025) | in use: served by the recitation function |

@@ -2,6 +2,9 @@ package app.albayt.core.update
 
 import app.albayt.core.platform.AppRelease
 
+/** The four things the cycle works over, so every rule of it is tested without a phone. */
+class UpdatePorts(val feed: ReleaseFeed, val memory: UpdateMemory, val file: AppFile, val installer: Installer)
+
 /** Asks the published place for its small file. Null when it cannot be reached or is no file. */
 fun interface ReleaseFeed {
     suspend fun latest(): AppRelease?

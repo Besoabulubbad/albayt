@@ -9,6 +9,7 @@ import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.CheckOutcome
 import app.albayt.core.platform.InstallStart
+import app.albayt.core.platform.LastCheck
 import app.albayt.core.platform.UpdateState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
@@ -36,6 +37,8 @@ class UpdateCheckWorkerTest {
             override val supported = true
             override val running = AppVersion(1000, "0.1.0")
             override val state = MutableStateFlow(state)
+            override val checking = MutableStateFlow(false)
+            override val lastCheck = MutableStateFlow<LastCheck?>(null)
             override suspend fun check() = outcome
             override fun download() = Unit
             override fun install() = InstallStart.NotReady

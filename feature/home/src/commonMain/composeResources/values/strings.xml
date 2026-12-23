@@ -14,7 +14,8 @@
     <string name="home_phase_waning_gibbous">أحدب متناقص</string>
     <string name="home_phase_last_quarter">تربيع أخير</string>
     <string name="home_phase_waning_crescent">هلال متناقص</string>
-    <string name="home_sign_in">دخول</string>
+    <!-- The way to حسابي. The board's «دخول» (H1c) comes with sign-in (stage 5): until then nothing signs in. -->
+    <string name="home_account">حسابي</string>
 
     <!-- The places -->
     <string name="home_quran">قُرآن</string>
