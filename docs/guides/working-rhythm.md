@@ -59,5 +59,6 @@ Measured on 23 December 2026, over fifteen changes and two versions:
 | The full check before each merge | 10 to 11 minutes |
 | Of it, the iPhone tests and build | 6 to 7 minutes |
 | Of it, two search proofs that ran by mistake on every check | about 3 minutes |
-| The check a change runs now | measured below, in "Confirmation" of ADR 0043 |
 | Publishing a version | about 15 minutes |
+
+And on 24 December, with the rhythms in place: the check a change runs takes 30 to 45 seconds when nothing has to be built again, and the weekly check 9 minutes (ADR 0043, "Confirmation").

@@ -59,9 +59,18 @@ Option 3 was not taken: the app is built for both platforms together, and a week
 
 ### Confirmation
 
-- The check a change runs, from a clean checkout, is timed in the pull request that brings this record.
-- The Quran engine's ordinary tests run no proof class, and are skipped when nothing of theirs changed.
-- The weekly check is run once with this change, so its first run starts from a known state.
+Measured on 24 December 2026, on the commit that brings this record:
+
+| What | Result |
+|---|---|
+| The check a change runs, from a clean checkout with nothing to rebuild | 45 seconds, then 30; no iPhone task in it |
+| The same checks the day before, with the iPhone tests and build | 10 to 11 minutes |
+| The Quran engine's ordinary tests | 105 tests in 29 seconds, no proof class; not run again when nothing of theirs changed. They were 107 tests in about three minutes |
+| The proof run (`-PsearchProof=true`) | All ten proof classes, the two that moved among them; 124 tests, 0 failed, in 5 minutes 22 seconds |
+| The formatting step on a clean tree | 25 seconds, no file changed |
+| The weekly check | The iPhone tests and the app build passed, in 9 minutes |
+
+A change that touches code runs again the tests of what it reaches, so its check takes longer than the first row. That time is written here with the first versions built this way.
 
 ## Links
 
