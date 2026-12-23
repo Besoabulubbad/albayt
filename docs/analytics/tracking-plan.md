@@ -10,7 +10,7 @@ For every place and every feature, four things:
 
 | | The question | How it is measured |
 |---|---|---|
-| **Used** | Do people open it? | **Reach:** of the counted people who used the app in a week, the share who opened it |
+| **Used** | Do people open it? | **Reach:** of the people counted who used the app in a week, the share who opened it |
 | **Easy to find** | Do people get to it, and through which door? | Reach, read together with the door people came through (`from`). A feature most people reach only through search, or only by going back, has no door of its own |
 | **Useful** | Do they come back to it, and does it do its job? | **Return:** of the people who used it in a week, the share who use it again in the next four. **Success:** of those who start its task, the share who finish |
 | **In the way** | Where do people stop or fail? | Dead ends (`screen_state`), refused permissions, tasks started and not finished, searches that find nothing, crashes |
@@ -41,19 +41,18 @@ The reading is fixed in advance, so a number leads to an action and not to a deb
   - fewer than 30 counted people used the feature in the week being followed (return);
   - fewer than 30 started the task (success).
 - **When each can be read.** Reach and success need two weeks. Return needs five: the week, and the four after it.
-- **Who is counted:** only people who turned the switch on, and nobody who holds a role. They are not everyone and not typical, so we read shares and changes, never totals.
+- **Who is counted:** everyone who has not turned the switch off, except people who hold a role. That is nearly everyone, so shares can be trusted; totals still leave out those who turned it off.
 - **A part that can be closed** (ADR 0040) is read among the counted people for whom it is open (`open_study`, `open_diyaa`, `open_furqan`), not among everyone. While it is open for fewer than 30 of them its line is blank. Taps on a closed part (`locked_tap`) say how much it is wanted before it opens.
 - **One change at a time.** A change made because of a number is checked against the same number once it can be read again. There are no A/B tests.
 
-### The switch decides how much this plan can tell us
+### The switch, and what people are told
 
-The switch is four screens from the main page (حسابي، الإعدادات، ما نحفظه عنك) and off, and nothing asks about it.
+Collection is on from the first day, so the numbers speak for nearly everyone. That only stays fair if people know:
 
-- **Few will be counted.** If one person in a hundred turns it on, a hundred counted people a week needs ten thousand people using the app each week.
-- **Those counted are not typical.** They found the deepest page of the app, so they find other things more easily than most.
-- **قُرآن would be dark.** Reading, searching and studying use no service, so nothing but the switch tells us how they are used.
-- **So, as designed, this plan cannot be counted on,** and a switch that nobody sees does not tell people anything either. What would change it is the owner's to decide ([design-requests.md](../design-requests.md), round 2): one quiet line, shown once, that points to the switch.
-- **Every month the review says how many people the numbers speak for,** beside the stores' count of active phones, so nobody reads a handful as everyone.
+- **People are told.** One line on the main page, shown once in the first week, says that anonymous counts of what is used are collected, and opens the switch. Its words and its place are the designer's ([design-requests.md](../design-requests.md)).
+- **«ما نحفظه عنك» says it plainly,** with the switch beside the words.
+- **Turning it off is one tap,** and it deletes what that phone sent before, so there is nothing of that person left to filter out.
+- **Every month the review compares** the people counted with the stores' count of active phones. The gap is the people who turned it off.
 
 ## The rhythm
 
@@ -67,7 +66,7 @@ In the free tier the exported tables are kept for about two months, so each mont
 
 ## Rules for every event
 
-1. **The switch first.** Nothing is sent until the person turns on «ساعدنا بتحسين البيت» (A9, under «ما نحفظه عنك»). It is off for everyone at the start, it covers usage counts and crash reports together, and turning it off stops collection at once and drops anything waiting. We do not count who leaves it off.
+1. **On, until the person turns it off** (owner, 2026-12-23). The switch «ساعدنا بتحسين البيت» (A9, under «ما نحفظه عنك») starts on. It covers usage counts and crash reports together. The app tells people it is on and where to turn it off. Turning it off stops collection at once, drops anything waiting, and asks for what that phone sent before to be deleted. Nothing is sent afterwards, not even that it was turned off.
 2. **No identity.** No user ID, even when signed in. No name, sign-in, account id or advertising ID, and no install id of our own. Firebase gives each install a random number of its own, which is how one phone's events are told from another's; we never read it, store it or join it to an account.
 3. **Nothing about what is read or heard.** No surah, ayah, page, juz, hizb, word or root, in any event. How long is sent only as a bucket.
 4. **No place from us.** We never send the city, the coordinates or the time zone. What Firebase itself derives is said below.
@@ -82,7 +81,7 @@ In the free tier the exported tables are kept for about two months, so each mont
 
 ## What Firebase adds by itself
 
-The app sends only the events of this page. Firebase Analytics adds these on its own once the switch is on, and they are part of what is collected:
+The app sends only the events of this page. Firebase Analytics adds these on its own while the switch is on, and they are part of what is collected:
 
 - **Its own events:** `first_open`, `session_start`, `user_engagement` (the time a screen stayed open), `app_update`, `os_update`, `app_remove` (Android), `app_clear_data`, and `app_exception` with the crash reports.
 - **The install's random number** (rule 2). Every reach and return figure rests on it.
@@ -221,7 +220,7 @@ These hold no phone and no person, so they are not part of the switch:
 
 - The `Analytics` wrapper is the only way to send. Events and user properties are typed, so nothing outside this page can be sent, and no value can be free text (unit tests).
 - The code and this page say the same thing in both directions, event by event: every event, parameter and value (`TrackingPlanTest`).
-- Nothing is sent before the switch is on, or for a person who holds a role; turning the switch off stops it (unit tests, and a check of the phone's network before release).
+- Nothing is sent once the switch is off, or for a person who holds a role; turning it off forgets that phone (unit tests, and a check of the phone's network before release).
 - No parameter is named after a reading position, a place, a role or another person, and no event uses a name Firebase keeps for itself (unit tests).
 - Every screen a reader, a listener or a member can open has a `screen_name`, or the build fails, so no screen is left unmeasured by accident (a unit test, added with the new navigation in stage 1).
 - Before each release the new events are watched arriving in Firebase's debug view, and the PR says so.
@@ -240,7 +239,7 @@ These hold no phone and no person, so they are not part of the switch:
 - **Rule 3 is stricter:** v2 allowed the page, the hizb and the surah; v3 sends nothing about what is read, not even how many pages. `mushaf_page`, `reading_end`, `hizb_open`, `hizb_finish`, `hizb_next`, `door_open`, `station_open` are gone.
 - **Rule 6 is new:** people who hold a role are never counted, and there is no `staff` property.
 - **Rule 7 is new:** usage events are never joined to the service's records. A question's subject and a message to the team are counted by the service, not by the phone.
-- **Consent is a switch,** off by default, in «ما نحفظه عنك». The first-launch question is gone.
+- **Collection is on by default** (owner, 2026-12-23), with one switch in «ما نحفظه عنك» to turn it off. v2 asked first; ADR 0039 says what that choice risks.
 - `screen_view` carries `from`, so the door to each screen can be read.
 - `notification_open` became `notification_tap`: Firebase keeps the first name for itself.
 - New: `screen_state`, `locked_tap`, the listener's events in a live, the radio's events, `permission_answer`, the decision table and the rhythm, and what Firebase adds by itself.

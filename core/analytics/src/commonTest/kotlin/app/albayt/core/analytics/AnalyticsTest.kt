@@ -21,30 +21,48 @@ class AnalyticsTest {
         override fun setCollectionEnabled(enabled: Boolean) {
             this.enabled += enabled
         }
+        override fun forgetThisPhone() {
+            forgotten++
+        }
+        var forgotten = 0
     }
 
     @Test
-    fun `nothing_is_sent_before_consent_or_after_a_denial`() {
+    fun `collection_is_on_until_the_switch_is_turned_off`() {
         val sink = RecordingSink()
         val analytics = Analytics(sink)
         analytics.log(AnalyticsEvent.WheelBrowse())
         analytics.setUserProperty(UserProperty.Theme(ThemeCode.Dark))
         analytics.setConsent(AnalyticsConsent.Denied)
         analytics.log(AnalyticsEvent.ChatOpen())
-        assertEquals(emptyList(), sink.events)
-        assertEquals(listOf(false, false), sink.enabled)
+        analytics.setUserProperty(UserProperty.SignedIn(true))
+        assertEquals(listOf("wheel_browse", "property:theme"), sink.events)
+        assertEquals(listOf(true, false), sink.enabled)
     }
 
     @Test
-    fun `events_flow_only_while_consent_is_granted`() {
+    fun `turning_the_switch_off_forgets_this_phone_once_and_on_again_resumes`() {
         val sink = RecordingSink()
         val analytics = Analytics(sink)
+        analytics.setConsent(AnalyticsConsent.Denied)
+        analytics.setConsent(AnalyticsConsent.Denied)
+        assertEquals(1, sink.forgotten)
+        analytics.log(AnalyticsEvent.StationChange())
         analytics.setConsent(AnalyticsConsent.Granted)
         analytics.log(AnalyticsEvent.StationChange())
-        analytics.setConsent(AnalyticsConsent.Denied)
-        analytics.log(AnalyticsEvent.StationChange())
         assertEquals(listOf("station_change"), sink.events)
-        assertEquals(listOf(false, true, false), sink.enabled)
+        assertEquals(listOf(true, false, false, true), sink.enabled)
+        assertEquals(1, sink.forgotten)
+    }
+
+    @Test
+    fun `a_phone_that_starts_with_the_switch_off_sends_nothing`() {
+        val sink = RecordingSink()
+        val analytics = Analytics(sink, AnalyticsConsent.Denied)
+        analytics.log(AnalyticsEvent.StationChange())
+        assertEquals(emptyList(), sink.events)
+        assertEquals(listOf(false), sink.enabled)
+        assertEquals(0, sink.forgotten)
     }
 
     @Test
@@ -82,7 +100,7 @@ class AnalyticsTest {
     }
 
     @Test
-    fun `nothing_unlinked_is_recorded_without_consent`() {
+    fun `nothing_unlinked_is_recorded_once_the_switch_is_off`() {
         val unlinked = mutableListOf<String>()
         val analytics = Analytics(RecordingSink(), AnalyticsConsent.Denied) { name, _ -> unlinked += name }
         analytics.log(assertNotNull(AnalyticsEvent.SearchZero.of("صبر", "صبر", SearchKind.Text)))
@@ -158,6 +176,7 @@ class AnalyticsTest {
                 sent += name to value
             }
             override fun setCollectionEnabled(enabled: Boolean) = Unit
+            override fun forgetThisPhone() = Unit
         }
         val analytics = Analytics(sink, AnalyticsConsent.Granted)
         analytics.setUserProperty(UserProperty.Theme(ThemeCode.System))

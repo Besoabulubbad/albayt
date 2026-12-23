@@ -4,7 +4,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** The state of the «ساعدنا بتحسين البيت» switch (design v10, A9; ADR 0039). Unknown counts as off. */
+/**
+ * The state of the «ساعدنا بتحسين البيت» switch (design v10, A9). It starts on (owner, 2026-12-23; ADR 0039):
+ * [Unknown] is a person who never touched it, and counts as on. Only [Denied] stops collection.
+ */
 enum class AnalyticsConsent { Unknown, Granted, Denied }
 
 /** Where events go: Firebase Analytics once it is set up (plan, stage 1b); nothing before. */
@@ -12,6 +15,9 @@ interface AnalyticsSink {
     fun log(name: String, params: Map<String, Any>)
     fun setUserProperty(name: String, value: String)
     fun setCollectionEnabled(enabled: Boolean)
+
+    /** The person turned the switch off: drop what is waiting and ask for this phone's earlier data to be deleted. */
+    fun forgetThisPhone()
 }
 
 /** Sends nothing. Used until Firebase is set up, and in tests. */
@@ -19,6 +25,7 @@ object NoAnalyticsSink : AnalyticsSink {
     override fun log(name: String, params: Map<String, Any>) = Unit
     override fun setUserProperty(name: String, value: String) = Unit
     override fun setCollectionEnabled(enabled: Boolean) = Unit
+    override fun forgetThisPhone() = Unit
 }
 
 /**
@@ -55,8 +62,8 @@ sealed class UserProperty(val key: String, val value: String) {
 }
 
 /**
- * The only way the app sends analytics (ADR 0008, ADR 0039). Nothing leaves until the switch is on
- * ([AnalyticsConsent.Granted]); turning it off also asks the SDK to stop collecting on the device. Events are typed,
+ * The only way the app sends analytics (ADR 0008, ADR 0039). Collection is on until the person turns the switch off
+ * ([AnalyticsConsent.Denied]); turning it off stops the SDK on the device and forgets this phone. Events are typed,
  * so only the tracking plan can be sent; unlinked ones go only to the [UnlinkedSink]. Nothing is sent for a person who
  * holds a role.
  */
@@ -76,10 +83,12 @@ class Analytics(
         sink.setCollectionEnabled(collecting())
     }
 
-    /** Records the switch being turned on or off. */
+    /** Records the switch being turned on or off. Turning it off also forgets what this phone sent before. */
     fun setConsent(consent: AnalyticsConsent) {
+        val wasOn = consentState.value != AnalyticsConsent.Denied
         consentState.value = consent
         sink.setCollectionEnabled(collecting())
+        if (wasOn && consent == AnalyticsConsent.Denied) sink.forgetThisPhone()
     }
 
     /**
@@ -101,5 +110,5 @@ class Analytics(
         if (collecting()) sink.setUserProperty(property.key, property.value)
     }
 
-    private fun collecting() = consentState.value == AnalyticsConsent.Granted && !holdsRole.value
+    private fun collecting() = consentState.value != AnalyticsConsent.Denied && !holdsRole.value
 }

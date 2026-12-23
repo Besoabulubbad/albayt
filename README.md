@@ -23,7 +23,7 @@ A calm, non-profit app built around the Quran, in Arabic. The Quran is its only 
 - No hadith, tafsir or people cited as authorities.
 - No feed, no points, no streaks, no guilt.
 - Reading and studying need no account and no connection.
-- Privacy: lives are not recorded, chat is deleted when a live ends, and usage data is sent only if you agree (ADR 0008).
+- Privacy: lives are not recorded, and chat is deleted when a live ends. Anonymous counts of what is used help us improve the app; they hold no name and nothing about what you read, and one switch turns them off (ADR 0039).
 
 ## How it is built
 
