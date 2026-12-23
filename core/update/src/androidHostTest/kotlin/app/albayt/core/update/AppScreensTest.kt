@@ -1,0 +1,221 @@
+package app.albayt.core.update
+
+import android.app.Application
+import android.app.NotificationManager
+import android.content.Intent
+import android.os.Bundle
+import androidx.work.testing.WorkManagerTestInitHelper
+import app.albayt.core.common.AppClock
+import app.albayt.core.platform.AppRelease
+import app.albayt.core.platform.AppVersion
+import app.albayt.core.platform.UpdateState
+import app.albayt.core.testing.TestDispatcherProvider
+import app.albayt.core.testing.runAppTest
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlinx.datetime.TimeZone
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Robolectric
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import java.io.File
+import java.nio.file.Files
+import java.security.MessageDigest
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+
+/**
+ * What the update learns from the app's own screens (design v10 U6): whether the app is in front, and whether it was
+ * «ثبّت» on the notification that opened it. The last tests go the whole way, from the notification's button to
+ * what the app's screens are told, over the real cycle and the real files.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36])
+class AppScreensTest {
+
+    private val context: Application = RuntimeEnvironment.getApplication()
+    private val shown = shadowOf(context.getSystemService(NotificationManager::class.java))
+    private val release = testRelease()
+    private val notifications = UpdateNotifications(context)
+    private var asked = 0
+    private val screens = AppScreens(notifications) { asked++ }
+
+    @Before
+    fun anAppToOpen() = context.launchesScreen()
+
+    @After
+    fun forget() {
+        context.unregisterActivityLifecycleCallbacks(screens)
+        UpdateParts.current = null
+    }
+
+    /** The intent «ثبّت» on the notification sends, as Android would deliver it. */
+    private fun installPress(): Intent {
+        notifications.show(UpdateState.Ready(release, required = false))
+        val button = shown.allNotifications.single().actions.single()
+        return Intent(shadowOf(button.actionIntent).savedIntent)
+    }
+
+    /** The intent a plain tap on the notification sends. */
+    private fun plainTap(): Intent {
+        notifications.show(UpdateState.Ready(release, required = false))
+        return Intent(shadowOf(shown.allNotifications.single().contentIntent).savedIntent)
+    }
+
+    @Test
+    fun the_app_is_in_front_from_its_first_screen_until_its_last_is_left() {
+        context.registerActivityLifecycleCallbacks(screens)
+        assertFalse(notifications.inFront.value)
+        notifications.show(UpdateState.Available(release, required = false))
+
+        val first = Robolectric.buildActivity(Screen::class.java).setup()
+        assertTrue(notifications.inFront.value)
+        assertTrue(shown.allNotifications.isEmpty(), "the notification goes once the app is on screen")
+
+        val second = Robolectric.buildActivity(Screen::class.java).setup()
+        first.pause().stop()
+        assertTrue(notifications.inFront.value, "another of its screens is still there")
+        second.pause().stop()
+        assertFalse(notifications.inFront.value)
+    }
+
+    @Test
+    fun install_pressed_on_the_notification_is_passed_on_when_it_opens_the_app() {
+        context.registerActivityLifecycleCallbacks(screens)
+        Robolectric.buildActivity(Screen::class.java, installPress()).setup()
+        assertEquals(1, asked)
+        assertTrue(shown.allNotifications.isEmpty(), "and the notification is gone: the app is on screen")
+    }
+
+    @Test
+    fun install_pressed_while_a_screen_is_already_open_reaches_that_screen() {
+        context.registerActivityLifecycleCallbacks(screens)
+        val press = installPress()
+        val open = Robolectric.buildActivity(Screen::class.java).setup()
+        assertEquals(0, asked)
+        // The screen that is open is handed the intent; no new screen is made for it.
+        open.newIntent(press)
+        assertEquals(1, asked)
+    }
+
+    @Test
+    fun a_plain_tap_opens_the_app_and_asks_nothing_of_it() {
+        context.registerActivityLifecycleCallbacks(screens)
+        val tap = plainTap()
+        val open = Robolectric.buildActivity(Screen::class.java, tap).setup()
+        open.newIntent(Intent(tap))
+        assertEquals(0, asked)
+    }
+
+    @Test
+    fun a_screen_made_again_does_not_ask_twice() {
+        context.registerActivityLifecycleCallbacks(screens)
+        val press = installPress()
+        // Turning the phone makes the screen again, with what it saved and the intent that first opened it.
+        Robolectric.buildActivity(Screen::class.java, press).create(Bundle()).start().resume()
+        assertEquals(0, asked)
+        // So does opening the app again from the recent apps, long after the press.
+        val again = Intent(press).addFlags(Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY)
+        Robolectric.buildActivity(Screen::class.java, again).setup()
+        assertEquals(0, asked)
+    }
+
+    // From the notification's button to the app's screens, over the real cycle.
+
+    private val folder: File = Files.createTempDirectory("update").toFile()
+    private val app = ByteArray(40_000) { (it % 97).toByte() }
+    private val published = AppRelease(
+        version = AppVersion(1001, "0.1.1"),
+        url = "https://example.org/albayt.apk",
+        size = app.size.toLong(),
+        sha256 = MessageDigest.getInstance("SHA-256").digest(app).joinToString("") { "%02x".format(it) },
+        notes = "",
+        lowestAllowed = 0,
+    )
+
+    private fun file(dispatchers: TestDispatcherProvider) =
+        PhoneAppFile(HttpClient(MockEngine { respond(app) }), folder, { true }, dispatchers) { Long.MAX_VALUE }
+
+    /** The app as it starts: the cycle with nothing done yet, and everything the update does outside its screens. */
+    private fun TestScope.started(dispatchers: TestDispatcherProvider): SelfUpdates {
+        val ports = UpdatePorts(
+            feed = { null },
+            memory = FileUpdateMemory(folder, dispatchers),
+            file = file(dispatchers),
+            installer = NoInstaller,
+        )
+        val updates = SelfUpdates(AppVersion(1000, "0.1.0"), ports, backgroundScope, Clock, android = 36)
+        WorkManagerTestInitHelper.initializeTestWorkManager(context)
+        UpdateSchedule(context, updates, notifications, dispatchers).start()
+        return updates
+    }
+
+    @Test
+    fun install_pressed_long_after_opens_an_app_that_has_just_started_and_its_screens_are_told() =
+        runAppTest { dispatchers ->
+            // An earlier process found the version, fetched its file and checked it. That process is gone.
+            FileUpdateMemory(folder, dispatchers).remember(published)
+            file(dispatchers).run {
+                fetch(published) {}
+                assertTrue(check(published))
+            }
+            val press = installPress()
+
+            val updates = started(dispatchers)
+            assertEquals(UpdateState.UpToDate, updates.state.value, "nothing is in memory")
+            Robolectric.buildActivity(Screen::class.java, press).setup()
+            updates.installAsked.first { it }
+            assertEquals(UpdateState.Ready(published, required = false), updates.state.value)
+            assertTrue(shown.allNotifications.isEmpty())
+
+            // The app's screens take it once, and install as their own «ثبّت» does.
+            updates.installTaken()
+            assertFalse(updates.installAsked.value)
+        }
+
+    @Test
+    fun install_is_not_passed_on_when_the_checked_file_is_no_longer_here() = runAppTest { dispatchers ->
+        // The version is known, but its file is not here: there is nothing to install.
+        FileUpdateMemory(folder, dispatchers).remember(published)
+        val press = installPress()
+        val updates = started(dispatchers)
+        Robolectric.buildActivity(Screen::class.java, press).setup()
+        updates.state.first { it is UpdateState.Available }
+        testScheduler.runCurrent()
+        assertFalse(updates.installAsked.value, "the main page's line offers «حدّث» instead")
+    }
+
+    @Test
+    fun what_the_app_starts_is_what_the_notifications_download_button_finds() = runAppTest { dispatchers ->
+        FileUpdateMemory(folder, dispatchers).remember(published)
+        val updates = started(dispatchers)
+        assertEquals(updates, UpdateParts.current?.updates)
+
+        val service = Robolectric.buildService(UpdateDownloadService::class.java).create().startCommand(0, 1)
+        updates.state.first { it is UpdateState.Ready }
+        testScheduler.runCurrent()
+        assertEquals("تحديث البيت جاهز", shown.allNotifications.single().title())
+        assertTrue(shadowOf(service.get()).isStoppedBySelf)
+    }
+
+    private object NoInstaller : Installer {
+        override fun allowed() = true
+        override fun openPermission() = Unit
+        override suspend fun install(release: AppRelease) = InstallEnd.Declined
+    }
+
+    private object Clock : AppClock {
+        override val timeZone: TimeZone = TimeZone.UTC
+        override fun now(): Instant = Instant.parse("2026-12-24T06:41:00Z")
+    }
+}

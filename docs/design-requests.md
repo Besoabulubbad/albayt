@@ -8,7 +8,7 @@ Rounds 1, 2 and 3 are answered in [`design/v10/DESIGN-ANSWERS-v10.md`](../design
 
 ### Round 4, open
 
-Not sent yet. Six points. Until a point is answered, the app does what is written under "Meanwhile".
+Not sent yet. Seven points. Until a point is answered, the app does what is written under "Meanwhile".
 
 #### 1. After an update is installed, Android does not open the app again
 
@@ -71,6 +71,17 @@ A screen reader is now given the page ayah by ayah: the ayah's name, «البق�
 
 *Meanwhile:* the recited ayah is not announced, and the marks are left to the phone's voice.
 
+#### 8. A download that is under way when the person leaves the app
+
+U2's line says «أكمل ما تفعل ، ونخبرك حين يجهز.», and the answers file says the row, the line and the notification always show the same state. U6 says the notification is for a person who has not opened the app, is sent once for each version, and goes away when the app is opened. So two cases are not drawn:
+
+- the person presses «حدّث» in the app and leaves it before the file is here;
+- the person presses «حدّث» on the notification, opens the app while the file comes, and leaves again.
+
+**Please say** whether the notification takes the download up again when the app is left (its percent, then «تحديث البيت جاهز» or «تعذّر تحديث البيت»), although the app was opened since the version was found.
+
+*Meanwhile:* it does not. Once the app was on screen, nothing more is posted for that version. The download goes on only as long as Android keeps the app alive, and the line says how it ended the next time the app is opened.
+
 ### Decided, not asked
 
 The final package left three choices to the owner. The owner handed them to engineering on 23 December ("you decide"). Each takes the designer's own default.
@@ -81,7 +92,14 @@ The final package left three choices to the owner. The owner handed them to engi
 
 Also decided while building, where the package is silent:
 
-- **A required update found in the background** takes U4's title in its notification, «حدّث البيت لتكمل», in place of «تحديث متوفر للبيت».
+- **A required update found in the background** takes U4's title in its notification, «حدّث البيت لتكمل», in place of «تحديث متوفر للبيت». Once it downloads, is ready or stops, the notification says so with U6's own titles, as for any update.
+- **The update's notification, where U6 is silent:**
+  - Its ready line is the row's (round 4, point 1): «الإصدار ١٫١. يُغلق البيت أثناء التثبيت.», not the board's «ويفتح من جديد».
+  - A tap on the notification itself opens the app in every state, as it does in the first.
+  - In the moment after «حدّث», before the download says how far it is, it reads «يُنزَّل تحديث البيت» with a bar that only moves, and no percent.
+  - While the file comes it has no button. U6 draws none, and no screen of the update has a way to stop a download.
+  - "It cannot be swiped away" is asked of Android, which grants it up to Android 13. From Android 14 a person may swipe such a notification; it comes back with the next percent.
+  - When the app comes to the front while the file comes, the notification goes and the download goes on under the main page's line.
 - **The main page as built:** ذِكر is drawn closed, with the lock, until its stage; a tap on a closed place says «قريبًا» in a line of confirmation for four seconds; the dock for the recitation has the next ayah at its end and «علي جابر ، تلاوة» as its second line.
 - **A size the token file does not name** is read from the board's styles and kept in the design system (`BoardMeasure`): the moon in the head (36), the bar at the end of a line (56 wide, 8 tall), the tile of U4 (72) and its mark (56), a row's chip (36), the slider (a track of 4, a thumb of 20), the turning ring (20).
 - **The chip in the main page's head says «حسابي»** until sign-in exists; the board's «دخول» returns with accounts.

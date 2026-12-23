@@ -106,6 +106,29 @@ class UpdateJourneyTest {
     }
 
     @Test
+    fun install_pressed_on_the_notification_opens_the_app_which_installs_as_its_own_button_does() {
+        // «ثبّت» on the notification (U6) opened the app: the updater says so, once the checked file is here.
+        updater.installs = InstallStart.NeedsPermission
+        updater.installAsked.value = true
+        open(UpdateState.Ready(release, required = false))
+        // The first time, the sheet before Android's question comes first (U3), with nothing pressed in the app.
+        see("اسمح للبيت بتثبيت التحديث")
+        assertEquals(1, updater.installCalls)
+        assertEquals(false, updater.installAsked.value, "taken once: it does not ask again by itself")
+        tap("ليس الآن")
+        gone("اسمح للبيت بتثبيت التحديث")
+        see("التحديث جاهز") // the fetched update and its line stay
+        assertEquals(1, updater.installCalls)
+
+        // Once Android lets the app install, the same press goes straight to Android's own question.
+        updater.installs = InstallStart.Started
+        updater.installAsked.value = true
+        until { updater.installCalls == 2 }
+        gone("اسمح للبيت بتثبيت التحديث")
+        assertEquals(false, updater.installAsked.value)
+    }
+
+    @Test
     fun the_row_in_the_settings_shows_the_same_update_and_installs_the_same_way() {
         open(UpdateState.UpToDate)
         tap("حسابي")
@@ -254,6 +277,12 @@ class UpdateJourneyTest {
 
         override fun openInstallPermission() {
             permissionOpened++
+        }
+
+        override val installAsked = MutableStateFlow(false)
+
+        override fun installTaken() {
+            installAsked.value = false
         }
     }
 

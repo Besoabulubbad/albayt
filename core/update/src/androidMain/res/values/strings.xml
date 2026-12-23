@@ -1,9 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The update's notification (design v10 U6). A required update takes U4's title. -->
+<!--
+  The update's notification in each of its states (design v10 U6; words from design/v10/DESIGN-ANSWERS-v10.md,
+  round 3, point 2). A required update takes U4's title while it is on offer.
+-->
 <resources>
     <string name="update_channel">تحديثات البيت</string>
     <string name="update_channel_about">حين يتوفر إصدار جديد من البيت.</string>
     <string name="update_available_title">تحديث متوفر للبيت</string>
     <string name="update_required_title">حدّث البيت لتكمل</string>
     <string name="update_version">الإصدار %1$s ، %2$s م.ب</string>
+    <string name="update_now">حدّث</string>
+    <string name="update_downloading_title">يُنزَّل تحديث البيت</string>
+    <string name="update_ready_title">تحديث البيت جاهز</string>
+    <!-- What installing does, as the row in الإعدادات says it. The board says «يُغلق البيت ويفتح من جديد»; Android does
+         not open the app again on every phone (docs/design-requests.md, round 4, point 1). -->
+    <string name="update_ready_text">الإصدار %1$s. يُغلق البيت أثناء التثبيت.</string>
+    <string name="update_install">ثبّت</string>
+    <string name="update_failed_title">تعذّر تحديث البيت</string>
+    <!-- Why it stopped: the three of U5 -->
+    <string name="update_no_connection">لا اتصال الآن.</string>
+    <string name="update_no_space">لا مساحة كافية على هاتفك.</string>
+    <string name="update_bad_file">الملف لم يجتز الفحص ، سننزّله من جديد.</string>
+    <string name="update_retry">أعد المحاولة</string>
 </resources>

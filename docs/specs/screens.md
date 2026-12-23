@@ -48,15 +48,32 @@ Built 24 December 2026, as the board draws it.
 - **× replaces the long press** that used to stop the recitation: nothing in the reader's player exists only as a long press any more (brief, "Removed").
 - The speed's text follows the text size only as far as its target holds it, so a sixth control is never pushed off the bar.
 
-### The app's own update (U1 to U5)
+### The app's own update (U1 to U6)
 
-Built 23 December 2026, for the app handed out as a file (ADR 0041). The store build and the iPhone app show none of it.
+Built 23 December 2026, for the app handed out as a file (ADR 0041); the notification's states on 24 December. The store build and the iPhone app show none of it.
 
 - **The line under the main page's head** carries the update: «تحديث متوفر» with «حدّث» (U1), «يُنزَّل التحديث ، ٤٠٪» with its bar (U2), «التحديث جاهز» with «ثبّت», and «تعذّر التحديث» with its reason and «أعد المحاولة» (U5). It is on the main page only, stays until the person updates, and never blocks the page.
 - **The app asks for the latest version** each time it comes to the front, at most once in fifteen minutes, and in the background about twice a day.
 - **«ثبّت» the first time** opens the sheet before Android's question (U3). «تابع» opens Android's screen; back from it, the install goes on by itself if the person allowed it. «ليس الآن» keeps the fetched file and its line.
 - **A required update (U4)** takes the whole app: no screen, no dock, and Back opens nothing. While it downloads, the button becomes the bar with «يُنزَّل التحديث ، ٤٠٪» under it. When it stops, the reason takes the place of the page's line and the button says «أعد المحاولة»; the board does not draw this state.
-- **The notification (U6)** is «تحديث متوفر للبيت» with the version and its size («الإصدار ٠٫١٫١ ، ٨٫٤ م.ب»), on its own channel «تحديثات البيت», with no sound and no vibration. For a required update its title is U4's, «حدّث البيت لتكمل». A tap opens the app. It goes away when the app is opened. It is shown only to a person who allowed notifications. Its other states (downloading, ready, stopped) and its «حدّث» come with the row in الإعدادات.
+- **The notification (U6)** is for a person who is not in the app. It is one notification, on its own channel «تحديثات البيت», with no sound and no vibration, and each state takes the place of the one before:
+
+  | State | Title | Line | Button |
+  |---|---|---|---|
+  | A version the background check found | «تحديث متوفر للبيت»; a required update takes U4's «حدّث البيت لتكمل» | The version and its size: «الإصدار ٠٫١٫١ ، ٨٫٤ م.ب» | «حدّث» |
+  | The file is coming | «يُنزَّل تحديث البيت» | The percent, «٤٠٪», and a bar | None |
+  | The file is here and passed its checks | «تحديث البيت جاهز» | «الإصدار ٠٫١٫١. يُغلق البيت أثناء التثبيت.» | «ثبّت» |
+  | It stopped | «تعذّر تحديث البيت» | The reason, one of U5's three | «أعد المحاولة» |
+
+  - **It is told once for each version,** by the background check that found it, and only while the app is not on screen. A version the app learned of while it was open is not told.
+  - **«حدّث» and «أعد المحاولة» fetch the file without opening the app.** The download runs as a foreground service, so it goes on while the app is not on screen; the notification shows its percent, at most once a second, and then how it ended. Pressed in a process that has just started, it first asks for the latest version, which brings back what was found before.
+  - **While the file comes** Android is asked not to let the notification be swiped away. Up to Android 13 it stays; from Android 14 a person may swipe it, and it comes back with the next percent.
+  - **«ثبّت» opens the app, which installs** as its own «ثبّت» does: the sheet before Android's question the first time (U3), then Android's own question. Nothing is installed from the notification itself.
+  - **A tap on the notification itself** opens the app, in every state, as the person left it. That is the main page unless they left the app on another screen. U6 asks for the main page always; that is not built.
+  - **It goes when the app comes to the front,** in every state. A download under way goes on, and the line on the main page carries it from there. It also goes when a check finds that nothing newer is left: the app was updated.
+  - **Nothing is shown** while the app is on screen, to a person who does not allow the app's notifications, or once they turned «تحديثات البيت» off. The app does not ask for that leave yet (requests, round 4, point 6).
+  - **A download that is under way when the person leaves the app** is not taken up by the notification: it goes on only as long as Android keeps the app alive, and its end is told by the line the next time the app is opened (requests, round 4, point 7).
+  - **If Android ends the app while the file comes,** the notification goes with it. What was fetched is kept, and the next «حدّث» goes on from there.
 - **At large text (from 150%)** the line's button goes under its words, at the line's end.
 - **After the install** Android closes the app; the person opens it again.
 

@@ -10,6 +10,7 @@ import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.CheckOutcome
 import app.albayt.core.platform.InstallStart
 import app.albayt.core.platform.LastCheck
+import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
@@ -45,6 +46,8 @@ class UpdateCheckWorkerTest {
             override fun download() = Unit
             override fun install() = InstallStart.NotReady
             override fun openInstallPermission() = Unit
+            override val installAsked = MutableStateFlow(false)
+            override fun installTaken() = Unit
         }
         val worker = TestListenableWorkerBuilder<UpdateCheckWorker>(context)
             .setWorkerFactory(UpdateWorkerFactory(updates, notifications))
@@ -96,6 +99,36 @@ class UpdateCheckWorkerTest {
     @Test
     fun a_version_already_known_and_the_latest_version_are_not_told() {
         check(CheckOutcome.Known, UpdateState.Available(release, required = false))
+        check(CheckOutcome.UpToDate, UpdateState.UpToDate)
+        assertTrue(shown.allNotifications.isEmpty())
+    }
+
+    @Test
+    fun a_found_version_has_its_button_and_a_check_that_finds_it_again_leaves_the_notification_as_it_is() {
+        check(CheckOutcome.Found, UpdateState.Available(release, required = false))
+        assertEquals(listOf("حدّث"), shown.allNotifications.single().buttons())
+
+        // The person pressed «حدّث» and the file is ready; the next check knows the version already.
+        notifications.show(UpdateState.Ready(release, required = false))
+        check(CheckOutcome.Known, UpdateState.Ready(release, required = false))
+        assertEquals("تحديث البيت جاهز", shown.allNotifications.single().title())
+    }
+
+    @Test
+    fun a_newer_version_found_takes_the_place_of_what_the_notification_said() {
+        notifications.show(UpdateState.Failed(release, required = false, UpdateFailure.NoConnection))
+        val newer = testRelease(code = 1002)
+        check(CheckOutcome.Found, UpdateState.Available(newer, required = false))
+        val notification = shown.allNotifications.single()
+        assertEquals("تحديث متوفر للبيت", notification.title())
+        assertEquals("الإصدار ٠٫١٫٢ ، ٨٫٤ م.ب", notification.text())
+    }
+
+    @Test
+    fun once_the_app_is_updated_what_the_notification_said_is_gone() {
+        check(CheckOutcome.Found, UpdateState.Available(release, required = false))
+        assertEquals(1, shown.allNotifications.size)
+        // The new version runs now, and its first check finds nothing newer.
         check(CheckOutcome.UpToDate, UpdateState.UpToDate)
         assertTrue(shown.allNotifications.isEmpty())
     }

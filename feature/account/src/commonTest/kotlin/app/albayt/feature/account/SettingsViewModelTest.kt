@@ -183,5 +183,7 @@ class SettingsViewModelTest {
         }
 
         override fun openInstallPermission() = Unit
+        override val installAsked = MutableStateFlow(false)
+        override fun installTaken() = Unit
     }
 }

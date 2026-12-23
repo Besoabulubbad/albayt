@@ -56,9 +56,15 @@ class SelfUpdates(
     private val asked = MutableStateFlow<LastCheck?>(null)
     override val lastCheck: StateFlow<LastCheck?> = asked.asStateFlow()
 
+    private val wanted = MutableStateFlow(false)
+    override val installAsked: StateFlow<Boolean> = wanted.asStateFlow()
+
     private val turn = Mutex()
     private var fetching: Job? = null
     private var installing: Job? = null
+
+    /** What was known before this start is read once, by whoever needs it first: a check, or [askInstall]. */
+    private val restoring = Mutex()
     private var restored = false
 
     /** Whether the version on offer was heard of only in the earlier place. */
@@ -68,8 +74,8 @@ class SelfUpdates(
      * What was known before this start, once, before the first answer from the place: a version found earlier is
      * shown again (so a required update holds offline), and the file of a version that is now installed is deleted.
      */
-    private suspend fun restore() {
-        if (restored) return
+    private suspend fun restore() = restoring.withLock {
+        if (restored) return@withLock
         restored = true
         val known = memory.known()
         if (known == null || known.version.code <= running.code) {
@@ -206,6 +212,22 @@ class SelfUpdates(
     }
 
     override fun openInstallPermission() = installer.openPermission()
+
+    /**
+     * «ثبّت» on the notification (U6), which opens the app: the app's screens are told ([installAsked]) and install as
+     * their own «ثبّت» does. In a process that has just started, what was known before it is read first. The screens
+     * are told only while a checked file is here, so a request never waits for a download that ends later.
+     */
+    fun askInstall() {
+        scope.launch {
+            restore()
+            if (current.value is UpdateState.Ready) wanted.value = true
+        }
+    }
+
+    override fun installTaken() {
+        wanted.value = false
+    }
 
     /** A found version: ready if its checked file is already here, else waiting to be fetched. */
     private suspend fun show(release: AppRelease) {

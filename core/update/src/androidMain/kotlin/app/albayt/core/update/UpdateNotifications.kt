@@ -1,79 +1,191 @@
 package app.albayt.core.update
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import androidx.core.app.NotificationCompat
 import app.albayt.core.common.NotificationLookOwner
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.AppLanguage
+import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * Tells the person of an update that the background check found (ADR 0041; design v10 U6): one notification per
- * version, with no sound and no vibration, on its own channel «تحديثات البيت» so it can be turned off. A tap opens
- * the app, where the main page's line carries the update.
+ * The update's one notification, for a person who is not in the app (ADR 0041; design v10 U6). It tells of a version
+ * the background check found, with «حدّث», and then changes in place: the download with its progress, the file ready
+ * with «ثبّت», or why it stopped with «أعد المحاولة».
+ *
+ * It makes no sound and no vibration, on its own channel «تحديثات البيت» so it can be turned off. A tap opens the
+ * app, where the main page's line carries the update: it goes once the app is on screen, and is not shown while it
+ * is, or to a person who does not allow notifications.
  */
 internal class UpdateNotifications(private val context: Context) {
 
     private val manager = context.getSystemService(NotificationManager::class.java)
     private val format = AppFormatter(AppLanguage.Arabic)
 
-    /** Whether the app is on screen. One lock keeps "is it in front" and "show the notice" from crossing. */
-    private var inFront = false
+    private val front = MutableStateFlow(false)
+
+    /** Whether the app is on screen. */
+    val inFront: StateFlow<Boolean> = front.asStateFlow()
+
+    /** The channel, made the first time something is shown, by the name the phone's settings list it under. */
+    private val channel: String by lazy {
+        // Low importance: it shows in the shade and makes no sound.
+        val made = NotificationChannel(
+            CHANNEL,
+            context.getString(R.string.update_channel),
+            NotificationManager.IMPORTANCE_LOW,
+        )
+        made.description = context.getString(R.string.update_channel_about)
+        manager.createNotificationChannel(made)
+        CHANNEL
+    }
 
     /** The app has the person's eyes: the line on the main page carries the update, and the notice goes. */
     @Synchronized
     fun appInFront() {
-        inFront = true
+        front.value = true
         manager.cancel(ID)
     }
 
     @Synchronized
     fun appLeft() {
-        inFront = false
+        front.value = false
     }
 
-    /** Tells of [found], unless the person is in the app, where its line already says so. */
+    /**
+     * Shows where the update stands, in the place of what the notification said before. While the person is in the
+     * app, where its line already says so, and when they do not allow the notification, nothing is shown and what
+     * was there goes. One lock keeps "is it in front" and "show the notice" from crossing.
+     */
     @Synchronized
-    fun found(found: UpdateState.Found) {
-        if (inFront) return
-        // Low importance: it shows in the shade and makes no sound.
-        val channel = NotificationChannel(
-            CHANNEL,
-            context.getString(R.string.update_channel),
-            NotificationManager.IMPORTANCE_LOW,
-        )
-        channel.description = context.getString(R.string.update_channel_about)
-        manager.createNotificationChannel(channel)
-        val look = (context.applicationContext as? NotificationLookOwner)?.notificationLook
+    fun show(found: UpdateState.Found) {
+        if (front.value || !allowed()) manager.cancel(ID) else manager.notify(ID, of(found))
+    }
+
+    /** Nothing is on offer any more, or nothing may be said of it. */
+    @Synchronized
+    fun clear() = manager.cancel(ID)
+
+    /** Whether the person lets the app notify, and has not turned this channel off. */
+    private fun allowed(): Boolean = manager.areNotificationsEnabled() &&
+        manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+
+    /** The notification for where the update stands. */
+    fun of(found: UpdateState.Found): Notification = when (found) {
+        is UpdateState.Available -> offered(found)
+        is UpdateState.Downloading -> running()
+            .setContentText(format.percent(found.percent))
+            .setProgress(WHOLE, found.percent, false)
+            .build()
+        is UpdateState.Ready -> ready(found)
+        is UpdateState.Failed -> stopped(found)
+    }
+
+    /** Before the download says how far it is: Android wants a running service's notification at once. */
+    fun starting(): Notification = running().setProgress(WHOLE, 0, true).build()
+
+    /** «تحديث متوفر للبيت», the version and its size, and «حدّث». A required update takes U4's title. */
+    private fun offered(found: UpdateState.Available): Notification {
         val title = if (found.required) R.string.update_required_title else R.string.update_available_title
-        val notification = NotificationCompat.Builder(context, CHANNEL)
+        val text = context.getString(
+            R.string.update_version,
+            format.version(found.release.version.name),
+            format.megabytes(found.release.size),
+        )
+        return resting(title, text).addAction(action(R.string.update_now, download())).build()
+    }
+
+    /** «تحديث البيت جاهز», what installing does, and «ثبّت». */
+    private fun ready(found: UpdateState.Ready): Notification {
+        val text = context.getString(R.string.update_ready_text, format.version(found.release.version.name))
+        val notification = resting(R.string.update_ready_title, text)
+        install()?.let { notification.addAction(action(R.string.update_install, it)) }
+        return notification.build()
+    }
+
+    /** «تعذّر تحديث البيت», why (one of U5's three), and «أعد المحاولة». */
+    private fun stopped(found: UpdateState.Failed): Notification {
+        val reason = when (found.failure) {
+            UpdateFailure.NoConnection -> R.string.update_no_connection
+            UpdateFailure.NoSpace -> R.string.update_no_space
+            UpdateFailure.BadFile -> R.string.update_bad_file
+        }
+        return resting(R.string.update_failed_title, context.getString(reason))
+            .addAction(action(R.string.update_retry, download()))
+            .build()
+    }
+
+    /** «يُنزَّل تحديث البيت»: Android is asked not to let it be swiped away while the file comes. */
+    private fun running(): NotificationCompat.Builder = builder(R.string.update_downloading_title)
+        .setOngoing(true)
+        // At once: Android may otherwise hold a running service's notification back for some seconds.
+        .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
+
+    /** A state that waits for the person: one line of [text], whole when the notification is opened out. */
+    private fun resting(title: Int, text: String): NotificationCompat.Builder = builder(title)
+        .setContentText(text)
+        .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+        .setAutoCancel(true)
+
+    /** The app's mark and accent (design v10 N1); the system's icon where the app gives none. */
+    private fun builder(title: Int): NotificationCompat.Builder {
+        val look = (context.applicationContext as? NotificationLookOwner)?.notificationLook
+        return NotificationCompat.Builder(context, channel)
             .setSmallIcon(look?.smallIcon ?: android.R.drawable.stat_sys_download_done)
             .apply { look?.let { color = it.accent } }
             .setContentTitle(context.getString(title))
-            .setContentText(
-                context.getString(
-                    R.string.update_version,
-                    format.version(found.release.version.name),
-                    format.megabytes(found.release.size),
-                ),
-            )
-            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
             .setContentIntent(open())
-            .build()
-        manager.notify(ID, notification)
     }
 
-    private fun open(): PendingIntent? {
-        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null
-        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        return PendingIntent.getActivity(context, 0, launch, flags)
+    private fun action(label: Int, intent: PendingIntent) =
+        NotificationCompat.Action(0, context.getString(label), intent)
+
+    /** A tap on the notification itself opens the app. */
+    private fun open(): PendingIntent? = launch()?.let { PendingIntent.getActivity(context, OPEN, it, UPDATE) }
+
+    /** «ثبّت» opens the app too, and says what it came for ([AppScreens]). */
+    private fun install(): PendingIntent? = launch()?.let {
+        it.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(EXTRA_INSTALL, true)
+        PendingIntent.getActivity(context, INSTALL, it, UPDATE)
     }
 
-    private companion object {
-        const val CHANNEL = "updates"
+    /** «حدّث» and «أعد المحاولة» start the download where it goes on without the app on screen. */
+    private fun download(): PendingIntent {
+        val service = Intent(context, UpdateDownloadService::class.java)
+        return PendingIntent.getForegroundService(context, DOWNLOAD, service, UPDATE)
+    }
+
+    private fun launch(): Intent? = context.packageManager.getLaunchIntentForPackage(context.packageName)
+
+    companion object {
+        /** The one notification: each state takes the place of the one before. */
         const val ID = 4100
+
+        /** In the intent that opens the app, when it was «ثبّت» on the notification that opened it. */
+        const val EXTRA_INSTALL = "app.albayt.update.install"
+
+        private const val CHANNEL = "updates"
+
+        // Numbers of their own. Android tells two pending intents apart by these, not by what the intents carry:
+        // with one number, the plain tap, «ثبّت» and any other notification that opens the app would share extras.
+        private const val OPEN = 4100
+        private const val INSTALL = 4101
+        private const val DOWNLOAD = 4102
+
+        private const val UPDATE = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     }
 }
+
+/** How much of the file is here, from 0 to 100: what the notification says and what its bar shows. */
+internal val UpdateState.Downloading.percent: Int get() = (fraction * WHOLE).toInt().coerceIn(0, WHOLE)
+
+private const val WHOLE = 100
