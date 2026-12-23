@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -27,7 +28,6 @@ import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
-import app.albayt.core.designsystem.tokens.button
 
 /** The button kinds of the board. One [Primary] per screen: the accent is for a screen's one main action. */
 enum class ButtonKind {
@@ -44,9 +44,39 @@ enum class ButtonKind {
     Text,
 }
 
+/** How a button of one kind is drawn: its fill, its words' colour, its outline if it has one, and its press's ink. */
+private class ButtonLook(val fill: Color, val content: Color, val outline: Color?, val ink: Color)
+
+/** The look of each kind while it can be used (the board's K1). */
+@Composable
+private fun ButtonKind.look(): ButtonLook {
+    val colors = AppTheme.colors
+    // The wash of a press is a tenth of the ink on the button's fill: `onAccent` on the main button, `danger` on the
+    // delete button, `text` on the page.
+    return when (this) {
+        ButtonKind.Primary -> ButtonLook(colors.accent, colors.onAccent, outline = null, ink = colors.onAccent)
+        ButtonKind.Secondary -> ButtonLook(Color.Transparent, colors.text, colors.line, ink = colors.text)
+        ButtonKind.Danger -> ButtonLook(Color.Transparent, colors.danger, colors.danger, ink = colors.danger)
+        ButtonKind.Text -> ButtonLook(Color.Transparent, colors.accentInk, outline = null, ink = colors.text)
+    }
+}
+
+/**
+ * A disabled button (K1): a `surface` fill, a `lineSoft` outline and `textMuted` words. It carries no yellow: the
+ * yellow comes when the action can be taken. A button of words only is its words alone.
+ */
+@Composable
+private fun ButtonKind.disabledLook(): ButtonLook {
+    val colors = AppTheme.colors
+    return when (this) {
+        ButtonKind.Text -> ButtonLook(Color.Transparent, colors.textMuted, outline = null, ink = colors.text)
+        else -> ButtonLook(colors.surface, colors.textMuted, colors.lineSoft, ink = colors.text)
+    }
+}
+
 /**
  * A button: a `pill`, 44 visible and at least 48 to touch. [icon] sits before the words. The words are the button's
- * spoken label. Disabled, it is a `surface` fill with `textMuted` words (docs/design-requests.md).
+ * spoken label, in `button`; a button of words only ([ButtonKind.Text]) has them in `label`.
  */
 @Composable
 fun Button(
@@ -58,22 +88,19 @@ fun Button(
     enabled: Boolean = true,
 ) {
     val shape = RoundedCornerShape(Radius.pill)
-    val colors = AppTheme.colors
-    val (fill, content) = when {
-        !enabled -> colors.surface to colors.textMuted
-        kind == ButtonKind.Primary -> colors.accent to colors.onAccent
-        kind == ButtonKind.Danger -> Color.Transparent to colors.danger
-        kind == ButtonKind.Secondary -> Color.Transparent to colors.text
-        else -> Color.Transparent to colors.accentInk
+    val look = if (enabled) kind.look() else kind.disabledLook()
+    val fill = look.fill
+    val content = look.content
+    val border = look.outline?.let { Modifier.border(Border.hairline, it, shape) } ?: Modifier
+    val click = when {
+        enabled -> Modifier.tappable(shape, Role.Button, onClick, ink = look.ink)
+        // Still a button to a screen reader, which says in its own words that it cannot be used now.
+        else -> Modifier.semantics {
+            role = Role.Button
+            disabled()
+        }
     }
-    val outline = when {
-        !enabled -> colors.lineSoft
-        kind == ButtonKind.Secondary -> colors.line
-        kind == ButtonKind.Danger -> colors.danger
-        else -> null
-    }
-    val border = if (outline != null) Modifier.border(Border.hairline, outline, shape) else Modifier
-    val click = if (enabled) Modifier.tappable(shape, Role.Button, onClick) else Modifier.semantics { disabled() }
+    val words = if (kind == ButtonKind.Text) AppTheme.text.label else AppTheme.text.button
     // Like TouchTarget, but the pill takes the caller's minimum width, so `Modifier.fillMaxWidth()` makes a full-width
     // button; the pill keeps its own height (`button`) inside the 48 dp target.
     Layout(
@@ -90,7 +117,7 @@ fun Button(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (icon != null) Icon(icon, contentDescription = null, tint = content, size = Size.icon)
-                BasicText(text, style = AppTheme.text.button.copy(color = content, textAlign = TextAlign.Center))
+                BasicText(text, style = words.copy(color = content, textAlign = TextAlign.Center))
             }
         },
     ) { measurables, constraints ->
@@ -114,7 +141,7 @@ fun IconButton(
     tint: Color = AppTheme.colors.text,
     size: Dp = Size.icon,
 ) {
-    TouchTarget(modifier.tappable(RoundedCornerShape(Radius.pill), Role.Button, onClick)) {
+    TouchTarget(modifier.tappable(RoundedCornerShape(Radius.pill), Role.Button, onClick, ink = tint)) {
         Icon(icon, contentDescription = label, tint = tint, size = size)
     }
 }

@@ -6,23 +6,25 @@
 
 ## Now
 
-**Stage 1b, an app to hand out** ([#187](https://github.com/Besoabulubbad/albayt/issues/187)). It comes before the Moon page, so the file follows the main page directly (owner). The update cycle inside the app is in; publishing it is next.
+**Stage 1b, an app to hand out** ([#187](https://github.com/Besoabulubbad/albayt/issues/187)). It comes before the Moon page, so the file follows the main page directly (owner). The update cycle inside the app is in, and the designer's final package with it; حسابي and الإعدادات are next, then publishing.
 
 - [x] The cycle inside the app: it learns of a version when it opens and in the background, shows the line on the main page (U1, U2, U5) and a notification, fetches the file and resumes a cut download, checks its size, checksum and signer, hands it to Android's installer with the sheet before its question (U3), and locks the app when the update is required (U4)
 - [x] The store build cannot update itself: a check on every `play` build fails if it contains the update's code or asks to install packages
+- [x] The designer's final package is in the tree, and the theme follows it: every size by its name in the token file, the pressed and focused states, the corners, the update notification's words (#199)
+- [ ] حسابي as a visitor sees it, and الإعدادات with the update's row and its six states (A1, A3, U7, U8); the notification's other states and its «حدّث» (U6)
 - [ ] Publishing: the version taken from the tag, the signing key (in GitHub's secrets, with a copy for the owner to keep offline), and the release workflow that makes the signed file and the small file beside it
-- [ ] حسابي as a visitor sees it, and الإعدادات with the update's row (A1, A3)
-- [ ] Usage counts, on by default, with their switch and the line that tells people (A8, A9, H1f), and the Firebase side
-- [ ] The tester's page: how to install the first time
-- [ ] On the emulator: a published version updates itself to the next, end to end; then the file goes to the owner
+- [ ] On the emulator: a published version updates itself to the next, end to end. Which way of installing ends with the app open again is decided there
+- [ ] The tester's page: how to install the first time. Then the file goes to the owner: **version 0.1.0**
+- [ ] As version 0.1.1: usage counts, on by default, with their switch and the line that tells people (A8, A9, H1f), and the Firebase side. Nothing is counted in 0.1.0
 
-**Stage 1, the theme and the main page** ([#177](https://github.com/Besoabulubbad/albayt/issues/177)). The theme and the main page are in; the Moon page and the cleanup follow stage 1b.
+**Stage 1, the theme and the main page** ([#177](https://github.com/Besoabulubbad/albayt/issues/177)). The theme and the main page are in; the Moon page, the rules for sizes on what is built, and the cleanup follow stage 1b.
 
 - [x] The v10 colours, type, spacing, motion and shadows, read from `design/v10/tokens.json`, in both themes; the shared components redrawn to the board; every screenshot re-recorded and looked at (#195)
 - [x] The lit-door icon, the splash and the notification icon, on Android and iPhone, from the design's own files (#197)
 - [x] One history with no tab bar, and the one dock, which shows the recitation outside the Mushaf page (#196)
 - [x] The main page: H1 and H1c, as a visitor sees it (#196). The row that is on air (H1b) is drawn and waits for the live; the lines H1d to H1f come with what they tell (stages 1b and 5)
-- [ ] The Moon page: H4, H4b
+- [ ] The Moon page, in full: H4 to H10, the city (H4b) and the reminders (H4c). Seven pages since the final package; the head of the main page names the month
+- [ ] The rules for sizes on what is built: the main page on a phone on its side (Z1), the 560 column, sheets at most nine tenths of the screen; the screenshot sizes gain a phone on its side and the column
 - [ ] The v8 design files leave the tree, with the rules v10 keeps moved to where they are read; and the code of what v10 ended leaves with them (the daily reading's saved progress and its use cases, «مكية» and «مدنية», the doors line in the reader's sheet, icons no screen uses)
 
 **Stage 0, a clean start** ([#176](https://github.com/Besoabulubbad/albayt/issues/176)) is done.
@@ -38,15 +40,15 @@
 ## Next, in this order
 
 1. **Stage 1b: an app to hand out** (the open lines above). From then on every finished piece is published as a new version.
-2. **Stage 1: the Moon page and the cleanup** (its open lines above).
+2. **Stage 1: the Moon page, sizes and the cleanup** (its open lines above).
 
 ## What is left, stage by stage
 
 | Stage | What | State |
 |---|---|---|
 | 0 | A clean start | Done |
-| 1 | The theme and the main page | The theme and the main page are in; the Moon page, the icon and the old design files are left |
-| 1b | An app to hand out, with its whole update cycle | The cycle inside the app is built and tested; publishing, الإعدادات, usage counts and the tester's page are left |
+| 1 | The theme and the main page | The theme, the main page and the icon are in; the Moon page (seven pages), the rules for sizes and the old design files are left |
+| 1b | An app to hand out, with its whole update cycle | The cycle inside the app is built and tested; الإعدادات, publishing and the tester's page are left for version 0.1.0, usage counts for 0.1.1 |
 | 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Not started. The engine, the search and the reader work today in the old look. Found on 23 Dec, to fix here: with the page fonts on the device, a screen reader is given the fonts' codes instead of the words of the page. Asked by the owner on 23 Dec, to build here: the player shows that it is loading until the sound starts |
 | 3 | «دراسة» and المرجعيات: words and roots, similar verses, notes, bookmarks, collections | Not started. The data behind them is built |
 | 4 | ذِكر and the radio | Not started |
@@ -60,18 +62,20 @@ Later, not in this version: the reciter's desktop console, the daily reading, ض
 
 **The owner**
 
-- Send the designer round 3 of the requests, with the kit of page fonts ([design-requests.md](docs/design-requests.md))
+- Send the designer round 4 of the requests, five points ([design-requests.md](docs/design-requests.md))
 - The accounts of the other owners, when the live's service is built
 - Reciters for a test live (stage 5)
 - A domain, before the first store upload, so the application id can be made final
 - On GitHub: Settings → Emails → "Keep my email addresses private", so merges stop showing a real mailbox
 
-**The designer** (round 3)
+**The designer** (round 4, not sent yet)
 
+- What the update's row promises when Android does not open the app again after the install
+- The required update when its download stops
+- The head's line before a city is chosen
+- The player while it loads
 - The launcher icon's mark inside the safe circle, so a round mask does not touch it
-- The words for usage data now that it is on by default
-- The notification for an update, and the update's row in الإعدادات; the required update when its download stops; what is said after the install
-- Later: the moon page's redesign, the desktop console
+- Later: the desktop console
 
 ## Done
 
@@ -79,6 +83,7 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 23 Dec 2026 | The designer's final package; the theme follows its token file | #199 |
 | 23 Dec 2026 | The update cycle inside the app, and the check that the store build has none of it | #198 |
 | 23 Dec 2026 | The lit-door icon, the splash, and the mark on notifications | #197 |
 | 23 Dec 2026 | The main page, one history with no tabs, and the dock | #196 |

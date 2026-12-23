@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -35,7 +34,6 @@ import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
 import app.albayt.core.designsystem.tokens.Border
-import app.albayt.core.designsystem.tokens.Corner
 import app.albayt.core.designsystem.tokens.Elevations
 import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
@@ -121,7 +119,7 @@ fun MiniPlayer(
         TouchTarget(Modifier.tappable(CircleShape, Role.Button, actions.onPlayPause)) {
             Box(Modifier.size(Measure.dockButton).background(colors.accent, CircleShape), Alignment.Center) {
                 val icon = if (state.playing) AppIcon.Pause else AppIcon.Play
-                Icon(icon, if (state.playing) labels.pause else labels.play, colors.onAccent, Measure.iconMedium)
+                Icon(icon, if (state.playing) labels.pause else labels.play, colors.onAccent, Size.iconMedium)
             }
         }
         IconButton(AppIcon.Next, labels.next, actions.onNext)
@@ -134,7 +132,7 @@ fun MiniPlayer(
             )
         }
     }
-    val shape = RoundedCornerShape(Corner.c16)
+    val shape = RoundedCornerShape(Radius.option)
     val body = modifier
         .padding(start = Space.s10, end = Space.s10, top = Space.s8, bottom = Space.s10)
         .fillMaxWidth()
@@ -224,7 +222,7 @@ fun ReaderTopBar(
         Column(
             modifier = Modifier
                 .weight(1f)
-                .tappable(RoundedCornerShape(Corner.c12), Role.Button, onSurahs)
+                .tappable(RoundedCornerShape(Radius.inner), Role.Button, onSurahs, ink = page.ink)
                 .semantics { stateDescription = labels.surahs }
                 .padding(horizontal = Space.s4),
         ) {
@@ -237,7 +235,7 @@ fun ReaderTopBar(
                     style = AppTheme.text.title.copy(color = page.ink),
                     modifier = Modifier.semantics { heading() },
                 )
-                Icon(AppIcon.Expand, null, colors.textMuted, Measure.iconSmall)
+                Icon(AppIcon.Expand, null, colors.textMuted, Size.iconSmall)
             }
             BasicText(place, style = AppTheme.text.meta.copy(color = colors.textMuted))
         }
@@ -258,19 +256,6 @@ fun PageBar(page: String, of: String, modifier: Modifier = Modifier) {
     ) {
         BasicText(page, style = AppTheme.text.meta.copy(color = AppTheme.page.ink))
         BasicText(of, style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted))
-    }
-}
-
-/** The hizb progress line under the reader's top bar: 3 high, a `lineSoft` track and an `accent` fill. */
-@Composable
-fun HizbProgress(fraction: Float, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(Measure.progress).background(AppTheme.colors.lineSoft)) {
-        Box(
-            Modifier
-                .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                .height(Measure.progress)
-                .background(AppTheme.colors.accent),
-        )
     }
 }
 

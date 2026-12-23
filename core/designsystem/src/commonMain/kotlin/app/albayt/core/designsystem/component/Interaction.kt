@@ -3,7 +3,6 @@ package app.albayt.core.designsystem.component
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -15,19 +14,31 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Durations
 import app.albayt.core.designsystem.tokens.Easings
+import app.albayt.core.designsystem.tokens.Shares
 import app.albayt.core.designsystem.tokens.Size
 
 /**
- * The states every tappable component shares: pressed is a `surface2` wash faded in at `fast`; focused is a 2 dp
- * `accentInk` ring ([Border.focus]). [shape] is the component's own shape. The board draws neither state; both are
- * ours (docs/design-requests.md).
+ * The states every tappable component shares (the board's K1 and K2; design answers, round 3, point 4).
+ *
+ * - **Pressed:** the component is washed with a tenth (`share.pressedWash`) of the [ink] that sits on its fill, in
+ *   its own [shape], faded in and out at `fast`. So every fill keeps its colour: `text` on `bg` and the surfaces,
+ *   `onAccent` on the main button, `bg` on what is filled with `text`.
+ * - **Focused** (a keyboard or a switch control, never a touch): a ring of `accentInk`, `border.focus` wide, drawn
+ *   outside the component and `border.focusGap` away from it, following its shape. A list cuts what leaves it, so a
+ *   row inside a list ([ringInside]) draws its ring just inside its own edge.
  */
 @Composable
 internal fun Modifier.tappable(
@@ -36,14 +47,16 @@ internal fun Modifier.tappable(
     onClick: () -> Unit,
     enabled: Boolean = true,
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
+    ink: Color = AppTheme.colors.text,
+    ringInside: Boolean = false,
 ): Modifier {
     val pressed by interaction.collectIsPressedAsState()
     val focused by interaction.collectIsFocusedAsState()
-    val overlay by animateColorAsState(
-        targetValue = if (pressed) AppTheme.colors.surface2.copy(alpha = PRESS_OVERLAY) else Color.Transparent,
+    val wash by animateColorAsState(
+        targetValue = if (pressed) ink.copy(alpha = Shares.pressedWash) else Color.Transparent,
         animationSpec = tween(Durations.fast, easing = Easings.standard),
     )
-    val ring = if (focused) Modifier.border(Border.focus, AppTheme.colors.accentInk, shape) else Modifier
+    val ring = if (focused) Modifier.focusRing(shape, AppTheme.colors.accentInk, ringInside) else Modifier
     return this
         .then(ring)
         .clickable(
@@ -53,8 +66,42 @@ internal fun Modifier.tappable(
             role = role,
             onClick = onClick,
         )
-        .background(overlay, shape)
+        .background(wash, shape)
 }
+
+/** The focus ring: outside [shape] and a gap away, or just inside its edge when [inside]. */
+internal fun Modifier.focusRing(shape: Shape, color: Color, inside: Boolean = false): Modifier = drawWithCache {
+    val width = Border.focus.toPx()
+    // How far the middle of the ring's line is from the component's edge: outwards, or inwards when cut by a list.
+    val grow = if (inside) -width / 2 else Border.focusGap.toPx() + width / 2
+    val ring = shape.createOutline(size, layoutDirection, this).grown(grow)
+    onDrawWithContent {
+        drawContent()
+        drawOutline(ring, color, style = Stroke(width))
+    }
+}
+
+/** This outline pushed out by [by] on every side, its corners growing with it so the two stay parallel. */
+private fun Outline.grown(by: Float): Outline = when (this) {
+    is Outline.Rectangle -> Outline.Rectangle(rect.inflate(by))
+    is Outline.Rounded -> Outline.Rounded(
+        RoundRect(
+            left = roundRect.left - by,
+            top = roundRect.top - by,
+            right = roundRect.right + by,
+            bottom = roundRect.bottom + by,
+            topLeftCornerRadius = roundRect.topLeftCornerRadius.grown(by),
+            topRightCornerRadius = roundRect.topRightCornerRadius.grown(by),
+            bottomRightCornerRadius = roundRect.bottomRightCornerRadius.grown(by),
+            bottomLeftCornerRadius = roundRect.bottomLeftCornerRadius.grown(by),
+        ),
+    )
+    // A shape drawn by hand keeps its own edge.
+    is Outline.Generic -> this
+}
+
+private fun CornerRadius.grown(by: Float): CornerRadius =
+    CornerRadius((x + by).coerceAtLeast(0f), (y + by).coerceAtLeast(0f))
 
 /**
  * Centres [content] in a box at least `tapTarget` square (48 × 48), so anything that looks smaller is still easy to
@@ -66,6 +113,3 @@ internal fun TouchTarget(modifier: Modifier = Modifier, content: @Composable () 
         content()
     }
 }
-
-/** How much of `surface2` the press wash shows. */
-private const val PRESS_OVERLAY = 0.6f

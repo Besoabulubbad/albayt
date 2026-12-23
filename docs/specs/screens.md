@@ -45,7 +45,8 @@ Built 23 December 2026, for the app handed out as a file (ADR 0041). The store b
 - **The app asks for the latest version** each time it comes to the front, at most once in fifteen minutes, and in the background about twice a day.
 - **«ثبّت» the first time** opens the sheet before Android's question (U3). «تابع» opens Android's screen; back from it, the install goes on by itself if the person allowed it. «ليس الآن» keeps the fetched file and its line.
 - **A required update (U4)** takes the whole app: no screen, no dock, and Back opens nothing. While it downloads, the button becomes the bar with «يُنزَّل التحديث ، ٤٠٪» under it. When it stops, the reason takes the place of the page's line and the button says «أعد المحاولة»; the board does not draw this state.
-- **The notification** uses U1's words («تحديث متوفر», «الإصدار ٠٫١٫١»), or «حدّث البيت لتكمل» for a required one, on its own channel «تحديث البيت». A tap opens the app. It goes away when the app is opened. It is shown only to a person who allowed notifications.
+- **The notification (U6)** is «تحديث متوفر للبيت» with the version and its size («الإصدار ٠٫١٫١ ، ٨٫٤ م.ب»), on its own channel «تحديثات البيت», with no sound and no vibration. For a required update its title is U4's, «حدّث البيت لتكمل». A tap opens the app. It goes away when the app is opened. It is shown only to a person who allowed notifications. Its other states (downloading, ready, stopped) and its «حدّث» come with the row in الإعدادات.
+- **At large text (from 150%)** the line's button goes under its words, at the line's end.
 - **After the install** Android closes the app; the person opens it again.
 
 ## 1. Home

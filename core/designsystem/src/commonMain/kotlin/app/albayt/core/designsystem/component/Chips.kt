@@ -32,7 +32,6 @@ import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
-import app.albayt.core.designsystem.tokens.chip
 
 /**
  * A chip (the board's `.chip`): 32 high (48 to touch), a `pill`. Off: a `line` outline and no fill. On: a `text` fill
@@ -64,14 +63,14 @@ fun Chip(
                 .heightIn(min = Measure.chip)
                 .background(fill, shape)
                 .then(border)
-                .tappable(shape, if (action) Role.Button else Role.Tab, onClick)
+                .tappable(shape, if (action) Role.Button else Role.Tab, onClick, ink = content)
                 .padding(horizontal = Space.s12),
             horizontalArrangement = Arrangement.spacedBy(Space.s4),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (icon != null) Icon(icon, contentDescription = null, tint = content, size = Measure.iconSmall)
+            if (icon != null) Icon(icon, contentDescription = null, tint = content, size = Size.iconSmall)
             BasicText(text, style = AppTheme.text.chip.copy(color = content))
-            if (trailing != null) Icon(trailing, contentDescription = null, tint = content, size = Measure.iconSmall)
+            if (trailing != null) Icon(trailing, contentDescription = null, tint = content, size = Size.iconSmall)
         }
     }
 }

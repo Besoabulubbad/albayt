@@ -1,6 +1,6 @@
 # مجتمع القرآن: design handoff v8
 
-> **Design v10 is the final and binding design: [v10/](v10/) (ADR [0036](../docs/adr/0036-design-v10-final.md), [0038](../docs/adr/0038-design-v10-answers.md)).** Start with `v10/BRIEF-v10.md`, section 0, then `v10/DESIGN-ANSWERS-v10.md`. Everything below describes v8, and `v9/` holds v9. They stay only until the theme reads v10's tokens (plan, stage 1): the token generator still reads this folder's `tokens.json`.
+> **Design v10 is the final and binding design: [v10/](v10/) (ADR [0036](../docs/adr/0036-design-v10-final.md), [0038](../docs/adr/0038-design-v10-answers.md), [0042](../docs/adr/0042-design-v10-final-package.md)).** It holds the final package of 23 December: rounds 1 to 3, the moon page, sizes, profile pictures, and the theme's measures. Start with `v10/BRIEF-v10.md`, section 0, then `v10/DESIGN-ANSWERS-v10.md`. Everything below describes v8, and `v9/` holds v9. They stay only until the theme reads v10's tokens (plan, stage 1): the token generator still reads this folder's `tokens.json`.
 
 This package replaces v7, v6 and the v5 package (المفلحون). v8 applies the owner review of 2 December 2026 and restores the moderator suite. v7 is the full system: four tabs (الذكر، المجتمع، القرآن، الإعدادات), a mini player everywhere, the Quran engine with spelling-aware search, daily تلاوة, home-screen widgets, the notification player and notifications. It is built to grow and measured after release.
 

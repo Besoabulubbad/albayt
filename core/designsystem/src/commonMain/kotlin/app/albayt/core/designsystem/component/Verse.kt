@@ -36,11 +36,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Border
-import app.albayt.core.designsystem.tokens.Corner
-import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.VerseSizes
+import app.albayt.core.designsystem.tokens.Size as Sizes
 
 /** The play button of a [VerseCard], with its spoken label. */
 data class VersePlay(val label: String, val onClick: () -> Unit)
@@ -117,7 +116,7 @@ fun VerseCard(
                     style = AppTheme.text.meta.copy(color = colors.textMuted),
                     modifier = Modifier.weight(1f),
                 )
-                if (play != null) IconButton(AppIcon.Play, play.label, play.onClick, size = Measure.iconSmall)
+                if (play != null) IconButton(AppIcon.Play, play.label, play.onClick, size = Sizes.iconSmall)
             }
         }
         QuranText(
@@ -162,7 +161,7 @@ internal fun QuranText(
                         color = band,
                         topLeft = Offset(box.left, box.top + box.height * BAND_TOP),
                         size = Size(box.width, box.height * (BAND_BOTTOM - BAND_TOP)),
-                        cornerRadius = CornerRadius(Corner.c2.toPx()),
+                        cornerRadius = CornerRadius(Radius.band.toPx()),
                     )
                 }
             }

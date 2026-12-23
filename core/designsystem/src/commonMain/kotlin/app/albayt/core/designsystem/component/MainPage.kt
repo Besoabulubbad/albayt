@@ -44,15 +44,15 @@ import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
 import app.albayt.core.designsystem.resources.Res
 import app.albayt.core.designsystem.resources.brand_mark
+import app.albayt.core.designsystem.tokens.BoardMeasure
 import app.albayt.core.designsystem.tokens.Border
-import app.albayt.core.designsystem.tokens.Corner
 import app.albayt.core.designsystem.tokens.Durations
 import app.albayt.core.designsystem.tokens.Elevations
 import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
-import app.albayt.core.designsystem.tokens.button
+import app.albayt.core.designsystem.tokens.TextScales
 import org.jetbrains.compose.resources.painterResource
 import androidx.compose.animation.core.RepeatMode as Pulse
 
@@ -98,10 +98,12 @@ fun MainHead(
                     .semantics { contentDescription = moon.label }
                     .tappable(CircleShape, Role.Button, moon.onClick),
             ) {
-                MoonPhase(moon.lit, moon.waxing, Measure.headMoon)
+                MoonPhase(moon.lit, moon.waxing, BoardMeasure.headMoon)
             }
         } else {
-            TouchTarget { Box(Modifier.size(Measure.headMoon).border(Border.hairline, colors.lineSoft, CircleShape)) }
+            TouchTarget {
+                Box(Modifier.size(BoardMeasure.headMoon).border(Border.hairline, colors.lineSoft, CircleShape))
+            }
         }
         Column(Modifier.weight(1f)) {
             BasicText(
@@ -218,7 +220,7 @@ fun MainRow(
         )
         when (mark) {
             PlaceMark.None -> Unit
-            is PlaceMark.Locked -> Icon(AppIcon.Locked, contentDescription = null, colors.textMuted, Measure.iconMedium)
+            is PlaceMark.Locked -> Icon(AppIcon.Locked, contentDescription = null, colors.textMuted, Size.iconMedium)
             is PlaceMark.OnAir -> OnAirPill(mark.label)
         }
     }
@@ -303,7 +305,7 @@ fun Dock(
     line: String? = null,
 ) {
     val colors = AppTheme.colors
-    val shape = RoundedCornerShape(Corner.c16)
+    val shape = RoundedCornerShape(Radius.option)
     Row(
         modifier = modifier
             .padding(start = Space.s10, end = Space.s10, top = Space.s8, bottom = Space.s10)
@@ -318,13 +320,13 @@ fun Dock(
         TouchTarget(Modifier.tappable(CircleShape, Role.Button, onPlayPause)) {
             Box(Modifier.size(Measure.dockButton).background(colors.text, CircleShape), Alignment.Center) {
                 val icon = if (playing) AppIcon.Pause else AppIcon.Play
-                Icon(icon, if (playing) labels.pause else labels.play, colors.bg, Measure.iconMedium)
+                Icon(icon, if (playing) labels.pause else labels.play, colors.bg, Size.iconMedium)
             }
         }
         Column(
             Modifier
                 .weight(1f)
-                .tappable(RoundedCornerShape(Corner.c12), Role.Button, onOpen)
+                .tappable(RoundedCornerShape(Radius.inner), Role.Button, onOpen)
                 .padding(horizontal = Space.s6, vertical = Space.s8),
         ) {
             BasicText(
@@ -350,9 +352,12 @@ fun Dock(
 data class LineAction(val label: String, val onClick: () -> Unit)
 
 /**
- * A line under the main page's head (the board's `.hline`: U1, U2, U5, H1e): a `surface` fill, radius 18. An icon,
- * [title] in `label` over [text] in `meta`, and at the end either its one [action] or, while something is on its
- * way, how far it is ([progress], 0 to 1). It never covers anything and never blocks the page.
+ * A line under the main page's head (the board's `.hline`: U1, U2, U5, H1e): a `surface` fill, radius `bar`. An
+ * icon, [title] in `label` over [text] in `meta`, and at the end either its one [action] or, while something is on
+ * its way, how far it is ([progress], 0 to 1). It never covers anything and never blocks the page.
+ *
+ * From large text (150%) the action moves under the words, at the line's end, so the words keep the line's width
+ * (design answers, sizes).
  */
 @Composable
 fun HeadLine(
@@ -364,26 +369,35 @@ fun HeadLine(
     progress: Float? = null,
 ) {
     val colors = AppTheme.colors
-    Row(
+    val under = action != null && LocalDensity.current.fontScale >= TextScales.large
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(start = Space.s16, end = Space.s16, top = Space.s8)
-            .background(colors.surface, RoundedCornerShape(Corner.c18))
+            .background(colors.surface, RoundedCornerShape(Radius.bar))
             .padding(horizontal = Space.s14, vertical = Space.s10),
-        horizontalArrangement = Arrangement.spacedBy(Space.s10),
-        verticalAlignment = Alignment.CenterVertically,
+        horizontalAlignment = Alignment.End,
     ) {
-        Icon(icon, contentDescription = null, tint = colors.text, size = Measure.iconMedium)
-        Column(Modifier.weight(1f)) {
-            BasicText(title, style = AppTheme.text.label.copy(color = colors.text))
-            if (text != null) BasicText(text, style = AppTheme.text.meta.copy(color = colors.textMuted))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Space.s10),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(icon, contentDescription = null, tint = colors.text, size = Size.iconMedium)
+            Column(Modifier.weight(1f)) {
+                BasicText(title, style = AppTheme.text.label.copy(color = colors.text))
+                if (text != null) BasicText(text, style = AppTheme.text.meta.copy(color = colors.textMuted))
+            }
+            when {
+                action != null && !under -> LineChip(action)
+                progress != null -> LevelBar(progress, Modifier.width(BoardMeasure.lineBar))
+            }
         }
-        when {
-            action != null -> Chip(action.label, selected = true, onClick = action.onClick, action = true)
-            progress != null -> LevelBar(progress, Modifier.width(Measure.lineProgress))
-        }
+        if (action != null && under) LineChip(action)
     }
 }
+
+@Composable
+private fun LineChip(action: LineAction) = Chip(action.label, selected = true, onClick = action.onClick, action = true)
 
 /**
  * How far something is (the board's `.lvl`): a `surface2` track 8 high with an `accent` fill. Decorative: the words
@@ -393,8 +407,13 @@ fun HeadLine(
 fun LevelBar(fraction: Float, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(Radius.pill)
-    Box(modifier.height(Space.s8).background(colors.surface2, shape)) {
-        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(Space.s8).background(colors.accent, shape))
+    Box(modifier.height(BoardMeasure.levelBar).background(colors.surface2, shape)) {
+        Box(
+            Modifier
+                .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                .height(BoardMeasure.levelBar)
+                .background(colors.accent, shape),
+        )
     }
 }
 
@@ -427,10 +446,10 @@ fun MarkMessage(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
-            Modifier.size(Measure.markTile).background(colors.accent, RoundedCornerShape(Corner.c18)),
+            Modifier.size(BoardMeasure.markTile).background(colors.accent, RoundedCornerShape(Radius.bar)),
             contentAlignment = Alignment.Center,
         ) {
-            BrandMark(Measure.markOnTile, colors.onAccent)
+            BrandMark(BoardMeasure.markOnTile, colors.onAccent)
         }
         BasicText(
             title,

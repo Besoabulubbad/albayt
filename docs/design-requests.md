@@ -2,141 +2,73 @@
 
 What engineering still needs from the design. **The open list is the first section: design v10.** Everything after it is the record of requests on designs v4 to v9, kept as history; a later design or [ADR 0036](adr/0036-design-v10-final.md) has answered or ended them.
 
-## v10: answered twice, and what is still open (23 December 2026)
+## v10: answered three times, and what is still open (23 December 2026)
 
-Rounds 1 and 2 were answered in [`design/v10/DESIGN-ANSWERS-v10.md`](../design/v10/DESIGN-ANSWERS-v10.md), and the board was redrawn to match (ADR [0038](adr/0038-design-v10-answers.md), [0041](adr/0041-round-2-and-the-apps-own-update.md)). Every "meanwhile" of those rounds has ended: build what that file says.
+Rounds 1, 2 and 3 are answered in [`design/v10/DESIGN-ANSWERS-v10.md`](../design/v10/DESIGN-ANSWERS-v10.md), and the board is redrawn to match (ADR [0038](adr/0038-design-v10-answers.md), [0041](adr/0041-round-2-and-the-apps-own-update.md), [0042](adr/0042-design-v10-final-package.md)). Every "meanwhile" of those rounds has ended: build what that file says. The final package also brought the moon page (H4 to H10), the rules for sizes (Z1 to Z10), profile pictures, and the measures and states of the theme (K1 to K5), with a test report.
 
-### Round 3, open (23 December 2026)
+### Round 4, open
 
-Points 1 to 3 come from two decisions the owner made after round 2 (ADR [0039](adr/0039-usage-data-v10.md), [0041](adr/0041-round-2-and-the-apps-own-update.md)). The same text was sent to the designer as a file. Until a point is answered, the app does what is written under "Meanwhile".
+Not sent yet. Until a point is answered, the app does what is written under "Meanwhile".
 
-#### 1. Usage data is now on by default
+#### 1. After an update is installed, Android does not open the app again
 
-**What the owner decided (23 December):** anonymous counts of what is used are collected from the first day. The switch «ساعدنا بتحسين البيت» stays, and now **turns it off**. Turning it off stops everything at once and deletes what that phone sent before.
+The update's row and its notification say «الإصدار ١٫١. يُغلق البيت ويفتح من جديد.» (U6, U8).
 
-Round 2's answer drew the opposite: a switch that is off, and a line (H1f) that says nothing is sent until it is turned on. So three things need new words.
+- When an app replaces itself, Android closes it and removes its screen. Since Android 10 an app may not open a screen by itself from the background, so the new version cannot bring itself back. Only the store's own updater can.
+- Two ways to install exist. The one we built (an install session) ends on the phone's home screen. The older one shows Android's own page, which ends with «فتح». Which of them the first version uses is decided by trying both on the emulator before the first file is handed out.
 
-**Please redraw:**
+**Please say** what the row and the notification should promise when the app cannot open itself: for example «الإصدار ١٫١. يُغلق البيت أثناء التثبيت ، ثم افتحه.»
 
-- **The line on the main page (H1f).** It now tells people that counting is on. Shown once, in the first week, not at first launch.
-  - It says what is counted, in the switch's own words, and that it can be stopped.
-  - Two actions: one opens the switch, the other closes the line («حسنًا» is a draft).
-  - Closed, it never returns.
-- **The switch in «ما نحفظه عنك» (A9).** Drawn on. Its words say it is on and what turning it off does.
-  - A draft, for you to correct: «نعدّ ما يُستخدم في البيت بأعداد مجهولة ، لنحسّنه. أوقِف ذلك من هنا متى شئت ، ونحذف ما وصلنا من هاتفك.»
-- **The words «لا موقع».** The app sends no place. But the tool that counts (Firebase) records the **country, and the region within it,** on its own, from the connection, and has no setting to stop that; the city is turned off. Please write words that are exactly true, for example «لا اسم ولا مدينة ولا ما تقرأ», with the country named on «ما نحفظه عنك».
+*Meanwhile:* the words promise only what happens. If the install ends with Android's «فتح», the drawn words stay. If it ends on the home screen, the line is «الإصدار ١٫١. يُغلق البيت أثناء التثبيت.»
 
-**Also say, on «ما نحفظه عنك»:** people who hold a role (owner, moderator, reciter) are never counted.
+#### 2. The required update when its download stops
 
-*Meanwhile:* the line and the switch as drawn in round 2, with the draft words above.
+U4 draws the page with its button and says the button becomes the progress. U5 draws the stop as a line on the main page. The required page with a stopped download is not drawn.
 
----
+*Meanwhile:* the reason (one of U5's three) takes the place of the page's line, and the button says «أعد المحاولة». While it downloads, the bar stands where the button was, with «يُنزَّل التحديث ، ٤٠٪» under it.
 
-#### 2. The update: the rest of its cycle
+#### 3. The head's line without a city
 
-**What the owner decided (23 December):** the app handed out as a file must carry its whole update cycle from its first version. Round 2 drew the line on the main page, the download, the sheet before Android's question, the required update and the failure (U1 to U5). Two parts are not drawn.
+The moon page's rules say that without a city "the phase, the night and how much is lit still show". Our astronomy cannot count the night without a place: a night starts at sunset, and the first night is the first evening the moon sets after the sun at the person's city. The same holds for the month's name near its first and last nights.
 
-**Please design:**
+**Please say** what the head's line and H4 show before a city is chosen.
 
-- **The notification** that a new version is ready, for a person who has not opened the app: its title, its line, and its one action.
-  - A draft: «تحديث متوفر للبيت», then the version, with «حدّث».
-  - Its channel's name in the phone's settings.
-- **A row in الإعدادات for the update.** It shows the version in use and has a button to check now. Its states:
-  - on the newest version;
-  - checking;
-  - a version is ready, with «حدّث»;
-  - downloading, with the progress;
-  - ready to install, with «ثبّت»;
-  - it failed, with «أعد المحاولة».
-  - Where it sits among the page's rows.
+*Meanwhile:* the phase's name alone («تربيع أخير»), and on H4 the row «اختر مدينتك لترى الشروق والغروب».
 
-- **The required update when it stops (U4 with U5's reason).** The board draws U4 with its button and says the button becomes the progress; it does not draw the page when the download fails.
-- **After the install.** Android closes the app and does not open it again. Should the notification say «تمّ التحديث ، افتح البيت», or is nothing better?
+#### 4. The player while it loads (the owner asked on 23 December)
 
-**No design is needed for** marking a version as required: that is done when it is published.
-
-*Meanwhile:* the row sits at the end of الإعدادات in the pattern of its other rows, and the notification uses U1's words. On U4 a stop puts the reason in place of the page's line, with «أعد المحاولة». After the install, nothing is said.
-
----
-
-#### 3. The real page fonts on the board
-
-The board draws every verse with a stand-in font. Engineering sends, with this file, a small kit: the real page fonts for the pages the board's example verses are on, each verse's letters for that font, and one page that shows how to use them. With it the board can show Q6, Q8, Q9, L3a and L4a in the printed shape.
-
-- The fonts are the King Fahd Complex's. They are for your screens only and are not to be published.
-
----
-
-#### 4. Found while building the theme (decided, for you to confirm)
-
-The theme now reads `design/v10/tokens.json`, and the shared components follow the board's styles. Where the files disagree or stop, engineering decided as below and built it. Nothing here waits: say so if a point should be otherwise.
-
-**Where the token file and the board disagree, the board was followed** (the README says the board wins).
-
-| What | Token file | Board, as built |
-|---|---|---|
-| Inside a card | `cardPadding` 16 | 12 (`.card`) |
-| Between cards | `cardGap` 12 | 8 (`.card`), 12 between the main page's rows (`.hrow`) |
-| Inside a sheet | `sheetPadding` 20 | 16 (`.sheet`) |
-| The selection band on the dark Mushaf page | `surface2`, by the answers file | `#2C2C30` (`.D .page .sel`) |
-
-- Please make the two files say the same.
-
-**Values the board uses that the token file does not name.** They live inside the design system as the components' own measures; no screen types one.
-
-- **Words at 14:** buttons, fields and the index tabs (`.btn`, `.field`, `.qtabs`), between `label` (13) and `body` (15). Chips and segments are 13 without the weight of `label`.
-- **Outlines:** 1 for every line, 1.5 for what is on now or chosen. There is no token for a line's width.
-- **Corners:** 2, 6, 8, 12, 14, 16 and 18, beside the five that have names.
-- **The moon:** `#F1E9D2` lit and `#2B2A27` dark, in both themes.
-- **The neutral band behind a selected ayah on the light page:** `#E8E4D8`.
-- A name for each in the token file would let the generator carry them. Until then they stay as component measures.
-
-**States the board does not draw.** Kept from the earlier design system, in the new colours.
-
-- **Pressed:** a wash of `surface2` over the component, faded in over `fast`.
-- **Focused** (a keyboard or a switch control): a ring of `accentInk`, 2 wide.
-- **A disabled button:** a `surface` fill, a `lineSoft` outline and `textMuted` words, and it says «معطّل» to a screen reader.
-
-**Shadows.** Each level is drawn from its values in the token file (how far it falls, how soft, its colour), and in the dark theme each also gets the `lineSoft` outline, as the answers file says. The segmented control's thumb has both its ring and the first shadow.
-
-**The surah band inside the Mushaf page** keeps its drawn frame (the cartouche and the two medallions). It is part of the page, so it takes the page's colours: the frame in the page's ink over the neutral band. The board's two thin lines (`.band`) are used where a surah's name is shown outside the page.
-
-**Not yet in the new shape.** The pieces that only قُرآن uses (the index rows, the search's lines and steps, the ayah sheet) carry the new colours and type now. They are redrawn to the board with their screens (plan, stage 2).
-
----
-
-#### 5. The main page, as built (decided, for you to confirm)
-
-- **The head's line without a city.** A night starts at sunset, so the night of the month cannot be counted before a city is chosen. Until then the line is the phase's name («تربيع أخير»). Round 1's answer 20 says the night needs no place; our astronomy says it does. Please say if another line is wanted.
-- **ذِكر before its stage.** The board draws it open. Until ذِكر is built it is drawn like ضِياء and فُرقان, with the lock, and a tap says «قريبًا».
-- **«قريبًا»** is shown as a line of confirmation at the foot of the page, for four seconds.
-- **The dock for the recitation** has the next ayah at its end, as drawn in Q4b. Its second line is «علي جابر ، تلاوة».
-
-#### 6. The player while it loads (the owner asked on 23 December)
-
-Playing over the internet takes a moment, and nothing on the player says so. The owner wants it shown in قُرآن's player bar, in the dock and in the radio, from the tap until the first sound. It is not drawn.
+Playing over the internet takes a moment, and nothing on the player says so. The owner wants it shown in قُرآن's player bar, in the dock and in the radio, from the tap until the first sound. It is not drawn, also not in the redrawn player bar (Q4).
 
 **Please design:** the play button while the sound is being fetched, in the player bar (Q4), the dock (Q4b) and the radio (R1), and what it says to a screen reader.
 
 *Meanwhile:* a ring turning around the play button, built with listening in stage 2.
 
-#### 7. The launcher icon under a round mask
+#### 5. The launcher icon under a round mask
 
-The Android icon is built from `brand/android/res` as delivered. Under a round mask (the Pixel launcher) the two ends of the threshold line reach the edge of the circle. Android keeps only the middle 66 of the 108 grid safe from every mask; the mark is about 58 wide and sits low, so its lowest corners fall outside that circle.
+The Android icon is built from `brand/android/res` as delivered, and the final package did not change it. Under a round mask (the Pixel launcher) the two ends of the threshold line reach the edge of the circle. Android keeps only the middle 66 of the 108 grid safe from every mask; the mark is about 58 wide and sits low, so its lowest corners fall outside that circle.
 
 **Please redraw** `ic_launcher_foreground.xml` (and the monochrome layer) so the whole mark, the line's round ends included, sits inside a circle of 66 at the centre of the 108 grid.
 
 *Meanwhile:* the files as delivered. A test keeps the app's copies the same as the design's files, so the fix arrives by replacing them there.
 
----
+### Decided, not asked
 
-#### Still open from before
+The final package left three choices to the owner. The owner handed them to engineering on 23 December ("you decide"). Each takes the designer's own default.
 
-The moon page's redesign; the desktop console.
+- **Profile pictures are drawn without eyes or mouths.** The set with eyes is not used.
+- **The moon page's sentences** are the designer's drafts, as written in the answers file.
+- **«قد لا تراه العين»** is said when the crescent is under 5° at sunset or stays under 40 minutes, as on the board.
 
-#### Still owed to the designer by engineering
+Also decided while building, where the package is silent:
 
-The screenshots of round 1's point 2, from the app itself, as each screen is built.
+- **A required update found in the background** takes U4's title in its notification, «حدّث البيت لتكمل», in place of «تحديث متوفر للبيت».
+- **The main page as built:** ذِكر is drawn closed, with the lock, until its stage; a tap on a closed place says «قريبًا» in a line of confirmation for four seconds; the dock for the recitation has the next ayah at its end and «علي جابر ، تلاوة» as its second line.
+- **A size the token file does not name** is read from the board's styles and kept in the design system (`BoardMeasure`): the moon in the head (36), the bar at the end of a line (56 wide, 8 tall), the tile of U4 (72) and its mark (56).
+
+### Still owed to the designer by engineering
+
+- The five screens of round 1's point 2 (Q6, Q8, Q9, L3a, L4a) from the app itself, as each is built.
+- Page 2's scale: its end-of-verse mark measured as page 1's was (round 3, point 3).
 
 ---
 

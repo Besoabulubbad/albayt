@@ -20,7 +20,7 @@ import app.albayt.core.designsystem.component.ButtonKind
 import app.albayt.core.designsystem.component.Card
 import app.albayt.core.designsystem.component.CardRow
 import app.albayt.core.designsystem.component.EmptyState
-import app.albayt.core.designsystem.component.HizbProgress
+import app.albayt.core.designsystem.component.LevelBar
 import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.ModalSheet
 import app.albayt.core.designsystem.component.RowTrailing
@@ -253,7 +253,7 @@ private fun Used(bytes: Long, format: AppFormatter) {
 @Composable
 private fun Progress(fraction: Float) {
     Box(Modifier.padding(start = Space.s12, end = Space.s12, bottom = Space.s10)) {
-        HizbProgress(fraction)
+        LevelBar(fraction, Modifier.fillMaxWidth())
     }
 }
 
