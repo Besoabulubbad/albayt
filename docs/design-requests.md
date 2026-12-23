@@ -125,6 +125,14 @@ Nothing is drawn for it. Please design:
 
 *Meanwhile:* the switch only, as designed.
 
+#### 5b. The switch's words and the country
+
+The words under the switch say «لا اسم ولا موقع ولا ما تقرأ». The app sends no place. But the tool that counts (Firebase) records the **country** on its own, from the connection; its city and region are turned off ([tracking plan](analytics/tracking-plan.md), "What Firebase adds by itself").
+
+**Owner's choice:** keep «لا موقع», or say it exactly. *Engineering suggests saying it exactly,* for example «لا اسم ولا مدينة ولا ما تقرأ», with the country named on «ما نحفظه عنك». Please write the words.
+
+*Meanwhile:* the words as designed, and this page says what is true.
+
 ---
 
 ### D. Small points

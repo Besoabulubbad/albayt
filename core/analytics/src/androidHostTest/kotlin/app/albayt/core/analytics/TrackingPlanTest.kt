@@ -2,9 +2,13 @@ package app.albayt.core.analytics
 
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Every event and parameter in code is written in docs/analytics/tracking-plan.md (ADR 0008). Runs on the JVM. */
+/**
+ * The code and docs/analytics/tracking-plan.md say the same thing, in both directions (ADR 0008, ADR 0039): what the
+ * code can send is in the plan, and what the plan lists the code can send. Runs on the JVM.
+ */
 class TrackingPlanTest {
 
     private val plan = generateSequence(File("").absoluteFile) { it.parentFile }
@@ -12,92 +16,89 @@ class TrackingPlanTest {
         .first { it.exists() }
         .readText()
 
-    @Test
-    fun `every event and parameter appears in the tracking plan`() {
-        val missing = allEvents.flatMap { event ->
-            listOf(event.name) + event.params.keys
-        }.distinct().filterNot { "`$it`" in plan }
-        assertTrue(missing.isEmpty(), "Not in docs/analytics/tracking-plan.md: $missing")
-    }
+    /** One row of "Parameter values": a parameter, the events that carry it, and the codes in backticks. */
+    private data class Row(val parameter: String, val events: List<String>, val values: Set<String>)
 
-    /**
-     * Every value the code can send is listed for its parameter in the plan's "Parameter values" table, so a new
-     * code (say a new search step) cannot ship without the plan. One entry per code enum: add new enums here.
-     */
-    @Test
-    fun `every coded value appears in the plan's parameter values`() {
-        val allowed = parameterValues()
-        val codes: List<Pair<String, List<String>>> = listOf(
-            "screen_name" to ScreenName.entries.map { it.code },
-            // A screen's `from` is also any screen_name; those codes are checked on the line above.
-            "from" to Entry.entries.map { it.code } + SearchFrom.entries.map { it.code } +
-                AudioFrom.entries.map { it.code } + RadioFrom.entries.map { it.code } +
-                CollectionFrom.entries.map { it.code } + ShowFrom.entries.map { it.code },
-            "tab" to IndexTabCode.entries.map { it.code } + StudyTabCode.entries.map { it.code },
-            "kind" to SearchKind.entries.map { it.code } + ShelfItemKind.entries.map { it.code } +
-                AudioErrorKind.entries.map { it.code } + FeedbackKind.entries.map { it.code },
-            "step" to SearchStepCode.entries.map { it.code } + PermissionStep.entries.map { it.code },
-            "results_bucket" to ResultsBucket.entries.map { it.code },
-            "rank" to RankBucket.entries.map { it.code },
-            "option" to SearchOptionCode.entries.map { it.code },
-            "count" to SelectionCount.entries.map { it.code } + CountBucket.entries.map { it.code },
-            "action" to AyahAction.entries.map { it.code } + MediaAction.entries.map { it.code } +
-                LiveCardAction.entries.map { it.code } + HandAction.entries.map { it.code } +
-                MessageAction.entries.map { it.code } + ModeratorAction.entries.map { it.code },
-            "mode" to ReaderModeCode.entries.map { it.code } + PlayMode.entries.map { it.code } +
-                LiveMode.entries.map { it.code },
-            "target" to StudyTarget.entries.map { it.code },
-            "filter" to ShelfFilterCode.entries.map { it.code },
-            "minutes_bucket" to MinutesBucket.entries.map { it.code },
-            "pages_bucket" to PagesBucket.entries.map { it.code },
-            "reason" to StopReason.entries.map { it.code } + LeaveReason.entries.map { it.code } +
-                SignInReason.entries.map { it.code },
-            "source" to MediaSource.entries.map { it.code },
-            "what" to DownloadWhat.entries.map { it.code },
-            "result" to DownloadResult.entries.map { it.code } + CheckResult.entries.map { it.code } +
-                SignInOutcome.entries.map { it.code },
-            "provider" to Provider.entries.map { it.code },
-            "role" to LiveRole.entries.map { it.code },
-            "how" to ReturnHow.entries.map { it.code } + CityHow.entries.map { it.code },
-            "portion" to Portion.entries.map { it.code },
-            "timing" to Timing.entries.map { it.code },
-            "repeat" to Repeat.entries.map { it.code },
-            "line" to CheckLine.entries.map { it.code },
-            "to" to LiveStateCode.entries.map { it.code },
-            "setting" to Setting.entries.map { it.code },
-            "value" to SettingValue.entries.map { it.code },
-            "category" to NotificationCategory.entries.map { it.code },
-            "widget" to WidgetCode.entries.map { it.code },
-            "link" to WidgetLink.entries.map { it.code },
-            "shortcut" to ShortcutCode.entries.map { it.code },
-            "permission" to PermissionCode.entries.map { it.code },
-            "answer" to PermissionAnswerCode.entries.map { it.code },
-            "state" to ScreenStateCode.entries.map { it.code },
+    private val rows: List<Row> = section("## Parameter values").lines().filter { it.startsWith("| `") }.map { row ->
+        val cells = row.split("|").map(String::trim)
+        Row(
+            parameter = ticked(cells[PARAMETER]).single(),
+            events = ticked(cells[EVENTS]),
+            // `screen_name` in a values cell names the other row's codes; it is not a code itself.
+            values = ticked(cells[VALUES]).toSet() - "screen_name",
         )
-        val missing = codes.flatMap { (parameter, values) ->
-            val listed = allowed[parameter].orEmpty()
-            values.filterNot { it in listed }.map { "$parameter = $it" }
-        }
-        assertTrue(missing.isEmpty(), "Values not in the plan's parameter table: $missing")
-    }
-
-    /** parameter → every word in the value cells of its rows in "## Parameter values". */
-    private fun parameterValues(): Map<String, Set<String>> {
-        val table = plan.substringAfter("## Parameter values").substringBefore("\n## ")
-        val result = HashMap<String, MutableSet<String>>()
-        table.lines().filter { it.startsWith("| `") }.forEach { row ->
-            val cells = row.split("|").map(String::trim)
-            val parameters = Regex("`([a-z_]+)`").findAll(cells[1]).map { it.groupValues[1] }
-            val words = cells.drop(3).joinToString(" ").replace("`", " ")
-                .split(Regex("[\\s,;:()«»]+")).filter { it.isNotEmpty() }
-            parameters.forEach { result.getOrPut(it) { mutableSetOf() }.addAll(words) }
-        }
-        return result
     }
 
     @Test
-    fun `every user property appears in the tracking plan`() {
-        val missing = UserProperty.entries.map { it.key }.filterNot { "`$it`" in plan }
-        assertTrue(missing.isEmpty(), "User properties not in the plan: $missing")
+    fun `every event and parameter in code is in the plan's questions`() {
+        val questions = questions()
+        val missing = allEvents.flatMap { listOf(it.name) + it.params.keys }.distinct()
+            .filterNot { "`$it`" in questions || (it == "query" && "`query`" in plan) }
+        assertTrue(missing.isEmpty(), "Not in the plan's questions: $missing")
+    }
+
+    @Test
+    fun `every event the plan's questions name exists in code`() {
+        val known = allEvents.flatMap { listOf(it.name) + it.params.keys }.toSet() + ticked(section(FIREBASE_OWN))
+        val unknown = ticked(questions()).distinct() - known
+        assertTrue(unknown.isEmpty(), "The plan's questions name what the code cannot send: $unknown")
+    }
+
+    @Test
+    fun `each coded parameter has the same values in code and in the plan, event by event`() {
+        val problems = codedValues.mapNotNull { (event, parameter, codes) ->
+            val row = rows.firstOrNull { it.parameter == parameter && event in it.events }
+            when {
+                row == null -> "$event.$parameter has no row in the plan"
+                row.values != codes.toSet() -> "$event.$parameter: plan ${row.values}, code $codes"
+                else -> null
+            }
+        }
+        assertTrue(problems.isEmpty(), problems.joinToString("\n"))
+    }
+
+    @Test
+    fun `each row of the plan's values is a parameter the code sends on that event`() {
+        val sent = allEvents.groupBy({ it.name }, { it.params.keys }).mapValues { (_, keys) -> keys.flatten().toSet() }
+        val coded = codedValues.map { (event, parameter, _) -> event to parameter }.toSet()
+        val problems = rows.flatMap { row ->
+            row.events.mapNotNull { event ->
+                when {
+                    row.parameter !in sent[event].orEmpty() -> "$event does not send ${row.parameter}"
+                    (event to row.parameter) !in coded && row.parameter != "query" ->
+                        "$event.${row.parameter} is in the plan but its codes are not checked"
+                    else -> null
+                }
+            }
+        }
+        assertTrue(problems.isEmpty(), problems.joinToString("\n"))
+    }
+
+    @Test
+    fun `the user properties are the same in code and in the plan`() {
+        val listed = section("## User properties").lines().filter { it.startsWith("| `") }
+            .map { ticked(it.split("|")[PARAMETER]).single() }
+        assertEquals(UserProperty.keys, listed)
+    }
+
+    /** From [heading] to the next heading of the same level. */
+    private fun section(heading: String): String {
+        assertTrue(heading in plan, "The plan has no section $heading")
+        return plan.substringAfter(heading).substringBefore("\n## ")
+    }
+
+    /** The rows of the questions table only: the notes under it name values, which are checked by their own rows. */
+    private fun questions(): String =
+        section("## Questions and the events that answer them").lines().filter { it.startsWith("| Q") }
+            .joinToString("\n")
+
+    private fun ticked(text: String): List<String> =
+        Regex("`([a-z0-9_+-]+)`").findAll(text).map { it.groupValues[1] }.toList()
+
+    private companion object {
+        const val PARAMETER = 1
+        const val EVENTS = 2
+        const val VALUES = 3
+        const val FIREBASE_OWN = "## What Firebase adds by itself"
     }
 }

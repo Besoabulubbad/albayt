@@ -34,18 +34,27 @@ object NoUnlinkedSink : UnlinkedSink {
     override fun record(name: String, params: Map<String, Any>) = Unit
 }
 
-/** The user properties the plan allows: no identity, never which staff role, never a place. */
-enum class UserProperty(val key: String) {
-    Theme("theme"),
-    TextScale("text_scale"),
-    SignedIn("signed_in"),
-    Staff("staff"),
+/** The user properties the plan allows, with coded values: no identity, no role, no place. */
+sealed class UserProperty(val key: String, val value: String) {
+    class Theme(mode: ThemeCode) : UserProperty(THEME, mode.code)
+    class TextScale(scale: TextScaleCode) : UserProperty(TEXT_SCALE, scale.code)
+    class SignedIn(signedIn: Boolean) : UserProperty(SIGNED_IN, yesNo(signedIn))
+
+    companion object {
+        private const val THEME = "theme"
+        private const val TEXT_SCALE = "text_scale"
+        private const val SIGNED_IN = "signed_in"
+
+        /** Every property's name, for the test that reads the plan. */
+        val keys: List<String> = listOf(THEME, TEXT_SCALE, SIGNED_IN)
+    }
 }
 
 /**
  * The only way the app sends analytics (ADR 0008, ADR 0039). Nothing leaves until the switch is on
  * ([AnalyticsConsent.Granted]); turning it off also asks the SDK to stop collecting on the device. Events are typed,
- * so only the tracking plan can be sent; unlinked ones go only to the [UnlinkedSink].
+ * so only the tracking plan can be sent; unlinked ones go only to the [UnlinkedSink]. Nothing is sent for a person who
+ * holds a role.
  */
 class Analytics(
     private val sink: AnalyticsSink,
@@ -54,27 +63,39 @@ class Analytics(
 ) {
 
     private val consentState = MutableStateFlow(initialConsent)
+    private val holdsRole = MutableStateFlow(false)
 
     /** The switch's state, for «ما نحفظه عنك». */
     val consent: StateFlow<AnalyticsConsent> = consentState.asStateFlow()
 
     init {
-        sink.setCollectionEnabled(initialConsent == AnalyticsConsent.Granted)
+        sink.setCollectionEnabled(collecting())
     }
 
     /** Records the switch being turned on or off. */
     fun setConsent(consent: AnalyticsConsent) {
         consentState.value = consent
-        sink.setCollectionEnabled(consent == AnalyticsConsent.Granted)
+        sink.setCollectionEnabled(collecting())
+    }
+
+    /**
+     * A person who holds a role (an owner, a moderator, a reciter) is never counted, whatever the switch says: they
+     * are few and known, so their events would point at a person (tracking plan, rule 6).
+     */
+    fun setHoldsRole(holds: Boolean) {
+        holdsRole.value = holds
+        sink.setCollectionEnabled(collecting())
     }
 
     fun log(event: AnalyticsEvent) {
-        if (consentState.value != AnalyticsConsent.Granted) return
+        if (!collecting()) return
         // An unlinked event must never reach the analytics SDK, which ties every event to the app instance.
         if (event.unlinked) unlinkedSink.record(event.name, event.params) else sink.log(event.name, event.params)
     }
 
-    fun setUserProperty(property: UserProperty, value: String) {
-        if (consentState.value == AnalyticsConsent.Granted) sink.setUserProperty(property.key, value)
+    fun setUserProperty(property: UserProperty) {
+        if (collecting()) sink.setUserProperty(property.key, property.value)
     }
+
+    private fun collecting() = consentState.value == AnalyticsConsent.Granted && !holdsRole.value
 }

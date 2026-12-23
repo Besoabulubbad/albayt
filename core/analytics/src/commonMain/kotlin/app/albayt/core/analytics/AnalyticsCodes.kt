@@ -2,24 +2,28 @@ package app.albayt.core.analytics
 
 // The short codes the tracking plan allows ("Parameter values"), so a value can never be free text.
 
-/** Every screen the navigation can open (design v10's codes are in the plan's table). */
+/**
+ * Every screen a reader, a listener or a member can open (design v10's codes are in the plan's table). The screens
+ * only a moderator, a reciter or an owner sees have no name here: people who hold a role are never counted.
+ */
 enum class ScreenName(val code: String) {
     Main("main"), Moon("moon"), Index("index"), Search("search"), AdvancedSearch("advanced_search"),
-    Reader("reader"), Study("study"), ReadingSettings("reading_settings"), Downloads("downloads"),
-    Collections("collections"), Collection("collection"), Dhikr("dhikr"), Radio("radio"), Stations("stations"),
-    RadioSettings("radio_settings"), Live("live"), LivePeople("live_people"), LiveEnded("live_ended"),
-    LiveReports("live_reports"), TrackingControl("tracking_control"), TrackingRange("tracking_range"),
-    Stage("stage"), NewLive("new_live"), LiveCheck("live_check"), ReciterRoom("reciter_room"),
-    ReciterQuestions("reciter_questions"), EndLive("end_live"), Account("account"), MyQuestions("my_questions"),
-    Settings("settings"), SignIn("sign_in"), Feedback("feedback"), FeedbackPanel("feedback_panel"), Rules("rules"),
-    About("about"), Sources("sources"), WhatWeKeep("what_we_keep"), Blocked("blocked"),
+    Reader("reader"), Study("study"), SimilarVerses("similar_verses"), ReadingSettings("reading_settings"),
+    Downloads("downloads"), Collections("collections"), Collection("collection"), Dhikr("dhikr"), Radio("radio"),
+    Stations("stations"), RadioSettings("radio_settings"), Live("live"), LivePeople("live_people"),
+    LiveEnded("live_ended"), Account("account"), MyQuestions("my_questions"), Settings("settings"),
+    SignIn("sign_in"), Feedback("feedback"), Rules("rules"), About("about"), Sources("sources"),
+    WhatWeKeep("what_we_keep"), Blocked("blocked"),
 }
 
-/** A way into the app from outside it, when no screen came before. */
+/** How a screen was reached when it was not opened from the screen before it. */
 enum class Entry(val code: String) {
     Launch("launch"), Notification("notification"), Widget("widget"), Shortcut("shortcut"), Link("link"),
-    Dock("dock"),
+    Dock("dock"), Back("back"),
 }
+
+/** A place that shows a lock. A tap on it says how much it is wanted. */
+enum class LockedPlace(val code: String) { Diyaa("diyaa"), Furqan("furqan"), Study("study") }
 
 enum class ScreenStateCode(val code: String) { Error("error"), Offline("offline"), Empty("empty") }
 
@@ -65,7 +69,6 @@ enum class SelectionCount(val code: String) { One("one"), Several("several") }
 enum class AyahAction(val code: String) {
     Listen("listen"), Copy("copy"), Share("share"), Bookmark("bookmark"), More("more"), Note("note"), Study("study"),
 }
-enum class ReaderModeCode(val code: String) { Read("read"), Study("study") }
 enum class StudyTarget(val code: String) { RootPlaces("root_places"), SimilarAyah("similar_ayah"), Reader("reader") }
 
 enum class CollectionFrom(val code: String) { SavedLine("saved_line"), Shelf("shelf") }
@@ -94,25 +97,7 @@ enum class MinutesBucket(val code: String) {
     }
 }
 
-/** How many pages were turned in one sitting. Never which pages. */
-enum class PagesBucket(val code: String) {
-    One("1"), TwoToFive("2-5"), SixToTwenty("6-20"), More("21+");
-
-    companion object {
-        private const val FIVE = 5
-        private const val TWENTY = 20
-
-        fun of(pages: Int): PagesBucket = when {
-            pages <= 1 -> One
-            pages <= FIVE -> TwoToFive
-            pages <= TWENTY -> SixToTwenty
-            else -> More
-        }
-    }
-}
-
 enum class PlayMode(val code: String) { Ayah("ayah"), Selection("selection") }
-enum class AudioFrom(val code: String) { AyahBar("ayah_bar"), Dock("dock"), Notification("notification") }
 enum class StopReason(val code: String) {
     User("user"), Finished("finished"), SleepTimer("sleep_timer"), OtherSound("other_sound"), Error("error"),
 }
@@ -133,14 +118,6 @@ enum class RadioFrom(val code: String) {
     Notification("notification"),
 }
 
-enum class LiveCardAction(val code: String) {
-    Join("join"), Listen("listen"), Stop("stop"), Open("open"), Remind("remind"),
-}
-
-/** The kind of person in a live. Never who (tracking plan, rule 2). */
-enum class LiveRole(val code: String) {
-    Visitor("visitor"), Member("member"), Moderator("moderator"), Reciter("reciter"),
-}
 enum class LiveMode(val code: String) { Inside("inside"), ListenOnly("listen_only") }
 enum class LeaveReason(val code: String) { User("user"), Ended("ended"), Removed("removed"), Lost("lost") }
 enum class ReturnHow(val code: String) { Tap("tap"), Auto("auto") }
@@ -149,26 +126,9 @@ enum class HandAction(val code: String) {
 }
 enum class MessageAction(val code: String) { Report("report"), Block("block"), DeleteOwn("delete_own") }
 
-/** What a moderator did. Never to whom (tracking plan, rule 6). */
-enum class ModeratorAction(val code: String) {
-    Previous("previous"), Next("next"), SetPlace("set_place"), ModeLocked("mode_locked"), ModeOpen("mode_open"),
-    ModeManual("mode_manual"), Range("range"), Nudge("nudge"), NudgeWord("nudge_word"), Accept("accept"),
-    Decline("decline"), Mute("mute"), TakeDown("take_down"), DeleteMessage("delete_message"),
-    StopWriting("stop_writing"), Remove("remove"), KeepMessage("keep_message"), EndLive("end_live"),
+enum class SignInReason(val code: String) {
+    Ask("ask"), Chat("chat"), Hand("hand"), Report("report"), Account("account"),
 }
-
-enum class Portion(val code: String) { Hizb("hizb"), Juz("juz"), Surah("surah"), Range("range") }
-enum class Timing(val code: String) { Now("now"), Scheduled("scheduled") }
-enum class Repeat(val code: String) { None("none"), Daily("daily"), Weekdays("weekdays") }
-enum class CheckLine(val code: String) {
-    Microphone("microphone"), Tracking("tracking"), TrackingFile("tracking_file"), TestAyah("test_ayah"),
-    Moderators("moderators"),
-}
-enum class CheckResult(val code: String) { Ready("ready"), Failed("failed") }
-enum class LiveStateCode(val code: String) { Break("break"), Reciting("reciting") }
-enum class ShowFrom(val code: String) { Page("page"), Questions("questions") }
-
-enum class SignInReason(val code: String) { Ask("ask"), Chat("chat"), Hand("hand"), Account("account") }
 enum class SignInOutcome(val code: String) { Done("done"), Cancel("cancel"), Error("error") }
 enum class Provider(val code: String) { Google("google"), Apple("apple") }
 
@@ -206,4 +166,6 @@ enum class WidgetLink(val code: String) {
 }
 enum class ShortcutCode(val code: String) { Search("search"), Index("index"), Radio("radio") }
 
-enum class FeedbackKind(val code: String) { Bug("bug"), Idea("idea"), Other("other") }
+/** The values of the user properties: coded, like every other value. */
+enum class ThemeCode(val code: String) { Light("light"), Dark("dark"), System("system") }
+enum class TextScaleCode(val code: String) { Normal("normal"), Large("large"), Largest("largest") }

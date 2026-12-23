@@ -27,21 +27,25 @@ The owner wants to improve the app from what people do with it, without waiting 
 
 **Chosen: option 2.** The plan is [docs/analytics/tracking-plan.md](../analytics/tracking-plan.md), v3.
 
-- **Four questions for every screen and feature:** is it used (reach), is it easy to find (reach in the first week, the door people came through), is it useful (return, and success of its task), and what is in the way (dead ends, refusals, failures).
-- **A fixed reading.** Reach and return place each feature in one of four cells, and each cell has its action. The bars start as stated numbers and are set once from the first month.
+- **Four questions for every place and feature:** is it used (reach), is it easy to find (reach, read with the door people came through), is it useful (return, and success of its task), and what is in the way (dead ends, refusals, failures).
+- **A fixed reading.** Reach and return place each named feature in one of four cells, and each cell has its action; between the bars nothing is changed. The bars start as stated numbers and are set once from the first month. A line with too few people behind it is left blank.
 - **A rhythm:** after each release, every month, every three months, each with a place where it is written.
 - **Stricter privacy than v2:**
   - nothing about what is read or heard: no surah, ayah, page, juz or hizb in any event, only how long and how much, in buckets;
-  - no place: not the city, and no longer the kind of location source;
-  - a moderator's or reciter's action never says whom it was about.
+  - no place from us: not the city, and no longer the kind of location source;
+  - **people who hold a role are never counted.** An owner, a moderator and a reciter are few and known, so their events would point at a person. Their work is understood from the service's totals and by asking them;
+  - usage events are never joined to the service's records, and what the service already counts (a question's subject, a message to the team) is not sent from the phone.
 - **Consent is the switch of ADR 0038.** It covers usage counts and crash reports together. ADR 0008's question at first launch is gone.
-- **Searches that find nothing** stay as ADR 0020 decided: the words only, through a separate place that keeps no link to a phone or a person, for six months.
+- **Searches that find nothing** stay as ADR 0020 decided: the words only, through a separate place that keeps no link to a phone or a person, for six months. New here: they are sent after a random wait and kept with the week only, so they cannot be matched by time with the phone's own events.
+- **What Firebase adds by itself is said, not hidden:** its own events, a random number for each install, the phone's model and language, and a country taken from the connection. Its finer location is turned off.
 - **Not used in v10:** Remote Config (there is no layout to switch), the ease question, and task timing. No A/B tests, as before.
 - **In code:** `core:analytics` holds the plan's events as types. It knows nothing of Firebase; the sink that sends to Firebase is added with the switch (plan, stage 1b).
 
 ### What stays open
 
-**How many people the numbers will speak for.** The switch is four screens deep and off, so few will ever turn it on, and the scoreboard will often be blank. The plan says so, reports that number every month, and leans on what needs no switch (the service's totals, the stores' pages, «رأيك») until the owner decides whether anything may point people to the switch.
+**How many people the numbers will speak for.** The switch is four screens deep and off, so few will ever turn it on; those who do are not typical; and قُرآن, which uses no service, would be dark. As designed, the plan cannot be counted on. It says so, reports every month how many people it speaks for, and leans on what needs no switch (the service's totals, the stores' pages, «رأيك») until the owner decides whether one quiet line may point people to the switch.
+
+**The switch's words.** They say «لا موقع», and we send none; but Firebase records a country from the connection. The words are put to the owner and the designer.
 
 ### Consequences
 
@@ -54,9 +58,10 @@ The owner wants to improve the app from what people do with it, without waiting 
 ### Confirmation
 
 - `TrackingPlanTest`: every event, parameter, value and user property in code is in the plan.
-- `AnalyticsTest`: nothing is sent while the switch is off; no parameter is named after a reading position or a place; only the unlinked record carries words.
+- `TrackingPlanTest` also checks the other direction, event by event: what the plan lists, the code sends.
+- `AnalyticsTest`: nothing is sent while the switch is off, or for a person who holds a role; no parameter is named after a reading position, a place or a role; user properties carry codes only; no event uses a name Firebase keeps for itself; only the unlinked record carries words.
 - From stage 1: every screen the navigation can open has a `screen_name`, or the build fails.
-- Every change to the plan is reviewed by the analysis agent.
+- Every change to the plan is reviewed by the analysis agent. Its review of this plan removed the events of moderators and reciters, the count of pages read and a name Firebase would have dropped, and added what Firebase collects by itself.
 
 ## Pros and cons of the options
 

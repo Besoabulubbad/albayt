@@ -28,7 +28,7 @@ class AnalyticsTest {
         val sink = RecordingSink()
         val analytics = Analytics(sink)
         analytics.log(AnalyticsEvent.WheelBrowse())
-        analytics.setUserProperty(UserProperty.Theme, "dark")
+        analytics.setUserProperty(UserProperty.Theme(ThemeCode.Dark))
         analytics.setConsent(AnalyticsConsent.Denied)
         analytics.log(AnalyticsEvent.ChatOpen())
         assertEquals(emptyList(), sink.events)
@@ -111,15 +111,13 @@ class AnalyticsTest {
     }
 
     @Test
-    fun `a_step_belongs_to_a_text_search_only_and_a_subject_is_one_of_four`() {
+    fun `a_step_belongs_to_a_text_search_only`() {
         assertFailsWith<IllegalArgumentException> {
             AnalyticsEvent.Search(SearchKind.Text, ResultsBucket.Few, SearchFrom.Index)
         }
         assertFailsWith<IllegalArgumentException> {
             AnalyticsEvent.Search(SearchKind.Reference, ResultsBucket.Few, SearchFrom.Index, SearchStepCode.Root)
         }
-        assertFailsWith<IllegalArgumentException> { AnalyticsEvent.QuestionSend(subject = 0) }
-        assertFailsWith<IllegalArgumentException> { AnalyticsEvent.QuestionSend(subject = 5) }
     }
 
     @Test
@@ -132,26 +130,79 @@ class AnalyticsTest {
             listOf("0-1", "1-5", "1-5", "5-15", "15-45", "15-45", "45+"),
             listOf(0, 1, 4, 5, 15, 44, 45).map { MinutesBucket.of(it).code },
         )
-        assertEquals(
-            listOf("1", "1", "2-5", "2-5", "6-20", "6-20", "21+"),
-            listOf(0, 1, 2, 5, 6, 20, 21).map { PagesBucket.of(it).code },
-        )
+    }
+
+    @Test
+    fun `a_person_who_holds_a_role_is_never_counted`() {
+        val sink = RecordingSink()
+        val unlinked = mutableListOf<String>()
+        val analytics = Analytics(sink, AnalyticsConsent.Granted) { name, _ -> unlinked += name }
+        analytics.setHoldsRole(true)
+        analytics.log(AnalyticsEvent.ChatSend())
+        analytics.log(assertNotNull(AnalyticsEvent.SearchZero.of("صبر", "صبر", SearchKind.Text)))
+        analytics.setUserProperty(UserProperty.SignedIn(true))
+        assertEquals(emptyList(), sink.events)
+        assertEquals(emptyList(), unlinked)
+        analytics.setHoldsRole(false)
+        analytics.log(AnalyticsEvent.ChatSend())
+        assertEquals(listOf("chat_send"), sink.events)
+        assertEquals(listOf(true, false, true), sink.enabled)
+    }
+
+    @Test
+    fun `user_properties_carry_codes_only`() {
+        val sent = mutableListOf<Pair<String, String>>()
+        val sink = object : AnalyticsSink {
+            override fun log(name: String, params: Map<String, Any>) = Unit
+            override fun setUserProperty(name: String, value: String) {
+                sent += name to value
+            }
+            override fun setCollectionEnabled(enabled: Boolean) = Unit
+        }
+        val analytics = Analytics(sink, AnalyticsConsent.Granted)
+        analytics.setUserProperty(UserProperty.Theme(ThemeCode.System))
+        analytics.setUserProperty(UserProperty.TextScale(TextScaleCode.Largest))
+        analytics.setUserProperty(UserProperty.SignedIn(false))
+        assertEquals(listOf("theme" to "system", "text_scale" to "largest", "signed_in" to "no"), sent)
+        assertEquals(UserProperty.keys, sent.map { it.first })
+    }
+
+    @Test
+    fun `no_event_uses_a_name_Firebase_keeps_for_itself`() {
+        val ours = allEvents.map { it.name }.toSet()
+        assertEquals(emptySet(), ours intersect FIREBASE_RESERVED, "Firebase drops an event with a reserved name")
+        assertTrue(ours.none { name -> FIREBASE_PREFIXES.any(name::startsWith) }, "a reserved prefix is used")
+        val keys = allEvents.flatMap { it.params.keys }.toSet() + UserProperty.keys
+        assertTrue(keys.none { key -> FIREBASE_PREFIXES.any(key::startsWith) }, "a reserved prefix is used")
     }
 
     @Test
     fun `nothing_says_what_is_read_or_where_the_person_is`() {
-        val names = allEvents.flatMap { it.params.keys }.toSet() + UserProperty.entries.map { it.key }
-        assertEquals(emptySet(), names intersect READING_AND_PLACE, "tracking plan, rules 3 and 4")
+        val names = allEvents.flatMap { it.params.keys }.toSet() + UserProperty.keys
+        assertEquals(emptySet(), names intersect NEVER_SENT, "tracking plan, rules 2 to 4 and 6")
     }
 
     private companion object {
         const val MAX_VALUE = 40
 
-        /** Tracking plan, rules 3 and 4: nothing about what is read, and no place. */
-        val READING_AND_PLACE = setOf(
-            "surah", "ayah", "page", "last_page", "juz", "hizb", "quarter", "city", "country", "timezone",
-            "location", "location_source",
+        /** Tracking plan: nothing about what is read (3), no place (4), no role and nobody else (2, 6). */
+        val NEVER_SENT = setOf(
+            "surah", "ayah", "page", "last_page", "pages", "pages_bucket", "juz", "hizb", "quarter", "subject",
+            "city", "country", "timezone", "location", "location_source", "role", "staff", "target_user",
         )
+
+        /** Names Firebase Analytics collects by itself; an app event with one of them is dropped. */
+        val FIREBASE_RESERVED = setOf(
+            "ad_activeview", "ad_click", "ad_exposure", "ad_impression", "ad_query", "ad_reward",
+            "adunit_exposure", "app_background", "app_clear_data", "app_exception", "app_remove",
+            "app_store_refund", "app_store_subscription_cancel", "app_store_subscription_convert",
+            "app_store_subscription_renew", "app_update", "app_upgrade", "dynamic_link_app_open",
+            "dynamic_link_app_update", "dynamic_link_first_open", "error", "firebase_campaign", "first_open",
+            "first_visit", "in_app_purchase", "notification_dismiss", "notification_foreground",
+            "notification_open", "notification_receive", "os_update", "session_start",
+            "session_start_with_rollout", "user_engagement",
+        )
+        val FIREBASE_PREFIXES = listOf("firebase_", "google_", "ga_")
 
         /** ADR 0008: no identity, no free text, no exact location. */
         val FORBIDDEN = setOf(

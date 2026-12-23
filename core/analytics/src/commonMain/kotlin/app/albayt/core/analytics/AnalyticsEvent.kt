@@ -3,7 +3,8 @@ package app.albayt.core.analytics
 /**
  * Every event the app may send: exactly the tracking plan v3 (docs/analytics/tracking-plan.md, ADR 0008, ADR 0039).
  * Anything not here cannot be logged, because [Analytics.log] only takes these types. Values are buckets or short
- * codes; never text a person typed (except [SearchZero]), never where in the Quran they are, never who they are.
+ * codes; never text a person typed (except [SearchZero]), never where in the Quran they are, never who they are,
+ * and nothing a moderator, a reciter or an owner does: people who hold a role are never counted.
  *
  * [unlinked] events never reach Firebase Analytics, which attaches an app-instance id to everything; they go to the
  * separate [UnlinkedSink] (tracking plan, "Searches that find nothing").
@@ -15,7 +16,7 @@ sealed class AnalyticsEvent(
 ) {
 
     // Q1, Q2: which screens are opened, and through which door
-    /** [from] is the screen before this one, or the way in from outside the app. Never the screen's arguments. */
+    /** [from] is the screen that led here, or how else it was reached. Never the screen's arguments. */
     class ScreenView private constructor(screen: ScreenName, from: String) :
         AnalyticsEvent("screen_view", mapOf("screen_name" to screen.code, "from" to from)) {
         constructor(screen: ScreenName, from: ScreenName) : this(screen, from.code)
@@ -25,8 +26,11 @@ sealed class AnalyticsEvent(
     class WidgetOpen(widget: WidgetCode, link: WidgetLink) :
         AnalyticsEvent("widget_open", mapOf("widget" to widget.code, "link" to link.code))
     class ShortcutOpen(shortcut: ShortcutCode) : AnalyticsEvent("shortcut_open", mapOf("shortcut" to shortcut.code))
-    class NotificationOpen(category: NotificationCategory) :
-        AnalyticsEvent("notification_open", mapOf("category" to category.code))
+
+    /** Not `notification_open`: Firebase keeps that name for itself and would drop ours. */
+    class NotificationTap(category: NotificationCategory) :
+        AnalyticsEvent("notification_tap", mapOf("category" to category.code))
+    class LockedTap(place: LockedPlace) : AnalyticsEvent("locked_tap", mapOf("place" to place.code))
 
     // Q3: do people find what they search for
     /** A search that settled (tracking plan, "When a search is counted"). Only a text search has a [step]. */
@@ -86,8 +90,7 @@ sealed class AnalyticsEvent(
     class AyahSelect(count: SelectionCount) : AnalyticsEvent("ayah_select", mapOf("count" to count.code))
     class AyahActionTap(action: AyahAction) : AnalyticsEvent("ayah_action", mapOf("action" to action.code))
 
-    // Q5: is «دراسة» found, and which of its parts are used
-    class ReaderMode(mode: ReaderModeCode) : AnalyticsEvent("reader_mode", mapOf("mode" to mode.code))
+    // Q5: which parts of «دراسة» are used (opening it is a screen view)
     class StudyTab(tab: StudyTabCode) : AnalyticsEvent("study_tab", mapOf("tab" to tab.code))
     class StudyFollow(target: StudyTarget) : AnalyticsEvent("study_follow", mapOf("target" to target.code))
 
@@ -100,8 +103,8 @@ sealed class AnalyticsEvent(
     class ShelfOpenItem(kind: ShelfItemKind) : AnalyticsEvent("shelf_open_item", mapOf("kind" to kind.code))
 
     // Q7: is listening in the Mushaf used, how is it controlled, and does it fail
-    class AudioPlay(mode: PlayMode, from: AudioFrom) :
-        AnalyticsEvent("audio_play", mapOf("mode" to mode.code, "from" to from.code))
+    /** A new recitation started from the ayah bar. Resuming one is a [MediaControl]. */
+    class AudioPlay(mode: PlayMode) : AnalyticsEvent("audio_play", mapOf("mode" to mode.code))
     class AudioStop(minutes: MinutesBucket, reason: StopReason) :
         AnalyticsEvent("audio_stop", mapOf("minutes_bucket" to minutes.code, "reason" to reason.code))
     class MediaControl(action: MediaAction, source: MediaSource) :
@@ -110,57 +113,33 @@ sealed class AnalyticsEvent(
     class Download(what: DownloadWhat, result: DownloadResult) :
         AnalyticsEvent("download", mapOf("what" to what.code, "result" to result.code))
 
-    // Q8: how long do people read in one sitting
-    class ReadingEnd(minutes: MinutesBucket, pages: PagesBucket) :
-        AnalyticsEvent("reading_end", mapOf("minutes_bucket" to minutes.code, "pages_bucket" to pages.code))
-
-    // Q9: is the radio used, from where, and for how long
+    // Q8: is the radio used, from where, and for how long
     class RadioPlay(from: RadioFrom) : AnalyticsEvent("radio_play", mapOf("from" to from.code))
     class RadioStop(minutes: MinutesBucket, reason: StopReason) :
         AnalyticsEvent("radio_stop", mapOf("minutes_bucket" to minutes.code, "reason" to reason.code))
     class StationChange : AnalyticsEvent("station_change")
     class RadioOpenSurah : AnalyticsEvent("radio_open_surah")
 
-    // Q10: do people enter lives, and how long do they stay
-    class LiveCard(action: LiveCardAction) : AnalyticsEvent("live_card", mapOf("action" to action.code))
-    class LiveJoin(role: LiveRole, mode: LiveMode) :
-        AnalyticsEvent("live_join", mapOf("role" to role.code, "mode" to mode.code))
+    // Q9: do people enter lives, by joining or by listening only, and how long do they stay
+    class LiveRemind(on: Boolean) : AnalyticsEvent("live_remind", mapOf("on" to yesNo(on)))
+    class LiveJoin(mode: LiveMode) : AnalyticsEvent("live_join", mapOf("mode" to mode.code))
     class LiveLeave(minutes: MinutesBucket, reason: LeaveReason) :
         AnalyticsEvent("live_leave", mapOf("minutes_bucket" to minutes.code, "reason" to reason.code))
 
-    // Q11: do listeners take part
+    // Q10: do listeners take part
     class WheelBrowse : AnalyticsEvent("wheel_browse")
     class WheelReturn(how: ReturnHow) : AnalyticsEvent("wheel_return", mapOf("how" to how.code))
+    class AskOpen : AnalyticsEvent("ask_open")
 
-    /** [subject] is the subject's place in the list of four, never its words, and never the ayah. */
-    class QuestionSend(subject: Int) : AnalyticsEvent("question_send", mapOf("subject" to subject)) {
-        init {
-            require(subject in 1..SUBJECTS) { "subject $subject is outside 1–$SUBJECTS" }
-        }
-    }
+    /** That a question was sent. Never its ayah or its subject: the service already counts those, with no phone. */
+    class QuestionSend : AnalyticsEvent("question_send")
     class QuestionUndo : AnalyticsEvent("question_undo")
     class Hand(action: HandAction) : AnalyticsEvent("hand", mapOf("action" to action.code))
     class ChatOpen : AnalyticsEvent("chat_open")
     class ChatSend : AnalyticsEvent("chat_send")
     class MessageMenu(action: MessageAction) : AnalyticsEvent("message_menu", mapOf("action" to action.code))
 
-    // Q12: can a reciter start and run a live without trouble
-    class LiveStart(portion: Portion, timing: Timing, repeat: Repeat) : AnalyticsEvent(
-        "live_start",
-        mapOf("portion" to portion.code, "timing" to timing.code, "repeat" to repeat.code),
-    )
-    class LiveCheck(line: CheckLine, result: CheckResult) :
-        AnalyticsEvent("live_check", mapOf("line" to line.code, "result" to result.code))
-    class LiveStateChange(to: LiveStateCode) : AnalyticsEvent("live_state_change", mapOf("to" to to.code))
-    class AyahShow(from: ShowFrom) : AnalyticsEvent("ayah_show", mapOf("from" to from.code))
-    class TrackingHere : AnalyticsEvent("tracking_here")
-    class ChatSwitch(on: Boolean) : AnalyticsEvent("chat_switch", mapOf("on" to yesNo(on)))
-    class LiveEnd(minutes: MinutesBucket) : AnalyticsEvent("live_end", mapOf("minutes_bucket" to minutes.code))
-
-    // Q13: how often must moderators correct the place or act on people
-    class ModAction(action: ModeratorAction) : AnalyticsEvent("mod_action", mapOf("action" to action.code))
-
-    // Q14: does asking for an account or a permission lose people
+    // Q11: does asking for an account or a permission lose people
     class SignInPrompt(reason: SignInReason) : AnalyticsEvent("sign_in_prompt", mapOf("reason" to reason.code))
     class SignInResult(result: SignInOutcome, provider: Provider) :
         AnalyticsEvent("sign_in_result", mapOf("result" to result.code, "provider" to provider.code))
@@ -170,21 +149,16 @@ sealed class AnalyticsEvent(
             mapOf("permission" to permission.code, "step" to step.code, "answer" to answer.code),
         )
 
-    // Q15: which settings do people change
+    // Q12: which settings do people change
     class SettingChange(setting: Setting, value: SettingValue) :
         AnalyticsEvent("setting_change", mapOf("setting" to setting.code, "value" to value.code))
     class MoonCity(how: CityHow) : AnalyticsEvent("moon_city", mapOf("how" to how.code))
 
-    // Q16: where do people meet a dead end
+    // Q13: where do people meet a dead end
     class ScreenState(screen: ScreenName, state: ScreenStateCode) :
         AnalyticsEvent("screen_state", mapOf("screen_name" to screen.code, "state" to state.code))
-
-    // Q17: is «رأيك» used, and for what. The text is never sent here.
-    class FeedbackSend(kind: FeedbackKind) : AnalyticsEvent("feedback_send", mapOf("kind" to kind.code))
 
     override fun toString(): String = "$name$params"
 }
 
-private fun yesNo(value: Boolean) = if (value) "yes" else "no"
-
-private const val SUBJECTS = 4
+internal fun yesNo(value: Boolean) = if (value) "yes" else "no"
