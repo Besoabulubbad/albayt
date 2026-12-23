@@ -8,18 +8,19 @@ Rounds 1, 2 and 3 are answered in [`design/v10/DESIGN-ANSWERS-v10.md`](../design
 
 ### Round 4, open
 
-Not sent yet. Until a point is answered, the app does what is written under "Meanwhile".
+Not sent yet. Six points. Until a point is answered, the app does what is written under "Meanwhile".
 
 #### 1. After an update is installed, Android does not open the app again
 
 The update's row and its notification say «الإصدار ١٫١. يُغلق البيت ويفتح من جديد.» (U6, U8).
 
 - When an app replaces itself, Android closes it and removes its screen. Since Android 10 an app may not open a screen by itself from the background, so the new version cannot bring itself back. Only the store's own updater can.
-- **Tried on the emulator (Android 17, 23 December):** when the install ended, the system opened the app again by itself, both times it was tried. Older Android versions were not tried, and there the app may be left closed.
+- **Tried on the emulator (Android 17, 23 December):** when the install ended, the system opened the app again by itself, each time it was tried.
+- **On the owner's phone (a Samsung), the same evening:** the app updated, closed, and stayed closed. So the drawn words are not true on every phone.
 
 **Please say** what the row and the notification should promise when the app cannot open itself: for example «الإصدار ١٫١. يُغلق البيت أثناء التثبيت ، ثم افتحه.»
 
-*Meanwhile:* the words promise only what happens on every phone: «الإصدار ١٫١. يُغلق البيت أثناء التثبيت.» The drawn words return if the older Android versions open the app again too.
+*Meanwhile:* the words promise only what happens on every phone: «الإصدار ١٫١. يُغلق البيت أثناء التثبيت.» A notification that says the update is done, and opens the app, is planned (plan, stage 1b).
 
 #### 2. The required update when its download stops
 
@@ -50,6 +51,14 @@ The Android icon is built from `brand/android/res` as delivered, and the final p
 **Please redraw** `ic_launcher_foreground.xml` (and the monochrome layer) so the whole mark, the line's round ends included, sits inside a circle of 66 at the centre of the 108 grid.
 
 *Meanwhile:* the files as delivered. A test keeps the app's copies the same as the design's files, so the fix arrives by replacing them there.
+
+#### 6. Where a person allows the update's notification
+
+From Android 13 an app's notifications are off until the person allows them. The answers file asks for that leave on the first «ذكّرني» and when a notification switch is turned on in الإعدادات. An update needs neither, and الإعدادات (A3) has no switch for «تحديثات البيت», so a person who only reads never sees the update's notification. The owner's phone showed none.
+
+**Please say** when the app asks: for example a switch «تحديثات البيت» in the group «التحديث», or once, after the first update is installed.
+
+*Meanwhile:* nothing asks. The line on the main page and the row in الإعدادات carry the update.
 
 ### Decided, not asked
 

@@ -60,8 +60,8 @@ From there the update is done by hand on the emulator: «حدّث», the downloa
 What the first trial showed (23 December 2026, Pixel 10 emulator, Android 17), to know what to expect:
 
 - A build one patch below the first version is below the lowest allowed, so it shows the required update (U4). Later candidates are tried as ordinary updates, from the line on the main page.
-- On Android 17 the system opens the app again by itself when the install ends. Older Android versions were not tried.
-- GitHub needs up to a minute before it serves a release that was just published, promoted or changed. A check made in that minute says «تعذّر الفحص»; the next one finds it.
+- On Android 17 the system opens the app again by itself when the install ends. On the owner's Samsung phone it stayed closed.
+- GitHub needs up to a minute and a half before it serves a release that was just published, promoted or changed. A check made in that minute says «تعذّر الفحص»; the next one finds it.
 
 It refuses to run against anything but an emulator: it removes the app, and with it everything the app kept.
 

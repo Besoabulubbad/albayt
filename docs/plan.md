@@ -82,6 +82,12 @@ Right after the main page, so the owner and a tester follow every later stage on
 - A short page for a tester: how to install the first time.
 
 Built so far: the cycle inside the app (learning of a version at open and in the background, the line on the main page, the notification's first state, the download that resumes, the checks, the install, the required update), with its tests. حسابي, الإعدادات with the update's row and its six states, «عن البيت» and the sources are built. The version from the tag, the signing key, the release workflow and the tester's page are built ([the release guide](guides/release.md)). Version 0.1.0 was published on 23 December 2026 through the workflow, after its trial on the emulator. Left, as version 0.1.2: the notification's other states (U6) and usage counts.
+
+Found on the owner's phone with the first update (23 December 2026), and planned with the same version or the one after:
+
+- **A push when a version is published** (owner, 23 December). The release sends a push to every phone. A phone that gets it asks for the small file at once and tells the person with the notification; the line is on the main page when they open the app. Nobody has to open the app or wait for the check that runs twice a day, which stays as the net under it. It needs Firebase in the app, as usage counts do (ADR 0005, ADR 0010).
+- **The notification has to be allowed before it can show.** From Android 13 an app's notifications are off until the person allows them, and nothing in the app asks yet, so the owner's phone showed none. The app asks once, with the sheet before Android's question (X1), at a moment that fits; where that is, is asked of the designer (requests, round 4).
+- **After the install the app stayed closed** on the owner's phone (a Samsung), though the emulator's Android 17 opened it again. The person is told that the update is done, with a notification that opens the app.
    - *Exit:* on the emulator, an installed version finds the next one in each of the three ways and updates itself, end to end; a file with a wrong checksum or another signer is refused; a version below the lowest allowed shows only the update, also offline and after a restart; a cut download resumes; nothing is sent once the usage switch is off, and turning it off forgets the phone (tests for each); and once by hand on the owner's phone.
 
 From then on, each merged screen or stage is published as a new version.
