@@ -28,7 +28,7 @@ npx tsc --noEmit  # type-checks the function
    npm run spike-b
    ```
    Paste back the printed lines. They hold no secret.
-2. **The Firebase project** `quran-community` on Blaze with a budget alert (Phase 7).
+2. **The Firebase project** `quran-community-380a5` (its id cannot be renamed, ADR 0037) on Blaze with a budget alert (Phase 7).
 3. **The secrets**, once the project exists:
    The Firebase CLI is pinned in this project (`npx firebase`), so there is no global install:
    ```bash

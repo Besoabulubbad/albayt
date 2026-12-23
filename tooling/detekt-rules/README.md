@@ -1,6 +1,6 @@
 # `:tooling:detekt-rules`
 
-The design's rules (`design/DESIGN.md`) and the Quran rules (`CLAUDE.md`) as detekt rules: a rule without enforcement is a wish. Loaded into every module by `qurancommunity.detekt`; scopes in `config/detekt/detekt.yml` under `qurancommunity:`.
+The design's rules (`design/DESIGN.md`) and the Quran rules (`CLAUDE.md`) as detekt rules: a rule without enforcement is a wish. Loaded into every module by `albayt.detekt`; scopes in `config/detekt/detekt.yml` under `albayt:`.
 
 | Rule | Enforces | Flags | Applies to |
 |---|---|---|---|

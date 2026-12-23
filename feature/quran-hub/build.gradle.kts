@@ -1,6 +1,6 @@
 plugins {
-    id("qurancommunity.kmp.feature")
-    id("qurancommunity.screenshot")
+    id("albayt.kmp.feature")
+    id("albayt.screenshot")
 }
 
 kotlin {
@@ -17,5 +17,5 @@ kotlin {
 }
 
 compose.resources {
-    packageOfResClass = "app.qurancommunity.feature.quranhub.resources"
+    packageOfResClass = "app.albayt.feature.quranhub.resources"
 }

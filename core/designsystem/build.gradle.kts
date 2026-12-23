@@ -1,8 +1,8 @@
 plugins {
-    id("qurancommunity.kmp.library")
-    id("qurancommunity.compose")
-    id("qurancommunity.tokens")
-    id("qurancommunity.screenshot")
+    id("albayt.kmp.library")
+    id("albayt.compose")
+    id("albayt.tokens")
+    id("albayt.screenshot")
 }
 
 kotlin {
@@ -29,5 +29,5 @@ kotlin {
 
 compose.resources {
     publicResClass = false
-    packageOfResClass = "app.qurancommunity.core.designsystem.resources"
+    packageOfResClass = "app.albayt.core.designsystem.resources"
 }

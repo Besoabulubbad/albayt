@@ -1,9 +1,9 @@
 import java.security.MessageDigest
 
 plugins {
-    id("qurancommunity.kmp.library")
+    id("albayt.kmp.library")
     // Builds files/cities.tsv (and countries, regions) from sources/geonames into Compose Resources.
-    id("qurancommunity.city.list")
+    id("albayt.city.list")
 }
 
 kotlin {
@@ -28,14 +28,14 @@ kotlin {
 }
 
 // Astronomy Engine is vendored as upstream code (ADR 0017): kept as close to the original as possible, so our style
-// rules do not apply to it. Its three marked [qurancommunity] patches are the only changes.
+// rules do not apply to it. Its three marked [albayt] patches are the only changes.
 tasks.withType<io.gitlab.arturbosch.detekt.Detekt>().configureEach {
     exclude("**/io/github/cosinekitty/**")
 }
 
 compose.resources {
     publicResClass = false
-    packageOfResClass = "app.qurancommunity.core.astronomy.resources"
+    packageOfResClass = "app.albayt.core.astronomy.resources"
 }
 
 // Every GeoNames source is listed in sources/geonames/SOURCES.md with its checksum. Fails the build if a file is

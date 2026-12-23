@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- الذكر (design v8 A1). Copy follows design/COPY.md: no exclamation marks, no guilt, no streaks. -->
 <resources>
-    <string name="home_app_name">مجتمع القرآن</string>
+    <string name="home_app_name">البيت</string>
     <string name="home_settings">الإعدادات</string>
 
 

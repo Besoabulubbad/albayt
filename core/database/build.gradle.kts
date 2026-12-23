@@ -1,6 +1,6 @@
 plugins {
-    id("qurancommunity.kmp.library")
-    id("qurancommunity.koin")
+    id("albayt.kmp.library")
+    id("albayt.koin")
     id("app.cash.sqldelight")
 }
 
@@ -26,7 +26,7 @@ kotlin {
 sqldelight {
     databases {
         create("UserDatabase") {
-            packageName.set("app.qurancommunity.core.database")
+            packageName.set("app.albayt.core.database")
         }
     }
 }

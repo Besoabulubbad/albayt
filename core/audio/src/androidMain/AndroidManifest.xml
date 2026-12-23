@@ -14,7 +14,7 @@
 
     <application>
         <service
-            android:name="app.qurancommunity.core.audio.PlaybackService"
+            android:name="app.albayt.core.audio.PlaybackService"
             android:exported="true"
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>
@@ -22,11 +22,11 @@
             </intent-filter>
         </service>
         <service
-            android:name="app.qurancommunity.core.audio.download.RecitationTransferService"
+            android:name="app.albayt.core.audio.download.RecitationTransferService"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
         <receiver
-            android:name="app.qurancommunity.core.audio.download.StopDownloadsReceiver"
+            android:name="app.albayt.core.audio.download.StopDownloadsReceiver"
             android:exported="false" />
         <!-- RecitationDownloadWorker's foreground service, used only before Android 14. -->
         <service

@@ -1,7 +1,7 @@
 import org.jetbrains.kotlin.gradle.plugin.mpp.KotlinNativeTarget
 
 plugins {
-    id("qurancommunity.kmp.library")
+    id("albayt.kmp.library")
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 

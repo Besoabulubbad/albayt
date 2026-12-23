@@ -1,11 +1,11 @@
 plugins {
-    id("qurancommunity.kmp.library")
-    id("qurancommunity.compose")
-    id("qurancommunity.koin")
+    id("albayt.kmp.library")
+    id("albayt.compose")
+    id("albayt.koin")
 }
 
 compose.resources {
-    packageOfResClass = "app.qurancommunity.app.shared.resources"
+    packageOfResClass = "app.albayt.app.shared.resources"
 }
 
 kotlin {
@@ -62,7 +62,7 @@ kotlin {
     }
 }
 
-// As in qurancommunity.screenshot: the Compose test stack's older Espresso cannot start on the newest Robolectric.
+// As in albayt.screenshot: the Compose test stack's older Espresso cannot start on the newest Robolectric.
 dependencies {
     constraints {
         add("androidHostTestImplementation", libs.androidx.espresso.core) {

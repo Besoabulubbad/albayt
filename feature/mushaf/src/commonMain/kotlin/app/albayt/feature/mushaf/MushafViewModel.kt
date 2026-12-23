@@ -1,0 +1,320 @@
+package app.albayt.feature.mushaf
+
+import androidx.lifecycle.viewModelScope
+import app.albayt.core.common.AppResult
+import app.albayt.core.domain.AyahActions
+import app.albayt.core.domain.Downloads
+import app.albayt.core.domain.Listening
+import app.albayt.core.domain.MobileData
+import app.albayt.core.domain.MushafOrder
+import app.albayt.core.domain.ReadMushaf
+import app.albayt.core.domain.ReaderSettings
+import app.albayt.core.model.AyahKey
+import app.albayt.core.model.MushafLine
+import app.albayt.core.model.MushafPage
+import app.albayt.core.model.PlaybackState
+import app.albayt.core.navigation.CommunityKey
+import app.albayt.core.navigation.ComposeKey
+import app.albayt.core.navigation.MushafKey
+import app.albayt.core.navigation.MushafSearchKey
+import app.albayt.core.navigation.QuranHubKey
+import app.albayt.core.platform.NetworkInfo
+import app.albayt.core.ui.ScreenState
+import app.albayt.core.ui.ScreenViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+
+/**
+ * Opens at the key's verse or page, or where the Mushaf reading was left (docs/specs/screens.md §4). Pages load around
+ * the one on screen. A page the reader turned to becomes the reading's place; the opening page of a jump does not.
+ */
+class MushafViewModel(
+    private val key: MushafKey,
+    private val reader: ReadMushaf,
+    private val actions: AyahActions,
+    private val network: NetworkInfo,
+    private val settings: ReaderSettings,
+    private val listening: Listening,
+    private val downloads: Downloads,
+) : ScreenViewModel<MushafUiState, MushafIntent, MushafEffect>(MushafUiState()) {
+
+    private val mushafFonts = downloads.fonts
+    private var savedJob: Job? = null
+    private val fontJobs = mutableMapOf<Int, Job>()
+
+    init {
+        open()
+        viewModelScope.launch { mushafFonts.progress.collect { setState { copy(fontsProgress = it) } } }
+        viewModelScope.launch { askAboutMobileData() }
+        viewModelScope.launch { mushafFonts.network.collect { setState { copy(mobileData = it) } } }
+        viewModelScope.launch { downloads.recitation.collect { setState { copy(recitation = it) } } }
+        // Every surah's basmala is drawn in page 1's font (the printed basmala), so page 1 is followed from the start.
+        followFont(BASMALA_PAGE)
+        viewModelScope.launch { mushafFonts.surahNames().collect { setState { copy(surahNames = it) } } }
+        viewModelScope.launch { listening.state.collect(::played) }
+        viewModelScope.launch {
+            combine(settings.margins, settings.theme, ::ReadingLook)
+                .collect { setState { copy(look = it) } }
+        }
+    }
+
+    override fun handle(intent: MushafIntent) = when (intent) {
+        is MushafIntent.Shown -> shown(intent.page, intent.turned)
+        is MushafIntent.Retry -> load(intent.page, force = true)
+        MushafIntent.Back -> sendEffect(MushafEffect.Back)
+        MushafIntent.OpenIndex -> sendEffect(MushafEffect.OpenElsewhere(listOf(QuranHubKey)))
+        MushafIntent.OpenSearch -> sendEffect(MushafEffect.OpenElsewhere(listOf(MushafSearchKey())))
+        is MushafIntent.Selecting -> selecting(intent)
+        is MushafIntent.SheetAction -> sheet(intent)
+        is MushafIntent.Reading -> reading(intent)
+        is MushafIntent.Listen -> listen(intent)
+    }
+
+    private fun listen(intent: MushafIntent.Listen) = when (intent) {
+        MushafIntent.PlaySelection -> playSelection()
+        is MushafIntent.Player -> when (intent.control) {
+            PlayerControl.PlayPause -> listening.playPause()
+            PlayerControl.Previous -> listening.skip(forward = false)
+            PlayerControl.Next -> listening.skip(forward = true)
+            PlayerControl.Repeat -> listening.cycleRepeat()
+            PlayerControl.Speed -> listening.nextSpeed()
+            PlayerControl.Stop -> listening.stop()
+        }
+        MushafIntent.Followed -> setState { copy(follow = null) }
+    }
+
+    /**
+     * The recitation moved: the mini player shows it and its ayah is lit. The reader turns with it only while the
+     * reader is on the page being recited (following along); a reader opened elsewhere, or turned away, stays where
+     * it is. A recitation that could not be fetched says listening is not available yet, and the player is cleared.
+     */
+    private fun played(playback: PlaybackState) {
+        val before = currentState.playback
+        setState { copy(playback = playback) }
+        if (playback.failed && !before.failed) {
+            setState { copy(notice = Notice.ListeningUnavailable) }
+            listening.stop()
+            return
+        }
+        val current = playback.current ?: return
+        if (current == before.current) return
+        viewModelScope.launch {
+            if (current.surah != before.current?.surah) {
+                listening.surahName(current.surah)?.let { name -> setState { copy(playingSurah = name) } }
+            }
+            val page = listening.pageOf(current)
+            val following = before.current?.let { listening.pageOf(it) } == currentState.current
+            if (page != null && following && page != currentState.current) setState { copy(follow = page) }
+        }
+    }
+
+    private fun selecting(intent: MushafIntent.Selecting) = when (intent) {
+        is MushafIntent.TapWord -> keyAt(intent.page, intent.line, intent.word)?.let(::select) ?: Unit
+        is MushafIntent.LongPressWord -> keyAt(intent.page, intent.line, intent.word)?.let(::mark) ?: Unit
+    }
+
+    private fun sheet(intent: MushafIntent.SheetAction) = when (intent) {
+        MushafIntent.CloseSheet -> close()
+        is MushafIntent.More -> setState { copy(moreOpen = intent.open) }
+        MushafIntent.ToggleSave -> toggleSave()
+        is MushafIntent.Share -> sendEffect(MushafEffect.Share(intent.text))
+        is MushafIntent.Copy -> {
+            sendEffect(MushafEffect.Copy(intent.text))
+            val many = currentState.selection?.let { it.from != it.to } == true
+            setState { copy(notice = if (many) Notice.CopiedMany else Notice.Copied) }
+        }
+        MushafIntent.Ask -> ask()
+        MushafIntent.DownloadRecitation -> downloadRecitation()
+        MushafIntent.NoticeShown -> setState { copy(notice = null) }
+    }
+
+    private fun reading(intent: MushafIntent.Reading) = when (intent) {
+        is MushafIntent.Settings -> setState { copy(settingsOpen = intent.open) }
+        is MushafIntent.Choose -> choose(intent.choice)
+        is MushafIntent.AnswerMobileData -> {
+            setState { copy(askMobileData = false) }
+            viewModelScope.launch { downloads.allowMobileData(intent.allow) }
+            Unit
+        }
+        MushafIntent.PostponeMobileData -> setState { copy(askMobileData = false) }
+        MushafIntent.OpenDownloads -> {
+            setState { copy(settingsOpen = false) }
+            close()
+            sendEffect(MushafEffect.OpenDownloads)
+        }
+    }
+
+    /** A reading setting changed. */
+    private fun choose(choice: ReadingChoice) {
+        viewModelScope.launch {
+            when (choice) {
+                is ReadingChoice.Margins -> settings.setMargins(choice.margins)
+                is ReadingChoice.Theme -> settings.setTheme(choice.theme)
+            }
+        }
+    }
+
+    /** On mobile data, with the question never answered, ask once (ADR 0013); on Wi-Fi the download just runs. */
+    private suspend fun askAboutMobileData() {
+        // Nothing to ask once every page is on the device.
+        if (mushafFonts.progress.first().complete) return
+        if (network.metered() && mushafFonts.mobileData() == MobileData.NotAsked) {
+            setState { copy(askMobileData = true) }
+        }
+    }
+
+    /** Each loaded page follows its font: the fallback, then the exact font the moment it is on the device. */
+    private fun followFont(page: Int) {
+        if (fontJobs.containsKey(page)) return
+        fontJobs[page] = viewModelScope.launch {
+            mushafFonts.font(page).collect { font -> setState { copy(fonts = fonts + (page to font)) } }
+        }
+    }
+
+    /** The ayah of the word at [line] and [word] on [page], if that page is loaded. */
+    private fun keyAt(page: Int, line: Int, word: Int): AyahKey? {
+        val loaded = (currentState.pages[page] as? ScreenState.Content)?.data ?: return null
+        val words = loaded.page.lines.getOrNull(line) as? MushafLine.Words ?: return null
+        return words.words.getOrNull(word)?.ayah
+    }
+
+    /** A tap: inside the selection it clears it; elsewhere it selects that one ayah (moving any selection there). */
+    private fun select(key: AyahKey) {
+        if (currentState.selection?.contains(key) == true) {
+            close()
+            return
+        }
+        setState { copy(tapped = key, about = null, moreOpen = false) }
+        viewModelScope.launch {
+            val about = (actions.about(key) as? AppResult.Success)?.value
+            if (currentState.tapped == key) setState { copy(about = about) }
+        }
+        selectSpan(AyahSpan(key, key))
+    }
+
+    /** A long press extends the selection from the tapped ayah to this one; with nothing selected, it selects it. */
+    private fun mark(key: AyahKey) {
+        val tapped = currentState.tapped
+        if (tapped == null) {
+            select(key)
+            return
+        }
+        selectSpan(if (MushafOrder.compare(tapped, key) <= 0) AyahSpan(tapped, key) else AyahSpan(key, tapped))
+    }
+
+    /** Selects [span]: its ayahs' words for copy and share, and whether they are all saved, live. */
+    private fun selectSpan(span: AyahSpan) {
+        setState { copy(selection = span, passage = null) }
+        savedJob?.cancel()
+        savedJob = viewModelScope.launch {
+            val passage = (actions.passage(span.from, span.to) as? AppResult.Success)?.value ?: return@launch
+            if (currentState.selection != span) return@launch
+            setState { copy(passage = passage) }
+            val keys = passage.ayahs.map { it.key }.take(MAX_SAVED_WATCHED)
+            combine(keys.map(actions::saved)) { all -> all.all { it } }
+                .collect { saved -> setState { copy(saved = saved) } }
+        }
+    }
+
+    /** One ayah selected: from it onwards. Several: exactly those, then stop. The bar closes. */
+    private fun playSelection() {
+        val span = currentState.selection ?: return
+        close()
+        if (span.from == span.to) listening.listenFrom(span.from) else listening.listenRange(span.from, span.to)
+    }
+
+    private fun close() {
+        savedJob?.cancel()
+        setState {
+            copy(selection = null, tapped = null, about = null, passage = null, saved = false, moreOpen = false)
+        }
+    }
+
+    /** Saves every selected ayah, or, when all are saved already, takes them all out. */
+    private fun toggleSave() {
+        val keys = currentState.passage?.ayahs?.map { it.key } ?: return
+        val removing = currentState.saved
+        viewModelScope.launch {
+            keys.forEach { key -> if (actions.saved(key).first() == removing) actions.toggleSaved(key) }
+            setState { copy(notice = if (removing) Notice.Removed else Notice.Saved) }
+        }
+    }
+
+    /** Asks for the selection's surahs, or opens «التنزيلات» when they are here or on their way. */
+    private fun downloadRecitation() {
+        val surahs = currentState.selection?.surahs ?: return
+        val known = currentState.recitation
+        if (surahs.all { it in known.present || it in known.queue }) {
+            handle(MushafIntent.OpenDownloads)
+            return
+        }
+        val waits = network.metered() && currentState.mobileData != MobileData.Allowed
+        viewModelScope.launch { downloads.download(surahs) }
+        setState { copy(notice = if (waits) Notice.DownloadWaitsForWifi else Notice.Downloading, moreOpen = false) }
+    }
+
+    /** «اسأل عنها في المجتمع»: a question in المجتمع with this verse attached (design v8 B7). */
+    private fun ask() {
+        val key = currentState.tapped ?: return
+        close()
+        val compose = ComposeKey(postType = QUESTION, verseKey = key.toString())
+        sendEffect(MushafEffect.OpenElsewhere(listOf(CommunityKey, compose)))
+    }
+
+    private fun open() {
+        viewModelScope.launch {
+            val verse = key.verseKey?.let(::parseVerse)
+            when (val start = reader.start(key.page, verse)) {
+                is AppResult.Success -> {
+                    val (page, verse) = start.value
+                    setState { copy(opening = page, current = page, highlight = verse) }
+                    around(start.value.page)
+                }
+                is AppResult.Failure -> setState { copy(failed = true) }
+            }
+        }
+    }
+
+    private fun shown(page: Int, turned: Boolean) {
+        setState { copy(current = page) }
+        around(page)
+        if (!turned) return
+        viewModelScope.launch {
+            val loaded = (currentState.pages[page] as? ScreenState.Content)?.data ?: return@launch
+            reader.read(loaded)
+        }
+    }
+
+    /** The page on screen and its neighbours, so a swipe never shows an empty page. */
+    private fun around(page: Int) {
+        for (near in page - 1..page + 1) if (near in 1..MushafPage.COUNT) load(near)
+    }
+
+    private fun load(page: Int, force: Boolean = false) {
+        val known = currentState.pages[page]
+        if (!force && (known is ScreenState.Content || known is ScreenState.Loading)) return
+        setState { copy(pages = pages + (page to ScreenState.Loading)) }
+        viewModelScope.launch {
+            val state = when (val result = reader.page(page)) {
+                is AppResult.Success -> ScreenState.Content(result.value)
+                is AppResult.Failure -> ScreenState.fromError(result.error)
+            }
+            setState { copy(pages = pages + (page to state)) }
+            if (state is ScreenState.Content) followFont(page)
+        }
+    }
+
+    companion object {
+        /** The page whose font draws 1:1, the basmala every surah's start shows. */
+        const val BASMALA_PAGE = 1
+
+        /** Saving watches at most this many ayahs (a long range saves them all, but shows the first ones' state). */
+        private const val MAX_SAVED_WATCHED = 50
+        private const val QUESTION = "question"
+    }
+
+    private fun parseVerse(text: String): AyahKey? =
+        text.split(':').mapNotNull { it.toIntOrNull() }.takeIf { it.size == 2 }?.let { AyahKey(it[0], it[1]) }
+}

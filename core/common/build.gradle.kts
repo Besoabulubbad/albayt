@@ -1,5 +1,5 @@
 plugins {
-    id("qurancommunity.kmp.library")
+    id("albayt.kmp.library")
 }
 
 kotlin {

@@ -1,6 +1,6 @@
 # 0021 — The codebase, application id and repository are renamed to `qurancommunity`
 
-- **Status:** accepted
+- **Status:** superseded by [0037](0037-one-name-albayt.md)
 - **Date:** 2026-11-28
 - **Deciders:** Mohammad Abu Lubad (owner)
 - **Tags:** identity

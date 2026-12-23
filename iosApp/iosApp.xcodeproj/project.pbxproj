@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		F8C0039667D7420EC71F8056 /* AlMoflihon.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = AlMoflihon.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		F8C0039667D7420EC71F8056 /* Albayt.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Albayt.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -59,7 +59,7 @@
 		68E570F0B373A9EBAD842F81 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				F8C0039667D7420EC71F8056 /* AlMoflihon.app */,
+				F8C0039667D7420EC71F8056 /* Albayt.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -87,7 +87,7 @@
 			packageProductDependencies = (
 			);
 			productName = iosApp;
-			productReference = F8C0039667D7420EC71F8056 /* AlMoflihon.app */;
+			productReference = F8C0039667D7420EC71F8056 /* Albayt.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */

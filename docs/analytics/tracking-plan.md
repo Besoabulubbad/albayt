@@ -1,6 +1,6 @@
 # Tracking plan
 
-The only list of what «مجتمع القرآن» collects (ADR [0008](../adr/0008-analytics-and-crash-reporting.md), amended by ADR [0020](../adr/0020-analytics-v7.md)). **Every event answers a product question. No question, no event.** Owned by the analysis agent (`.claude/agents/analytics-analyst.md`); changed only through a reviewed PR.
+The only list of what «البيت» collects (ADR [0008](../adr/0008-analytics-and-crash-reporting.md), amended by ADR [0020](../adr/0020-analytics-v7.md)). **Every event answers a product question. No question, no event.** Owned by the analysis agent (`.claude/agents/analytics-analyst.md`); changed only through a reviewed PR.
 
 - **Status:** v2, 2026-12-02, revised for design v8 (ADR [0022](../adr/0022-design-v8.md)) under ADR [0020](../adr/0020-analytics-v7.md). Replaces v1 (2026-11-28, design v7); the differences are listed in "Changes from v1" at the end.
 

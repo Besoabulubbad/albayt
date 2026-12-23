@@ -1,11 +1,11 @@
 import java.security.MessageDigest
 
 plugins {
-    id("qurancommunity.kmp.library")
-    id("qurancommunity.koin")
+    id("albayt.kmp.library")
+    id("albayt.koin")
     id("org.jetbrains.kotlin.plugin.serialization")
     // Builds files/quran.db from sources/ into Compose Resources (ADR 0015).
-    id("qurancommunity.quran.database")
+    id("albayt.quran.database")
     id("app.cash.sqldelight")
 }
 
@@ -67,14 +67,14 @@ kotlin {
 }
 
 compose.resources {
-    packageOfResClass = "app.qurancommunity.core.quran.resources"
+    packageOfResClass = "app.albayt.core.quran.resources"
 }
 
 // The bundled database is read-only: SQLDelight only types the queries; there are no migrations (ADR 0015).
 sqldelight {
     databases {
         create("QuranDatabase") {
-            packageName.set("app.qurancommunity.core.quran.db")
+            packageName.set("app.albayt.core.quran.db")
         }
     }
 }
@@ -134,6 +134,6 @@ tasks.withType<Test>().configureEach {
         // Seven proof classes; one JVM per core (the CI runner has four).
         maxParallelForks = Runtime.getRuntime().availableProcessors().coerceIn(1, PROOF_FORKS)
     } else {
-        filter { excludeTestsMatching("app.qurancommunity.core.quran.search.*Proof") }
+        filter { excludeTestsMatching("app.albayt.core.quran.search.*Proof") }
     }
 }
