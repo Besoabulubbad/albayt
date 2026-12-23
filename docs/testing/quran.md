@@ -21,6 +21,7 @@ It applies to `feature/mushaf`, `feature/quran-hub`, `core:quran`, `core:audio`,
 | Whole-Quran proofs | Search is exact on all 6,236 ayahs ([search.md](search.md)) | `:core:quran:testAndroidHostTest -PsearchProof=true` | Every search, data or source change (CLAUDE.md) |
 | ViewModel | Every reader interaction: tap, re-tap, long press, play the selection, close, full screen, follow the recitation, open elsewhere | `MushafViewModelTest`, `SearchViewModelTest` | Every PR touching the reader or search |
 | Compose UI | Real taps and long presses on the page and the ayah bar, asserted from the semantics tree: which ayahs are selected, the bar's actions, and that the bar never covers the selection | `runComposeUiTest` in `feature/mushaf` tests | Every reader UI change |
+| Screen reader | What TalkBack and VoiceOver are given for a page, read from the semantics tree over the real Mushaf, all 604 pages: each ayah is one stop that says its name and then its words from the verse data; the stops follow the page's order; no code of a page font is in any node; no word is given twice; activating a stop does what a tap on the ayah does. With `QPC_WOFF_DIR` set the pages are drawn with the real page fonts, otherwise with Digital Khatt | `ScreenReaderTest` in `feature/mushaf` (the real pages); `PageReadingTest` and `PageStopsTest` in `core:designsystem` (the components and the rules) | Every change to `PrintedPage`, to a component that draws a verse, or to how the reader fills its page |
 | Journeys | The real screen over the real Quran, used as a person uses it: they type, press the keyboard's search key, and must see the right results with the keyboard gone; after a search that finds nothing, the next one works; every dead end offers a way on | `SearchJourneyTest` in `app:shared` | Every PR |
 | Page rendering | All 604 pages of the 1405H printing, at 4 widths × 3 font scales: no word wider than its share of the line, no line wider than the page or taller than its slot | Host test in `core:designsystem` (real fonts when present, Digital Khatt otherwise) | Every change to `PrintedPage`, the fonts or the layout |
 | Screenshots | Light/dark × 100/130/200% × 320/390 dp | Roborazzi, Android and iOS | Every visual change; new baselines only when reviewed |
@@ -46,7 +47,27 @@ The live checks follow the method that found the listening bugs:
 - **Every action is undoable or harmless:** save, then unsave; selection never deletes anything.
 - **The reader never loses its place:** leaving for another place and coming back, opening search, rotating, or the app being killed leaves the page and the reading where they were.
 - **Large text and small screens:** checked at 200% and 320 dp.
-- **Screen readers:** every action is announced and reachable with TalkBack and VoiceOver.
+- **Screen readers:** every action is announced and reachable with TalkBack and VoiceOver. A page is read ayah by ayah, in the words of the text, never in a font's codes (below).
+
+## Screen readers
+
+The page fonts reach each word through a code that is not the word's letters (ADR 0013). A screen reader given what is drawn would read those codes. So what is drawn and what is read are kept apart where verses are drawn, in `core:designsystem`, and the rule is checked on every page:
+
+- **A word is two things:** what its font is given, and its own letters from the verse data (`PrintedWord`). Only the letters reach a screen reader, whichever font draws the page.
+- **An ayah is one stop,** however many lines it crosses. It says the ayah's name as its sheet does («البقرة ، الآية ٢٥٥»), then its words in order. The end mark is not read: the name says the number. A surah's band and the basmala are stops of their own, in their places.
+- **The order is the page's:** top to bottom, right to left, whatever areas the stops take.
+- **A stop acts as its ayah:** activating it selects the ayah, a long press marks a range, and a selected ayah is said to be selected.
+- **Nothing drawn changes.** The stops draw nothing and take no touch.
+
+The tests read the semantics tree, which is what TalkBack and VoiceOver are given. They cannot hear. Before a release, and after any change here, a person checks on a phone with TalkBack, with the page fonts on the device:
+
+1. Open a page and move forward: each move lands on one ayah and reads its name, then its words in Arabic. No letters are spelled out, and nothing is read twice.
+2. The order is the page's order, also where short ayahs share a line (page 604) and where a surah starts in the middle of a page (page 106): the band, the basmala, then the ayahs.
+3. Touch the page and move the finger: the ayah under it is read.
+4. Double-tap an ayah: it is selected and said to be, and the ayah bar's actions can be reached. Double-tap again: it is cleared.
+5. Double-tap and hold another ayah: the range between the two is selected.
+6. Start a recitation: the page still reads the same, and the page turns with the recitation.
+7. Pages 1 and 2, and a phone on its side: the same.
 
 ## Done means
 
