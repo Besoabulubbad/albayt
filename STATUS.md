@@ -6,28 +6,35 @@
 
 ## Now
 
-**Stage 0, a clean start** ([#176](https://github.com/Besoabulubbad/albayt/issues/176)). One line left.
+**Stage 1, the theme and the main page** ([#177](https://github.com/Besoabulubbad/albayt/issues/177)). Starting.
+
+- [ ] The v10 colours, type, spacing, motion and shadows, read from `design/v10/tokens.json`, in both themes
+- [ ] The lit-door icon, the splash and the notification icon
+- [ ] One history with no tab bar, and the one dock
+- [ ] The main page: H1, H1b, H1c, and its lines H1d to H1f
+- [ ] The Moon page: H4, H4b
+
+**Stage 0, a clean start** ([#176](https://github.com/Besoabulubbad/albayt/issues/176)) is done.
 
 - [x] One name: the app, the repository and the code are «البيت» and `albayt`
 - [x] One toolchain: Kotlin 2.5.0, Compose Multiplatform 1.13.0, Gradle 9.9.4
 - [x] The documents say what the app is: the plan, the decisions, the testing strategy, the design with all its answers
 - [x] The tracking plan and its typed events (#190)
 - [x] The twelve empty modules of ended or postponed parts are removed, and the build fails on a module the list does not name or that holds no code (#192)
-- [ ] The dependency check still only warns for four modules (`core:audio` and the three features); make it strict for them
+- [x] The dependency check is strict in every module: each one declares what it uses and nothing else (#194)
 - [x] Test foundations: the speed tests' module with the cold start measured, and the scripted flows with their runner (#193). The two-phone setup for a reciter and a listener moves to the live's first trial
 
 ## Next, in this order
 
-1. **Finish stage 0** (the open lines above).
-2. **Stage 1: the theme and the main page** ([#177](https://github.com/Besoabulubbad/albayt/issues/177)). The v10 colours, type and spacing in both themes; the new icon; no tab bar; the main page and the Moon page.
-3. **Stage 1b: an app to hand out** ([#187](https://github.com/Besoabulubbad/albayt/issues/187)). A signed file with its whole update cycle: the notice in the app, the notification, the button in settings, the download, the checks, a required update that locks the app. From then on every finished piece is published as a new version.
+1. **Stage 1: the theme and the main page** (the open lines above).
+2. **Stage 1b: an app to hand out** ([#187](https://github.com/Besoabulubbad/albayt/issues/187)). A signed file with its whole update cycle: the notice in the app, the notification, the button in settings, the download, the checks, a required update that locks the app. From then on every finished piece is published as a new version.
 
 ## What is left, stage by stage
 
 | Stage | What | State |
 |---|---|---|
-| 0 | A clean start | One line left |
-| 1 | The theme and the main page | Not started |
+| 0 | A clean start | Done |
+| 1 | The theme and the main page | Starting |
 | 1b | An app to hand out, with its whole update cycle | Not started |
 | 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Not started. The engine, the search and the reader work today in the old look. Found on 23 Dec, to fix here: with the page fonts on the device, a screen reader is given the fonts' codes instead of the words of the page |
 | 3 | «دراسة» and المرجعيات: words and roots, similar verses, notes, bookmarks, collections | Not started. The data behind them is built |
@@ -60,6 +67,7 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 23 Dec 2026 | The dependency check strict in every module | #194 |
 | 23 Dec 2026 | Test foundations: the speed tests' module and the scripted flows | #193 |
 | 23 Dec 2026 | The twelve empty modules removed; a test keeps the build and the module list in step | #192 |
 | 23 Dec 2026 | Round 2 of the designer's answers; the app's own update decided from start to end; this page | #191 |
