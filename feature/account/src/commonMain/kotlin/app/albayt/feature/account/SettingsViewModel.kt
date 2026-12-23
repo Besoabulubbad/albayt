@@ -20,7 +20,11 @@ class SettingsViewModel(
 ) {
 
     init {
-        viewModelScope.launch { settings.look.collect { setState { copy(look = it) } } }
+        // Read together, so the switch is drawn once, where it stands.
+        viewModelScope.launch {
+            combine(settings.look, settings.earlyVersions) { look, early -> look to early }
+                .collect { (look, early) -> setState { copy(look = look, earlyVersions = early) } }
+        }
         viewModelScope.launch {
             combine(updates.state, updates.checking, updates.lastCheck) { update, checking, last ->
                 UpdateRow(updates.running, updates.supported, update, checking, last?.let(::checkedAt))
@@ -35,6 +39,12 @@ class SettingsViewModel(
             is SettingsIntent.ChooseTextStep ->
                 viewModelScope.launch { settings.setTextScale(TextSteps[intent.index.coerceIn(TextSteps.indices)]) }
             SettingsIntent.CheckNow -> viewModelScope.launch { updates.check() }
+            is SettingsIntent.ChooseEarlyVersions -> viewModelScope.launch {
+                settings.setEarlyVersions(intent.on)
+                // Asked at once: turned on, it finds what the earlier place has; turned off, what was heard of
+                // only there is taken back.
+                updates.check()
+            }
             SettingsIntent.Download -> updates.download()
             SettingsIntent.Install -> sendEffect(SettingsEffect.Install)
         }

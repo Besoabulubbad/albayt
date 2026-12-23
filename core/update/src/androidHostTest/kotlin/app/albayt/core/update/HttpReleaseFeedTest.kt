@@ -65,4 +65,23 @@ class HttpReleaseFeedTest {
         File(folder, "known.json").writeText("half a fi")
         assertNull(FileUpdateMemory(folder, dispatchers).known(), "a broken file is no memory")
     }
+
+    @Test
+    fun where_a_version_was_heard_of_is_remembered_with_it_and_forgotten_with_it() = runAppTest { dispatchers ->
+        val folder: File = Files.createTempDirectory("update").toFile()
+        assertEquals(false, FileUpdateMemory(folder, dispatchers).early())
+        FileUpdateMemory(folder, dispatchers).remember(release, early = true)
+        assertEquals(true, FileUpdateMemory(folder, dispatchers).early())
+        assertEquals(release, FileUpdateMemory(folder, dispatchers).known())
+
+        // Everyone is offered it now.
+        FileUpdateMemory(folder, dispatchers).remember(release)
+        assertEquals(false, FileUpdateMemory(folder, dispatchers).early())
+
+        FileUpdateMemory(folder, dispatchers).remember(release, early = true)
+        FileUpdateMemory(folder, dispatchers).forget()
+        assertNull(FileUpdateMemory(folder, dispatchers).known())
+        assertEquals(false, FileUpdateMemory(folder, dispatchers).early())
+        assertEquals(emptyList(), folder.list().orEmpty().toList(), "nothing is left in the folder")
+    }
 }

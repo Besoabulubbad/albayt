@@ -11,8 +11,8 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
 /**
- * حسابي and its pages (design v10 A1 as a visitor, A3, A8, the sources) and the six states of the update's row (U8).
- * Light and dark at 100, 130 and 200 %, also at 320 dp.
+ * حسابي and its pages (design v10 A1 as a visitor, A3, A8, the sources), the six states of the update's row (U8),
+ * and the switch «النسخ المبكرة» under it, off and on. Light and dark at 100, 130 and 200 %, also at 320 dp.
  */
 internal val accountSnapshots = listOf(
     SnapshotCase("account", fullMatrix = true) { AccountScreen({}, {}, {}) },
@@ -31,6 +31,9 @@ internal val accountSnapshots = listOf(
     SnapshotCase("settings_ready") { SettingsScreen(settings(row(UpdateState.Ready(release, required = false))), {}) },
     SnapshotCase("settings_failed") {
         SettingsScreen(settings(row(UpdateState.Failed(release, required = false, UpdateFailure.NoSpace))), {})
+    },
+    SnapshotCase("settings_early_versions") {
+        SettingsScreen(settings(row(checked = today)).copy(earlyVersions = true), {})
     },
     SnapshotCase("settings_store_copy") { SettingsScreen(settings(UpdateRow(running, selfUpdating = false)), {}) },
     SnapshotCase("about", fullMatrix = true) { AboutScreen(running, {}, {}) },

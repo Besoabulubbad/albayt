@@ -46,6 +46,15 @@ class AppSettingsTest {
         assertEquals(Look(Appearance.System, 1f), settings.look.first())
     }
 
+    @Test
+    fun early_versions_are_off_until_chosen_and_the_choice_is_kept() = runTest {
+        assertEquals(false, settings.earlyVersions.first())
+        settings.setEarlyVersions(true)
+        assertEquals(true, AppSettings(preferences).earlyVersions.first())
+        settings.setEarlyVersions(false)
+        assertEquals(false, AppSettings(preferences).earlyVersions.first())
+    }
+
     /** Preferences in memory. */
     private class Prefs : PreferencesRepository {
         private val values = MutableStateFlow<Map<String, String>>(emptyMap())

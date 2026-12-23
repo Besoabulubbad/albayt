@@ -128,6 +128,14 @@ interface AppUpdates {
     fun openInstallPermission()
 }
 
+/**
+ * Whether the person chose «النسخ المبكرة» in الإعدادات (ADR 0043). The app's own update then asks the earlier place
+ * too, where every tried version goes before it becomes the newest for everyone.
+ */
+fun interface EarlyVersions {
+    suspend fun chosen(): Boolean
+}
+
 /** A build that does not update itself. */
 class NoAppUpdates(override val running: AppVersion) : AppUpdates {
     override val supported: Boolean = false

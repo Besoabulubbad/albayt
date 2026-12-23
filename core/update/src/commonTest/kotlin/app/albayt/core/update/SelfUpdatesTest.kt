@@ -28,14 +28,18 @@ class SelfUpdatesTest {
     private val after = release(1002, lowestAllowed = 900)
 
     private val place = Place()
+    private val earlier = Place()
+    private var chosen = false
     private val memory = Memory()
     private val phone = Phone()
     private val installer = FakeInstaller()
 
     private val clock = FixedClock(Instant.parse("2026-12-23T06:41:00Z"))
 
-    private fun TestScope.updates() =
-        SelfUpdates(running, UpdatePorts(place, memory, phone, installer), backgroundScope, clock, ANDROID)
+    private fun TestScope.updates(): SelfUpdates {
+        val ports = UpdatePorts(place, memory, phone, installer, EarlyPlace(earlier) { chosen })
+        return SelfUpdates(running, ports, backgroundScope, clock, ANDROID)
+    }
 
     // Learning of a version
 
@@ -100,6 +104,154 @@ class SelfUpdatesTest {
         place.latest = null
         assertEquals(CheckOutcome.Unreachable, updates.check())
         assertEquals(UpdateState.Available(next, required = false), updates.state.value)
+    }
+
+    @Test
+    fun what_is_on_offer_only_moves_forward() = runAppTest {
+        val updates = found(after)
+        // The place answers late, with the version before, and then with the one that is running.
+        place.latest = next
+        assertEquals(CheckOutcome.Known, updates.check())
+        assertEquals(UpdateState.Available(after, required = false), updates.state.value)
+        place.latest = release(1000)
+        assertEquals(CheckOutcome.Known, updates.check())
+        assertEquals(UpdateState.Available(after, required = false), updates.state.value)
+        assertEquals(after, memory.known())
+    }
+
+    // Early versions (ADR 0043)
+
+    @Test
+    fun the_earlier_place_is_asked_only_while_the_person_has_chosen_early_versions() = runAppTest {
+        val updates = updates()
+        place.latest = release(1000)
+        earlier.latest = next
+        assertEquals(CheckOutcome.UpToDate, updates.check())
+        assertEquals(0, earlier.asked, "nobody is asked there unless they chose it")
+
+        chosen = true
+        assertEquals(CheckOutcome.Found, updates.check())
+        assertEquals(UpdateState.Available(next, required = false), updates.state.value)
+        assertEquals(1, earlier.asked)
+    }
+
+    @Test
+    fun the_newer_of_the_two_places_is_offered() = runAppTest {
+        chosen = true
+        val updates = updates()
+        place.latest = after
+        earlier.latest = next
+        assertEquals(CheckOutcome.Found, updates.check())
+        assertEquals(UpdateState.Available(after, required = false), updates.state.value, "never behind everyone")
+        assertEquals(false, memory.early())
+    }
+
+    @Test
+    fun a_version_made_required_in_one_place_is_required_from_either() = runAppTest {
+        chosen = true
+        val updates = updates()
+        place.latest = release(1001, lowestAllowed = 1001)
+        earlier.latest = release(1002, lowestAllowed = 900)
+        updates.check()
+        assertEquals(
+            UpdateState.Available(release(1002, lowestAllowed = 1001), required = true),
+            updates.state.value,
+        )
+    }
+
+    @Test
+    fun leaving_early_versions_takes_back_what_was_heard_of_only_there() = runAppTest {
+        chosen = true
+        val updates = updates()
+        place.latest = release(1000)
+        earlier.latest = next
+        updates.check()
+        assertEquals(true, memory.early())
+        val hold = phone.holdFetch()
+        updates.download()
+        testScheduler.runCurrent()
+
+        chosen = false
+        assertEquals(CheckOutcome.UpToDate, updates.check())
+        assertEquals(UpdateState.UpToDate, updates.state.value)
+        assertEquals(null, memory.known(), "nothing of it is remembered")
+        assertEquals(null, phone.kept, "nothing of it is kept")
+        hold.complete(Fetched.Whole)
+        testScheduler.runCurrent()
+        assertEquals(UpdateState.UpToDate, updates.state.value, "its download does not bring it back")
+    }
+
+    @Test
+    fun it_is_taken_back_without_a_connection_and_after_a_restart() = runAppTest {
+        memory.remember(next, early = true)
+        place.latest = null
+        earlier.latest = null
+        val updates = updates()
+        assertEquals(CheckOutcome.Unreachable, updates.check())
+        assertEquals(UpdateState.UpToDate, updates.state.value, "the person had left early versions")
+        assertEquals(null, memory.known())
+    }
+
+    @Test
+    fun leaving_early_versions_keeps_a_version_everyone_is_offered() = runAppTest {
+        chosen = true
+        val updates = updates()
+        place.latest = release(1000)
+        earlier.latest = next
+        updates.check()
+        // The version becomes the newest for everyone.
+        place.latest = next
+        assertEquals(CheckOutcome.Known, updates.check())
+        assertEquals(false, memory.early())
+
+        chosen = false
+        assertEquals(CheckOutcome.Known, updates.check())
+        assertEquals(UpdateState.Available(next, required = false), updates.state.value)
+    }
+
+    @Test
+    fun one_place_that_does_not_answer_never_takes_an_offer_back() = runAppTest {
+        chosen = true
+        val updates = updates()
+        place.latest = next
+        earlier.latest = after
+        updates.check()
+        assertEquals(UpdateState.Available(after, required = false), updates.state.value)
+
+        // The earlier place cannot be reached: the place everyone asks still names the version before.
+        earlier.latest = null
+        assertEquals(CheckOutcome.Known, updates.check())
+        assertEquals(UpdateState.Available(after, required = false), updates.state.value)
+
+        // Neither can be reached.
+        place.latest = null
+        assertEquals(CheckOutcome.Unreachable, updates.check())
+        assertEquals(UpdateState.Available(after, required = false), updates.state.value)
+    }
+
+    @Test
+    fun without_the_earlier_place_the_person_still_gets_what_everyone_gets() = runAppTest {
+        chosen = true
+        val updates = updates()
+        earlier.latest = null
+        place.latest = next
+        assertEquals(CheckOutcome.Found, updates.check())
+        assertEquals(UpdateState.Available(next, required = false), updates.state.value)
+        assertEquals(false, memory.early())
+    }
+
+    @Test
+    fun a_version_heard_of_while_the_place_everyone_asks_is_silent_counts_as_early_until_it_answers() = runAppTest {
+        chosen = true
+        val updates = updates()
+        place.latest = null
+        earlier.latest = next
+        assertEquals(CheckOutcome.Found, updates.check())
+        assertEquals(true, memory.early())
+
+        place.latest = next
+        assertEquals(CheckOutcome.Known, updates.check())
+        assertEquals(false, memory.early(), "everyone is offered it now")
     }
 
     // Downloading and checking
@@ -319,13 +471,17 @@ class SelfUpdatesTest {
         lowestAllowed = lowestAllowed,
     )
 
-    /** The published place: it answers with [latest], at once or when the answer it [hold]s is given. */
+    /** A published place: it answers with [latest], at once or when the answer it [hold]s is given. */
     private class Place(var latest: AppRelease? = null) : ReleaseFeed {
         private var held: CompletableDeferred<AppRelease?>? = null
+        var asked = 0
 
         fun hold() = CompletableDeferred<AppRelease?>().also { held = it }
 
-        override suspend fun latest(): AppRelease? = held?.also { held = null }?.await() ?: latest
+        override suspend fun latest(): AppRelease? {
+            asked++
+            return held?.also { held = null }?.await() ?: latest
+        }
     }
 
     private class FixedClock(var instant: Instant) : AppClock {
@@ -335,9 +491,16 @@ class SelfUpdatesTest {
 
     private class Memory : UpdateMemory {
         private var known: AppRelease? = null
+        private var early = false
         override suspend fun known(): AppRelease? = known
-        override suspend fun remember(release: AppRelease) {
+        override suspend fun early(): Boolean = early
+        override suspend fun remember(release: AppRelease, early: Boolean) {
             known = release
+            this.early = early
+        }
+        override suspend fun forget() {
+            known = null
+            early = false
         }
     }
 

@@ -3,6 +3,7 @@ package app.albayt.app.shared
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -13,15 +14,18 @@ import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.CheckOutcome
+import app.albayt.core.platform.EarlyVersions
 import app.albayt.core.platform.InstallStart
 import app.albayt.core.platform.LastCheck
 import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
@@ -129,6 +133,29 @@ class UpdateJourneyTest {
     }
 
     @Test
+    fun early_versions_are_chosen_in_the_settings_and_each_change_asks_at_once() {
+        open(UpdateState.UpToDate)
+        // What the app's own update reads when it decides which places to ask.
+        val early = GlobalContext.get().get<EarlyVersions>()
+        assertEquals(false, runBlocking { early.chosen() }, "off until the person turns it on")
+        tap("حسابي")
+        tap("الإعدادات")
+        see("تصلك كل نسخة قبل الجميع ، فتكثر التحديثات.")
+        val row = hasText("النسخ المبكرة")
+        compose.onNode(row and hasStateDescription("مغلق")).assertExists()
+
+        val before = updater.checks
+        tap("النسخ المبكرة")
+        until { updater.checks == before + 1 }
+        until { compose.onAllNodes(row and hasStateDescription("مفعّل")).fetchSemanticsNodes().size == 1 }
+        assertEquals(true, runBlocking { early.chosen() })
+
+        tap("النسخ المبكرة")
+        until { updater.checks == before + 2 }
+        assertEquals(false, runBlocking { early.chosen() })
+    }
+
+    @Test
     fun a_stopped_update_says_why_and_tries_again() {
         open(UpdateState.Failed(release, required = false, UpdateFailure.NoSpace))
         see("تعذّر التحديث")
@@ -180,6 +207,17 @@ class UpdateJourneyTest {
     private fun see(text: String) {
         compose.waitUntil(WAIT) {
             compose.onAllNodes(hasText(text) or hasContentDescription(text)).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    /**
+     * Waits for [condition], letting the app go on between looks: what follows a write to the device comes back to
+     * the main thread, which a test must let run.
+     */
+    private fun until(condition: () -> Boolean) {
+        compose.waitUntil(WAIT) {
+            compose.waitForIdle()
+            condition()
         }
     }
 

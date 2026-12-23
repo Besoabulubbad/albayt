@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.RowTrailing
@@ -33,10 +34,14 @@ import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
 import app.albayt.feature.account.resources.Res
 import app.albayt.feature.account.resources.account_back
+import app.albayt.feature.account.resources.early_versions
+import app.albayt.feature.account.resources.early_versions_text
 import app.albayt.feature.account.resources.settings_appearance
 import app.albayt.feature.account.resources.settings_appearance_dark
 import app.albayt.feature.account.resources.settings_appearance_light
 import app.albayt.feature.account.resources.settings_appearance_system
+import app.albayt.feature.account.resources.settings_off
+import app.albayt.feature.account.resources.settings_on
 import app.albayt.feature.account.resources.settings_text_size
 import app.albayt.feature.account.resources.settings_text_size_note
 import app.albayt.feature.account.resources.settings_text_size_phone_large
@@ -71,6 +76,8 @@ import org.jetbrains.compose.resources.stringResource
  * الإعدادات (design v10 A3). Of its groups, the ones whose part of the app exists: the appearance, the text size,
  * and, last, the update (U7, U8). The notifications and the privacy group join with what they switch.
  *
+ * - **«النسخ المبكرة»** is a switch under the update's row, in the app that updates itself only (ADR 0043).
+ *   It is drawn as the board's switch rows are: its words and the switch, no icon.
  * - **The text size** adds on top of the phone's own, and the two together never pass 200%. When the phone is
  *   already there, the slider stays at its first step and says so.
  * - [reducedMotion] holds the turning ring still.
@@ -93,7 +100,13 @@ fun SettingsScreen(
             AppearanceGroup(look, onIntent)
             TextSizeGroup(look, onIntent)
             SectionHeader(stringResource(Res.string.settings_update), Modifier.sectionSpace())
-            RowList { UpdateRowItem(state.update, onIntent, reducedMotion) }
+            RowList {
+                UpdateRowItem(state.update, onIntent, reducedMotion)
+                if (state.update.selfUpdating) {
+                    Divider()
+                    EarlyVersionsRow(state.earlyVersions, onIntent)
+                }
+            }
         }
     }
 }
@@ -166,6 +179,20 @@ private fun UpdateRowItem(row: UpdateRow, onIntent: (SettingsIntent) -> Unit, re
             ),
         )
     }
+}
+
+@Composable
+private fun EarlyVersionsRow(on: Boolean, onIntent: (SettingsIntent) -> Unit) {
+    ListRow(
+        title = stringResource(Res.string.early_versions),
+        subtitle = stringResource(Res.string.early_versions_text),
+        trailing = RowTrailing.Toggle(
+            checked = on,
+            onCheckedChange = { onIntent(SettingsIntent.ChooseEarlyVersions(it)) },
+            onLabel = stringResource(Res.string.settings_on),
+            offLabel = stringResource(Res.string.settings_off),
+        ),
+    )
 }
 
 @Composable

@@ -64,11 +64,17 @@ androidComponents {
     onVariants(selector().withFlavor("distribution" to "direct")) { variant ->
         // Where the handed-out app asks for its next version (ADR 0041). Only a release asks by itself: a
         // developer's build asks nowhere, unless a trial names a place (`-Palbayt.updateFeed=https://…`).
-        val published = if (variant.buildType == "release") "$releases/latest/download/latest.json" else ""
+        val release = variant.buildType == "release"
+        val published = if (release) "$releases/latest/download/latest.json" else ""
         val feed = providers.gradleProperty("albayt.updateFeed").orElse(published)
         variant.resValues.put(variant.makeResValueKey("string", "update_feed"), feed.map { ResValue(it) })
+        // The earlier place, asked too by a person who chose early versions (ADR 0043): the small file of the
+        // standing release `early`, which every tried version is copied to (`-Palbayt.updateFeedEarly=` for a trial).
+        val publishedEarly = if (release) "$releases/download/early/latest.json" else ""
+        val early = providers.gradleProperty("albayt.updateFeedEarly").orElse(publishedEarly)
+        variant.resValues.put(variant.makeResValueKey("string", "update_feed_early"), early.map { ResValue(it) })
 
-        if (variant.buildType == "release") {
+        if (release) {
             tasks.register<ReleaseFilesTask>("directReleaseFiles") {
                 group = "publishing"
                 description = "The signed app file and the small file beside it, as a release publishes them."

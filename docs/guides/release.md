@@ -6,7 +6,8 @@ How a version of the app that is handed out as a file reaches people (ADR 0010, 
 
 1. A version tag (`v0.1.1`) starts the release workflow on GitHub. It builds the `direct` release, signs it, and publishes it as a **candidate**: a GitHub Release marked as a pre-release.
 2. The candidate is tried on the emulator: an older signed version finds it, fetches it, checks it and installs it.
-3. The candidate is promoted. From then on it is the newest version, and every handed-out app is offered it.
+3. The candidate goes to **the earlier place**. From then on it is offered to whoever turned on «النسخ المبكرة» in الإعدادات (ADR 0043).
+4. About once a week the newest early version is promoted **for everyone**. From then on it is the newest version, and every handed-out app is offered it.
 
 Nobody is offered a version that was not tried first.
 
@@ -18,6 +19,8 @@ Nobody is offered a version that was not tried first.
 | `latest.json` | The small file the app reads: the version, the address of this version's own app file, its size and SHA-256, one line of notes, the lowest version still allowed, and the lowest Android it runs on |
 
 The page of the release itself carries the words a person needs to install the first time (`tooling/release/release-page.md`). That page is the link to send: `https://github.com/Besoabulubbad/albayt/releases/latest`.
+
+**The earlier place** is one standing release, tagged `early`. It holds a single file: a copy of the `latest.json` of the newest tried version, which names that version's own app file. It is marked as a pre-release, so it is never "the newest", and its page says what it is (`tooling/release/early-page.md`). The app asks it at `https://github.com/Besoabulubbad/albayt/releases/download/early/latest.json`.
 
 ## Versions
 
@@ -37,18 +40,25 @@ git push origin v0.1.1                  # starts the workflow
 gh run watch --repo Besoabulubbad/albayt
 ```
 
-Then try it and promote it:
+Then try it and move it on:
 
 ```bash
-tooling/release/trial.sh v0.1.1         # on a running emulator; see below
-tooling/release/promote.sh v0.1.1
+tooling/release/trial.sh v0.1.1             # on a running emulator; see below
+tooling/release/promote.sh v0.1.1 --early   # to whoever chose early versions
+tooling/release/promote.sh v0.1.1           # about weekly: the newest version for everyone
 ```
+
+- `--early` copies the candidate's small file into the earlier place. It only moves that place forward: a version older than the one there changes nothing.
+- Without `--early` the version becomes the newest for everyone, and the earlier place is brought up to it, so a person on early versions is never behind everyone.
+- A week's versions need one promotion: the newest of them. The ones between stay as they are.
 
 A candidate that fails its trial is deleted, with its tag, and the fix is published under the next number:
 
 ```bash
 gh release delete v0.1.1 --repo Besoabulubbad/albayt --cleanup-tag --yes
 ```
+
+A version that has reached the earlier place is never deleted and never taken back: a phone that heard of it keeps offering it, and what a phone offers only moves forward. Its fix is the next number.
 
 ## The trial
 
@@ -67,6 +77,8 @@ What the first trial showed (23 December 2026, Pixel 10 emulator, Android 17), t
 - GitHub needs up to a minute and a half before it serves a release that was just published, promoted or changed. A check made in that minute says «تعذّر الفحص»; the next one finds it.
 
 It refuses to run against anything but an emulator: it removes the app, and with it everything the app kept.
+
+`tooling/release/trial.sh v0.1.1 --early` tries the switch itself: the older build asks the published place as everyone does, and finds the candidate only in the earlier place. The app says it is up to date until «النسخ المبكرة» is turned on; then the line appears and the update goes as above. It is run when the switch or the rule behind it changes, not for every version.
 
 ## Making a version required
 
