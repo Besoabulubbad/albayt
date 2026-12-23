@@ -8,6 +8,7 @@
 
 - Open point 22 is true: `docs/testing/quran.md` promised a check that lays out all 604 pages, and no such test was in the tree. It is being built (24 December 2026).
 - Version 2 of the proposed cut, the player saying that it is loading, is built (24 December 2026): the engines report when no sound comes, and the next surah's file counts.
+- Version 1, the player bar (Q4, Z10, the one-row form of Z2), is built (24 December 2026). The rows of Q4 and Z10 in part 1 and the player bar's row in part 2 describe the tree before it.
 - The rest is as the agent read it, not yet checked line by line.
 
 **What this rests on**

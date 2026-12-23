@@ -76,6 +76,7 @@ Also decided while building, where the package is silent:
 - **The chip in the main page's head says «حسابي»** until sign-in exists; the board's «دخول» returns with accounts.
 - **حسابي for a visitor** is not drawn. It is A1 without what an account brings: the rows whose pages exist.
 - **The turning ring** turns once in 1.6 seconds, the time of the on-air pulse; with reduced motion it is still.
+- **The speed on the player bar at large text.** The board grows «١٫٢٥×» with the text size, and at 200% on a 320 dp phone it would be wider than its 48 target and push the sixth control off the bar. Its text grows only as far as its target holds it.
 - **«يُحمَّل الصوت»** is what a screen reader hears from the play button while the sound is being fetched. The design has no words for it yet (round 4, point 4); these follow «يُنزَّل التحديث» and «يُحمَّل المصحف المطابق للطبعة».
 - **«النسخ المبكرة»** (ADR 0043) is not on the board. It is a row in the update's list, under the update's row and split from it by the list's line, drawn as the board's switch rows in A3 are: its name in `label`, one line in `meta`, the switch, no icon. Its words: «النسخ المبكرة», and «تصلك كل نسخة قبل الجميع ، فتكثر التحديثات.» A screen reader hears «مفعّل» or «مغلق».
 - **«مصادر النص والصوت»** is named on the board and not drawn. It is a list of rows: what the app holds, then whose it is and on what terms, in our words.
