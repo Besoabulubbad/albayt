@@ -1,0 +1,15 @@
+# The app starts, opens the Quran and finds a page by its number. Run with tooling/flows/run.sh.
+# This flow follows today's screens (four tabs); it is rewritten with the main page (plan, stage 1).
+appId: app.albayt
+---
+- launchApp
+- assertVisible: "القرآن"
+- tapOn: "القرآن"
+- assertVisible: "الفاتحة"
+- tapOn: "آية، كلمات، سورة، ٢:٢١٩"
+- inputText: "255"
+- assertVisible: "افتح الصفحة ٢٥٥"
+- tapOn: "افتح الصفحة ٢٥٥"
+- assertVisible: "الصفحة ٢٥٥"
+- assertVisible: "من ٦٠٤"
+- assertVisible: "الرعد"

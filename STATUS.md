@@ -6,7 +6,7 @@
 
 ## Now
 
-**Stage 0, a clean start** ([#176](https://github.com/Besoabulubbad/albayt/issues/176)). Two lines left.
+**Stage 0, a clean start** ([#176](https://github.com/Besoabulubbad/albayt/issues/176)). One line left.
 
 - [x] One name: the app, the repository and the code are «البيت» and `albayt`
 - [x] One toolchain: Kotlin 2.5.0, Compose Multiplatform 1.13.0, Gradle 9.9.4
@@ -14,7 +14,7 @@
 - [x] The tracking plan and its typed events (#190)
 - [x] The twelve empty modules of ended or postponed parts are removed, and the build fails on a module the list does not name or that holds no code (#192)
 - [ ] The dependency check still only warns for four modules (`core:audio` and the three features); make it strict for them
-- [ ] Test foundations: the speed tests' module, the scripted flows, a two-device harness for a reciter and a listener
+- [x] Test foundations: the speed tests' module with the cold start measured, and the scripted flows with their runner (#193). The two-phone setup for a reciter and a listener moves to the live's first trial
 
 ## Next, in this order
 
@@ -26,10 +26,10 @@
 
 | Stage | What | State |
 |---|---|---|
-| 0 | A clean start | Two lines left |
+| 0 | A clean start | One line left |
 | 1 | The theme and the main page | Not started |
 | 1b | An app to hand out, with its whole update cycle | Not started |
-| 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Not started. The engine, the search and the reader work today in the old look |
+| 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Not started. The engine, the search and the reader work today in the old look. Found on 23 Dec, to fix here: with the page fonts on the device, a screen reader is given the fonts' codes instead of the words of the page |
 | 3 | «دراسة» and المرجعيات: words and roots, similar verses, notes, bookmarks, collections | Not started. The data behind them is built |
 | 4 | ذِكر and the radio | Not started |
 | 5 | The live: accounts and the owner's page, the listener, the reciter, the moderator, verse tracking | Not started. Three short trials come first |
@@ -60,6 +60,7 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 23 Dec 2026 | Test foundations: the speed tests' module and the scripted flows | #193 |
 | 23 Dec 2026 | The twelve empty modules removed; a test keeps the build and the module list in step | #192 |
 | 23 Dec 2026 | Round 2 of the designer's answers; the app's own update decided from start to end; this page | #191 |
 | 23 Dec 2026 | The tracking plan for design v10 and its events; usage counts on by default | #190 |

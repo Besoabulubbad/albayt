@@ -22,11 +22,11 @@ This is a production app. A screen is merged only when every item below holds. T
 
 | Measure | Budget |
 |---|---|
-| Cold start to Home drawn | ≤ 1.5 s |
+| Cold start to the main page drawn | ≤ 1.5 s |
 | Any screen transition | no dropped frames (60 fps; 120 fps devices smooth) |
 | Mushaf page turn, including its font | ≤ 100 ms to fully drawn after the first visit; no blank page |
 | Playing-word highlight vs audio | within 50 ms of the timing data |
-| Search results (offline, whole Quran) | ≤ 300 ms |
+| Search results (offline, whole Quran) | Within 150 ms of the last key, 95 times in 100; the first search after the app opens within 300 ms ([testing/search.md](../testing/search.md)) |
 | APK size | measured on every release; growth over 1 MB needs a note in the PR |
 
 Measured with Macrobenchmark and baseline profiles on Android; regressions fail CI once the baselines exist.

@@ -53,7 +53,7 @@ Android and iPhone move together: a stage is done on both.
 1. **One identity.** Done. The app, the repository and the code are «البيت» and `albayt` (ADR 0037), and a test fails on an earlier name.
 2. **One toolchain.** Done. The Gradle, Kotlin and Compose versions pass the full gate.
 3. **One structure.** Done. The twelve empty modules are gone, the module list says what each remaining module owns ([architecture/modules.md](architecture/modules.md)), and a test keeps the build and the list in step.
-4. **Test foundations.** The Macrobenchmark module, the Maestro flows and a two-device harness (a reciter and a listener) exist before the screens that need them.
+4. **Test foundations.** Done for what can be built now: the speed tests' module with the cold start measured, and the scripted flows with their runner. The two-device setup for a reciter and a listener is built with the live's first trial (stage 5).
    - *Exit:* the build fails on a module the list does not name or that holds no code; the dependency check is strict for every module; the full gate passes.
 
 ### 1. The theme and the main page
