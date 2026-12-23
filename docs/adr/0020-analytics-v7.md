@@ -1,6 +1,6 @@
 # 0020 — Analytics for design v7: remote settings, more events, zero-result searches; no A/B tests
 
-- **Status:** accepted
+- **Status:** accepted, amended by [0039](0039-usage-data-v10.md)
 - **Date:** 2026-11-28
 - **Deciders:** Mohammad Abu Lubad (owner), Claude
 - **Tags:** analytics, privacy

@@ -4,14 +4,20 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** The user's one-time answer to the consent prompt (DESIGN Prompts; ADR 0008). Unknown counts as no. */
+/**
+ * The state of the «ساعدنا بتحسين البيت» switch (design v10, A9). It starts on (owner, 2026-12-23; ADR 0039):
+ * [Unknown] is a person who never touched it, and counts as on. Only [Denied] stops collection.
+ */
 enum class AnalyticsConsent { Unknown, Granted, Denied }
 
-/** Where events go: Firebase Analytics from Phase 7; nothing before. */
+/** Where events go: Firebase Analytics once it is set up (plan, stage 1b); nothing before. */
 interface AnalyticsSink {
     fun log(name: String, params: Map<String, Any>)
     fun setUserProperty(name: String, value: String)
     fun setCollectionEnabled(enabled: Boolean)
+
+    /** The person turned the switch off: drop what is waiting and ask for this phone's earlier data to be deleted. */
+    fun forgetThisPhone()
 }
 
 /** Sends nothing. Used until Firebase is set up, and in tests. */
@@ -19,11 +25,12 @@ object NoAnalyticsSink : AnalyticsSink {
     override fun log(name: String, params: Map<String, Any>) = Unit
     override fun setUserProperty(name: String, value: String) = Unit
     override fun setCollectionEnabled(enabled: Boolean) = Unit
+    override fun forgetThisPhone() = Unit
 }
 
 /**
- * Where [AnalyticsEvent.unlinked] events go (tracking plan, "Zero-result searches"): a create-only record with no user
- * or install link, never Firebase Analytics. Set up in Phase 7; nothing before.
+ * Where [AnalyticsEvent.unlinked] events go (tracking plan, "Searches that find nothing"): a create-only record with no
+ * user or install link, never Firebase Analytics. Nothing before it is set up.
  */
 fun interface UnlinkedSink {
     fun record(name: String, params: Map<String, Any>)
@@ -34,18 +41,31 @@ object NoUnlinkedSink : UnlinkedSink {
     override fun record(name: String, params: Map<String, Any>) = Unit
 }
 
-/** The user properties the plan allows: no identity, never which staff role. */
-enum class UserProperty(val key: String) {
-    Theme("theme"),
-    SignedIn("signed_in"),
-    Staff("staff"),
-    LocationSource("location_source"),
+/** The user properties the plan allows, with coded values: no identity, no role, no place. */
+sealed class UserProperty(val key: String, val value: String) {
+    class Theme(mode: ThemeCode) : UserProperty(THEME, mode.code)
+    class TextScale(scale: TextScaleCode) : UserProperty(TEXT_SCALE, scale.code)
+    class SignedIn(signedIn: Boolean) : UserProperty(SIGNED_IN, yesNo(signedIn))
+
+    /** Whether a part that can be closed is open on this phone (ADR 0040): its use is read among those who have it. */
+    class Open(place: LockedPlace, open: Boolean) : UserProperty(OPEN + place.code, yesNo(open))
+
+    companion object {
+        private const val THEME = "theme"
+        private const val TEXT_SCALE = "text_scale"
+        private const val SIGNED_IN = "signed_in"
+        private const val OPEN = "open_"
+
+        /** Every property's name, for the test that reads the plan. */
+        val keys: List<String> = listOf(THEME, TEXT_SCALE, SIGNED_IN) + LockedPlace.entries.map { OPEN + it.code }
+    }
 }
 
 /**
- * The only way the app sends analytics (ADR 0008). Nothing leaves before consent is [AnalyticsConsent.Granted]; a
- * denial also asks the SDK to stop collecting on the device. Events are typed, so only the tracking plan can be sent;
- * unlinked ones go only to the [UnlinkedSink].
+ * The only way the app sends analytics (ADR 0008, ADR 0039). Collection is on until the person turns the switch off
+ * ([AnalyticsConsent.Denied]); turning it off stops the SDK on the device and forgets this phone. Events are typed,
+ * so only the tracking plan can be sent; unlinked ones go only to the [UnlinkedSink]. Nothing is sent for a person who
+ * holds a role.
  */
 class Analytics(
     private val sink: AnalyticsSink,
@@ -54,27 +74,41 @@ class Analytics(
 ) {
 
     private val consentState = MutableStateFlow(initialConsent)
+    private val holdsRole = MutableStateFlow(false)
 
-    /** The current answer, for Settings → الخصوصية. */
+    /** The switch's state, for «ما نحفظه عنك». */
     val consent: StateFlow<AnalyticsConsent> = consentState.asStateFlow()
 
     init {
-        sink.setCollectionEnabled(initialConsent == AnalyticsConsent.Granted)
+        sink.setCollectionEnabled(collecting())
     }
 
-    /** Records the user's answer from the prompt or the Settings switch. */
+    /** Records the switch being turned on or off. Turning it off also forgets what this phone sent before. */
     fun setConsent(consent: AnalyticsConsent) {
+        val wasOn = consentState.value != AnalyticsConsent.Denied
         consentState.value = consent
-        sink.setCollectionEnabled(consent == AnalyticsConsent.Granted)
+        sink.setCollectionEnabled(collecting())
+        if (wasOn && consent == AnalyticsConsent.Denied) sink.forgetThisPhone()
+    }
+
+    /**
+     * A person who holds a role (an owner, a moderator, a reciter) is never counted, whatever the switch says: they
+     * are few and known, so their events would point at a person (tracking plan, rule 6).
+     */
+    fun setHoldsRole(holds: Boolean) {
+        holdsRole.value = holds
+        sink.setCollectionEnabled(collecting())
     }
 
     fun log(event: AnalyticsEvent) {
-        if (consentState.value != AnalyticsConsent.Granted) return
+        if (!collecting()) return
         // An unlinked event must never reach the analytics SDK, which ties every event to the app instance.
         if (event.unlinked) unlinkedSink.record(event.name, event.params) else sink.log(event.name, event.params)
     }
 
-    fun setUserProperty(property: UserProperty, value: String) {
-        if (consentState.value == AnalyticsConsent.Granted) sink.setUserProperty(property.key, value)
+    fun setUserProperty(property: UserProperty) {
+        if (collecting()) sink.setUserProperty(property.key, property.value)
     }
+
+    private fun collecting() = consentState.value != AnalyticsConsent.Denied && !holdsRole.value
 }

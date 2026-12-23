@@ -21,30 +21,48 @@ class AnalyticsTest {
         override fun setCollectionEnabled(enabled: Boolean) {
             this.enabled += enabled
         }
+        override fun forgetThisPhone() {
+            forgotten++
+        }
+        var forgotten = 0
     }
 
     @Test
-    fun `nothing_is_sent_before_consent_or_after_a_denial`() {
+    fun `collection_is_on_until_the_switch_is_turned_off`() {
         val sink = RecordingSink()
         val analytics = Analytics(sink)
-        analytics.log(AnalyticsEvent.MushafPage(1))
-        analytics.setUserProperty(UserProperty.Theme, "dark")
+        analytics.log(AnalyticsEvent.WheelBrowse())
+        analytics.setUserProperty(UserProperty.Theme(ThemeCode.Dark))
         analytics.setConsent(AnalyticsConsent.Denied)
-        analytics.log(AnalyticsEvent.MushafPage(2))
-        assertEquals(emptyList(), sink.events)
-        assertEquals(listOf(false, false), sink.enabled)
+        analytics.log(AnalyticsEvent.ChatOpen())
+        analytics.setUserProperty(UserProperty.SignedIn(true))
+        assertEquals(listOf("wheel_browse", "property:theme"), sink.events)
+        assertEquals(listOf(true, false), sink.enabled)
     }
 
     @Test
-    fun `events_flow_only_while_consent_is_granted`() {
+    fun `turning_the_switch_off_forgets_this_phone_once_and_on_again_resumes`() {
         val sink = RecordingSink()
         val analytics = Analytics(sink)
+        analytics.setConsent(AnalyticsConsent.Denied)
+        analytics.setConsent(AnalyticsConsent.Denied)
+        assertEquals(1, sink.forgotten)
+        analytics.log(AnalyticsEvent.StationChange())
         analytics.setConsent(AnalyticsConsent.Granted)
-        analytics.log(AnalyticsEvent.HizbOpen(2))
-        analytics.setConsent(AnalyticsConsent.Denied)
-        analytics.log(AnalyticsEvent.HizbOpen(3))
-        assertEquals(listOf("hizb_open"), sink.events)
-        assertEquals(listOf(false, true, false), sink.enabled)
+        analytics.log(AnalyticsEvent.StationChange())
+        assertEquals(listOf("station_change"), sink.events)
+        assertEquals(listOf(true, false, false, true), sink.enabled)
+        assertEquals(1, sink.forgotten)
+    }
+
+    @Test
+    fun `a_phone_that_starts_with_the_switch_off_sends_nothing`() {
+        val sink = RecordingSink()
+        val analytics = Analytics(sink, AnalyticsConsent.Denied)
+        analytics.log(AnalyticsEvent.StationChange())
+        assertEquals(emptyList(), sink.events)
+        assertEquals(listOf(false), sink.enabled)
+        assertEquals(0, sink.forgotten)
     }
 
     @Test
@@ -73,29 +91,29 @@ class AnalyticsTest {
         val sink = RecordingSink()
         val unlinked = mutableListOf<Pair<String, Map<String, Any>>>()
         val analytics = Analytics(sink, AnalyticsConsent.Granted) { name, params -> unlinked += name to params }
-        val zero = assertNotNull(AnalyticsEvent.SearchZero.of("صبر جميل", "صبر جميل", SearchKind.Smart))
+        val zero = assertNotNull(AnalyticsEvent.SearchZero.of("صبر جميل", "صبر جميل", SearchKind.Text))
         analytics.log(zero)
-        analytics.log(AnalyticsEvent.SearchOptionsOpen())
-        assertEquals(listOf("search_options_open"), sink.events)
-        assertEquals(listOf("search_zero" to mapOf<String, Any>("query" to "صبر جميل", "kind" to "smart")), unlinked)
+        analytics.log(AnalyticsEvent.SearchOption(SearchOptionCode.Forms))
+        assertEquals(listOf("search_option"), sink.events)
+        assertEquals(listOf("search_zero" to mapOf<String, Any>("query" to "صبر جميل")), unlinked)
         assertEquals(listOf("search_zero"), allEvents.filter { it.unlinked }.map { it.name })
     }
 
     @Test
-    fun `nothing_unlinked_is_recorded_without_consent`() {
+    fun `nothing_unlinked_is_recorded_once_the_switch_is_off`() {
         val unlinked = mutableListOf<String>()
         val analytics = Analytics(RecordingSink(), AnalyticsConsent.Denied) { name, _ -> unlinked += name }
-        analytics.log(assertNotNull(AnalyticsEvent.SearchZero.of("صبر", "صبر", SearchKind.Smart)))
+        analytics.log(assertNotNull(AnalyticsEvent.SearchZero.of("صبر", "صبر", SearchKind.Text)))
         assertEquals(emptyList(), unlinked)
     }
 
     @Test
     fun `zero_result_words_are_sent_only_under_the_plans_conditions`() {
-        fun of(raw: String, normalised: String = raw, kind: SearchKind = SearchKind.Smart) =
+        fun of(raw: String, normalised: String = raw, kind: SearchKind = SearchKind.Text) =
             AnalyticsEvent.SearchZero.of(raw, normalised, kind)
 
-        // Smart searches only (owner, 2026-12-02): not quoted, manual, reference or surah searches.
-        SearchKind.entries.filter { it != SearchKind.Smart }.forEach { assertNull(of("صبر", kind = it), it.code) }
+        // Text searches only: not an advanced search, a reference or a surah's name.
+        SearchKind.entries.filter { it != SearchKind.Text }.forEach { assertNull(of("صبر", kind = it), it.code) }
         assertNull(of("رقمي ٠٥٩١٢٣", "رقمي"), "Arabic-Indic digits: nothing is sent, not even the rest")
         assertNull(of("رقمي 0591", "رقمي"), "Latin digits")
         assertNull(of("اسمي ali", "اسمي"), "Latin letters")
@@ -104,31 +122,117 @@ class AnalyticsTest {
         assertNull(of("ص".repeat(51)), "too long")
         assertNull(of("صبر!", "صبر!"), "not letters and spaces")
         assertEquals(
-            mapOf<String, Any>("query" to "صبر جميل", "kind" to "smart"),
-            of("  صَبْرٌ   جَمِيلٌ ", "  صبر   جميل ", SearchKind.Smart)?.params,
+            mapOf<String, Any>("query" to "صبر جميل"),
+            of("  صَبْرٌ   جَمِيلٌ ", "  صبر   جميل ", SearchKind.Text)?.params,
             "spaces are collapsed; the normalised form is what is sent",
         )
     }
 
     @Test
-    fun `positions_and_task_outcomes_are_checked`() {
-        assertFailsWith<IllegalArgumentException> { AnalyticsEvent.DhikrCardOpen(DhikrCard.Moon, position = 0) }
-        assertFailsWith<IllegalArgumentException> { AnalyticsEvent.AyahActionTap(AyahAction.Copy, position = 10) }
+    fun `a_step_belongs_to_a_text_search_only`() {
         assertFailsWith<IllegalArgumentException> {
-            AnalyticsEvent.TaskTime(CoreTask.Tilawa, SecondsBucket.UpToFive, TapsBucket.One, TaskOutcome.Abandoned)
+            AnalyticsEvent.Search(SearchKind.Text, ResultsBucket.Few, SearchFrom.Index)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            AnalyticsEvent.Search(SearchKind.Reference, ResultsBucket.Few, SearchFrom.Index, SearchStepCode.Root)
         }
     }
 
     @Test
-    fun `result_counts_fall_in_v7s_buckets`() {
+    fun `amounts_fall_in_the_plans_buckets`() {
         assertEquals(
             listOf("0", "1-10", "1-10", "11-100", "11-100", "100+"),
             listOf(0, 1, 10, 11, 100, 101).map { ResultsBucket.of(it).code },
         )
+        assertEquals(
+            listOf("0-1", "1-5", "1-5", "5-15", "15-45", "15-45", "45+"),
+            listOf(0, 1, 4, 5, 15, 44, 45).map { MinutesBucket.of(it).code },
+        )
+    }
+
+    @Test
+    fun `a_person_who_holds_a_role_is_never_counted`() {
+        val sink = RecordingSink()
+        val unlinked = mutableListOf<String>()
+        val analytics = Analytics(sink, AnalyticsConsent.Granted) { name, _ -> unlinked += name }
+        analytics.setHoldsRole(true)
+        analytics.log(AnalyticsEvent.ChatSend())
+        analytics.log(assertNotNull(AnalyticsEvent.SearchZero.of("صبر", "صبر", SearchKind.Text)))
+        analytics.setUserProperty(UserProperty.SignedIn(true))
+        assertEquals(emptyList(), sink.events)
+        assertEquals(emptyList(), unlinked)
+        analytics.setHoldsRole(false)
+        analytics.log(AnalyticsEvent.ChatSend())
+        assertEquals(listOf("chat_send"), sink.events)
+        assertEquals(listOf(true, false, true), sink.enabled)
+    }
+
+    @Test
+    fun `user_properties_carry_codes_only`() {
+        val sent = mutableListOf<Pair<String, String>>()
+        val sink = object : AnalyticsSink {
+            override fun log(name: String, params: Map<String, Any>) = Unit
+            override fun setUserProperty(name: String, value: String) {
+                sent += name to value
+            }
+            override fun setCollectionEnabled(enabled: Boolean) = Unit
+            override fun forgetThisPhone() = Unit
+        }
+        val analytics = Analytics(sink, AnalyticsConsent.Granted)
+        analytics.setUserProperty(UserProperty.Theme(ThemeCode.System))
+        analytics.setUserProperty(UserProperty.TextScale(TextScaleCode.Largest))
+        analytics.setUserProperty(UserProperty.SignedIn(false))
+        LockedPlace.entries.forEach { analytics.setUserProperty(UserProperty.Open(it, open = it == LockedPlace.Study)) }
+        assertEquals(
+            listOf(
+                "theme" to "system",
+                "text_scale" to "largest",
+                "signed_in" to "no",
+                "open_diyaa" to "no",
+                "open_furqan" to "no",
+                "open_study" to "yes",
+            ),
+            sent,
+        )
+        assertEquals(UserProperty.keys, sent.map { it.first })
+    }
+
+    @Test
+    fun `no_event_uses_a_name_Firebase_keeps_for_itself`() {
+        val ours = allEvents.map { it.name }.toSet()
+        assertEquals(emptySet(), ours intersect FIREBASE_RESERVED, "Firebase drops an event with a reserved name")
+        assertTrue(ours.none { name -> FIREBASE_PREFIXES.any(name::startsWith) }, "a reserved prefix is used")
+        val keys = allEvents.flatMap { it.params.keys }.toSet() + UserProperty.keys
+        assertTrue(keys.none { key -> FIREBASE_PREFIXES.any(key::startsWith) }, "a reserved prefix is used")
+    }
+
+    @Test
+    fun `nothing_says_what_is_read_or_where_the_person_is`() {
+        val names = allEvents.flatMap { it.params.keys }.toSet() + UserProperty.keys
+        assertEquals(emptySet(), names intersect NEVER_SENT, "tracking plan, rules 2 to 4 and 6")
     }
 
     private companion object {
         const val MAX_VALUE = 40
+
+        /** Tracking plan: nothing about what is read (3), no place (4), no role and nobody else (2, 6). */
+        val NEVER_SENT = setOf(
+            "surah", "ayah", "page", "last_page", "pages", "pages_bucket", "juz", "hizb", "quarter", "subject",
+            "city", "country", "timezone", "location", "location_source", "role", "staff", "target_user",
+        )
+
+        /** Names Firebase Analytics collects by itself; an app event with one of them is dropped. */
+        val FIREBASE_RESERVED = setOf(
+            "ad_activeview", "ad_click", "ad_exposure", "ad_impression", "ad_query", "ad_reward",
+            "adunit_exposure", "app_background", "app_clear_data", "app_exception", "app_remove",
+            "app_store_refund", "app_store_subscription_cancel", "app_store_subscription_convert",
+            "app_store_subscription_renew", "app_update", "app_upgrade", "dynamic_link_app_open",
+            "dynamic_link_app_update", "dynamic_link_first_open", "error", "firebase_campaign", "first_open",
+            "first_visit", "in_app_purchase", "notification_dismiss", "notification_foreground",
+            "notification_open", "notification_receive", "os_update", "session_start",
+            "session_start_with_rollout", "user_engagement",
+        )
+        val FIREBASE_PREFIXES = listOf("firebase_", "google_", "ga_")
 
         /** ADR 0008: no identity, no free text, no exact location. */
         val FORBIDDEN = setOf(
