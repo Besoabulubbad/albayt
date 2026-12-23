@@ -3,6 +3,7 @@ package app.albayt.core.domain
 import app.albayt.core.data.PreferencesRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlin.math.abs
 
 /** «المظهر» in الإعدادات: as the phone, or always light or always dark. */
@@ -18,8 +19,8 @@ data class Look(val appearance: Appearance = Appearance.System, val textScale: F
 val TextSteps: List<Float> = listOf(1f, 1.15f, 1.3f, 1.5f, 1.75f, 2f)
 
 /**
- * The app's own settings, kept on the device (design v10 A3): the appearance and the text size. They are never sent
- * anywhere.
+ * The app's own settings, kept on the device (design v10 A3): the appearance, the text size, and whether the person
+ * takes early versions (ADR 0043). They are never sent anywhere.
  */
 class AppSettings(private val preferences: PreferencesRepository) {
 
@@ -30,7 +31,13 @@ class AppSettings(private val preferences: PreferencesRepository) {
         )
     }
 
+    /** «النسخ المبكرة»: off until the person turns it on. */
+    val earlyVersions: Flow<Boolean> = preferences.observe(EARLY_VERSIONS).map { it == ON }
+
     suspend fun setAppearance(appearance: Appearance) = preferences.put(APPEARANCE, appearance.name)
+
+    suspend fun setEarlyVersions(on: Boolean) =
+        if (on) preferences.put(EARLY_VERSIONS, ON) else preferences.remove(EARLY_VERSIONS)
 
     /** Keeps the step nearest to [scale], so a value that is not a step is never stored. */
     suspend fun setTextScale(scale: Float) = preferences.put(TEXT_SCALE, step(scale).toString())
@@ -41,5 +48,7 @@ class AppSettings(private val preferences: PreferencesRepository) {
     private companion object {
         const val APPEARANCE = "app.appearance"
         const val TEXT_SCALE = "app.textScale"
+        const val EARLY_VERSIONS = "app.earlyVersions"
+        const val ON = "on"
     }
 }

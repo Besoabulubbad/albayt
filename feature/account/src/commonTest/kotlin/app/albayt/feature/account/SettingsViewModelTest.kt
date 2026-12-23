@@ -104,6 +104,31 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun early_versions_are_off_until_chosen_and_each_change_asks_at_once() = runAppTest {
+        val viewModel = viewModel()
+        testScheduler.runCurrent()
+        assertEquals(false, viewModel.state.value.earlyVersions)
+
+        viewModel.onIntent(SettingsIntent.ChooseEarlyVersions(true))
+        testScheduler.runCurrent()
+        assertEquals(true, viewModel.state.value.earlyVersions)
+        assertEquals(1, updates.checks, "turned on, it asks the earlier place at once")
+
+        viewModel.onIntent(SettingsIntent.ChooseEarlyVersions(false))
+        testScheduler.runCurrent()
+        assertEquals(false, viewModel.state.value.earlyVersions)
+        assertEquals(2, updates.checks, "turned off, what was heard of only there is taken back at once")
+
+        // Another start of the app finds what was chosen.
+        viewModel.onIntent(SettingsIntent.ChooseEarlyVersions(true))
+        testScheduler.runCurrent()
+        val again = viewModel()
+        assertNull(again.state.value.look, "the switch is drawn once, with the rest")
+        testScheduler.runCurrent()
+        assertEquals(true, again.state.value.earlyVersions)
+    }
+
+    @Test
     fun installing_is_the_shells_to_do_and_back_leaves() = runAppTest {
         val viewModel = viewModel()
         viewModel.effects.test {

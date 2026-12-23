@@ -33,9 +33,14 @@ data class UpdateRow(
 
 /**
  * الإعدادات (design v10 A3), with what is built: the appearance, the text size and the update. [look] is null only
- * until it is read from the device.
+ * until it is read from the device, and [earlyVersions] is read with it: whether the person takes every tried
+ * version before it becomes the newest for everyone (ADR 0043).
  */
-data class SettingsUiState(val look: Look? = null, val update: UpdateRow) : UiState
+data class SettingsUiState(
+    val look: Look? = null,
+    val update: UpdateRow,
+    val earlyVersions: Boolean = false,
+) : UiState
 
 sealed interface SettingsIntent : UiIntent {
     data object Back : SettingsIntent
@@ -44,6 +49,9 @@ sealed interface SettingsIntent : UiIntent {
     /** One of the steps of «حجم الخط», by its place. */
     data class ChooseTextStep(val index: Int) : SettingsIntent
     data object CheckNow : SettingsIntent
+
+    /** The switch «النسخ المبكرة». */
+    data class ChooseEarlyVersions(val on: Boolean) : SettingsIntent
 
     /** «حدّث» and «أعد المحاولة». */
     data object Download : SettingsIntent

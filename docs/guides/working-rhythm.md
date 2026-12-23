@@ -42,7 +42,7 @@ Every update costs the person a few taps, so not everyone should get every versi
 - **Early:** every version that passed its trial. For the owner, and for whoever turns on «النسخ المبكرة» in الإعدادات.
 - **Everyone:** about once a week, the newest early version becomes the newest for all.
 
-The switch and the second place to ask come as a version of their own (`STATUS.md`). Until then there is one pace, and [release.md](release.md) describes it.
+How the two are published is in [release.md](release.md).
 
 ## The documents
 

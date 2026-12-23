@@ -2,10 +2,25 @@ package app.albayt.core.update
 
 import app.albayt.core.platform.AppRelease
 
-/** The four things the cycle works over, so every rule of it is tested without a phone. */
-class UpdatePorts(val feed: ReleaseFeed, val memory: UpdateMemory, val file: AppFile, val installer: Installer)
+/**
+ * The things the cycle works over, so every rule of it is tested without a phone. [feed] is the place everyone
+ * asks; [early], when there is one, is the earlier place (ADR 0043).
+ */
+class UpdatePorts(
+    val feed: ReleaseFeed,
+    val memory: UpdateMemory,
+    val file: AppFile,
+    val installer: Installer,
+    val early: EarlyPlace? = null,
+)
 
-/** Asks the published place for its small file. Null when it cannot be reached or is no file. */
+/**
+ * The earlier place (ADR 0043): every tried version is published there before it becomes the newest for everyone.
+ * It is asked, together with the place everyone asks, only while the person has [chosen] early versions.
+ */
+class EarlyPlace(val feed: ReleaseFeed, val chosen: suspend () -> Boolean)
+
+/** Asks a published place for its small file. Null when it cannot be reached or is no file. */
 fun interface ReleaseFeed {
     suspend fun latest(): AppRelease?
 }
@@ -13,7 +28,14 @@ fun interface ReleaseFeed {
 /** What the app remembers of the last version it learned of, so a required update holds offline and after a restart. */
 interface UpdateMemory {
     suspend fun known(): AppRelease?
-    suspend fun remember(release: AppRelease)
+
+    /** Whether the known version was heard of only in the earlier place (ADR 0043). */
+    suspend fun early(): Boolean
+
+    suspend fun remember(release: AppRelease, early: Boolean = false)
+
+    /** Nothing is known any more: the version that was found is no longer on offer. */
+    suspend fun forget()
 }
 
 /** How a download ended. */

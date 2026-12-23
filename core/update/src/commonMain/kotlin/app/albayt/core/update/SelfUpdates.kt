@@ -25,6 +25,10 @@ import kotlinx.coroutines.sync.withLock
  *
  * A version below the lowest still allowed makes the update required. That is known from the remembered file too, so
  * it holds offline and after a restart; a place that cannot be reached never lowers what is known.
+ *
+ * What is on offer only moves forward: an answer that names an older version than the one on offer changes nothing,
+ * so a place that answers late never takes an offer back. One thing does take it back (ADR 0043): the person leaves
+ * the earlier place, and the version on offer was heard of only there.
  */
 class SelfUpdates(
     override val running: AppVersion,
@@ -38,6 +42,7 @@ class SelfUpdates(
     override val supported: Boolean = true
 
     private val feed = ports.feed
+    private val early = ports.early
     private val memory = ports.memory
     private val file = ports.file
     private val installer = ports.installer
@@ -56,6 +61,9 @@ class SelfUpdates(
     private var installing: Job? = null
     private var restored = false
 
+    /** Whether the version on offer was heard of only in the earlier place. */
+    private var heardEarly = false
+
     /**
      * What was known before this start, once, before the first answer from the place: a version found earlier is
      * shown again (so a required update holds offline), and the file of a version that is now installed is deleted.
@@ -67,6 +75,7 @@ class SelfUpdates(
         if (known == null || known.version.code <= running.code) {
             file.clear(keep = null)
         } else {
+            heardEarly = memory.early()
             show(known)
         }
     }
@@ -82,21 +91,70 @@ class SelfUpdates(
 
     private suspend fun learn(): CheckOutcome {
         restore()
-        val latest = feed.latest()
+        val chosen = early != null && early.chosen()
+        // The person left the earlier place: a version heard of only there is no longer offered to them.
+        if (heardEarly && !chosen) withdraw()
+        val said = ask(chosen)
+        val latest = said.newest
+        val shown = (current.value as? UpdateState.Found)?.release
         return when {
             latest == null -> CheckOutcome.Unreachable
             // A version this phone's Android cannot run is never offered, and never locks the app: the running
             // version is the last one for this phone.
-            latest.version.code <= running.code || latest.minSdk > android -> CheckOutcome.UpToDate
+            latest.version.code <= running.code || latest.minSdk > android -> nothingNew(shown)
             // A version already found keeps its place in the cycle: a check does not restart a download.
-            shows(latest) -> CheckOutcome.Known
+            shown == latest -> {
+                // The place everyone asks has it now too: it stays on offer whichever places the person asks.
+                if (heardEarly && !said.early) keep(latest, early = false)
+                CheckOutcome.Known
+            }
+            // What is on offer only moves forward: a place that answers late does not bring an older version back.
+            shown != null && shown.version.code > latest.version.code -> CheckOutcome.Known
             else -> {
-                memory.remember(latest)
+                keep(latest, said.early)
                 fetching?.cancel()
+                installing?.cancel()
                 show(latest)
                 CheckOutcome.Found
             }
         }
+    }
+
+    private fun nothingNew(shown: AppRelease?) = if (shown == null) CheckOutcome.UpToDate else CheckOutcome.Known
+
+    /** What the places said: the [newest] version among their answers, and whether only the earlier place has it. */
+    private class Said(val newest: AppRelease?, val early: Boolean)
+
+    /** Asks the place everyone asks, and the earlier one too while the person has [chosen] early versions. */
+    private suspend fun ask(chosen: Boolean): Said {
+        val everyone = feed.latest()
+        val ahead = if (chosen) early?.feed?.latest() else null
+        return when {
+            ahead == null -> Said(everyone, early = false)
+            // The place everyone asks did not answer: until it does, the version counts as heard only here.
+            everyone == null -> Said(ahead, early = true)
+            else -> Said(
+                // A version made required in one place is required whichever place the app heard of it from.
+                newest = (if (ahead.version.code > everyone.version.code) ahead else everyone)
+                    .copy(lowestAllowed = maxOf(ahead.lowestAllowed, everyone.lowestAllowed)),
+                early = ahead.version.code > everyone.version.code,
+            )
+        }
+    }
+
+    private suspend fun keep(release: AppRelease, early: Boolean) {
+        memory.remember(release, early)
+        heardEarly = early
+    }
+
+    /** Nothing is on offer any more: its download and its question are stopped, and what was kept of it is deleted. */
+    private suspend fun withdraw() {
+        fetching?.cancel()
+        installing?.cancel()
+        memory.forget()
+        heardEarly = false
+        file.clear(keep = null)
+        current.value = UpdateState.UpToDate
     }
 
     override fun download() {

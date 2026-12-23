@@ -45,6 +45,12 @@
     <string name="update_bad_file">الملف لم يجتز الفحص ، سننزّله من جديد.</string>
     <string name="update_retry">أعد المحاولة</string>
 
+    <!-- The switch under the update's row (ADR 0043): only in the app that updates itself -->
+    <string name="early_versions">النسخ المبكرة</string>
+    <string name="early_versions_text">تصلك كل نسخة قبل الجميع ، فتكثر التحديثات.</string>
+    <string name="settings_on">مفعّل</string>
+    <string name="settings_off">مغلق</string>
+
     <!-- عن البيت (A8) -->
     <string name="about_title">عن البيت</string>
     <string name="about_name">البيت</string>
