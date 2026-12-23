@@ -92,7 +92,7 @@ Found on the owner's phone with the first update (23 December 2026), and planned
 
 From then on the work goes out in small versions, each holding one thing a person can try (ADR 0043, [the working rhythm](guides/working-rhythm.md)).
 
-- **Two paces of versions** (owner, 24 December 2026; ADR 0043). Every update costs a person a few taps, so not everyone gets every version. A switch in الإعدادات, «النسخ المبكرة», off unless turned on, makes the app ask a second, earlier place. Every tried version goes there; about once a week the newest of them becomes the newest for everyone. The first version in the new rhythm brings it.
+- **Two paces of versions** (owner, 24 December 2026; ADR 0043). Every update costs a person a few taps, so not everyone gets every version. A switch in الإعدادات, «النسخ المبكرة», off unless turned on, makes the app ask a second, earlier place. Every tried version goes there; about once a week the newest of them becomes the newest for everyone. Version 0.1.2 brought it (24 December 2026).
 
 ### 2. قُرآن
 
