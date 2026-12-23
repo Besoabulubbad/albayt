@@ -57,6 +57,7 @@ import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.InstallStart
 import app.albayt.core.platform.MotionSettings
 import app.albayt.core.platform.UpdateState
+import app.albayt.feature.account.accountEntries
 import app.albayt.feature.home.homeEntries
 import app.albayt.feature.mushaf.mushafEntries
 import app.albayt.feature.quranhub.quranHubEntries
@@ -127,7 +128,9 @@ internal fun AppScaffold(modifier: Modifier = Modifier) {
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
         ),
-        entryProvider = entryProvider(fallback = { comingSoon(it, navigator) }) { appEntries(navigator, line) },
+        entryProvider = entryProvider(fallback = { comingSoon(it, navigator) }) {
+            appEntries(navigator, line, install)
+        },
     )
 
     // The Mushaf page reaches the edges of the screen: behind the system bars the ground is the page's paper.
@@ -197,8 +200,13 @@ private const val FRAMES_FIRST = 30
 private val CHECK_GAP = 15.minutes
 
 /** Every feature's entries. Each feature adds its `<name>Entries(navigator)` here. */
-private fun EntryProviderScope<NavKey>.appEntries(navigator: Navigator, line: @Composable () -> Unit) {
+private fun EntryProviderScope<NavKey>.appEntries(
+    navigator: Navigator,
+    line: @Composable () -> Unit,
+    installUpdate: () -> Unit,
+) {
     homeEntries(navigator, line)
+    accountEntries(navigator, installUpdate)
     quranHubEntries(navigator)
     mushafEntries(navigator)
 }

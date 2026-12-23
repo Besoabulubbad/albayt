@@ -1,0 +1,250 @@
+package app.albayt.feature.account
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.component.ListRow
+import app.albayt.core.designsystem.component.RowList
+import app.albayt.core.designsystem.component.RowTrailing
+import app.albayt.core.designsystem.component.SectionHeader
+import app.albayt.core.designsystem.component.SegmentedControl
+import app.albayt.core.designsystem.component.StepSlider
+import app.albayt.core.designsystem.component.TopBar
+import app.albayt.core.designsystem.component.TopBarBack
+import app.albayt.core.designsystem.icon.AppIcon
+import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.designsystem.tokens.TextScales
+import app.albayt.core.domain.Appearance
+import app.albayt.core.domain.Look
+import app.albayt.core.domain.TextSteps
+import app.albayt.core.localization.AppFormatter
+import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.platform.UpdateFailure
+import app.albayt.core.platform.UpdateState
+import app.albayt.feature.account.resources.Res
+import app.albayt.feature.account.resources.account_back
+import app.albayt.feature.account.resources.settings_appearance
+import app.albayt.feature.account.resources.settings_appearance_dark
+import app.albayt.feature.account.resources.settings_appearance_light
+import app.albayt.feature.account.resources.settings_appearance_system
+import app.albayt.feature.account.resources.settings_text_size
+import app.albayt.feature.account.resources.settings_text_size_note
+import app.albayt.feature.account.resources.settings_text_size_phone_large
+import app.albayt.feature.account.resources.settings_title
+import app.albayt.feature.account.resources.settings_update
+import app.albayt.feature.account.resources.update_available
+import app.albayt.feature.account.resources.update_bad_file
+import app.albayt.feature.account.resources.update_check_now
+import app.albayt.feature.account.resources.update_checking
+import app.albayt.feature.account.resources.update_current
+import app.albayt.feature.account.resources.update_downloading
+import app.albayt.feature.account.resources.update_downloading_text
+import app.albayt.feature.account.resources.update_failed
+import app.albayt.feature.account.resources.update_install
+import app.albayt.feature.account.resources.update_last_check
+import app.albayt.feature.account.resources.update_megabytes
+import app.albayt.feature.account.resources.update_no_connection
+import app.albayt.feature.account.resources.update_no_space
+import app.albayt.feature.account.resources.update_now
+import app.albayt.feature.account.resources.update_ready
+import app.albayt.feature.account.resources.update_ready_text
+import app.albayt.feature.account.resources.update_retry
+import app.albayt.feature.account.resources.update_today
+import app.albayt.feature.account.resources.update_unreachable
+import app.albayt.feature.account.resources.update_version
+import app.albayt.feature.account.resources.update_yesterday
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.minus
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * الإعدادات (design v10 A3). Of its groups, the ones whose part of the app exists: the appearance, the text size,
+ * and, last, the update (U7, U8). The notifications and the privacy group join with what they switch.
+ *
+ * - **The text size** adds on top of the phone's own, and the two together never pass 200%. When the phone is
+ *   already there, the slider stays at its first step and says so.
+ * - [reducedMotion] holds the turning ring still.
+ */
+@Composable
+fun SettingsScreen(
+    state: SettingsUiState,
+    onIntent: (SettingsIntent) -> Unit,
+    modifier: Modifier = Modifier,
+    reducedMotion: Boolean = false,
+) {
+    Column(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
+        TopBar(
+            title = stringResource(Res.string.settings_title),
+            back = TopBarBack(stringResource(Res.string.account_back)) { onIntent(SettingsIntent.Back) },
+        )
+        // Nothing is drawn before the settings are read, so no control is seen changing its place.
+        val look = state.look ?: return@Column
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.s24)) {
+            AppearanceGroup(look, onIntent)
+            TextSizeGroup(look, onIntent)
+            SectionHeader(stringResource(Res.string.settings_update), Modifier.sectionSpace())
+            RowList { UpdateRowItem(state.update, onIntent, reducedMotion) }
+        }
+    }
+}
+
+@Composable
+private fun AppearanceGroup(look: Look, onIntent: (SettingsIntent) -> Unit) {
+    SectionHeader(stringResource(Res.string.settings_appearance), Modifier.sectionSpace())
+    val choices = listOf(
+        Appearance.System to stringResource(Res.string.settings_appearance_system),
+        Appearance.Light to stringResource(Res.string.settings_appearance_light),
+        Appearance.Dark to stringResource(Res.string.settings_appearance_dark),
+    )
+    SegmentedControl(
+        options = choices.map { it.second },
+        selected = choices.indexOfFirst { it.first == look.appearance },
+        onSelect = { onIntent(SettingsIntent.ChooseAppearance(choices[it].first)) },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Space.screenGutter),
+    )
+}
+
+@Composable
+private fun TextSizeGroup(look: Look, onIntent: (SettingsIntent) -> Unit) {
+    val format = formatter()
+    // The phone's own text size, before the app's step is added to it.
+    val phone = LocalDensity.current.fontScale / look.textScale
+    val phoneIsLarge = phone >= TextScales.max
+    val step = if (phoneIsLarge) 0 else TextSteps.indexOf(look.textScale).coerceAtLeast(0)
+    val percent = format.percent((TextSteps[step] * PERCENT).toInt())
+    val title = stringResource(Res.string.settings_text_size)
+    SectionHeader(title, Modifier.sectionSpace(), value = percent)
+    StepSlider(
+        steps = TextSteps.size,
+        selected = step,
+        onSelect = { if (!phoneIsLarge) onIntent(SettingsIntent.ChooseTextStep(it)) },
+        label = title,
+        valueText = percent,
+        modifier = Modifier.padding(horizontal = Space.screenGutter),
+    )
+    val note = if (phoneIsLarge) Res.string.settings_text_size_phone_large else Res.string.settings_text_size_note
+    BasicText(
+        stringResource(note),
+        style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted),
+        modifier = Modifier.padding(horizontal = Space.s20).padding(bottom = Space.s4),
+    )
+}
+
+/** The update's row in the state it is in (U8). */
+@Composable
+private fun UpdateRowItem(row: UpdateRow, onIntent: (SettingsIntent) -> Unit, reducedMotion: Boolean) {
+    val format = formatter()
+    val running = stringResource(Res.string.update_version, format.version(row.running.name))
+    val update = row.update
+    when {
+        // A copy that its store updates shows the version it is, and nothing to press.
+        !row.selfUpdating -> ListRow(stringResource(Res.string.update_current), subtitle = running, icon = AppIcon.Done)
+        update is UpdateState.Found -> FoundRow(update, onIntent)
+        row.checking -> ListRow(
+            title = stringResource(Res.string.update_checking),
+            subtitle = running,
+            icon = AppIcon.Download,
+            trailing = RowTrailing.Busy(still = reducedMotion),
+        )
+        else -> ListRow(
+            title = stringResource(Res.string.update_current),
+            subtitle = row.checked?.let { format.parts(running, checked(it, format)) } ?: running,
+            icon = AppIcon.Done,
+            trailing = RowTrailing.Button(
+                stringResource(Res.string.update_check_now),
+                { onIntent(SettingsIntent.CheckNow) },
+            ),
+        )
+    }
+}
+
+@Composable
+private fun FoundRow(found: UpdateState.Found, onIntent: (SettingsIntent) -> Unit) {
+    val format = formatter()
+    val version = format.version(found.release.version.name)
+    when (found) {
+        is UpdateState.Available -> ListRow(
+            title = stringResource(Res.string.update_available),
+            subtitle = format.parts(
+                stringResource(Res.string.update_version, version),
+                stringResource(Res.string.update_megabytes, format.megabytes(found.release.size)),
+            ),
+            icon = AppIcon.Download,
+            trailing = RowTrailing.Button(
+                stringResource(Res.string.update_now),
+                { onIntent(SettingsIntent.Download) },
+                filled = true,
+            ),
+        )
+        is UpdateState.Downloading -> ListRow(
+            title = stringResource(
+                Res.string.update_downloading,
+                format.percent((found.fraction * PERCENT).toInt().coerceIn(0, PERCENT)),
+            ),
+            subtitle = stringResource(Res.string.update_downloading_text),
+            icon = AppIcon.Download,
+            trailing = RowTrailing.Level(found.fraction),
+        )
+        is UpdateState.Ready -> ListRow(
+            title = stringResource(Res.string.update_ready),
+            subtitle = stringResource(Res.string.update_ready_text, version),
+            icon = AppIcon.Download,
+            trailing = RowTrailing.Button(
+                stringResource(Res.string.update_install),
+                { onIntent(SettingsIntent.Install) },
+                filled = true,
+            ),
+        )
+        is UpdateState.Failed -> ListRow(
+            title = stringResource(Res.string.update_failed),
+            subtitle = stringResource(
+                when (found.failure) {
+                    UpdateFailure.NoConnection -> Res.string.update_no_connection
+                    UpdateFailure.NoSpace -> Res.string.update_no_space
+                    UpdateFailure.BadFile -> Res.string.update_bad_file
+                },
+            ),
+            icon = AppIcon.Warning,
+            trailing = RowTrailing.Button(
+                stringResource(Res.string.update_retry),
+                { onIntent(SettingsIntent.Download) },
+            ),
+        )
+    }
+}
+
+/** «آخر فحص اليوم ٩:٤١ ص», or that the place could not be reached. An older day than yesterday says the hour only. */
+@Composable
+private fun checked(at: CheckedAt, format: AppFormatter): String = when (at) {
+    CheckedAt.Unreachable -> stringResource(Res.string.update_unreachable)
+    is CheckedAt.At -> {
+        val day = when (at.day) {
+            at.today -> stringResource(Res.string.update_today)
+            at.today.minus(1, DateTimeUnit.DAY) -> stringResource(Res.string.update_yesterday)
+            else -> ""
+        }
+        stringResource(Res.string.update_last_check, day, format.clock(at.time.hour, at.time.minute))
+            .replace("  ", " ")
+    }
+}
+
+@Composable
+private fun formatter(): AppFormatter {
+    val language = LocalAppLanguage.current
+    return remember(language) { AppFormatter(language) }
+}
+
+/** The room above and below a group's title (the board's `.sec`). */
+private fun Modifier.sectionSpace(): Modifier = padding(top = Space.s8, bottom = Space.s6)
+
+private const val PERCENT = 100

@@ -1,10 +1,12 @@
 package app.albayt.core.update
 
+import app.albayt.core.common.AppClock
 import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.CheckOutcome
 import app.albayt.core.platform.InstallStart
+import app.albayt.core.platform.LastCheck
 import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
 import kotlinx.coroutines.CoroutineScope
@@ -26,19 +28,28 @@ import kotlinx.coroutines.sync.withLock
  */
 class SelfUpdates(
     override val running: AppVersion,
-    private val feed: ReleaseFeed,
-    private val memory: UpdateMemory,
-    private val file: AppFile,
-    private val installer: Installer,
+    ports: UpdatePorts,
     private val scope: CoroutineScope,
+    private val clock: AppClock,
     /** This phone's Android level. A version that needs a later one is not for this phone. */
     private val android: Int = Int.MAX_VALUE,
 ) : AppUpdates {
 
     override val supported: Boolean = true
 
+    private val feed = ports.feed
+    private val memory = ports.memory
+    private val file = ports.file
+    private val installer = ports.installer
+
     private val current = MutableStateFlow<UpdateState>(UpdateState.UpToDate)
     override val state: StateFlow<UpdateState> = current.asStateFlow()
+
+    private val asking = MutableStateFlow(false)
+    override val checking: StateFlow<Boolean> = asking.asStateFlow()
+
+    private val asked = MutableStateFlow<LastCheck?>(null)
+    override val lastCheck: StateFlow<LastCheck?> = asked.asStateFlow()
 
     private val turn = Mutex()
     private var fetching: Job? = null
@@ -61,18 +72,31 @@ class SelfUpdates(
     }
 
     override suspend fun check(): CheckOutcome = turn.withLock {
+        asking.value = true
+        try {
+            learn().also { asked.value = LastCheck(clock.now(), reached = it != CheckOutcome.Unreachable) }
+        } finally {
+            asking.value = false
+        }
+    }
+
+    private suspend fun learn(): CheckOutcome {
         restore()
-        val latest = feed.latest() ?: return@withLock CheckOutcome.Unreachable
-        // A version this phone's Android cannot run is never offered, and never locks the app: the running version
-        // is the last one for this phone.
-        if (latest.version.code <= running.code || latest.minSdk > android) return@withLock CheckOutcome.UpToDate
-        val shown = (current.value as? UpdateState.Found)?.release
-        // A version already found keeps its place in the cycle: a check does not restart a download.
-        if (shown == latest) return@withLock CheckOutcome.Known
-        memory.remember(latest)
-        fetching?.cancel()
-        show(latest)
-        CheckOutcome.Found
+        val latest = feed.latest()
+        return when {
+            latest == null -> CheckOutcome.Unreachable
+            // A version this phone's Android cannot run is never offered, and never locks the app: the running
+            // version is the last one for this phone.
+            latest.version.code <= running.code || latest.minSdk > android -> CheckOutcome.UpToDate
+            // A version already found keeps its place in the cycle: a check does not restart a download.
+            shows(latest) -> CheckOutcome.Known
+            else -> {
+                memory.remember(latest)
+                fetching?.cancel()
+                show(latest)
+                CheckOutcome.Found
+            }
+        }
     }
 
     override fun download() {

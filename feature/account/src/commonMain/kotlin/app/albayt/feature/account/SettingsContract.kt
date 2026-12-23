@@ -1,0 +1,60 @@
+package app.albayt.feature.account
+
+import app.albayt.core.domain.Appearance
+import app.albayt.core.domain.Look
+import app.albayt.core.platform.AppVersion
+import app.albayt.core.platform.UpdateState
+import app.albayt.core.ui.UiEffect
+import app.albayt.core.ui.UiIntent
+import app.albayt.core.ui.UiState
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+
+/** When the app last asked for a newer version, in the phone's own time. */
+sealed interface CheckedAt {
+    /** It asked at [time], today or on [day]. */
+    data class At(val time: LocalTime, val day: LocalDate, val today: LocalDate) : CheckedAt
+
+    /** It asked, and the place could not be reached. */
+    data object Unreachable : CheckedAt
+}
+
+/**
+ * What the update's row shows (design v10 U7, U8). A build that does not update itself ([selfUpdating] false: the
+ * store build, the iPhone app) shows its version only.
+ */
+data class UpdateRow(
+    val running: AppVersion,
+    val selfUpdating: Boolean,
+    val update: UpdateState = UpdateState.UpToDate,
+    val checking: Boolean = false,
+    val checked: CheckedAt? = null,
+)
+
+/**
+ * الإعدادات (design v10 A3), with what is built: the appearance, the text size and the update. [look] is null only
+ * until it is read from the device.
+ */
+data class SettingsUiState(val look: Look? = null, val update: UpdateRow) : UiState
+
+sealed interface SettingsIntent : UiIntent {
+    data object Back : SettingsIntent
+    data class ChooseAppearance(val appearance: Appearance) : SettingsIntent
+
+    /** One of the steps of «حجم الخط», by its place. */
+    data class ChooseTextStep(val index: Int) : SettingsIntent
+    data object CheckNow : SettingsIntent
+
+    /** «حدّث» and «أعد المحاولة». */
+    data object Download : SettingsIntent
+
+    /** «ثبّت». */
+    data object Install : SettingsIntent
+}
+
+sealed interface SettingsEffect : UiEffect {
+    data object Back : SettingsEffect
+
+    /** The app's shell installs: the first time, the sheet before Android's question comes first (U3). */
+    data object Install : SettingsEffect
+}

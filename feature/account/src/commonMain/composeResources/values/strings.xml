@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- حسابي and its pages (design v10 A1, A3, A8, U7, U8). Words follow design/v10/COPY.md. -->
+<resources>
+    <string name="account_back">رجوع</string>
+
+    <!-- حسابي, as a visitor sees it -->
+    <string name="account_title">حسابي</string>
+    <string name="account_settings">الإعدادات</string>
+    <string name="account_settings_about">المظهر ، حجم الخط ، التحديث</string>
+    <string name="account_about">عن البيت</string>
+
+    <!-- الإعدادات (A3) -->
+    <string name="settings_title">الإعدادات</string>
+    <string name="settings_appearance">المظهر</string>
+    <string name="settings_appearance_system">حسب الجهاز</string>
+    <string name="settings_appearance_light">فاتح</string>
+    <string name="settings_appearance_dark">داكن</string>
+    <string name="settings_text_size">حجم الخط</string>
+    <string name="settings_text_size_note">يُضاف إلى حجم الخط في هاتفك ، حتى ٢٠٠٪. صفحة المصحف تبقى كما طُبعت.</string>
+    <string name="settings_text_size_phone_large">حجم الخط في هاتفك كبير بالفعل</string>
+
+    <!-- The update's row and its six states (U7, U8) -->
+    <string name="settings_update">التحديث</string>
+    <string name="update_current">البيت محدَّث</string>
+    <string name="update_version">الإصدار %1$s</string>
+    <string name="update_last_check">آخر فحص %1$s %2$s</string>
+    <string name="update_today">اليوم</string>
+    <string name="update_yesterday">أمس</string>
+    <string name="update_unreachable">تعذّر الفحص ، لا اتصال الآن.</string>
+    <string name="update_check_now">افحص الآن</string>
+    <string name="update_checking">نبحث عن تحديث</string>
+    <string name="update_available">تحديث متوفر</string>
+    <string name="update_megabytes">%1$s م.ب</string>
+    <string name="update_now">حدّث</string>
+    <string name="update_downloading">يُنزَّل التحديث ، %1$s</string>
+    <string name="update_downloading_text">أكمل ما تفعل ، ونخبرك حين يجهز.</string>
+    <string name="update_ready">التحديث جاهز</string>
+    <!-- What installing does. The board says «يُغلق البيت ويفتح من جديد»; Android does not open the app again
+         (docs/design-requests.md, round 4, point 1). -->
+    <string name="update_ready_text">الإصدار %1$s. يُغلق البيت أثناء التثبيت.</string>
+    <string name="update_install">ثبّت</string>
+    <string name="update_failed">تعذّر التحديث</string>
+    <string name="update_no_connection">لا اتصال الآن.</string>
+    <string name="update_no_space">لا مساحة كافية على هاتفك.</string>
+    <string name="update_bad_file">الملف لم يجتز الفحص ، سننزّله من جديد.</string>
+    <string name="update_retry">أعد المحاولة</string>
+
+    <!-- عن البيت (A8) -->
+    <string name="about_title">عن البيت</string>
+    <string name="about_name">البيت</string>
+    <string name="about_text">بيت هادئ للقرآن والذكر. غير ربحي ، بلا إعلانات.</string>
+    <string name="about_sources">مصادر النص والصوت</string>
+    <string name="about_sources_about">من أين نص المصحف وخطه والتلاوة</string>
+
+    <!-- مصادر النص والصوت: the credits of THIRD_PARTY.md, for what the app holds -->
+    <string name="sources_title">مصادر النص والصوت</string>
+    <string name="sources_text">نص القرآن ، وبيانات السور والأجزاء</string>
+    <string name="sources_text_from">مشروع تنزيل</string>
+    <string name="sources_text_link">tanzil.net</string>
+    <string name="sources_pages">صفحات المصحف وخطوطها ، طبعة ١٤٠٥ هـ</string>
+    <string name="sources_pages_from">مجمع الملك فهد لطباعة المصحف الشريف</string>
+    <string name="sources_pages_through">عبر Quran Foundation و QUL</string>
+    <string name="sources_verse_font">خط الآيات خارج الصفحة</string>
+    <string name="sources_verse_font_from">Digital Khatt</string>
+    <string name="sources_verse_font_by">أمين عنان</string>
+    <string name="sources_open_font">رخصة SIL Open Font License 1.1</string>
+    <string name="sources_recitation">التلاوة ، علي جابر</string>
+    <string name="sources_recitation_from">Quran Foundation</string>
+    <string name="sources_recitation_timings">توقيت الآيات من QUL</string>
+    <string name="sources_words">جذور الكلمات وصيغها</string>
+    <string name="sources_words_from">QUL</string>
+    <string name="sources_words_link">qul.tarteel.ai</string>
+    <string name="sources_app_font">خط التطبيق</string>
+    <string name="sources_app_font_from">IBM Plex Sans Arabic</string>
+    <string name="sources_icons">الأيقونات</string>
+    <string name="sources_icons_from">Lucide</string>
+    <string name="sources_icons_terms">رخصة ISC</string>
+    <string name="sources_sky">حساب القمر والشمس</string>
+    <string name="sources_sky_from">Astronomy Engine</string>
+    <string name="sources_sky_by">Don Cross</string>
+    <string name="sources_sky_terms">رخصة MIT</string>
+    <string name="sources_cities">قائمة المدن</string>
+    <string name="sources_cities_from">GeoNames</string>
+    <string name="sources_cities_terms">رخصة CC BY 4.0</string>
+</resources>

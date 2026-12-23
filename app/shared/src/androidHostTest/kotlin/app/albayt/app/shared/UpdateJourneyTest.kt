@@ -14,6 +14,7 @@ import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.CheckOutcome
 import app.albayt.core.platform.InstallStart
+import app.albayt.core.platform.LastCheck
 import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -101,6 +102,33 @@ class UpdateJourneyTest {
     }
 
     @Test
+    fun the_row_in_the_settings_shows_the_same_update_and_installs_the_same_way() {
+        open(UpdateState.UpToDate)
+        tap("حسابي")
+        tap("الإعدادات")
+        see("البيت محدَّث")
+        val before = updater.checks
+        tap("افحص الآن")
+        compose.waitUntil(WAIT) { updater.checks == before + 1 }
+
+        updater.checking.value = true
+        see("نبحث عن تحديث")
+        updater.checking.value = false
+        updater.state.value = UpdateState.Available(release, required = false)
+        see("الإصدار ٠٫١٫١ ، ٨٫٤ م.ب")
+        tap("حدّث")
+        assertEquals(1, updater.downloads)
+
+        updater.state.value = UpdateState.Ready(release, required = false)
+        updater.installs = InstallStart.NeedsPermission
+        tap("ثبّت")
+        // The first time, the sheet before Android's question comes first, from wherever «ثبّت» was pressed.
+        see("اسمح للبيت بتثبيت التحديث")
+        tap("تابع")
+        assertEquals(1, updater.permissionOpened)
+    }
+
+    @Test
     fun a_stopped_update_says_why_and_tries_again() {
         open(UpdateState.Failed(release, required = false, UpdateFailure.NoSpace))
         see("تعذّر التحديث")
@@ -120,7 +148,7 @@ class UpdateJourneyTest {
         see("هذه النسخة لم تعد تعمل. التحديث يأخذ دقيقة.")
         see("الإصدار ٠٫١٫١ ، ٨٫٤ م.ب")
         gone("قُرآن")
-        gone("دخول")
+        gone("حسابي")
         // Back opens nothing behind it.
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         see("حدّث البيت لتكمل")
@@ -164,6 +192,8 @@ class UpdateJourneyTest {
         override val supported = true
         override val running = AppVersion(1000, "0.1.0")
         override val state = MutableStateFlow<UpdateState>(UpdateState.UpToDate)
+        override val checking = MutableStateFlow(false)
+        override val lastCheck = MutableStateFlow<LastCheck?>(null)
         var checks = 0
         var downloads = 0
         var installCalls = 0

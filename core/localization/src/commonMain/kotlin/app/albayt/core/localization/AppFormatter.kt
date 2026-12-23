@@ -39,6 +39,13 @@ class AppFormatter(val language: AppLanguage) {
     }
 
     /** A range with an en dash and no spaces: «١٤٣–١٤٤» / "143–144" (DESIGN §2). */
+    /** An hour of the day as people say it, on twelve hours: «٩:٤١ ص», «٤:٤٩ م». */
+    fun clock(hour: Int, minute: Int): String {
+        val twelve = (hour % HALF_DAY).let { if (it == 0) HALF_DAY else it }
+        val half = if (hour < HALF_DAY) morning else evening
+        return "${digits(twelve)}:${digits(minute).padStart(2, digits(0).single())} $half"
+    }
+
     fun range(from: Int, to: Int): String = "${digits(from)}$EN_DASH${digits(to)}"
 
     /** Parts of one meta line: «تلاوة ، يوتيوب» / "Recitation, YouTube" (design v8: « ، », never «·»). */
@@ -78,6 +85,12 @@ class AppFormatter(val language: AppLanguage) {
     private val surahPrefix: String
         get() = if (language == AppLanguage.Arabic) ARABIC_SURAH else ""
 
+    private val morning: String
+        get() = if (language == AppLanguage.Arabic) ARABIC_MORNING else "am"
+
+    private val evening: String
+        get() = if (language == AppLanguage.Arabic) ARABIC_EVENING else "pm"
+
     private fun localiseDigits(text: String): String = when (language) {
         AppLanguage.Arabic -> buildString(text.length) {
             text.forEach { c -> append(if (c in '0'..'9') ARABIC_INDIC_ZERO + (c - '0') else c) }
@@ -96,6 +109,9 @@ class AppFormatter(val language: AppLanguage) {
         const val ARABIC_COMMA = '،'
         const val ARABIC_PERCENT = '٪'
         const val ARABIC_SURAH = "سورة"
+        const val ARABIC_MORNING = "ص"
+        const val ARABIC_EVENING = "م"
+        const val HALF_DAY = 12
         const val FSI = '⁨'
         const val PDI = '⁩'
     }

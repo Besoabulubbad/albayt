@@ -1,0 +1,51 @@
+package app.albayt.feature.account
+
+import app.albayt.core.domain.Appearance
+import app.albayt.core.domain.Look
+import app.albayt.core.platform.AppRelease
+import app.albayt.core.platform.AppVersion
+import app.albayt.core.platform.UpdateFailure
+import app.albayt.core.platform.UpdateState
+import app.albayt.core.testing.SnapshotCase
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+
+/**
+ * حسابي and its pages (design v10 A1 as a visitor, A3, A8, the sources) and the six states of the update's row (U8).
+ * Light and dark at 100, 130 and 200 %, also at 320 dp.
+ */
+internal val accountSnapshots = listOf(
+    SnapshotCase("account", fullMatrix = true) { AccountScreen({}, {}, {}) },
+    SnapshotCase("settings", fullMatrix = true) { SettingsScreen(settings(row(checked = today)), {}) },
+    SnapshotCase("settings_dark_large") {
+        SettingsScreen(settings(row(checked = CheckedAt.Unreachable), Look(Appearance.Dark, 1.5f)), {})
+    },
+    SnapshotCase("settings_before_read") { SettingsScreen(SettingsUiState(update = row()), {}) },
+    SnapshotCase("settings_checking") { SettingsScreen(settings(row(checking = true)), {}, reducedMotion = true) },
+    SnapshotCase("settings_available") {
+        SettingsScreen(settings(row(UpdateState.Available(release, required = false))), {})
+    },
+    SnapshotCase("settings_downloading") {
+        SettingsScreen(settings(row(UpdateState.Downloading(release, required = false, fraction = 0.4f))), {})
+    },
+    SnapshotCase("settings_ready") { SettingsScreen(settings(row(UpdateState.Ready(release, required = false))), {}) },
+    SnapshotCase("settings_failed") {
+        SettingsScreen(settings(row(UpdateState.Failed(release, required = false, UpdateFailure.NoSpace))), {})
+    },
+    SnapshotCase("settings_store_copy") { SettingsScreen(settings(UpdateRow(running, selfUpdating = false)), {}) },
+    SnapshotCase("about", fullMatrix = true) { AboutScreen(running, {}, {}) },
+    SnapshotCase("sources", fullMatrix = true) { SourcesScreen({}) },
+)
+
+private val running = AppVersion(1000, "1.0")
+private val release =
+    AppRelease(AppVersion(1001, "1.1"), "https://example.org/a.apk", 25_165_824, "a".repeat(64), "", 0)
+private val today = CheckedAt.At(LocalTime(9, 41), LocalDate(2026, 12, 23), LocalDate(2026, 12, 23))
+
+private fun row(
+    update: UpdateState = UpdateState.UpToDate,
+    checking: Boolean = false,
+    checked: CheckedAt? = null,
+) = UpdateRow(running, selfUpdating = true, update, checking, checked)
+
+private fun settings(update: UpdateRow, look: Look = Look()) = SettingsUiState(look, update)

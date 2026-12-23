@@ -11,7 +11,8 @@
 - [x] The cycle inside the app: it learns of a version when it opens and in the background, shows the line on the main page (U1, U2, U5) and a notification, fetches the file and resumes a cut download, checks its size, checksum and signer, hands it to Android's installer with the sheet before its question (U3), and locks the app when the update is required (U4)
 - [x] The store build cannot update itself: a check on every `play` build fails if it contains the update's code or asks to install packages
 - [x] The designer's final package is in the tree, and the theme follows it: every size by its name in the token file, the pressed and focused states, the corners, the update notification's words (#199)
-- [ ] حسابي as a visitor sees it, and الإعدادات with the update's row and its six states (A1, A3, U7, U8); the notification's other states and its «حدّث» (U6)
+- [x] حسابي as a visitor sees it; الإعدادات with the appearance, the text size and the update's row in its six states; «عن البيت» and «مصادر النص والصوت» (A1, A3, A8, U7, U8) (#200)
+- [ ] The notification's other states and its «حدّث» (U6): downloading, ready and stopped, in place. Version 0.1.1
 - [ ] Publishing: the version taken from the tag, the signing key (in GitHub's secrets, with a copy for the owner to keep offline), and the release workflow that makes the signed file and the small file beside it
 - [ ] On the emulator: a published version updates itself to the next, end to end. Which way of installing ends with the app open again is decided there
 - [ ] The tester's page: how to install the first time. Then the file goes to the owner: **version 0.1.0**
@@ -83,6 +84,7 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 23 Dec 2026 | حسابي, الإعدادات with the update's row, «عن البيت» and the sources | #200 |
 | 23 Dec 2026 | The designer's final package; the theme follows its token file | #199 |
 | 23 Dec 2026 | The update cycle inside the app, and the check that the store build has none of it | #198 |
 | 23 Dec 2026 | The lit-door icon, the splash, and the mark on notifications | #197 |
@@ -106,6 +108,6 @@ Newest first.
 
 ## What is true of the app today
 
-- It runs on Android and builds for iPhone in the new look. It opens on the main page, with no tabs; قُرآن is open, and ذِكر, ضِياء and فُرقان are closed.
+- It runs on Android and builds for iPhone in the new look. It opens on the main page, with no tabs; قُرآن is open, and ذِكر, ضِياء and فُرقان are closed. حسابي leads to الإعدادات (the appearance, the text size, the update) and to «عن البيت».
 - Reading the Mushaf, searching it (simple and advanced), listening with the recited ayah lit, changing speed, and downloading surahs all work.
 - Nothing is released, nothing is sent anywhere about its use, and the checks on GitHub are off until stage 7; every change is checked on the developer's machine before it is merged.

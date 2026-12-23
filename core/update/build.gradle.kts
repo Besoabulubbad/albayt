@@ -29,6 +29,7 @@ kotlin {
         commonTest.dependencies {
             implementation(project(":core:testing"))
             implementation(libs.kotlinx.coroutines.test)
+            implementation(libs.kotlinx.datetime) // the test clock's time zone
         }
         named("androidHostTest").dependencies {
             implementation(libs.ktor.client.mock)

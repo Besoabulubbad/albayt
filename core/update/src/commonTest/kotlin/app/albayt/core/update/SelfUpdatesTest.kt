@@ -1,18 +1,24 @@
 package app.albayt.core.update
 
+import app.albayt.core.common.AppClock
 import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.CheckOutcome
 import app.albayt.core.platform.InstallStart
+import app.albayt.core.platform.LastCheck
 import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
 import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.test.TestScope
+import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 /** The cycle of ADR 0041 over a fake place, a fake phone and a fake installer. */
 class SelfUpdatesTest {
@@ -26,7 +32,10 @@ class SelfUpdatesTest {
     private val phone = Phone()
     private val installer = FakeInstaller()
 
-    private fun TestScope.updates() = SelfUpdates(running, place, memory, phone, installer, backgroundScope, ANDROID)
+    private val clock = FixedClock(Instant.parse("2026-12-23T06:41:00Z"))
+
+    private fun TestScope.updates() =
+        SelfUpdates(running, UpdatePorts(place, memory, phone, installer), backgroundScope, clock, ANDROID)
 
     // Learning of a version
 
@@ -58,6 +67,29 @@ class SelfUpdatesTest {
         place.latest = fits
         assertEquals(CheckOutcome.Found, updates.check())
         assertEquals(UpdateState.Available(fits, required = false), updates.state.value)
+    }
+
+    @Test
+    fun the_app_says_while_it_asks_and_when_it_last_asked() = runAppTest {
+        val updates = updates()
+        assertEquals(false, updates.checking.value)
+        assertEquals(null, updates.lastCheck.value, "nothing was asked yet")
+
+        val answer = place.hold()
+        val asking = async { updates.check() }
+        testScheduler.runCurrent()
+        assertEquals(true, updates.checking.value)
+        answer.complete(release(1000))
+        assertEquals(CheckOutcome.UpToDate, asking.await())
+        assertEquals(false, updates.checking.value)
+        assertEquals(LastCheck(clock.now(), reached = true), updates.lastCheck.value)
+
+        // A place that cannot be reached is a check that did not reach it, not a failed update.
+        clock.instant += 20.minutes
+        place.latest = null
+        assertEquals(CheckOutcome.Unreachable, updates.check())
+        assertEquals(LastCheck(clock.now(), reached = false), updates.lastCheck.value)
+        assertEquals(UpdateState.UpToDate, updates.state.value)
     }
 
     @Test
@@ -287,8 +319,18 @@ class SelfUpdatesTest {
         lowestAllowed = lowestAllowed,
     )
 
+    /** The published place: it answers with [latest], at once or when the answer it [hold]s is given. */
     private class Place(var latest: AppRelease? = null) : ReleaseFeed {
-        override suspend fun latest(): AppRelease? = latest
+        private var held: CompletableDeferred<AppRelease?>? = null
+
+        fun hold() = CompletableDeferred<AppRelease?>().also { held = it }
+
+        override suspend fun latest(): AppRelease? = held?.also { held = null }?.await() ?: latest
+    }
+
+    private class FixedClock(var instant: Instant) : AppClock {
+        override val timeZone: TimeZone = TimeZone.UTC
+        override fun now(): Instant = instant
     }
 
     private class Memory : UpdateMemory {

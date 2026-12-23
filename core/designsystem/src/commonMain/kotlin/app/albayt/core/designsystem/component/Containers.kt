@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
@@ -29,6 +31,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
+import app.albayt.core.designsystem.tokens.BoardMeasure
 import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Elevations
 import app.albayt.core.designsystem.tokens.Measure
@@ -55,12 +58,41 @@ fun Card(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: 
     )
 }
 
-/** What a [ListRow] shows on its end side (design v8 §6). */
+/**
+ * A list of rows (the board's `.list`): a `surface` fill, radius `card`, nothing inside but its rows, which it cuts
+ * to its shape. Rows are split by the caller's [Divider].
+ */
+@Composable
+fun RowList(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(Radius.card)
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = Space.screenGutter)
+            .clip(shape)
+            .background(AppTheme.colors.surface),
+        content = content,
+    )
+}
+
+/** What a [ListRow] shows on its end side. */
 sealed interface RowTrailing {
     data object None : RowTrailing
 
-    /** A chevron in `line`: the row opens something. */
+    /** A chevron in `textMuted`: the row opens something. */
     data object Chevron : RowTrailing
+
+    /**
+     * The row's one action as a chip («افحص الآن», «حدّث»): [filled] when it is what the row is for. From large text
+     * it goes under the row's words.
+     */
+    data class Button(val label: String, val onClick: () -> Unit, val filled: Boolean = false) : RowTrailing
+
+    /** How far something is, 0 to 1, as a bar at the row's end. The row's words say the number. */
+    data class Level(val fraction: Float) : RowTrailing
+
+    /** A turning ring: the row is working, and its action is gone until it ends. */
+    data class Busy(val still: Boolean = false) : RowTrailing
 
     /** A value in `meta`, e.g. the chosen reciter. */
     data class Value(val text: String) : RowTrailing
@@ -86,9 +118,11 @@ private fun Modifier.toggles(toggle: RowTrailing.Toggle, shape: Shape): Modifier
     .tappable(shape, Role.Switch, { toggle.onCheckedChange(!toggle.checked) }, ringInside = true)
 
 /**
- * A list row (the board's `.row`): at least 48 high (56 when [settings]), an optional leading icon in `text`, the
- * title in `subhead`, an optional subtitle in `meta`, and a [trailing] part. Rows inside one card are split by
- * `lineSoft` (the caller's [Divider]).
+ * A list row (the board's `.row`): at least 48 high (56 when [settings]), 10 above and below and 12 at its sides, an
+ * optional leading icon in `textMuted`, the title in `label`, an optional subtitle in `meta`, and a [trailing]
+ * part. Rows inside one list are split by `lineSoft` (the caller's [Divider]).
+ *
+ * From large text (150%) a row's button goes under its words, at the row's end (design answers, sizes).
  */
 @Composable
 fun ListRow(
@@ -109,29 +143,51 @@ fun ListRow(
         onClick != null -> Modifier.tappable(shape, Role.Button, onClick, ringInside = true)
         else -> Modifier
     }
-    Row(
+    val under = trailing is RowTrailing.Button && LocalDensity.current.fontScale >= TextScales.large
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = if (settings) Measure.rowTall else Measure.row)
             .then(click)
-            .padding(horizontal = Space.s12, vertical = Space.s10),
-        horizontalArrangement = Arrangement.spacedBy(Space.s12),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = Space.rowPaddingH, vertical = Space.rowPaddingV),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.End,
     ) {
-        if (icon != null) Icon(icon, contentDescription = null, tint = colors.text, size = Size.icon)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.s2)) {
-            BasicText(title, style = AppTheme.text.subhead.copy(color = colors.text))
-            if (subtitle != null) BasicText(subtitle, style = AppTheme.text.meta.copy(color = colors.textMuted))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Space.rowPartsGap),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) Icon(icon, contentDescription = null, tint = colors.textMuted, size = Size.icon)
+            Column(Modifier.weight(1f)) {
+                BasicText(title, style = AppTheme.text.label.copy(color = colors.text))
+                if (subtitle != null) BasicText(subtitle, style = AppTheme.text.meta.copy(color = colors.textMuted))
+            }
+            if (!under) RowEnd(trailing)
         }
-        when (trailing) {
-            RowTrailing.None -> Unit
-            RowTrailing.Chevron ->
-                Icon(AppIcon.Forward, contentDescription = null, tint = colors.line, size = Size.icon)
-            is RowTrailing.Value -> BasicText(trailing.text, style = AppTheme.text.meta.copy(color = colors.textMuted))
-            is RowTrailing.Badge -> Badge(trailing.text)
-            is RowTrailing.Toggle -> TouchTarget { SwitchTrack(trailing.checked) }
-            is RowTrailing.Action -> IconButton(trailing.icon, trailing.label, trailing.onClick)
-        }
+        if (under) RowEnd(trailing)
+    }
+}
+
+@Composable
+private fun RowEnd(trailing: RowTrailing) {
+    val colors = AppTheme.colors
+    when (trailing) {
+        RowTrailing.None -> Unit
+        RowTrailing.Chevron ->
+            Icon(AppIcon.Forward, contentDescription = null, tint = colors.textMuted, size = Size.iconMedium)
+        is RowTrailing.Button -> Chip(
+            text = trailing.label,
+            selected = trailing.filled,
+            onClick = trailing.onClick,
+            height = BoardMeasure.rowChip,
+            action = true,
+        )
+        is RowTrailing.Level -> LevelBar(trailing.fraction, Modifier.width(BoardMeasure.lineBar))
+        is RowTrailing.Busy -> TurningRing(still = trailing.still)
+        is RowTrailing.Value -> BasicText(trailing.text, style = AppTheme.text.meta.copy(color = colors.textMuted))
+        is RowTrailing.Badge -> Badge(trailing.text)
+        is RowTrailing.Toggle -> TouchTarget { SwitchTrack(trailing.checked) }
+        is RowTrailing.Action -> IconButton(trailing.icon, trailing.label, trailing.onClick)
     }
 }
 
@@ -144,13 +200,20 @@ fun Divider(modifier: Modifier = Modifier) {
 }
 
 /**
- * A section header (the board's `.sec`): the title in `subhead` on the start side; an optional link («الكل») on the
- * end side. The title is a heading for screen readers.
+ * A section header (the board's `.sec`): 20 from the screen's sides, the title in `subhead` on the start side; on
+ * the end side an optional link («الكل») or a [value] in `label` («١٣٠٪»). The title is a heading for screen
+ * readers.
  */
 @Composable
-fun SectionHeader(title: String, modifier: Modifier = Modifier, link: String? = null, onLink: (() -> Unit)? = null) {
+fun SectionHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    link: String? = null,
+    onLink: (() -> Unit)? = null,
+    value: String? = null,
+) {
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = Space.screenGutter),
+        modifier = modifier.fillMaxWidth().padding(horizontal = Space.s20),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BasicText(
@@ -159,6 +222,7 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, link: String? = 
             modifier = Modifier.weight(1f).semantics { heading() },
         )
         if (link != null && onLink != null) Button(link, onLink, kind = ButtonKind.Text)
+        if (value != null) BasicText(value, style = AppTheme.text.label.copy(color = AppTheme.colors.textMuted))
     }
 }
 

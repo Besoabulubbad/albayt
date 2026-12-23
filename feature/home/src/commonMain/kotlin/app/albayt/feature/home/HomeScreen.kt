@@ -29,6 +29,7 @@ import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.model.MoonPhaseName
 import app.albayt.feature.home.resources.Res
+import app.albayt.feature.home.resources.home_account
 import app.albayt.feature.home.resources.home_app_name
 import app.albayt.feature.home.resources.home_dhikr
 import app.albayt.feature.home.resources.home_diyaa
@@ -45,7 +46,6 @@ import app.albayt.feature.home.resources.home_phase_waning_gibbous
 import app.albayt.feature.home.resources.home_phase_waxing_crescent
 import app.albayt.feature.home.resources.home_phase_waxing_gibbous
 import app.albayt.feature.home.resources.home_quran
-import app.albayt.feature.home.resources.home_sign_in
 import app.albayt.feature.home.resources.home_soon
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
@@ -56,7 +56,8 @@ import org.jetbrains.compose.resources.stringResource
  * فُرقان as rows. Each is an icon in a circle and a name; nothing else.
  *
  * - [line] is the one line under the head, when something wants the place; the app's shell decides which.
- * - There are no accounts yet, so the head is the visitor's (H1c): «دخول».
+ * - There are no accounts yet, so the head is the visitor's (H1c). Its chip says «حسابي»: the board's «دخول» comes
+ *   with sign-in (stage 5), since until then nothing signs in.
  * - ذِكر opens with its own stage (plan, stage 4); until then it is closed like ضِياء and فُرقان, and a tap on a
  *   closed place says «قريبًا» for four seconds.
  */
@@ -86,7 +87,7 @@ fun HomeScreen(
                         onClick = { onIntent(HomeIntent.OpenMoon) },
                     )
                 },
-                account = HeadAccount.SignIn(stringResource(Res.string.home_sign_in)) {
+                account = HeadAccount.SignIn(stringResource(Res.string.home_account)) {
                     onIntent(HomeIntent.OpenAccount)
                 },
                 line = state.moon?.let { headLine(it, format) },

@@ -69,6 +69,16 @@ class AppFormatterTest {
     }
 
     @Test
+    fun `an_hour_of_the_day_is_said_on_twelve_hours_with_its_half`() {
+        assertEquals("٩:٤١ ص", ar.clock(9, 41))
+        assertEquals("٤:٤٩ م", ar.clock(16, 49))
+        assertEquals("١٢:٠٥ ص", ar.clock(0, 5))
+        assertEquals("١٢:٠٠ م", ar.clock(12, 0))
+        assertEquals("١١:٥٩ م", ar.clock(23, 59))
+        assertEquals("9:41 am", en.clock(9, 41))
+    }
+
+    @Test
     fun `isolate_wraps_text_in_first_strong_isolates`() {
         assertEquals("⁨Quran Foundation⁩", ar.isolate("Quran Foundation"))
     }

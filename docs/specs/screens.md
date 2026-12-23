@@ -19,7 +19,7 @@ Built 23 December 2026. The board draws it; these are the decisions on top of th
 - **The app opens on the main page,** and it is the bottom of the app's one history. Back there closes the app. There is no tab bar.
 - **The head's line** is the night of the month («الليلة ٢٥ من الشهر») once a city is chosen on the Moon page. Without a city it is the phase's name («تربيع أخير»): a night starts at sunset, so it cannot be counted without a place. The board shows the night always; the data wins.
 - **The moon is read again** each time the page comes back on screen, since a night may have passed.
-- **The head is the visitor's (H1c),** «دخول», until accounts exist (stage 5). It opens حسابي.
+- **The head is the visitor's (H1c)** until accounts exist (stage 5). Its chip says «حسابي» and opens حسابي; the board's «دخول» returns with sign-in.
 - **ذِكر is closed, with a lock,** until its own stage (4), like ضِياء and فُرقان. The board draws it open.
 - **A tap on a closed place** says «قريبًا» in a line of confirmation for four seconds, and goes nowhere.
 - **At 200% text** قُرآن's square lies down as a row like the others, as the board draws it.
@@ -48,6 +48,22 @@ Built 23 December 2026, for the app handed out as a file (ADR 0041). The store b
 - **The notification (U6)** is «تحديث متوفر للبيت» with the version and its size («الإصدار ٠٫١٫١ ، ٨٫٤ م.ب»), on its own channel «تحديثات البيت», with no sound and no vibration. For a required update its title is U4's, «حدّث البيت لتكمل». A tap opens the app. It goes away when the app is opened. It is shown only to a person who allowed notifications. Its other states (downloading, ready, stopped) and its «حدّث» come with the row in الإعدادات.
 - **At large text (from 150%)** the line's button goes under its words, at the line's end.
 - **After the install** Android closes the app; the person opens it again.
+
+### حسابي, الإعدادات, «عن البيت» and the sources (A1, A3, A8, U7, U8)
+
+Built 23 December 2026, as a visitor sees them: accounts come with the live (stage 5).
+
+- **The way in** is the chip in the main page's head. It says «حسابي», not the board's «دخول»: until sign-in exists, nothing signs in, and a chip that says so would not be true. «دخول» returns with accounts.
+- **حسابي** has the rows whose pages exist: الإعدادات and «عن البيت». The person's name and picture, أسئلتي, مرجعياتي, «قواعد البيت», «رأيك» and خروج join with what they need.
+- **الإعدادات** has the groups whose part of the app exists:
+  - **المظهر:** حسب الجهاز, فاتح, داكن. The whole app follows at once, and so do the phone's own bars. The choice is kept on the device.
+  - **حجم الخط:** six steps, 100, 115, 130, 150, 175 and 200%, added on top of the phone's own size; the two together never pass 200%. When the phone is already at 200% the slider stays at its first step and says «حجم الخط في هاتفك كبير بالفعل». The Mushaf page never follows it.
+  - **التحديث**, last: the row of U7 with its six states (U8). «افحص الآن» asks at once. A check that cannot reach the place is not a failed update: the row stays «البيت محدَّث» and says «تعذّر الفحص ، لا اتصال الآن.» where the last check was. «ثبّت» installs the same way as the line on the main page, with the sheet before Android's question the first time. A copy that its store updates (the store build, the iPhone app) shows its version only.
+  - The notifications and the privacy group join with what they switch.
+- **The app opens in the look that was chosen:** nothing is drawn before it is read from the device, and Android keeps its splash until then.
+- **«عن البيت»:** the mark, the name, the version in use, the one paragraph, and «مصادر النص والصوت». «قواعد البيت» and «ما نحفظه عنك» join with the live and with usage counts.
+- **«مصادر النص والصوت»** lists what the app holds from others, as `THIRD_PARTY.md` does: what it is, whose it is, and on what terms. A name in Latin letters keeps its place in its line.
+- **The ready update's words** are «الإصدار ١٫١. يُغلق البيت أثناء التثبيت.», not the board's «ويفتح من جديد», until the install is tried on the emulator (requests, round 4, point 1).
 
 ## 1. Home
 

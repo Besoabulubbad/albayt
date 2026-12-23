@@ -22,4 +22,15 @@ internal object BoardMeasure {
     /** U4: the tile of accent that carries the mark, and the mark on it. */
     val markTile: Dp = 72.dp
     val markOnTile: Dp = 56.dp
+
+    /** U8: a chip that is a row's one action is 36 tall, in its 48 target. */
+    val rowChip: Dp = 36.dp
+
+    /** `.sld`: a slider's track and its round thumb. */
+    val sliderTrack: Dp = 4.dp
+    val sliderThumb: Dp = 20.dp
+
+    /** `.spin`: the turning ring, and the width of its line (2.5 of the drawing's 24). */
+    val ring: Dp = 20.dp
+    val ringLine: Dp = 2.dp
 }

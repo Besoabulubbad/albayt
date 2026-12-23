@@ -1,0 +1,22 @@
+plugins {
+    id("albayt.kmp.feature")
+    id("albayt.screenshot")
+}
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            api(project(":core:common")) // SettingsViewModel takes the clock
+            api(project(":core:platform")) // AppUpdates, which the update's row shows
+            api(libs.kotlinx.datetime) // the last check's hour, in the phone's own time, is part of the state
+        }
+        commonTest.dependencies {
+            implementation(project(":core:data")) // the settings are kept through its preferences
+            implementation(libs.turbine)
+        }
+    }
+}
+
+compose.resources {
+    packageOfResClass = "app.albayt.feature.account.resources"
+}
