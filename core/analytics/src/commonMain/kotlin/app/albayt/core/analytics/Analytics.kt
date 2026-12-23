@@ -40,13 +40,17 @@ sealed class UserProperty(val key: String, val value: String) {
     class TextScale(scale: TextScaleCode) : UserProperty(TEXT_SCALE, scale.code)
     class SignedIn(signedIn: Boolean) : UserProperty(SIGNED_IN, yesNo(signedIn))
 
+    /** Whether a part that can be closed is open on this phone (ADR 0040): its use is read among those who have it. */
+    class Open(place: LockedPlace, open: Boolean) : UserProperty(OPEN + place.code, yesNo(open))
+
     companion object {
         private const val THEME = "theme"
         private const val TEXT_SCALE = "text_scale"
         private const val SIGNED_IN = "signed_in"
+        private const val OPEN = "open_"
 
         /** Every property's name, for the test that reads the plan. */
-        val keys: List<String> = listOf(THEME, TEXT_SCALE, SIGNED_IN)
+        val keys: List<String> = listOf(THEME, TEXT_SCALE, SIGNED_IN) + LockedPlace.entries.map { OPEN + it.code }
     }
 }
 

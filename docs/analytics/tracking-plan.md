@@ -42,6 +42,7 @@ The reading is fixed in advance, so a number leads to an action and not to a deb
   - fewer than 30 started the task (success).
 - **When each can be read.** Reach and success need two weeks. Return needs five: the week, and the four after it.
 - **Who is counted:** only people who turned the switch on, and nobody who holds a role. They are not everyone and not typical, so we read shares and changes, never totals.
+- **A part that can be closed** (ADR 0040) is read among the counted people for whom it is open (`open_study`, `open_diyaa`, `open_furqan`), not among everyone. While it is open for fewer than 30 of them its line is blank. Taps on a closed part (`locked_tap`) say how much it is wanted before it opens.
 - **One change at a time.** A change made because of a number is checked against the same number once it can be read again. There are no A/B tests.
 
 ### The switch decides how much this plan can tell us
@@ -85,10 +86,10 @@ The app sends only the events of this page. Firebase Analytics adds these on its
 
 - **Its own events:** `first_open`, `session_start`, `user_engagement` (the time a screen stayed open), `app_update`, `os_update`, `app_remove` (Android), `app_clear_data`, and `app_exception` with the crash reports.
 - **The install's random number** (rule 2). Every reach and return figure rests on it.
-- **About the phone:** its model, its system's version, the app's version and the phone's language.
-- **A rough place, which we did not ask for:** the country, taken from the connection, and how far the phone's clock is from world time. Firebase's "granular location and device data" is turned off for every region, so the city and the region are not kept.
+- **About the phone:** whether it is a phone or a tablet, its system and that system's main version, the app's version and the phone's language. Firebase's "granular location and device data" is turned off for every region, so the phone's make and model are not kept.
+- **A rough place, which we did not ask for:** the country and the region within it, taken from the connection, and how far the phone's clock is from world time. With that setting off the city is not kept. Firebase has no setting that stops the country.
 
-The switch's words say «لا موقع». The country is not a person's place, but it is not nothing, so the words are put to the owner and the designer ([design-requests.md](../design-requests.md), round 2).
+The switch's words say «لا موقع». A country and a region are not a person's place, but they are not nothing, so the words are put to the owner and the designer ([design-requests.md](../design-requests.md), round 2). Counting on our own service, once it is hosted, would keep no place at all.
 
 ## Questions and the events that answer them
 
@@ -204,6 +205,9 @@ The screens only a moderator, a reciter or an owner sees have no `screen_name`: 
 | `theme` | light, dark, system | Which theme the screenshots must serve first |
 | `text_scale` | normal, large, largest | How many people read at large text |
 | `signed_in` | yes, no | Reading a feature's reach among people who can use it |
+| `open_diyaa` | yes, no | Whether ضِياء is open on this phone (ADR 0040) |
+| `open_furqan` | yes, no | Whether فُرقان is open on this phone |
+| `open_study` | yes, no | Whether «دراسة» is open on this phone |
 
 ## What needs no switch
 

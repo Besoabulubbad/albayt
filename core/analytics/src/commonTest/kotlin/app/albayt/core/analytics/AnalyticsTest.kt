@@ -163,7 +163,18 @@ class AnalyticsTest {
         analytics.setUserProperty(UserProperty.Theme(ThemeCode.System))
         analytics.setUserProperty(UserProperty.TextScale(TextScaleCode.Largest))
         analytics.setUserProperty(UserProperty.SignedIn(false))
-        assertEquals(listOf("theme" to "system", "text_scale" to "largest", "signed_in" to "no"), sent)
+        LockedPlace.entries.forEach { analytics.setUserProperty(UserProperty.Open(it, open = it == LockedPlace.Study)) }
+        assertEquals(
+            listOf(
+                "theme" to "system",
+                "text_scale" to "largest",
+                "signed_in" to "no",
+                "open_diyaa" to "no",
+                "open_furqan" to "no",
+                "open_study" to "yes",
+            ),
+            sent,
+        )
         assertEquals(UserProperty.keys, sent.map { it.first })
     }
 
