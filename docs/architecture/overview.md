@@ -31,7 +31,7 @@ flowchart TB
     track["tracking<br/>what listeners see"]
     rt["realtime<br/>the one interface to the server"]
     db["database<br/>SQLDelight"]
-    analytics["analytics<br/>allow-list · consent"]
+    analytics["analytics<br/>allow-list · the switch"]
     platform["platform<br/>location · haptics · share · notifications"]
     model[model] ; common[common] ; testing[testing]
   end
@@ -76,7 +76,7 @@ Navigation 3. Keys are `@Serializable` in `core:navigation`; each feature contri
 - **Downloaded once:** the Mushaf's page fonts (ADR 0013); surahs to listen to offline (ADR 0034); the tracking model, wherever tracking runs.
 - **Through our Cloud Function:** recitation records (ADR 0007); the audio is streamed or downloaded to private storage.
 - **From our service:** the account's name and role, the schedule of lives, the person's questions, the people they blocked.
-- **From Firebase:** what each radio station plays now. **To Firebase,** only while the person's switch is on: usage counts from the tracking plan, and crash reports.
+- **From Firebase:** what each radio station plays now. **To Firebase,** unless the person turned the switch off: usage counts from the tracking plan, and crash reports.
 
 ### Quran engine (`core:quran`)
 
@@ -125,7 +125,7 @@ Pure computation from time and place: the moon's phase, lit fraction, distance, 
 | Token contrast in both themes | unit test |
 | Koin graph complete | Koin `verify()` |
 | The live's rules under every sequence of events (stage 5) | tests of `core:live`, then a client that breaks the rules |
-| Analytics events only from the plan, only after consent | wrapper tests |
+| Analytics events only from the plan, none once the switch is off, none for a person who holds a role | wrapper tests |
 | Visual regressions (light and dark, three text sizes, two widths) | Roborazzi, Android and iPhone |
 | Performance budgets | Macrobenchmark (its module is added in stage 0) |
 

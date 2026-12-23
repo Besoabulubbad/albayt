@@ -98,7 +98,7 @@ A real reciter, a moderator and listeners on real phones, following a checklist:
 - After a live ends (and after its two hours, if kept), the service holds no chat text.
 - Logs hold no message text, no names and no sound.
 - The app's and the service's keys come from build settings; a test searches the built app for the server's secret.
-- Usage events from the live are only those in the tracking plan, and none before consent.
+- Usage events from the live are only those in the tracking plan, none once the person has turned the switch off, and none for a moderator, a reciter or an owner.
 
 ## Done means
 

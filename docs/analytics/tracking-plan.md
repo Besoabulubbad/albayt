@@ -1,327 +1,246 @@
 # Tracking plan
 
-The only list of what «البيت» collects (ADR [0008](../adr/0008-analytics-and-crash-reporting.md), amended by ADR [0020](../adr/0020-analytics-v7.md)). **Every event answers a product question. No question, no event.** Owned by the analysis agent (`.claude/agents/analytics-analyst.md`); changed only through a reviewed PR.
+What «البيت» collects about its use, and how that becomes decisions (ADR [0008](../adr/0008-analytics-and-crash-reporting.md), [0020](../adr/0020-analytics-v7.md), [0039](../adr/0039-usage-data-v10.md)). It exists so the app can be improved from what people do, without waiting for a report or a review. **Every event the app sends is listed here, and each answers a question below. No question, no event.** What Firebase adds by itself is listed too. Owned by the analysis agent (`.claude/agents/analytics-analyst.md`); changed only through a reviewed PR.
 
-- **Status:** v2, 2026-12-02, revised for design v8 (ADR [0022](../adr/0022-design-v8.md)) under ADR [0020](../adr/0020-analytics-v7.md). Replaces v1 (2026-11-28, design v7); the differences are listed in "Changes from v1" at the end.
+- **Status:** v3, 2026-12-23, for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
+
+## What we want to know
+
+For every place and every feature, four things:
+
+| | The question | How it is measured |
+|---|---|---|
+| **Used** | Do people open it? | **Reach:** of the people counted who used the app in a week, the share who opened it |
+| **Easy to find** | Do people get to it, and through which door? | Reach, read together with the door people came through (`from`). A feature most people reach only through search, or only by going back, has no door of its own |
+| **Useful** | Do they come back to it, and does it do its job? | **Return:** of the people who used it in a week, the share who use it again in the next four. **Success:** of those who start its task, the share who finish |
+| **In the way** | Where do people stop or fail? | Dead ends (`screen_state`), refused permissions, tasks started and not finished, searches that find nothing, crashes |
+
+## How the numbers become decisions
+
+### The scoreboard's lines
+
+These are judged by the table below: **search, advanced search, the reader, listening, «دراسة», المرجعيات, collections, «التنزيلات», the radio, joining a live, listening to a live without joining, asking in a live, raising a hand, the chat, the moon, each widget, each shortcut.**
+
+Pages a person must be able to reach whatever their numbers (settings, sign-in, «قواعد البيت», «عن البيت», «ما نحفظه عنك», the blocked list, «رأيك») have their reach read, and are never judged by the table.
+
+### The reading
+
+The reading is fixed in advance, so a number leads to an action and not to a debate.
+
+| Reach | Return | What it means | What we do |
+|---|---|---|---|
+| High | High | Found and useful | Keep it, and protect it in any redesign |
+| Low | High | Useful to those who find it, but hidden | Move it closer, rename its door, or add a door where people already are |
+| High | Low | Found, then not used again | It does not do its job: read its success and its dead ends, and fix that |
+| Low | Low | Neither found nor missed | Look once at its dead ends. If they do not explain it, simplify it or remove it |
+| Between the bars, in either | | Not clear yet | Change nothing; read it again next month |
+
+- **Starting bars:** reach is low under 10% and high from 30%; return is low under 20% and high from 40%. The first month's numbers replace these, once, in a PR.
+- **Not enough to read.** A line is left blank, never shown as zero, when:
+  - fewer than 100 counted people used the app that week (reach);
+  - fewer than 30 counted people used the feature in the week being followed (return);
+  - fewer than 30 started the task (success).
+- **When each can be read.** Reach and success need two weeks. Return needs five: the week, and the four after it.
+- **Who is counted:** everyone who has not turned the switch off, except people who hold a role. That is nearly everyone, so shares can be trusted; totals still leave out those who turned it off.
+- **A part that can be closed** (ADR 0040) is read among the counted people for whom it is open (`open_study`, `open_diyaa`, `open_furqan`), not among everyone. While it is open for fewer than 30 of them its line is blank. Taps on a closed part (`locked_tap`) say how much it is wanted before it opens.
+- **One change at a time.** A change made because of a number is checked against the same number once it can be read again. There are no A/B tests.
+
+### The switch, and what people are told
+
+Collection is on from the first day, so the numbers speak for nearly everyone. That only stays fair if people know:
+
+- **People are told.** One line on the main page, shown once in the first week, says that anonymous counts of what is used are collected, and opens the switch. Its words and its place are the designer's ([design-requests.md](../design-requests.md)).
+- **«ما نحفظه عنك» says it plainly,** with the switch beside the words.
+- **Turning it off is one tap,** and it deletes what that phone sent before, so there is nothing of that person left to filter out.
+- **Every month the review compares** the people counted with the stores' count of active phones. The gap is the people who turned it off.
+
+## The rhythm
+
+| When | What | Where it is written |
+|---|---|---|
+| Two weeks after a release | The changed feature's reach and success, against the two weeks before | The release's PR |
+| Every month | The whole scoreboard, with return where five weeks have passed; the three worst dead ends; at most three changes to make; what to stop measuring | `docs/analytics/reviews/YYYY-MM.md`, by the analysis agent |
+| Every three months | Is each event still answering a question someone acts on? Events that are not are removed | A PR on this page |
+
+In the free tier the exported tables are kept for about two months, so each monthly review saves its totals in the repository. A review holds numbers only: never the words of a search.
 
 ## Rules for every event
 
-1. **Consent first.** Nothing is collected before the user agrees (F1 step 2 or Settings «ما نجمعه»). Turning the switch off stops collection at once and drops anything queued. We do not count declines; the consent rate is unknown by design.
-2. **No identity.** No user ID (even when signed in), name, email, Google or Firebase Auth ID, profile or post author, precise location, contacts or advertising ID. No random install id of our own.
-3. **No free text, with one exception.** Post, reply, live-comment, moderator-message and feedback text, and search queries, are never sent. **The single exception:** the normalised words of a Quran search that found **nothing at any step**, sent under the conditions in "Zero-result searches" below, through a channel that carries no user or install link. Every other search is counts and codes only.
-4. **Quran position** is allowed only at page, hizb, surah, door or station level. Never verse text, never a verse key (surah:ayah), never which word, root or lemma, never which verses were picked.
-5. **Names** are `snake_case`, at most 40 characters. Parameters and their values come only from "Parameter values" below; values are short codes, small integers or buckets.
-6. **Screen views** are sent manually from the navigation layer as `screen_view` with the destination's `screen_name` code (list below), never automatically, and **never with the destination's arguments** (no page, verse key, door entry, post id, show id, user id or video id in `screen_name`).
-7. **Measure without nudging.** Nothing here is used to build streaks, "days in a row", goals or reminders that push. وقتي مع القرآن and the WeekStrip stay on the device and are never sent. Points, grades, «مفيد» and best answers are never turned into engagement targets.
-8. **Analytics for paths, Firestore for outcomes.** Analytics measures what only the device sees: how people move, where they stop, what fails. What the server already holds (posts accepted or rejected, «مفيد» marks, best answers, comment counts per live, every moderator action) is counted from Firestore in aggregate and is **not** duplicated as an event.
+1. **On, until the person turns it off** (owner, 2026-12-23). The switch «ساعدنا بتحسين البيت» (A9, under «ما نحفظه عنك») starts on. It covers usage counts and crash reports together. The app tells people it is on and where to turn it off. Turning it off stops collection at once, drops anything waiting, and asks for what that phone sent before to be deleted. Nothing is sent afterwards, not even that it was turned off.
+2. **No identity.** No user ID, even when signed in. No name, sign-in, account id or advertising ID, and no install id of our own. Firebase gives each install a random number of its own, which is how one phone's events are told from another's; we never read it, store it or join it to an account.
+3. **Nothing about what is read or heard.** No surah, ayah, page, juz, hizb, word or root, in any event. How long is sent only as a bucket.
+4. **No place from us.** We never send the city, the coordinates or the time zone. What Firebase itself derives is said below.
+5. **No free text, with one exception.** Chat messages, notes, names, feedback and searches are never sent. The exception is the words of a search that found nothing, under "Searches that find nothing".
+6. **People who hold a role are never counted.** An owner, a moderator and a reciter are few and known, so their events would point at a person. The app sends nothing for them, whatever their switch says, and no event names a role or another person.
+7. **Never joined.** Usage events are never matched with the service's records, by time or by any other means.
+8. **Names** are `snake_case`, at most 40 characters, and never a name Firebase keeps for itself. Parameters and their values come only from "Parameter values"; values are short codes or buckets.
+9. **Screen views** are sent by the navigation layer as `screen_view` with the screen's code, never automatically and never with the screen's arguments.
+10. **Measure without nudging.** Nothing here builds streaks, goals or reminders.
+11. **The device for paths, the service for totals.** What the service already knows as a total is read from the service, with no phone behind it, and is not sent again from the phone.
+12. **Crash reports carry no content.** No key, log line or message in a crash report may hold a position in the Quran, a search, a name or a message.
 
-## Product questions and the events that answer them
+## What Firebase adds by itself
+
+The app sends only the events of this page. Firebase Analytics adds these on its own while the switch is on, and they are part of what is collected:
+
+- **Its own events:** `first_open`, `session_start`, `user_engagement` (the time a screen stayed open), `app_update`, `os_update`, `app_remove` (Android), `app_clear_data`, and `app_exception` with the crash reports.
+- **The install's random number** (rule 2). Every reach and return figure rests on it.
+- **About the phone:** whether it is a phone or a tablet, its system and that system's main version, the app's version and the phone's language. Firebase's "granular location and device data" is turned off for every region, so the phone's make and model are not kept.
+- **A rough place, which we did not ask for:** the country and the region within it, taken from the connection, and how far the phone's clock is from world time. With that setting off the city is not kept. Firebase has no setting that stops the country.
+
+The switch's words say «لا موقع». A country and a region are not a person's place, but they are not nothing, so the words are put to the owner and the designer ([design-requests.md](../design-requests.md), round 2). Counting on our own service, once it is hosted, would keep no place at all.
+
+## Questions and the events that answer them
 
 | # | Question | Events (parameters) |
 |---|---|---|
-| Q1 | Which areas do people use, how often, and for how long? | `screen_view` (`screen_name`); engagement time is automatic |
-| Q2 | Do people read the Mushaf, how much, and where do they stop? | `mushaf_page` (`page`), at most once per page per visit; `reading_end` (`surface`, `pages`, `minutes_bucket`, `last_page`) |
-| Q3 | Do people keep their «تلاوة» (the hizb reading), and do they continue or stop when one is finished? | `hizb_open` (`hizb`); `hizb_finish` (`hizb`) when C8 «أتممت» is reached; `hizb_next` (`hizb`) for «تابع إلى الحزب n الآن». «يكفي اليوم» is a `hizb_finish` with no `hizb_next`. Reminders: `notification_open` and `reminder_set` |
-| Q4 | Is listening used, from where, and does it fail? | `audio_play` (`mode`, `reciter`) when a new recitation starts; `audio_download` (`surah`); `audio_error` (`kind`) |
-| Q5 | Which topics (موضوعات, the doors) interest people? Does «تذكرة» lead anywhere? | `door_open` (`door_id`); the تذكرة card is `dhikr_card_open` with `card` `tadhkira_door` or `tadhkira_mushaf` (Q19); the تذكرة widget is `widget_open` (Q22) |
-| Q6 | Do people travel through الضياء? Where do they stop? | `station_open` (`station`); `journey_finish` |
-| Q7 | Do people find what they search for, from which field, and what do they look for and not find? | `search` (`kind`, `step`, `results_bucket`, `terms`, `typing`, `scoped`, `from`, and in manual mode `match`, `forms`, `exclude`, `ops`), once per settled query (see "When a search is counted"), never per keystroke; `search_open_result` (`kind`, `step`, `rank`); zero-result words: `search_zero` (`query`, `kind`), see its own section |
-| Q8 | Do people save, and what? | `save_add` (`kind`, `from`, `in_other`) on the tick, not on «احفظ»; `save_remove` (`kind`) |
-| Q9 | Where do people drop out of posting in المجتمع, and where do posts start? | `compose_start` (`type`, `from`); `compose_submit` (`type`); `compose_cancel` (`type`, `step`). Acceptance and rejection rates, and how many sub-questions and verses questions carry, come from Firestore, not Analytics |
-| Q10 | Are lives and videos watched, and do live details and «ذكّرني» help? | `live_room_open` (`from`) when B2 opens, without `show_id` (owner, 2026-12-02); `live_open_tiktok` (`show_id`, `from`); `remind_toggle` (`show_id`, `on`, `from`); `video_play` (`video_id`); live details (B4) views are `screen_view` `live_details` |
-| Q11 | Which notifications help, and which annoy? | `notification_open` (`category`); `notification_setting` (`category`, `on`) |
-| Q12 | Which settings do people change? | `theme_set` (`mode`); `location_source` (`source`); `reminder_set` (`which`, `on`) |
-| Q13 | Do people update the APK? | `update_seen` (`version`); `update_open` (`version`) |
-| Q14 | Who leaves? | `app_remove` (automatic, Android); FCM unregistered tokens |
-| Q15 | What breaks? | Crashlytics crashes and non-fatals; non-fatal `content_mismatch` if a quote cannot be placed at runtime |
-| Q16 | Which study tools are used, from where, and do they lead back to reading? | `study_open` (`tool`, `from`); `study_follow` (`tool`, `target`). **Entry points pending:** word tap is off and the AyahSheet has no study action (ADR 0018, unchanged in ADR 0022), so today only `from` = `search`, `collection`, `panel` and `index` can occur; the others stay defined for when entry points are decided |
-| Q17 | Is manual search («البحث المتقدم», C7) found, understood, and does it find something? | `search_options_open` when C7 is opened; `search` with `kind` `manual` and its `match`, `forms`, `exclude`, `ops`, `scoped`; found-rate from `results_bucket` and `search_open_result` |
-| Q18 | Do people organise verses into collections (now under الإعدادات › حسابي), and use them? | `collection_create` (`count`: collections held after creating); `save_add` (`from`, `in_other`); `collection_share` (`target`); `note_add`; listening to a collection is `audio_play` `mode` `collection`; finding مجموعاتي in its new place is `screen_view` `collections` after `settings` |
-| Q19 | Do the four tabs and الذكر's cards work: which are used, in which position, and what is never tapped? Does opening المجتمع on البثوث suit people? | `tab_open` (`tab`) on a TabBar tap; `dhikr_card_open` (`card`, `position`); views of الذكر from `screen_view` `dhikr` are the denominator. For المجتمع: `screen_view` `live` (B1, the default) followed at once by `community_discussion`, read against the live schedule in Firestore (a live on, or none today), answers the UX-STRATEGY §3 variant |
-| Q20 | Which AyahSheet actions are used, is their order right, and how often is the sheet closed with no action? | `ayah_sheet_open` (`from`); `ayah_action` (`action`, `position`) |
-| Q21 | Is recitation controlled from the mini player or from outside the app, and are play scope and the sleep timer found? | `media_control` (`action`, `source`) for every control on a recitation already loaded; `player_option` (`option`, `value`) |
-| Q22 | Are the home-screen widgets used, and which? | `widget_open` (`widget`, `link`); the القرآن widget's player is `media_control` `source` `widget` |
-| Q23 | *Retired in v2.* «حسب الرسم» was removed (ADR 0022); Q28 takes its place | (none) |
-| Q24 | Is the direct line to the moderators (المشرفون) used, and for what kind of message? | `moderator_message_send` (`kind`, `with_verse`). Volume, reply time and outcome come from Firestore, not Analytics |
-| Q25 | Does asking signed-out people to sign in lose them, and at which action? | `sign_in_prompt` (`reason`) when B11 opens; `sign_in_result` (`reason`, `result`) |
-| Q26 | Do the core tasks (UX-STRATEGY §2, tasks 1, 2, 3, 6 and 8) meet their tap targets, and how long do they take? | `task_time` (`task`, `seconds`, `taps`, `outcome`), definitions below. Task 9 is answered by Q29 |
-| Q27 | How easy do people find the core tasks? | `ease_answer` (`task`, `score`), from the «كم كان هذا سهلًا؟» prompt, at most once a month per device |
-| Q28 | Does smart search stop at the right step, and do people move off the step it chose? | `search` `step` and `results_bucket` (which step answered, and how often nothing was found); `search_step_chip` (`step`, `direction`, `results_bucket`) when a step chip or «ابحث بالجذر» is tapped; `search_open_result` `step` (from which step the opened result came) |
-| Q29 | Do people reach the live room, and do those in it take part in the comments? (task 9) | `live_room_open` (`from`); `live_comment_send` (`with_verse`), **no `show_id`**; signed-out people stopped by sign-in are `sign_in_prompt` `reason` `comment`. Comment counts per live come from the server's counter on the live, not Analytics |
-| Q30 | Is «مفيد» used, and do questions end with a «أفضل رد», chosen by whom? | **No events.** From Firestore in aggregate: «مفيد» marks per answer and per question (is «الأكثر فائدة» sorting meaningful, or are most answers at zero?), the share of questions with a best answer, and whether the asker or a moderator chose it. Signed-out taps on «مفيد» are `sign_in_prompt` `reason` `helpful` |
-| Q31 | Can people attach the verses they mean to a question or answer, and how? | `verse_picker_add` (`count`, `via`, `range`) on «أضف n»; opens are `screen_view` `verse_picker`; giving up on the verse step is `compose_cancel` `step` `verse`. Searches inside the picker are `search` `from` `verse_picker` |
-| Q32 | Is moderation keeping up (H1–H13)? | **No events.** Queue sizes, waiting times, reports, live-comment deletions and mutes, trust changes, and announcement sends come from Firestore and the audit log, in aggregate. Moderators' screens send only `screen_view` `admin` (below) |
+| Q1 | Which places and screens are opened, by how many, and for how long? | `screen_view` (`screen_name`, `from`); time on a screen comes from `user_engagement` |
+| Q2 | Through which door do people reach each screen, which doors are never used, and are the locked places wanted? | `screen_view` `from`; `index_tab` (`tab`); `widget_open` (`widget`, `link`); `shortcut_open` (`shortcut`); `notification_tap` (`category`); `locked_tap` (`place`) |
+| Q3 | Do people find what they search for? | `search` (`kind`, `step`, `results_bucket`, `from`), once per finished query, never per key; `search_open_result` (`kind`, `rank`); `search_option` (`option`); `search_zero` (below) |
+| Q4 | Is the ayah bar understood: which actions are used, and how often is an ayah selected and nothing done? | `ayah_select` (`count`); `ayah_action` (`action`) |
+| Q5 | Which parts of «دراسة» are used, and does it lead anywhere? | Opening it is a `screen_view` of the study screen; `study_tab` (`tab`); `study_follow` (`target`) |
+| Q6 | Do people keep things, and come back to them? | `bookmark_set` (`on`); `note_save` (`new`); `collection_create` (`count`); `collection_add` (`from`); `shelf_filter` (`filter`); `shelf_open_item` (`kind`) |
+| Q7 | Is listening in the Mushaf used, how is it controlled, and does it fail? | `audio_play` (`mode`); `audio_stop` (`minutes_bucket`, `reason`); `media_control` (`action`, `source`); `audio_error` (`kind`); `download` (`what`, `result`) |
+| Q8 | Is the radio used, from where, and for how long? | `radio_play` (`from`); `radio_stop` (`minutes_bucket`, `reason`); `station_change`; `radio_open_surah` |
+| Q9 | Do people enter lives, by joining or by listening only, and how long do they stay? | `live_remind` (`on`); `live_join` (`mode`); `live_leave` (`minutes_bucket`, `reason`) |
+| Q10 | Do listeners take part? | `wheel_browse`; `wheel_return` (`how`); `ask_open`; `question_send`; `question_undo`; `hand` (`action`); `chat_open`; `chat_send`; `message_menu` (`action`) |
+| Q11 | Does asking for an account or a permission lose people? | `sign_in_prompt` (`reason`); `sign_in_result` (`result`, `provider`); `permission_answer` (`permission`, `step`, `answer`) |
+| Q12 | Which settings do people change? | `setting_change` (`setting`, `value`); `moon_city` (`how`) |
+| Q13 | Where do people meet a dead end? | `screen_state` (`screen_name`, `state`), once per visit |
+| Q14 | What breaks? | Crash reports, under the same switch (`app_exception`) |
+| Q15 | Who leaves? | `app_remove` |
 
-### When a search is counted (Q7, Q17, Q28)
+### When a search is counted (Q3)
 
-Results appear while typing (C4), so a "query" is counted once it **settles**, as one `search`:
+A `search` is sent once, when the person is done with a query: they press the search key, press «اعرض n آية», open a result, or leave the search with words still in the field. Never on a timer, so a word half typed is not counted as a search that failed.
 
-- the keyboard's search key, or «اعرض n آية» in C7, is pressed (`typing` `no`); or
-- with the query still as typed, a result is opened, a step chip is tapped, C7 is opened, or the person leaves search (back, another tab, the app goes to the background) with 2 or more letters in the field (`typing` `yes`).
+### Tasks and their success (Useful)
 
-The same query with the same options is counted once; editing it and settling again is a new `search`. A reference row or the surah row opened from live results settles the query with `kind` `reference` or `surah`.
+| Task | Starts | Succeeds |
+|---|---|---|
+| Find an ayah | `search` | `search_open_result` |
+| Act on an ayah | `ayah_select` | `ayah_action` |
+| Listen | `audio_play` | `audio_stop` whose `reason` is `finished`, or whose `minutes_bucket` is above `0-1` |
+| Hear the radio | `radio_play` | `radio_stop` with `minutes_bucket` above `0-1` |
+| Follow a live | `live_join` | `live_leave` with `minutes_bucket` `5-15` or more |
+| Ask in a live | `ask_open` | `question_send` |
+| Sign in | `sign_in_prompt` | `sign_in_result` `done` |
 
-`kind` is what the engine understood (docs/specs/search-rules.md): `reference` (§8: an ayah, a range, a page, a juz or a hizb), `surah` (a surah's name), `quoted` («…», step 1 only), `smart` (words, the ladder), `manual` (the «بحث ذكي» switch off in C7, or the expert syntax typed). `step` is sent for `smart` and `quoted` only: the ladder step whose results were shown, or `none` when nothing was found. `match`, `forms`, `exclude` and `ops` are sent for `manual` only.
+«دراسة» and المرجعيات have no task to finish; they are read by reach and return alone.
 
-### Task times (Q26)
+## Searches that find nothing
 
-Counted on the device, sent once per task as one `task_time`, bucketed. Taps are taps on the app's own controls between start and finish (keyboard keys are not taps).
+The words of a search that found nothing are the clearest sign of what people look for and cannot find. They are the one piece of text this plan allows, and the switch's own words name them.
 
-| `task` | §2 | Start | Finish (`outcome` `done`) | `abandoned` |
-|---|---|---|---|---|
-| `tilawa` | 1 | a visit starts on الذكر | the Reader opens at the تلاوة page | not sent (a visit is not an intention) |
-| `find_verse` | 2 | the search field is focused | a result is opened from a `smart` search at `step` `as_written`, a `quoted` search, or a `manual` search | a query was settled and search was left with no result opened, and the last query was not counted as `open_ayah` or `find_words` |
-| `open_ayah` | 3 | the search field is focused | a result of `kind` `reference` is opened | as above, when the last query was a `reference` |
-| `find_words` | 8 | the search field is focused | a result is opened from a `smart` search with 2 or more `terms` at a wider `step` (`all_words`, `all_forms`, `root`, `near`) | as above, when the last query was `smart` with 2 or more `terms` and its `step` was wider than `as_written` or `none` |
-| `save_ayah` | 6 | «احفظ» is tapped in the AyahSheet | the tick saves (`save_add`) | the picker is closed without saving |
-
-A visit starts at launch or on returning after 30 minutes or more (docs/specs/screens.md §1). Task 9 (join the live comments) has no `task_time`: its path is two fixed taps (المجتمع, then «ادخل البث»), and leaving البثوث cannot be told apart from browsing it; Q29 measures it. Task success rates "without help" come from the quarterly usability rounds, not from these events.
-
-### The ease prompt (Q27)
-
-One question, «كم كان هذا سهلًا؟» 1–7, shown after a `done` task from the table above, at most once a month per device (the limit is kept on the device), always dismissible with no follow-up. Dismissing sends `score` `skip`. It never asks for text; written opinions stay in «أرسل ملاحظة» (Firestore).
-
-## Zero-result searches
-
-The words of a Quran search that found nothing are the clearest sign of what readers look for and cannot find (ADR 0020 §3). With the v8 ladder, "nothing" means **the whole ladder found nothing**: as written, all words, all forms, root, and near spelling (docs/specs/search-rules.md §5). They are sent **only** when all of these hold:
-
-- Consent is on (rule 1); turning it off deletes anything not yet sent.
-- The settled `search` has `kind` `smart` and `step` `none`, and the query **run as complete** (every word treated as finished, so the partial last word of live typing is not a reason) also finds nothing at steps 1 to 5. If near spelling corrected a word and found something, nothing is sent.
-- **Not** `quoted`: a quoted query is never widened, so a zero only says the exact phrase is absent; the smart ladder may well find it. **Not** `manual`: the reader set the limits (range, exclusions, forms, «طابق التشكيل»), so a zero reflects the settings, and the normalised form erases the tashkeel that «طابق التشكيل» compares. **Not** `reference` or `surah`: references and names, counts are enough.
-- The raw query has no digit (Arabic-Indic or Latin), no Latin letter and no `@`. If it has any, **nothing** is sent (we do not strip and send the rest), so phone numbers, emails and handles never leave the device.
-- After the app's normalisation (search-rules §2, the same as search) it is 2 to 50 characters of Arabic letters and spaces.
-- The same normalised query is sent at most once per device per day.
-
-`kind` therefore always carries `smart`. It is kept so the server record's shape does not change and stays self-describing if another kind is ever allowed (a plan change). With near spelling in the ladder, zeros will mostly be words not in the Quran, misspelt words under 4 letters, and words that each exist but never meet in one ayah; the monthly review reads them with that in mind. If `search.morphology` is off (SEARCH-ENGINE §1), "the ladder" is the ladder as shipped.
-
-**What protects it.** `search_zero` is **not a Firebase Analytics event**, because Analytics attaches an app-instance id to every event, which would be the install link ADR 0020 forbids. It goes through the same `Analytics` wrapper and consent gate to a separate sink: **a callable Cloud Function** (owner, 2026-11-28) that stores a record no client can read, list or change, holding exactly `query`, `kind` and the month (`2026-12`), with no auth uid, installation id, device data, timestamp finer than the month, or request log of the payload. It cannot be joined to `search` events or to anyone. The function also limits the rate and drops repeats on the server, and logs nothing of the payload. Records are deleted after **6 months** (owner, 2026-11-28); the analyst reads them only in aggregate (the monthly review lists queries with their counts) and never copies them into issues or docs with anything that could identify the person who typed them.
-
-## Remote settings (Firebase Remote Config)
-
-ADR 0020 §1. The app **only downloads** a small settings file; it sends nothing about the user, and it sets no user property for the active settings. Defaults are bundled, so the app works offline and before the first fetch, and keeps the last fetched file when offline.
-
-What it may switch, and nothing else without a plan change:
-
-- the order of the الذكر items, and showing or hiding each card;
-- each section tile (ادرس، الضياء، الفرقان) shown or hidden;
-- each المجتمع segment (البثوث، النقاش، الفيديوهات، المشرفون) shown or hidden, and the default segment;
-- the UX-STRATEGY §3 variants (v8): the AyahSheet order, search results (Mushaf order with surah chips; grouped by surah always; or «الأقرب أولًا» first), the المجتمع default (البثوث, or النقاش when no live is on today), and the search placement.
-
-Rules:
-
-- **Everyone gets the same settings at the same time.** Conditions may use only app version and platform; never percentages, random percentiles, Analytics audiences or user properties.
-- **Effects are read before and after a change**, by date, from the change log below. `position` on `dhikr_card_open` and `ayah_action` records the order the person actually saw, so a reorder is readable without knowing which file was active. That is why no `config` user property is needed.
-- Remote Config fetches carry the Firebase installation ID as Firebase requires; we never read, store or export it.
-- **The fetch may happen before consent** (owner, 2026-11-28), like the update check, so everyone gets the same layout from the first launch. «ما نجمعه» says so in one line: the app downloads its layout settings and sends nothing about you.
-
-| Date | Setting | From → to | Question it tests |
-|---|---|---|---|
-| (none yet) | | | |
-
-## No A/B tests
-
-There are no experiments: no random install id, no 50/50 assignment, no Firebase A/B Testing, no percentage conditions in Remote Config (ADR 0020 §4). A §3 variant is tried by switching it for everyone and comparing periods. A later ADR can revisit this at about 1,000 users a week.
-
-## User properties (no identity)
-
-| Property | Values |
-|---|---|
-| `theme` | light, dark, system |
-| `signed_in` | yes, no |
-| `staff` | yes, no (never which role); lets staff use be excluded from community numbers |
-| `location_source` | gps, city, none |
+- Sent only when the whole search found nothing: as written, all the words, every form, the root and the near spellings.
+- Not for an advanced search: there the person set the limits, so a zero says nothing about the Quran's words.
+- If the typed text holds a digit, a Latin letter or `@`, nothing is sent, so a number, an address or a handle never leaves the phone.
+- After the search's own normalisation it is 2 to 50 Arabic letters and spaces.
+- The same words are sent at most once a day from one phone.
+- **Not a Firebase Analytics event.** `search_zero` (`query`) goes through the same switch to a separate place that keeps the words and the week, and nothing else: no install, no account, no address, no day or hour.
+- **Sent late, on purpose.** The phone waits a random time, up to a day, before sending, so the record cannot be matched by its time with that phone's `search` event.
+- **Deleted after six months,** and never copied into this repository or a review.
 
 ## Parameter values
 
-Any value not listed here is a plan change.
-
 | Parameter | Events | Values |
 |---|---|---|
-| `screen_name` | `screen_view` | `dhikr` (A1), `moon` (A2), `study` (A3 موضوعات), `door` (A4 a topic), `door_all`, `hikma`, `diyaa` (A5), `station` (A6), `live` (B1 البثوث), `live_room` (B2, and its ended state B3), `live_details` (B4), `community_discussion` (B5 النقاش), `post` (B6), `compose` (B7), `verse_picker` (B8), `videos` (B9), `video`, `moderators` (B10), `profile` (D3 ملفي, or a member's profile), `grades` (D4), `quran` (C1), `mushaf` and `hizb` (C2, C3), `tilawa_done` (C8), `search` (C4, C5, C6), `collections` (D5), `collection` (D6), `settings` (D1), `tilawa_settings` (D2), `reciter`, `offline_audio`, `appearance`, `notifications`, `location`, `city_picker`, `about`, `what_we_collect`, `feedback`, `sources`, `update`, `onboarding` (F1), `admin` (every moderator screen, H1–H13), `word_study`, `ayah_study`, `surah_overview`. Sheets (AyahSheet, C7, B11) are not screen views; they have their own events |
-| `tab` | `tab_open` | dhikr, community, quran, settings |
-| `card` | `dhikr_card_open` | search, tilawa, week, moon, tadhkira_door, tadhkira_mushaf, tile_study, tile_diyaa, tile_furqan |
-| `position` | `dhikr_card_open`, `ayah_action` | 1–9, the place on screen as shown, counted from the top or the start |
-| `page`, `last_page` | `mushaf_page`, `reading_end` | 1–604 |
-| `pages` | `reading_end` | pages read in that reading, an integer |
-| `surface` | `reading_end` | mushaf, hizb (the «تلاوة» reading) |
-| `minutes_bucket` | `reading_end` | 0-1, 1-5, 5-15, 15+ |
-| `hizb` | `hizb_open`, `hizb_finish`, `hizb_next` | 1–60 |
-| `mode` | `audio_play` | ayah, from_here, hizb, surah (index row play), collection |
-| `mode` | `theme_set` | light, dark, system |
-| `reciter` | `audio_play` | the reciter's code (ali_jaber) |
-| `surah` | `audio_download` | 1–114 |
-| `kind` | `audio_error` | network, source, timing, storage, other |
-| `door_id` | `door_open` | the door ids in `abwab-4.json` |
-| `station` | `station_open` | 1–11 |
-| `kind` | `search`, `search_open_result`, `search_zero` | reference, surah, quoted, smart, manual (see "When a search is counted"); `search_zero` only smart |
-| `step` | `search`, `search_open_result` | as_written (1 العبارة كما كتبتها), all_words (2 الكلمات معًا), all_forms (3 بكل صيغها), root (4 بالجذر), near (5 أقرب نتيجة), none (nothing found; `search` only). Only for `kind` smart and quoted |
-| `step` | `search_step_chip` | as_written, all_words, all_forms, root (the step moved to) |
-| `direction` | `search_step_chip` | narrower, wider |
-| `results_bucket` | `search`, `search_step_chip` | 0, 1-10, 11-100, 100+ (ayahs) |
-| `terms` | `search` | 1, 2, 3+ (words used after normalisation, at most 10) |
-| `typing` | `search` | yes (settled from live results), no (search key or «اعرض n آية») |
-| `scoped` | `search` | yes, no (a range set: the C4 range control or C7 «أين») |
-| `match` | `search`, manual only | phrase, all, any (C7 الكلمات) |
-| `forms` | `search`, manual only | as_written, all_forms, root (C7 صيغ الكلمة), tashkeel («طابق التشكيل» on, which overrides the forms) |
-| `exclude`, `ops` | `search`, manual only | yes, no (words excluded in C7 «استبعد»; the expert syntax typed: + \| أو - بدون جذر:) |
-| `from` | `search` | dhikr, quran, widget, link, verse_picker |
-| `rank` | `search_open_result` | 1, 2-5, 6+ |
-| `query` | `search_zero` only | the normalised words, 2–50 Arabic letters and spaces |
-| `kind` | `save_add`, `save_remove` | ayah, quote |
-| `from` | `save_add` | ayah_sheet, panel, word, search_results |
-| `in_other` | `save_add` | yes, no |
-| `count` | `collection_create` | 1, 2-5, 6+ (collections held) |
-| `count` | `verse_picker_add` | 1, 2-5, 6+ (verses and ranges added; a range counts as one) |
-| `via` | `verse_picker_add` | search («بالبحث»), number («بالسورة والرقم») |
-| `range` | `verse_picker_add` | yes, no (a «مقطع: من … إلى …» range was added) |
-| `target` | `collection_share` | text, community |
-| `type` | `compose_start`, `compose_submit`, `compose_cancel` | question, verse (شارك آية), reflection (تأمّل), answer, comment (a reply in a thread) |
-| `from` | `compose_start` | fab, ayah_sheet, live (B3 «اسأله في النقاش» or B4 «اكتب سؤالك»), collection, thread, widget |
-| `step` | `compose_cancel` | type, title, verse, questions (sub-questions), text, send (the last part touched) |
-| `show_id`, `video_id` | `live_open_tiktok`, `remind_toggle`, `video_play` | ids of shows and videos in Firestore. Never on `live_room_open` or `live_comment_send` (owner, 2026-12-02: a live's audience says something about who joined; per-live numbers come from the server's counters) |
-| `on` | `remind_toggle`, `notification_setting`, `reminder_set` | yes, no |
-| `from` | `live_room_open`, `live_open_tiktok`, `remind_toggle` | banner (B1 LiveNowCard), list (a LiveRow on B1), details (B4), room (B2, «شاهد البث على تيك توك»), ended (B3, the next live's «ذكّرني»), notification, widget |
-| `with_verse` | `moderator_message_send`, `live_comment_send` | yes, no (a verse or VerseChip attached) |
-| `category` | `notification_open`, `notification_setting` | reminder_morning, reminder_evening, live_reminder, live_now, answers, moderator_replies, new_posts, update, announcement («الإعلانات», off by default), playback (one code per channel or push category) |
-| `source` | `location_source` | gps, city, none |
-| `which` | `reminder_set` | morning («قبل طلوع الشمس»), evening («قبل الغروب») |
-| `version` | `update_seen`, `update_open` | the app's version name |
-| `tool` | `study_open`, `study_follow` | panel, word, related_phrase, related_root, overview |
-| `from` | `study_open` | ayah_sheet, mushaf, search, collection, panel, index |
-| `target` | `study_follow` | mushaf, door |
-| `from` | `ayah_sheet_open` | mushaf, hizb, search, door, station, collection, community, dhikr |
-| `action` | `ayah_action` | listen, from_here, save, share, copy, ask («اسأل عنها في المجتمع»), door («في موضوعين: …») |
-| `action` | `media_control` | play, pause, next, previous, repeat, speed, stop |
-| `source` | `media_control` | app (the mini player or any in-app control), notification, lock_screen (a media control while the device is locked), headset (any media button: headset, car, Bluetooth), widget |
-| `option`, `value` | `player_option` | `scope`: surah, hizb, quarter, ayah, off; `sleep`: 15, 30, 60, end (end of the current scope), off. New timer choices are a plan change |
-| `widget` | `widget_open` | quran (E1, the القرآن widget), tilawa, moon, tadhkira, community |
-| `link` | `widget_open` | search, page, moon, ayah, community, compose |
-| `kind` | `moderator_message_send` | question, report, suggestion |
-| `reason` | `sign_in_prompt`, `sign_in_result` | ask, answer, send, comment (a live comment), helpful («مفيد»), moderators, settings |
-| `result` | `sign_in_result` | done, cancel, error |
-| `task` | `task_time`, `ease_answer` | tilawa, find_verse, open_ayah, find_words, save_ayah |
-| `seconds` | `task_time` | 0-5, 5-10, 10-30, 30-60, 60+ |
-| `taps` | `task_time` | 1, 2, 3, 4-5, 6+ |
-| `outcome` | `task_time` | done, abandoned |
-| `score` | `ease_answer` | 1, 2, 3, 4, 5, 6, 7, skip |
+| `screen_name` | `screen_view`, `screen_state` | `main`, `moon`, `index`, `search`, `advanced_search`, `reader`, `study`, `similar_verses`, `reading_settings`, `downloads`, `collections`, `collection`, `dhikr`, `radio`, `stations`, `radio_settings`, `live`, `live_people`, `live_ended`, `account`, `my_questions`, `settings`, `sign_in`, `feedback`, `rules`, `about`, `sources`, `what_we_keep`, `blocked` |
+| `from` | `screen_view` | any `screen_name` (the screen that led here), or `launch`, `notification`, `widget`, `shortcut`, `link`, `dock`, `back` |
+| `from` | `search` | `index`, `reader`, `shelf`, `widget`, `shortcut` |
+| `from` | `radio_play` | `dhikr`, `radio`, `dock`, `widget`, `shortcut`, `notification` |
+| `from` | `collection_add` | `saved_line`, `shelf` |
+| `tab` | `index_tab` | `surah`, `juz`, `shelf` |
+| `tab` | `study_tab` | `words`, `similar`, `notes` |
+| `kind` | `search`, `search_open_result` | `text`, `reference`, `surah`, `advanced` |
+| `kind` | `shelf_open_item` | `bookmark`, `note`, `collection` |
+| `kind` | `audio_error` | `network`, `source`, `timing`, `storage`, `other` |
+| `step` | `search` | `as_written`, `all_words`, `all_forms`, `root`, `near`, `none` |
+| `step` | `permission_answer` | `sheet`, `system` |
+| `results_bucket` | `search` | `0`, `1-10`, `11-100`, `100+` |
+| `rank` | `search_open_result` | `1`, `2-5`, `6+` |
+| `option` | `search_option` | `forms`, `words`, `place`, `exclude`, `marks` |
+| `count` | `ayah_select` | `one`, `several` |
+| `count` | `collection_create` | `1`, `2-5`, `6+` |
+| `action` | `ayah_action` | `listen`, `copy`, `share`, `bookmark`, `more`, `note`, `study` |
+| `action` | `media_control` | `play`, `pause`, `next`, `previous`, `repeat`, `speed`, `stop` |
+| `action` | `hand` | `raise`, `cancel`, `accepted`, `declined`, `leave_stage` |
+| `action` | `message_menu` | `report`, `block`, `delete_own` |
+| `mode` | `audio_play` | `ayah`, `selection` |
+| `mode` | `live_join` | `inside`, `listen_only` |
+| `target` | `study_follow` | `root_places`, `similar_ayah`, `reader` |
+| `on` | `bookmark_set`, `live_remind` | `yes`, `no` |
+| `new` | `note_save` | `yes`, `no` |
+| `filter` | `shelf_filter` | `all`, `bookmarks`, `collections`, `notes` |
+| `minutes_bucket` | `audio_stop`, `radio_stop`, `live_leave` | `0-1`, `1-5`, `5-15`, `15-45`, `45+` |
+| `reason` | `audio_stop`, `radio_stop` | `user`, `finished`, `sleep_timer`, `other_sound`, `error` |
+| `reason` | `live_leave` | `user`, `ended`, `removed`, `lost` |
+| `reason` | `sign_in_prompt` | `ask`, `chat`, `hand`, `report`, `account` |
+| `source` | `media_control` | `app`, `notification`, `lock_screen`, `headset` |
+| `what` | `download` | `pages`, `surah`, `all_surahs` |
+| `result` | `download` | `started`, `done`, `failed`, `stopped` |
+| `result` | `sign_in_result` | `done`, `cancel`, `error` |
+| `provider` | `sign_in_result` | `google`, `apple` |
+| `how` | `wheel_return` | `tap`, `auto` |
+| `how` | `moon_city` | `approximate`, `list` |
+| `setting` | `setting_change` | `tap_opens`, `page_colour`, `listen_until`, `sleep_timer`, `keep_screen_on`, `hide_bars`, `theme`, `text_size`, `notify_live`, `notify_question`, `notify_news`, `radio_stop_on_live`, `radio_data_saver`, `radio_autoplay`, `radio_lock_screen` |
+| `value` | `setting_change` | `on`, `off`, or the choice's code: `tools`, `study`; `app`, `light`, `dark`, `system`; `surah_end`, `hizb_end`, `quarter_end`, `chosen_ayah`; `15`, `30`, `60`; `100`, `115`, `130`, `150`, `175`, `200` |
+| `category` | `notification_tap` | `live_now`, `live_reminder`, `question_shown`, `news` |
+| `widget` | `widget_open` | `quran`, `radio`, `moon` |
+| `link` | `widget_open` | `search`, `index`, `juz`, `shelf`, `surah`, `play`, `moon` |
+| `shortcut` | `shortcut_open` | `search`, `index`, `radio` |
+| `place` | `locked_tap` | `diyaa`, `furqan`, `study` |
+| `permission` | `permission_answer` | `notifications`, `microphone` |
+| `answer` | `permission_answer` | `allow`, `not_now`, `denied` |
+| `state` | `screen_state` | `error`, `offline`, `empty` |
+| `query` | `search_zero` | the normalised words, 2 to 50 Arabic letters and spaces |
 
-## v8's event list, mapped (UX-STRATEGY §4)
+The screens only a moderator, a reciter or an owner sees have no `screen_name`: nothing is sent from them (rule 6).
 
-| v8 name | In this plan |
-|---|---|
-| `search_submitted` | `search`, once per settled query; the query length is not sent (no question needs it; `terms` covers phrase length) |
-| `search_result_opened` | `search_open_result` |
-| `search_options_opened` | `search_options_open` |
-| `search_step` | the `search` parameter `step` |
-| `search_step_chip_tapped` | `search_step_chip` |
-| `search_manual_used` | `search` with `kind` `manual` (and `match`, `forms`, `exclude`, `ops`) |
-| `live_room_opened` | `live_room_open` |
-| `live_comment_sent` | `live_comment_send`, without `show_id` |
-| `answer_marked_best`, `helpful_tapped` | not events: Firestore aggregates (Q30, rule 8) |
-| `verse_picker_used` | `verse_picker_add` (`count` bucketed) |
-| `ayah_sheet_opened`, `ayah_action` | `ayah_sheet_open`, `ayah_action` |
-| `player_action` | `media_control` with `source` `app`; starting a new recitation is `audio_play` |
-| `tab_opened`, `dhikr_card_tapped` | `tab_open`, `dhikr_card_open` |
-| `section_opened` | `screen_view` |
-| `tilawa_page_read`, `tilawa_finished` | `mushaf_page` with `reading_end` `surface` `hizb`; `hizb_finish` |
-| `tilawa_reminder_opened`, `notification_opened` | `notification_open` |
-| `widget_tapped` | `widget_open` |
-| `media_control` | `media_control` |
-| `moderator_message_sent` | `moderator_message_send` |
-| `sign_in_prompt_shown`, `sign_in_completed` | `sign_in_prompt`, `sign_in_result` |
-| `live_reminder_set`, `live_opened`, `video_played` | `remind_toggle`, `live_open_tiktok`, `video_play` |
-| `collection_saved` | `save_add` |
-| `post_started`, `post_sent` | `compose_start`, `compose_submit` |
-| `task_time` | `task_time` (tasks 1, 2, 3, 6 and 8) |
-| A/B assignment | not adopted (ADR 0020) |
+## User properties
 
-## Where each event is sent
+| Property | Values | Why |
+|---|---|---|
+| `theme` | light, dark, system | Which theme the screenshots must serve first |
+| `text_scale` | normal, large, largest | How many people read at large text |
+| `signed_in` | yes, no | Reading a feature's reach among people who can use it |
+| `open_diyaa` | yes, no | Whether ضِياء is open on this phone (ADR 0040) |
+| `open_furqan` | yes, no | Whether فُرقان is open on this phone |
+| `open_study` | yes, no | Whether «دراسة» is open on this phone |
 
-| Code point | Events |
-|---|---|
-| Navigation layer (every destination change) | `screen_view` |
-| TabBar | `tab_open` |
-| الذكر (A1) items and tiles | `dhikr_card_open` |
-| Reader (C2, C3), Mushaf and تلاوة | `mushaf_page`, `reading_end`, `hizb_open`, `hizb_finish` and `hizb_next` (C8) |
-| AyahSheet, wherever it opens | `ayah_sheet_open`, `ayah_action` |
-| Player service (Media3 session; iOS remote commands) | `audio_play`, `audio_error`, `media_control` (all sources), `player_option` |
-| Offline audio | `audio_download` |
-| Search (C4–C7; the same search in B8) | `search`, `search_open_result`, `search_step_chip`, `search_options_open`, `search_zero` (separate sink) |
-| Collections (D5, D6) and the save picker | `save_add`, `save_remove`, `collection_create`, `collection_share`, `note_add` |
-| Topics (A3, A4), الضياء (A5, A6) | `door_open`, `station_open`, `journey_finish` |
-| البثوث: B1, live room B2/B3, details B4 | `live_room_open`, `live_comment_send`, `live_open_tiktok`, `remind_toggle` |
-| النقاش and posting: B6, Compose B7, VersePicker B8 | `compose_*`, `verse_picker_add` |
-| B9, B10, B11 | `video_play`, `moderator_message_send`, `sign_in_prompt`, `sign_in_result` |
-| Widgets (Glance, WidgetKit) on opening a deep link | `widget_open` |
-| Notification tap handling; Settings الإشعارات | `notification_open`, `notification_setting` |
-| Settings and onboarding | `theme_set`, `location_source`, `reminder_set`, user properties |
-| Update check | `update_seen`, `update_open` |
-| Task timer (one small on-device tracker) and the ease prompt | `task_time`, `ease_answer` |
-| Quote placement at runtime | `content_mismatch` |
-| Study engine screens (entry points pending) | `study_open`, `study_follow` |
-| الإدارة (H1–H13) | `screen_view` `admin` only |
+## What needs no switch
 
-The wrapper's allow-list and its test must include every event, parameter and value above; `search_zero` must be refused by the Firebase Analytics sink.
+These hold no phone and no person, so they are not part of the switch:
 
-## What we deliberately do not collect
+- **The service's totals** for a live: how many listened at its peak, how long it ran, how many questions each subject got, how many requests to speak, how many reports, and how many times the place was corrected by hand. They are how verse tracking is judged in real lives ([testing/verse-tracking.md](../testing/verse-tracking.md), layer 6), and how a reciter's and a moderator's work is understood, together with asking those few people.
+- **The stores' own pages:** installs, removals and crashes, as Google and Apple report them.
+- **«رأيك»:** what people choose to write to us, and how many did.
 
-- Verse text, verse keys (surah:ayah), the word, root or lemma searched or studied, the forms the ladder matched, and which verse a sheet, study tool or picker was opened on or added.
-- Search queries, **except** the normalised words of zero-result searches under the conditions above, which are unlinked to any user or install.
-- Post, reply, live-comment, moderator-message, note and feedback text; collection names; the number of verses or notes a person holds.
-- **Which live a person commented in**: `live_comment_send` carries no `show_id`, and the analyst never sequences a person's comments against their `live_room_open` events. Live comment texts are deleted by the server when the live ends (ADR 0022) and never reach Analytics.
-- Who marked «مفيد», whose answer was chosen best, points and grades per person.
-- Names, emails, account, Auth, Google or installation IDs, who wrote a post or whose profile was opened.
-- Any moderator action, and which moderator screen (H2–H13) was opened: moderators are a handful of identifiable people; their work is counted from the audit log in aggregate.
-- Exact location, contacts, the advertising ID.
-- Which audience filter a person picks (owner, 2026-11-28); interest by audience is read from `show_id`, joined to the show's data in the analysis only.
-- وقتي مع القرآن, the WeekStrip's days, any "days in a row".
-- Anything for experiments: no random install id, no variant assignment.
+## How this plan is kept true
 
-## Not measured (no question yet)
+- The `Analytics` wrapper is the only way to send. Events and user properties are typed, so nothing outside this page can be sent, and no value can be free text (unit tests).
+- The code and this page say the same thing in both directions, event by event: every event, parameter and value (`TrackingPlanTest`).
+- Nothing is sent once the switch is off, or for a person who holds a role; turning it off forgets that phone (unit tests, and a check of the phone's network before release).
+- No parameter is named after a reading position, a place, a role or another person, and no event uses a name Firebase keeps for itself (unit tests).
+- Every screen a reader, a listener or a member can open has a `screen_name`, or the build fails, so no screen is left unmeasured by accident (a unit test, added with the new navigation in stage 1).
+- Before each release the new events are watched arriving in Firebase's debug view, and the PR says so.
 
-Reordering collections, recent searches, the surah chips above search results, «الأقرب أولًا», «+ كلمة», «إعادة ضبط», «هل تقصد» beyond the `near` step, P6 recent pages, the تذكرة swipe, post search and the النقاش filters (الأحدث / بلا جواب / أسئلتي), «أتابعه», sub-question tags on answers, comments blocked by slow mode or a mute, which widgets are installed but never tapped, the reading amount in D2 (the unit stays the hizb, ADR 0018). Add a question first if one is needed.
+**In Firebase's own settings:** data sharing, Google signals and ads personalisation are off; no advertising ID is collected; granular location and device data are off for every region; data is kept 14 months.
 
-**Codes kept with no v8 screen** (keep the plan honest; remove if still unused at the next revision): `screen_name` `hikma`, `word_study`, `ayah_study`, `surah_overview`; `save_add` `from` `panel` and `word`; `study_open` `from` `ayah_sheet` and `mushaf`.
+## Not used
 
-## Changes from v1
+- **Remote settings.** Design v10 has no layout to switch from afar, so Remote Config is not used.
+- **The ease question** («كم كان هذا سهلًا؟»). Design v10 asks nothing in a pop-up.
+- **A/B tests.** As before (ADR 0020).
 
-No call sites exist yet outside `core/analytics`, so renames cost only the wrapper and its tests. Removed names are written below without code formatting on purpose: `TrackingPlanTest` only checks that coded names appear in backticks, so a removed name in backticks would let stale code pass.
+## Changes from v2
 
-**Kept unchanged (name, parameters and values):** `screen_view` (codes changed, below), `mushaf_page`, `reading_end`, `hizb_open`, `hizb_finish`, `hizb_next`, `audio_play`, `audio_download`, `audio_error`, `door_open`, `station_open`, `journey_finish`, `save_add`, `save_remove`, `collection_create`, `collection_share`, `note_add`, `compose_submit`, `video_play`, `notification_open`, `notification_setting`, `theme_set`, `location_source`, `reminder_set`, `update_seen`, `update_open`, `content_mismatch`, `study_open`, `study_follow`, `tab_open`, `dhikr_card_open`, `ayah_sheet_open`, `ayah_action`, `media_control`, `player_option`, `search_options_open`, `moderator_message_send`, `ease_answer` (new `task` value only); user properties unchanged.
-
-**Removed:**
-- spelling_form_open (rank, form_count): the «حسب الرسم» panel is gone (ADR 0022). Delete `SpellingFormOpen` and `FormCountBucket`. `RankBucket` stays for `search_open_result`.
-- The form_count parameter, with it.
-- `screen_name` value admin_inbox: every H screen now sends `admin`.
-- `screen_name` value my_time: no v8 screen (owner, 2026-12-02); the week on الذكر stays on the device and is never sent.
-- show_id on live_room_open (owner, 2026-12-02): per-live numbers come from the server's counters.
-- Q23 retired; Q28 replaces it.
-
-**Changed values:**
-- `search`, `search_open_result`, `search_zero` `kind` (`SearchKind`): surah, jump, letters, whole_word, phrase, root, lemma, exact, mixed become `reference`, `surah`, `quoted`, `smart`, `manual`. jump maps to `reference`; root, lemma, exact, phrase and mixed are now manual options or ladder steps.
-- `search_zero` `kind`: only `smart` (was letters, whole_word, phrase). `SearchZero.of` must also require that the complete query found nothing at steps 1–5 (see "Zero-result searches").
-- `search` `forms`: repurposed. Was yes/no "spelling forms shown"; now the C7 forms option, sent for manual only: `as_written`, `all_forms`, `root`, `tashkeel`. Make it an enum.
-- `search` `ops`: same name and values (yes, no), new meaning: the expert syntax was typed; manual only.
-- `search` `from`: added `verse_picker`.
-- `widget_open` `widget`: quick_bar becomes `quran`.
-- `compose_cancel` `step`: added `title`, `questions`.
-- `live_open_tiktok` / `remind_toggle` `from` (`LiveFrom`): added `room`, `ended`; `banner` now means B1's LiveNowCard.
-- `sign_in_prompt` / `sign_in_result` `reason`: added `comment`, `helpful`.
-- `task_time` / `ease_answer` `task`: added `find_words` (task 8). `find_verse` and `open_ayah` finish on the new `kind` values.
-- `screen_view` `screen_name`: added `live_room`, `grades`; removed admin_inbox; `live` now means B1 البثوث (v7: B2), `live_details` B4, `profile` includes D3 ملفي. Screen letters updated to v8 codes.
-
-**Added parameters to existing events:**
-- `search`: `step`, `typing`, `match`, `exclude`.
-- `search_open_result`: `step`.
-
-**Added events:**
-- `search_step_chip` (`step`, `direction`, `results_bucket`)
-- `live_room_open` (`from`)
-- `live_comment_send` (`with_verse`)
-- `verse_picker_add` (`count`, `via`, `range`)
-
-**Not added (v8 names answered elsewhere):** answer_marked_best and helpful_tapped (Firestore, Q30); search_manual_used and search_step (parameters of `search`).
-
-**Owner decisions (2026-12-02):** `live_room_open` carries no show_id; zero-result words come only from `smart` searches; task 9 has no `task_time`; my_time is removed.
-
-**Added sections:** "When a search is counted", rule 8 (Analytics for paths, Firestore for outcomes), Q28–Q32, v8 mapping (replaces the v7 mapping), codes kept with no v8 screen.
+- Rewritten for design v10: the tabs, the doors, الضياء, the hizb, the community and the admin suite have no events.
+- **Rule 3 is stricter:** v2 allowed the page, the hizb and the surah; v3 sends nothing about what is read, not even how many pages. `mushaf_page`, `reading_end`, `hizb_open`, `hizb_finish`, `hizb_next`, `door_open`, `station_open` are gone.
+- **Rule 6 is new:** people who hold a role are never counted, and there is no `staff` property.
+- **Rule 7 is new:** usage events are never joined to the service's records. A question's subject and a message to the team are counted by the service, not by the phone.
+- **Collection is on by default** (owner, 2026-12-23), with one switch in «ما نحفظه عنك» to turn it off. v2 asked first; ADR 0039 says what that choice risks.
+- `screen_view` carries `from`, so the door to each screen can be read.
+- `notification_open` became `notification_tap`: Firebase keeps the first name for itself.
+- New: `screen_state`, `locked_tap`, the listener's events in a live, the radio's events, `permission_answer`, the decision table and the rhythm, and what Firebase adds by itself.
+- Removed with their features: Remote Config, the ease question, task timing, every `compose_*`, `save_*`, `tab_open`, `dhikr_card_open`, `update_*` and community event.

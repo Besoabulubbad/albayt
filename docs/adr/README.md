@@ -24,7 +24,7 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0005](0005-firebase-blaze-push-notifications.md) | Firebase on Blaze with Cloud Functions for push notifications | accepted, amended by 0036 | 2026-11-26 |
 | [0006](0006-community-users-and-permissions.md) | Community: review by default, trust granted by moderators, roles as data | superseded by 0036 | 2026-11-26 |
 | [0007](0007-recitation-audio-quran-foundation.md) | Recitation audio and timings from the Quran Foundation API, through our backend | accepted | 2026-11-26 |
-| [0008](0008-analytics-and-crash-reporting.md) | Opt-in, purpose-limited analytics and crash reporting with Firebase | accepted, amended by 0038 | 2026-11-26 |
+| [0008](0008-analytics-and-crash-reporting.md) | Opt-in, purpose-limited analytics and crash reporting with Firebase | accepted, amended by 0038 and 0039 | 2026-11-26 |
 | [0009](0009-app-identity.md) | App identity: `almuflihun`, application ID `app.almuflihun` | accepted | 2026-11-26 |
 | [0010](0010-self-updating-apk.md) | The directly distributed APK updates itself | accepted, amended by 0038 and 0041 | 2026-11-26 |
 | [0011](0011-architecture-from-sojourn.md) | Architecture and engineering setup reused from Sojourn | accepted | 2026-11-26 |
@@ -36,7 +36,7 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0017](0017-astronomy-engine-common-code.md) | Astronomy Engine, vendored as common Kotlin | accepted | 2026-11-27 |
 | [0018](0018-design-v7.md) | Design v7 is adopted as a UI change; decided product behaviour stands | accepted | 2026-11-28 |
 | [0019](0019-app-name.md) | The app is called «مجتمع القرآن» | superseded by 0026 | 2026-11-28 |
-| [0020](0020-analytics-v7.md) | Analytics for design v7: remote settings, more events, zero-result searches; no A/B tests | accepted | 2026-11-28 |
+| [0020](0020-analytics-v7.md) | Analytics for design v7: remote settings, more events, zero-result searches; no A/B tests | accepted, amended by 0039 | 2026-11-28 |
 | [0021](0021-rename-to-qurancommunity.md) | The codebase, application id and repository are renamed to `qurancommunity` | superseded by 0037 | 2026-11-28 |
 | [0022](0022-design-v8.md) | Design v8: the owner review of 2 December, the search engine, and the community rules | accepted | 2026-12-02 |
 | [0023](0023-reading-settings-mushaf-styles.md) | Reading settings: the Mushaf in QPC V2 or V4 (plain or tajweed), margins and page theme | accepted, §1 superseded by 0033 | 2026-12-04 |
@@ -55,6 +55,7 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0036](0036-design-v10-final.md) | Design v10 is the final design: four places, the Quran as a research place, a radio and one live room | accepted, amended by 0038 and 0040 | 2026-12-23 |
 | [0037](0037-one-name-albayt.md) | One name: the app is «البيت», and `albayt` in code | accepted | 2026-12-23 |
 | [0038](0038-design-v10-answers.md) | Design v10's answers: what the designer and the owner settled on 23 December | accepted, amended by 0041 | 2026-12-23 |
+| [0039](0039-usage-data-v10.md) | Usage data for design v10: what we measure, and how it becomes decisions | accepted | 2026-12-23 |
 | [0040](0040-roles-and-access.md) | Roles and access: who gives a role, and features opened for some people or for everyone | accepted, amended by 0041 | 2026-12-23 |
 | [0041](0041-round-2-and-the-apps-own-update.md) | Round 2's answers, and the app's own update from start to end | accepted | 2026-12-23 |
 

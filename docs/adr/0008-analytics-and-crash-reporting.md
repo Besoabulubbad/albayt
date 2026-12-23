@@ -1,6 +1,6 @@
 # 0008 — Opt-in, purpose-limited analytics and crash reporting with Firebase
 
-- **Status:** accepted, amended by [0038](0038-design-v10-answers.md)
+- **Status:** accepted, amended by [0038](0038-design-v10-answers.md) and [0039](0039-usage-data-v10.md)
 - **Later change:** Amended by [0020](0020-analytics-v7.md) (remote settings, more events, zero-result searches with consent; no A/B tests)
 - **Date:** 2026-11-26
 - **Deciders:** Mohammad Abu Lubad, Claude

@@ -23,7 +23,7 @@ A calm, non-profit, source-available app built around the Quran. Arabic first, t
 | Listening | علي جابر through the Quran Foundation API, QUL timings, Media3 and AVPlayer, downloads, our own speed change | [0007](adr/0007-recitation-audio-quran-foundation.md), [0024](adr/0024-recitation-playback-media3.md), [0025](adr/0025-recitation-timings-from-qul.md), [0034](adr/0034-recitation-downloads.md), [0035](adr/0035-voice-at-other-speeds.md) |
 | The radio | One station per reciter; a value in Firebase says what each station plays now, and every phone joins that moment | [0031](adr/0031-v9-main-page-radio-moon.md), [0038](adr/0038-design-v10-answers.md) |
 | The live | Voice only; a self-hosted server on the owner's MacBook for now; our own small service for accounts and roles; tracking by hand first; the chat on the reciter's switch | [0036](adr/0036-design-v10-final.md), [0038](adr/0038-design-v10-answers.md); two ADRs to come (stage 5) |
-| Privacy and usage data | Usage counts and crash reports only after the person turns a switch on, from an allow-list; no recordings of lives; chat deleted when a live ends | [0008](adr/0008-analytics-and-crash-reporting.md), [0038](adr/0038-design-v10-answers.md), [the tracking plan](analytics/tracking-plan.md) |
+| Privacy and usage data | Usage counts and crash reports from an allow-list, on until the person turns one switch off, never for a person who holds a role; no recordings of lives; chat deleted when a live ends | [0039](adr/0039-usage-data-v10.md), [the tracking plan](analytics/tracking-plan.md) |
 | Roles and access | Five levels, from the top owner to a member; owners are named on the server; a «مشرف أول» gives the moderator and reciter roles; a part of the app can be closed, open for chosen people, or open for everyone | [0040](adr/0040-roles-and-access.md), [0041](adr/0041-round-2-and-the-apps-own-update.md) |
 | Handing the app out | A signed file with its whole update cycle (notice, download, check, install, required updates), published from GitHub, from right after the main page | [0010](adr/0010-self-updating-apk.md), [0041](adr/0041-round-2-and-the-apps-own-update.md) |
 | Licence | PolyForm Noncommercial 1.0.0: non-profit use only | [0030](adr/0030-licence-polyform-noncommercial.md) |
@@ -75,7 +75,7 @@ Right after the main page, so the owner and a tester follow every later stage on
 - **A required update:** a full screen that locks the app until it is updated (U4), set when a version is published.
 - **Usage counts,** on by default, with the switch that turns them off, the pages that lead to it (A3, A8, A9), the line that tells people, and the Firebase side ([the tracking plan](analytics/tracking-plan.md)).
 - A short page for a tester: how to install the first time.
-   - *Exit:* on the emulator, an installed version finds the next one in each of the three ways and updates itself, end to end; a file with a wrong checksum or another signer is refused; a version below the lowest allowed shows only the update, also offline and after a restart; a cut download resumes (tests for each); and once by hand on the owner's phone.
+   - *Exit:* on the emulator, an installed version finds the next one in each of the three ways and updates itself, end to end; a file with a wrong checksum or another signer is refused; a version below the lowest allowed shows only the update, also offline and after a restart; a cut download resumes; nothing is sent once the usage switch is off, and turning it off forgets the phone (tests for each); and once by hand on the owner's phone.
 
 From then on, each merged screen or stage is published as a new version.
 
@@ -130,7 +130,7 @@ The heart of this version, built in this order so that each step works before th
 ### 7. Release
 
 - The server moves from the MacBook to real hosting; push messages; the load it must carry is decided and tested.
-- The privacy policy and «مصادر النص والصوت», checked against what the app really does.
+- The privacy policy and «مصادر النص والصوت», checked against what the app really does. A lawyer reads "What this choice risks" in ADR 0039 before the first store upload.
 - Store accounts and listings; the `play` build; Google Play testing; TestFlight.
 - Checks and branch protection restored on GitHub.
    - *Exit:* the release checklist below is complete.

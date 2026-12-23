@@ -11,7 +11,7 @@
 - [x] One name: the app, the repository and the code are «البيت» and `albayt`
 - [x] One toolchain: Kotlin 2.5.0, Compose Multiplatform 1.13.0, Gradle 9.9.4
 - [x] The documents say what the app is: the plan, the decisions, the testing strategy, the design with all its answers
-- [x] The tracking plan and its typed events
+- [x] The tracking plan and its typed events (#190)
 - [ ] Remove the empty modules of parts that design v10 ended, and make the build fail on a module the list does not name
 - [ ] Test foundations: the speed tests' module, the scripted flows, a two-device harness for a reciter and a listener
 
@@ -59,7 +59,7 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
-| 23 Dec 2026 | Round 2 of the designer's answers; the app's own update decided from start to end; this page | this one |
+| 23 Dec 2026 | Round 2 of the designer's answers; the app's own update decided from start to end; this page | #191 |
 | 23 Dec 2026 | The tracking plan for design v10 and its events; usage counts on by default | #190 |
 | 23 Dec 2026 | Roles, opened features, round 2 of the requests | #189 |
 | 23 Dec 2026 | The fourth house rule's words | #188 |
