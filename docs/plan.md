@@ -38,7 +38,7 @@ A calm, non-profit, source-available app built around the Quran. Arabic first, t
 | Search: simple and advanced, quick open | Done in the old look |
 | Listening: play an ayah or a selection, the lit ayah, speed, repeat, offline downloads with a notification | Done |
 | Astronomy: the moon, the sun, the city list | Done, without screens |
-| The theme and components | Built on design v8 tokens; move to v10 in stage 1 |
+| The theme and components | On the v10 tokens in both themes; the shared pieces follow the board, the pieces only قُرآن uses are redrawn in stage 2 |
 | Navigation | Four tabs of design v8; replaced in stage 1 |
 | The radio, the live, حسابي, widgets | Not started |
 | One name and one toolchain | Done: `albayt` everywhere (ADR 0037); Kotlin 2.5.0, Compose Multiplatform 1.13.0, Gradle 9.9.4, AGP 9.5.3 |
@@ -58,7 +58,7 @@ Android and iPhone move together: a stage is done on both.
 
 ### 1. The theme and the main page
 
-- Tokens of v10 in both themes; the shared pieces (top bar, rows, sheets, buttons); the lit-door icon, splash and notification icon.
+- Tokens of v10 in both themes; the shared pieces (top bar, rows, sheets, buttons). Done. Then the lit-door icon, splash and notification icon.
 - One history with the main page at its root; no tab bar; one dock at the bottom of every screen for whichever sound is playing.
 - The main page (H1, H1b, H1c) and the Moon page (H4).
    - *Exit:* the generator reads `design/v10/tokens.json`; every component's screenshots are re-recorded and reviewed in both themes; a navigation test reaches every built screen and Back walks out the way it came in; the v8 design files leave the tree.

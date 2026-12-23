@@ -29,7 +29,6 @@ import app.albayt.core.designsystem.component.TilawaCardState
 import app.albayt.core.designsystem.component.WeekDay
 import app.albayt.core.designsystem.component.WeekStrip
 import app.albayt.core.designsystem.icon.AppIcon
-import app.albayt.core.designsystem.tokens.Layout
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.MoonToday
 import app.albayt.core.domain.ReadingWeek
@@ -126,7 +125,7 @@ fun HomeScreen(state: HomeUiState, onIntent: (HomeIntent) -> Unit, modifier: Mod
 
 @Composable
 private fun Padded(content: @Composable () -> Unit) {
-    Box(Modifier.padding(horizontal = Layout.screenPadding)) { content() }
+    Box(Modifier.padding(horizontal = Space.screenGutter)) { content() }
 }
 
 @Composable
@@ -267,7 +266,7 @@ private fun SectionError(onIntent: (HomeIntent) -> Unit) {
     Card(Modifier.fillMaxWidth()) {
         BasicText(
             stringResource(Res.string.home_section_error),
-            style = AppTheme.text.bodyS.copy(color = AppTheme.colors.textMuted),
+            style = AppTheme.text.body.copy(color = AppTheme.colors.textMuted),
         )
         Button(stringResource(Res.string.home_retry), { onIntent(HomeIntent.Retry) }, kind = ButtonKind.Secondary)
     }

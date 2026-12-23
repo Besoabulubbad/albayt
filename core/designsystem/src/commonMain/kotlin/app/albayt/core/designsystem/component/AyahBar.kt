@@ -1,19 +1,21 @@
 package app.albayt.core.designsystem.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
@@ -28,34 +30,51 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.Icon
-import app.albayt.core.designsystem.tokens.Border
-import app.albayt.core.designsystem.tokens.Radius
+import app.albayt.core.designsystem.tokens.Corner
+import app.albayt.core.designsystem.tokens.Elevations
+import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 
 /**
- * The selected ayahs' actions in one small bar (owner, 2026-12-04; replaces the ayah sheet for the common actions):
- * [play] first, as a filled circle, then [actions] (save, share, copy, more). It sits beside the selection, never over
- * it ([AyahBarPopup]).
+ * The selected ayahs' actions in one bar (the board's Q3, `.fbar`): a `text` fill with `bg` words, radius 18, with the
+ * second shadow since it floats. Each action is its icon over its name. [play] comes first on a fill of `accent`,
+ * the one thing the bar starts; then [actions]. At large text the bar wraps to a second row. It sits beside the
+ * selection, never over it ([AyahBarPopup]).
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AyahBar(play: AyahBarAction, actions: List<AyahBarAction>, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
-    val shape = RoundedCornerShape(Radius.pill)
-    Row(
+    val shape = RoundedCornerShape(Corner.c18)
+    FlowRow(
         modifier = modifier
-            .background(colors.surface, shape)
-            .border(Border.hairline, colors.lineStrong, shape)
-            .padding(horizontal = Space.s4, vertical = Space.s4),
-        horizontalArrangement = Arrangement.spacedBy(Space.s4),
-        verticalAlignment = Alignment.CenterVertically,
+            .elevated(Elevations.level2, shape)
+            .background(colors.text, shape)
+            .padding(Space.s6),
+        horizontalArrangement = Arrangement.spacedBy(Space.s2),
+        verticalArrangement = Arrangement.spacedBy(Space.s2),
     ) {
-        TouchTarget(Modifier.tappable(CircleShape, Role.Button, play.onClick)) {
-            Box(Modifier.size(Size.miniPlayButton).background(colors.accent, CircleShape), Alignment.Center) {
-                Icon(play.icon, play.label, colors.onAccent, Size.iconS)
-            }
-        }
-        actions.forEach { IconButton(it.icon, it.label, it.onClick, tint = colors.text) }
+        BarButton(play, fill = colors.accent, content = colors.onAccent)
+        actions.forEach { BarButton(it, fill = Color.Transparent, content = colors.bg) }
+    }
+}
+
+/** One action of the bar: the icon over its name, at least 56 wide and 48 high. The name is what is spoken. */
+@Composable
+private fun BarButton(action: AyahBarAction, fill: Color, content: Color) {
+    val shape = RoundedCornerShape(Corner.c13)
+    Column(
+        modifier = Modifier
+            .sizeIn(minWidth = Measure.barButton, minHeight = Size.tapTarget)
+            .background(fill, shape)
+            .tappable(shape, Role.Button, action.onClick)
+            .padding(horizontal = Space.s4, vertical = Space.s6),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Space.s2, Alignment.CenterVertically),
+    ) {
+        Icon(action.icon, contentDescription = null, tint = content, size = Size.icon)
+        BasicText(action.label, style = AppTheme.text.caption.copy(color = content), maxLines = 1)
     }
 }
 

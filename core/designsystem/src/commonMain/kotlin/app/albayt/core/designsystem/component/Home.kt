@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -41,11 +42,12 @@ import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
 import app.albayt.core.designsystem.tokens.Border
-import app.albayt.core.designsystem.tokens.Layout
+import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.MoonColors
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.designsystem.tokens.button
 import androidx.compose.ui.geometry.Size as GeometrySize
 
 /**
@@ -54,13 +56,20 @@ import androidx.compose.ui.geometry.Size as GeometrySize
  */
 private val Bar: Dp = 6.dp
 
+/*
+ * The pieces of the earlier الذكر tab below (the reading card, the week, the tiles) are not in design v10. They stay,
+ * in the new colours, until the main page replaces that tab (plan, stage 1), and leave with these sizes.
+ */
+private val MoonRowSize: Dp = 44.dp
+private val RingSize: Dp = 56.dp
+
 /** A screen's large title and the line under it (A1: «الذكر», «الأربعاء ، الليلة ٢٣ من الشهر»). */
 @Composable
 fun ScreenTitle(title: String, modifier: Modifier = Modifier, subtitle: String? = null) {
-    Column(modifier.fillMaxWidth().padding(horizontal = Layout.screenPadding)) {
+    Column(modifier.fillMaxWidth().padding(horizontal = Space.screenGutter)) {
         BasicText(
             title,
-            style = AppTheme.text.titleL.copy(color = AppTheme.colors.text),
+            style = AppTheme.text.display.copy(color = AppTheme.colors.text),
             modifier = Modifier.semantics { heading() },
         )
         if (subtitle != null) BasicText(subtitle, style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted))
@@ -76,7 +85,7 @@ fun ScreenTitle(title: String, modifier: Modifier = Modifier, subtitle: String? 
 fun MoonPhase(lit: Float, waxing: Boolean, size: Dp, modifier: Modifier = Modifier, southernSky: Boolean = false) {
     val fraction = lit.coerceIn(0f, 1f)
     val litOnRight = waxing != southernSky
-    Canvas(modifier.size(size).border(Border.hairline, AppTheme.colors.lineStrong, CircleShape)) {
+    Canvas(modifier.size(size).border(Border.hairline, AppTheme.colors.line, CircleShape)) {
         val d = this.size.minDimension
         val r = d / 2
         drawCircle(MoonColors.shadow, r)
@@ -109,12 +118,12 @@ fun MoonRow(state: MoonRowState, onClick: () -> Unit, modifier: Modifier = Modif
     val colors = AppTheme.colors
     Card(modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s12)) {
-            MoonPhase(state.lit, state.waxing, Size.moonRow, southernSky = southernSky)
+            MoonPhase(state.lit, state.waxing, MoonRowSize, southernSky = southernSky)
             Column(Modifier.weight(1f)) {
                 BasicText(state.title, style = AppTheme.text.subhead.copy(color = colors.text))
                 BasicText(state.details, style = AppTheme.text.meta.copy(color = colors.textMuted))
             }
-            Icon(AppIcon.Forward, null, colors.iconQuiet, Size.iconM)
+            Icon(AppIcon.Forward, null, colors.textMuted, Size.icon)
         }
     }
 }
@@ -130,7 +139,7 @@ fun ProgressRing(
     track: Color,
     fill: Color,
     modifier: Modifier = Modifier,
-    size: Dp = Size.tilawaRing,
+    size: Dp = RingSize,
 ) {
     val labelStyle = AppTheme.text.label.copy(color = fill)
     val measurer = rememberTextMeasurer()
@@ -179,11 +188,11 @@ data class TilawaCardState(
 @Composable
 fun TilawaCard(state: TilawaCardState, onContinue: () -> Unit, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
-    val muted = AppTheme.text.meta.copy(color = colors.onAccentMuted)
+    val muted = AppTheme.text.meta.copy(color = colors.onAccent)
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(colors.accent, RoundedCornerShape(Radius.l))
+            .background(colors.accent, RoundedCornerShape(Radius.card))
             .padding(Space.s16),
         verticalArrangement = Arrangement.spacedBy(Space.s12),
     ) {
@@ -194,7 +203,7 @@ fun TilawaCard(state: TilawaCardState, onContinue: () -> Unit, modifier: Modifie
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(Space.s4),
                 ) {
-                    Icon(AppIcon.Reminders, null, colors.onAccentMuted, Size.iconS)
+                    Icon(AppIcon.Reminders, null, colors.onAccent, Measure.iconSmall)
                     BasicText(state.reminder, style = muted)
                 }
             }
@@ -216,12 +225,25 @@ fun TilawaCard(state: TilawaCardState, onContinue: () -> Unit, modifier: Modifie
             ProgressRing(
                 state.fraction,
                 state.ringLabel,
-                track = colors.accentRing,
+                track = colors.accentInk,
                 fill = colors.onAccent,
                 modifier = Modifier.clearAndSetSemantics {},
             )
         }
-        AccentPill(state.action, onContinue)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = Measure.button)
+                .background(colors.onAccent, RoundedCornerShape(Radius.pill))
+                .tappable(RoundedCornerShape(Radius.pill), Role.Button, onContinue),
+            contentAlignment = Alignment.Center,
+        ) {
+            BasicText(
+                state.action,
+                style = AppTheme.text.button.copy(color = colors.accent, textAlign = TextAlign.Center),
+                modifier = Modifier.padding(horizontal = Space.s16, vertical = Space.s8),
+            )
+        }
     }
 }
 
@@ -256,8 +278,8 @@ fun WeekStrip(title: String, total: String, days: List<WeekDay>, spoken: String,
                 days.forEach { day ->
                     val color = when (day.state) {
                         DayState.Finished -> colors.accent
-                        DayState.Started -> colors.accentSoft
-                        DayState.None -> colors.line
+                        DayState.Started -> colors.accentInk
+                        DayState.None -> colors.lineSoft
                     }
                     Box(Modifier.weight(1f).height(Bar).background(color, RoundedCornerShape(Radius.pill)))
                 }
@@ -292,11 +314,11 @@ data class ScopeTileItem(
 @Composable
 fun ScopeTile(item: ScopeTileItem, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
-    val shape = RoundedCornerShape(Radius.l)
+    val shape = RoundedCornerShape(Radius.card)
     val ready = item.soon == null
-    val dashColor = colors.lineStrong
+    val dashColor = colors.line
     val ground = if (ready) {
-        Modifier.background(colors.surface, shape).border(Border.hairline, colors.line, shape)
+        Modifier.background(colors.surface, shape).border(Border.hairline, colors.lineSoft, shape)
     } else {
         Modifier.drawBehind {
             val stroke = Border.hairline.toPx()
@@ -305,7 +327,7 @@ fun ScopeTile(item: ScopeTileItem, modifier: Modifier = Modifier) {
                 color = dashColor,
                 topLeft = Offset(stroke / 2, stroke / 2),
                 size = GeometrySize(size.width - stroke, size.height - stroke),
-                cornerRadius = CornerRadius(Radius.l.toPx()),
+                cornerRadius = CornerRadius(Radius.card.toPx()),
                 style = Stroke(stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash))),
             )
         }
@@ -320,7 +342,7 @@ fun ScopeTile(item: ScopeTileItem, modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.s8),
     ) {
-        Icon(item.icon, null, if (ready) colors.accent else colors.iconQuiet, Size.iconM)
+        Icon(item.icon, null, if (ready) colors.accentInk else colors.textMuted, Size.icon)
         BasicText(
             item.name,
             style = AppTheme.text.subhead.copy(
@@ -343,28 +365,5 @@ fun SectionTiles(items: List<ScopeTileItem>, modifier: Modifier = Modifier) {
         horizontalArrangement = Arrangement.spacedBy(Space.s8),
     ) {
         items.forEach { ScopeTile(it, Modifier.weight(1f).fillMaxHeight()) }
-    }
-}
-
-/** Pager dots (A1 تذكرة): the current one a `accent` pill, the others `line` dots. Decorative. */
-@Composable
-fun PagerDots(count: Int, current: Int, modifier: Modifier = Modifier, dotWidth: Dp = Space.s16) {
-    Row(
-        modifier = modifier.clearAndSetSemantics {},
-        horizontalArrangement = Arrangement.spacedBy(Space.s4),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        repeat(count) { index ->
-            val active = index == current
-            Box(
-                Modifier
-                    .width(if (active) dotWidth else Bar)
-                    .height(Bar)
-                    .background(
-                        if (active) AppTheme.colors.accent else AppTheme.colors.line,
-                        RoundedCornerShape(Radius.pill),
-                    ),
-            )
-        }
     }
 }

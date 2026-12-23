@@ -37,7 +37,7 @@ fun PageFont.printedLineWidth(): Float? = when (this) {
  * QPC V1 (1405H), measured on all 604 pages (tooling/mushaf-check): the widest line is under 14.7 ems on 94 % of them,
  * so those pages share one letter size. The widest page (15.1) is drawn 3 % smaller to fit.
  */
-private const val PRINTED_LINE = 14.7f
+internal const val PRINTED_LINE = 14.7f
 
 /** The widest line of pages 1 and 2 (page 1, line 4). Their fonts are cut at three quarters, to fit in the frame. */
 private const val FRAMED_LINE = 9.42f

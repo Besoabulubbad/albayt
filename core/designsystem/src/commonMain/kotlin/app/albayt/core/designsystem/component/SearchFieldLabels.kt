@@ -34,20 +34,19 @@ import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
 import app.albayt.core.designsystem.tokens.Border
+import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.designsystem.tokens.field
 
 /** The labels a [SearchField] speaks, from the caller's strings. */
 data class SearchFieldLabels(val clear: String, val options: String? = null)
 
 /**
- * The search field (design v8 §6): `searchField` high, `pill`, `surface` with a `lineStrong` border, an `accent`
- * border while focused. The search icon leads; the text is `body`, the [placeholder] `textFaint`; a clear button
- * appears when there is text, and the options icon when [onOptions] is given (القرآن, «خيارات البحث»).
- *
- * The design gives the active border as 1.5; the tokens have no 1.5, so it is `border.focus`, decided by the
- * owner (docs/design-requests.md §9).
+ * The search field (the board's `.field`): 48 high, a `pill` with a `line` outline and no fill; while it is in use
+ * the outline is `accentInk` at 1.5. The search icon leads; what is typed is `text`, the [placeholder] `textMuted`;
+ * a clear button appears when there is text, and the options icon when [onOptions] is given.
  */
 @Composable
 fun SearchField(
@@ -69,26 +68,25 @@ fun SearchField(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = Size.searchField)
-            .background(colors.surface, shape)
+            .heightIn(min = Measure.field)
             .border(
-                width = if (focused) Border.focus else Border.hairline,
-                color = if (focused) colors.accent else colors.lineStrong,
+                width = if (focused) Border.strong else Border.hairline,
+                color = if (focused) colors.accentInk else colors.line,
                 shape = shape,
             )
-            .padding(start = Space.s12, end = Space.s4),
+            .padding(start = Measure.fieldPadding, end = Space.s4),
         horizontalArrangement = Arrangement.spacedBy(Space.s8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(AppIcon.Search, contentDescription = null, tint = colors.iconQuiet, size = Size.iconM)
+        Icon(AppIcon.Search, contentDescription = null, tint = colors.textMuted, size = Size.icon)
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (value.isEmpty()) BasicText(placeholder, style = AppTheme.text.body.copy(color = colors.textFaint))
+            if (value.isEmpty()) BasicText(placeholder, style = AppTheme.text.field.copy(color = colors.textMuted))
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
                 singleLine = true,
-                textStyle = AppTheme.text.body.copy(color = colors.text),
-                cursorBrush = SolidColor(colors.accent),
+                textStyle = AppTheme.text.field.copy(color = colors.text),
+                cursorBrush = SolidColor(colors.accentInk),
                 interactionSource = interaction,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(
@@ -109,19 +107,19 @@ fun SearchField(
                 onValueChange("")
                 field.requestFocus() // clearing is for typing something else
             }
-            IconButton(AppIcon.Close, labels.clear, clear, tint = colors.iconQuiet)
+            IconButton(AppIcon.Close, labels.clear, clear, tint = colors.textMuted)
         }
         if (onOptions != null && labels.options != null) {
-            // C1, C4: a short hairline sets the options apart from the field.
-            Box(Modifier.width(Border.hairline).height(Size.iconL).background(colors.line))
+            // A short hairline sets the options apart from the field.
+            Box(Modifier.width(Border.hairline).height(Size.iconLarge).background(colors.lineSoft))
             IconButton(AppIcon.SearchOptions, labels.options, onOptions)
         }
     }
 }
 
 /**
- * The search field as a way in (design v8 A1: «ابحث في القرآن» on الذكر): the same look as [SearchField], but a
- * button. Tapping it opens search in القرآن with the keyboard up.
+ * The search field as a way in: the same look as [SearchField], but a button. Tapping it opens search with the
+ * keyboard up.
  */
 @Composable
 fun SearchEntry(placeholder: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -130,15 +128,14 @@ fun SearchEntry(placeholder: String, onClick: () -> Unit, modifier: Modifier = M
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = Size.searchField)
-            .background(colors.surface, shape)
-            .border(Border.hairline, colors.lineStrong, shape)
+            .heightIn(min = Measure.field)
+            .border(Border.hairline, colors.line, shape)
             .tappable(shape, Role.Button, onClick)
-            .padding(horizontal = Space.s12),
+            .padding(horizontal = Measure.fieldPadding),
         horizontalArrangement = Arrangement.spacedBy(Space.s8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(AppIcon.Search, contentDescription = null, tint = colors.iconQuiet, size = Size.iconM)
-        BasicText(placeholder, style = AppTheme.text.body.copy(color = colors.textFaint))
+        Icon(AppIcon.Search, contentDescription = null, tint = colors.textMuted, size = Size.icon)
+        BasicText(placeholder, style = AppTheme.text.field.copy(color = colors.textMuted))
     }
 }

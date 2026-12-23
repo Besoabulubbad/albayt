@@ -55,12 +55,11 @@ import app.albayt.core.designsystem.component.RepeatMode
 import app.albayt.core.designsystem.component.ScrolledPage
 import app.albayt.core.designsystem.component.SlidingTopBar
 import app.albayt.core.designsystem.component.Toast
+import app.albayt.core.designsystem.component.TopBarMinHeight
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.printedLineWidth
 import app.albayt.core.designsystem.rememberMushafFontFamily
 import app.albayt.core.designsystem.rememberSurahNameFontFamily
-import app.albayt.core.designsystem.tokens.Layout
-import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.AyahAbout
 import app.albayt.core.domain.MushafFonts
@@ -230,11 +229,11 @@ private fun ReaderContent(
 @Composable
 private fun Reader(state: MushafUiState, format: AppFormatter, onIntent: (MushafIntent) -> Unit) {
     val opening = state.opening
-    BoxWithConstraints(Modifier.fillMaxSize().background(AppTheme.colors.mushafBg)) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(AppTheme.page.paper)) {
         val wide = maxWidth > maxHeight
         val density = LocalDensity.current
         val bar = remember { BarOverPage() }
-        var barHeight by remember { mutableStateOf(Size.topBar) }
+        var barHeight by remember { mutableStateOf(TopBarMinHeight) }
         Column(Modifier.fillMaxSize()) {
             if (!wide) TopBar(state, format, onIntent)
             if (opening != null) {
@@ -360,7 +359,7 @@ private fun Page(
     val names = rememberSurahNameFontFamily(state.surahNames)
     val basmalaFont = state.fonts[MushafViewModel.BASMALA_PAGE] ?: PageFont.Fallback
     val basmalaFamily = (basmalaFont as? PageFont.Exact)?.let { rememberMushafFontFamily(it) }
-    val side = if (state.look.margins == PageMargins.Narrow) Space.s8 else Layout.screenPadding
+    val side = if (state.look.margins == PageMargins.Narrow) Space.s8 else Space.screenGutter
     val edges = if (scrolled == null) {
         Modifier.padding(horizontal = side, vertical = Space.s8)
     } else {
@@ -497,7 +496,7 @@ private fun Notice(notice: Notice?, onIntent: (MushafIntent) -> Unit, modifier: 
         Notice.Downloading -> stringResource(Res.string.reader_notice_downloading)
         Notice.DownloadWaitsForWifi -> stringResource(Res.string.reader_notice_download_waits)
     }
-    Box(modifier.padding(Layout.screenPadding)) {
+    Box(modifier.padding(Space.screenGutter)) {
         val icon = when (notice) {
             Notice.Saved -> AppIcon.Saved
             Notice.ListeningUnavailable -> AppIcon.Reciter
@@ -537,7 +536,7 @@ private fun MobileDataQuestion(format: AppFormatter, onIntent: (MushafIntent) ->
     )
     BasicText(
         stringResource(Res.string.reader_fonts_body, format.digits(megabytes)),
-        style = AppTheme.text.bodyS.copy(color = AppTheme.colors.textMuted),
+        style = AppTheme.text.body.copy(color = AppTheme.colors.textMuted),
     )
     Button(
         stringResource(Res.string.reader_fonts_now),

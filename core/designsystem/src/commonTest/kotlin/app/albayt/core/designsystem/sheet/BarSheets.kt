@@ -2,7 +2,11 @@ package app.albayt.core.designsystem.sheet
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import app.albayt.core.designsystem.component.AyahBar
+import app.albayt.core.designsystem.component.AyahBarAction
 import app.albayt.core.designsystem.component.HizbProgress
 import app.albayt.core.designsystem.component.MiniPlayer
 import app.albayt.core.designsystem.component.MiniPlayerActions
@@ -27,6 +31,7 @@ internal val barSnapshots = listOf(
     SnapshotCase("tabBar", fullMatrix = true) { TabBarSheet() },
     SnapshotCase("miniPlayer", fullMatrix = true) { MiniPlayerSheet() },
     SnapshotCase("reader", fullMatrix = true) { ReaderSheet() },
+    SnapshotCase("ayahBar", fullMatrix = true) { AyahBarSheet() },
 )
 
 private val noop: () -> Unit = {}
@@ -64,6 +69,27 @@ private fun MiniPlayerSheet() = Column {
     MiniPlayer(MiniPlayerState("البقرة ٢٥٥", playing = true, RepeatMode.Off, "١×"), playerActions, playerLabels)
     MiniPlayer(MiniPlayerState("البقرة ٢٥٥", playing = false, RepeatMode.Ayah, "١٫٢٥×"), playerActions, playerLabels)
     MiniPlayer(MiniPlayerState("آل عمران ٢٠٠", playing = true, RepeatMode.Surah, "١×"), playerActions, playerLabels)
+}
+
+@Composable
+private fun AyahBarSheet() = Column(
+    Modifier.padding(Space.screenGutter),
+    verticalArrangement = Arrangement.spacedBy(Space.s16),
+) {
+    AyahBar(
+        play = AyahBarAction(AppIcon.Play, "استمع", noop),
+        actions = listOf(
+            AyahBarAction(AppIcon.Copy, "انسخ", noop),
+            AyahBarAction(AppIcon.Share, "شارك", noop),
+            AyahBarAction(AppIcon.Save, "احفظ", noop),
+            AyahBarAction(AppIcon.More, "المزيد", noop),
+        ),
+    )
+    // Saved: the mark is filled and the word changes.
+    AyahBar(
+        play = AyahBarAction(AppIcon.Play, "استمع", noop),
+        actions = listOf(AyahBarAction(AppIcon.Saved, "محفوظة", noop), AyahBarAction(AppIcon.More, "المزيد", noop)),
+    )
 }
 
 @Composable

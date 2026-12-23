@@ -25,8 +25,9 @@ import app.albayt.core.designsystem.tokens.Easings
 import app.albayt.core.designsystem.tokens.Size
 
 /**
- * The states every tappable component shares (design v8 §6): pressed is a `surfaceSunk` overlay faded in at `fast`;
- * focused is a 2 dp `accent` ring ([Border.focus]). [shape] is the component's own shape.
+ * The states every tappable component shares: pressed is a `surface2` wash faded in at `fast`; focused is a 2 dp
+ * `accentInk` ring ([Border.focus]). [shape] is the component's own shape. The board draws neither state; both are
+ * ours (docs/design-requests.md).
  */
 @Composable
 internal fun Modifier.tappable(
@@ -39,10 +40,10 @@ internal fun Modifier.tappable(
     val pressed by interaction.collectIsPressedAsState()
     val focused by interaction.collectIsFocusedAsState()
     val overlay by animateColorAsState(
-        targetValue = if (pressed) AppTheme.colors.surfaceSunk.copy(alpha = PRESS_OVERLAY) else Color.Transparent,
+        targetValue = if (pressed) AppTheme.colors.surface2.copy(alpha = PRESS_OVERLAY) else Color.Transparent,
         animationSpec = tween(Durations.fast, easing = Easings.standard),
     )
-    val ring = if (focused) Modifier.border(Border.focus, AppTheme.colors.accent, shape) else Modifier
+    val ring = if (focused) Modifier.border(Border.focus, AppTheme.colors.accentInk, shape) else Modifier
     return this
         .then(ring)
         .clickable(
@@ -56,15 +57,15 @@ internal fun Modifier.tappable(
 }
 
 /**
- * Centres [content] in a box at least `touchMin` square (48 × 48), so anything that looks smaller is still easy to
- * tap (design v8 §4).
+ * Centres [content] in a box at least `tapTarget` square (48 × 48), so anything that looks smaller is still easy to
+ * tap (brief §10).
  */
 @Composable
 internal fun TouchTarget(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Box(modifier.sizeIn(minWidth = Size.touchMin, minHeight = Size.touchMin), contentAlignment = Alignment.Center) {
+    Box(modifier.sizeIn(minWidth = Size.tapTarget, minHeight = Size.tapTarget), contentAlignment = Alignment.Center) {
         content()
     }
 }
 
-/** How much of `surfaceSunk` the press overlay shows. */
+/** How much of `surface2` the press wash shows. */
 private const val PRESS_OVERLAY = 0.6f

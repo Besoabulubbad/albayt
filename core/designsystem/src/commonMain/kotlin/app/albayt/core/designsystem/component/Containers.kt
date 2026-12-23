@@ -1,8 +1,8 @@
 package app.albayt.core.designsystem.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -22,27 +23,33 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
 import app.albayt.core.designsystem.tokens.Border
-import app.albayt.core.designsystem.tokens.Layout
+import app.albayt.core.designsystem.tokens.Corner
+import app.albayt.core.designsystem.tokens.Elevations
+import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.designsystem.tokens.chip
 
-/** A card (design v8 §6): `surface`, a `line` hairline, radius `l`, padding `cardPadding`, gap `cardGap`. No shadow. */
+/**
+ * A card (the board's `.card`): a `surface` fill, radius `card`, 12 inside and 8 between its parts. No outline and no
+ * shadow: the app is flat (design answers §25).
+ */
 @Composable
 fun Card(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(Radius.l)
+    val shape = RoundedCornerShape(Radius.card)
     val click = if (onClick != null) Modifier.tappable(shape, Role.Button, onClick) else Modifier
     Column(
         modifier = modifier
             .background(AppTheme.colors.surface, shape)
-            .border(Border.hairline, AppTheme.colors.line, shape)
             .then(click)
-            .padding(Layout.cardPadding),
-        verticalArrangement = Arrangement.spacedBy(Layout.cardGap),
+            .padding(Space.s12),
+        verticalArrangement = Arrangement.spacedBy(Space.s8),
         content = content,
     )
 }
@@ -51,7 +58,7 @@ fun Card(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: 
 sealed interface RowTrailing {
     data object None : RowTrailing
 
-    /** A chevron in `iconQuiet`: the row opens something. */
+    /** A chevron in `line`: the row opens something. */
     data object Chevron : RowTrailing
 
     /** A value in `meta`, e.g. the chosen reciter. */
@@ -78,9 +85,9 @@ private fun Modifier.toggles(toggle: RowTrailing.Toggle, shape: Shape): Modifier
     .tappable(shape, Role.Switch, { toggle.onCheckedChange(!toggle.checked) })
 
 /**
- * A list row (design v8 §6): at least `rowMin` high (`settingsRowMin` when [settings]), an optional leading icon in
- * `accent`, the title in `subhead`, an optional subtitle in `meta`, and a [trailing] part. Rows inside one card are
- * split by `line` (the caller's [Divider]).
+ * A list row (the board's `.row`): at least 48 high (56 when [settings]), an optional leading icon in `text`, the
+ * title in `subhead`, an optional subtitle in `meta`, and a [trailing] part. Rows inside one card are split by
+ * `lineSoft` (the caller's [Divider]).
  */
 @Composable
 fun ListRow(
@@ -93,7 +100,7 @@ fun ListRow(
     onClick: (() -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
-    val shape = RoundedCornerShape(Radius.m)
+    val shape = RoundedCornerShape(Corner.c12)
     val click = when {
         // The whole row is the switch, not only its knob.
         trailing is RowTrailing.Toggle -> Modifier.toggles(trailing, shape)
@@ -103,13 +110,13 @@ fun ListRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = if (settings) Size.settingsRowMin else Size.rowMin)
+            .heightIn(min = if (settings) Measure.rowTall else Measure.row)
             .then(click)
-            .padding(horizontal = Layout.rowPaddingH, vertical = Layout.rowPaddingV),
+            .padding(horizontal = Space.s12, vertical = Space.s10),
         horizontalArrangement = Arrangement.spacedBy(Space.s12),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) Icon(icon, contentDescription = null, tint = colors.accent, size = Size.iconM)
+        if (icon != null) Icon(icon, contentDescription = null, tint = colors.text, size = Size.icon)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.s2)) {
             BasicText(title, style = AppTheme.text.subhead.copy(color = colors.text))
             if (subtitle != null) BasicText(subtitle, style = AppTheme.text.meta.copy(color = colors.textMuted))
@@ -117,31 +124,31 @@ fun ListRow(
         when (trailing) {
             RowTrailing.None -> Unit
             RowTrailing.Chevron ->
-                Icon(AppIcon.Forward, contentDescription = null, tint = colors.iconQuiet, size = Size.iconM)
+                Icon(AppIcon.Forward, contentDescription = null, tint = colors.line, size = Size.icon)
             is RowTrailing.Value -> BasicText(trailing.text, style = AppTheme.text.meta.copy(color = colors.textMuted))
-            is RowTrailing.Badge -> Tag(trailing.text)
+            is RowTrailing.Badge -> Badge(trailing.text)
             is RowTrailing.Toggle -> TouchTarget { SwitchTrack(trailing.checked) }
-            is RowTrailing.Action -> IconButton(trailing.icon, trailing.label, trailing.onClick, tint = colors.accent)
+            is RowTrailing.Action -> IconButton(trailing.icon, trailing.label, trailing.onClick)
         }
     }
 }
 
-/** The `line` hairline between rows of one card. */
+/** The `lineSoft` hairline between rows of one card (the board's `.hr`). */
 @Composable
 fun Divider(modifier: Modifier = Modifier) {
-    androidx.compose.foundation.layout.Box(
-        modifier.fillMaxWidth().heightIn(min = Border.hairline).background(AppTheme.colors.line),
+    Box(
+        modifier.fillMaxWidth().heightIn(min = Border.hairline).background(AppTheme.colors.lineSoft),
     )
 }
 
 /**
- * A section header (design v8 §6): the title in `subhead` on the start side; an optional link («الكل») in `label`
- * `accent` on the end side. The title is a heading for screen readers.
+ * A section header (the board's `.sec`): the title in `subhead` on the start side; an optional link («الكل») on the
+ * end side. The title is a heading for screen readers.
  */
 @Composable
 fun SectionHeader(title: String, modifier: Modifier = Modifier, link: String? = null, onLink: (() -> Unit)? = null) {
     Row(
-        modifier = modifier.fillMaxWidth().padding(horizontal = Layout.screenPadding),
+        modifier = modifier.fillMaxWidth().padding(horizontal = Space.screenGutter),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         BasicText(
@@ -154,8 +161,8 @@ fun SectionHeader(title: String, modifier: Modifier = Modifier, link: String? = 
 }
 
 /**
- * An empty state (design v8 §6): an invitation, not an apology. The title in `subhead`, one line in `bodyS`, one
- * button.
+ * An empty state: an invitation, not an apology. An icon in a `surface` circle, the title in `subhead`, one line in
+ * `meta`, and one outlined button.
  */
 @Composable
 fun EmptyState(
@@ -167,16 +174,16 @@ fun EmptyState(
     icon: AppIcon? = null,
 ) {
     Column(
-        modifier = modifier.fillMaxWidth().padding(Layout.screenPadding),
+        modifier = modifier.fillMaxWidth().padding(Space.screenGutter),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.s8),
     ) {
         if (icon != null) {
-            androidx.compose.foundation.layout.Box(
-                Modifier.size(Size.avatarL).background(AppTheme.colors.accentTint, CircleShape),
+            Box(
+                Modifier.size(Size.tapTarget).background(AppTheme.colors.surface, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(icon, contentDescription = null, tint = AppTheme.colors.accent, size = Size.iconL)
+                Icon(icon, contentDescription = null, tint = AppTheme.colors.text, size = Size.iconLarge)
             }
         }
         BasicText(
@@ -186,7 +193,7 @@ fun EmptyState(
         if (body != null) {
             BasicText(
                 body,
-                style = AppTheme.text.bodyS.copy(color = AppTheme.colors.textMuted, textAlign = TextAlign.Center),
+                style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted, textAlign = TextAlign.Center),
             )
         }
         // An empty state with nothing to do (no results) has no button: never a dead control.
@@ -195,8 +202,9 @@ fun EmptyState(
 }
 
 /**
- * A toast (design v8 §6): `inverse`, radius `m`, an icon, the text and an optional action in `onAccentMuted`. The
- * caller shows it above the player bar for four seconds.
+ * A line of confirmation (the board's `.toast`): a `text` fill with `bg` words, radius 16, with the second shadow
+ * since it floats. An optional icon leads, and an optional action follows, underlined. The caller shows it above
+ * the dock for four seconds.
  */
 @Composable
 fun Toast(
@@ -207,24 +215,43 @@ fun Toast(
     onAction: (() -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
+    val shape = RoundedCornerShape(Corner.c16)
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(colors.inverse, RoundedCornerShape(Radius.m))
-            .padding(horizontal = Space.s12, vertical = Space.s4),
-        horizontalArrangement = Arrangement.spacedBy(Space.s8),
+            .elevated(Elevations.level2, shape)
+            .background(colors.text, shape)
+            .padding(horizontal = Space.s14),
+        horizontalArrangement = Arrangement.spacedBy(Space.s10),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (icon != null) Icon(icon, contentDescription = null, tint = colors.onInverse, size = Size.iconM)
+        if (icon != null) Icon(icon, contentDescription = null, tint = colors.bg, size = Size.icon)
         BasicText(
             text,
-            style = AppTheme.text.bodyS.copy(color = colors.onInverse),
-            modifier = Modifier.weight(1f).padding(vertical = Space.s8),
+            style = AppTheme.text.chip.copy(color = colors.bg, lineHeight = AppTheme.text.meta.lineHeight),
+            modifier = Modifier.weight(1f).padding(vertical = Space.s10),
         )
         if (action != null && onAction != null) {
             TouchTarget(Modifier.tappable(RoundedCornerShape(Radius.pill), Role.Button, onAction)) {
-                BasicText(action, style = AppTheme.text.label.copy(color = colors.onAccentMuted))
+                BasicText(
+                    action,
+                    style = AppTheme.text.label.copy(color = colors.bg, textDecoration = TextDecoration.Underline),
+                )
             }
         }
+    }
+}
+
+/** A count (the board's `.badge`): a `text` pill, 20 high, with `bg` digits in `caption`. */
+@Composable
+fun Badge(text: String, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .sizeIn(minWidth = Measure.badge, minHeight = Measure.badge)
+            .background(AppTheme.colors.text, RoundedCornerShape(Radius.pill))
+            .padding(horizontal = Space.s6),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(text, style = AppTheme.text.caption.copy(color = AppTheme.colors.bg))
     }
 }

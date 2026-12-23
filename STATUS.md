@@ -6,13 +6,14 @@
 
 ## Now
 
-**Stage 1, the theme and the main page** ([#177](https://github.com/Besoabulubbad/albayt/issues/177)). Starting.
+**Stage 1, the theme and the main page** ([#177](https://github.com/Besoabulubbad/albayt/issues/177)). The theme is in; the main page is next.
 
-- [ ] The v10 colours, type, spacing, motion and shadows, read from `design/v10/tokens.json`, in both themes
+- [x] The v10 colours, type, spacing, motion and shadows, read from `design/v10/tokens.json`, in both themes; the shared components redrawn to the board; every screenshot re-recorded and looked at (#195)
 - [ ] The lit-door icon, the splash and the notification icon
 - [ ] One history with no tab bar, and the one dock
 - [ ] The main page: H1, H1b, H1c, and its lines H1d to H1f
 - [ ] The Moon page: H4, H4b
+- [ ] The v8 design files leave the tree, with the rules v10 keeps moved to where they are read
 
 **Stage 0, a clean start** ([#176](https://github.com/Besoabulubbad/albayt/issues/176)) is done.
 
@@ -34,7 +35,7 @@
 | Stage | What | State |
 |---|---|---|
 | 0 | A clean start | Done |
-| 1 | The theme and the main page | Starting |
+| 1 | The theme and the main page | The theme is in; the main page is next |
 | 1b | An app to hand out, with its whole update cycle | Not started |
 | 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Not started. The engine, the search and the reader work today in the old look. Found on 23 Dec, to fix here: with the page fonts on the device, a screen reader is given the fonts' codes instead of the words of the page |
 | 3 | «دراسة» and المرجعيات: words and roots, similar verses, notes, bookmarks, collections | Not started. The data behind them is built |
@@ -67,6 +68,7 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 23 Dec 2026 | The v10 theme: the tokens, the shared components, every screenshot | #195 |
 | 23 Dec 2026 | The dependency check strict in every module | #194 |
 | 23 Dec 2026 | Test foundations: the speed tests' module and the scripted flows | #193 |
 | 23 Dec 2026 | The twelve empty modules removed; a test keeps the build and the module list in step | #192 |
@@ -85,6 +87,6 @@ Newest first.
 
 ## What is true of the app today
 
-- It runs on Android and builds for iPhone, in the old look with four tabs.
+- It runs on Android and builds for iPhone, in the new colours and type, still with four tabs.
 - Reading the Mushaf, searching it (simple and advanced), listening with the recited ayah lit, changing speed, and downloading surahs all work.
 - Nothing is released, nothing is sent anywhere about its use, and the checks on GitHub are off until stage 7; every change is checked on the developer's machine before it is merged.

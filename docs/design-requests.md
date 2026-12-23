@@ -8,7 +8,7 @@ Rounds 1 and 2 were answered in [`design/v10/DESIGN-ANSWERS-v10.md`](../design/v
 
 ### Round 3, open (23 December 2026)
 
-Three points, from two decisions the owner made after round 2 (ADR [0039](adr/0039-usage-data-v10.md), [0041](adr/0041-round-2-and-the-apps-own-update.md)). The same text was sent to the designer as a file. Until a point is answered, the app does what is written under "Meanwhile".
+Points 1 to 3 come from two decisions the owner made after round 2 (ADR [0039](adr/0039-usage-data-v10.md), [0041](adr/0041-round-2-and-the-apps-own-update.md)). The same text was sent to the designer as a file. Until a point is answered, the app does what is written under "Meanwhile".
 
 #### 1. Usage data is now on by default
 
@@ -61,6 +61,44 @@ Round 2's answer drew the opposite: a switch that is off, and a line (H1f) that 
 The board draws every verse with a stand-in font. Engineering sends, with this file, a small kit: the real page fonts for the pages the board's example verses are on, each verse's letters for that font, and one page that shows how to use them. With it the board can show Q6, Q8, Q9, L3a and L4a in the printed shape.
 
 - The fonts are the King Fahd Complex's. They are for your screens only and are not to be published.
+
+---
+
+#### 4. Found while building the theme (decided, for you to confirm)
+
+The theme now reads `design/v10/tokens.json`, and the shared components follow the board's styles. Where the files disagree or stop, engineering decided as below and built it. Nothing here waits: say so if a point should be otherwise.
+
+**Where the token file and the board disagree, the board was followed** (the README says the board wins).
+
+| What | Token file | Board, as built |
+|---|---|---|
+| Inside a card | `cardPadding` 16 | 12 (`.card`) |
+| Between cards | `cardGap` 12 | 8 (`.card`), 12 between the main page's rows (`.hrow`) |
+| Inside a sheet | `sheetPadding` 20 | 16 (`.sheet`) |
+| The selection band on the dark Mushaf page | `surface2`, by the answers file | `#2C2C30` (`.D .page .sel`) |
+
+- Please make the two files say the same.
+
+**Values the board uses that the token file does not name.** They live inside the design system as the components' own measures; no screen types one.
+
+- **Words at 14:** buttons, fields and the index tabs (`.btn`, `.field`, `.qtabs`), between `label` (13) and `body` (15). Chips and segments are 13 without the weight of `label`.
+- **Outlines:** 1 for every line, 1.5 for what is on now or chosen. There is no token for a line's width.
+- **Corners:** 2, 6, 8, 12, 14, 16 and 18, beside the five that have names.
+- **The moon:** `#F1E9D2` lit and `#2B2A27` dark, in both themes.
+- **The neutral band behind a selected ayah on the light page:** `#E8E4D8`.
+- A name for each in the token file would let the generator carry them. Until then they stay as component measures.
+
+**States the board does not draw.** Kept from the earlier design system, in the new colours.
+
+- **Pressed:** a wash of `surface2` over the component, faded in over `fast`.
+- **Focused** (a keyboard or a switch control): a ring of `accentInk`, 2 wide.
+- **A disabled button:** a `surface` fill, a `lineSoft` outline and `textMuted` words, and it says «معطّل» to a screen reader.
+
+**Shadows.** Each level is drawn from its values in the token file (how far it falls, how soft, its colour), and in the dark theme each also gets the `lineSoft` outline, as the answers file says. The segmented control's thumb has both its ring and the first shadow.
+
+**The surah band inside the Mushaf page** keeps its drawn frame (the cartouche and the two medallions). It is part of the page, so it takes the page's colours: the frame in the page's ink over the neutral band. The board's two thin lines (`.band`) are used where a surah's name is shown outside the page.
+
+**Not yet in the new shape.** The pieces that only قُرآن uses (the index rows, the search's lines and steps, the ayah sheet) carry the new colours and type now. They are redrawn to the board with their screens (plan, stage 2).
 
 ---
 

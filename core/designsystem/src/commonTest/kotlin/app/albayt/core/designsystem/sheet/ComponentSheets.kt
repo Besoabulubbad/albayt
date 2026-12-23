@@ -7,13 +7,13 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import app.albayt.core.designsystem.component.Badge
 import app.albayt.core.designsystem.component.Button
 import app.albayt.core.designsystem.component.ButtonKind
 import app.albayt.core.designsystem.component.Card
 import app.albayt.core.designsystem.component.Chip
 import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.EmptyState
-import app.albayt.core.designsystem.component.FilterChips
 import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.SearchField
@@ -21,19 +21,16 @@ import app.albayt.core.designsystem.component.SearchFieldLabels
 import app.albayt.core.designsystem.component.SectionHeader
 import app.albayt.core.designsystem.component.SegmentedControl
 import app.albayt.core.designsystem.component.Switch
-import app.albayt.core.designsystem.component.Tag
-import app.albayt.core.designsystem.component.TagKind
 import app.albayt.core.designsystem.component.Toast
 import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarAction
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.icon.AppIcon
-import app.albayt.core.designsystem.tokens.Layout
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.testing.SnapshotCase
 
 /**
- * The basic components of design v8 §6, each in its states. Sample copy only: screens pass their own strings. Every
+ * The shared components of design v10, each in its states. Sample copy only: screens pass their own strings. Every
  * case runs in light and dark at 100, 130 and 200 % (the default states also at 320 dp).
  */
 internal val componentSnapshots = listOf(
@@ -49,25 +46,27 @@ private val noop: () -> Unit = {}
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ButtonsSheet() = Column(
-    Modifier.padding(Layout.screenPadding),
+    Modifier.padding(Space.screenGutter),
     verticalArrangement = Arrangement.spacedBy(Space.s8),
 ) {
     Button("أكمل من الصفحة ٢٢", noop)
     Button("المتابعة بحساب Google", noop, kind = ButtonKind.Secondary)
     Button("الكل", noop, kind = ButtonKind.Text)
     Button("استمع", noop, icon = AppIcon.Play)
+    Button("احذف", noop, kind = ButtonKind.Danger)
+    Button("أرسل", noop, enabled = false)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(Space.s8)) {
-        Tag("للجميع")
-        Tag("تأمّل", kind = TagKind.Reflect)
-        Tag("٣")
+        Badge("٣")
+        Badge("١٢٨")
     }
 }
 
 @Composable
 private fun ChipsSheet() = Column(verticalArrangement = Arrangement.spacedBy(Space.s12)) {
-    FilterChips(listOf("البثوث", "النقاش", "الفيديوهات", "المشرفون"), selected = 0, onSelect = {})
-    Column(Modifier.padding(horizontal = Layout.screenPadding), verticalArrangement = Arrangement.spacedBy(Space.s12)) {
+    Column(Modifier.padding(horizontal = Space.screenGutter), verticalArrangement = Arrangement.spacedBy(Space.s12)) {
         Chip("كل الصيغ ٤٢", selected = false, onClick = noop, icon = AppIcon.Search)
+        Chip("كما كتبتها ٦", selected = true, onClick = noop)
+        Chip("كل القرآن", selected = false, onClick = noop, trailing = AppIcon.Expand, action = true)
         SegmentedControl(listOf("السور", "الأجزاء", "الأحزاب"), selected = 1, onSelect = {})
         Switch(checked = true, onCheckedChange = {}, label = "تذكير", onLabel = "مفعّل", offLabel = "متوقف")
         Switch(checked = false, onCheckedChange = {}, label = "تذكير", onLabel = "مفعّل", offLabel = "متوقف")
@@ -76,7 +75,7 @@ private fun ChipsSheet() = Column(verticalArrangement = Arrangement.spacedBy(Spa
 
 @Composable
 private fun RowsSheet() = Column(
-    Modifier.padding(Layout.screenPadding),
+    Modifier.padding(Space.screenGutter),
     verticalArrangement = Arrangement.spacedBy(Space.s16),
 ) {
     SectionHeader("مجموعاتي", link = "الكل", onLink = noop)
@@ -117,7 +116,7 @@ private fun BarsSheet() = Column(verticalArrangement = Arrangement.spacedBy(Spac
         actions = listOf(TopBarAction(AppIcon.Search, "ابحث", noop), TopBarAction(AppIcon.More, "المزيد", noop)),
     )
     TopBar(title = "الإعدادات")
-    Column(Modifier.padding(horizontal = Layout.screenPadding), verticalArrangement = Arrangement.spacedBy(Space.s12)) {
+    Column(Modifier.padding(horizontal = Space.screenGutter), verticalArrangement = Arrangement.spacedBy(Space.s12)) {
         SearchField("", {}, placeholder = "ابحث في القرآن", labels = SearchFieldLabels(clear = "امسح"))
         SearchField(
             "الصبر والصلاة",
@@ -131,7 +130,7 @@ private fun BarsSheet() = Column(verticalArrangement = Arrangement.spacedBy(Spac
 
 @Composable
 private fun FeedbackSheet() = Column(
-    Modifier.padding(Layout.screenPadding),
+    Modifier.padding(Space.screenGutter),
     verticalArrangement = Arrangement.spacedBy(Space.s16),
 ) {
     Toast("حُفظت في «الصبر»", icon = AppIcon.Saved, action = "تراجع", onAction = noop)

@@ -48,10 +48,11 @@ import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.TabBar
 import app.albayt.core.designsystem.component.TabItem
 import app.albayt.core.designsystem.icon.AppIcon
-import app.albayt.core.designsystem.tokens.Layout
+import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.Downloads
 import app.albayt.core.domain.PrepareQuran
 import app.albayt.core.navigation.LocalScrollToTop
+import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.Navigator
 import app.albayt.core.navigation.Tab
 import app.albayt.core.navigation.TabNavigator
@@ -117,7 +118,9 @@ internal fun AppScaffold(modifier: Modifier = Modifier) {
     // scroll clear of it.
     val keyboard = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val aboveKeyboard = if (keyboard) Modifier.imePadding() else Modifier
-    Column(modifier.fillMaxSize().background(AppTheme.colors.bg).then(aboveKeyboard)) {
+    // The Mushaf page reaches the edges of the screen: behind the system bars the ground is the page's paper.
+    val ground = if (navigator.top is MushafKey) AppTheme.page.paper else AppTheme.colors.bg
+    Column(modifier.fillMaxSize().background(ground).then(aboveKeyboard)) {
         // The shell owns the insets (detekt InsetsOnlyInOwners): screens under the tab bar start below the status
         // bar; full-screen ones (reading, video, picker, onboarding) keep clear of every system bar.
         val bars = if (navigator.top.hidesTabBar) Modifier.safeDrawingPadding() else Modifier.statusBarsPadding()
@@ -127,7 +130,7 @@ internal fun AppScaffold(modifier: Modifier = Modifier) {
             }
         }
         if (!navigator.top.hidesTabBar && !keyboard) {
-            Box(Modifier.background(AppTheme.colors.surface).navigationBarsPadding()) {
+            Box(Modifier.background(AppTheme.colors.bg).navigationBarsPadding()) {
                 TabBar(
                     items = tabItems(),
                     selected = navigator.tab.ordinal,
@@ -166,7 +169,7 @@ private fun EntryProviderScope<NavKey>.appEntries(navigator: Navigator) {
 /** A destination whose screen is still being built (Phase 6): says so and offers the way back. */
 private fun comingSoon(key: NavKey, navigator: Navigator): NavEntry<NavKey> = NavEntry(key) {
     Box(
-        Modifier.fillMaxSize().safeDrawingPadding().padding(Layout.screenPadding),
+        Modifier.fillMaxSize().safeDrawingPadding().padding(Space.screenGutter),
         contentAlignment = Alignment.Center,
     ) {
         EmptyState(

@@ -43,7 +43,6 @@ import app.albayt.core.designsystem.component.StepChips
 import app.albayt.core.designsystem.component.SuggestionRow
 import app.albayt.core.designsystem.component.VerseCard
 import app.albayt.core.designsystem.icon.AppIcon
-import app.albayt.core.designsystem.tokens.Layout
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.FoundAyah
 import app.albayt.core.domain.SearchAnswer
@@ -152,8 +151,8 @@ private fun Results(
         modifier = modifier.fillMaxWidth(),
         state = list,
         contentPadding = PaddingValues(
-            start = Layout.screenPadding,
-            end = Layout.screenPadding,
+            start = Space.screenGutter,
+            end = Space.screenGutter,
             bottom = Space.s16,
         ),
         verticalArrangement = Arrangement.spacedBy(Space.s12),

@@ -6,25 +6,29 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-/** The generator against the real design/tokens.json, and against broken inputs it must refuse. */
+/** The generator against the real design/v10/tokens.json, and against broken inputs it must refuse. */
 class DesignTokenCodegenTest {
 
     private val realTokens = File(System.getProperty("albayt.tokensFile")).readText()
     private val files = DesignTokenCodegen.generate(realTokens).associate { it.name to it.content }
 
     @Test
-    fun `generates the four token files`() {
-        assertEquals(setOf("Dimensions.kt", "Palette.kt", "TextRoles.kt", "Motion.kt"), files.keys)
+    fun `generates the six token files`() {
+        assertEquals(
+            setOf("Dimensions.kt", "Palette.kt", "TextRoles.kt", "Motion.kt", "Elevation.kt", "Numbers.kt"),
+            files.keys,
+        )
     }
 
     @Test
     fun `dimensions come straight from the token file`() {
         val dims = files.getValue("Dimensions.kt")
         assertTrue("val s16: Dp = 16.dp" in dims, dims) // numeric space keys become s16
-        assertTrue("val screenPadding: Dp = 16.dp" in dims) // layout
-        assertTrue("val pill: Dp = 999.dp" in dims) // radius
-        assertTrue("val touchMin: Dp = 48.dp" in dims) // size
-        assertTrue("val hairline: Dp = 1.dp" in dims) // border
+        assertTrue("val screenGutter: Dp = 16.dp" in dims) // a role of space
+        assertTrue("val mainSquare: Dp = 32.dp" in dims) // radius
+        assertTrue("val tapTarget: Dp = 48.dp" in dims) // size
+        assertTrue("val iconStroke: Dp = 1.75.dp" in dims) // a fraction keeps its fraction
+        assertTrue("val sroles" !in dims && "val roles" !in dims, "the roles are flattened into Space")
     }
 
     @Test
@@ -32,40 +36,84 @@ class DesignTokenCodegenTest {
         val palette = files.getValue("Palette.kt")
         assertTrue("val LightPalette: AppPalette" in palette)
         assertTrue("val DarkPalette: AppPalette" in palette)
-        assertTrue("accent = Color(0xFF2F4A7A)," in palette, palette)
-        assertTrue("scrim = Color(0x661D1C1A)," in palette) // #1D1C1A66: alpha moves to the front
-        assertTrue("object MoonColors {" in palette && "val lit: Color = Color(0xFFF1E9D2)" in palette)
-        assertTrue("\$note" !in palette, "notes are documentation, not tokens")
+        assertTrue("accent = Color(0xFFF2B705)," in palette, palette) // light
+        assertTrue("accent = Color(0xFFFFD43B)," in palette) // dark
+        assertTrue("scrim = Color(0x550B0B0C)," in palette) // #0B0B0C55: alpha moves to the front
+        assertTrue("searchHighlight = Color(0x00000000)," in palette) // transparent, in dark
+        assertTrue("colorNotes" !in palette && "Only for what is happening now" !in palette, "notes are not tokens")
     }
 
     @Test
-    fun `text roles keep font, size, weight and line height`() {
+    fun `the colours that do not follow the theme are generated`() {
+        val palette = files.getValue("Palette.kt")
+        assertTrue("val mushafPage: Color = Color(0xFFFBF8F1)" in palette, palette)
+        assertTrue("val dark: MushafPaper = MushafPaper(paper = Color(0xFF121214), ink = Color(0xFFE8E4D8))" in palette)
+        assertTrue("val doorOnBlack: Color = Color(0xFFFFD43B)" in palette)
+    }
+
+    @Test
+    fun `text roles keep size, weight and line height`() {
         val text = files.getValue("TextRoles.kt")
-        assertTrue("val body: TextRoleSpec = TextRoleSpec(FontRole.Ui, 15f, 400, 1.6f)" in text, text)
-        assertTrue("val title: TextRoleSpec = TextRoleSpec(FontRole.Ui, 18f, 500, 1.4f)" in text)
-        // The card Quran font is drawn with Digital Khatt (ADR 0013, ADR 0018); no weight means 400.
-        assertTrue("val quranCard: TextRoleSpec = TextRoleSpec(FontRole.Quran, 18f, 400, 2.15f)" in text)
-        assertTrue("val verseNumber: TextRoleSpec = TextRoleSpec(FontRole.Ui, 13f, 400, 0f)" in text) // the font's own
-        assertTrue("    quranCard = TextRoles.quranCard.style(ui, quran)," in text, "every role gets a ready style")
+        assertTrue("val body: TextRoleSpec = TextRoleSpec(15f, 400, 1.6f)" in text, text)
+        assertTrue("val title: TextRoleSpec = TextRoleSpec(20f, 500, 1.35f)" in text)
+        assertTrue("val count: TextRoleSpec = TextRoleSpec(17f, 500, 0f)" in text) // no line height: the font's own
+        assertTrue("    caption = TextRoles.caption.style(ui)," in text, "every role gets a ready style")
     }
 
     @Test
     fun `motion has durations and easings`() {
         val motion = files.getValue("Motion.kt")
-        assertTrue("const val sheet: Int = 280" in motion, motion)
-        assertTrue("val standard: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f)" in motion)
-        assertTrue("reducedMotion" !in motion, "prose is not generated")
+        assertTrue("const val base: Int = 200" in motion, motion)
+        assertTrue("const val onAirPulse: Int = 1600" in motion)
+        assertTrue("val leaving: Easing = CubicBezierEasing(0.4f, 0f, 1f, 1f)" in motion)
+        assertTrue("reducedMotion" !in motion && "a press, a switch" !in motion, "prose is not generated")
+    }
+
+    @Test
+    fun `elevation has the three shadows and no level zero`() {
+        val elevation = files.getValue("Elevation.kt")
+        assertTrue("val level1: ShadowSpec = ShadowSpec(1.dp, 3.dp, Color(0x33000000))" in elevation, elevation)
+        assertTrue("val level3: ShadowSpec = ShadowSpec(6.dp, 24.dp, Color(0x55000000))" in elevation)
+        assertTrue("level0" !in elevation)
+    }
+
+    @Test
+    fun `the designer's numbers are generated by name`() {
+        val numbers = files.getValue("Numbers.kt")
+        assertTrue("const val searchResult: Float = 0.75f" in numbers, numbers)
+        assertTrue("const val max: Float = 2.0f" in numbers) // textScale
+        assertTrue("const val maxChars: Int = 300" in numbers) // chat
+        assertTrue("const val autoReturnSeconds: Int = 20" in numbers) // live
+        assertTrue("unit" !in numbers, "prose is not generated")
     }
 
     @Test
     fun `refuses a colour that is not hex`() {
-        val broken = realTokens.replace("\"#2F4A7A\"", "\"navy\"")
+        val broken = realTokens.replace("\"#F2B705\"", "\"yellow\"")
+        assertFailsWith<IllegalArgumentException> { DesignTokenCodegen.generate(broken) }
+    }
+
+    @Test
+    fun `refuses a colour with one theme only`() {
+        val broken = realTokens.replaceFirst(Regex("\"light\": \"#FFFFFF\",\\s*"), "")
         assertFailsWith<IllegalArgumentException> { DesignTokenCodegen.generate(broken) }
     }
 
     @Test
     fun `refuses a weight the design does not use`() {
         val broken = realTokens.replaceFirst("\"weight\": 500", "\"weight\": 700")
+        assertFailsWith<IllegalArgumentException> { DesignTokenCodegen.generate(broken) }
+    }
+
+    @Test
+    fun `refuses a group it does not know`() {
+        val broken = realTokens.replaceFirst("\"chat\":", "\"sound\": {\"volume\": 1}, \"chat\":")
+        assertFailsWith<IllegalArgumentException> { DesignTokenCodegen.generate(broken) }
+    }
+
+    @Test
+    fun `refuses a shadow it cannot read`() {
+        val broken = realTokens.replace("0 1px 3px #00000033", "inset 0 0 0 1px red")
         assertFailsWith<IllegalArgumentException> { DesignTokenCodegen.generate(broken) }
     }
 }

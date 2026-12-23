@@ -81,7 +81,7 @@ fun SlidingTopBar(shown: Boolean, modifier: Modifier = Modifier, content: @Compo
     AnimatedVisibility(
         visible = shown,
         modifier = modifier,
-        enter = slideInVertically(tween(Durations.standard, easing = Easings.decelerate)) { -it },
-        exit = slideOutVertically(tween(Durations.standard, easing = Easings.accelerate)) { -it },
+        enter = slideInVertically(tween(Durations.base, easing = Easings.standard)) { -it },
+        exit = slideOutVertically(tween(Durations.base, easing = Easings.leaving)) { -it },
     ) { content() }
 }
