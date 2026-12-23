@@ -70,7 +70,13 @@ Measured on 24 December 2026, on the commit that brings this record:
 | The formatting step on a clean tree | 25 seconds, no file changed |
 | The weekly check | The iPhone tests and the app build passed, in 9 minutes |
 
-A change that touches code runs again the tests of what it reaches, so its check takes longer than the first row. That time is written here with the first versions built this way.
+A change that touches code runs again the tests of what it reaches, so its check takes longer than the first row. With the first version built this way (0.1.2, the same day):
+
+| What | Result |
+|---|---|
+| The check of a change to 27 files in five modules, formatting included | 1 minute 46 seconds |
+| The trial of a candidate, once scripted | 1 minute 29 seconds; it took 5 to 8 minutes by hand |
+| From the merged change to the newest version for everyone | 16 minutes: 5 for the workflow on GitHub, 9 for the trial, still by hand that once, and the two promotions |
 
 ## Links
 

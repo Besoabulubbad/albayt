@@ -6,7 +6,7 @@
 
 ## Now
 
-**Version 0.1.1 is the newest** (23 December 2026; 0.1.0 went out the same evening): [the page to send](https://github.com/Besoabulubbad/albayt/releases/latest), and the link that always gives the newest file, `https://github.com/Besoabulubbad/albayt/releases/latest/download/albayt.apk`. From here every finished piece reaches people as an update.
+**Version 0.1.2 is the newest** (24 December 2026), for everyone and in the earlier place. It brings the switch «النسخ المبكرة» (حسابي ← الإعدادات): whoever turns it on gets every tried version, and everyone else about one a week. 0.1.0 and 0.1.1 went out on 23 December. [The page to send](https://github.com/Besoabulubbad/albayt/releases/latest), and the link that always gives the newest file, `https://github.com/Besoabulubbad/albayt/releases/latest/download/albayt.apk`. From here every finished piece reaches people as an update.
 
 **Stage 1b, an app to hand out** ([#187](https://github.com/Besoabulubbad/albayt/issues/187)). Published and updating itself; its open lines below each come as a small version.
 
@@ -14,7 +14,8 @@
 - [x] The store build cannot update itself: a check on every `play` build fails if it contains the update's code or asks to install packages
 - [x] The designer's final package is in the tree, and the theme follows it: every size by its name in the token file, the pressed and focused states, the corners, the update notification's words (#199)
 - [x] حسابي as a visitor sees it; الإعدادات with the appearance, the text size and the update's row in its six states; «عن البيت» and «مصادر النص والصوت» (A1, A3, A8, U7, U8) (#200)
-- [ ] Two paces of versions (owner, 24 Dec; ADR 0043): the switch «النسخ المبكرة» in الإعدادات and the second, earlier place the app asks; every tried version goes there, and about weekly the newest becomes the newest for everyone
+- [x] Two paces of versions (owner, 24 Dec; ADR 0043): the switch «النسخ المبكرة» in الإعدادات and the second, earlier place the app asks; every tried version goes there, and about weekly the newest becomes the newest for everyone. **Version 0.1.2** (#206). Tried on the emulator before anyone was offered it: with the switch off nothing was offered, turned on the version showed at once, turned off with no connection it was taken back, and the update went through to 0.1.2; then the published 0.1.1 found 0.1.2 by itself and updated
+- [x] The trial of a candidate runs by itself, in a minute and a half where it took five to eight by hand (#207)
 - [ ] The notification's other states and its «حدّث» (U6): downloading, ready and stopped, in place
 - [ ] Found on the owner's phone with the first update: the app asks for leave to show notifications (none showed), and says when an update is done, since the app stayed closed after the install
 - [ ] A push when a version is published, so the phone learns of it at once (owner, 23 Dec). With Firebase
@@ -49,18 +50,21 @@
 
 From 24 December 2026 the work goes out in small versions, each holding one thing to try ([the working rhythm](docs/guides/working-rhythm.md), ADR 0043). The order:
 
-1. **0.1.2: early versions.** The switch «النسخ المبكرة» and the earlier place the app asks, so the owner gets every version and others about one a week.
-2. **The update's notification in all its states,** with its «حدّث» (U6).
-3. **Leave to notify, and "the update is done".** The app asks once; after an install a notification says so and opens the app.
-4. **The Moon page, a page per version** (H4 to H10, the city H4b, the reminders H4c), tonight and the city first; the head of the main page names the month with the first of them.
-5. **Usage counts** with their switch, then **the push when a version is published.** Both need the app registered with Firebase.
-6. **The rules for sizes** on what is built, then **the old design files leave.**
+1. **The update's notification in all its states,** with its «حدّث» (U6). Being built.
+2. **Leave to notify, and "the update is done".** The app asks once; after an install a notification says so and opens the app.
+3. **The Moon page, a page per version** (H4 to H10, the city H4b, the reminders H4c), tonight and the city first; the head of the main page names the month with the first of them. Its engine numbers are being prepared.
+4. **Usage counts** with their switch, then **the push when a version is published.** Both need the app registered with Firebase.
+5. **The rules for sizes** on what is built, then **the old design files leave.**
+
+Beside these, a fix being prepared: a screen reader is given the Quran's words on the printed page, where today it is given the page fonts' codes.
 
 ## Owed
 
-What a version left for a later one, by the working rhythm's rule (a screen's iPhone screenshots until the weekly check, its layout on a phone on its side until the version after). Nothing is owed today.
+What a version left for a later one, by the working rhythm's rule (a screen's iPhone screenshots until the weekly check, its layout on a phone on its side until the version after).
 
-- The weekly iPhone check was last run on 24 December 2026.
+- **From 0.1.2:** the iPhone screenshots of الإعدادات. Its test cases draw the new switch row, so 48 iPhone pictures differ until the weekly check records them.
+- **From the scripted trial:** its step for Play Protect's scan has not run yet, because Play Protect had already seen the 0.1.2 file. It runs with the next version's file.
+- The weekly iPhone check was last run on 24 December 2026, before 0.1.2.
 
 ## What is left, stage by stage
 
@@ -68,7 +72,7 @@ What a version left for a later one, by the working rhythm's rule (a screen's iP
 |---|---|---|
 | 0 | A clean start | Done |
 | 1 | The theme and the main page | The theme, the main page and the icon are in; the Moon page (seven pages), the rules for sizes and the old design files are left |
-| 1b | An app to hand out, with its whole update cycle | Version 0.1.1 is published and updates itself. Early versions, the notification's other states, leave to notify, the push and usage counts each come as a small version |
+| 1b | An app to hand out, with its whole update cycle | Version 0.1.2 is published and updates itself, with early versions. The notification's other states, leave to notify, the push and usage counts each come as a small version |
 | 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Not started. The engine, the search and the reader work today in the old look. Found on 23 Dec, to fix here: with the page fonts on the device, a screen reader is given the fonts' codes instead of the words of the page. Asked by the owner on 23 Dec, to build here: the player shows that it is loading until the sound starts |
 | 3 | «دراسة» and المرجعيات: words and roots, similar verses, notes, bookmarks, collections | Not started. The data behind them is built |
 | 4 | ذِكر and the radio | Not started |
@@ -82,6 +86,7 @@ Later, not in this version: the reciter's desktop console, the daily reading, ض
 
 **The owner**
 
+- **Turn on «النسخ المبكرة»** on your phone once it is on 0.1.2 (حسابي ← الإعدادات), to be offered every version from here on
 - Send the designer round 4 of the requests, six points ([design-requests.md](docs/design-requests.md))
 - The accounts of the other owners, when the live's service is built
 - Reciters for a test live (stage 5)
@@ -105,6 +110,10 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 24 Dec 2026 | The trial of a candidate runs by itself | #207 |
+| 24 Dec 2026 | **Version 0.1.2 published**, with early versions: for everyone, and in the earlier place | tag `v0.1.2` |
+| 24 Dec 2026 | Early versions: the switch «النسخ المبكرة», the earlier place, and the rule that an offer only moves forward | #206 |
+| 24 Dec 2026 | The working rhythm: checks by change, by version and by week; two search proofs that ran on every check by mistake return to the proof run | #205 |
 | 23 Dec 2026 | **Version 0.1.1 published**, the first update: a phone on the real 0.1.0 found it and installed it by itself | tag `v0.1.1` |
 | 23 Dec 2026 | Downloads set to «Wi-Fi فقط» go on behind a VPN that runs over Wi-Fi | #203 |
 | 23 Dec 2026 | **Version 0.1.0 published**, after its trial on the emulator | tag `v0.1.0` |
