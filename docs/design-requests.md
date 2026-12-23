@@ -16,7 +16,8 @@ The 29 points asked on 23 December were answered the same day in [`design/v10/DE
 2. **How people learn the usage switch exists.** It is four screens deep and off, so few will ever see it. The owner decides whether anything quieter than a question may point to it ([tracking plan](analytics/tracking-plan.md)).
 3. **Reporting and blocking while signed out.** Blocks are kept with us, so they need an account.
    - *Meanwhile:* «بلّغ» and «احجب» ask a visitor to sign in (A4).
-4. **From the answers file's own list:** the words of «قواعد البيت»; the moon page's redesign; the desktop console; the four question subjects; first launch; the admin page.
+4. **From the answers file's own list:** the moon page's redesign; the desktop console; the four question subjects; first launch; the admin page. The words of «قواعد البيت» are settled: the owner chose them on 23 December, with the fourth rule as «نتدبّر الآيات معًا.»
+5. **The two pictures of «قواعد البيت»** (`design/v10/previews/97-A7-light.png` and `-dark.png`) still show the fourth rule's earlier words. The board, the answers file and `COPY.md` hold the chosen ones; the pictures follow with the designer's next package.
 
 ### Owed to the designer
 
