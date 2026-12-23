@@ -53,6 +53,8 @@ jobs:
           ALBAYT_KEY_ALIAS: ${{ secrets.ALBAYT_KEY_ALIAS }}
           ALBAYT_KEY_PASSWORD: ${{ secrets.ALBAYT_KEY_PASSWORD }}
         run: |
+          # The checkout leaves the tag pointing at the commit; fetched again, it carries its own message.
+          git fetch --force origin "refs/tags/$VERSION_TAG:refs/tags/$VERSION_TAG"
           notes="$(git tag -l --format='%(contents:subject)' "$VERSION_TAG")"
           ./gradlew :app:android:directReleaseFiles \
             -Palbayt.version="${VERSION_TAG#v}" \
