@@ -14,7 +14,8 @@
 - [x] حسابي as a visitor sees it; الإعدادات with the appearance, the text size and the update's row in its six states; «عن البيت» and «مصادر النص والصوت» (A1, A3, A8, U7, U8) (#200)
 - [ ] The notification's other states and its «حدّث» (U6): downloading, ready and stopped, in place. Version 0.1.1
 - [x] Publishing: the version taken from the tag, the signing key (in GitHub's secrets, and with the owner), and the release workflow that makes the signed file and the small file beside it, as a candidate that is tried before it becomes the newest ([how](docs/guides/release.md)) (#201)
-- [ ] On the emulator: a published version updates itself to the next, end to end. Which way of installing ends with the app open again is decided there
+- [x] On the emulator, with two builds signed by the real key and a temporary pre-release as the published place: an older version found the newer one, fetched it, checked it and installed it, both as a required update and as an ordinary one; the background check told of it with its notification. On Android 17 the system opened the app again by itself (#201)
+- [ ] The first version through the workflow itself: tag, candidate, its trial, promotion
 - [x] The tester's page: how to install the first time. It is the page of every release (#201)
 - [ ] The file goes to the owner: **version 0.1.0**
 - [ ] As version 0.1.1: usage counts, on by default, with their switch and the line that tells people (A8, A9, H1f), and the Firebase side. Nothing is counted in 0.1.0

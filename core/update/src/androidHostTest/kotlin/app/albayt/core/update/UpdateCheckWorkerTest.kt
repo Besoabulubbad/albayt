@@ -32,6 +32,8 @@ class UpdateCheckWorkerTest {
     private val release =
         AppRelease(AppVersion(1001, "0.1.1"), "https://example.org/a.apk", 8_812_345, "c".repeat(64), "", 0)
 
+    private val notifications = UpdateNotifications(context)
+
     private fun check(outcome: CheckOutcome, state: UpdateState): ListenableWorker.Result {
         val updates = object : AppUpdates {
             override val supported = true
@@ -45,7 +47,7 @@ class UpdateCheckWorkerTest {
             override fun openInstallPermission() = Unit
         }
         val worker = TestListenableWorkerBuilder<UpdateCheckWorker>(context)
-            .setWorkerFactory(UpdateWorkerFactory(updates, UpdateNotifications(context)))
+            .setWorkerFactory(UpdateWorkerFactory(updates, notifications))
             .build()
         return runBlocking { worker.doWork() }
     }
@@ -63,6 +65,26 @@ class UpdateCheckWorkerTest {
         assertEquals("تحديثات البيت", channel.name.toString())
         assertEquals("حين يتوفر إصدار جديد من البيت.", channel.description)
         assertEquals(NotificationManager.IMPORTANCE_LOW, channel.importance)
+    }
+
+    @Test
+    fun a_version_found_while_the_person_is_in_the_app_is_not_told() {
+        notifications.appInFront()
+        check(CheckOutcome.Found, UpdateState.Available(release, required = false))
+        assertTrue(shown.allNotifications.isEmpty(), "the line on the main page already says so")
+
+        // Once they leave, the next version found in the background is told.
+        notifications.appLeft()
+        check(CheckOutcome.Found, UpdateState.Available(release, required = false))
+        assertEquals(1, shown.allNotifications.size)
+    }
+
+    @Test
+    fun the_notice_goes_when_the_app_comes_to_the_front() {
+        check(CheckOutcome.Found, UpdateState.Available(release, required = false))
+        assertEquals(1, shown.allNotifications.size)
+        notifications.appInFront()
+        assertTrue(shown.allNotifications.isEmpty())
     }
 
     @Test

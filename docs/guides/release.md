@@ -55,7 +55,13 @@ gh release delete v0.1.1 --repo Besoabulubbad/albayt --cleanup-tag --yes
 2. removes the app from the emulator and installs that older build;
 3. leaves the app open, with the line «تحديث متوفر» on the main page.
 
-From there the update is done by hand or by the flow `tooling/release/update.yaml`: «حدّث», the download, «ثبّت», the sheet before Android's question, Android's own question. The script's last step reads the version the emulator ends on, and fails unless it is the candidate's.
+From there the update is done by hand on the emulator: «حدّث», the download, «ثبّت», the sheet before Android's question, Android's own screen for the permission, its question «هل المطلوب تحديث هذا التطبيق؟», and, the first time it sees the file, Play Protect's offer to scan it. Then `tooling/release/trial.sh v0.1.1 --ended` reads the version the emulator ends on, and fails unless it is the candidate's.
+
+What the first trial showed (23 December 2026, Pixel 10 emulator, Android 17), to know what to expect:
+
+- A build one patch below the first version is below the lowest allowed, so it shows the required update (U4). Later candidates are tried as ordinary updates, from the line on the main page.
+- On Android 17 the system opens the app again by itself when the install ends. Older Android versions were not tried.
+- After a release's files change, GitHub serves the earlier ones for about half a minute.
 
 It refuses to run against anything but an emulator: it removes the app, and with it everything the app kept.
 
