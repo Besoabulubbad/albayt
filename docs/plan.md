@@ -24,6 +24,7 @@ A calm, non-profit, source-available app built around the Quran. Arabic first, t
 | The radio | One station per reciter; a value in Firebase says what each station plays now, and every phone joins that moment | [0031](adr/0031-v9-main-page-radio-moon.md), [0038](adr/0038-design-v10-answers.md) |
 | The live | Voice only; a self-hosted server on the owner's MacBook for now; our own small service for accounts and roles; tracking by hand first; the chat on the reciter's switch | [0036](adr/0036-design-v10-final.md), [0038](adr/0038-design-v10-answers.md); two ADRs to come (stage 5) |
 | Privacy and usage data | Usage counts and crash reports only after the person turns a switch on, from an allow-list; no recordings of lives; chat deleted when a live ends | [0008](adr/0008-analytics-and-crash-reporting.md), [0038](adr/0038-design-v10-answers.md), [the tracking plan](analytics/tracking-plan.md) |
+| Roles and access | Several owners; an owner, or a moderator he allows, gives the moderator and reciter roles; a part of the app can be closed, open for chosen people, or open for everyone | [0040](adr/0040-roles-and-access.md) |
 | Handing the app out | A signed file that updates itself, published from GitHub, from right after the main page | [0010](adr/0010-self-updating-apk.md), [0038](adr/0038-design-v10-answers.md) |
 | Licence | PolyForm Noncommercial 1.0.0: non-profit use only | [0030](adr/0030-licence-polyform-noncommercial.md) |
 | Architecture | Layers and features, Arabic first and ready for English | [0011](adr/0011-architecture-from-sojourn.md), [0014](adr/0014-language-ready.md) |
@@ -88,6 +89,7 @@ From then on, each merged screen or stage is published as a new version.
 - Study of an ayah (Q8): its words with their roots, the verses like it, the person's notes.
 - The shelf (Q1c, Q9): bookmarks, notes and collections, on the device.
 - «الموضوعات» stays hidden until a source is named.
+- «دراسة» sits behind the access list of ADR 0040: open for everyone until the owner closes it.
    - *Exit:* notes, bookmarks and collections survive an app update, a restart and a killed process (tests); every root shown is found by the search (proof).
 
 ### 4. ذِكر and the radio
@@ -107,6 +109,7 @@ The heart of this version, built in this order so that each step works before th
    - The small service: accounts, roles, the schedule, questions, the way in to the voice server.
 2. **The live's rules as shared code:** the state, the events and who may do what in each state, tested without a server.
 3. **حسابي and sign-in** (A1 to A9): the account, the questions, settings, «رأيك» and its panel, «قواعد البيت», the blocked list.
+   - **The owner's page** (ADR 0040): the screen of accounts with its search, giving and taking away roles, the list of changes, and opening a part of the app for chosen people or for everyone.
 4. **The listener** (L screens), with tracking moved by hand: joining, or listening only from the card (W2d, W2e); the chat on the reciter's switch; reporting and blocking; every state of the answers file's point 13.
 5. **The reciter on the phone** (S screens), with a live that can repeat.
 6. **The moderator** (M screens), with «البلاغات» and the rules for a reciter who is away.
@@ -154,7 +157,7 @@ The heart of this version, built in this order so that each step works before th
 | Now | Decide the open points in [design-requests.md](design-requests.md): the update notice, and how people learn of the usage switch |
 | At stage 1b | Keep a copy of the signing key offline when it is made |
 | Before stage 5 | A mid-range Android phone and an iPhone for testing; reciters willing to record a hizb each for the tracking tests |
-| Before stage 5 | The four question subjects |
+| Before stage 5 | The four question subjects; the choices left in ADR 0040 (who may browse the list of accounts, who can make an owner); the accounts of the other owners |
 | Before stage 7 | Google Play and Apple developer accounts; where the server will live |
 
 ## How to change this plan

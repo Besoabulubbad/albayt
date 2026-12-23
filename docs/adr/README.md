@@ -52,9 +52,10 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0033](0033-one-printing-1405.md) | One printing: the Mushaf is مصحف المدينة 1405H, with its own fonts and lines | accepted | 2026-12-22 |
 | [0034](0034-recitation-downloads.md) | Recitation downloads: a queue of surahs, run as a user-initiated transfer | accepted | 2026-12-22 |
 | [0035](0035-voice-at-other-speeds.md) | The voice at other speeds: our own stretching (WSOLA) in place of Media3's Sonic | accepted | 2026-12-22 |
-| [0036](0036-design-v10-final.md) | Design v10 is the final design: four places, the Quran as a research place, a radio and one live room | accepted, amended by 0038 | 2026-12-23 |
+| [0036](0036-design-v10-final.md) | Design v10 is the final design: four places, the Quran as a research place, a radio and one live room | accepted, amended by 0038 and 0040 | 2026-12-23 |
 | [0037](0037-one-name-albayt.md) | One name: the app is «البيت», and `albayt` in code | accepted | 2026-12-23 |
 | [0038](0038-design-v10-answers.md) | Design v10's answers: what the designer and the owner settled on 23 December | accepted | 2026-12-23 |
+| [0040](0040-roles-and-access.md) | Roles and access: who gives a role, and features opened for some people or for everyone | accepted | 2026-12-23 |
 
 ## How these were decided
 
