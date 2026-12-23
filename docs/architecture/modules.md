@@ -21,6 +21,8 @@ Every Gradle module of the final version (design v10, [ADR 0036](../adr/0036-des
 
 All features share one contract: they may depend on `:core:ui`, `:core:designsystem`, `:core:localization`, `:core:navigation`, `:core:domain`, `:core:platform`, `:core:analytics` and core-base; **never** on a data, engine or network module directly, or on another feature. Each feature holds its routes, screens, ViewModels and strings.
 
+The app uses a feature through its navigation entries and its Koin module; the app's journey tests also open a feature's routes and ViewModels directly, so those stay public. The dependency check is strict in every module, so a feature declares what it uses and nothing else: the convention gives it only what every feature uses in the same way, and `:core:common`, `:core:platform`, `:core:analytics` and the like are declared by the feature that calls them, as `api` when one of its public classes shows them.
+
 | Module | Design screens (v10) | State |
 |---|---|---|
 | `:feature:home` | H1, H1b, H1c: the main page | Exists as the v8 الذكر tab; rebuilt in stage 1 |

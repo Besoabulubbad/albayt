@@ -6,12 +6,14 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
-            implementation(project(":core:platform")) // mobile data, reduced motion for the sheets
+            api(project(":core:platform")) // DownloadsViewModel takes NetworkInfo; reduced motion for the sheets
+            implementation(project(":core:common"))
         }
         commonTest.dependencies {
             // The ViewModel test runs the real use cases over fake data (see the Konsist rule's note).
             implementation(project(":core:data"))
             implementation(project(":core:quran"))
+            implementation(libs.turbine)
         }
     }
 }

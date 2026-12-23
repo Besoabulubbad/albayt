@@ -31,10 +31,8 @@ subprojects {
     }
 }
 
-// `./gradlew buildHealth`. Applied per module by the convention plugins; the root aggregates. Every category fails.
-// These four still only warn: their advice comes from the dependencies every feature is given, and is settled with
-// the features' rebuild (STATUS.md). Remove a module from this list in the PR that settles it.
-val advisedOnlyModules = listOf(":core:audio", ":feature:home", ":feature:quran-hub", ":feature:mushaf")
+// `./gradlew buildHealth`. Applied per module by the convention plugins; the root aggregates. Every category fails,
+// in every module.
 dependencyAnalysis {
     structure {
         // Compose Multiplatform: we declare org.jetbrains.compose.* coordinates, which resolve to androidx.compose.*
@@ -82,22 +80,15 @@ dependencyAnalysis {
                 severity("fail")
                 // The JUnit bridge and reflection come with the test runtime, not with our code (as in Sojourn).
                 exclude("org.jetbrains.kotlin:kotlin-test-junit", "org.jetbrains.kotlin:kotlin-reflect")
+                // Nullness marks on WorkManager's own signatures, carried into the classes that override them; our
+                // code never writes one.
+                exclude("org.jspecify:jspecify")
             }
             onIncorrectConfiguration { severity("fail") }
             onCompileOnly { severity("fail") }
             onRuntimeOnly { severity("fail") }
             onUnusedAnnotationProcessors { severity("fail") }
             onRedundantPlugins { severity("fail") }
-        }
-        advisedOnlyModules.forEach { path ->
-            project(path) {
-                onAny { severity("warn") }
-                onUnusedDependencies { severity("warn") }
-                onUsedTransitiveDependencies { severity("warn") }
-                onIncorrectConfiguration { severity("warn") }
-                onCompileOnly { severity("warn") }
-                onRuntimeOnly { severity("warn") }
-            }
         }
     }
 }

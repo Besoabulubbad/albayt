@@ -1,5 +1,7 @@
-// A feature module = one area of screens. Library + Compose + Koin + the fixed set of core modules a feature may
-// see (docs/architecture/modules.md). Nothing else; Konsist enforces the rest. The screenshot plugin joins in Phase 2.
+// A feature module = one area of screens. Library + Compose + Koin + what every feature uses in the same way
+// (docs/architecture/modules.md). The rest a feature declares itself, as it uses it: core:common, core:platform,
+// core:analytics, Turbine. The dependency check is strict for features, so nothing is given that one of them might
+// not use, or might show in its public face when another does not.
 import app.albayt.buildlogic.libs
 import app.albayt.buildlogic.library
 
@@ -17,22 +19,19 @@ kotlin {
             api(project(":core:navigation"))
             api(project(":core:domain"))
             api(libs.library("koin-core"))
-            implementation(project(":core:common"))
+            api(libs.library("navigation3-runtime")) // a feature's entries are its public face
             implementation(project(":core:localization"))
             implementation(project(":core:designsystem"))
-            implementation(project(":core:analytics"))
             implementation(libs.library("koin-compose"))
             implementation(libs.library("koin-composeViewmodel"))
             implementation(libs.library("androidx-lifecycle-viewmodel"))
             implementation(libs.library("androidx-lifecycle-viewmodelCompose"))
             implementation(libs.library("androidx-lifecycle-runtimeCompose"))
             implementation(libs.library("kotlinx-coroutines-core"))
-            // core:platform and the like are declared by the features that use them.
         }
         commonTest.dependencies {
             implementation(project(":core:testing"))
             implementation(libs.library("kotlinx-coroutines-test"))
-            implementation(libs.library("turbine"))
         }
     }
 }

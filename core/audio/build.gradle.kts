@@ -20,6 +20,7 @@ kotlin {
             api(libs.kotlinx.io.core) // the downloaded surahs' files (ADR 0034)
             implementation(libs.ktor.http)
             implementation(libs.ktor.utils) // IOException, caught when there is no connection
+            implementation(libs.ktor.io) // reading the download's bytes as they arrive
         }
         androidMain.dependencies {
             // The recitation's player and its media session (ADR 0024).
@@ -29,6 +30,7 @@ kotlin {
             implementation(libs.media3.common)
             implementation(libs.media3.extractor) // exact seeking in constant-bitrate MP3
             implementation(libs.androidx.core)
+            implementation(libs.androidx.annotation) // RequiresApi, StringRes
             implementation(project(":core:localization")) // the notifications' digits
             implementation(libs.ktor.client.okhttp)
             api(libs.androidx.work.runtime) // RecitationWorkerFactory is a WorkerFactory (ADR 0034)
