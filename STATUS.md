@@ -6,7 +6,9 @@
 
 ## Now
 
-**Stage 1b, an app to hand out** ([#187](https://github.com/Besoabulubbad/albayt/issues/187)). It comes before the Moon page, so the file follows the main page directly (owner). The update cycle inside the app is in, and the designer's final package with it; حسابي and الإعدادات are next, then publishing.
+**Version 0.1.0 is published** (23 December 2026): [the page to send](https://github.com/Besoabulubbad/albayt/releases/latest), and the link that always gives the newest file, `https://github.com/Besoabulubbad/albayt/releases/latest/download/albayt.apk`. From here every finished piece reaches people as an update.
+
+**Stage 1b, an app to hand out** ([#187](https://github.com/Besoabulubbad/albayt/issues/187)). Done but for what was moved to version 0.1.1.
 
 - [x] The cycle inside the app: it learns of a version when it opens and in the background, shows the line on the main page (U1, U2, U5) and a notification, fetches the file and resumes a cut download, checks its size, checksum and signer, hands it to Android's installer with the sheet before its question (U3), and locks the app when the update is required (U4)
 - [x] The store build cannot update itself: a check on every `play` build fails if it contains the update's code or asks to install packages
@@ -15,9 +17,9 @@
 - [ ] The notification's other states and its «حدّث» (U6): downloading, ready and stopped, in place. Version 0.1.1
 - [x] Publishing: the version taken from the tag, the signing key (in GitHub's secrets, and with the owner), and the release workflow that makes the signed file and the small file beside it, as a candidate that is tried before it becomes the newest ([how](docs/guides/release.md)) (#201)
 - [x] On the emulator, with two builds signed by the real key and a temporary pre-release as the published place: an older version found the newer one, fetched it, checked it and installed it, both as a required update and as an ordinary one; the background check told of it with its notification. On Android 17 the system opened the app again by itself (#201)
-- [ ] The first version through the workflow itself: tag, candidate, its trial, promotion
+- [x] The first version through the workflow itself: the tag `v0.1.0`, the candidate, its trial on the emulator (found by «افحص الآن», fetched, checked, installed, opened again), its promotion; then installed fresh from the public link
 - [x] The tester's page: how to install the first time. It is the page of every release (#201)
-- [ ] The file goes to the owner: **version 0.1.0**
+- [x] The file goes to the owner: **version 0.1.0**
 - [ ] As version 0.1.1: usage counts, on by default, with their switch and the line that tells people (A8, A9, H1f), and the Firebase side. Nothing is counted in 0.1.0
 
 **Stage 1, the theme and the main page** ([#177](https://github.com/Besoabulubbad/albayt/issues/177)). The theme and the main page are in; the Moon page, the rules for sizes on what is built, and the cleanup follow stage 1b.
@@ -42,7 +44,7 @@
 
 ## Next, in this order
 
-1. **Stage 1b: an app to hand out** (the open lines above). From then on every finished piece is published as a new version.
+1. **Version 0.1.1** (the two open lines of stage 1b above): the notification's other states, and usage counts with their switch. It reaches the phones that have 0.1.0 by itself.
 2. **Stage 1: the Moon page, sizes and the cleanup** (its open lines above).
 
 ## What is left, stage by stage
@@ -51,7 +53,7 @@
 |---|---|---|
 | 0 | A clean start | Done |
 | 1 | The theme and the main page | The theme, the main page and the icon are in; the Moon page (seven pages), the rules for sizes and the old design files are left |
-| 1b | An app to hand out, with its whole update cycle | The cycle inside the app is built and tested; الإعدادات, publishing and the tester's page are left for version 0.1.0, usage counts for 0.1.1 |
+| 1b | An app to hand out, with its whole update cycle | Version 0.1.0 is published and updates itself. The notification's other states and usage counts come as 0.1.1 |
 | 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Not started. The engine, the search and the reader work today in the old look. Found on 23 Dec, to fix here: with the page fonts on the device, a screen reader is given the fonts' codes instead of the words of the page. Asked by the owner on 23 Dec, to build here: the player shows that it is loading until the sound starts |
 | 3 | «دراسة» and المرجعيات: words and roots, similar verses, notes, bookmarks, collections | Not started. The data behind them is built |
 | 4 | ذِكر and the radio | Not started |
@@ -87,6 +89,7 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 23 Dec 2026 | **Version 0.1.0 published**, after its trial on the emulator | tag `v0.1.0` |
 | 23 Dec 2026 | Publishing: the version from the tag, signing, the release workflow, the trial of a candidate | #201 |
 | 23 Dec 2026 | حسابي, الإعدادات with the update's row, «عن البيت» and the sources | #200 |
 | 23 Dec 2026 | The designer's final package; the theme follows its token file | #199 |
@@ -114,4 +117,5 @@ Newest first.
 
 - It runs on Android and builds for iPhone in the new look. It opens on the main page, with no tabs; قُرآن is open, and ذِكر, ضِياء and فُرقان are closed. حسابي leads to الإعدادات (the appearance, the text size, the update) and to «عن البيت».
 - Reading the Mushaf, searching it (simple and advanced), listening with the recited ayah lit, changing speed, and downloading surahs all work.
-- Nothing is released, nothing is sent anywhere about its use, and the checks on GitHub are off until stage 7; every change is checked on the developer's machine before it is merged.
+- Version 0.1.0 is handed out as a file for Android, and updates itself from GitHub. Nothing is sent anywhere about its use. The iPhone app is built and not handed out.
+- The checks on GitHub are off until stage 7; every change is checked on the developer's machine before it is merged, and every version is tried on the emulator before it becomes the newest.
