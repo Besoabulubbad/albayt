@@ -1,7 +1,5 @@
 package app.albayt.core.quran
 
-import app.cash.sqldelight.db.SqlDriver
-import app.cash.sqldelight.driver.native.NativeSqliteDriver
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.SurahNameFont
 import app.albayt.core.quran.db.QuranDatabase
@@ -16,6 +14,8 @@ import app.albayt.core.quran.font.PageFontStore
 import app.albayt.core.quran.font.StorePageFontProvider
 import app.albayt.core.quran.font.StoreSurahNameFontProvider
 import app.albayt.core.quran.font.SurahNameFontProvider
+import app.cash.sqldelight.db.SqlDriver
+import app.cash.sqldelight.driver.native.NativeSqliteDriver
 import co.touchlab.sqliter.DatabaseConfiguration
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi

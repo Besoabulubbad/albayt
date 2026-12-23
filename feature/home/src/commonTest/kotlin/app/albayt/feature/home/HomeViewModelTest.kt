@@ -1,6 +1,5 @@
 package app.albayt.feature.home
 
-import app.cash.turbine.test
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.AppResult
 import app.albayt.core.data.ReadingRepository
@@ -33,6 +32,7 @@ import app.albayt.core.quran.ContentReader
 import app.albayt.core.quran.QuranReader
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
+import app.cash.turbine.test
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow

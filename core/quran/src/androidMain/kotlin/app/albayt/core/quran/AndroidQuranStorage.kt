@@ -1,8 +1,6 @@
 package app.albayt.core.quran
 
 import android.content.Context
-import app.cash.sqldelight.db.SqlDriver
-import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.SurahNameFont
 import app.albayt.core.quran.db.QuranDatabase
@@ -19,6 +17,8 @@ import app.albayt.core.quran.font.StorePageFontProvider
 import app.albayt.core.quran.font.StoreSurahNameFontProvider
 import app.albayt.core.quran.font.SurahNameFontProvider
 import app.albayt.core.quran.font.WorkManagerFontScheduler
+import app.cash.sqldelight.db.SqlDriver
+import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.koin.core.module.Module

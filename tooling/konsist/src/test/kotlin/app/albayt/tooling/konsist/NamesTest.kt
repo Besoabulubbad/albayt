@@ -47,6 +47,6 @@ class NamesTest {
         )
 
         /** The Firebase project's id cannot be renamed (ADR 0037). */
-        val KEPT = "quran-" + "community-380a5"
+        const val KEPT = "quran-" + "community-380a5"
     }
 }
