@@ -6,22 +6,142 @@ What engineering still needs from the design. **The open list is the first secti
 
 The 29 points asked on 23 December were answered the same day in [`design/v10/DESIGN-ANSWERS-v10.md`](../design/v10/DESIGN-ANSWERS-v10.md), and the board was redrawn to match ([ADR 0038](adr/0038-design-v10-answers.md)). Every "meanwhile" has ended: build what that file says.
 
-### Open now
+### Round 2, open (23 December 2026)
 
-1. **The update notice** for the app that is handed out (ADR 0010, ADR 0038). It is built right after the main page, and nothing is drawn for it:
-   - where «تحديث متوفر» appears, and what it says while the file downloads;
-   - the full screen for an update that is required;
-   - the words shown before Android's own "install unknown apps" screen.
-   - *Meanwhile:* a line on the main page under the head, in the pattern of the answers file's confirmation lines.
-2. **How people learn the usage switch exists.** It is four screens deep and off, so few will ever see it. The owner decides whether anything quieter than a question may point to it ([tracking plan](analytics/tracking-plan.md)).
-3. **Reporting and blocking while signed out.** Blocks are kept with us, so they need an account.
-   - *Meanwhile:* «بلّغ» and «احجب» ask a visitor to sign in (A4).
-4. **From the answers file's own list:** the moon page's redesign; the desktop console; the four question subjects; first launch; the admin page. The words of «قواعد البيت» are settled: the owner chose them on 23 December, with the fourth rule as «نتدبّر الآيات معًا.»
-5. **The two pictures of «قواعد البيت»** (`design/v10/previews/97-A7-light.png` and `-dark.png`) still show the fourth rule's earlier words. The board, the answers file and `COPY.md` hold the chosen ones; the pictures follow with the designer's next package.
+These came up after the answers. The same text was sent to the designer as a file. The owner decided the roles on 23 December; the choices still his are marked **Owner's choice**, with what engineering suggests. Until a point is answered, the app does what is written under "Meanwhile".
 
-### Owed to the designer
+### A. The owner's page (new)
 
-- **The screenshots of point 2:** Q6, Q8, Q9, L3a and L4a with the real page fonts, at 360 and 412 wide, at 100% and 200% text, light and dark, with the line height we end on. Sent when each screen is built (plan, stages 2, 3 and 5).
+The brief keeps the admin page for later. Two things cannot wait for it, because a live cannot run without them: giving roles, and opening features.
+
+#### 1. Roles
+
+**What the owner decided (23 December):**
+
+- There is more than one owner. His own account is the first.
+- The owners choose the moderators and the reciters.
+- An owner can give a moderator the right to choose people too. A moderator with that right («مشرف أول» is a draft name) can give and take away **both** roles: moderator and reciter.
+- People are found on **a screen of all accounts, with a search,** by name, by sign-in email or by account number. The owner wants it in الإعدادات, on top.
+
+| Who | Can give and take away |
+|---|---|
+| An owner | Reciter, moderator, and the right to choose people |
+| A moderator with that right | Moderator and reciter |
+| A moderator, a reciter, a member | Nothing |
+
+**Rules engineering adds, unless the owner says otherwise:**
+
+- Nobody changes their own role.
+- A role takes effect at once, also in the middle of a live.
+- Every change is kept in a list the owners can read: who, to whom, what, when.
+- The right to choose people is given by an owner only, never by a moderator who holds it.
+
+**Please design:**
+
+- **The way in:** where the owner asked for it, on top of الإعدادات, seen only by owners and by moderators with that right.
+- **The screen of accounts:** the search (name, email, account number), a row for each person with their role, and filters by role.
+- **A person's page:** their role, what can be given or taken away, and the features opened for them (point 2).
+- **Taking a role away,** with one question before it.
+- **The list of changes.**
+- **What the person sees** when they are given a role or lose one (one line, or a notification).
+- **The role tag** in A1b for an owner, and for a moderator with the right to choose people.
+- **The account number:** a short number each person can read in their own حسابي and send to an owner, for people whose email is hidden (Apple lets a person hide it).
+
+**Owner's choice: who sees the list of everyone.** It shows people's names and sign-in emails, so it is personal data.
+- *Engineering suggests:* owners see the whole list. A moderator with the right finds a person only by typing their full email or account number, or by a tap on someone present in a live (L3c), and never browses everyone.
+
+**Owner's choice: who can make an owner.**
+- *Engineering suggests:* owners are named on the server only, never in the app, so that one stolen account cannot make more owners. The last owner can never be removed.
+
+**«ما نحفظه عنك» (A9) must say this too.** Its line «اسمك ودخولك» needs words that tell the person the owners can see their name and their sign-in email. Please write them.
+
+*Meanwhile:* roles are data on the server, changed by hand.
+
+#### 2. Opening features for some people or for everyone
+
+**What the owner asked for (23 December):** to open a part of the app, such as «دراسة» in قُرآن, فُرقان or ضِياء, for some people or for everyone, when he decides.
+
+**The model engineering suggests:** each such part is in one of three states, set by the owner from the same page:
+
+| State | Who sees it open |
+|---|---|
+| مغلق | Nobody |
+| مفتوح لأشخاص | The people the owner chose. They must be signed in |
+| مفتوح للجميع | Everyone, signed in or not |
+
+- Without a connection the app keeps the last answer it had.
+- The parts that can be switched to start with: «دراسة», ضِياء, فُرقان. More can be added without a new screen.
+
+**Please design:**
+
+- **The list of parts** on the owner's page, each with its state, and the way to change it.
+- **Choosing the people** for «مفتوح لأشخاص»: from the same screen of accounts as in point 1, on a person's page.
+- **A closed «دراسة»:**
+  - the «قراءة / دراسة» switch on top of the reader (Q2): is «دراسة» hidden, or shown with a lock?
+  - «ادرس» in «المزيد» (Q3b), and the setting «الضغط على آية يفتح: الدراسة مباشرة» (Q5);
+  - the study rows in المرجعيات (Q1c).
+- **The moment a part opens for a person:** does anything tell them, or does the lock simply go?
+- **The main page (H1)** when ضِياء or فُرقان is open for this person and closed for others: the row without its lock.
+
+*Meanwhile:* «دراسة» is open for everyone; ضِياء and فُرقان stay closed, as on the board.
+
+#### 3. The rest of the owner's page
+
+The brief also gives the owner the four question subjects, the radio's stations and the announcement line. If the page is being drawn now, please include them, so it is designed once.
+
+*Meanwhile:* they are data on the server.
+
+---
+
+### B. The app that is handed out
+
+Right after the main page, the app is built as a file that updates itself, so a tester can install it once and follow the work.
+
+#### 4. The update notice
+
+Nothing is drawn for it. Please design:
+
+- **A new version is ready:** where it shows on the main page, its words, and its one action. A draft: «تحديث متوفر» with «حدّث».
+- **While it downloads:** the progress, and that the app can still be used.
+- **Before Android's own question.** The first time, Android asks the person to allow installing from this app. The words that explain it, shown before that system screen.
+- **An update that is required** (an old version that can no longer work): a full screen with only the update.
+- **It failed:** no connection, no space, or a file that did not pass its check.
+
+*Meanwhile:* one line under the main page's head, in the pattern of the confirmation lines.
+
+---
+
+### C. Usage data
+
+#### 5. Letting people find the switch
+
+**The problem:** «ساعدنا بتحسين البيت» is four screens from the main page and off, and nothing points to it. Very few people will ever see it, so the owner cannot learn from the numbers which screens are used and which are not.
+
+**Owner's choice:** may one quiet line point to it? *Engineering suggests yes.* If yes, please design:
+
+- one line on the main page, shown once, some days after the first use, never at first launch;
+- it says what is collected in the switch's own words, and has two equal actions: open the switch, or dismiss;
+- dismissed, it never returns.
+
+*Meanwhile:* the switch only, as designed.
+
+---
+
+### D. Small points
+
+6. **Reporting and blocking while signed out.** Blocks are kept with us, so they need an account. Is it right that «بلّغ» and «احجب» ask a visitor to sign in?
+   - *Meanwhile:* they do.
+7. **The two pictures of «قواعد البيت»** (A7, light and dark) still show the fourth rule's earlier words. The board, the answers file and the copy list already say «نتدبّر الآيات معًا.»
+
+---
+
+### Still open from round 1
+
+The moon page's redesign; the desktop console; the four question subjects; first launch; the full admin page.
+
+### Owed to the designer by engineering
+
+The screenshots of round 1's point 2 (verses in the real page fonts): Q6, Q8, Q9, L3a and L4a at 360 and 412 wide, at 100% and 200% text, light and dark, with the line height we end on. Sent as each screen is built.
 
 ---
 

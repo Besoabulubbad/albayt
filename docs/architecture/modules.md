@@ -30,7 +30,7 @@ All features share one contract: they may depend on `:core:ui`, `:core:designsys
 | `:feature:shelf` | Q1c, Q9: المرجعيات: bookmarks, notes, collections | Stage 3 |
 | `:feature:dhikr` | W2, W2b to W2e, S0: the ذِكر page. R1, R2, R3: the radio | Stage 4 |
 | `:feature:live` | L, M and S screens: the listener, the moderator, the reciter on the phone | Stage 5 |
-| `:feature:account` | A1 to A9: حسابي, أسئلتي, settings, sign-in, «رأيك» and «الآراء», «قواعد البيت», «عن البيت», «ما نحفظه عنك» with the usage switch | Stage 1b (the switch and the pages that lead to it), stage 5 (the rest) |
+| `:feature:account` | A1 to A9: حسابي, أسئلتي, settings, sign-in, «رأيك» and «الآراء», «قواعد البيت», «عن البيت», «ما نحفظه عنك» with the usage switch, the owner's page (ADR 0040) | Stage 1b (the switch and the pages that lead to it), stage 5 (the rest) |
 
 ## Core
 
@@ -61,7 +61,7 @@ All features share one contract: they may depend on `:core:ui`, `:core:designsys
 
 | Module | Owns | May depend on | State |
 |---|---|---|---|
-| `:server` | Our small service beside the voice server: accounts, roles, the schedule, questions, stations, and the pass that lets a person into a live | `:core:live`, `:core:model` | Stage 5 |
+| `:server` | Our small service beside the voice server: accounts, roles and who may give them, the parts of the app opened for some people or for everyone, the schedule, questions, stations, and the pass that lets a person into a live | `:core:live`, `:core:model` | Stage 5 |
 
 ## Outside Gradle
 

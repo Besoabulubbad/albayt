@@ -28,6 +28,7 @@
 | Verse tracking | Listeners shown an ayah the reciter is not reading | Six layers, from a word-by-word proof to rehearsals | [verse-tracking.md](verse-tracking.md) |
 | The live's rules | A voice heard during the recitation; a role taken without being given | Rules tested for every sequence, then attacked from outside | [live.md](live.md) |
 | Privacy | A recording, a kept message, a name beside a question, data sent without consent | Checks on the service, the logs and the network | [live.md](live.md), [verse-tracking.md](verse-tracking.md) |
+| Roles and opened features | A role held without being given; a closed part shown to someone it is not open for; an open part lost because the network went | Rule tests on the service; the access list tested closed, open for one, open for all, and offline | [live.md](live.md), ADR 0040 |
 | A person's own shelf | A lost bookmark, note or collection | Every stored-data change tested from each shipped version; restart and killed-process tests | `core:database`, `core:data` tests |
 | Secrets | A key in the repository or the app | Secret scanning on push; a search of the built app | CI, release checks |
 
