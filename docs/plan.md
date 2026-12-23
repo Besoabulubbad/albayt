@@ -122,7 +122,7 @@ The heart of this version, built in this order so that each step works before th
 ### 7. Release
 
 - The server moves from the MacBook to real hosting; push messages; the load it must carry is decided and tested.
-- The privacy policy, «مصادر النص والصوت», «قواعد البيت»; the consent for usage data.
+- The privacy policy and «مصادر النص والصوت», checked against what the app really does.
 - Store accounts and listings; the `play` build; Google Play testing; TestFlight.
 - Checks and branch protection restored on GitHub.
    - *Exit:* the release checklist below is complete.
@@ -154,7 +154,7 @@ The heart of this version, built in this order so that each step works before th
 | Now | Decide the open points in [design-requests.md](design-requests.md): the update notice, and how people learn of the usage switch |
 | At stage 1b | Keep a copy of the signing key offline when it is made |
 | Before stage 5 | A mid-range Android phone and an iPhone for testing; reciters willing to record a hizb each for the tracking tests |
-| Before stage 5 | The four question subjects; the text of «قواعد البيت» |
+| Before stage 5 | The four question subjects |
 | Before stage 7 | Google Play and Apple developer accounts; where the server will live |
 
 ## How to change this plan
