@@ -17,7 +17,7 @@ A calm, non-profit, source-available app built around the Quran. Arabic first, t
 |---|---|---|
 | Product and scope | Design v10 with the owner's rulings and the designer's answers: four places, no tab bar, listening stays, every verse in its printed shape | [0036](adr/0036-design-v10-final.md), [0038](adr/0038-design-v10-answers.md), [0042](adr/0042-design-v10-final-package.md) |
 | Every size of screen and text | From 320 dp wide, a column of 560 at most, a short form under 480 dp of height, text from 100% to 200%, tap targets of 48 that never share | [0042](adr/0042-design-v10-final-package.md), [the designer's test report](../design/v10/TEST-REPORT.md) |
-| How we build | The documents are the source of truth; built at its finest; accuracy and performance have measured bars | [CLAUDE.md](../CLAUDE.md), [testing/README.md](testing/README.md) |
+| How we build | The documents are the source of truth; built at its finest; accuracy and performance have measured bars. Small versions, often: each kind of check has its rhythm, by change, by version and by week | [CLAUDE.md](../CLAUDE.md), [testing/README.md](testing/README.md), [0043](adr/0043-the-working-rhythm.md), [the working rhythm](guides/working-rhythm.md) |
 | Identity | «البيت», and `albayt` in code; a test keeps earlier names out | [0037](adr/0037-one-name-albayt.md) |
 | The Mushaf | مصحف المدينة 1405H only; its page fonts downloaded once; Digital Khatt as the fallback | [0033](adr/0033-one-printing-1405.md), [0013](adr/0013-mushaf-fonts-download.md), [0004](adr/0004-quran-assets-in-repo.md) |
 | Search and study | Search proven on the whole Quran; roots, forms, related verses, collections | [0012](adr/0012-study-engine.md), [0015](adr/0015-bundled-quran-database.md) |
@@ -47,7 +47,7 @@ A calm, non-profit, source-available app built around the Quran. Arabic first, t
 
 ## The stages
 
-Android and iPhone move together: a stage is done on both.
+Android and iPhone move together: a stage is done on both. Inside a stage the work goes out in small versions, and the iPhone side is checked weekly (ADR 0043).
 
 ### 0. A clean start
 
@@ -90,7 +90,9 @@ Found on the owner's phone with the first update (23 December 2026), and planned
 - **After the install the app stayed closed** on the owner's phone (a Samsung), though the emulator's Android 17 opened it again. The person is told that the update is done, with a notification that opens the app.
    - *Exit:* on the emulator, an installed version finds the next one in each of the three ways and updates itself, end to end; a file with a wrong checksum or another signer is refused; a version below the lowest allowed shows only the update, also offline and after a restart; a cut download resumes; nothing is sent once the usage switch is off, and turning it off forgets the phone (tests for each); and once by hand on the owner's phone.
 
-From then on, each merged screen or stage is published as a new version.
+From then on the work goes out in small versions, each holding one thing a person can try (ADR 0043, [the working rhythm](guides/working-rhythm.md)).
+
+- **Two paces of versions** (owner, 24 December 2026; ADR 0043). Every update costs a person a few taps, so not everyone gets every version. A switch in الإعدادات, «النسخ المبكرة», off unless turned on, makes the app ask a second, earlier place. Every tried version goes there; about once a week the newest of them becomes the newest for everyone. The first version in the new rhythm brings it.
 
 ### 2. قُرآن
 

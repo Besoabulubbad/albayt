@@ -57,8 +57,9 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0038](0038-design-v10-answers.md) | Design v10's answers: what the designer and the owner settled on 23 December | accepted, amended by 0041 and 0042 | 2026-12-23 |
 | [0039](0039-usage-data-v10.md) | Usage data for design v10: what we measure, and how it becomes decisions | accepted, its screens' words amended by 0042 | 2026-12-23 |
 | [0040](0040-roles-and-access.md) | Roles and access: who gives a role, and features opened for some people or for everyone | accepted, amended by 0041 | 2026-12-23 |
-| [0041](0041-round-2-and-the-apps-own-update.md) | Round 2's answers, and the app's own update from start to end | accepted, amended by 0042 | 2026-12-23 |
+| [0041](0041-round-2-and-the-apps-own-update.md) | Round 2's answers, and the app's own update from start to end | accepted, amended by 0042 and 0043 | 2026-12-23 |
 | [0042](0042-design-v10-final-package.md) | Design v10's final package: round 3, the moon page, sizes, profile pictures, and the theme's measures | accepted | 2026-12-23 |
+| [0043](0043-the-working-rhythm.md) | The working rhythm: checks by change, by version and by week, and two paces of versions | accepted | 2026-12-24 |
 
 ## How these were decided
 

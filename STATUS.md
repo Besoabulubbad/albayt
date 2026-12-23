@@ -1,6 +1,6 @@
 # Where the work stands
 
-**Updated 23 December 2026.** This page says what is being done now, what comes next, and what is left. It is changed in the same pull request as the work it describes, so it is never behind. Why and in what order is in [the plan](docs/plan.md).
+**Updated 24 December 2026.** This page says what is being done now, what comes next, and what is left. It is changed with every version ([the working rhythm](docs/guides/working-rhythm.md)), so it is never more than one version behind. Why and in what order is in [the plan](docs/plan.md).
 
 البيت is being built to its final version, design v10: قُرآن as a place to read and research, ذِكر with a Quran radio and one live room, the moon and حسابي, for Android and iPhone together.
 
@@ -8,20 +8,22 @@
 
 **Version 0.1.1 is the newest** (23 December 2026; 0.1.0 went out the same evening): [the page to send](https://github.com/Besoabulubbad/albayt/releases/latest), and the link that always gives the newest file, `https://github.com/Besoabulubbad/albayt/releases/latest/download/albayt.apk`. From here every finished piece reaches people as an update.
 
-**Stage 1b, an app to hand out** ([#187](https://github.com/Besoabulubbad/albayt/issues/187)). Done but for what was moved to version 0.1.2.
+**Stage 1b, an app to hand out** ([#187](https://github.com/Besoabulubbad/albayt/issues/187)). Published and updating itself; its open lines below each come as a small version.
 
 - [x] The cycle inside the app: it learns of a version when it opens and in the background, shows the line on the main page (U1, U2, U5) and a notification, fetches the file and resumes a cut download, checks its size, checksum and signer, hands it to Android's installer with the sheet before its question (U3), and locks the app when the update is required (U4)
 - [x] The store build cannot update itself: a check on every `play` build fails if it contains the update's code or asks to install packages
 - [x] The designer's final package is in the tree, and the theme follows it: every size by its name in the token file, the pressed and focused states, the corners, the update notification's words (#199)
 - [x] حسابي as a visitor sees it; الإعدادات with the appearance, the text size and the update's row in its six states; «عن البيت» and «مصادر النص والصوت» (A1, A3, A8, U7, U8) (#200)
-- [ ] The notification's other states and its «حدّث» (U6): downloading, ready and stopped, in place. Version 0.1.2
-- [ ] Found on the owner's phone with the first update: the app asks for leave to show notifications (none showed); a push when a version is published, so the phone learns of it at once (owner, 23 Dec); and a word that the update is done, since the app stayed closed after the install. With Firebase, in 0.1.2 or the version after
+- [ ] Two paces of versions (owner, 24 Dec; ADR 0043): the switch «النسخ المبكرة» in الإعدادات and the second, earlier place the app asks; every tried version goes there, and about weekly the newest becomes the newest for everyone
+- [ ] The notification's other states and its «حدّث» (U6): downloading, ready and stopped, in place
+- [ ] Found on the owner's phone with the first update: the app asks for leave to show notifications (none showed), and says when an update is done, since the app stayed closed after the install
+- [ ] A push when a version is published, so the phone learns of it at once (owner, 23 Dec). With Firebase
 - [x] Publishing: the version taken from the tag, the signing key (in GitHub's secrets, and with the owner), and the release workflow that makes the signed file and the small file beside it, as a candidate that is tried before it becomes the newest ([how](docs/guides/release.md)) (#201)
 - [x] On the emulator, with two builds signed by the real key and a temporary pre-release as the published place: an older version found the newer one, fetched it, checked it and installed it, both as a required update and as an ordinary one; the background check told of it with its notification. On Android 17 the system opened the app again by itself (#201)
 - [x] The first version through the workflow itself: the tag `v0.1.0`, the candidate, its trial on the emulator (found by «افحص الآن», fetched, checked, installed, opened again), its promotion; then installed fresh from the public link
 - [x] The tester's page: how to install the first time. It is the page of every release (#201)
 - [x] The file goes to the owner: **version 0.1.0**
-- [ ] As version 0.1.2: usage counts, on by default, with their switch and the line that tells people (A8, A9, H1f), and the Firebase side. Nothing is counted in 0.1.0
+- [ ] Usage counts, on by default, with their switch and the line that tells people (A8, A9, H1f), and the Firebase side. Nothing is counted yet
 
 **Stage 1, the theme and the main page** ([#177](https://github.com/Besoabulubbad/albayt/issues/177)). The theme and the main page are in; the Moon page, the rules for sizes on what is built, and the cleanup follow stage 1b.
 
@@ -43,10 +45,22 @@
 - [x] The dependency check is strict in every module: each one declares what it uses and nothing else (#194)
 - [x] Test foundations: the speed tests' module with the cold start measured, and the scripted flows with their runner (#193). The two-phone setup for a reciter and a listener moves to the live's first trial
 
-## Next, in this order
+## Next, one version each
 
-1. **Version 0.1.2** (the two open lines of stage 1b above): the notification's other states, and usage counts with their switch.
-2. **Stage 1: the Moon page, sizes and the cleanup** (its open lines above).
+From 24 December 2026 the work goes out in small versions, each holding one thing to try ([the working rhythm](docs/guides/working-rhythm.md), ADR 0043). The order:
+
+1. **0.1.2: early versions.** The switch «النسخ المبكرة» and the earlier place the app asks, so the owner gets every version and others about one a week.
+2. **The update's notification in all its states,** with its «حدّث» (U6).
+3. **Leave to notify, and "the update is done".** The app asks once; after an install a notification says so and opens the app.
+4. **The Moon page, a page per version** (H4 to H10, the city H4b, the reminders H4c), tonight and the city first; the head of the main page names the month with the first of them.
+5. **Usage counts** with their switch, then **the push when a version is published.** Both need the app registered with Firebase.
+6. **The rules for sizes** on what is built, then **the old design files leave.**
+
+## Owed
+
+What a version left for a later one, by the working rhythm's rule (a screen's iPhone screenshots until the weekly check, its layout on a phone on its side until the version after). Nothing is owed today.
+
+- The weekly iPhone check was last run on 24 December 2026.
 
 ## What is left, stage by stage
 
@@ -54,7 +68,7 @@
 |---|---|---|
 | 0 | A clean start | Done |
 | 1 | The theme and the main page | The theme, the main page and the icon are in; the Moon page (seven pages), the rules for sizes and the old design files are left |
-| 1b | An app to hand out, with its whole update cycle | Version 0.1.0 is published and updates itself. The notification's other states and usage counts come as 0.1.2 |
+| 1b | An app to hand out, with its whole update cycle | Version 0.1.1 is published and updates itself. Early versions, the notification's other states, leave to notify, the push and usage counts each come as a small version |
 | 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Not started. The engine, the search and the reader work today in the old look. Found on 23 Dec, to fix here: with the page fonts on the device, a screen reader is given the fonts' codes instead of the words of the page. Asked by the owner on 23 Dec, to build here: the player shows that it is loading until the sound starts |
 | 3 | «دراسة» and المرجعيات: words and roots, similar verses, notes, bookmarks, collections | Not started. The data behind them is built |
 | 4 | ذِكر and the radio | Not started |

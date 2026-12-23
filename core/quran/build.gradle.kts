@@ -134,6 +134,8 @@ tasks.withType<Test>().configureEach {
         // Seven proof classes; one JVM per core (the CI runner has four).
         maxParallelForks = Runtime.getRuntime().availableProcessors().coerceIn(1, PROOF_FORKS)
     } else {
-        filter { excludeTestsMatching("app.albayt.core.quran.search.*Proof") }
+        // Every proof class, also the two halves of one (SmartPairsProofA and B): "*Proof" alone let those two run
+        // on every check, three minutes of it.
+        filter { excludeTestsMatching("app.albayt.core.quran.search.*Proof*") }
     }
 }

@@ -18,6 +18,7 @@ This file is the contract between the codebase and any AI agent (Claude Code, th
 - **At its finest.** The cost of building something is not a reason to do it a lesser way. Choose the design that is right for the person using the app and for the Quran's text, then build all of it: every state, every size, both platforms.
 - **Accuracy and performance are the product.** Each has bars that are numbers, measured before a stage is called done ([docs/testing/README.md](docs/testing/README.md)). A result that cannot be measured is not claimed.
 - **Search is held to the strictest standard.** Its results are proven over the whole Quran, not sampled ([docs/testing/search.md](docs/testing/search.md)).
+- **Small versions, often** (owner, 2026-12-24; ADR 0043). A version holds one thing a person can try in two minutes; bigger work is cut by screen, never by quality. Each kind of check has its rhythm, by change, by version and by week: [docs/guides/working-rhythm.md](docs/guides/working-rhythm.md).
 
 ## Non-negotiable rules
 
@@ -40,7 +41,9 @@ This file is the contract between the codebase and any AI agent (Claude Code, th
 ./gradlew :app:android:assemblePlayDebug              # the future Play build (no self-update)
 ./gradlew detekt                                      # static analysis
 ./gradlew :app:shared:linkDebugFrameworkIosSimulatorArm64   # iOS framework (needs Xcode)
-./gradlew check buildHealth                           # what CI runs on every PR (.github/workflows/pr.yml)
+tooling/check/change.sh                               # what every change passes before it is merged: format, then every check but the iPhone tests
+tooling/check/weekly.sh                               # the weekly look at the iPhone app: its tests, screenshots and build
+./gradlew check buildHealth                           # everything at once, as GitHub will run it again from stage 7
 ./gradlew :core:quran:testAndroidHostTest -PsearchProof=true   # the whole-Quran search proofs (not run on GitHub)
 ./gradlew :tooling:benchmark:connectedBenchmarkAndroidTest    # the speed tests, on a connected phone (docs/testing/README.md)
 tooling/flows/run.sh                                          # the scripted flows, on a connected phone or emulator
@@ -58,7 +61,7 @@ Convention plugins live in `build-logic/` (`albayt.*`); versions in `gradle/libs
 
 ## Documentation duties
 
-- Starting, finishing or re-planning a piece of work → [STATUS.md](STATUS.md), in the same PR. It is the one page that says what is being done now and what is left.
+- Each version → [STATUS.md](STATUS.md): what it brought and what is owed. It is the one page that says what is being done now and what is left (ADR 0043: with every version, not every change).
 - New library, pattern or reversal of a decision → an ADR (`docs/adr/`, copy `0000-template.md`).
 - Per-screen behaviour agreed with the owner → `docs/specs/screens.md`.
 - Anything the design does not cover → `docs/design-requests.md`, never an invented answer.
