@@ -13,7 +13,11 @@ plugins {
 }
 
 android {
-    compileSdk = libs.version("android-compileSdk").toInt()
+    compileSdk {
+        version = release(libs.version("android-compileSdk").toInt()) {
+            minorApiLevel = libs.version("android-compileSdkMinor").toInt()
+        }
+    }
 
     defaultConfig {
         minSdk = libs.version("android-minSdk").toInt()

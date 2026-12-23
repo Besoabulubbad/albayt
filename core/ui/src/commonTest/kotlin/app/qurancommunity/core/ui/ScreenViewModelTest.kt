@@ -26,7 +26,7 @@ class ScreenViewModelTest {
     }
 
     @Test
-    fun `intents reduce state`() = runAppTest {
+    fun `intents_reduce_state`() = runAppTest {
         val vm = CounterViewModel()
         vm.state.test {
             assertEquals(0, awaitItem().count)
@@ -36,7 +36,7 @@ class ScreenViewModelTest {
     }
 
     @Test
-    fun `effects are delivered once`() = runAppTest {
+    fun `effects_are_delivered_once`() = runAppTest {
         val vm = CounterViewModel()
         vm.onIntent(CounterIntent.Increment)
         vm.onIntent(CounterIntent.Done)
@@ -47,7 +47,7 @@ class ScreenViewModelTest {
     }
 
     @Test
-    fun `offline errors keep cached data and other errors do not`() {
+    fun `offline_errors_keep_cached_data_and_other_errors_do_not`() {
         val offline = ScreenState.fromError(AppError.Offline, cached = listOf(1))
         assertEquals(ScreenState.Offline(listOf(1)), offline)
         assertEquals(listOf(1), offline.dataOrNull)

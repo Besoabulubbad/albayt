@@ -9,9 +9,10 @@ plugins {
 kotlin {
     jvmToolchain(21)
     compilerOptions {
-        // detekt 1.23.8 runs these rules on its own Kotlin 2.0 runtime; do not emit calls to newer stdlib APIs.
-        apiVersion.set(KotlinVersion.KOTLIN_2_0)
-        languageVersion.set(KotlinVersion.KOTLIN_2_0)
+        // detekt 1.23.8 runs these rules on its own Kotlin 2.0 runtime. Kotlin 2.5 can no longer build for 2.0, so 2.2 is
+        // the lowest level it offers; every module's detekt task runs the rules and is the check that they still load.
+        apiVersion.set(KotlinVersion.KOTLIN_2_2)
+        languageVersion.set(KotlinVersion.KOTLIN_2_2)
     }
 }
 

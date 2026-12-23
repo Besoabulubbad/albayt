@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 class AppIconTest {
 
     @Test
-    fun `exactly the directional icons mirror and each is drawn for one direction`() {
+    fun `exactly_the_directional_icons_mirror_and_each_is_drawn_for_one_direction`() {
         assertEquals(
             setOf(AppIcon.Back, AppIcon.Forward),
             AppIcon.entries.filter { it.drawnFor == LayoutDirection.Rtl }.toSet(),
@@ -31,7 +31,7 @@ class AppIconTest {
     }
 
     @Test
-    fun `only the meanings design v8 draws alike share a drawable`() {
+    fun `only_the_meanings_design_v8_draws_alike_share_a_drawable`() {
         val shared = AppIcon.entries.groupBy { it.resource }.filterValues { it.size > 1 }.values
             .map { it.toSet() }.toSet()
         assertEquals(
