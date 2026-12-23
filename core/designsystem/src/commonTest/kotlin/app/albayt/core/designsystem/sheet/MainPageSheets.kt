@@ -36,6 +36,7 @@ internal val homeSnapshots = listOf(
     SnapshotCase("mainPage", fullMatrix = true) { MainPageSheet() },
     SnapshotCase("mainHead") { MainHeadSheet() },
     SnapshotCase("dock", fullMatrix = true) { DockSheet() },
+    SnapshotCase("dockLoading") { DockLoadingSheet() },
     SnapshotCase("moon") { MoonSheet() },
     SnapshotCase("headLine", fullMatrix = true) { HeadLineSheet() },
     SnapshotCase("markMessage", fullMatrix = true) { MarkMessageSheet() },
@@ -83,12 +84,29 @@ private fun MarkMessageSheet() = Column(verticalArrangement = Arrangement.spaced
     }
 }
 
-private val dockLabels = DockLabels(play = "شغّل", pause = "أوقف", next = "الآية التالية")
+private val dockLabels =
+    DockLabels(play = "شغّل", pause = "أوقف", next = "الآية التالية", loading = "يُحمَّل الصوت")
 
 @Composable
 private fun DockSheet() = Column {
     Dock("البقرة ، الآية ١٥٢", playing = true, dockLabels, noop, noop, noop, line = "علي جابر ، تلاوة")
     Dock("آل عمران ، الآية ٢٠٠", playing = false, dockLabels, noop, noop, noop)
+}
+
+/** The sound is being fetched: the ring around the play button, held still so the picture is the same every time. */
+@Composable
+private fun DockLoadingSheet() = Column {
+    Dock(
+        title = "البقرة ، الآية ١٥٢",
+        playing = true,
+        labels = dockLabels,
+        onPlayPause = noop,
+        onNext = noop,
+        onOpen = noop,
+        line = "علي جابر ، تلاوة",
+        loading = true,
+        reducedMotion = true,
+    )
 }
 
 private val phases = listOf(

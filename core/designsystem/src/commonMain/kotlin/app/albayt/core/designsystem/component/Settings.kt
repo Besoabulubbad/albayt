@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.tokens.BoardMeasure
@@ -110,10 +111,16 @@ fun StepSlider(
 /**
  * A turning ring (the board's `.spin`): something is being asked for and the answer is not here yet. A `lineSoft`
  * ring with a quarter of it in `text`, turning once every 1.6 s; with [still] (reduced motion) it does not turn.
- * Decorative: the words beside it say what is happening.
+ * Decorative: the words beside it say what is happening. Around the play button it is drawn larger ([diameter])
+ * with the ring token's [line].
  */
 @Composable
-fun TurningRing(modifier: Modifier = Modifier, still: Boolean = false) {
+fun TurningRing(
+    modifier: Modifier = Modifier,
+    still: Boolean = false,
+    diameter: Dp = BoardMeasure.ring,
+    line: Dp = BoardMeasure.ringLine,
+) {
     val colors = AppTheme.colors
     val turn = if (still) {
         0f
@@ -126,11 +133,11 @@ fun TurningRing(modifier: Modifier = Modifier, still: Boolean = false) {
         )
         degrees
     }
-    Canvas(modifier.size(BoardMeasure.ring)) {
-        val line = BoardMeasure.ringLine.toPx()
-        val inset = Offset(line / 2, line / 2)
-        val box = Size(size.width - line, size.height - line)
-        drawArc(colors.lineSoft, 0f, FULL_TURN, useCenter = false, topLeft = inset, size = box, style = Stroke(line))
+    Canvas(modifier.size(diameter)) {
+        val width = line.toPx()
+        val inset = Offset(width / 2, width / 2)
+        val box = Size(size.width - width, size.height - width)
+        drawArc(colors.lineSoft, 0f, FULL_TURN, useCenter = false, topLeft = inset, size = box, style = Stroke(width))
         rotate(turn) {
             drawArc(
                 color = colors.text,
@@ -139,7 +146,7 @@ fun TurningRing(modifier: Modifier = Modifier, still: Boolean = false) {
                 useCenter = false,
                 topLeft = inset,
                 size = box,
-                style = Stroke(line, cap = StrokeCap.Round),
+                style = Stroke(width, cap = StrokeCap.Round),
             )
         }
     }

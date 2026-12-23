@@ -284,14 +284,17 @@ fun OnAirPill(label: String, modifier: Modifier = Modifier, still: Boolean = fal
 /** How faint the on-air dot gets at the low point of its pulse (the board's `@keyframes pl`). */
 private const val PULSE_LOW = 0.3f
 
-/** What the dock says aloud, from the caller's strings. */
-data class DockLabels(val play: String, val pause: String, val next: String)
+/** What the dock says aloud, from the caller's strings. [loading] is the play button's state while no sound comes. */
+data class DockLabels(val play: String, val pause: String, val next: String, val loading: String)
 
 /**
  * The dock (the board's Q4b, `.mp`): the one slot at the bottom of every screen for whichever sound is playing. At
  * least 56 high, on `bg` with a `line` outline, radius 16, with the second shadow since it floats. A round button to
  * play or pause (`text` with a `bg` icon), [title] in `label` over [line] in `meta`, and the next ayah. A tap on the
  * words opens the place that is playing.
+ *
+ * While the sound is being fetched ([loading]) a ring turns around the play button ([PlayButton]); with
+ * [reducedMotion] it is still.
  */
 @Composable
 fun Dock(
@@ -303,6 +306,8 @@ fun Dock(
     onOpen: () -> Unit,
     modifier: Modifier = Modifier,
     line: String? = null,
+    loading: Boolean = false,
+    reducedMotion: Boolean = false,
 ) {
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(Radius.option)
@@ -317,12 +322,14 @@ fun Dock(
             .padding(horizontal = Space.s4),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TouchTarget(Modifier.tappable(CircleShape, Role.Button, onPlayPause)) {
-            Box(Modifier.size(Measure.dockButton).background(colors.text, CircleShape), Alignment.Center) {
-                val icon = if (playing) AppIcon.Pause else AppIcon.Play
-                Icon(icon, if (playing) labels.pause else labels.play, colors.bg, Size.iconMedium)
-            }
-        }
+        PlayButton(
+            playing = playing,
+            loading = loading,
+            labels = PlayLabels(labels.play, labels.pause, labels.loading),
+            colors = PlayColors(colors.text, colors.bg),
+            onClick = onPlayPause,
+            still = reducedMotion,
+        )
         Column(
             Modifier
                 .weight(1f)

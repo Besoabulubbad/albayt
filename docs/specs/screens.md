@@ -35,6 +35,7 @@ Built 23 December 2026. The board draws it; these are the decisions on top of th
 
 - It shows at the bottom of every screen while a recitation is under way, playing or paused, except on the Mushaf page, where the reader's own player bar takes that slot.
 - It has play or pause, the ayah being recited with the reciter under it, and the next ayah. A tap on the words opens the Mushaf at that ayah.
+- **While the sound is being fetched** (owner, 23 December 2026), here and in the reader's player bar: from the tap until the first sound, a ring turns around the play button, and again whenever the sound stops to fetch more, or the next surah's file is on its way. The button is the pause for as long as the wish is to play, so a press while it loads pauses: what was being fetched stays ready and does not start by itself. A screen reader hears «يُحمَّل الصوت» as the button's state. With reduced motion the ring is still. A recitation that cannot be fetched says so as before, and the ring goes.
 - The radio and the live take the same slot with their stages. Only one sound plays at a time.
 
 ### The app's own update (U1 to U5)

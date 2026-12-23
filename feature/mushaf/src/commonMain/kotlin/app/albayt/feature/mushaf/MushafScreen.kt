@@ -104,6 +104,7 @@ import app.albayt.feature.mushaf.resources.reader_index
 import app.albayt.feature.mushaf.resources.reader_juz
 import app.albayt.feature.mushaf.resources.reader_listen
 import app.albayt.feature.mushaf.resources.reader_listening_unavailable
+import app.albayt.feature.mushaf.resources.reader_loading
 import app.albayt.feature.mushaf.resources.reader_meccan
 import app.albayt.feature.mushaf.resources.reader_medinan
 import app.albayt.feature.mushaf.resources.reader_more
@@ -180,7 +181,7 @@ private fun ReaderContent(
     reducedMotion: Boolean,
 ) {
     Box(modifier.fillMaxSize()) {
-        Reader(state, format, onIntent)
+        Reader(state, format, onIntent, reducedMotion)
         ModalSheet(
             visible = state.settingsOpen,
             onDismiss = { onIntent(MushafIntent.Settings(open = false)) },
@@ -227,7 +228,12 @@ private fun ReaderContent(
  * scrolled: the top bar slides away while reading down, and the page's number follows the last line.
  */
 @Composable
-private fun Reader(state: MushafUiState, format: AppFormatter, onIntent: (MushafIntent) -> Unit) {
+private fun Reader(
+    state: MushafUiState,
+    format: AppFormatter,
+    onIntent: (MushafIntent) -> Unit,
+    reducedMotion: Boolean,
+) {
     val opening = state.opening
     BoxWithConstraints(Modifier.fillMaxSize().background(AppTheme.page.paper)) {
         val wide = maxWidth > maxHeight
@@ -252,7 +258,7 @@ private fun Reader(state: MushafUiState, format: AppFormatter, onIntent: (Mushaf
                         }
                     }
                 }
-                if (state.playback.active) Player(state, format, onIntent)
+                if (state.playback.active) Player(state, format, onIntent, reducedMotion)
                 if (!wide) PageNumber(state.current ?: opening, format)
                 FontsLine(state, format)
             } else if (state.failed) {
@@ -551,9 +557,17 @@ private fun MobileDataQuestion(format: AppFormatter, onIntent: (MushafIntent) ->
     )
 }
 
-/** The mini player (design v8 §6) while a recitation is under way: «البقرة ، الآية ٣» and its controls. */
+/**
+ * The mini player (design v8 §6) while a recitation is under way: «البقرة ، الآية ٣» and its controls. Until the
+ * sound starts, its play button says that it is loading.
+ */
 @Composable
-private fun Player(state: MushafUiState, format: AppFormatter, onIntent: (MushafIntent) -> Unit) {
+private fun Player(
+    state: MushafUiState,
+    format: AppFormatter,
+    onIntent: (MushafIntent) -> Unit,
+    reducedMotion: Boolean,
+) {
     val playback = state.playback
     val current = playback.current
     val title = if (current != null && state.playingSurah != null) {
@@ -578,6 +592,7 @@ private fun Player(state: MushafUiState, format: AppFormatter, onIntent: (Mushaf
                 RecitationRepeat.Surah -> RepeatMode.Surah
             },
             speed = stringResource(speed),
+            loading = playback.loading,
         ),
         actions = MiniPlayerActions(
             onPlayPause = { control(PlayerControl.PlayPause) },
@@ -598,7 +613,9 @@ private fun Player(state: MushafUiState, format: AppFormatter, onIntent: (Mushaf
             repeatSurah = stringResource(Res.string.reader_repeat_surah),
             speed = stringResource(Res.string.reader_speed),
             options = stringResource(Res.string.reader_stop_listening),
+            loading = stringResource(Res.string.reader_loading),
         ),
+        reducedMotion = reducedMotion,
     )
 }
 

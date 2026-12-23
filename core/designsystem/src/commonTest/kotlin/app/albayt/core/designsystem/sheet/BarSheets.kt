@@ -26,6 +26,7 @@ import app.albayt.core.testing.SnapshotCase
  */
 internal val barSnapshots = listOf(
     SnapshotCase("miniPlayer", fullMatrix = true) { MiniPlayerSheet() },
+    SnapshotCase("miniPlayerLoading") { MiniPlayerLoadingSheet() },
     SnapshotCase("reader", fullMatrix = true) { ReaderSheet() },
     SnapshotCase("ayahBar", fullMatrix = true) { AyahBarSheet() },
 )
@@ -43,6 +44,7 @@ private val playerLabels = MiniPlayerLabels(
     repeatSurah = "تكرار السورة",
     speed = "السرعة",
     options = "نطاق التشغيل والمؤقت",
+    loading = "يُحمَّل الصوت",
 )
 
 private val playerActions = MiniPlayerActions(noop, noop, noop, noop, noop, noop)
@@ -52,6 +54,13 @@ private fun MiniPlayerSheet() = Column {
     MiniPlayer(MiniPlayerState("البقرة ٢٥٥", playing = true, RepeatMode.Off, "١×"), playerActions, playerLabels)
     MiniPlayer(MiniPlayerState("البقرة ٢٥٥", playing = false, RepeatMode.Ayah, "١٫٢٥×"), playerActions, playerLabels)
     MiniPlayer(MiniPlayerState("آل عمران ٢٠٠", playing = true, RepeatMode.Surah, "١×"), playerActions, playerLabels)
+}
+
+/** The sound is being fetched: the ring around the play button, held still so the picture is the same every time. */
+@Composable
+private fun MiniPlayerLoadingSheet() = Column {
+    val loading = MiniPlayerState("البقرة ٢٥٥", playing = true, RepeatMode.Off, "١×", loading = true)
+    MiniPlayer(loading, playerActions, playerLabels, reducedMotion = true)
 }
 
 @Composable
