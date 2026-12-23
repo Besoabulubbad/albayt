@@ -47,6 +47,7 @@ import app.albayt.core.designsystem.component.PlayerBar
 import app.albayt.core.designsystem.component.PlayerBarActions
 import app.albayt.core.designsystem.component.PlayerBarLabels
 import app.albayt.core.designsystem.component.PlayerBarState
+import app.albayt.core.designsystem.component.PrintedAyah
 import app.albayt.core.designsystem.component.PrintedLine
 import app.albayt.core.designsystem.component.PrintedPage
 import app.albayt.core.designsystem.component.ReaderTopBar
@@ -58,6 +59,7 @@ import app.albayt.core.designsystem.component.Toast
 import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarMinHeight
 import app.albayt.core.designsystem.icon.AppIcon
+import app.albayt.core.designsystem.printed
 import app.albayt.core.designsystem.printedLineWidth
 import app.albayt.core.designsystem.rememberMushafFontFamily
 import app.albayt.core.designsystem.rememberSurahNameFontFamily
@@ -75,7 +77,6 @@ import app.albayt.core.model.MushafPage
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.RecitationRepeat
 import app.albayt.core.model.RevelationPlace
-import app.albayt.core.model.drawnWith
 import app.albayt.core.ui.Plural
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.pluralString
@@ -405,7 +406,10 @@ private fun Page(
 /** Whether an ayah is lit as selected: the tapped one, or one in the long-pressed range. */
 private fun selection(state: MushafUiState): (AyahKey) -> Boolean = { key -> state.selection?.contains(key) == true }
 
-/** The page's lines for the printed page: the surah bands, the basmala, and the words (the arrival verse lit). */
+/**
+ * The page's lines for the printed page: the surah bands, the basmala, and the words (the arrival verse lit). Each word
+ * goes with its ayah, which a screen reader is given by name and then word by word in the words' own letters.
+ */
 @Composable
 private fun lines(
     page: ReaderPage,
@@ -414,8 +418,9 @@ private fun lines(
     font: PageFont,
     basmalaFont: PageFont,
     format: AppFormatter,
-): List<PrintedLine> =
-    page.page.lines.map { line ->
+): List<PrintedLine> {
+    val ayahs = spokenAyahs(page, format)
+    return page.page.lines.map { line ->
         when (line) {
             is MushafLine.SurahTitle -> {
                 val surah = page.bands.getValue(line.surah)
@@ -443,15 +448,31 @@ private fun lines(
                     ),
                 )
             }
-            is MushafLine.Basmala -> PrintedLine.Basmala(page.basmala.map { it.drawnWith(basmalaFont) })
+            is MushafLine.Basmala -> PrintedLine.Basmala(page.basmala.map { it.printed(basmalaFont) })
             is MushafLine.Words -> PrintedLine.Words(
-                words = line.words.map { it.drawnWith(font) },
+                words = line.words.map { it.printed(font, ayahs.getValue(it.ayah)) },
                 centered = line.centered,
                 highlighted = line.words.indices.filterTo(HashSet()) { line.words[it].ayah == highlight },
                 selected = line.words.indices.filterTo(HashSet()) { selected(line.words[it].ayah) },
             )
         }
     }
+}
+
+/**
+ * The page's ayahs as a screen reader names them, each before its own words: «البقرة ، الآية ٢٥٥», as the ayah's sheet
+ * and the player name it. An ayah's surah is the one open at the top of the page, or one whose band is on the page.
+ */
+@Composable
+private fun spokenAyahs(page: ReaderPage, format: AppFormatter): Map<AyahKey, PrintedAyah> {
+    val keys = remember(page) {
+        page.page.lines.filterIsInstance<MushafLine.Words>().flatMap { it.words }.map { it.ayah }.distinct()
+    }
+    return keys.associateWith { key ->
+        val surah = page.bands[key.surah] ?: page.surah
+        PrintedAyah(key, stringResource(Res.string.reader_sheet_title, surah.name, format.digits(key.ayah)))
+    }
+}
 
 /**
  * The ayah sheet (design v8 C3): «البقرة ، الآية ٢٥٥», the doors it is in, احفظ / شارك / انسخ, and «اسأل عنها في

@@ -9,26 +9,24 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.printedLineWidth
+import app.albayt.core.model.AyahKey
 import app.albayt.core.model.PageFont
 import org.junit.Rule
 import org.junit.Test
@@ -44,6 +42,9 @@ import kotlin.test.assertTrue
 /**
  * The reader's interactions with real taps (docs/testing/quran.md): words report taps and long presses, the selection
  * reports where it is, and the ayah bar sits beside the selection, never over it.
+ *
+ * A word is found by its ayah's stop, which is all the page gives of it (see [PageReadingTest]). Here each word is an
+ * ayah of its own, so its stop is exactly where the word is, and a touch in it is a touch on the word.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // the frame is drawn into a real bitmap
@@ -53,7 +54,15 @@ class ReaderInteractionTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private val words = listOf("أول", "ثان", "ثالث")
+    private val words = words(listOf("أول", "ثان", "ثالث"))
+
+    /** Ayah [first] and those after it, one word each. */
+    private fun words(drawn: List<String>, first: Int = 1) = drawn.mapIndexed { index, word ->
+        PrintedWord(drawn = word, spoken = word, ayah = PrintedAyah(AyahKey(1, first + index), "آية ${first + index}"))
+    }
+
+    /** The stops of the ayahs that are the word [word], in the page's order. */
+    private fun stopsOf(word: String) = compose.onAllNodes(hasContentDescription(word, substring = true))
 
     @Test
     fun a_tap_and_a_long_press_on_a_word_report_its_line_and_place() {
@@ -68,8 +77,8 @@ class ReaderInteractionTest {
                 )
             }
         }
-        compose.onAllNodesWithText("ثان")[1].performClick()
-        compose.onAllNodesWithText("أول")[0].performTouchInput { longClick() }
+        stopsOf("ثان")[1].performClick()
+        stopsOf("أول")[0].performTouchInput { longClick() }
         compose.waitForIdle()
         assertEquals(listOf(1 to 1), taps)
         assertEquals(listOf(0 to 0), presses)
@@ -88,7 +97,7 @@ class ReaderInteractionTest {
             }
         }
         compose.waitForIdle()
-        val word = compose.onAllNodesWithText("ثان")[0].getBoundsInRoot()
+        val word = stopsOf("ثان")[0].getBoundsInRoot()
         val reported = assertNotNull(bounds)
         val density = compose.density.density
         assertTrue(reported.left <= word.left.value * density + 1 && reported.right >= word.right.value * density - 1)
@@ -128,14 +137,14 @@ class ReaderInteractionTest {
 
     @Test
     fun the_printed_page_draws_pages_of_few_and_many_words_in_one_size() {
-        val few = "أول"
-        val many = "ثان"
+        val few = List(4) { "أول" }
+        val many = List(10) { "ثان" } + "أول"
         compose.setContent {
             AppTheme {
                 Column {
-                    for (words in listOf(List(4) { few }, List(11) { many })) {
+                    for (words in listOf(few, many)) {
                         PrintedPage(
-                            lines = listOf(PrintedLine.Words(words, centered = false)),
+                            lines = listOf(PrintedLine.Words(words(words), centered = false)),
                             modifier = Modifier.weight(1f),
                             printedLineWidth = 14.7f,
                         )
@@ -144,12 +153,11 @@ class ReaderInteractionTest {
             }
         }
         compose.waitForIdle()
-        assertEquals(typeSizeOf(few), typeSizeOf(many))
+        // The page gives no word's type to read; the same word is as wide on both pages only in the same type.
+        val sameWord = stopsOf("أول").fetchSemanticsNodes().map { it.boundsInRoot.width }
+        assertEquals(few.size + 1, sameWord.size)
+        assertEquals(1, sameWord.toSet().size, "one size: $sameWord")
     }
-
-    private fun typeSizeOf(word: String) = mutableListOf<TextLayoutResult>().also { results ->
-        compose.onAllNodesWithText(word)[0].performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(results) }
-    }.single().layoutInput.style.fontSize
 
     @Test
     fun the_framed_first_pages_share_one_size_of_their_own() {
@@ -170,11 +178,11 @@ class ReaderInteractionTest {
             AppTheme { PrintedPage(lines, framed = true, onWordTap = { line, word -> taps += line to word }) }
         }
         compose.onAllNodesWithContentDescription("سورة الفاتحة ، مكية").assertCountEquals(1)
-        compose.onAllNodesWithText("ثان").assertCountEquals(7)[6].performClick()
+        stopsOf("ثان").assertCountEquals(7)[6].performClick()
         compose.waitForIdle()
         assertEquals(listOf(7 to 1), taps, "the line is counted from the title")
         val page = compose.onRoot().getBoundsInRoot()
-        val word = compose.onAllNodesWithText("أول")[3].getBoundsInRoot()
+        val word = stopsOf("أول")[3].getBoundsInRoot()
         assertTrue(word.right < page.right * 0.9f, "the lines leave room for the frame")
     }
 
@@ -188,7 +196,7 @@ class ReaderInteractionTest {
                     PrintedPage(
                         lines = List(15) { line ->
                             val highlighted = if (line == lit) setOf(0) else emptySet()
-                            PrintedLine.Words(listOf("كلمة$line"), centered = true, highlighted)
+                            PrintedLine.Words(words(listOf("كلمة$line"), line + 1), centered = true, highlighted)
                         },
                         scrolled = page,
                         printedLineWidth = 14.7f,
@@ -196,12 +204,12 @@ class ReaderInteractionTest {
                 }
             }
         }
-        val first = compose.onNodeWithText("كلمة0").getBoundsInRoot()
+        val first = stopsOf("كلمة0")[0].getBoundsInRoot()
         assertTrue(first.top >= 64.dp, "the first line starts under the bar's space")
-        compose.onNodeWithText("كلمة9").assertIsNotDisplayed()
+        stopsOf("كلمة9")[0].assertIsNotDisplayed()
         lit = 9
         compose.waitForIdle()
-        val line = compose.onNodeWithText("كلمة9").getBoundsInRoot()
+        val line = stopsOf("كلمة9")[0].getBoundsInRoot()
         assertTrue(line.top >= 64.dp && line.bottom <= 180.dp, "the lit line is in sight, clear of the bar: $line")
         compose.onNodeWithText("آخر الصفحة").performScrollTo().assertIsDisplayed()
     }

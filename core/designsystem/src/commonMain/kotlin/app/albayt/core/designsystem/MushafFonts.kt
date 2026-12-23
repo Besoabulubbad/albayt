@@ -4,16 +4,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import app.albayt.core.designsystem.component.PrintedAyah
+import app.albayt.core.designsystem.component.PrintedWord
 import app.albayt.core.designsystem.resources.Res
 import app.albayt.core.designsystem.resources.digital_khatt_v2
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.PageFont
+import app.albayt.core.model.QuranWord
 import app.albayt.core.model.SurahNameFont
+import app.albayt.core.model.drawnWith
 import org.jetbrains.compose.resources.Font
 
 /**
  * The font family a Mushaf page is drawn with (ADR 0013, 0016): the page's own QPC font when it is on the device,
- * Digital Khatt otherwise. Pair it with `QuranWord.drawnWith(font)`, which picks the glyph code or the Unicode text.
+ * Digital Khatt otherwise. Pair it with [printed], which gives each word what that font draws it with and the letters a
+ * screen reader is given.
  */
 @Composable
 fun rememberMushafFontFamily(font: PageFont): FontFamily {
@@ -23,6 +28,15 @@ fun rememberMushafFontFamily(font: PageFont): FontFamily {
         is PageFont.Exact -> remember(font.page, font.file, font.bytes) { exactPageFontFamily(font) }
     }
 }
+
+/**
+ * This word for a printed page drawn in [font]: drawn with its code in the page's own font, or with its letters in
+ * Digital Khatt, and read out as its letters whichever draws it, as part of [ayah]. The end mark of an ayah is drawn
+ * and not read: the ayah's name says its number. The one place where a word of the verse data becomes what a page
+ * draws, so that a code never reaches a screen reader.
+ */
+fun QuranWord.printed(font: PageFont, ayah: PrintedAyah? = null): PrintedWord =
+    PrintedWord(drawn = drawnWith(font), spoken = text.takeUnless { isAyahEnd }, ayah = ayah)
 
 /**
  * The printed line's width in ems of the page's letters, for `PrintedPage`: a full line's, or inside the frame of

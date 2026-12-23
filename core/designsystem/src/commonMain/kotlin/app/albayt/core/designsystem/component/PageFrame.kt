@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
@@ -33,7 +34,8 @@ internal val LocalFrameDrawing = staticCompositionLocalOf<CoroutineContext> { Di
 
 /**
  * The illuminated frame of pages 1 and 2 behind the page's lines, with the surah's name ([band]) in its title. The
- * order and the ayah count, which the band's medallions show on other pages, are read out with the name.
+ * order and the ayah count, which the band's medallions show on other pages, are read out with the name, at
+ * [titleOrder] among what a screen reader is given on the page.
  */
 @Composable
 internal fun PageFrame(
@@ -41,6 +43,7 @@ internal fun PageFrame(
     band: PrintedLine.Band?,
     surahNames: FontFamily?,
     modifier: Modifier = Modifier,
+    titleOrder: Float = 0f,
 ) {
     val colors = if (AppTheme.page.paper.luminance() > HALF) FrameColors.Light else FrameColors.Dark
     val drawing = LocalFrameDrawing.current
@@ -63,6 +66,7 @@ internal fun PageFrame(
                 Modifier.placedAt(title).clearAndSetSemantics {
                     heading()
                     contentDescription = spoken
+                    traversalIndex = titleOrder
                 },
                 contentAlignment = Alignment.Center,
             ) {
