@@ -24,8 +24,8 @@ A calm, non-profit, source-available app built around the Quran. Arabic first, t
 | The radio | One station per reciter; a value in Firebase says what each station plays now, and every phone joins that moment | [0031](adr/0031-v9-main-page-radio-moon.md), [0038](adr/0038-design-v10-answers.md) |
 | The live | Voice only; a self-hosted server on the owner's MacBook for now; our own small service for accounts and roles; tracking by hand first; the chat on the reciter's switch | [0036](adr/0036-design-v10-final.md), [0038](adr/0038-design-v10-answers.md); two ADRs to come (stage 5) |
 | Privacy and usage data | Usage counts and crash reports only after the person turns a switch on, from an allow-list; no recordings of lives; chat deleted when a live ends | [0008](adr/0008-analytics-and-crash-reporting.md), [0038](adr/0038-design-v10-answers.md), [the tracking plan](analytics/tracking-plan.md) |
-| Roles and access | Several owners; an owner, or a moderator he allows, gives the moderator and reciter roles; a part of the app can be closed, open for chosen people, or open for everyone | [0040](adr/0040-roles-and-access.md) |
-| Handing the app out | A signed file that updates itself, published from GitHub, from right after the main page | [0010](adr/0010-self-updating-apk.md), [0038](adr/0038-design-v10-answers.md) |
+| Roles and access | Five levels, from the top owner to a member; owners are named on the server; a «مشرف أول» gives the moderator and reciter roles; a part of the app can be closed, open for chosen people, or open for everyone | [0040](adr/0040-roles-and-access.md), [0041](adr/0041-round-2-and-the-apps-own-update.md) |
+| Handing the app out | A signed file with its whole update cycle (notice, download, check, install, required updates), published from GitHub, from right after the main page | [0010](adr/0010-self-updating-apk.md), [0041](adr/0041-round-2-and-the-apps-own-update.md) |
 | Licence | PolyForm Noncommercial 1.0.0: non-profit use only | [0030](adr/0030-licence-polyform-noncommercial.md) |
 | Architecture | Layers and features, Arabic first and ready for English | [0011](adr/0011-architecture-from-sojourn.md), [0014](adr/0014-language-ready.md) |
 
@@ -63,15 +63,19 @@ Android and iPhone move together: a stage is done on both.
 - The main page (H1, H1b, H1c) and the Moon page (H4).
    - *Exit:* the generator reads `design/v10/tokens.json`; every component's screenshots are re-recorded and reviewed in both themes; a navigation test reaches every built screen and Back walks out the way it came in; the v8 design files leave the tree.
 
-### 1b. An app to hand out
+### 1b. An app to hand out, with its whole update cycle
 
-Right after the main page, so the owner and a tester can follow every later stage on a real phone (owner, 2026-12-23).
+Right after the main page, so the owner and a tester follow every later stage on a real phone (owner, 2026-12-23; ADR 0041). Nothing of the cycle waits for a later version.
 
-- A signed build of the `direct` flavour, made by a release workflow on GitHub from a version tag. The signing key lives only in GitHub's secrets, and the owner keeps a copy offline.
-- Published as a GitHub Release. When the app opens it looks for a newer version, downloads it, checks the file and its signer, and installs it (ADR 0010).
-- The usage switch with the pages that lead to it (A3, A8, A9), and its Firebase side, so every later screen is measured from its first day ([the tracking plan](analytics/tracking-plan.md)).
+- **Publishing:** a signed build of the `direct` flavour, made by a release workflow on GitHub from a version tag, with a small file beside it that says the version, the app file's checksum and the lowest version still allowed. The signing key lives only in GitHub's secrets, and the owner keeps a copy offline.
+- **Learning of an update:** when the app opens, by a check in the background about twice a day, and by hand from a row in الإعدادات.
+- **Telling the person:** the line on the main page (U1), a notification, and the row in الإعدادات.
+- **Downloading and checking:** in the background with its progress (U2); the file's checksum and its signer are checked before anything is offered (U5).
+- **Installing:** through Android's installer, with the sheet before its question the first time (U3).
+- **A required update:** a full screen that locks the app until it is updated (U4), set when a version is published.
+- **Usage counts,** on by default, with the switch that turns them off, the pages that lead to it (A3, A8, A9), the line that tells people, and the Firebase side ([the tracking plan](analytics/tracking-plan.md)).
 - A short page for a tester: how to install the first time.
-   - *Exit:* a phone with one version installed updates itself to the next from a published release (on the emulator by test, and once by hand on a real phone); a file with a wrong checksum or another signer is refused (tests); nothing is sent while the switch is off (test).
+   - *Exit:* on the emulator, an installed version finds the next one in each of the three ways and updates itself, end to end; a file with a wrong checksum or another signer is refused; a version below the lowest allowed shows only the update, also offline and after a restart; a cut download resumes (tests for each); and once by hand on the owner's phone.
 
 From then on, each merged screen or stage is published as a new version.
 
@@ -89,7 +93,7 @@ From then on, each merged screen or stage is published as a new version.
 - Study of an ayah (Q8): its words with their roots, the verses like it, the person's notes.
 - The shelf (Q1c, Q9): bookmarks, notes and collections, on the device.
 - «الموضوعات» stays hidden until a source is named.
-- «دراسة» sits behind the access list of ADR 0040: open for everyone until the owner closes it.
+- «دراسة» sits behind the access list of ADR 0040: open for everyone until the owner closes it, and shown with a lock when closed (Q8L).
    - *Exit:* notes, bookmarks and collections survive an app update, a restart and a killed process (tests); every root shown is found by the search (proof).
 
 ### 4. ذِكر and the radio
@@ -109,7 +113,8 @@ The heart of this version, built in this order so that each step works before th
    - The small service: accounts, roles, the schedule, questions, the way in to the voice server.
 2. **The live's rules as shared code:** the state, the events and who may do what in each state, tested without a server.
 3. **حسابي and sign-in** (A1 to A9): the account, the questions, settings, «رأيك» and its panel, «قواعد البيت», the blocked list.
-   - **The owner's page** (ADR 0040): the screen of accounts with its search, giving and taking away roles, the list of changes, and opening a part of the app for chosen people or for everyone.
+   - **The name people see** (A4b), chosen right after sign-in, and the account number.
+   - **The owner's page** (O1 to O8; ADR 0040, ADR 0041): accounts and their search, giving and taking away roles on five levels, the record of changes, opening a part of the app for chosen people or for everyone, the question subjects, the radio's stations and the announcement line.
 4. **The listener** (L screens), with tracking moved by hand: joining, or listening only from the card (W2d, W2e); the chat on the reciter's switch; reporting and blocking; every state of the answers file's point 13.
 5. **The reciter on the phone** (S screens), with a live that can repeat.
 6. **The moderator** (M screens), with «البلاغات» and the rules for a reciter who is away.
@@ -154,10 +159,10 @@ The heart of this version, built in this order so that each step works before th
 | When | Action |
 |---|---|
 | Now | Choose the domain, so the technical name can be set once |
-| Now | Decide the open points in [design-requests.md](design-requests.md): the update notice, and how people learn of the usage switch |
+| Now | Send the designer round 3 of the requests ([design-requests.md](design-requests.md)) with the kit of page fonts |
 | At stage 1b | Keep a copy of the signing key offline when it is made |
 | Before stage 5 | A mid-range Android phone and an iPhone for testing; reciters willing to record a hizb each for the tracking tests |
-| Before stage 5 | The four question subjects; the choices left in ADR 0040 (who may browse the list of accounts, who can make an owner); the accounts of the other owners |
+| Before stage 5 | The accounts of the other owners |
 | Before stage 7 | Google Play and Apple developer accounts; where the server will live |
 
 ## How to change this plan

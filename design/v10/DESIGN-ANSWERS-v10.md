@@ -1,12 +1,12 @@
 # البيت v10: answers to the design requests
 
-For Claude Code. This answers every point of `docs/design-requests.md`, section "v10: questions for the designer (23 December 2026)", with the same numbers. The owner chose each answer on 23 December 2026; where a point needed no choice, the designer decided and says so.
+For Claude Code. This answers every point of `docs/design-requests.md`, section "v10: questions for the designer (23 December 2026)", with the same numbers. **Round 2** (the owner's page, the update notice, the line about usage data, and two small points) is answered in its own part near the end. The owner chose each answer on 23 December 2026; where a point needed no choice, the designer decided and says so.
 
 **How to use this file**
 
 - Each "Meanwhile" in the requests file ends here. Build what this file says.
 - The board and `BRIEF-v10.md` now match this file. Every answer is drawn; the table at the end says where. If something still differs, this file wins on behaviour and the board wins on look.
-- Arabic words given here are final unless marked "draft".
+- Arabic words given here are final.
 
 ---
 
@@ -248,7 +248,7 @@ The owner changed the rules here. The brief's slow mode and link rule are withdr
   - An item shows the text, the kind, the date, the app's version and the device, the way to reply if one was given, the state, and a note only the readers see.
   - No replying inside the app for now.
 
-**«قواعد البيت».** A plain page. Draft words, for the owner to correct:
+**«قواعد البيت».** A plain page. The owner chose these words on 23 December:
 
 1. البيت للقرآن وذكر الله.
 2. اكتب ما ينفع ، باحترام.
@@ -365,6 +365,128 @@ D1 and D2 move to "Later, not final". They are built after mobile.
 
 ---
 
+## Round 2: answers (23 December 2026)
+
+The numbers are those of "Round 2, open" in `docs/design-requests.md`. The owner chose each answer. Every "Meanwhile" of round 2 ends here.
+
+### 1. Roles
+
+**The levels.**
+
+| Level | In Arabic | Can do | Can be removed by |
+|---|---|---|---|
+| The top owner | مالك | Everything on the owner's page | Nobody. Who he is changes on the server only |
+| An owner | مالك | Everything the top owner can, except removing owners | The top owner, in the app |
+| | مشرف أول | Gives and takes away «مشرف» and «قارئ» | An owner |
+| | مشرف | Moderates the live and reads «الآراء». Gives nothing | An owner or a «مشرف أول» |
+| | قارئ | Starts and runs a live. Gives nothing | An owner or a «مشرف أول» |
+| A member | عضو | Nothing | |
+
+- The name for a moderator who may choose people is **«مشرف أول»**.
+- Engineering's four rules stand: nobody changes their own role; a change takes effect at once, also in the middle of a live; every change is kept in a record the owners read; only an owner makes a «مشرف أول».
+
+**Owner's choice: who sees the list of everyone.** Owners only.
+
+- An owner browses and searches all accounts (O3), with the sign-in emails.
+- A «مشرف أول» has no list. He types, and sees only the people who match (O3b). A tap on someone present in a live (L3c) opens the same person's page.
+
+**Owner's choice: who can make an owner.** The server only, never the app.
+
+- **Removing an owner is in the app, and only the top owner can do it** (O4c): «أزل الملكية», after one question. The removed owner becomes a member.
+- Nobody can remove the top owner, and his own page has no such button.
+
+**Names (owner, 23 December).** Sign-in takes the first name, the last name and the email from the Google or Apple account. Right after, the person chooses **the name people see** (A4b).
+
+| | Sees the name people see | Sees the full name | Sees the email | Can search by |
+|---|---|---|---|---|
+| Everyone, and a normal «مشرف» | Yes | No | No | |
+| «مشرف أول» | Yes | Yes | No | The name people see, the full name, the account number, the whole email |
+| An owner | Yes | Yes | Yes | All four, and can browse |
+
+- The field starts with the first name. 2 to 30 characters. It need not be unique. The person changes it at any time from «عدّل» in حسابي.
+- *Designer's reading:* the owner said a «مشرف أول» sees the full name and the name people see; emails were not named, so a «مشرف أول» does not see them, but a whole email still finds its person.
+
+**The account number.** Eight digits, shown under the name in حسابي (A1) with a copy button. The search takes it in either kind of digits. A person whose email is hidden shows «بريد مخفي» and this number.
+
+**What is drawn.**
+
+| Asked for | Screen |
+|---|---|
+| The way in | O1: one row on top of الإعدادات, «إدارة البيت». Only owners and «مشرف أول» see it; for a «مشرف أول» it reads «الأدوار» and opens O3b |
+| The owner's page | O2 |
+| The screen of accounts | O3: the search, a row a person, filters by role (الكل، ملّاك، مشرفون، قرّاء، أعضاء) |
+| A person's page | O4: who they are, the role as one choice, and «مفتوح له» (owners only) |
+| Taking a role away | O4b: one question. Giving a role asks nothing and shows a line with «تراجع» for five seconds |
+| The list of changes | O5 |
+| What the person sees | H1e: one line under the main page's head the next time they open the app, and a notification if they allow them. Losing a role is one quiet line and no notification |
+| The role tag | «قارئ», «مشرف», «مشرف أول», «مالك», beside the name (A1b) |
+| The account number | A1 |
+
+**Words.**
+
+- Given a role: «صرتَ مشرفًا في البيت», then «تجد أدوات المشرف داخل البث.» With «تمّ».
+- Lost a role: «لم تعد مشرفًا في البيت».
+- Before taking away: «تزيل الإشراف عن [الاسم]؟», then «يفقد أدوات المشرف فورًا ، حتى لو كان في بث الآن. ويبقى عضوًا.», with «أزل الإشراف» and «تراجع».
+- **«ما نحفظه عنك» (A9):** two lines in place of «اسمك ودخولك». «اسمك الظاهر», with «يراه الجميع». Then «اسمك الكامل وبريد دخولك», with «يراهما ملّاك البيت. والمشرف الأول يرى اسمك الكامل.»
+
+### 2. Opening features for some people or for everyone
+
+The three states are accepted: **مغلق**, **لأشخاص**, **للجميع**. «لأشخاص» needs the person to be signed in. Without a connection the app keeps the last answer it had.
+
+- **The list of parts (O6):** each part with its state as one control. To start with: «دراسة», ضِياء, فُرقان.
+- **Choosing the people:** on a person's page, the group «مفتوح له» (O4). On O6, a part that is «لأشخاص» shows how many, and «غيّرهم» opens the list of those people.
+- **A closed «دراسة» is shown with a lock** (Q8L). A tap says «قريبًا».
+  - The lock is on «دراسة» in the switch on top of the reader, on «ادرس» in «المزيد» (Q3b), on «الدراسة مباشرة» in reading settings (Q5), and on «الآيات المتشابهة» in المرجعيات (Q1c).
+  - If the person had chosen «الدراسة مباشرة» and «دراسة» closes, a tap on an ayah opens the ayah tools.
+  - Collections, notes, bookmarks and the advanced search stay open. *(Designer's choice: they are not part of «دراسة».)*
+- **When a part opens for a person, nothing tells them.** The lock simply goes.
+- **The main page (H1d):** a part that is open for this person is a row without its lock. Closed, ضِياء and فُرقان keep their lock and «قريبًا», as before.
+
+### 3. The rest of the owner's page
+
+Drawn now, so the page is designed once.
+
+- **مواضيع الأسئلة (O7):** each subject has a name and one line. The owner adds, renames, reorders and removes them: two at least, six at most. A change shows from the next live.
+- **محطات الإذاعة (O8):** one row a station. The owner adds a station or turns one off. What a station plays comes from the server.
+- **سطر الإعلان (O8):** one line, up to 80 characters, no links, with a switch. When on, everyone sees it at the top of ذِكر.
+
+### 4. The update notice
+
+| Moment | Screen | Words |
+|---|---|---|
+| A new version is ready | U1: one line under the main page's head | «تحديث متوفر», the version, and «حدّث» |
+| While it downloads | U2: the same line with its progress | «يُنزَّل التحديث ، ٤٠٪», then «أكمل ما تفعل ، ونخبرك حين يجهز.» When ready: «التحديث جاهز» with «ثبّت» |
+| Before Android's own question | U3: a sheet, the first time only | «اسمح للبيت بتثبيت التحديث», then «سيسألك أندرويد مرة واحدة أن تسمح للبيت بتثبيت التطبيقات. نستعمل ذلك لتحديث البيت نفسه فقط.», with «تابع» and «ليس الآن» |
+| An update that is required | U4: a full screen with only the update | «حدّث البيت لتكمل», then «هذه النسخة لم تعد تعمل. التحديث يأخذ دقيقة.», with «حدّث» |
+| It failed | U5: the same line | «تعذّر التحديث» with «أعد المحاولة», and one of: «لا اتصال الآن.», «لا مساحة كافية على هاتفك.», «الملف لم يجتز الفحص ، سننزّله من جديد.» |
+
+- The line never covers anything and never blocks the app. It stays until the person updates.
+- **One line at a time under the head.** If several want the place: the update first, then a role given, then the line about usage data.
+
+### 5. Letting people find the usage-data switch
+
+Yes: one quiet line on the main page (H1f).
+
+- Shown once, seven days after the first use, never at first launch.
+- It carries the switch's own words: «ساعدنا بتحسين البيت», then «أعداد مجهولة لما يُستخدم ، وكلمات البحث التي لم نجد لها نتيجة. لا اسم ولا موقع ولا ما تقرأ.»
+- Two equal actions: «افتح الإعداد», which opens «ما نحفظه عنك» at the switch and does not turn it on, and «ليس الآن».
+- After either action it never returns. Nothing is sent until the person turns the switch on.
+
+### 6. Reporting and blocking while signed out
+
+Yes. «بلّغ» and «احجب» open the sign-in sheet (A4) for a visitor. After signing in and choosing a name, the action they asked for is done.
+
+### 7. The two pictures of «قواعد البيت»
+
+Fixed. The previews of A7 in this package show «نتدبّر الآيات معًا.»
+
+### Round 1's open list, after round 2
+
+- **The full admin page:** answered by O1 to O8.
+- **The four question subjects:** the owner sets them in O7. The four on the board stay as the starting values.
+- **First launch:** the only step is choosing a name right after sign-in (A4b). Nothing else is designed.
+- Still open: the moon page's redesign, the desktop console, and the screenshots with the real page fonts.
+
 ## Also decided on 23 December
 
 **The radio reads what is on air from Firebase.** For each station, a value in Firebase says what is playing now. The app plays that recitation from its downloads when it has them, otherwise from the API, and joins it at the same moment, so everyone in the world hears the same thing. This replaces the clock rule of ADR 0031. The shape of the value, and what keeps it moving, are engineering's to design. Without a connection the radio says «الإذاعة تحتاج اتصالًا» (point 24).
@@ -380,11 +502,10 @@ D1 and D2 move to "Later, not final". They are built after mobile.
 
 ## Still open
 
-1. **The words of «قواعد البيت»** are a draft until the owner chooses them (point 18).
-2. **The moon page** will be redesigned (point 20).
-3. **The desktop console** is not final (point 29).
-4. **The real page fonts:** the check of point 2 is still to be run.
-5. From the brief, still open: the four question subjects, whether Tilawa runs on iOS, the owner's admin page, first launch, ضِياء and فُرقان, the daily reading.
+1. **The moon page** will be redesigned (point 20).
+2. **The desktop console** is not final (point 29).
+3. **The real page fonts:** the check of point 2 is still to be run.
+4. From the brief, still open: the four question subjects, whether Tilawa runs on iOS, the owner's admin page, first launch, ضِياء and فُرقان, the daily reading.
 
 ## Where each answer is drawn
 
@@ -398,6 +519,7 @@ Every screen below is on the board in light and dark, with the "Build now" tag u
 | The live, moderator | M1, M2, M6 | M2b (nudge at a chosen word), M7 («البلاغات»), M8 (the reciter is away) |
 | The live, reciter | S1, S2, S3, S5 | S2b and S2c (the tracking file), S3d (the chat switch) |
 | حسابي and the moon | A1, A3, H4 | A1b (a moderator's account), A5 («رأيك»), A6 and A6b («الآراء»), A7 («قواعد البيت»), A8 («عن البيت»), A9 («ما نحفظه عنك»), E4 (no questions yet), H4b (the city) |
+| The owner's page (round 2) | A1, A9 | O1 to O8 (the owner's page), A4b (the name people see), H1d (a part opened), H1e (given a role), H1f (the line about usage data), U1 to U5 (the update), Q8L («دراسة» closed) |
 | Later | D1, D2 (the desktop console) | |
 
 The dark page of point 8 is the dark twin of every reader screen (Q2, Q3, Q4, S3 and the rest), not a screen of its own.

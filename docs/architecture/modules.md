@@ -51,7 +51,7 @@ All features share one contract: they may depend on `:core:ui`, `:core:designsys
 | `:core:realtime` | The one interface to the server: join, leave, the microphone, state and events, the account, the schedule. The voice library sits behind it | `:core:live`, core-base | Stage 5 |
 | `:core:database` | SQLDelight schema and migrations: the shelf, settings, downloads, search history | core-base | Exists |
 | `:core:analytics` | The typed events of the tracking plan and the switch that gates them; it knows nothing of Firebase | core-base | Exists |
-| `:core:update` | The handed-out app's own update: the check, the download, its verification, the install (ADR 0010) | `:core:platform`, core-base | Stage 1b |
+| `:core:update` | The handed-out app's own update, the whole cycle: finding a version, the notice and the notification, the download, checking the file and its signer, the install, a required update (ADR 0010, ADR 0041) | `:core:platform`, core-base | Stage 1b |
 | `:core:firebase` | The one seam over Firebase: usage counts and crash reports behind the switch, and the radio's on-air value | core-base | Stage 1b (usage), stage 4 (the radio) |
 | `:core:data` | Repositories (Flow), offline first | `:core:database`, `:core:quran`, `:core:astronomy`, `:core:audio`, `:core:tracking`, `:core:realtime`, `:core:firebase`, core-base | Exists |
 | `:core:domain` | Use cases and business rules | `:core:data` interfaces, the engines' readers, core-base | Exists |

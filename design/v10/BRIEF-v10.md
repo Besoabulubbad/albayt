@@ -15,12 +15,14 @@ The board shows the same thing with a tag on every screen: a black «Build now»
 | Part | Codes | Notes |
 |---|---|---|
 | Main page and the moon | H1, H1b, H1c, H4 | |
-| قُرآن | Q1, Q1b, Q1c, Q6, Q6b, Q6c, Q7, Q2, Q3, Q3b, Q3c, Q3d, Q4, Q4b, Q8, Q5, Q10, Q10b, Q9, E1, E2 | Section 5. Listening stays |
+| قُرآن | Q1, Q1b, Q1c, Q6, Q6b, Q6c, Q7, Q2, Q3, Q3b, Q3c, Q3d, Q4, Q4b, Q8, Q8L, Q5, Q10, Q10b, Q9, E1, E2 | Section 5. Listening stays. Q8L: «دراسة» closed |
 | ذِكر: the page and the radio | W2, W2b, W2c, W2d, W2e, X1, E3, R1, R2, R3 | For now the تلاوة اليوم card is a placeholder, as drawn in W2c (section 6) |
 | The live, listener | L3a, L3c to L3j, L4a to L4e, L5, L6, L6a to L6d, X2, L7 | |
 | The live, moderator | M1, M2, M2b, M3, M3b, M4, M5, M6, M7, M8 | |
 | The live, reciter on the phone | S0, S1, S2, S2b, S2c, S3, S3b, S3c, S3d, S4, S5, S6, S6b, S7 | |
-| حسابي | A1, A1b, A2, A3, A4, A5, A6, A6b, A7, A8, A9, E4 | Feedback and its panel are new |
+| حسابي | A1, A1b, A2, A3, A4, A4b, A5, A6, A6b, A7, A8, A9, E4 | Feedback and its panel are new. A4b: the name people see |
+| The owner's page | O1, O2, O3, O3b, O4, O4b, O4c, O5, O6, O7, O8 | Roles, what is open, subjects, stations, the announcement. Round 2 |
+| Lines on the main page | H1d, H1e, H1f, U1 to U5 | A part opened, a role given, the line about usage data, the update |
 | The moon | H4, H4b | The page will change later; build it as it is |
 | Logo, icons, splash, store | I1 to I4 | The lit door. Files in `brand/` |
 | Widgets, lock screen, shortcuts, notifications | G1 to G4, N1 | Only قُرآن, the radio, the moon and the live. The daily reading's widget, reminder and shortcut are later |
@@ -39,7 +41,6 @@ We are still working on it. Do not build these screens and do not store reading 
 - ضِياء and فُرقان. Build only their locked rows on the main page.
 - A fuller moon page, for following the moon and its calendar.
 - Hidden until decided: TikTok, and «الموضوعات» (until a source is named).
-- The owner's admin page (roles, stations, question subjects, the announcement line). Until it exists these are data on the server.
 - First launch. The app opens on the main page.
 
 ### Removed on 23 Dec, do not build
@@ -91,13 +92,17 @@ The app is non-profit. The app calls itself «البيت», never «بيت ال�
 
 One app for everyone. A role adds a few tools; it never opens a different app.
 
+**Names.** Sign-in takes the first name, the last name and the email. Right after, the person chooses the name people see (A4b). Everyone sees only that name. Owners and «مشرف أول» also see the full name and can search by it; only owners see the email. Each account has an eight-digit number the person can read and send.
+
 | Person | Can do | What is added |
 |---|---|---|
 | Visitor (not signed in) | Read, listen to and study the Quran, play the radio, listen to a live, send feedback | Nothing. Sign-in appears only when they try to ask, write, or raise a hand (A4) |
 | Member | Ask about an ayah in a live, write in the chat when it is open, ask to join the live, report and block | حسابي with their questions |
 | Moderator (مشرف) | Everything a member does. In a live: control verse tracking, nudge the reciter, accept or decline join requests, mute or remove speakers, delete messages, mute or remove a listener | A tool row inside the live (M1), and «الآراء» in حسابي (A6). Nothing on the main page |
 | Reciter (قارئ) | Start and run a live from the phone or the desktop | «بث جديد» in ذِكر (S0) |
-| Owner | Gives the moderator and reciter roles, sets the four question subjects, the radio stations, the announcement line | An admin page, not designed yet |
+| «مشرف أول» | Everything a moderator does. Gives and takes away «مشرف» and «قارئ». Finds one person at a time by name, account number or whole email | «الأدوار» on top of الإعدادات (O3b) |
+| Owner (مالك) | Gives every role below owner, opens parts of the app for some people or for everyone, sets the question subjects, the radio stations and the announcement line. Browses all accounts | «إدارة البيت» on top of الإعدادات (O1 to O8) |
+| The top owner | Everything an owner does, and removes other owners. Cannot be removed. Owners are named on the server only | The same page |
 
 ## 4. Structure
 
@@ -365,6 +370,19 @@ The voice needs a service that carries up to nine speakers to thousands of liste
 - **A9 ما نحفظه عنك:** what is kept with us, on the phone, and never; then the «ساعدنا بتحسين البيت» switch, off by default. That switch is the only place consent for usage data is asked.
 - **The moon (H4, H4b):** the phase needs no place. Rise, set and direction need a city, chosen from a row on the page.
 
+## 8b. The owner's page and the app's own lines
+
+**إدارة البيت (O1 to O8).** One row on top of الإعدادات, seen only by owners and «مشرف أول».
+- **Accounts and roles:** owners browse and search everyone (O3); a «مشرف أول» only searches (O3b). A person's page (O4) sets the role as one choice. Taking a role away asks once (O4b). Only the top owner can remove an owner (O4c). Every change is in a record (O5). A role takes effect at once.
+- **What is open (O6):** each part («دراسة», ضِياء, فُرقان) is مغلق, لأشخاص or للجميع. People are chosen on their own page. A closed «دراسة» stays visible with a lock (Q8L); when a part opens for a person, the lock simply goes (H1d).
+- **What the owner sets:** the question subjects (O7), the radio's stations and the announcement line (O8).
+
+**Lines under the main page's head.** One at a time, in this order: the update (U1 to U5), a role given (H1e), the line about usage data (H1f).
+- **The update:** for the app handed out as a file. A line when a version is ready, its progress, a sheet before Android's own question, a full screen when an update is required, and what went wrong if it fails.
+- **Usage data:** one line, once, seven days after first use, with two equal actions. It points to the switch and never turns it on.
+
+Reporting and blocking need an account: for a visitor they open the sign-in sheet.
+
 ## 9. Outside the app
 
 | Item | What it does | Status |
@@ -421,19 +439,27 @@ Codes match the board. Every screen exists in light and dark.
 
 | Area | Codes |
 |---|---|
-| Main page | H1, H1b (a live is on), H1c (signed out), H4 (the moon), H4b (its city) |
+| Main page | H1, H1b (a live is on), H1c (signed out), H1d (a part opened), H1e (given a role), H1f (usage data), U1 to U5 (the update), H4 (the moon), H4b (its city) |
 | قُرآن | Q1, Q1b, Q1c (index tabs); Q6, Q6b, Q6c (search); Q2 (قراءة), Q3, Q3b, Q3c, Q3d (the ayah bar), Q4, Q4b (listening), Q8 (دراسة), Q5 (settings), Q10, Q10b (downloads), Q7 (advanced search), Q9 (collections), E1, E2 (states) |
 | ذِكر | W2, W2b, W2c (what to build for now), W2d, W2e (listening to the live without joining), X1 (notification permission), E3 (offline); R1 to R3 (radio); T1 to T4 (daily reading, later) |
 | Live, listener | L3a (reading), L3c (everyone), L3d (scrolled), L3e (ask), L3f (sent), L3g (join request), L3h (unsure), L3i, L3j (chat while reciting), L4a (break), L4b (keyboard), L4c (on the stage), L4d (chat off), L4e (a message's menu), L5 (ended), L6, L6a (joining, lost), L6b (reciter away), L6c, L6d (stopped, removed), X2 (microphone permission), L7 (background) |
 | Live, moderator | M1 (reading), M2, M2b (nudge), M3, M3b, M4 (tracking), M5 (stage), M6 (chat), M7 (reports), M8 (reciter away) |
 | Live, reciter, phone | S0 (ذِكر for a reciter), S1 (new live), S2, S2b, S2c (check), S3, S3b, S3c, S3d (reciting), S4 (break, page), S5 (room), S6, S6b (questions), S7 (end) |
 | Live, reciter, desktop (later) | D1 (reciting), D2 (break) |
-| حسابي | A1, A1b, A2, A3, A4, A5, A6, A6b, A7, A8, A9, E4 |
+| حسابي | A1, A1b, A2, A3, A4, A4b, A5, A6, A6b, A7, A8, A9, E4 |
+| The owner's page | O1, O2, O3, O3b, O4, O4b, O4c, O5, O6, O7, O8 |
 | Outside the app | I1 to I4, G1 to G4, N1 |
 
 Each screen also needs its loading, empty, error and offline states in the same language; the pattern is drawn in E1 to E4. Offline: قُرآن and المرجعيات work; the radio and the live say they need a connection.
 
 ## 12. Changed
+
+**23 December, round 2**
+
+- The owner's page is drawn: roles on five levels, accounts, a record of changes, what is open, the question subjects, the stations, the announcement.
+- Sign-in is followed by choosing the name people see. Owners and «مشرف أول» also see the full name.
+- Parts of the app can be closed, open for some people, or open for everyone. A closed «دراسة» shows a lock.
+- The app handed out as a file has an update line. One quiet line points to the usage-data switch.
 
 **23 December, the answers to Claude Code's 29 points**
 
@@ -467,13 +493,12 @@ Each screen also needs its loading, empty, error and offline states in the same 
 
 ## 13. Open questions
 
-1. The four question subjects and their final names.
+1. The four question subjects: the owner sets them in O7; the four on the board are the starting values.
 2. Does Tilawa run on iOS, and later on the reciter's desktop? If not, which device listens.
 3. The voice server: confirm the choice (7.12), and where it moves after testing on the MacBook.
 4. The radio from Firebase: the shape of the value and who updates it. Engineering's to design.
 5. The daily reading: its final design (T1 to T4).
 6. The fuller moon page.
-7. The words of «قواعد البيت» are a draft until the owner chooses them.
-8. The owner's admin page (roles, stations, subjects, announcement) and first launch are not designed.
-9. ضِياء and فُرقان: content and design.
-10. The real page fonts: Claude Code renders Q6, Q8, Q9, L3a and L4a with them and the designer reviews the screenshots.
+7. First launch has one step only, the name people see (A4b). Anything more is not designed.
+8. ضِياء and فُرقان: content and design.
+9. The real page fonts: Claude Code renders Q6, Q8, Q9, L3a and L4a with them and the designer reviews the screenshots.

@@ -1,0 +1,79 @@
+# Where the work stands
+
+**Updated 23 December 2026.** This page says what is being done now, what comes next, and what is left. It is changed in the same pull request as the work it describes, so it is never behind. Why and in what order is in [the plan](docs/plan.md).
+
+البيت is being built to its final version, design v10: قُرآن as a place to read and research, ذِكر with a Quran radio and one live room, the moon and حسابي, for Android and iPhone together.
+
+## Now
+
+**Stage 0, a clean start** ([#176](https://github.com/Besoabulubbad/albayt/issues/176)). Half done.
+
+- [x] One name: the app, the repository and the code are «البيت» and `albayt`
+- [x] One toolchain: Kotlin 2.5.0, Compose Multiplatform 1.13.0, Gradle 9.9.4
+- [x] The documents say what the app is: the plan, the decisions, the testing strategy, the design with all its answers
+- [x] The tracking plan and its typed events
+- [ ] Remove the empty modules of parts that design v10 ended, and make the build fail on a module the list does not name
+- [ ] Test foundations: the speed tests' module, the scripted flows, a two-device harness for a reciter and a listener
+
+## Next, in this order
+
+1. **Finish stage 0** (the two open lines above).
+2. **Stage 1: the theme and the main page** ([#177](https://github.com/Besoabulubbad/albayt/issues/177)). The v10 colours, type and spacing in both themes; the new icon; no tab bar; the main page and the Moon page.
+3. **Stage 1b: an app to hand out** ([#187](https://github.com/Besoabulubbad/albayt/issues/187)). A signed file with its whole update cycle: the notice in the app, the notification, the button in settings, the download, the checks, a required update that locks the app. From then on every finished piece is published as a new version.
+
+## What is left, stage by stage
+
+| Stage | What | State |
+|---|---|---|
+| 0 | A clean start | Half done |
+| 1 | The theme and the main page | Not started |
+| 1b | An app to hand out, with its whole update cycle | Not started |
+| 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Not started. The engine, the search and the reader work today in the old look |
+| 3 | «دراسة» and المرجعيات: words and roots, similar verses, notes, bookmarks, collections | Not started. The data behind them is built |
+| 4 | ذِكر and the radio | Not started |
+| 5 | The live: accounts and the owner's page, the listener, the reciter, the moderator, verse tracking | Not started. Three short trials come first |
+| 6 | Widgets, shortcuts, notifications | Not started |
+| 7 | Release: real hosting, the stores, a lawyer's reading of the usage-data decision, the checks on GitHub restored | Not started |
+
+Later, not in this version: the reciter's desktop console, the daily reading, ضِياء and فُرقان's content, TikTok, English.
+
+## Waiting on
+
+**The owner**
+
+- Send the designer round 3 of the requests, with the kit of page fonts ([design-requests.md](docs/design-requests.md))
+- The accounts of the other owners, when the live's service is built
+- Reciters for a test live (stage 5)
+- A domain, before the first store upload, so the application id can be made final
+- On GitHub: Settings → Emails → "Keep my email addresses private", so merges stop showing a real mailbox
+
+**The designer** (round 3)
+
+- The words for usage data now that it is on by default
+- The notification for an update, and the update's row in الإعدادات
+- Later: the moon page's redesign, the desktop console
+
+## Done
+
+Newest first.
+
+| When | What | Pull request |
+|---|---|---|
+| 23 Dec 2026 | Round 2 of the designer's answers; the app's own update decided from start to end; this page | this one |
+| 23 Dec 2026 | The tracking plan for design v10 and its events; usage counts on by default | #190 |
+| 23 Dec 2026 | Roles, opened features, round 2 of the requests | #189 |
+| 23 Dec 2026 | The fourth house rule's words | #188 |
+| 23 Dec 2026 | The designer's answers to all 29 points; the strict testing of the search; how we build | #186 |
+| 23 Dec 2026 | One name: `albayt` in the repository, the code and the app | #185 |
+| 23 Dec 2026 | Kotlin 2.5.0, Compose Multiplatform 1.13.0, Gradle 9.9.4, AGP 9.5.3 | #184 |
+| 23 Dec 2026 | Design v10 adopted; the plan, the module list and the testing strategy | #175 |
+| 22 Dec 2026 | A voice that does not tremble at other speeds | #174 |
+| 22 Dec 2026 | Downloads: a notification, going on after a restart | #173 |
+| 22 Dec 2026 | Advanced search that works as a reader uses it; every root and every word proven | #172 |
+| Before | The Quran engine, the search and its proofs, the reader of the 1405H Mushaf, listening, astronomy | #1 to #171 |
+
+## What is true of the app today
+
+- It runs on Android and builds for iPhone, in the old look with four tabs.
+- Reading the Mushaf, searching it (simple and advanced), listening with the recited ayah lit, changing speed, and downloading surahs all work.
+- Nothing is released, nothing is sent anywhere about its use, and the checks on GitHub are off until stage 7; every change is checked on the developer's machine before it is merged.
