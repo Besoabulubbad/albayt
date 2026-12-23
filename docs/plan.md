@@ -96,6 +96,8 @@ From then on the work goes out in small versions, each holding one thing a perso
 
 ### 2. قُرآن
 
+What is built and what is left, frame by frame, with a proposed cut into small versions: [the map of stage 2](specs/stage-2-map.md) (a working paper; this plan wins where they differ).
+
 - The index (Q1, Q1b) and search (Q6, Q6b, Q6c) as a compact flat list, each ayah in its printed shape at the sizes of the answers file.
 - Advanced search as built, in the new look, with «طابق التشكيل» as its last row (Q7).
 - The reader (Q2, Q3, Q3b, Q3c, Q3d, Q5): «قراءة» and «دراسة», the floating ayah bar and «المزيد», hiding the bars, the page's colour, reading settings.

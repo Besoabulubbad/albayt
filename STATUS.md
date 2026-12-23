@@ -6,7 +6,7 @@
 
 ## Now
 
-**Version 0.1.2 is the newest** (24 December 2026), for everyone and in the earlier place. It brings the switch «النسخ المبكرة» (حسابي ← الإعدادات): whoever turns it on gets every tried version, and everyone else about one a week. 0.1.0 and 0.1.1 went out on 23 December. [The page to send](https://github.com/Besoabulubbad/albayt/releases/latest), and the link that always gives the newest file, `https://github.com/Besoabulubbad/albayt/releases/latest/download/albayt.apk`. From here every finished piece reaches people as an update.
+**Version 0.1.3 is the newest early version** (24 December 2026): the player says that it is loading until the sound starts. It reaches whoever turned on «النسخ المبكرة» (حسابي ← الإعدادات). **Version 0.1.2 is the newest for everyone** (24 December 2026); it brought that switch. 0.1.0 and 0.1.1 went out on 23 December. [The page to send](https://github.com/Besoabulubbad/albayt/releases/latest), and the link that always gives the newest file, `https://github.com/Besoabulubbad/albayt/releases/latest/download/albayt.apk`. From here every finished piece reaches people as an update.
 
 **Stage 1b, an app to hand out** ([#187](https://github.com/Besoabulubbad/albayt/issues/187)). Published and updating itself; its open lines below each come as a small version.
 
@@ -56,15 +56,18 @@ From 24 December 2026 the work goes out in small versions, each holding one thin
 4. **Usage counts** with their switch, then **the push when a version is published.** Both need the app registered with Firebase.
 5. **The rules for sizes** on what is built, then **the old design files leave.**
 
-Beside these, a fix being prepared: a screen reader is given the Quran's words on the printed page, where today it is given the page fonts' codes.
+Beside these, being prepared: a screen reader is given the Quran's words on the printed page, where today it is given the page fonts' codes; and the check that lays out all 604 pages, which the testing page promised and the tree did not have.
+
+Stage 2, قُرآن, is mapped: every board frame against today's code, what is open, and a proposed cut into fifteen small versions ([the map](docs/specs/stage-2-map.md)). Its second version, the player saying that it is loading, is out as 0.1.3.
 
 ## Owed
 
 What a version left for a later one, by the working rhythm's rule (a screen's iPhone screenshots until the weekly check, its layout on a phone on its side until the version after).
 
-- **From 0.1.2:** the iPhone screenshots of الإعدادات. Its test cases draw the new switch row, so 48 iPhone pictures differ until the weekly check records them.
-- **From the scripted trial:** its step for Play Protect's scan has not run yet, because Play Protect had already seen the 0.1.2 file. It runs with the next version's file.
-- The weekly iPhone check was last run on 24 December 2026, before 0.1.2.
+Nothing is owed today.
+
+- Paid with 0.1.3: the iPhone screenshots of الإعدادات with the switch (42 changed, 6 new), and the scripted trial's step for Play Protect's scan, which ran with the 0.1.3 file.
+- The weekly iPhone check was last run on 24 December 2026, on the change that made 0.1.3.
 
 ## What is left, stage by stage
 
@@ -73,7 +76,7 @@ What a version left for a later one, by the working rhythm's rule (a screen's iP
 | 0 | A clean start | Done |
 | 1 | The theme and the main page | The theme, the main page and the icon are in; the Moon page (seven pages), the rules for sizes and the old design files are left |
 | 1b | An app to hand out, with its whole update cycle | Version 0.1.2 is published and updates itself, with early versions. The notification's other states, leave to notify, the push and usage counts each come as a small version |
-| 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Not started. The engine, the search and the reader work today in the old look. Found on 23 Dec, to fix here: with the page fonts on the device, a screen reader is given the fonts' codes instead of the words of the page. Asked by the owner on 23 Dec, to build here: the player shows that it is loading until the sound starts |
+| 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Mapped, and begun with the player. The engine, the search and the reader work today in the old look. Found on 23 Dec, to fix here: with the page fonts on the device, a screen reader is given the fonts' codes instead of the words of the page. The player saying that it is loading is built (0.1.3). [The map](docs/specs/stage-2-map.md) lists every screen and a cut into small versions |
 | 3 | «دراسة» and المرجعيات: words and roots, similar verses, notes, bookmarks, collections | Not started. The data behind them is built |
 | 4 | ذِكر and the radio | Not started |
 | 5 | The live: accounts and the owner's page, the listener, the reciter, the moderator, verse tracking | Not started. Three short trials come first |
@@ -110,6 +113,8 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 24 Dec 2026 | **Version 0.1.3 published** to early versions: the published 0.1.2 was offered nothing until «النسخ المبكرة» was turned on, then updated to it | tag `v0.1.3` |
+| 24 Dec 2026 | The player says it is loading until the sound starts, in the reader's bar and in the dock; the formatting step of the check now really corrects | #209 |
 | 24 Dec 2026 | The trial of a candidate runs by itself | #207 |
 | 24 Dec 2026 | **Version 0.1.2 published**, with early versions: for everyone, and in the earlier place | tag `v0.1.2` |
 | 24 Dec 2026 | Early versions: the switch «النسخ المبكرة», the earlier place, and the rule that an offer only moves forward | #206 |
