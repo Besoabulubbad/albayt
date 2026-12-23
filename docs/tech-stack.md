@@ -7,7 +7,7 @@ Every library and tool, the version we intend to pin, and where it was checked. 
 | Tool | Version | Notes |
 |---|---|---|
 | Kotlin | 2.4.21 | Latest stable; 2.5.0 is at RC2 |
-| Gradle / AGP | 9.7.1 / 9.3.1 | The newest pair inside Kotlin 2.4.21's documented compatibility window (as in Sojourn). AGP 9.5.3 is the newest stable but outside that window; re-checked when Kotlin moves |
+| Gradle / AGP | 9.9.1 / 9.3.1 | Gradle 9.9.1 since 2026-12-23 (owner). It is newer than Kotlin 2.4.21's fully supported range, which ends at Gradle 9.7.0 and AGP 9.3.1, so it is held by our own full gate; if a build problem looks like Gradle's, try 9.7.1 first. AGP 9.5.3 is the newest stable but outside that range; re-checked when Kotlin moves |
 | JDK toolchain | 21 | JVM target 11 for Android bytecode |
 | compileSdk / targetSdk / minSdk | 37 / 37 / 26 | minSdk 26 (Android 8) for `PackageInstaller` session behaviour and adaptive icons; to confirm in Phase 1 |
 | Compose Multiplatform | 1.12.2 | 1.13.0 at RC |

@@ -1,6 +1,6 @@
 # Versions checked against Maven Central / Google Maven on 2026-11-26 (docs/tech-stack.md), starting from Sojourn's
-# catalog verified on 2026-11-15. Toolchain: Gradle 9.7.1 · AGP 9.3.1 · Kotlin 2.4.21, the newest set inside the
-# Kotlin Gradle Plugin's documented compatibility window. Libraries for later phases join with the modules that use them.
+# catalog verified on 2026-11-15. Toolchain: Gradle 9.9.1 · AGP 9.3.1 · Kotlin 2.4.21. Gradle is newer than the Kotlin
+# Gradle Plugin's fully supported range (docs/tech-stack.md). Libraries for later phases join with the modules that use them.
 
 [versions]
 agp = "9.3.1"
