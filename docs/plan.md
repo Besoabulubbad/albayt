@@ -15,7 +15,8 @@ A calm, non-profit, source-available app built around the Quran. Arabic first, t
 
 | Area | Decision | ADR |
 |---|---|---|
-| Product and scope | Design v10 with the owner's rulings and the designer's answers: four places, no tab bar, listening stays, every verse in its printed shape | [0036](adr/0036-design-v10-final.md), [0038](adr/0038-design-v10-answers.md) |
+| Product and scope | Design v10 with the owner's rulings and the designer's answers: four places, no tab bar, listening stays, every verse in its printed shape | [0036](adr/0036-design-v10-final.md), [0038](adr/0038-design-v10-answers.md), [0042](adr/0042-design-v10-final-package.md) |
+| Every size of screen and text | From 320 dp wide, a column of 560 at most, a short form under 480 dp of height, text from 100% to 200%, tap targets of 48 that never share | [0042](adr/0042-design-v10-final-package.md), [the designer's test report](../design/v10/TEST-REPORT.md) |
 | How we build | The documents are the source of truth; built at its finest; accuracy and performance have measured bars | [CLAUDE.md](../CLAUDE.md), [testing/README.md](testing/README.md) |
 | Identity | «البيت», and `albayt` in code; a test keeps earlier names out | [0037](adr/0037-one-name-albayt.md) |
 | The Mushaf | مصحف المدينة 1405H only; its page fonts downloaded once; Digital Khatt as the fallback | [0033](adr/0033-one-printing-1405.md), [0013](adr/0013-mushaf-fonts-download.md), [0004](adr/0004-quran-assets-in-repo.md) |
@@ -61,7 +62,10 @@ Android and iPhone move together: a stage is done on both.
 - Tokens of v10 in both themes; the shared pieces (top bar, rows, sheets, buttons); the lit-door icon, splash and notification icon. Done.
 - One history with the main page at its root; no tab bar; one dock at the bottom of every screen for whichever sound is playing. Done.
 - The main page (H1, H1c). Done. H1b, the row that is on air, is drawn and waits for the live (stage 5).
-- The Moon page (H4, H4b). Built after stage 1b, so the app to hand out comes right after the main page (owner, 2026-12-23).
+- The theme follows the final package: every size by its name in the token file, the pressed and focused states, the corners (ADR 0042). Done.
+- The Moon page, in full (H4 to H10, with the city H4b and the reminders H4c): tonight, the month night by night, the next crescent, where the moon is now, the moon with the sun, why it changes, notable moments. Always dark. The head of the main page names the month. Built after stage 1b, so the app to hand out comes right after the main page (owner, 2026-12-23).
+   - The engine gains what these pages need: the paths of the sun and the moon through a day and a night, the star group each is in, the bright star nearest the moon, the nightly delay of moonrise, the week of the autumn full moon.
+- The rules for sizes on what is built: the main page's short form (Z1), the 560 column, sheets at most nine tenths of the screen. The screenshot sizes gain a phone on its side and the column.
    - *Exit:* the generator reads `design/v10/tokens.json`; every component's screenshots are re-recorded and reviewed in both themes; a navigation test reaches every built screen and Back walks out the way it came in; the v8 design files leave the tree.
 
 ### 1b. An app to hand out, with its whole update cycle
@@ -70,14 +74,14 @@ Right after the main page, so the owner and a tester follow every later stage on
 
 - **Publishing:** a signed build of the `direct` flavour, made by a release workflow on GitHub from a version tag, with a small file beside it that says the version, the app file's checksum and the lowest version still allowed. The signing key lives only in GitHub's secrets, and the owner keeps a copy offline.
 - **Learning of an update:** when the app opens, by a check in the background about twice a day, and by hand from a row in الإعدادات.
-- **Telling the person:** the line on the main page (U1), a notification, and the row in الإعدادات.
+- **Telling the person:** the line on the main page (U1); one notification that changes in place while the file downloads, when it is ready and when it stops (U6); and the row in الإعدادات with its six states (U7, U8).
 - **Downloading and checking:** in the background with its progress (U2); the file's checksum and its signer are checked before anything is offered (U5).
 - **Installing:** through Android's installer, with the sheet before its question the first time (U3).
 - **A required update:** a full screen that locks the app until it is updated (U4), set when a version is published.
-- **Usage counts,** on by default, with the switch that turns them off, the pages that lead to it (A3, A8, A9), the line that tells people, and the Firebase side ([the tracking plan](analytics/tracking-plan.md)).
+- **Usage counts,** on by default, with the switch that turns them off, the pages that lead to it (A3, A8, A9), the line that tells people, and the Firebase side ([the tracking plan](analytics/tracking-plan.md)). They come in the version after the first, so registering the app with Firebase does not hold the first file; nothing is counted in the first version (ADR 0042).
 - A short page for a tester: how to install the first time.
 
-Built so far: the cycle inside the app (learning of a version at open and in the background, the line on the main page, the notification, the download that resumes, the checks, the install, the required update), with its tests. Left: the release workflow and the signing key, the row in الإعدادات with حسابي's pages, usage counts, the tester's page, and the run on the emulator from a real published version.
+Built so far: the cycle inside the app (learning of a version at open and in the background, the line on the main page, the notification's first state, the download that resumes, the checks, the install, the required update), with its tests. Left, in this order: حسابي and الإعدادات with the update's row, and the notification's other states; the release workflow and the signing key; the run on the emulator from a real published version, and the tester's page; then, as the next version, usage counts.
    - *Exit:* on the emulator, an installed version finds the next one in each of the three ways and updates itself, end to end; a file with a wrong checksum or another signer is refused; a version below the lowest allowed shows only the update, also offline and after a restart; a cut download resumes; nothing is sent once the usage switch is off, and turning it off forgets the phone (tests for each); and once by hand on the owner's phone.
 
 From then on, each merged screen or stage is published as a new version.
@@ -87,7 +91,8 @@ From then on, each merged screen or stage is published as a new version.
 - The index (Q1, Q1b) and search (Q6, Q6b, Q6c) as a compact flat list, each ayah in its printed shape at the sizes of the answers file.
 - Advanced search as built, in the new look, with «طابق التشكيل» as its last row (Q7).
 - The reader (Q2, Q3, Q3b, Q3c, Q3d, Q5): «قراءة» and «دراسة», the floating ayah bar and «المزيد», hiding the bars, the page's colour, reading settings.
-- Listening (Q4, Q4b): the player bar, the lit ayah, «استمع حتى», the sleep timer, the dock outside the page.
+- Listening (Q4, Q4b): the player bar as redrawn after the designer's tests (a caption line, then six controls of 48 each; one row from 420 dp of width), the lit ayah, «استمع حتى», the sleep timer, the dock outside the page.
+- **The printed shape outside the page,** by the four rules measured with the real fonts (ADR 0042): the gap between words, the line height, page 1 at 4/3 (page 2 measured first), and the end-of-verse mark kept with its last word.
 - **The player says that it is loading** (owner, 2026-12-23): from the tap on «استمع» until the first sound, the player bar and the dock show that the recitation is being fetched, so a slow connection never looks like a dead button. The same holds for the radio (stage 4) and the live (stage 5).
 - «التنزيلات» (Q10, Q10b), reached from the index's menu and from reading settings.
    - *Exit:* the search proofs pass with 0 problems ([testing/search.md](testing/search.md)); results appear within 150 ms of the last key with the printed shapes; the page check passes on all 604 pages; the search and reader journeys pass; on a slow connection the player shows that it is loading until the sound starts (a test with a held connection); the screenshots of the answers file's point 2 are sent to the designer.
@@ -117,6 +122,7 @@ The heart of this version, built in this order so that each step works before th
    - The small service: accounts, roles, the schedule, questions, the way in to the voice server.
 2. **The live's rules as shared code:** the state, the events and who may do what in each state, tested without a server.
 3. **حسابي and sign-in** (A1 to A9): the account, the questions, settings, «رأيك» and its panel, «قواعد البيت», the blocked list.
+   - **Profile pictures** (A1c, A1d): one of 36 drawn for the app, kept with the account by its id; the letter until a person chooses.
    - **The name people see** (A4b), chosen right after sign-in, and the account number.
    - **The owner's page** (O1 to O8; ADR 0040, ADR 0041): accounts and their search, giving and taking away roles on five levels, the record of changes, opening a part of the app for chosen people or for everyone, the question subjects, the radio's stations and the announcement line.
 4. **The listener** (L screens), with tracking moved by hand: joining, or listening only from the card (W2d, W2e); the chat on the reciter's switch; reporting and blocking; every state of the answers file's point 13.
@@ -128,7 +134,7 @@ The heart of this version, built in this order so that each step works before th
 ### 6. Outside the app
 
 - Widgets for قُرآن, the radio and the moon; the lock screen; shortcuts.
-- Notifications: a live started, the reminder asked for, the reciter showing an ayah the person asked about.
+- Notifications: a live started, the reminder asked for, the reciter showing an ayah the person asked about, and the moon's three reminders (H4c). Each channel by its drawn name.
    - *Exit:* each widget and shortcut opens the right place; each notification has its own channel and can be turned off.
 
 ### 7. Release
@@ -163,7 +169,7 @@ The heart of this version, built in this order so that each step works before th
 | When | Action |
 |---|---|
 | Now | Choose the domain, so the technical name can be set once |
-| Now | Send the designer round 3 of the requests ([design-requests.md](design-requests.md)) with the kit of page fonts |
+| Now | Send the designer round 4 of the requests, five points ([design-requests.md](design-requests.md)) |
 | At stage 1b | Keep a copy of the signing key offline when it is made |
 | Before stage 5 | A mid-range Android phone and an iPhone for testing; reciters willing to record a hizb each for the tracking tests |
 | Before stage 5 | The accounts of the other owners |

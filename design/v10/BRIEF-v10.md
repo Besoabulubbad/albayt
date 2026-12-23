@@ -4,7 +4,7 @@ For Claude Code. This file replaces BRIEF-v9. It says what the app is, who uses 
 
 > This brief and the board now match `DESIGN-ANSWERS-v10.md`, the answers to the 29 points of `docs/design-requests.md`. That file has the exact rules and words for each point; where it is more detailed than this brief, follow it.
 
-Written 22 December 2026. Updated 23 December, final: the answers to Claude Code's 29 points are drawn and written in; status of every part (section 0), قُرآن as a research place with a compact search, the daily reading moved to later, the live's server on the team's MacBook for now, the logo (the lit door), speakers (the strip).
+Written 22 December 2026. Updated 23 December, final (rounds 1 to 3, the moon page, sizes and the tests, profile pictures): the answers to Claude Code's 29 points are drawn and written in; status of every part (section 0), قُرآن as a research place with a compact search, the daily reading moved to later, the live's server on the team's MacBook for now, the logo (the lit door), speakers (the strip).
 
 ## 0. Status: what to build, what to keep for later
 
@@ -14,16 +14,19 @@ The board shows the same thing with a tag on every screen: a black «Build now»
 
 | Part | Codes | Notes |
 |---|---|---|
-| Main page and the moon | H1, H1b, H1c, H4 | |
+| Main page | H1, H1b, H1c | The head names the month: «الليلة ١٥ من رجب» |
 | قُرآن | Q1, Q1b, Q1c, Q6, Q6b, Q6c, Q7, Q2, Q3, Q3b, Q3c, Q3d, Q4, Q4b, Q8, Q8L, Q5, Q10, Q10b, Q9, E1, E2 | Section 5. Listening stays. Q8L: «دراسة» closed |
 | ذِكر: the page and the radio | W2, W2b, W2c, W2d, W2e, X1, E3, R1, R2, R3 | For now the تلاوة اليوم card is a placeholder, as drawn in W2c (section 6) |
 | The live, listener | L3a, L3c to L3j, L4a to L4e, L5, L6, L6a to L6d, X2, L7 | |
 | The live, moderator | M1, M2, M2b, M3, M3b, M4, M5, M6, M7, M8 | |
 | The live, reciter on the phone | S0, S1, S2, S2b, S2c, S3, S3b, S3c, S3d, S4, S5, S6, S6b, S7 | |
-| حسابي | A1, A1b, A2, A3, A4, A4b, A5, A6, A6b, A7, A8, A9, E4 | Feedback and its panel are new. A4b: the name people see |
+| حسابي | A1, A1b, A1c, A1d, A2, A3, U7, U8, A4, A4b, A5, A6, A6b, A7, A8, A9, E4 | Feedback and its panel are new. A4b: the name people see. A1c, A1d: profile pictures. U7, U8: the update row in الإعدادات |
 | The owner's page | O1, O2, O3, O3b, O4, O4b, O4c, O5, O6, O7, O8 | Roles, what is open, subjects, stations, the announcement. Round 2 |
-| Lines on the main page | H1d, H1e, H1f, U1 to U5 | A part opened, a role given, the line about usage data, the update |
-| The moon | H4, H4b | The page will change later; build it as it is |
+| Lines on the main page | H1d, H1e, H1f, U1 to U6 | A part opened, a role given, the line that says counting is on, the update and its notification |
+| The moon | H4, H4b, H4c, H5, H6, H7, H8, H9, H10 | The full page, designed on 23 Dec. Dark only. Section 8c |
+| Sizes | Z1 to Z10 | Not new screens: how the screens behave on a phone on its side, a tablet, at large text and at 320 dp. Section 8d |
+| The printed shape | Q6r, Q8r, Q9r, L3ar, L4ar | Pictures of five screens made with the real page fonts. Nothing to build; they show the look to reach |
+| Measures and states | K1 to K5 | Not screens: the pressed, focused and disabled states, the shadows, the lines, the corners, the Mushaf page's colours and the surah band, the text styles. Section 10 |
 | Logo, icons, splash, store | I1 to I4 | The lit door. Files in `brand/` |
 | Widgets, lock screen, shortcuts, notifications | G1 to G4, N1 | Only قُرآن, the radio, the moon and the live. The daily reading's widget, reminder and shortcut are later |
 
@@ -39,7 +42,6 @@ We are still working on it. Do not build these screens and do not store reading 
 ### Later: not designed yet
 
 - ضِياء and فُرقان. Build only their locked rows on the main page.
-- A fuller moon page, for following the moon and its calendar.
 - Hidden until decided: TikTok, and «الموضوعات» (until a source is named).
 - First launch. The app opens on the main page.
 
@@ -360,15 +362,15 @@ The voice needs a service that carries up to nine speakers to thousands of liste
 
 ## 8. حسابي
 
-- **A1:** initials, the chosen name, since when. «عدّل» opens a sheet with one field. Rows: أسئلتي, مرجعياتي (the same shelf as in قُرآن), الإعدادات, قواعد البيت, رأيك, عن البيت, خروج. A moderator or reciter has a small role tag beside the name (A1b). There is no trust mark and, for now, no «وردي» row.
+- **A1:** the picture or the initial, the chosen name, since when. A tap on the circle opens the pictures (A1c). «عدّل» opens a sheet with one field. Rows: أسئلتي, مرجعياتي (the same shelf as in قُرآن), الإعدادات, قواعد البيت, رأيك, عن البيت, خروج. A moderator or reciter has a small role tag beside the name (A1b). There is no trust mark and, for now, no «وردي» row.
 - **A2 أسئلتي:** every question sent in a live: ayah, subject, and whether the reciter showed that ayah. Answers are by voice and are not kept. Empty: E4.
-- **A3 الإعدادات:** appearance (device, light, dark); text size, which adds on top of the phone's own and never passes 200%; notifications, one switch each; «ما نحفظه عنك»; «المحجوبون»; delete the account.
+- **A3 الإعدادات:** appearance (device, light, dark); text size, which adds on top of the phone's own and never passes 200%; notifications, one switch each, and a row «القمر» that opens the moon's reminders; «ما نحفظه عنك»; «المحجوبون»; delete the account; and last, the group «التحديث» (U7, U8).
 - **A4 sign-in:** Google and Apple. Shown only when needed. Keeps the name and the questions only.
 - **A5 رأيك:** a form: the kind (خلل، اقتراح، غير ذلك), the text, an optional way to reply. Works signed out and is sent later if there is no connection.
 - **A6 الآراء:** the panel for feedback, seen only by moderators and the owner: a list by state (جديد، قيد النظر، تم) and kind, and one item with a note for the readers (A6b).
 - **A7 قواعد البيت, A8 عن البيت** with «مصادر النص والصوت».
-- **A9 ما نحفظه عنك:** what is kept with us, on the phone, and never; then the «ساعدنا بتحسين البيت» switch, off by default. That switch is the only place consent for usage data is asked.
-- **The moon (H4, H4b):** the phase needs no place. Rise, set and direction need a city, chosen from a row on the page.
+- **A9 ما نحفظه عنك:** what is kept with us, on the phone, and never; then the group «ما نعدّه». Counting is **on from the first day** (round 3); the «ساعدنا بتحسين البيت» switch turns it off. Under it, in plain rows: what is counted, the words of searches that found nothing, what the counting tool records by itself (the country and the region among it), and that people who hold a role are never counted.
+- **Profile pictures (A1c, A1d):** section 8e.
 
 ## 8b. The owner's page and the app's own lines
 
@@ -379,9 +381,43 @@ The voice needs a service that carries up to nine speakers to thousands of liste
 
 **Lines under the main page's head.** One at a time, in this order: the update (U1 to U5), a role given (H1e), the line about usage data (H1f).
 - **The update:** for the app handed out as a file. A line when a version is ready, its progress, a sheet before Android's own question, a full screen when an update is required, and what went wrong if it fails.
-- **Usage data:** one line, once, seven days after first use, with two equal actions. It points to the switch and never turns it on.
+- **Usage data:** counting is on by default. One line says so, from the second time the app is opened, and stays until one of its two buttons is pressed: «افتح الإعداد» or «حسنًا».
+- **The update outside the app:** one notification that changes in place (U6), on the channel «تحديثات البيت», and a row in الإعدادات with six states (U7, U8).
 
 Reporting and blocking need an account: for a visitor they open the sign-in sheet.
+
+## 8c. The moon page (H4 to H10)
+
+Opened by the moon on the main page. Always dark. Everything is computed on the phone for the chosen city; the numbers on the board are one real night (Amman, 23 December 2026). The exact rules and words are in `DESIGN-ANSWERS-v10.md`, "The moon page".
+
+- **H4 tonight:** the phase, «الليلة n من <الشهر>», how much is lit and how far; where the moon is now, with «دلّني»; when it rises, its highest, when it sets; five doors; the city; the bell.
+- **H5 the month:** every night with its moon, the five named nights, a card for the chosen night. The month has its known name and no year, and one line says the count can differ by a day from the official calendar.
+- **H6 the next crescent:** the horizon at sunset drawn to scale, the facts, one honest line about seeing it.
+- **H7 where it is now:** a compass that turns with the phone, and how high to look.
+- **H8 with the sun:** when each is up, where each rises and sets and how high it goes (the sky from above), and how much later the moon rises each night, with the autumn week when it rises close to sunset.
+- **H9 why it changes:** the sun's light, the earth and the moon from above; then the moon's road among the stars.
+- **H10 notable moments:** in time order, only what can be seen from the city.
+- **H4b** the city, **H4c** three reminders, each off until turned on.
+- A night begins at sunset. Night 1 is the first evening after the conjunction on which the moon sets after the sun. The app shows the sky, not a ruling.
+
+## 8d. Sizes, the phone on its side, tablets, large text (Z1 to Z10)
+
+The rules are in `DESIGN-ANSWERS-v10.md`, "Sizes". In short:
+
+- Screens from 320 dp wide. Everything but the reader sits in a column at most 560 dp wide. Nothing is locked to one direction.
+- **Short screens** (under 480 dp of height): scrolling screens scroll; screens with pinned parts use their short form (Z3, Z4); the main page puts قُرآن beside the three rows (Z1).
+- **The reader** fills the width and scrolls (Z2). **Sheets** are at most nine tenths of the screen and scroll inside (Z5). **Tablets** keep the column (Z6).
+- **Text size** 100% to 200%. The Mushaf page never follows it; verses outside the page follow it to 150%. From 150% up, a pill moves under its title, a button moves under its words, buttons side by side stack, chips wrap (Z7 to Z9).
+- **Tap targets** 48 by 48 dp, and two targets never share their 48.
+- All of it was tested on the board: `TEST-REPORT.md`.
+
+## 8e. Profile pictures (A1c, A1d)
+
+- A person chooses a picture from 36 drawn for the app, in four groups: «رجال», «نساء», «صغار», «من الطبيعة». No photos, no uploads.
+- Women are drawn with their hair showing and with a hijab, side by side. The set welcomes everyone and takes no side: no picture is a symbol of a cause, a country or a group.
+- Only the app's own colours. Drawn without eyes or mouths; a set with eyes is ready if the owner prefers it.
+- Until a person chooses, their letter shows. The picture shows wherever the letter did.
+- Files: `brand/avatars/`.
 
 ## 9. Outside the app
 
@@ -389,10 +425,10 @@ Reporting and blocking need an account: for a visitor they open the sign-in shee
 |---|---|---|
 | Widget قُرآن (medium, large) | A search field (opens the search with the keyboard up) and doors into the index: الفهرس, الأجزاء, المرجعيات. Large adds the recent searches. No «تابع» | Build now |
 | Widget إذاعة القرآن (small, medium) | The station and the dial; the dial plays or stops in place | Build now |
-| Widget القمر (small, medium) | Tonight's phase and night of the month; always dark; opens H4 | Build now |
+| Widget القمر (small, medium) | Tonight's phase, the night of the month with its name, and when the moon rises and sets; always dark; opens H4 | Build now |
 | Widget تلاوة اليوم (small) | The ring of dots; a tap opens T1 | Later |
 | Lock screen (iOS) | The radio, and قُرآن with «ابحث في القرآن»; drawn in white, tinted by the system. The daily reading's ring is later | Build now, without the ring |
-| Notifications | A live started («انضم»); the reminder asked for before a live; the reciter showing an ayah the person asked about. Each has its own channel. Quiet by default. The daily reading's two reminders are later | Build now, without the daily reading |
+| Notifications | A live started («انضم»); the reminder asked for before a live; the reciter showing an ayah the person asked about; a new version of the app (U6); the moon's three reminders (H4c). Quiet by default. The channels by name: «بدء البث», «آية سألتَ عنها», «القمر», «تحديثات البيت», «إعلانات البيت», «التشغيل». The daily reading's two reminders are later | Build now, without the daily reading |
 | The live in the background (L7) | One notification and lock-screen control: the live's title, its state and the ayah, with «اكتم الصوت» and «غادر» | Build now |
 | Radio in the notification and lock screen | Title is the surah on air, one stop button, «على الهواء» | Build now |
 | Shortcuts (long press) | ابحث في القرآن, الفهرس, إذاعة القرآن. «تلاوة اليوم» is later | Build now |
@@ -422,16 +458,25 @@ Widgets refresh on events (a station change, sunset, moonrise), not on a timer.
 | accentInk (text or thin line that carries the accent) | #0B0B0C | #FFD43B |
 | accentTint / onAccentTint | #FCEFC2 / #5A4300 | #3A3110 / #FFE89A |
 | searchHighlight | #FCE29A behind black text | none; the text turns #FFD43B |
-| searchResultAyah (size / line height) | 17.5 / 1.85 | same |
+| searchResultAyah (size / line height) | 0.75 P / 1.9 | same |
 | danger | #B3261E | #F2B8B5 |
-| mushafPage | #FBF8F1 | #FBF8F1 |
+| mushafPage: paper / ink | #FBF8F1 / #0B0B0C | #121214 / #E8E4D8 |
+| mushafPage: muted / line | #5F5F5C / #D9D5CA | #A0A09C / #3A3A3D |
+| mushafPage: neutral (a selected ayah, the surah band) | #E8E4D8 | #2C2C30 |
+| mushafPage: recited / shown, with its ring | #FCEFC2 / #FCE29A, #0B0B0C | #3A3110 / #3A3110, #FFD43B |
 
-- Type: IBM Plex Sans Arabic for the app's words (display 28, title 20, subhead 15, body 15, label 13, meta 12, caption 11; weights 400 and 500). The Mushaf font for every word of the Quran.
-- Radius: phone cards 20, sheets 24, pills 999, the main-page square 32 and rows 28.
-- Tap targets 48. Icons 20 to 22, stroke 1.75.
+- Type: IBM Plex Sans Arabic for the app's words, weights 400 and 500, in thirteen styles: display 28, title 20, count 17, subhead 15, body 15, button 14, field 14, label 13, chip 13, metaStrong 12, meta 12, captionStrong 11, caption 11 (K5). The Mushaf font for every word of the Quran.
+- Radius, ten names: band 4, small 8, inner 12, option 16, bar 18, card 20, sheet 24, mainRow 28, mainSquare 32, pill (K3).
+- Lines: 1 for every line, 1.5 for what is on now or chosen, 2 under the chosen index tab and for the rings.
+- Spacing: the steps 2, 4, 6, 8, 10, 12, 14, 16, 20, 24, 32, 40, 48. A card has 12 inside and 8 after it; a sheet 16, with 8 above its handle; a row 10 and 12; the main page's rows are 12 apart.
+- Shadows, three: the thumb of a segmented control; what floats over content (the ayah bar, a line of confirmation, the player bar, the dock, the return pill); a sheet or a menu. The app is otherwise flat (K3).
+- States (K1, K2): pressed is a wash of 10% of the ink on the component's fill; focus is a ring of accentInk, 2 wide and 2 away, outside the component; a disabled button is surface, lineSoft and textMuted. Only buttons are ever disabled.
+- Tap targets 48, and two targets never share their 48. Icons 14, 16, 18, 20, 22 and 28, stroke 1.75.
+- Verses outside the page: sizes as parts of P (the page's letter size), the gap between words 0.14, line height 1.9, a verse from page 1 at 4/3. In `tokens.json` under `verseSize`.
+- Profile pictures have their own six tones for each theme, in `tokens.json` as the six `avatar` colours.
 - Motion only to explain where something went. Respect reduced motion.
 
-`tokens.json` in this package holds these values for both themes, with spacing, motion, elevation, the Mushaf page's light and dark colours, and verse sizes. `ICONS.md` lists every icon. `COPY.md` lists the words on each screen, taken from the board. For component sizes and spacing, read the CSS inside `board/index.html`; it uses the same token names. `DESIGN-SYSTEM.md` from v9 is older than this brief and is not in the package. If two files disagree, the board and this file win.
+`tokens.json` in this package holds these values for both themes, with spacing, line widths, the components' measures, motion, elevation, the Mushaf page's light and dark colours, and verse sizes. `tests/tokens_check.py` measures the board and fails when a value on it has no name in that file, so the two cannot drift. `ICONS.md` lists every icon. `COPY.md` lists the words on each screen, taken from the board. For a component's size, read `measure` in `tokens.json` first, then the CSS inside `board/index.html` for anything it does not name. `DESIGN-SYSTEM.md` from v9 is older than this brief and is not in the package. If two files disagree, the board and this file win.
 
 ## 11. Screens
 
@@ -439,20 +484,41 @@ Codes match the board. Every screen exists in light and dark.
 
 | Area | Codes |
 |---|---|
-| Main page | H1, H1b (a live is on), H1c (signed out), H1d (a part opened), H1e (given a role), H1f (usage data), U1 to U5 (the update), H4 (the moon), H4b (its city) |
+| Main page | H1, H1b (a live is on), H1c (signed out), H1d (a part opened), H1e (given a role), H1f (counting is on), U1 to U5 (the update), U6 (its notification) |
+| The moon | H4 (tonight), H4b (the city), H4c (reminders), H5 (the month), H6 (the next crescent), H7 (where it is now), H8 (with the sun), H9 (why it changes), H10 (notable moments) |
 | قُرآن | Q1, Q1b, Q1c (index tabs); Q6, Q6b, Q6c (search); Q2 (قراءة), Q3, Q3b, Q3c, Q3d (the ayah bar), Q4, Q4b (listening), Q8 (دراسة), Q5 (settings), Q10, Q10b (downloads), Q7 (advanced search), Q9 (collections), E1, E2 (states) |
 | ذِكر | W2, W2b, W2c (what to build for now), W2d, W2e (listening to the live without joining), X1 (notification permission), E3 (offline); R1 to R3 (radio); T1 to T4 (daily reading, later) |
 | Live, listener | L3a (reading), L3c (everyone), L3d (scrolled), L3e (ask), L3f (sent), L3g (join request), L3h (unsure), L3i, L3j (chat while reciting), L4a (break), L4b (keyboard), L4c (on the stage), L4d (chat off), L4e (a message's menu), L5 (ended), L6, L6a (joining, lost), L6b (reciter away), L6c, L6d (stopped, removed), X2 (microphone permission), L7 (background) |
 | Live, moderator | M1 (reading), M2, M2b (nudge), M3, M3b, M4 (tracking), M5 (stage), M6 (chat), M7 (reports), M8 (reciter away) |
 | Live, reciter, phone | S0 (ذِكر for a reciter), S1 (new live), S2, S2b, S2c (check), S3, S3b, S3c, S3d (reciting), S4 (break, page), S5 (room), S6, S6b (questions), S7 (end) |
 | Live, reciter, desktop (later) | D1 (reciting), D2 (break) |
-| حسابي | A1, A1b, A2, A3, A4, A4b, A5, A6, A6b, A7, A8, A9, E4 |
+| حسابي | A1, A1b, A1c (your picture), A1d (pictures in a live), A2, A3, U7 and U8 (the update row), A4, A4b, A5, A6, A6b, A7, A8, A9, E4 |
 | The owner's page | O1, O2, O3, O3b, O4, O4b, O4c, O5, O6, O7, O8 |
+| Sizes | Z1 to Z5 (the phone on its side), Z6 (a tablet), Z7 to Z9 (text at 200%), Z10 (320 dp) |
+| The printed shape | Q6r, Q8r, Q9r, L3ar, L4ar (pictures) |
+| Measures and states | K1, K2 (states), K3 (shadows, lines, corners), K4 (the Mushaf page's colours, the surah band), K5 (text styles, icon sizes) |
 | Outside the app | I1 to I4, G1 to G4, N1 |
 
 Each screen also needs its loading, empty, error and offline states in the same language; the pattern is drawn in E1 to E4. Offline: قُرآن and المرجعيات work; the radio and the live say they need a connection.
 
 ## 12. Changed
+
+**23 December, round 3, point 4: the theme**
+
+- `tokens.json` and the board say the same, and a check keeps them so (`tests/tokens_check.py`). The spacing roles are corrected: a card 12 and 8, a sheet 16.
+- Every value the board uses has a name: five more text styles, three line widths, ten corners, six icon sizes, the components' measures, the Mushaf page's eight colours.
+- The states are drawn (K1, K2). Pressed is a wash of the component's own ink. The focus ring sits outside the component. A disabled button carries no yellow.
+- The three shadows are drawn where they belong (K3). The surah band inside the page is drawn as built (K4).
+- Small measures were made even across the board: odd corners, lines, text sizes, spacings and icon sizes moved to the nearest named value. The list is in DESIGN-ANSWERS, round 3, point 4.
+
+**23 December, round 3, the moon, the tests, the pictures**
+
+- Usage data is on by default. The line on the main page and the page «ما نحفظه عنك» say so in words meant to be exactly true; «لا موقع» is gone.
+- The update has a notification and a row in الإعدادات with six states.
+- Five screens are shown with the real page fonts. Added rules: the gap between words 0.14, line height 1.9, page 1 at 4/3, the end-of-verse mark stays with its word.
+- The moon page is designed: seven screens, read with the sun and the stars.
+- Every screen was tested at four widths and three text sizes, light and dark. The player bar was redrawn with full-size targets; rules for short screens, tablets and large text were added.
+- Profile pictures: 36 in four groups, in the app's own colours. Women with their hair showing and with a hijab, side by side.
 
 **23 December, round 2**
 
@@ -493,12 +559,13 @@ Each screen also needs its loading, empty, error and offline states in the same 
 
 ## 13. Open questions
 
-1. The four question subjects: the owner sets them in O7; the four on the board are the starting values.
-2. Does Tilawa run on iOS, and later on the reciter's desktop? If not, which device listens.
-3. The voice server: confirm the choice (7.12), and where it moves after testing on the MacBook.
-4. The radio from Firebase: the shape of the value and who updates it. Engineering's to design.
-5. The daily reading: its final design (T1 to T4).
-6. The fuller moon page.
-7. First launch has one step only, the name people see (A4b). Anything more is not designed.
-8. ضِياء and فُرقان: content and design.
-9. The real page fonts: Claude Code renders Q6, Q8, Q9, L3a and L4a with them and the designer reviews the screenshots.
+1. The pictures: with eyes or without. Drawn without; the owner chooses.
+2. The moon page's sentences and the limits behind «قد لا تراه العين»: drafts for the owner.
+3. Page 2's scale in the real fonts: not in the kit; measure it.
+4. Does Tilawa run on iOS, and later on the reciter's desktop? If not, which device listens.
+5. The voice server: confirm the choice (7.12), and where it moves after testing on the MacBook.
+6. The radio from Firebase: the shape of the value and who updates it. Engineering's to design.
+7. The daily reading: its final design (T1 to T4).
+8. First launch has one step only, the name people see (A4b). Anything more is not designed.
+9. ضِياء and فُرقان: content and design.
+10. The desktop console (D1, D2).

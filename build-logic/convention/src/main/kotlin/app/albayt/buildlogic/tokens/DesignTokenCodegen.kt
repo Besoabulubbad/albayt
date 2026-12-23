@@ -20,8 +20,11 @@ import kotlinx.serialization.json.jsonPrimitive
  *   colours that do not follow the theme. `#RRGGBB`, `#RRGGBBAA` and `transparent` are accepted.
  * - `type` becomes the text roles, all on the app's font; the theme binds them to the bundled family.
  * - `space`, `radius` and `size` become `Dp` objects (`Space.s16`, `Space.screenGutter`, `Radius.card`).
+ * - `border` and `measure`, the widths of a line and the sizes of the shared components, become `Dp` objects that
+ *   only the design system sees: a screen composes components and never sizes one.
  * - `motion` becomes durations and easings; `elevation` becomes the three shadows.
- * - `verseSize`, `textScale`, `chat` and `live` become plain numbers, so no screen types the designer's values.
+ * - `verseSize`, `textScale`, `share`, `chat` and `live` become plain numbers, so no screen types the designer's
+ *   values.
  *
  * Prose entries (notes, uses, units) are documentation and are not generated. A group this generator does not know
  * fails the build, so a new part of the token file is never silently left out.
@@ -83,9 +86,9 @@ object DesignTokenCodegen {
         }
         appendLine("}")
         appendLine()
-        listOf("radius" to "Radius", "size" to "Size").forEach { (key, objectName) ->
+        DP_GROUPS.forEach { (key, objectName, inside) ->
             appendLine("/** `$key` tokens. */")
-            appendLine("object $objectName {")
+            appendLine("${if (inside) "internal " else ""}object $objectName {")
             root.group(key).values().forEach { (name, value) ->
                 appendLine("    val ${identifier(name)}: Dp = ${number(key, name, value).literal()}.dp")
             }
@@ -122,19 +125,22 @@ object DesignTokenCodegen {
         }
         appendLine("}")
         appendLine()
-        appendLine("/** The paper and the ink of a Mushaf page; only these two change with «لون الصفحة». */")
+        val pages = root.group("mushafPage")
+        val parts = pages.group("light").values().map { identifier(it.first) }
+        appendLine("/** The colours of a Mushaf page; only these change with «لون الصفحة». */")
         appendLine("@Immutable")
-        appendLine("class MushafPaper(val paper: Color, val ink: Color)")
+        appendLine("class MushafPaper(")
+        parts.forEach { appendLine("    val $it: Color,") }
+        appendLine(")")
         appendLine()
         appendLine("/** `mushafPage`: the light page and the dark one. */")
         appendLine("object MushafPapers {")
-        val pages = root.group("mushafPage")
         THEMES.forEach { theme ->
-            val page = pages.group(theme)
-            appendLine(
-                "    val $theme: MushafPaper = " +
-                    "MushafPaper(paper = ${color(page.getValue("paper"))}, ink = ${color(page.getValue("ink"))})",
-            )
+            val page = pages.group(theme).values()
+            require(page.map { it.first } == parts) { "mushafPage.$theme does not name the same colours as light" }
+            appendLine("    val $theme: MushafPaper = MushafPaper(")
+            page.forEach { (part, hex) -> appendLine("        $part = ${color(hex)},") }
+            appendLine("    )")
         }
         appendLine("}")
         appendLine()
@@ -267,6 +273,7 @@ object DesignTokenCodegen {
         }
         group("verseSize", "VerseSizes", "`verseSize`: a verse's size as a share of the page's letter on that phone.", true)
         group("textScale", "TextScales", "`textScale`: how far the app's words may grow. Never the Mushaf page.", true)
+        group("share", "Shares", "`share`: a part of a whole, from 0 to 1.", true)
         group("chat", "ChatLimits", "`chat`: the length of a message.", false)
         group("live", "LiveTimings", "`live`: the live's waits and limits.", false)
     }.trimEnd() + "\n"
@@ -293,7 +300,15 @@ object DesignTokenCodegen {
 
     private val GROUPS = setOf(
         "_note", "color", "colorFixed", "colorNotes", "font", "type", "textScale", "radius", "size", "brand",
-        "mushafPage", "space", "motion", "elevation", "verseSize", "chat", "live",
+        "mushafPage", "space", "motion", "elevation", "verseSize", "chat", "live", "border", "measure", "share",
+    )
+
+    /** The groups in dp: the token group, its object, and whether only the design system may see it. */
+    private val DP_GROUPS = listOf(
+        Triple("radius", "Radius", false),
+        Triple("size", "Size", false),
+        Triple("border", "Border", true),
+        Triple("measure", "Measure", true),
     )
     private val PROSE = setOf("note", "use", "unit", "dark", "reducedMotion")
     private val THEMES = setOf("light", "dark")

@@ -1,0 +1,192 @@
+{
+ "_note": "البيت profile pictures. 48 by 48 box, cut by a circle. The picture is kept with the account by its id, never as an image. Drawn without eyes or mouths; the owner may choose the set with eyes. \"ar\" is the plain name a screen reader says; nothing is written under a picture.",
+ "tones": {
+  "light": {
+   "disc": "#F2F2F0",
+   "line": "#0B0B0C",
+   "dark": "#0B0B0C",
+   "light": "#FFFFFF",
+   "face": "#FFFFFF",
+   "acc": "#F2B705"
+  },
+  "dark": {
+   "disc": "#242426",
+   "line": "#F2F2F0",
+   "dark": "#0B0B0C",
+   "light": "#F2F2F0",
+   "face": "#4A4A4E",
+   "acc": "#FFD43B"
+  }
+ },
+ "default": "the first letter of the name people see",
+ "groups": [
+  {
+   "id": "men",
+   "ar": "رجال",
+   "pictures": [
+    {
+     "id": "young-man",
+     "ar": "شاب"
+    },
+    {
+     "id": "young-man-curly",
+     "ar": "شاب ، شعر مجعّد"
+    },
+    {
+     "id": "young-man-glasses",
+     "ar": "شاب بنظارة"
+    },
+    {
+     "id": "man",
+     "ar": "رجل بلحية خفيفة"
+    },
+    {
+     "id": "father",
+     "ar": "رجل بلحية"
+    },
+    {
+     "id": "uncle",
+     "ar": "رجل بشماغ وشارب"
+    },
+    {
+     "id": "sheikh",
+     "ar": "شيخ بشماغ"
+    },
+    {
+     "id": "grandfather",
+     "ar": "جدّ بنظارة"
+    }
+   ]
+  },
+  {
+   "id": "women",
+   "ar": "نساء",
+   "pictures": [
+    {
+     "id": "young-woman",
+     "ar": "شابة ، شعر طويل"
+    },
+    {
+     "id": "young-woman-hijab",
+     "ar": "شابة بحجاب"
+    },
+    {
+     "id": "young-woman-glasses",
+     "ar": "شابة بنظارة"
+    },
+    {
+     "id": "woman-curly",
+     "ar": "امرأة ، شعر مجعّد"
+    },
+    {
+     "id": "woman",
+     "ar": "امرأة ، شعر قصير"
+    },
+    {
+     "id": "woman-hijab",
+     "ar": "امرأة بحجاب"
+    },
+    {
+     "id": "mother",
+     "ar": "امرأة ، شعر مرفوع"
+    },
+    {
+     "id": "mother-hijab",
+     "ar": "امرأة بخمار"
+    },
+    {
+     "id": "aunt",
+     "ar": "امرأة بحجاب ونظارة"
+    },
+    {
+     "id": "niqab",
+     "ar": "منتقبة"
+    },
+    {
+     "id": "grandmother",
+     "ar": "جدّة ، شعر أبيض"
+    },
+    {
+     "id": "grandmother-hijab",
+     "ar": "جدّة بحجاب"
+    }
+   ]
+  },
+  {
+   "id": "kids",
+   "ar": "صغار",
+   "pictures": [
+    {
+     "id": "boy",
+     "ar": "ولد"
+    },
+    {
+     "id": "boy-curly",
+     "ar": "ولد ، شعر مجعّد"
+    },
+    {
+     "id": "girl",
+     "ar": "بنت"
+    },
+    {
+     "id": "girl-hijab",
+     "ar": "بنت بحجاب"
+    }
+   ]
+  },
+  {
+   "id": "nature",
+   "ar": "من الطبيعة",
+   "pictures": [
+    {
+     "id": "rose",
+     "ar": "وردة"
+    },
+    {
+     "id": "jasmine",
+     "ar": "ياسمينة"
+    },
+    {
+     "id": "olive",
+     "ar": "غصن زيتون"
+    },
+    {
+     "id": "palm",
+     "ar": "نخلة"
+    },
+    {
+     "id": "wheat",
+     "ar": "سنبلة"
+    },
+    {
+     "id": "pomegranate",
+     "ar": "رمّانة"
+    },
+    {
+     "id": "apple",
+     "ar": "تفاحة"
+    },
+    {
+     "id": "grapes",
+     "ar": "عنقود عنب"
+    },
+    {
+     "id": "lemon",
+     "ar": "ليمونة"
+    },
+    {
+     "id": "tree",
+     "ar": "شجرة"
+    },
+    {
+     "id": "mountain",
+     "ar": "جبل"
+    },
+    {
+     "id": "star",
+     "ar": "نجمة"
+    }
+   ]
+  }
+ ]
+}

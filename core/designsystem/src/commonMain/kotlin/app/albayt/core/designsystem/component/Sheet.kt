@@ -45,7 +45,6 @@ import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
 import app.albayt.core.designsystem.tokens.Border
-import app.albayt.core.designsystem.tokens.Corner
 import app.albayt.core.designsystem.tokens.Durations
 import app.albayt.core.designsystem.tokens.Easings
 import app.albayt.core.designsystem.tokens.Elevations
@@ -75,7 +74,7 @@ fun SheetSurface(modifier: Modifier = Modifier, content: @Composable ColumnScope
             Box(
                 Modifier
                     .size(width = Measure.grabWidth, height = Measure.grabHeight)
-                    .background(AppTheme.colors.lineSoft, RoundedCornerShape(Corner.c2)),
+                    .background(AppTheme.colors.lineSoft, RoundedCornerShape(Radius.pill)),
             )
         }
         content()
@@ -213,7 +212,7 @@ fun AyahSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = Size.tapTarget)
-                    .tappable(RoundedCornerShape(Corner.c12), Role.Button, ask.onClick),
+                    .tappable(RoundedCornerShape(Radius.inner), Role.Button, ask.onClick),
                 horizontalArrangement = Arrangement.spacedBy(Space.s8),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -227,13 +226,13 @@ fun AyahSheet(
 @Composable
 private fun ActionTile(action: AyahAction, filled: Boolean, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
-    val shape = RoundedCornerShape(Corner.c12)
+    val shape = RoundedCornerShape(Radius.inner)
     val (fill, content) = if (filled) colors.accent to colors.onAccent else colors.surface2 to colors.text
     Column(
         modifier = modifier
             .heightIn(min = Measure.rowTall)
             .background(fill, shape)
-            .tappable(shape, Role.Button, action.onClick)
+            .tappable(shape, Role.Button, action.onClick, ink = content)
             .padding(vertical = Space.s8, horizontal = Space.s2),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.s4, Alignment.CenterVertically),

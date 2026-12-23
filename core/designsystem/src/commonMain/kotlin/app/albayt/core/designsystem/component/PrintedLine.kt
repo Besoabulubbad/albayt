@@ -55,7 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.tokens.Border
-import app.albayt.core.designsystem.tokens.Corner
+import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.VerseSizes
 import app.albayt.core.model.SurahNameFont
@@ -368,7 +368,7 @@ private fun WordsLine(line: PrintedLine.Words, style: TextStyle, spaced: Boolean
     // Each word's start and end on the line, to draw a band behind a run of words.
     val spans = remember(line.words) { mutableStateMapOf<Int, Pair<Float, Float>>() }
     val band = Modifier.drawBehind {
-        listOf(line.selected to page.selection, line.highlighted to page.recited).forEach { (words, color) ->
+        listOf(line.selected to page.neutral, line.highlighted to page.recited).forEach { (words, color) ->
             val run = words.mapNotNull { spans[it] }
             if (run.isNotEmpty()) {
                 val start = run.minOf { it.first }
@@ -376,7 +376,7 @@ private fun WordsLine(line: PrintedLine.Words, style: TextStyle, spaced: Boolean
                     color,
                     topLeft = Offset(start, 0f),
                     size = Size(run.maxOf { it.second } - start, size.height),
-                    cornerRadius = CornerRadius(Corner.c6.toPx()),
+                    cornerRadius = CornerRadius(Radius.band.toPx()),
                 )
             }
         }
@@ -451,7 +451,7 @@ private fun PrintedSurahBand(band: PrintedLine.Band, height: Dp, names: FontFami
                 heading()
                 contentDescription = spoken
             }
-            .drawBehind { drawBandFrame(page.ink, page.selection, page.paper) },
+            .drawBehind { drawBandFrame(page.ink, page.neutral, page.paper) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Medallion(band.start, height)
@@ -525,7 +525,7 @@ private fun DrawScope.drawBandFrame(accent: Color, tint: Color, paper: Color) {
     val inset = Space.s4.toPx()
     val h = size.height
     val w = size.width
-    val corner = CornerRadius(Corner.c8.toPx())
+    val corner = CornerRadius(Radius.small.toPx())
     // The band runs from one medallion's centre to the other's, so its ends sit under the medallions.
     val end = h / 2
     drawRoundRect(tint, topLeft = Offset(end, inset), size = Size(w - 2 * end, h - 2 * inset), cornerRadius = corner)

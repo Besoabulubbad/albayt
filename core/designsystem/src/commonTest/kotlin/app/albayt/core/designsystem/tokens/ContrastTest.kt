@@ -1,8 +1,10 @@
 package app.albayt.core.designsystem.tokens
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -39,18 +41,48 @@ class ContrastTest {
         Pair("$theme matched word in accentInk on bg", p.accentInk, p.bg, NORMAL)
     }
 
-    private fun page(paper: MushafPaper, selection: Color, recited: Color, name: String) = listOf(
-        Pair("$name page: ink on paper", paper.ink, paper.paper, NORMAL),
-        Pair("$name page: ink on the selection band", paper.ink, selection, NORMAL),
-        Pair("$name page: ink on the recited band", paper.ink, recited, NORMAL),
+    private fun page(page: MushafPaper, name: String) = listOf(
+        Pair("$name page: ink on paper", page.ink, page.paper, NORMAL),
+        Pair("$name page: the quiet words on paper", page.muted, page.paper, NORMAL),
+        Pair("$name page: ink on the band of a selected ayah", page.ink, page.neutral, NORMAL),
+        Pair("$name page: ink on the band of the recited ayah", page.ink, page.recited, NORMAL),
+        Pair("$name page: ink on the band of the ayah shown to the listeners", page.ink, page.shown, NORMAL),
+        Pair("$name page: the ring of the shown ayah on paper", page.shownRing, page.paper, GRAPHIC),
     )
+
+    /**
+     * A pressed component is washed with a tenth of the ink on its fill (the board's K1). Its words must still be
+     * read on the washed fill: the rule was chosen so that every fill keeps its colour and its contrast.
+     */
+    private fun pressed(p: AppPalette, theme: String) = listOf(
+        Triple("bg", p.bg, p.text),
+        Triple("surface", p.surface, p.text),
+        Triple("surface2", p.surface2, p.text),
+        Triple("accent (the main button)", p.accent, p.onAccent),
+        Triple("text (a chosen chip, the ayah bar, a line of confirmation)", p.text, p.bg),
+        Triple("accentTint", p.accentTint, p.onAccentTint),
+        Triple("bg, by the delete button", p.bg, p.danger),
+    ).map { (name, fill, ink) ->
+        Pair("$theme pressed $name", ink, ink.copy(alpha = Shares.pressedWash).compositeOver(fill), NORMAL)
+    }
+
+    /** The focus ring stands on the page, outside its component. */
+    private fun focus(p: AppPalette, theme: String) =
+        listOf(Pair("$theme focus ring on bg", p.accentInk, p.bg, GRAPHIC))
+
+    @Test
+    fun `the_recited_band_is_the_accent_tint_of_its_own_side`() {
+        assertEquals(LightPalette.accentTint, MushafPapers.light.recited)
+        assertEquals(DarkPalette.accentTint, MushafPapers.dark.recited)
+    }
 
     @Test
     fun `every_pair_meets_WCAG_AA_in_both_themes_and_on_both_pages`() {
         val all = pairs(LightPalette, "light") + pairs(DarkPalette, "dark") +
             match(LightPalette, "light") + match(DarkPalette, "dark") +
-            page(MushafPapers.light, PageBands.selectionOnLight, LightPalette.accentTint, "light") +
-            page(MushafPapers.dark, PageBands.selectionOnDark, DarkPalette.accentTint, "dark")
+            pressed(LightPalette, "light") + pressed(DarkPalette, "dark") +
+            focus(LightPalette, "light") + focus(DarkPalette, "dark") +
+            page(MushafPapers.light, "light") + page(MushafPapers.dark, "dark")
         val report = all.map { it to ratio(it.text, it.background) }
         val failures = report.filter { (pair, value) -> value < pair.minimum }
         assertTrue(

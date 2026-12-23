@@ -18,14 +18,11 @@ import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
 import app.albayt.core.designsystem.tokens.Border
-import app.albayt.core.designsystem.tokens.Corner
-import app.albayt.core.designsystem.tokens.MoonColors
+import app.albayt.core.designsystem.tokens.FixedColors
+import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.VerseSizes
-import app.albayt.core.designsystem.tokens.button
-import app.albayt.core.designsystem.tokens.chip
-import app.albayt.core.designsystem.tokens.field
 import app.albayt.core.testing.SnapshotCase
 
 /** The design system on one page: every colour role, every text role and every icon, in the current variant. */
@@ -45,8 +42,13 @@ private fun ColorSheet() {
         "text" to listOf(p.text, p.textMuted),
         "accent" to listOf(p.accent, p.onAccent, p.accentInk, p.accentTint, p.onAccentTint, p.searchHighlight),
         "status" to listOf(p.danger, p.scrim),
-        "the page" to listOf(page.paper, page.ink, page.selection, page.recited),
-        "the moon" to listOf(MoonColors.lit, MoonColors.shadow),
+        "the page" to listOf(
+            page.paper, page.ink, page.muted, page.line, page.neutral, page.recited, page.shown, page.shownRing,
+        ),
+        "the moon" to listOf(FixedColors.moonLit, FixedColors.moonDark, FixedColors.moonSun, FixedColors.moonSummerSun),
+        "profile pictures" to listOf(
+            p.avatarDisc, p.avatarLine, p.avatarDark, p.avatarLight, p.avatarFace, p.avatarAccent,
+        ),
     )
     Column(Modifier.padding(Space.s16), verticalArrangement = Arrangement.spacedBy(Space.s12)) {
         groups.forEach { (name, colors) ->
@@ -62,21 +64,23 @@ private fun ColorSheet() {
 private fun Swatch(color: Color) = Box(
     Modifier
         .size(Size.tapTarget)
-        .background(color, RoundedCornerShape(Corner.c8))
-        .border(Border.hairline, AppTheme.colors.lineSoft, RoundedCornerShape(Corner.c8)),
+        .background(color, RoundedCornerShape(Radius.small))
+        .border(Border.hairline, AppTheme.colors.lineSoft, RoundedCornerShape(Radius.small)),
 )
 
 @Composable
 private fun TextSheet() {
     val t = AppTheme.text
     val ink = AppTheme.colors.text
-    val ui = listOf(t.display, t.title, t.subhead, t.body, t.count, t.label, t.meta, t.caption)
-    val own = listOf(AppTheme.text.button, AppTheme.text.field, AppTheme.text.chip)
+    // The thirteen styles, largest first, as the board's K5 lists them.
+    val ui = listOf(
+        t.display, t.title, t.count, t.subhead, t.body, t.button, t.field, t.label, t.chip, t.metaStrong, t.meta,
+        t.captionStrong, t.caption,
+    )
     // A verse at each share of the page's letter that the design names.
     val verse = listOf(VerseSizes.studyAyah, VerseSizes.breakAyah, VerseSizes.collection, VerseSizes.searchResult)
     Column(Modifier.padding(Space.s16), verticalArrangement = Arrangement.spacedBy(Space.s4)) {
         ui.forEach { BasicText("البيت ١٢٣", style = it.copy(color = ink)) }
-        own.forEach { BasicText("البيت ١٢٣", style = it.copy(color = AppTheme.colors.textMuted)) }
         verse.forEach { BasicText(fatiha2.joinToString(" "), style = AppTheme.verse(it).copy(color = ink)) }
     }
 }

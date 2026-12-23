@@ -17,7 +17,9 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -28,13 +30,12 @@ import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
 import app.albayt.core.designsystem.tokens.Border
-import app.albayt.core.designsystem.tokens.Corner
 import app.albayt.core.designsystem.tokens.Elevations
 import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
-import app.albayt.core.designsystem.tokens.chip
+import app.albayt.core.designsystem.tokens.TextScales
 
 /**
  * A card (the board's `.card`): a `surface` fill, radius `card`, 12 inside and 8 between its parts. No outline and no
@@ -82,7 +83,7 @@ sealed interface RowTrailing {
 @Composable
 private fun Modifier.toggles(toggle: RowTrailing.Toggle, shape: Shape): Modifier = this
     .semantics { stateDescription = if (toggle.checked) toggle.onLabel else toggle.offLabel }
-    .tappable(shape, Role.Switch, { toggle.onCheckedChange(!toggle.checked) })
+    .tappable(shape, Role.Switch, { toggle.onCheckedChange(!toggle.checked) }, ringInside = true)
 
 /**
  * A list row (the board's `.row`): at least 48 high (56 when [settings]), an optional leading icon in `text`, the
@@ -100,11 +101,12 @@ fun ListRow(
     onClick: (() -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
-    val shape = RoundedCornerShape(Corner.c12)
+    // A row has no corner of its own: its wash fills it from edge to edge, and the list it sits in cuts it (K2).
+    val shape = RectangleShape
     val click = when {
         // The whole row is the switch, not only its knob.
         trailing is RowTrailing.Toggle -> Modifier.toggles(trailing, shape)
-        onClick != null -> Modifier.tappable(shape, Role.Button, onClick)
+        onClick != null -> Modifier.tappable(shape, Role.Button, onClick, ringInside = true)
         else -> Modifier
     }
     Row(
@@ -202,9 +204,9 @@ fun EmptyState(
 }
 
 /**
- * A line of confirmation (the board's `.toast`): a `text` fill with `bg` words, radius 16, with the second shadow
- * since it floats. An optional icon leads, and an optional action follows, underlined. The caller shows it above
- * the dock for four seconds.
+ * A line of confirmation (the board's `.toast`): a `text` fill with `bg` words in `chip`, radius `option`, with the
+ * second shadow since it floats. An optional icon leads, and an optional action follows, underlined. From large text
+ * (150%) the action goes under the words, at the line's end. The caller shows it above the dock for four seconds.
  */
 @Composable
 fun Toast(
@@ -215,30 +217,41 @@ fun Toast(
     onAction: (() -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
-    val shape = RoundedCornerShape(Corner.c16)
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .elevated(Elevations.level2, shape)
-            .background(colors.text, shape)
-            .padding(horizontal = Space.s14),
-        horizontalArrangement = Arrangement.spacedBy(Space.s10),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (icon != null) Icon(icon, contentDescription = null, tint = colors.bg, size = Size.icon)
-        BasicText(
-            text,
-            style = AppTheme.text.chip.copy(color = colors.bg, lineHeight = AppTheme.text.meta.lineHeight),
-            modifier = Modifier.weight(1f).padding(vertical = Space.s10),
-        )
-        if (action != null && onAction != null) {
-            TouchTarget(Modifier.tappable(RoundedCornerShape(Radius.pill), Role.Button, onAction)) {
+    val shape = RoundedCornerShape(Radius.option)
+    val does: (@Composable () -> Unit)? = if (action != null && onAction != null) {
+        {
+            TouchTarget(Modifier.tappable(RoundedCornerShape(Radius.pill), Role.Button, onAction, ink = colors.bg)) {
                 BasicText(
                     action,
                     style = AppTheme.text.label.copy(color = colors.bg, textDecoration = TextDecoration.Underline),
                 )
             }
         }
+    } else {
+        null
+    }
+    val under = does != null && LocalDensity.current.fontScale >= TextScales.large
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .elevated(Elevations.level2, shape)
+            .background(colors.text, shape)
+            .padding(horizontal = Space.s14),
+        horizontalAlignment = Alignment.End,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Space.s10),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) Icon(icon, contentDescription = null, tint = colors.bg, size = Size.icon)
+            BasicText(
+                text,
+                style = AppTheme.text.chip.copy(color = colors.bg),
+                modifier = Modifier.weight(1f).padding(vertical = Space.s10),
+            )
+            if (!under) does?.invoke()
+        }
+        if (under) does?.invoke()
     }
 }
 

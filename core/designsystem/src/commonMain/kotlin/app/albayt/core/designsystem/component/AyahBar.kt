@@ -30,9 +30,9 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.Icon
-import app.albayt.core.designsystem.tokens.Corner
 import app.albayt.core.designsystem.tokens.Elevations
 import app.albayt.core.designsystem.tokens.Measure
+import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 
@@ -46,7 +46,7 @@ import app.albayt.core.designsystem.tokens.Space
 @Composable
 fun AyahBar(play: AyahBarAction, actions: List<AyahBarAction>, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
-    val shape = RoundedCornerShape(Corner.c18)
+    val shape = RoundedCornerShape(Radius.bar)
     FlowRow(
         modifier = modifier
             .elevated(Elevations.level2, shape)
@@ -63,12 +63,12 @@ fun AyahBar(play: AyahBarAction, actions: List<AyahBarAction>, modifier: Modifie
 /** One action of the bar: the icon over its name, at least 56 wide and 48 high. The name is what is spoken. */
 @Composable
 private fun BarButton(action: AyahBarAction, fill: Color, content: Color) {
-    val shape = RoundedCornerShape(Corner.c13)
+    val shape = RoundedCornerShape(Radius.inner)
     Column(
         modifier = Modifier
             .sizeIn(minWidth = Measure.barButton, minHeight = Size.tapTarget)
             .background(fill, shape)
-            .tappable(shape, Role.Button, action.onClick)
+            .tappable(shape, Role.Button, action.onClick, ink = content)
             .padding(horizontal = Space.s4, vertical = Space.s6),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.s2, Alignment.CenterVertically),

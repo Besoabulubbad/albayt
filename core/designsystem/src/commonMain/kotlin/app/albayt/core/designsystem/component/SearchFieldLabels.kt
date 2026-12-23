@@ -38,7 +38,6 @@ import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
-import app.albayt.core.designsystem.tokens.field
 
 /** The labels a [SearchField] speaks, from the caller's strings. */
 data class SearchFieldLabels(val clear: String, val options: String? = null)

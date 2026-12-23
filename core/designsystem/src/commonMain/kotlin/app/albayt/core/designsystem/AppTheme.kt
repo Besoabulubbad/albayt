@@ -3,11 +3,9 @@ package app.albayt.core.designsystem
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -25,8 +23,8 @@ import app.albayt.core.designsystem.tokens.AppPalette
 import app.albayt.core.designsystem.tokens.AppTextStyles
 import app.albayt.core.designsystem.tokens.DarkPalette
 import app.albayt.core.designsystem.tokens.LightPalette
+import app.albayt.core.designsystem.tokens.MushafPaper
 import app.albayt.core.designsystem.tokens.MushafPapers
-import app.albayt.core.designsystem.tokens.PageBands
 import app.albayt.core.designsystem.tokens.TextScales
 import app.albayt.core.designsystem.tokens.VerseSizes
 import app.albayt.core.designsystem.tokens.appTextStyles
@@ -52,28 +50,13 @@ val LocalAppTextStyles = staticCompositionLocalOf<AppTextStyles> {
 val LocalAppDark = staticCompositionLocalOf { false }
 
 /**
- * The colours of a Mushaf page: its [paper] and [ink] (the tokens `mushafPage`), the neutral band behind a
- * [selection], and the band behind the ayah being [recited]. Only these change with «لون الصفحة»; letters, lines
- * and layout stay as printed (design answers §8).
+ * The Mushaf page's colours (the tokens `mushafPage`): its paper and ink, the quiet words and the hairline on paper,
+ * and the bands behind a selected ayah (`neutral`), the ayah being recited and the ayah shown to the listeners. The
+ * page takes all of them from its own light or dark side, whatever the app's theme. Only these change with «لون
+ * الصفحة»; letters, lines and layout stay as printed (design answers §8). Provided by [AppTheme]; read through
+ * [AppTheme.page].
  */
-@Immutable
-class PageColors(val paper: Color, val ink: Color, val selection: Color, val recited: Color)
-
-private val LightPage = PageColors(
-    paper = MushafPapers.light.paper,
-    ink = MushafPapers.light.ink,
-    selection = PageBands.selectionOnLight,
-    recited = LightPalette.accentTint,
-)
-private val DarkPage = PageColors(
-    paper = MushafPapers.dark.paper,
-    ink = MushafPapers.dark.ink,
-    selection = PageBands.selectionOnDark,
-    recited = DarkPalette.accentTint,
-)
-
-/** The Mushaf page's colours. Provided by [AppTheme]; read through [AppTheme.page]. */
-val LocalPageColors = staticCompositionLocalOf { LightPage }
+val LocalPageColors = staticCompositionLocalOf { MushafPapers.light }
 
 /** The family that draws a verse while its page's own font is not on the device (ADR 0036). */
 internal val LocalQuranFamily = staticCompositionLocalOf<FontFamily> {
@@ -122,7 +105,7 @@ fun AppTheme(
         LocalAppPalette provides if (dark) DarkPalette else LightPalette,
         LocalAppDark provides dark,
         LocalAppTextStyles provides styles,
-        LocalPageColors provides if (darkPage) DarkPage else LightPage,
+        LocalPageColors provides if (darkPage) MushafPapers.dark else MushafPapers.light,
         LocalQuranFamily provides quran,
         LocalAppLanguage provides language,
         LocalLayoutDirection provides language.direction,
@@ -145,7 +128,7 @@ object AppTheme {
         @Composable @ReadOnlyComposable
         get() = LocalAppDark.current
 
-    val page: PageColors
+    val page: MushafPaper
         @Composable @ReadOnlyComposable
         get() = LocalPageColors.current
 
@@ -168,7 +151,7 @@ object AppTheme {
         return TextStyle(
             fontFamily = LocalQuranFamily.current,
             fontSize = size,
-            lineHeight = size * VerseSizes.lineHeightStart,
+            lineHeight = size * VerseSizes.lineHeight,
             textDirection = TextDirection.Rtl,
         )
     }

@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.albayt.core.designsystem.component.AyahBar
 import app.albayt.core.designsystem.component.AyahBarAction
-import app.albayt.core.designsystem.component.HizbProgress
 import app.albayt.core.designsystem.component.MiniPlayer
 import app.albayt.core.designsystem.component.MiniPlayerActions
 import app.albayt.core.designsystem.component.MiniPlayerLabels
@@ -88,7 +87,6 @@ private fun ReaderSheet() = Column(verticalArrangement = Arrangement.spacedBy(Sp
             onSearch = noop,
             onIndex = noop,
         )
-        HizbProgress(0.4f)
     }
     SurahBand("سورة التوبة", "مدنية ، ١٢٩ آية ، ترتيبها في المصحف ٩")
     PageBar("الصفحة ١٨٧", "من ٦٠٤")

@@ -10,7 +10,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.tokens.Border
-import app.albayt.core.designsystem.tokens.MoonColors
+import app.albayt.core.designsystem.tokens.FixedColors
 import androidx.compose.ui.geometry.Size as GeometrySize
 
 /**
@@ -26,16 +26,16 @@ fun MoonPhase(lit: Float, waxing: Boolean, size: Dp, modifier: Modifier = Modifi
     Canvas(modifier.size(size).border(Border.hairline, AppTheme.colors.line, CircleShape)) {
         val d = this.size.minDimension
         val r = d / 2
-        drawCircle(MoonColors.shadow, r)
+        drawCircle(FixedColors.moonDark, r)
         drawArc(
-            color = MoonColors.lit,
+            color = FixedColors.moonLit,
             startAngle = if (litOnRight) -QUARTER_TURN else QUARTER_TURN,
             sweepAngle = HALF_TURN,
             useCenter = true,
         )
         val rx = r * kotlin.math.abs(2 * fraction - 1)
         drawOval(
-            color = if (fraction >= HALF) MoonColors.lit else MoonColors.shadow,
+            color = if (fraction >= HALF) FixedColors.moonLit else FixedColors.moonDark,
             topLeft = Offset(r - rx, 0f),
             size = GeometrySize(2 * rx, d),
         )

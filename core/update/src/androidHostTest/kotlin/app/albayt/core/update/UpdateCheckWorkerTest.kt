@@ -28,7 +28,8 @@ class UpdateCheckWorkerTest {
 
     private val context: Context = RuntimeEnvironment.getApplication()
     private val shown = shadowOf(context.getSystemService(NotificationManager::class.java))
-    private val release = AppRelease(AppVersion(1001, "0.1.1"), "https://example.org/a.apk", 10, "c".repeat(64), "", 0)
+    private val release =
+        AppRelease(AppVersion(1001, "0.1.1"), "https://example.org/a.apk", 8_812_345, "c".repeat(64), "", 0)
 
     private fun check(outcome: CheckOutcome, state: UpdateState): ListenableWorker.Result {
         val updates = object : AppUpdates {
@@ -51,9 +52,14 @@ class UpdateCheckWorkerTest {
         val result = check(CheckOutcome.Found, UpdateState.Available(release, required = false))
         assertEquals(ListenableWorker.Result.success(), result)
         val notification = shown.allNotifications.single()
-        assertEquals("تحديث متوفر", notification.extras.getString("android.title"))
-        assertEquals("الإصدار ٠٫١٫١", notification.extras.getString("android.text"))
-        assertEquals("update", notification.channelId)
+        assertEquals("تحديث متوفر للبيت", notification.extras.getString("android.title"))
+        assertEquals("الإصدار ٠٫١٫١ ، ٨٫٤ م.ب", notification.extras.getString("android.text"))
+        // Its own channel, by the name the phone's settings show, and silent.
+        val channel = context.getSystemService(NotificationManager::class.java).getNotificationChannel("updates")
+        assertEquals(channel.id, notification.channelId)
+        assertEquals("تحديثات البيت", channel.name.toString())
+        assertEquals("حين يتوفر إصدار جديد من البيت.", channel.description)
+        assertEquals(NotificationManager.IMPORTANCE_LOW, channel.importance)
     }
 
     @Test

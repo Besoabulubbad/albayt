@@ -11,8 +11,9 @@ import app.albayt.core.localization.AppLanguage
 import app.albayt.core.platform.UpdateState
 
 /**
- * Tells the person of an update that the background check found (ADR 0041): one quiet notification per version, on
- * its own channel so it can be turned off. A tap opens the app, where the main page's line carries the update.
+ * Tells the person of an update that the background check found (ADR 0041; design v10 U6): one notification per
+ * version, with no sound and no vibration, on its own channel «تحديثات البيت» so it can be turned off. A tap opens
+ * the app, where the main page's line carries the update.
  */
 internal class UpdateNotifications(private val context: Context) {
 
@@ -20,11 +21,13 @@ internal class UpdateNotifications(private val context: Context) {
     private val format = AppFormatter(AppLanguage.Arabic)
 
     fun found(found: UpdateState.Found) {
+        // Low importance: it shows in the shade and makes no sound.
         val channel = NotificationChannel(
             CHANNEL,
             context.getString(R.string.update_channel),
-            NotificationManager.IMPORTANCE_DEFAULT,
+            NotificationManager.IMPORTANCE_LOW,
         )
+        channel.description = context.getString(R.string.update_channel_about)
         manager.createNotificationChannel(channel)
         val look = (context.applicationContext as? NotificationLookOwner)?.notificationLook
         val title = if (found.required) R.string.update_required_title else R.string.update_available_title
@@ -32,7 +35,13 @@ internal class UpdateNotifications(private val context: Context) {
             .setSmallIcon(look?.smallIcon ?: android.R.drawable.stat_sys_download_done)
             .apply { look?.let { color = it.accent } }
             .setContentTitle(context.getString(title))
-            .setContentText(context.getString(R.string.update_version, format.version(found.release.version.name)))
+            .setContentText(
+                context.getString(
+                    R.string.update_version,
+                    format.version(found.release.version.name),
+                    format.megabytes(found.release.size),
+                ),
+            )
             .setAutoCancel(true)
             .setContentIntent(open())
             .build()
@@ -49,7 +58,7 @@ internal class UpdateNotifications(private val context: Context) {
     }
 
     private companion object {
-        const val CHANNEL = "update"
+        const val CHANNEL = "updates"
         const val ID = 4100
     }
 }

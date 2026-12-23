@@ -27,7 +27,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
-import app.albayt.core.designsystem.tokens.Corner
 import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
@@ -114,7 +113,7 @@ fun IndexRow(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = Measure.rowTall)
-            .tappable(RoundedCornerShape(Corner.c12), Role.Button, onClick)
+            .tappable(RoundedCornerShape(Radius.inner), Role.Button, onClick)
             .padding(horizontal = Space.s4, vertical = Space.s8),
         horizontalArrangement = Arrangement.spacedBy(Space.s12),
         verticalAlignment = Alignment.CenterVertically,
@@ -159,7 +158,7 @@ fun SuggestionRow(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = Measure.row)
-            .tappable(RoundedCornerShape(Corner.c12), Role.Button, onClick)
+            .tappable(RoundedCornerShape(Radius.inner), Role.Button, onClick)
             .semantics(mergeDescendants = true) {}
             .padding(horizontal = Space.s4),
         horizontalArrangement = Arrangement.spacedBy(Space.s12),
