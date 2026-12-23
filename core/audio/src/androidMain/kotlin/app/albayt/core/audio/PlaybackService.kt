@@ -6,6 +6,7 @@ import androidx.media3.common.C
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import androidx.media3.extractor.DefaultExtractorsFactory
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import app.albayt.core.audio.speed.RecitationRenderersFactory
@@ -35,6 +36,12 @@ class PlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .build()
         session = MediaSession.Builder(this, player).build()
+        // The media notification carries the app's mark (design v10 N1).
+        notificationLook()?.let { look ->
+            setMediaNotificationProvider(
+                DefaultMediaNotificationProvider.Builder(this).build().apply { setSmallIcon(look.smallIcon) },
+            )
+        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session

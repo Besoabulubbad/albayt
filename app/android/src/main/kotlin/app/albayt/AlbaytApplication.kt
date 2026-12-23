@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.work.Configuration
 import app.albayt.app.shared.WorkManagerSetup
 import app.albayt.app.shared.initKoin
+import app.albayt.core.audio.NotificationLook
+import app.albayt.core.audio.NotificationLookOwner
 import app.albayt.core.audio.SurahNames
 import app.albayt.core.audio.download.RecitationDownloader
 import app.albayt.core.audio.download.RecitationDownloaderOwner
@@ -11,10 +13,14 @@ import org.koin.android.ext.koin.androidContext
 
 /**
  * Starts Koin once per process, with the application `Context` the platform adapters need, and gives WorkManager
- * the app's worker factory (WorkManager starts on demand; its automatic start-up is removed in the manifest), and the
- * recitation's transfer service its downloader.
+ * the app's worker factory (WorkManager starts on demand; its automatic start-up is removed in the manifest), the
+ * recitation's transfer service its downloader, and every notification the brand's look.
  */
-class AlbaytApplication : Application(), Configuration.Provider, RecitationDownloaderOwner {
+class AlbaytApplication :
+    Application(),
+    Configuration.Provider,
+    RecitationDownloaderOwner,
+    NotificationLookOwner {
     override fun onCreate() {
         super.onCreate()
         initKoin { androidContext(this@AlbaytApplication) }
@@ -28,4 +34,8 @@ class AlbaytApplication : Application(), Configuration.Provider, RecitationDownl
 
     override val surahNames: SurahNames
         get() = WorkManagerSetup.surahNames()
+
+    /** The mark as the small icon, tinted by the system, and the brand's accent (design v10 N1). */
+    override val notificationLook: NotificationLook
+        get() = NotificationLook(R.drawable.ic_stat_bayt, getColor(R.color.notification_accent))
 }

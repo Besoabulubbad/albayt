@@ -10,6 +10,7 @@ import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 import app.albayt.core.audio.R
 import app.albayt.core.audio.SurahNames
+import app.albayt.core.audio.notificationLook
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.AppLanguage
 import app.albayt.core.model.RecitationDownloads
@@ -27,6 +28,7 @@ import kotlin.time.Duration.Companion.seconds
 internal class DownloadNotifications(private val context: Context, private val names: SurahNames) {
 
     private val manager = context.getSystemService(NotificationManager::class.java)
+    private val look = context.notificationLook()
     private val format = AppFormatter(AppLanguage.Arabic)
 
     init {
@@ -91,12 +93,13 @@ internal class DownloadNotifications(private val context: Context, private val n
 
     private fun end(@StringRes title: Int, @StringRes text: Int) = manager.notify(
         ENDED,
-        builder(title).setContentText(context.getString(text)).setAutoCancel(true)
-            .setSmallIcon(android.R.drawable.stat_sys_download_done).build(),
+        builder(title).setContentText(context.getString(text)).setAutoCancel(true).build(),
     )
 
+    /** The app's mark and accent (design v10 N1); the system's download icon where the app gives none. */
     private fun builder(@StringRes title: Int) = NotificationCompat.Builder(context, CHANNEL)
-        .setSmallIcon(android.R.drawable.stat_sys_download)
+        .setSmallIcon(look?.smallIcon ?: android.R.drawable.stat_sys_download)
+        .apply { look?.let { color = it.accent } }
         .setContentTitle(context.getString(title))
         .setOnlyAlertOnce(true)
         .setContentIntent(openDownloads())

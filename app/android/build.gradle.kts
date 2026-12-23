@@ -18,6 +18,7 @@ dependencies {
     implementation(project(":core:audio")) // RecitationDownloaderOwner, for the transfer service (ADR 0034)
     implementation(libs.androidx.activity) // enableEdgeToEdge
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.core.splashscreen) // the lit door before the first frame (design v10 I3)
     implementation(libs.compose.runtime) // setContent { App() }
     implementation(libs.compose.ui)
     implementation(libs.koin.android) // androidContext()
