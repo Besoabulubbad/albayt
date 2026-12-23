@@ -84,6 +84,14 @@ Added on 23 December 2026, while the cycle was built. Each of these has to be ri
 - **The notification** is shown to a person who has allowed notifications. The app does not ask for them because of an update; it asks where the design says (the first «ذكّرني», and a notification switch in الإعدادات). The line on the main page never depends on it.
 - **After the install** Android closes the app and does not open it again; the person opens it. Asked of the designer (round 3).
 
+Added on 23 December 2026, with publishing ([the release guide](../guides/release.md)):
+
+- **A version is published as a candidate first.** The workflow marks the release as a pre-release, which the app's fixed address does not see. It is tried on the emulator, an older signed version updating itself to it, and only then made the newest. So "on the emulator, before each release" is done on the very files people will receive.
+- **The tag is the version.** `v0.1.1` gives the name `0.1.1` and the number `major × 1 000 000 + minor × 1 000 + patch`. Nothing in the tree holds the version.
+- **The app file has one name,** `albayt.apk`, in every release, so one link always gives the newest version. The small file points at its own version's copy, so the size and SHA-256 it names never describe another file.
+- **Only a release asks for updates by itself.** A developer's build asks nowhere, unless a trial names a place.
+- **The workflow fails unless the file is signed by our key and no other.** The key's public fingerprint is committed for that.
+
 ### The line about usage data
 
 The answers file says the line (H1f) points to a switch that is off. The owner then decided that collection is on by default (ADR 0039). The line stays, and becomes the place people are told; its words are asked of the designer again.

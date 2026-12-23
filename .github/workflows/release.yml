@@ -1,0 +1,82 @@
+# A version tag publishes a version (ADR 0041): the signed app file and the small file beside it, as a candidate.
+# It becomes the newest version only after it is tried on the emulator (docs/guides/release.md).
+name: Release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Build, sign and publish a candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      VERSION_TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # The free runner has ~14 GB free; drop preinstalled toolchains this project never uses.
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /usr/local/share/boost /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force > /dev/null
+          df -h /
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+
+      - name: The signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ALBAYT_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "::error::The signing key is not in the repository's secrets"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/albayt.jks"
+
+      - name: Build the signed app file and the small file beside it
+        env:
+          ALBAYT_KEYSTORE: ${{ runner.temp }}/albayt.jks
+          ALBAYT_KEYSTORE_PASSWORD: ${{ secrets.ALBAYT_KEYSTORE_PASSWORD }}
+          ALBAYT_KEY_ALIAS: ${{ secrets.ALBAYT_KEY_ALIAS }}
+          ALBAYT_KEY_PASSWORD: ${{ secrets.ALBAYT_KEY_PASSWORD }}
+        run: |
+          # The checkout leaves the tag pointing at the commit; fetched again, it carries its own message.
+          git fetch --force origin "refs/tags/$VERSION_TAG:refs/tags/$VERSION_TAG"
+          notes="$(git tag -l --format='%(contents:subject)' "$VERSION_TAG")"
+          ./gradlew :app:android:directReleaseFiles \
+            -Palbayt.version="${VERSION_TAG#v}" \
+            -Palbayt.releaseNotes="$notes"
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/albayt.jks"
+
+      # The file must be signed by our key and by no other: a phone refuses anything else, and so do we.
+      - name: Check who signed the app file
+        run: |
+          tooling/release/signer.sh app/android/build/release/albayt.apk
+
+      - name: Publish as a candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat app/android/build/release/latest.json
+          gh release create "$VERSION_TAG" \
+            app/android/build/release/albayt.apk \
+            app/android/build/release/latest.json \
+            --verify-tag --prerelease \
+            --title "البيت ${VERSION_TAG#v}" \
+            --notes-file tooling/release/release-page.md

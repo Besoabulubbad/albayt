@@ -20,7 +20,25 @@ internal class UpdateNotifications(private val context: Context) {
     private val manager = context.getSystemService(NotificationManager::class.java)
     private val format = AppFormatter(AppLanguage.Arabic)
 
+    /** Whether the app is on screen. One lock keeps "is it in front" and "show the notice" from crossing. */
+    private var inFront = false
+
+    /** The app has the person's eyes: the line on the main page carries the update, and the notice goes. */
+    @Synchronized
+    fun appInFront() {
+        inFront = true
+        manager.cancel(ID)
+    }
+
+    @Synchronized
+    fun appLeft() {
+        inFront = false
+    }
+
+    /** Tells of [found], unless the person is in the app, where its line already says so. */
+    @Synchronized
     fun found(found: UpdateState.Found) {
+        if (inFront) return
         // Low importance: it shows in the shade and makes no sound.
         val channel = NotificationChannel(
             CHANNEL,
@@ -47,9 +65,6 @@ internal class UpdateNotifications(private val context: Context) {
             .build()
         manager.notify(ID, notification)
     }
-
-    /** The notice is gone once the app has the person's eyes: the main page's line takes over. */
-    fun clear() = manager.cancel(ID)
 
     private fun open(): PendingIntent? {
         val launch = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return null

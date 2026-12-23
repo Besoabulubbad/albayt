@@ -6,10 +6,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import app.albayt.app.shared.resources.Res
 import app.albayt.app.shared.resources.shell_update_available
 import app.albayt.app.shared.resources.shell_update_bad_file
@@ -30,6 +32,7 @@ import app.albayt.app.shared.resources.shell_update_required_text
 import app.albayt.app.shared.resources.shell_update_required_title
 import app.albayt.app.shared.resources.shell_update_retry
 import app.albayt.app.shared.resources.shell_update_version
+import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.Button
 import app.albayt.core.designsystem.component.ButtonKind
 import app.albayt.core.designsystem.component.HeadLine
@@ -116,7 +119,13 @@ internal fun RequiredUpdate(
                     verticalArrangement = Arrangement.spacedBy(Space.s8),
                 ) {
                     LevelBar(found.fraction, Modifier.fillMaxWidth())
-                    SheetText(stringResource(Res.string.shell_update_downloading, format.percent(found.percent())))
+                    BasicText(
+                        stringResource(Res.string.shell_update_downloading, format.percent(found.percent())),
+                        style = AppTheme.text.meta.copy(
+                            color = AppTheme.colors.textMuted,
+                            textAlign = TextAlign.Center,
+                        ),
+                    )
                 }
                 is UpdateState.Ready ->
                     Button(stringResource(Res.string.shell_update_install), onInstall, Modifier.fillMaxWidth())

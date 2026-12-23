@@ -15,11 +15,11 @@ Not sent yet. Until a point is answered, the app does what is written under "Mea
 The update's row and its notification say «الإصدار ١٫١. يُغلق البيت ويفتح من جديد.» (U6, U8).
 
 - When an app replaces itself, Android closes it and removes its screen. Since Android 10 an app may not open a screen by itself from the background, so the new version cannot bring itself back. Only the store's own updater can.
-- Two ways to install exist. The one we built (an install session) ends on the phone's home screen. The older one shows Android's own page, which ends with «فتح». Which of them the first version uses is decided by trying both on the emulator before the first file is handed out.
+- **Tried on the emulator (Android 17, 23 December):** when the install ended, the system opened the app again by itself, both times it was tried. Older Android versions were not tried, and there the app may be left closed.
 
 **Please say** what the row and the notification should promise when the app cannot open itself: for example «الإصدار ١٫١. يُغلق البيت أثناء التثبيت ، ثم افتحه.»
 
-*Meanwhile:* the words promise only what happens. If the install ends with Android's «فتح», the drawn words stay. If it ends on the home screen, the line is «الإصدار ١٫١. يُغلق البيت أثناء التثبيت.»
+*Meanwhile:* the words promise only what happens on every phone: «الإصدار ١٫١. يُغلق البيت أثناء التثبيت.» The drawn words return if the older Android versions open the app again too.
 
 #### 2. The required update when its download stops
 

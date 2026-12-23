@@ -58,8 +58,9 @@ class UpdateWorkerFactory internal constructor(
 }
 
 /**
- * Keeps the background check running, about twice a day, on any connection. Its notice goes away once the app has
- * the person's eyes: the line on the main page carries the update from there.
+ * Keeps the background check running, about twice a day, on any connection. Its notice is for a person who is not
+ * in the app: it goes away once the app is on screen, and is not shown while it is. The line on the main page
+ * carries the update there.
  */
 class UpdateSchedule internal constructor(
     private val context: Context,
@@ -73,11 +74,21 @@ class UpdateSchedule internal constructor(
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(NAME, ExistingPeriodicWorkPolicy.KEEP, check)
         (context.applicationContext as? Application)?.registerActivityLifecycleCallbacks(
             object : Application.ActivityLifecycleCallbacks {
-                override fun onActivityResumed(activity: Activity) = notifications.clear()
+                private var started = 0
+
+                override fun onActivityStarted(activity: Activity) {
+                    started++
+                    notifications.appInFront()
+                }
+
+                override fun onActivityStopped(activity: Activity) {
+                    started--
+                    if (started <= 0) notifications.appLeft()
+                }
+
+                override fun onActivityResumed(activity: Activity) = Unit
                 override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = Unit
-                override fun onActivityStarted(activity: Activity) = Unit
                 override fun onActivityPaused(activity: Activity) = Unit
-                override fun onActivityStopped(activity: Activity) = Unit
                 override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
                 override fun onActivityDestroyed(activity: Activity) = Unit
             },
