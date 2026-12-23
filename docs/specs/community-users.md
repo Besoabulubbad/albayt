@@ -1,5 +1,7 @@
 # Spec: users, review, points, grades and permissions (Community)
 
+> **Ended by [ADR 0036](../adr/0036-design-v10-final.md).** Design v10 has no community: no posts, no review queue, no grades. This page is history. The roles that remain (مشرف, قارئ, the owner) and the live's rules are in the brief, section 7, and in [testing/live.md](../testing/live.md).
+
 - **Status:** accepted 2026-11-26, recorded in [ADR 0006](../adr/0006-community-users-and-permissions.md). Point values and grade thresholds are tunable data.
 - **Date:** 2026-11-26
 - **Covers:** Community (posts, questions, answers, reflections, comments), moderation, Live management, announcements.

@@ -1,152 +1,142 @@
 # Plan
 
-How **البيت** grows from what is built today to four releases. Each release opens only when the gate before it is met (ADR 0026), and each workstream has an **exit criterion** that can be seen in the repository (a green check, a passing test, a measured number), not a feeling of done.
-
-Everything that works offline came first and is largely built: the Quran engine, the study engine, the design system, the reader and the player. What remains is the new design (v9), the backend for the community, and then the releases that need a live server, a desktop app and a legal organization.
+How **البيت** goes from what is built today to its final version (design v10, [ADR 0036](adr/0036-design-v10-final.md)). After this version only small changes are expected, so each stage ends in a finished, tested part, not a draft. A stage is done when its **exit** can be seen in the repository: a passing test, a measured number, a recorded check. The gates are in [testing/README.md](testing/README.md).
 
 ## What this product is
 
-A non-profit, source-available, Arabic-first, Quran-only app: a virtual house built around the Quran (البقرة ١٢٥).
-- **Users** read and study the Quran, keep a daily hizb, and ask in a respected, moderated community.
-- **From release 2,** they listen to live recitation in حلقات hosted by communities from anywhere.
-- **Later,** they give and help feed people.
-- **The design:** the landing page is a courtyard with wings (ADR 0026). The brief for design v9 is [design/BRIEF-v9.md](../design/BRIEF-v9.md). Until v9 lands, v8 (`design/`) stays binding for every component it keeps. The quality bar in [guides/quality-bar.md](guides/quality-bar.md) applies to every screen.
+A calm, non-profit, source-available app built around the Quran. Arabic first, the Quran its only source. Android and iPhone from one codebase.
+
+- **قُرآن:** the printed Mushaf as a place to read and research: index, search, the page, listening, study, and the person's own shelf.
+- **ذِكر:** a Quran radio, and one live room where a reciter reads, listeners follow the verses, and breaks hold questions and talk.
+- **القمر** and **حسابي**.
+- **Not in it:** a feed, public posts, private messages, points, streaks.
 
 ## Decisions this plan rests on
 
-Each has an ADR. Per-screen decisions are in [specs/screens.md](specs/screens.md).
-
 | Area | Decision | ADR |
 |---|---|---|
-| Product and scope | «البيت»: a main page of doors, built in four releases with gates; the moon and «إذاعة القرآن» on the main page in R1 | [0026](adr/0026-albayt-courtyard-releases.md), [0031](adr/0031-v9-main-page-radio-moon.md), [0032](adr/0032-design-v9-r1.md) |
-| Design | v9 for R1 delivered and adopted (`design/v9/`): yellow accent, two hizbs a day, Digital Khatt on cards; v8 tokens drive the theme until the migration; decided product behaviour stands | [0001](adr/0001-design-handoff-and-enforcement.md), [0018](adr/0018-design-v7.md), [0022](adr/0022-design-v8.md), [0026](adr/0026-albayt-courtyard-releases.md) |
-| Quran assets | مصحف المدينة 1405H only: its QUL layout and glyph codes committed, credited; its page fonts downloaded | [0004](adr/0004-quran-assets-in-repo.md), [0013](adr/0013-mushaf-fonts-download.md), [0016](adr/0016-mushaf-fonts-woff.md), [0033](adr/0033-one-printing-1405.md) |
-| Backend | Firebase on Blaze with Cloud Functions; every call behind our own interfaces so desktop can use Firebase's web API | [0005](adr/0005-firebase-blaze-push-notifications.md), [0028](adr/0028-desktop-app.md) |
-| Community | Review first, roles as data, trust levels without public points; text and verses only; block; no private messages; no age limit | [0006](adr/0006-community-users-and-permissions.md), [0022](adr/0022-design-v8.md), [0026](adr/0026-albayt-courtyard-releases.md) |
-| Live | The house hosts حلقات under a charter; voice only in the app on our own LiveKit server; the page synced as data; TikTok video drawn by our server to each حلقة's account | [0027](adr/0027-halaqat-live-rooms.md) |
-| Audio | Quran Foundation API through our backend; علي جابر with QUL timings; Media3 and AVPlayer | [0007](adr/0007-recitation-audio-quran-foundation.md), [0024](adr/0024-recitation-playback-media3.md), [0025](adr/0025-recitation-timings-from-qul.md) |
-| Analytics | Opt-in, purpose-limited Firebase Analytics and Crashlytics; remote settings; no A/B tests | [0008](adr/0008-analytics-and-crash-reporting.md), [0020](adr/0020-analytics-v7.md) |
-| Identity | Shown as «البيت»; application id set from the chosen domain before the first store upload (`app.qurancommunity` until then) | [0021](adr/0021-rename-to-qurancommunity.md), [0026](adr/0026-albayt-courtyard-releases.md) |
+| Product and scope | Design v10 with the owner's rulings: four places, no tab bar, listening stays, every verse in its printed shape | [0036](adr/0036-design-v10-final.md) |
+| The Mushaf | مصحف المدينة 1405H only; its page fonts downloaded once; Digital Khatt as the fallback | [0033](adr/0033-one-printing-1405.md), [0013](adr/0013-mushaf-fonts-download.md), [0004](adr/0004-quran-assets-in-repo.md) |
+| Search and study | Search proven on the whole Quran; roots, forms, related verses, collections | [0012](adr/0012-study-engine.md), [0015](adr/0015-bundled-quran-database.md) |
+| Listening | علي جابر through the Quran Foundation API, QUL timings, Media3 and AVPlayer, downloads, our own speed change | [0007](adr/0007-recitation-audio-quran-foundation.md), [0024](adr/0024-recitation-playback-media3.md), [0025](adr/0025-recitation-timings-from-qul.md), [0034](adr/0034-recitation-downloads.md), [0035](adr/0035-voice-at-other-speeds.md) |
+| The radio | One station per reciter; every phone works out the same moment from the clock | [0031](adr/0031-v9-main-page-radio-moon.md) |
+| The live | Voice only; a self-hosted server on the owner's MacBook for now; our own small service for accounts and roles; tracking by hand first | [0036](adr/0036-design-v10-final.md); two ADRs to come (stage 5) |
+| Privacy | Opt-in analytics from an allow-list; no recordings of lives; chat deleted when a live ends | [0008](adr/0008-analytics-and-crash-reporting.md), [0036](adr/0036-design-v10-final.md) |
 | Licence | PolyForm Noncommercial 1.0.0: non-profit use only | [0030](adr/0030-licence-polyform-noncommercial.md) |
-| Platforms | R1: Android (direct APK and Google Play), then iPhone; R2: Windows and Mac from the shared code | [0010](adr/0010-self-updating-apk.md), [0026](adr/0026-albayt-courtyard-releases.md), [0028](adr/0028-desktop-app.md) |
-| Giving and meals | After the organization exists; giving outside and inside the app; meals by area, checked by coordinators | [0029](adr/0029-giving-and-meals.md) |
-| Architecture | Sojourn's setup, adapted; Arabic first, ready for English | [0011](adr/0011-architecture-from-sojourn.md), [0014](adr/0014-language-ready.md) |
-| Study engine | Collections, advanced search, word study, related verses, study panel, surah overview | [0012](adr/0012-study-engine.md) |
+| Architecture | Layers and features, Arabic first and ready for English | [0011](adr/0011-architecture-from-sojourn.md), [0014](adr/0014-language-ready.md) |
 
-## Done so far
+## Where we are
 
-| Area | State |
+| Part | State |
 |---|---|
-| Repository, build, quality checks, ADR workflow | Done. The CI checks are paused while the app is built and are restored before R1 ships. The docs website is not set up. |
-| Spike A (the Mushaf) and Spike B (recitation timings) | Done. Spike B: production credentials serve all 114 surahs of علي جابر with word segments. Quran Foundation's ayah timings do not match the audio, so QUL's are used (ADR 0025). The `recitation` function runs on production. |
-| Core foundations: theme, Arabic formatting, navigation, platform adapters, analytics wrapper | Done |
-| The Quran engine and content: the bundled database, quote placement, doors, الضياء, search proven on the whole Quran | Done |
-| The study engine: morphology, word study, related verses, surah overview, collections, advanced search | Done, without screens |
-| Astronomy: the moon, the sun, notable moments, the city list | Done, without screens (the Moon page comes in R1) |
-| Design-system components of v8 | Done; restyled when v9 lands |
-| Screens | The reader (printed pages of the 1405H Mushaf, selection and the ayah bar, listening, reading settings, font downloads), «التنزيلات» (surahs to listen to offline), the Quran index and smart search, the v8 الذكر tab |
-| Audio | Streaming, following the ayah, playing a selection, speed, repeat, background controls |
+| The Quran engine: text, layout, search proven on all 6,236 ayahs, roots and forms, related verses, collections storage | Done |
+| The reader: printed 1405H pages, selection and the ayah bar, reading settings, font downloads | Done in the old look |
+| Search: simple and advanced, quick open | Done in the old look |
+| Listening: play an ayah or a selection, the lit ayah, speed, repeat, offline downloads with a notification | Done |
+| Astronomy: the moon, the sun, the city list | Done, without screens |
+| The theme and components | Built on design v8 tokens; move to v10 in stage 1 |
+| Navigation | Four tabs of design v8; replaced in stage 1 |
+| The radio, the live, حسابي, widgets | Not started |
+| Checks on GitHub | Off while the app is built; restored in stage 7 |
 
-## Release 1: the opening
+## The stages
 
-Everything that works without live rooms. The workstreams can run side by side; screens follow design v9.
+Android and iPhone move together: a stage is done on both.
 
-1. **Design v9 and the theme migration.** v9 for R1 is merged in `design/v9/` (ADR 0032).
-   - The theme and the components move to the v9 tokens: 17 colour roles, the yellow accent, the new type scale and shapes.
-   - *Exit:* the generator reads `design/v9/tokens.json`; every component's screenshots are re-recorded and reviewed in both themes.
-2. **The backend for the community.**
-   - Sign-in with Google and Apple.
-   - The Firestore schema and security rules, with emulator tests.
-   - Cloud Functions: review and automatic trust, reports, one-tap moderation with the audit log, announcements, account deletion, and pushes for answers and TikTok lives.
-   - The owner-bootstrap script.
-   - All of it behind interfaces in `core:firebase` (ADR 0028).
-   - *Exit:* rules and function tests pass locally; a member cannot publish unreviewed, edit others' content or set roles (tests).
-3. **The main page** (ADR 0031): the moon row, تلاوة اليوم, إذاعة القرآن, the arched doors. One history with the main page at its root; the global mini player.
-   - *Exit:* a navigation test reaches every R1 destination in at most three steps.
-4. **إذاعة القرآن and the Moon page.** The radio plays the whole Quran on a loop, the same moment for everyone, computed from the clock (no server); one station per licensed reciter. The Moon page is built on the existing engine.
-   - *Exit:* two players started at different times report the same position; the Moon page shows the engine's tested values.
-5. **المصحف.**
-   - Full-screen reading.
-   - ~~Search simple by default, advanced options under it, faster~~: done (design-requests #51).
-   - The first-open speed fix.
-   - Ayah and word study, surah overview and related-verse screens; collections.
-   - The full player with sleep timer. (Offline surah downloads: done, ADR 0034.)
-   - *Exit:* Macrobenchmark budgets met (cold start, first open of the Quran, search results within 150 ms, page turn within 100 ms); downloads play offline.
-6. **الذكر.**
-   - تلاوة الأحزاب: two hizbs a day, shown one at a time, with its own place and the two reminders by the sun.
-   - البثوث: the TikTok schedule, «ذكّرني», «مباشر الآن».
-   - *Exit:* the hizb flow and live reminders pass their Maestro flows.
-7. **المجتمع and الإشراف.**
-   - Questions with full threads, «مفيد» and best answer.
-   - «اسأل المشرفين», report and block, the house rules, «رأيك».
-   - The moderator suite.
-   - *Exit:* Maestro flows for asking, review, report and block pass on the emulator.
-8. **Outside the app** (assets in `design/v9/`).
-   - The تلاوة اليوم, إذاعة القرآن and المصحف widgets (Android and iOS), and the iOS lock-screen circles.
-   - App-icon shortcuts, including «شغّل الإذاعة».
-   - The notification player for the radio and the recitation.
-   - The new app icon, splash and notification icon.
-   - *Exit:* widgets update after reading; shortcuts open the right place.
-9. **Analytics and privacy.** The consent screen; tracking plan v3 for the courtyard, reviewed by the analytics agent; Crashlytics.
-   - *Exit:* the analytics wrapper drops anything outside the plan (tests).
-10. **Identity and release.**
-   - The domain, then the application id.
-   - The privacy policy and «مصادر النص والصوت» (with the licence).
-   - Store accounts and listings; Google Play testing (12 testers for 14 days on a personal account); TestFlight.
-   - The signed release pipeline.
-   - CI checks restored.
-   - *Exit:* the R1 checklist below is complete.
+### 0. A clean start
 
-## Release 2: the حلقات and desktop
+1. **One identity.** The app is «البيت» everywhere a person or a visitor can see: the app's name, the README, the repository's description. The technical name (repository, package, application id) follows the owner's choice of a domain and changes once, before new code is written.
+2. **One structure.** Empty modules of removed parts go; the module list says what each remaining module owns ([architecture/modules.md](architecture/modules.md)).
+3. **One toolchain.** The Gradle, Kotlin and Compose versions are settled and pass the full gate.
+4. **Test foundations.** The Macrobenchmark module, the Maestro flows and a two-device harness (a reciter and a listener) exist before the screens that need them.
+   - *Exit:* a test finds no old name outside the ADRs and the design archive; Konsist passes on the new module list; the full gate passes.
 
-1. **The desktop live-client spike:** LiveKit's web client in a browser view, or its Rust client.
-   - *Exit:* a written result in `docs/research/`.
-2. **Our LiveKit server** with LiveKit Cloud as the backup, and the runbook `docs/ops/live-server.md`.
-   - *Exit:* a test session with 50 simulated listeners stays under the planned load.
-3. **The charter,** written by the owner. Applications, حلقات, scoped roles, weekly TikTok hours (backend and rules tests).
-4. **`core:realtime`:** join, speak, raise a hand, page sync, the two phases. A session plays in the background through the existing player.
-5. **The screens:** الغرف, a session for listener, speaker, host and moderator, a حلقة's page, applying, «حلقتي», and the moderators' applications.
-6. **The TikTok frame,** drawn by our server and sent to each حلقة's own account.
-7. **The desktop app** (`app:desktop`) for Windows and Mac: the courtyard, the two-page Mushaf, the host console.
-   - *Exit:* signed builds in the Microsoft Store and for Mac.
-8. **The English interface.**
+### 1. The theme and the main page
 
-## Release 3: giving and meals
+- Tokens of v10 in both themes; the shared pieces (top bar, rows, sheets, buttons); the lit-door icon, splash and notification icon.
+- One history with the main page at its root; no tab bar; the mini player docks on every screen.
+- The main page (H1, H1b, H1c) and the Moon page (H4).
+   - *Exit:* the generator reads `design/v10/tokens.json`; every component's screenshots are re-recorded and reviewed in both themes; a navigation test reaches every built screen and Back walks out the way it came in; the v8 design files leave the tree.
 
-Needs the registered organization, a bank account, the lawyer's advice on a donation permit, and coordinators for one area.
+### 2. قُرآن
 
-1. **العطاء:** the website link, bank and CliQ details, the monthly report; giving inside the app after Apple's and Google's approvals.
-2. **الإطعام:** requests by area, coordinators, volunteers, the match, delivery and deletion.
-   - *Exit:* security-rule tests prove a request's place is visible only to its requester, the coordinator and the matched volunteer.
+- The index (Q1, Q1b) and search (Q6, Q6b, Q6c) as a compact flat list, each ayah in its printed shape.
+- Advanced search as built, in the new look.
+- The reader (Q2, Q3, Q5): «قراءة» and «دراسة», the ayah bar, hiding the bars, reading settings.
+- Listening stays, placed as the designer answers.
+   - *Exit:* the search proofs pass with 0 problems; results appear within 150 ms of the last key with the printed shapes; the page check passes on all 604 pages; the search and reader journeys pass.
 
-## Release 4: the study room and friends
+### 3. «دراسة» and المرجعيات
 
-1. **The study room** (name to come): الضياء, الفرقان, the topics, «أوقات التسبيح».
-2. **Friends and open rooms:** public and moderated. There are no private messages.
+- Study of an ayah (Q8): its words with their roots, the verses like it, the person's notes.
+- The shelf (Q1c, Q9): bookmarks, notes and collections, on the device.
+- «الموضوعات» stays hidden until a source is named.
+   - *Exit:* notes, bookmarks and collections survive an app update, a restart and a killed process (tests); every root shown is found by the search (proof).
 
-## Release checklist for R1
+### 4. ذِكر and the radio
 
-- [ ] Moderators named and given their roles; the owner account bootstrapped.
-- [ ] Permission requests sent to the King Fahd Complex and Tarteel (QUL) (ADR 0004).
-- [ ] Budget alerts set on Firebase; Firestore rules deployed from `main`.
-- [ ] «مصادر النص والصوت» lists every source and licence; privacy policy published.
-- [ ] Signing key backed up offline by the owner.
-- [ ] Every screen meets the quality bar.
-- [ ] CI checks and branch protection restored.
+- The ذِكر page (W2c) with the daily reading's card as a placeholder.
+- The radio (R1, R2, R3): the dial, stations, the sleep timer, the notification and the lock screen.
+   - *Exit:* two players started at different times report the same position; the radio keeps playing in the background and stops when a live is entered.
+
+### 5. The live
+
+The heart of this version, built in this order so that each step works before the next depends on it.
+
+1. **Three short trials,** each ending in a written result in `docs/research/` and an ADR:
+   - Tilawa: its words against ours, its accuracy on real recitation, and where it should listen: on the reciter's phone (its cost on a real device) or on the server (its accuracy on the sound as listeners receive it).
+   - The voice server on the MacBook with two phones, then nine speakers and simulated listeners.
+   - The small service: accounts, roles, the schedule, questions, the way in to the voice server.
+2. **The live's rules as shared code:** the state, the events and who may do what in each state, tested without a server.
+3. **حسابي and sign-in** (A1 to A4).
+4. **The listener** (L screens), with tracking moved by hand.
+5. **The reciter on the phone** (S screens).
+6. **The moderator** (M screens).
+7. **Automatic tracking,** switched on only if it meets its bars.
+   - *Exit:* the gates of [testing/live.md](testing/live.md) and [testing/verse-tracking.md](testing/verse-tracking.md): the rules hold under every sequence of events; a changed client cannot break them; a 60-minute live with 50 simulated listeners stays healthy; a rehearsal with real people is recorded.
+
+### 6. Outside the app
+
+- Widgets for قُرآن, the radio and the moon; the lock screen; shortcuts.
+- Notifications: a live started, the reminder asked for, the reciter showing an ayah the person asked about.
+   - *Exit:* each widget and shortcut opens the right place; each notification has its own channel and can be turned off.
+
+### 7. Release
+
+- The server moves from the MacBook to real hosting; push messages; the load it must carry is decided and tested.
+- The privacy policy, «مصادر النص والصوت», «قواعد البيت»; the consent for usage data.
+- Store accounts and listings; Google Play testing; TestFlight; the signed release pipeline.
+- Checks and branch protection restored on GitHub.
+   - *Exit:* the release checklist below is complete.
+
+## Later, not in this version
+
+- The reciter's desktop console (D1, D2) for Mac and Windows, once its design is final.
+- The daily reading (T1 to T4) and everything that hangs on it.
+- ضِياء and فُرقان; the owner's admin page; first launch; TikTok.
+- The English interface; giving and meals.
+
+## Release checklist
+
+- [ ] Reciters and moderators named and given their roles.
+- [ ] Permission requests sent to the King Fahd Complex and Tarteel (ADR 0004).
+- [ ] «مصادر النص والصوت» lists every source and licence, including the tracking library and its text.
+- [ ] The privacy policy says what is kept (the name and the questions) and that lives are not recorded.
+- [ ] No secret in the repository or the app; the server's keys come from build settings.
+- [ ] Every screen meets the [quality bar](guides/quality-bar.md) on Android and iPhone.
+- [ ] Every gate in [testing/README.md](testing/README.md) is met.
+- [ ] The signing key is backed up offline by the owner.
+- [ ] Checks and branch protection are restored.
 
 ## Owner actions
 
 | When | Action |
 |---|---|
-| Now | Ask the designer to update T1 (two hizbs a day) and the verse font (Digital Khatt); R2 screens when R1 is under way |
-| Now | Choose the domain; send the permission requests to the King Fahd Complex and Tarteel |
-| R1 | Name the moderators; open the Google Play and Apple developer accounts; keep the signing-key backup |
-| Before R2 | Write the charter; decide the study room's name |
-| Before R3 | Register the organization in Jordan (a lawyer advises on the form and on a donation permit); open its bank account; find coordinators for a pilot area |
-
-## Out of scope for now
-
-الفرقان's content, «من نحن وكيف نفهم ديننا», «لماذا تقرأ القرآن», محمد أيوب's recitation, «استمع للكلمة» (unless a licensed source is found), the hidden doors, sharing as an image, recordings of sessions, the in-app YouTube videos. Planned after R1: a «قراءة متصلة» (flowing text) reading mode with adjustable text size, drawn with Digital Khatt (owner, 2026-11-27).
+| Now | Choose the domain, so the technical name can be set once |
+| Now | Send the designer the open questions ([design-requests.md](design-requests.md), section v10) |
+| Before stage 5 | A mid-range Android phone and an iPhone for testing; reciters willing to record a hizb each for the tracking tests |
+| Before stage 5 | The four question subjects; the text of «قواعد البيت» |
+| Before stage 7 | Google Play and Apple developer accounts; where the server will live |
 
 ## How to change this plan
 

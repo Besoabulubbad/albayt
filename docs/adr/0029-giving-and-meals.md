@@ -1,6 +1,6 @@
 # 0029 — Giving and meals: after the organization exists, private by design
 
-- **Status:** accepted
+- **Status:** accepted, amended by [0036](0036-design-v10-final.md) (outside the final version)
 - **Date:** 2026-12-06
 - **Deciders:** Mohammad Abu Lubad (owner), Claude
 - **Tags:** giving, meals, privacy, legal

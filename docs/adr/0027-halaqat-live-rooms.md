@@ -1,6 +1,6 @@
 # 0027 — الحلقات: the house hosts communities' live recitation, voice only, on LiveKit
 
-- **Status:** accepted
+- **Status:** superseded by [0036](0036-design-v10-final.md)
 - **Date:** 2026-12-06
 - **Deciders:** Mohammad Abu Lubad (owner), Claude
 - **Tags:** live, community, permissions, backend, cost

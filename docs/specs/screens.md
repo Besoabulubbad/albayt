@@ -1,5 +1,7 @@
 # Screen walkthrough: what we agreed per screen
 
+> **Design v10 (ADR 0036) replaces the screens these decisions were written for.** What still stands: the Moon's rules (§2), the reader's places, and anything about the Quran's text. The home of v8, «تذكرة», the hizb, the community and the admin suite are ended or postponed; their sections stay as history until each v10 screen is built and its decisions are written here.
+
 The owner and Claude go through every screen to agree what it shows, where its data comes from, its states, and where each action leads. `design/SCREENS.md` and `design/DESIGN.md` remain the visual source of truth; this page records the decisions on top of them. Open design questions go to [design-requests.md](../design-requests.md).
 
 > **Design v8 (2026-12-02, ADR 0022)** replaces v7 as the UI; the v7 note below still holds where v8 does not change it.

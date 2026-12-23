@@ -1,63 +1,81 @@
 # Modules
 
-Every Gradle module, what it owns and what it may depend on. Package root `app.qurancommunity` (ADR 0009). A module's own `README.md` holds detail that changes often; this page holds the contract. **core-base** = `core:model`, `core:common`.
+Every Gradle module of the final version (design v10, [ADR 0036](../adr/0036-design-v10-final.md)): what it owns, what it may depend on, and whether it exists yet. A module's own `README.md` holds detail that changes often; this page holds the contract. **core-base** = `core:model`, `core:common`.
+
+**Rules of the list**
+
+- A module exists only when it holds code. An empty shell is removed, and a module is added by the PR that brings its first code.
+- A module not named here fails the architecture test (the test is added in stage 0).
+- "Stage" is the stage of [the plan](../plan.md) that builds it.
 
 ## Application
 
-| Module | Owns | May depend on |
-|---|---|---|
-| `:app:android` | `MainActivity`, edge-to-edge, predictive back, app icon, `direct` and `play` flavours | `:app:shared`, `:core:platform`, `:core:update` |
-| `:app:shared` | `App()`, Koin start, `NavDisplay`, navigator implementation, iOS `MainViewController()` | everything |
-| `iosApp/` | Xcode project | the shared framework |
+| Module | Owns | May depend on | State |
+|---|---|---|---|
+| `:app:android` | `MainActivity`, edge-to-edge, predictive back, the app icon and splash, widgets, shortcuts, the `direct` and `play` flavours | `:app:shared`, `:core:platform` | Exists; widgets and shortcuts in stage 6 |
+| `:app:shared` | `App()`, Koin start, `NavDisplay`, the navigator, iOS `MainViewController()` | everything | Exists |
+| `iosApp/` | The Xcode project, the widget extension, the Swift side of the voice library | the shared framework | Exists; the Swift side in stage 5, the extension in stage 6 |
+| `:app:desktop` | The reciter's console for Mac and Windows (D1, D2) | `:app:shared` | After this version's mobile release |
 
 ## Features
 
-All features share one contract: they may depend on `:core:ui`, `:core:designsystem`, `:core:localization`, `:core:navigation`, `:core:domain`, `:core:platform`, `:core:analytics` and core-base; **never** on `:core:data`, `:core:database`, `:core:firebase`, `:core:quran`, `:core:astronomy`, `:core:audio` directly, or on another feature.
+All features share one contract: they may depend on `:core:ui`, `:core:designsystem`, `:core:localization`, `:core:navigation`, `:core:domain`, `:core:platform`, `:core:analytics` and core-base; **never** on a data, engine or network module directly, or on another feature. Each feature holds its routes, screens, ViewModels and strings.
 
-| Module | Design screens |
-|---|---|
-| `:feature:home` | HomeB, HomeStates, Prompts (consent, update banner) |
-| `:feature:moon` | Moon, MoonStates |
-| `:feature:quran-hub` | Quran (الذكر), QuranStates |
-| `:feature:mushaf` | Mushaf, MushafPlay, MushafFull, MushafIndex, MushafSearch, PlayerSheet |
-| `:feature:hizb` | Hizb, HizbEnd |
-| `:feature:doors` | RemindB, RemindStates, the door pages, BabAll, Hikma, HikmaPassage |
-| `:feature:diyaa` | Diyaa, DiyaaS1–S11 |
-| `:feature:collections` | Collections (ADR 0012; replaces Saved, SavedStates) |
-| `:feature:live` | Live, LiveVideos, VideoPlayer |
-| `:feature:community` | Community, CommunityCompose, CommunityThread, CommunityStates, VersePicker |
-| `:feature:profile` | Profile, ProfileMine, Grades |
-| `:feature:admin` | Admin, AdminReview, AdminUser, AdminRoles, AdminLive, AdminAnnounce, AdminFeedback |
-| `:feature:settings` | Settings, CityPicker, WhatWeCollect, Feedback, onboarding |
+| Module | Design screens (v10) | State |
+|---|---|---|
+| `:feature:home` | H1, H1b, H1c: the main page | Exists as the v8 الذكر tab; rebuilt in stage 1 |
+| `:feature:moon` | H4 | Stage 1 |
+| `:feature:quran` | Q1, Q1b: the index. Q6, Q6b, Q6c: search. Q7: advanced search. «التنزيلات» | Exists as `:feature:quran-hub`; renamed in stage 2 |
+| `:feature:mushaf` | Q2, Q3, Q5: the reader. Q8: «دراسة». The player | Exists; «دراسة» in stage 3 |
+| `:feature:shelf` | Q1c, Q9: المرجعيات: bookmarks, notes, collections | Stage 3 |
+| `:feature:dhikr` | W2, W2b, W2c, S0: the ذِكر page. R1, R2, R3: the radio | Stage 4 |
+| `:feature:live` | L, M and S screens: the listener, the moderator, the reciter on the phone | Stage 5 |
+| `:feature:account` | A1 to A4: حسابي, أسئلتي, settings, sign-in. «قواعد البيت», «رأيك», «عن البيت» | Stage 5 |
 
 ## Core
 
-| Module | Owns | May depend on |
-|---|---|---|
-| `:core:model` | Domain types, pure Kotlin | kotlinx-datetime |
-| `:core:common` | Dispatchers, clock, results and errors, logging | coroutines, Kermit |
-| `:core:localization` | Arabic formatting: digits, plurals, bidi isolation, references, separators | core-base, Compose Resources |
-| `:core:designsystem` | Generated tokens, theme (grounds × themes), fonts, icons, every component. The only module that imports Material 3 | `:core:localization`, core-base |
-| `:core:ui` | `ScreenState`, ViewModel base, scaffold that owns insets, preview and screenshot helpers | `:core:designsystem`, core-base |
-| `:core:navigation` | Keys, serializers, navigator interface, deep-link parsing | Navigation 3, core-base |
-| `:core:platform` | Location, haptics, share, local notifications, reduced motion, external apps, package installer | core-base |
-| `:core:quran` | Text, normalisation, page layout and glyph data, quote placement, search index, content data loading | core-base, Compose Resources (the bundled `quran.db`), SQLDelight (ADR 0015) |
-| `:core:astronomy` | Moon and sun computation, lunar-night rule, notable moments, tasbih windows, city list | core-base, Compose Resources (the bundled city list) |
-| `:core:audio` | Player, ayah and word timing, repeat, speed, downloads | `:core:quran`, core-base |
-| `:core:database` | SQLDelight schema and migrations | core-base |
-| `:core:firebase` | A seam over the GitLive SDK: auth, Firestore, messaging, callable functions | core-base |
-| `:core:analytics` | Allow-listed event wrapper, consent gate, Crashlytics | core-base |
-| `:core:update` | `app/latest` check, download, verification, installer hand-off, `minSupported` | `:core:platform`, `:core:firebase`, core-base |
-| `:core:data` | Repositories (Flow), offline-first | `:core:database`, `:core:firebase`, `:core:quran`, `:core:astronomy`, `:core:audio`, core-base |
-| `:core:domain` | Use cases and business rules (permissions shown in UI, points display, «تذكرة» pick, reading time, the ayah study panel) | `:core:data` interfaces, the Quran engine's readers (`:core:quran`), the recitation player (`:core:audio`, behind `Listening`), core-base |
-| `:core:testing` | Fixtures, fakes, screenshot runners, coroutine helpers | test-scoped |
+| Module | Owns | May depend on | State |
+|---|---|---|---|
+| `:core:model` | Domain types, pure Kotlin | kotlinx-datetime | Exists |
+| `:core:common` | Dispatchers, clock, results and errors, logging | coroutines, Kermit | Exists |
+| `:core:localization` | Arabic formatting: digits, plurals, bidi isolation, references, separators | core-base, Compose Resources | Exists |
+| `:core:designsystem` | Generated tokens, the theme, fonts, icons, every component. The only module that imports Material 3 | `:core:localization`, core-base | Exists on v8 tokens; v10 in stage 1 |
+| `:core:ui` | `ScreenState`, the ViewModel base, the scaffold that owns insets, preview and screenshot helpers | `:core:designsystem`, core-base | Exists |
+| `:core:navigation` | Keys, serializers, the navigator interface, deep links | Navigation 3, core-base | Exists with four tabs; one history in stage 1 |
+| `:core:platform` | Location, haptics, share, local notifications, reduced motion, the microphone permission, external apps | core-base | Exists |
+| `:core:quran` | The text, normalisation, page layout and glyph data, quote placement, search, roots and forms, related verses | core-base, Compose Resources (the bundled `quran.db`), SQLDelight | Exists |
+| `:core:astronomy` | The moon and the sun, the lunar-night rule, the city list | core-base, Compose Resources | Exists |
+| `:core:audio` | The recitation player, ayah timing, repeat, speed, downloads; the radio's clock and stations | `:core:quran`, core-base | Exists; the radio in stage 4 |
+| `:core:live` | The live's shared rules: its state, its events, and who may do what in each state. Pure Kotlin, no network; the service runs the same code | core-base | Stage 5 |
+| `:core:tracking` | Verse tracking: our rules for what listeners see, and the seam over the listening library, wherever it runs | `:core:quran`, core-base | Stage 5 |
+| `:core:realtime` | The one interface to the server: join, leave, the microphone, state and events, the account, the schedule. The voice library sits behind it | `:core:live`, core-base | Stage 5 |
+| `:core:database` | SQLDelight schema and migrations: the shelf, settings, downloads, search history | core-base | Exists |
+| `:core:analytics` | The allow-listed event wrapper and the consent gate | core-base | Exists |
+| `:core:update` | The direct APK's own update: the check, the download, its verification (ADR 0010) | `:core:platform`, core-base | Stage 7 |
+| `:core:data` | Repositories (Flow), offline first | `:core:database`, `:core:quran`, `:core:astronomy`, `:core:audio`, `:core:tracking`, `:core:realtime`, core-base | Exists |
+| `:core:domain` | Use cases and business rules | `:core:data` interfaces, the engines' readers, core-base | Exists |
+| `:core:testing` | Fixtures, fakes, screenshot runners, coroutine helpers | test-scoped | Exists |
+
+## The service
+
+| Module | Owns | May depend on | State |
+|---|---|---|---|
+| `:server` | Our small service beside the voice server: accounts, roles, the schedule, questions, stations, and the pass that lets a person into a live | `:core:live`, `:core:model` | Stage 5 |
 
 ## Outside Gradle
 
 | Path | Owns |
 |---|---|
-| `build-logic/` | Convention plugins `qurancommunity.*`, the token generator, resource checks |
-| `tooling/detekt-rules`, `tooling/konsist` | The custom detekt rule set; architecture tests |
-| `firebase/` | `firestore.rules` with emulator tests; Cloud Functions (TypeScript) |
-| `design/` | The binding design handoff, verbatim |
-| `docs/` + `mkdocs.yml` | This site |
+| `build-logic/` | Convention plugins, the token generator, the Quran database build, resource checks |
+| `tooling/detekt-rules`, `tooling/konsist` | The custom lint rules; the architecture tests |
+| `tooling/mushaf-check`, `tooling/recitation-check` | Measuring a page font against its layout; a reciter's timings against the audio |
+| `tooling/tracking-check` | Scoring verse tracking on recorded recitation (stage 5) |
+| `firebase/` | The recitation function (ADR 0007) |
+| `design/` | The design handoff, verbatim: `design/v10/` is the binding one |
+| `docs/` | The plan, the ADRs, the specs, the testing strategy |
+
+## Removed in stage 0
+
+Empty shells of parts that design v10 ends or postpones: `:feature:admin`, `:feature:community`, `:feature:doors`, `:feature:diyaa`, `:feature:hizb`, `:feature:profile`, `:feature:settings`, `:feature:collections`, `:feature:live` (returns in stage 5), `:core:firebase`, `:core:update` (returns in stage 7).
+
+The content engines for the doors and الضياء in `:core:quran` stay: they are proven, and ضِياء returns after this version.

@@ -1,6 +1,6 @@
 # 0026 — «البيت»: one courtyard of wings, built in four releases
 
-- **Status:** accepted, amended by [0031](0031-v9-main-page-radio-moon.md)
+- **Status:** superseded by [0036](0036-design-v10-final.md)
 - **Date:** 2026-12-06
 - **Deciders:** Mohammad Abu Lubad (owner), Claude
 - **Tags:** product, identity, navigation, scope, community

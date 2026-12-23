@@ -4,7 +4,7 @@ Every significant decision about this codebase, in [MADR](https://adr.github.io/
 
 **Rule:** code that contradicts an accepted ADR is a defect, whoever wrote it. If the ADR is wrong, fix the ADR first.
 
-Design and content decisions made with the designer live in [`design/DECISIONS.md`](../../design/DECISIONS.md); the ADRs here link to them rather than repeat them.
+The app's final version is design v10, adopted by [0036](0036-design-v10-final.md): start there. Design and content decisions made with the designer on earlier versions live in [`design/DECISIONS.md`](../../design/DECISIONS.md); the ADRs here link to them rather than repeat them.
 
 ## How to propose one
 
@@ -21,15 +21,15 @@ Design and content decisions made with the designer live in [`design/DECISIONS.m
 | [0002](0002-first-apk-scope.md) | The first APK ships every designed area, including Live and Community | superseded by 0026 | 2026-11-26 |
 | [0003](0003-firebase-free-plan.md) | Firebase on the free Spark plan, with no server code | superseded by 0005 | 2026-11-26 |
 | [0004](0004-quran-assets-in-repo.md) | Quran rendering assets come from QUL and are committed to the repo | accepted | 2026-11-26 |
-| [0005](0005-firebase-blaze-push-notifications.md) | Firebase on Blaze with Cloud Functions for push notifications | accepted | 2026-11-26 |
-| [0006](0006-community-users-and-permissions.md) | Community: review by default, trust granted by moderators, roles as data | accepted | 2026-11-26 |
+| [0005](0005-firebase-blaze-push-notifications.md) | Firebase on Blaze with Cloud Functions for push notifications | accepted, amended by 0036 | 2026-11-26 |
+| [0006](0006-community-users-and-permissions.md) | Community: review by default, trust granted by moderators, roles as data | superseded by 0036 | 2026-11-26 |
 | [0007](0007-recitation-audio-quran-foundation.md) | Recitation audio and timings from the Quran Foundation API, through our backend | accepted | 2026-11-26 |
 | [0008](0008-analytics-and-crash-reporting.md) | Opt-in, purpose-limited analytics and crash reporting with Firebase | accepted | 2026-11-26 |
 | [0009](0009-app-identity.md) | App identity: `almuflihun`, application ID `app.almuflihun` | accepted | 2026-11-26 |
 | [0010](0010-self-updating-apk.md) | The directly distributed APK updates itself | accepted | 2026-11-26 |
 | [0011](0011-architecture-from-sojourn.md) | Architecture and engineering setup reused from Sojourn | accepted | 2026-11-26 |
 | [0012](0012-study-engine.md) | A Quran study engine: collections, advanced search, word study, related verses | accepted | 2026-11-26 |
-| [0013](0013-mushaf-fonts-download.md) | The Mushaf: exact QPC page fonts downloaded once, Digital Khatt bundled as the fallback | accepted, amended by 0016, amended by 0033 | 2026-11-27 |
+| [0013](0013-mushaf-fonts-download.md) | The Mushaf: exact QPC page fonts downloaded once, Digital Khatt bundled as the fallback | accepted, amended by 0016, 0033 and 0036 | 2026-11-27 |
 | [0014](0014-language-ready.md) | Arabic first, built ready for English | accepted | 2026-11-27 |
 | [0015](0015-bundled-quran-database.md) | The Quran ships as one read-only database, built from the sources at compile time | accepted | 2026-11-27 |
 | [0016](0016-mushaf-fonts-woff.md) | Mushaf page fonts are downloaded as WOFF, not WOFF2 | accepted, amended by 0033 | 2026-11-27 |
@@ -42,16 +42,17 @@ Design and content decisions made with the designer live in [`design/DECISIONS.m
 | [0023](0023-reading-settings-mushaf-styles.md) | Reading settings: the Mushaf in QPC V2 or V4 (plain or tajweed), margins and page theme | accepted, §1 superseded by 0033 | 2026-12-04 |
 | [0024](0024-recitation-playback-media3.md) | Recitation playback: Media3 behind a media session on Android, AVPlayer on iOS | accepted | 2026-12-04 |
 | [0025](0025-recitation-timings-from-qul.md) | علي جابر's ayah timings from QUL, not Quran Foundation | accepted | 2026-12-04 |
-| [0026](0026-albayt-courtyard-releases.md) | «البيت»: one courtyard of wings, built in four releases | accepted, amended by 0031 | 2026-12-06 |
-| [0027](0027-halaqat-live-rooms.md) | الحلقات: the house hosts communities' live recitation, voice only, on LiveKit | accepted | 2026-12-06 |
-| [0028](0028-desktop-app.md) | A desktop app for Windows and Mac, from the shared code, in release 2 | accepted | 2026-12-06 |
-| [0029](0029-giving-and-meals.md) | Giving and meals: after the organization exists, private by design | accepted | 2026-12-06 |
+| [0026](0026-albayt-courtyard-releases.md) | «البيت»: one courtyard of wings, built in four releases | superseded by 0036 | 2026-12-06 |
+| [0027](0027-halaqat-live-rooms.md) | الحلقات: the house hosts communities' live recitation, voice only, on LiveKit | superseded by 0036 | 2026-12-06 |
+| [0028](0028-desktop-app.md) | A desktop app for Windows and Mac, from the shared code, in release 2 | accepted, amended by 0036 | 2026-12-06 |
+| [0029](0029-giving-and-meals.md) | Giving and meals: after the organization exists, private by design | accepted, amended by 0036 | 2026-12-06 |
 | [0030](0030-licence-polyform-noncommercial.md) | The code is licensed for non-profit use only: PolyForm Noncommercial 1.0.0 replaces MIT | accepted | 2026-12-06 |
-| [0031](0031-v9-main-page-radio-moon.md) | Design v9 assets: the main page, «إذاعة القرآن», and the moon in release 1 | accepted, amended by 0032 | 2026-12-06 |
-| [0032](0032-design-v9-r1.md) | Design v9 for release 1 is adopted: the yellow accent, two hizbs a day, Digital Khatt on cards | accepted, amended by 0033 | 2026-12-06 |
+| [0031](0031-v9-main-page-radio-moon.md) | Design v9 assets: the main page, «إذاعة القرآن», and the moon in release 1 | accepted, amended by 0032 and 0036 | 2026-12-06 |
+| [0032](0032-design-v9-r1.md) | Design v9 for release 1 is adopted: the yellow accent, two hizbs a day, Digital Khatt on cards | accepted, amended by 0033 and 0036 | 2026-12-06 |
 | [0033](0033-one-printing-1405.md) | One printing: the Mushaf is مصحف المدينة 1405H, with its own fonts and lines | accepted | 2026-12-22 |
 | [0034](0034-recitation-downloads.md) | Recitation downloads: a queue of surahs, run as a user-initiated transfer | accepted | 2026-12-22 |
 | [0035](0035-voice-at-other-speeds.md) | The voice at other speeds: our own stretching (WSOLA) in place of Media3's Sonic | accepted | 2026-12-22 |
+| [0036](0036-design-v10-final.md) | Design v10 is the final design: four places, the Quran as a research place, a radio and one live room | accepted | 2026-12-23 |
 
 ## How these were decided
 

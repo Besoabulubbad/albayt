@@ -1,0 +1,192 @@
+# Testing automatic verse tracking
+
+In a live, the app listens to the reciter and shows every listener the ayah and the word being recited (brief 7.3, 7.10). The listening is done by the Tilawa library, once for each live; our code decides what listeners see. This page says how we know it can be trusted, and when the automatic mode may be switched on.
+
+It applies to the tracking module, the reciter's and moderator's tracking screens, and every upgrade of Tilawa or its model. It adds to [the testing strategy](README.md).
+
+## The promise we test
+
+1. **Listeners never see a guess.** When the place is unsure, the wheel holds the last sure ayah and says so.
+2. **A wrong ayah is the worst failure.** Holding is acceptable; showing another ayah is not.
+3. **The sound never depends on tracking.** If tracking fails, the live goes on and tracking is moved by hand.
+4. **The reciter's voice goes nowhere but the live itself.** No sound, report or usage count is sent to the library's authors or to anyone else. Listeners receive only the result: surah, ayah, word and state.
+
+## What we know before testing
+
+From Tilawa's own documents (version 2.5.1):
+
+- It reports a state (`acquiring`, `locked`, `ambiguous`, `lost`) and candidate places with a confidence, as numbers: surah, ayah, word. It returns no text.
+- Its words are those of the Tanzil Uthmani text, Hafs only.
+- It was measured on an emulator and a simulator, **not on phones.**
+- **Not evaluated by its authors:** fast recitation (حدر), children's voices. Noise, echo and distance lower its accuracy.
+- A short ayah that repeats (a refrain, or opening letters shared by several surahs) cannot be placed from its own words.
+- It sends usage counts unless told not to, and downloads its model (about 33 MB) from its authors' site on first use.
+
+So nothing here is assumed. Each point below is measured by us.
+
+## Where it listens
+
+Tracking runs once for each live, and never on listeners' devices: they would each need the model, spend their battery, and could disagree about the place. Two places remain, and the stage-5 trial chooses between them with numbers:
+
+| | On the reciter's device | On the server |
+|---|---|---|
+| The sound it hears | Straight from the microphone, the cleanest | After the voice server's compression and any lost packets |
+| The build it runs | The phone libraries, marked experimental and not yet measured on phones | The library's first and most tested form |
+| Cost | The reciter's phone also sends voice and draws the page; about 38 MB more in everyone's app | One small process for the one live; nothing added to the app |
+| Reciter on a phone, an iPhone or a desktop | Three different integrations | One |
+| Upgrades and measurement | With an app release, on many kinds of phones | In one place, on the same build the replays use |
+
+Our rules and every layer below are the same in both cases; only layer 4 differs.
+
+## The layers
+
+| # | Layer | What it proves | Where | When |
+|---|---|---|---|---|
+| 1 | Word alignment proof | Tilawa's word 3 of an ayah is our word 3, for all 6,236 ayahs | Host test over Tilawa's reference file and our verse data | Every Tilawa or Quran-data change |
+| 2 | Tracking rules | What listeners see follows the promise under every sequence of engine events | Unit and property tests of our rules, no audio | Every PR |
+| 3 | Replays | Accuracy on real recitation, scored against known truth | Recorded audio pushed through the real engine, scored by `tooling/tracking-check` | Every Tilawa change, every rules change, before release |
+| 4 | Where it runs | It gives the same result as the replay, in real time, for a whole live | On the server: recordings sent through the voice server. On the phone: timed runs on real devices | Every Tilawa change; before release |
+| 5 | End to end | The mark on a listener's screen matches the sound they hear | Two devices and the server, with a known recording as the reciter | Every change to the live's sync; before release |
+| 6 | Rehearsals | It holds in a real live with a real reciter | Test lives, counting corrections by hand | Before the automatic mode is switched on; before release |
+
+### 1. Word alignment proof
+
+Tilawa answers in word numbers, and we draw the word from our own text. One word split differently shifts every mark after it.
+
+- Compare, ayah by ayah, the count and the letters of the words in Tilawa's reference with ours.
+- Every difference is either fixed in a mapping table that the test reads, or fails the build.
+- The reference is pinned by its checksum. A new reference fails the test until the proof is run again.
+- The basmala, the opening letters (حروف مقطعة) and the ayahs of sajda are named cases in the test.
+
+### 2. Tracking rules
+
+Our rules turn engine events, the mode (مقفل, مفتوح, يدوي), the range and the moderator's actions into what listeners see. They are pure code with no clock, no audio and no network, so they can be tested exhaustively.
+
+Rules that must hold for every sequence of inputs (property tests with generated sequences, plus named cases):
+
+- The shown place changes only on a `locked` event, or by a person's action.
+- In `acquiring`, `ambiguous` and `lost` the shown place does not move.
+- In مقفل, a lock outside the range never moves the wheel. It produces one line for the moderator, once.
+- In يدوي, engine events change nothing.
+- The shown word always exists in the shown ayah.
+- A far jump needs more evidence than the next word: the thresholds are set from the replays, not guessed.
+- Two candidates that both fit: the one inside the range is taken, the other is offered to the moderator only.
+- Events that arrive twice, late or out of order give the same result as events in order.
+- A moderator's or reciter's correction («أنا هنا», «السابقة», «التالية») always wins, and the engine resumes from it.
+
+### 3. Replays
+
+The engine gives the same events for the same audio, so accuracy can be measured without a microphone and repeated exactly. Audio is pushed at 16 kHz, the engine's events are saved, and our rules and the scoring run on the saved events.
+
+**The recordings**
+
+| Set | What | Truth | Why |
+|---|---|---|---|
+| A | The whole Quran by the radio's reciter (علي جابر), 114 surahs | Ayah times we already checked against the audio (ADR 0025) | Every ayah is heard at least once, including every repeated and similar ayah |
+| B | Reciters the engine was not trained on (its authors list 32), a fixed sample of surahs each | Published ayah times, spot-checked by ear | Other voices, without flattering the engine |
+| C | Our own reciters, a hizb each, recorded on their own phones | Marked by tool, corrected by ear | The voices and microphones the live will really have |
+| D | Hard cases built by cutting and joining sets A to C | Known by construction | The mistakes that matter: see below |
+
+- Set C needs each reciter's consent. The recordings stay on the owner's machine, outside the repository, and are never uploaded.
+- Set A may be in the engine's training data. It tests our rules and the whole Quran's coverage, not the engine's fairness; set B does that.
+
+**The hard cases (set D)**
+
+- An ayah repeated; going back three ayahs; an ayah skipped.
+- A jump to another surah, inside and outside the range.
+- An ayah quoted from elsewhere during an explanation, then a return.
+- Similar ayahs (المتشابهات) taken from our related-verses data; refrains (الرحمن, المرسلات); الكافرون; the opening letters.
+- The basmala, الاستعاذة, التكبير, the closing words said after a recitation, a long silence, ordinary speech in Arabic, a cough, two voices at once.
+- The start of a live in the middle of a page.
+
+**The conditions**
+
+Each set is also run changed: speed from 0.8 to 1.5 of the original, noise at three levels, room echo, a phone microphone held far, a Bluetooth headset, loud input that clips, and the voice server's compression with 1% and 5% of packets lost.
+
+**What is measured**
+
+Reported per surah, per reciter and per condition, and saved as a scoreboard file so two versions can be compared line by line.
+
+| Measure | Meaning |
+|---|---|
+| Wrong-ayah time | Seconds per hour in which listeners were shown an ayah other than the one being recited |
+| Longest wrong stretch | The longest single time a wrong ayah stayed on screen |
+| False jumps | Times the wheel moved to a place the reciter was not at |
+| Time to the first place | From the first recited word to the first correct ayah shown |
+| Recovery | From a real jump to the correct ayah shown again |
+| Following time | Share of the recitation in which the wheel was following, not holding |
+| Ayah delay | From an ayah's true start to the wheel moving to it |
+| Word delay | From a word's true time to its mark (where word times exist) |
+
+**The bars**
+
+The first full run sets the numbers; until then these are the starting bars for clean recordings (sets A and C, unchanged audio, mode مقفل). A bar is never loosened without an ADR.
+
+| Measure | Bar |
+|---|---|
+| Longest wrong stretch | Under 5 seconds, everywhere in the Quran |
+| Wrong-ayah time | Under 10 seconds per hour |
+| False jumps | None inside the range |
+| Time to the first place | 9 in 10 starts within 8 seconds |
+| Recovery | 9 in 10 real jumps within 10 seconds |
+| Following time | At least 95% |
+| Ayah delay | 9 in 10 within 2 seconds |
+
+Under the changed conditions the wrong-ayah bars stay the same: the engine may hold more, never guess more.
+
+### 4. Where it runs
+
+**If on the server**
+
+- **Same result:** recordings sent through the voice server as a reciter would send them give results within the bars of layer 3.
+- **A long live:** 90 minutes with memory steady, and the processing time for each second of sound written down.
+- **Failure:** if the listening process stops, the live goes on, listeners see the wheel holding, and it starts again by itself.
+
+**If on the reciter's phone**
+
+- **Same result:** a fixed set of recordings gives the same events on the phone as in the replay.
+- **Real time:** processing one second of sound takes well under one second while the phone also sends voice and draws the page. Starting bar: under half a second, 95 times in 100, on the mid-range phone.
+- **A long live:** 90 minutes without the phone throttling from heat, with memory steady, and the battery cost per hour written down.
+- **Start-up:** the first download (progress, resume, a broken file, no space) and the time to be ready, cold and warm.
+- **Interruptions:** a phone call, a headset joined or removed, the screen off, the app in the background, the microphone taken by another app.
+- **Devices:** the owner's phone, one mid-range Android phone, one iPhone. Emulator numbers do not count.
+
+### 5. End to end
+
+A known recording plays as the reciter. A listener device logs when each ayah and word mark appears and when its sound is heard.
+
+- The mark is never ahead of the sound by more than a third of a second, and is within 2 seconds behind it, 9 times in 10.
+- A listener who joins late sees the current place at once.
+- After a lost connection the wheel shows the current place, never an old one.
+- If the reciter's app stops, listeners see the wheel holding, and a moderator can move it by hand.
+
+### 6. Rehearsals
+
+- Every correction a person makes in a test live («السابقة», «التالية», «أنا هنا», a switch to يدوي) is counted. Each one is a failure someone noticed.
+- Only places and states are logged, never sound.
+- A rehearsal's worst moments become cases in set D.
+
+## When the automatic mode may be switched on
+
+All of these, written in the stage's PR:
+
+- Layers 1 and 2 pass.
+- Layer 3 meets its bars on sets A and C, and its wrong-ayah bars under every condition.
+- Layer 4 passes where tracking runs: on the server, or on all three devices.
+- Layer 5 passes.
+- Five rehearsal lives in a row need at most two corrections per hour.
+
+Until then the live ships with tracking by hand, and the reason is written in `docs/research/`.
+
+## Privacy and safety checks
+
+- The library is created with its usage reporting off; a test reads the setting, and a network check during a session shows no request to any host but ours.
+- Its report feature (which sends a sound clip) is never called; a lint rule forbids the call.
+- The model and the reference are verified by checksum after download.
+- A test stops the tracking mid-live and checks that the voice goes on.
+
+## When Tilawa or its model changes
+
+- The version, the model and the reference are pinned by number and checksum.
+- An upgrade runs layers 1, 3 and 4 again and is merged with the two scoreboards side by side.
+- A worse wrong-ayah measure blocks the upgrade.

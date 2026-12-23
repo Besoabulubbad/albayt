@@ -1,6 +1,6 @@
 # 0005 — Firebase on Blaze with Cloud Functions for push notifications
 
-- **Status:** accepted
+- **Status:** accepted, amended by [0036](0036-design-v10-final.md)
 - **Date:** 2026-11-26
 - **Deciders:** Mohammad Abu Lubad, Claude
 - **Tags:** backend, notifications, privacy
