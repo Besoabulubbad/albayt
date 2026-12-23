@@ -9,7 +9,7 @@
 **Stage 1, the theme and the main page** ([#177](https://github.com/Besoabulubbad/albayt/issues/177)). The theme and the main page are in; the Moon page is next.
 
 - [x] The v10 colours, type, spacing, motion and shadows, read from `design/v10/tokens.json`, in both themes; the shared components redrawn to the board; every screenshot re-recorded and looked at (#195)
-- [ ] The lit-door icon, the splash and the notification icon
+- [x] The lit-door icon, the splash and the notification icon, on Android and iPhone, from the design's own files (#197)
 - [x] One history with no tab bar, and the one dock, which shows the recitation outside the Mushaf page (#196)
 - [x] The main page: H1 and H1c, as a visitor sees it (#196). The row that is on air (H1b) is drawn and waits for the live; the lines H1d to H1f come with what they tell (stages 1b and 5)
 - [ ] The Moon page: H4, H4b
@@ -58,6 +58,7 @@ Later, not in this version: the reciter's desktop console, the daily reading, ض
 
 **The designer** (round 3)
 
+- The launcher icon's mark inside the safe circle, so a round mask does not touch it
 - The words for usage data now that it is on by default
 - The notification for an update, and the update's row in الإعدادات
 - Later: the moon page's redesign, the desktop console
@@ -68,6 +69,7 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 23 Dec 2026 | The lit-door icon, the splash, and the mark on notifications | #197 |
 | 23 Dec 2026 | The main page, one history with no tabs, and the dock | #196 |
 | 23 Dec 2026 | The v10 theme: the tokens, the shared components, every screenshot | #195 |
 | 23 Dec 2026 | The dependency check strict in every module | #194 |

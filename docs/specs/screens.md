@@ -7,6 +7,7 @@ The owner and Claude go through every screen to agree what it shows, where its d
 > **Design v8 (2026-12-02, ADR 0022)** replaces v7 as the UI; the v7 note below still holds where v8 does not change it.
 >
 > **Design v7 (2026-11-28, ADR 0018).** The UI now follows `design/` v7: four tabs, the mini player, and the v7 screens. The behaviour agreed below still stands; where v7 differs on fonts, word tap, «تلاوة», the player options, the search types, the first-APK features, the name or analytics, ADR 0018–0020 record the owner's decisions. Screen names below are the v5 ones.
+
 ## Design v10: the screens as built
 
 Each v10 screen's decisions are written here when it is built. The sections after this one are the history of earlier designs.

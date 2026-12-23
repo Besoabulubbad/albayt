@@ -117,6 +117,14 @@ Playing over the internet takes a moment, and nothing on the player says so. The
 
 *Meanwhile:* a ring turning around the play button, built with listening in stage 2.
 
+#### 7. The launcher icon under a round mask
+
+The Android icon is built from `brand/android/res` as delivered. Under a round mask (the Pixel launcher) the two ends of the threshold line reach the edge of the circle. Android keeps only the middle 66 of the 108 grid safe from every mask; the mark is about 58 wide and sits low, so its lowest corners fall outside that circle.
+
+**Please redraw** `ic_launcher_foreground.xml` (and the monochrome layer) so the whole mark, the line's round ends included, sits inside a circle of 66 at the centre of the 108 grid.
+
+*Meanwhile:* the files as delivered. A test keeps the app's copies the same as the design's files, so the fix arrives by replacing them there.
+
 ---
 
 #### Still open from before

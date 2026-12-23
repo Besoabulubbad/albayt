@@ -58,7 +58,7 @@ Android and iPhone move together: a stage is done on both.
 
 ### 1. The theme and the main page
 
-- Tokens of v10 in both themes; the shared pieces (top bar, rows, sheets, buttons). Done. Then the lit-door icon, splash and notification icon.
+- Tokens of v10 in both themes; the shared pieces (top bar, rows, sheets, buttons); the lit-door icon, splash and notification icon. Done.
 - One history with the main page at its root; no tab bar; one dock at the bottom of every screen for whichever sound is playing. Done.
 - The main page (H1, H1c). Done. H1b, the row that is on air, is drawn and waits for the live (stage 5).
 - The Moon page (H4, H4b).
