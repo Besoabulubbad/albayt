@@ -1,6 +1,7 @@
 package app.albayt.core.designsystem.component
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -64,3 +65,16 @@ fun TopBar(
 }
 
 private const val MAX_ACTIONS = 2
+
+/** A screen's large title in `display`, and an optional line under it in `meta`. */
+@Composable
+fun ScreenTitle(title: String, modifier: Modifier = Modifier, subtitle: String? = null) {
+    Column(modifier.fillMaxWidth().padding(horizontal = Space.screenGutter)) {
+        BasicText(
+            title,
+            style = AppTheme.text.display.copy(color = AppTheme.colors.text),
+            modifier = Modifier.semantics { heading() },
+        )
+        if (subtitle != null) BasicText(subtitle, style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted))
+    }
+}

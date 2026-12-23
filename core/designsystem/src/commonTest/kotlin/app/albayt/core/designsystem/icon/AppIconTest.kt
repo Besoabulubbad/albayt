@@ -31,15 +31,12 @@ class AppIconTest {
     }
 
     @Test
-    fun `only_the_meanings_design_v8_draws_alike_share_a_drawable`() {
+    fun `only_the_meanings_the_design_draws_alike_share_a_drawable`() {
         val shared = AppIcon.entries.groupBy { it.resource }.filterValues { it.size > 1 }.values
             .map { it.toSet() }.toSet()
         assertEquals(
             setOf(
-                setOf(AppIcon.TabDhikr, AppIcon.ThemeDark), // moon
-                setOf(AppIcon.TabCommunity, AppIcon.Reply), // message-circle
-                setOf(AppIcon.SectionDiyaa, AppIcon.ThemeLight), // sun
-                setOf(AppIcon.TabSettings, AppIcon.Account), // circle-user
+                setOf(AppIcon.Diyaa, AppIcon.ThemeLight), // sun
             ),
             shared,
         )

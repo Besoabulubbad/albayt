@@ -29,7 +29,8 @@ fun MushafRoute(key: MushafKey, navigator: Navigator) {
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             MushafEffect.Back -> navigator.back()
-            is MushafEffect.OpenElsewhere -> navigator.resetTo(effect.path)
+            is MushafEffect.Open -> navigator.goTo(effect.key)
+            is MushafEffect.ReturnTo -> navigator.returnTo(effect.key)
             MushafEffect.OpenDownloads -> navigator.goTo(DownloadsKey)
             is MushafEffect.Share -> share.shareText(effect.text)
             is MushafEffect.Copy -> clipboard.setText(AnnotatedString(effect.text))

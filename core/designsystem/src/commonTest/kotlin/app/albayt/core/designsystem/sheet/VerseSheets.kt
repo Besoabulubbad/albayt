@@ -77,6 +77,6 @@ private fun AyahSheetSample() = SheetSurface {
             AyahAction(AppIcon.Share, "شارك", noop),
             AyahAction(AppIcon.Copy, "انسخ", noop),
         ),
-        ask = AyahAction(AppIcon.Ask, "اسأل عنها في المجتمع", noop),
+        ask = null,
     )
 }

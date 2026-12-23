@@ -102,6 +102,23 @@ The theme now reads `design/v10/tokens.json`, and the shared components follow t
 
 ---
 
+#### 5. The main page, as built (decided, for you to confirm)
+
+- **The head's line without a city.** A night starts at sunset, so the night of the month cannot be counted before a city is chosen. Until then the line is the phase's name («تربيع أخير»). Round 1's answer 20 says the night needs no place; our astronomy says it does. Please say if another line is wanted.
+- **ذِكر before its stage.** The board draws it open. Until ذِكر is built it is drawn like ضِياء and فُرقان, with the lock, and a tap says «قريبًا».
+- **«قريبًا»** is shown as a line of confirmation at the foot of the page, for four seconds.
+- **The dock for the recitation** has the next ayah at its end, as drawn in Q4b. Its second line is «علي جابر ، تلاوة».
+
+#### 6. The player while it loads (the owner asked on 23 December)
+
+Playing over the internet takes a moment, and nothing on the player says so. The owner wants it shown in قُرآن's player bar, in the dock and in the radio, from the tap until the first sound. It is not drawn.
+
+**Please design:** the play button while the sound is being fetched, in the player bar (Q4), the dock (Q4b) and the radio (R1), and what it says to a screen reader.
+
+*Meanwhile:* a ring turning around the play button, built with listening in stage 2.
+
+---
+
 #### Still open from before
 
 The moon page's redesign; the desktop console.

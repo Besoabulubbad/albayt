@@ -6,32 +6,32 @@ import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 
 /**
- * What features call to move around. Features never touch the back stacks directly; `app:shared` provides
- * [TabNavigator]. The app has four tabs, each with its own back stack (design v8, ADR 0018); every call acts on the
- * current tab's stack.
+ * What features call to move around. The app has one history and no tabs (design v10, brief §4): the main page is at
+ * the bottom, and Back always walks out the way you came in. Features never touch the history directly; `app:shared`
+ * provides [StackNavigator].
  */
 interface Navigator {
-    /** Pushes [key] on the current tab. */
+    /** Opens [key] on top of the place on screen. */
     fun goTo(key: AppNavKey)
 
-    /**
-     * Pops the current tab; at a tab's root it returns to الذكر. Returns false only at الذكر's root (the platform then
-     * handles back).
-     */
+    /** One step back. Returns false only at the main page (the platform then handles back, and the app closes). */
     fun back(): Boolean
 
-    /** Pops until [key] is on top, or to the tab's root if it is not in the stack. */
+    /** Steps back until [key] is on screen, or to the main page if it is not in the history. */
     fun popTo(key: AppNavKey)
 
-    /** Pops every entry on top that [replaces] matches (never the root), then pushes [key]. */
+    /**
+     * Goes to [key] as the place above this one: back to it where it is in the history, dropping what was opened
+     * after it; opened on top when it is not there (the index, from a reader that a notification opened).
+     */
+    fun returnTo(key: AppNavKey)
+
+    /** Drops every place on top that [replaces] matches (never the main page), then opens [key]. */
     fun goToReplacing(key: AppNavKey, replaces: (AppNavKey) -> Boolean)
 
-    /** Shows [tab] where it was left («اسأل عنها في المجتمع» opens المجتمع). */
-    fun openTab(tab: Tab)
-
     /**
-     * For a deep link or a notification: the tab that [path] belongs to ([tabOf]), reset to its root, then [path].
-     * Back from the target then walks a sensible history (docs/guides/quality-bar.md).
+     * For a notification, a widget or a shortcut: the main page, then [path]. Back from the target then walks a
+     * sensible history (docs/guides/quality-bar.md).
      */
     fun resetTo(path: List<AppNavKey>)
 }
@@ -44,43 +44,11 @@ val appNavSerializersModule: SerializersModule = SerializersModule {
     polymorphic(NavKey::class) {
         subclass(HomeKey::class, HomeKey.serializer())
         subclass(MoonKey::class, MoonKey.serializer())
-        subclass(SettingsKey::class, SettingsKey.serializer())
-        subclass(CityPickerKey::class, CityPickerKey.serializer())
-        subclass(WhatWeCollectKey::class, WhatWeCollectKey.serializer())
-        subclass(FeedbackKey::class, FeedbackKey.serializer())
-        subclass(OnboardingKey::class, OnboardingKey.serializer())
+        subclass(AccountKey::class, AccountKey.serializer())
         subclass(QuranHubKey::class, QuranHubKey.serializer())
         subclass(MushafKey::class, MushafKey.serializer())
-        subclass(MushafIndexKey::class, MushafIndexKey.serializer())
         subclass(MushafSearchKey::class, MushafSearchKey.serializer())
         subclass(DownloadsKey::class, DownloadsKey.serializer())
-        subclass(AyahStudyKey::class, AyahStudyKey.serializer())
-        subclass(WordStudyKey::class, WordStudyKey.serializer())
-        subclass(SurahOverviewKey::class, SurahOverviewKey.serializer())
-        subclass(HizbKey::class, HizbKey.serializer())
-        subclass(DoorsKey::class, DoorsKey.serializer())
-        subclass(DoorKey::class, DoorKey.serializer())
-        subclass(DoorAllVersesKey::class, DoorAllVersesKey.serializer())
-        subclass(HikmaPassageKey::class, HikmaPassageKey.serializer())
-        subclass(DiyaaKey::class, DiyaaKey.serializer())
-        subclass(StationKey::class, StationKey.serializer())
-        subclass(CollectionsKey::class, CollectionsKey.serializer())
-        subclass(CollectionKey::class, CollectionKey.serializer())
-        subclass(LiveKey::class, LiveKey.serializer())
-        subclass(VideoPlayerKey::class, VideoPlayerKey.serializer())
-        subclass(CommunityKey::class, CommunityKey.serializer())
-        subclass(PostKey::class, PostKey.serializer())
-        subclass(ComposeKey::class, ComposeKey.serializer())
-        subclass(VersePickerKey::class, VersePickerKey.serializer())
-        subclass(ProfileKey::class, ProfileKey.serializer())
-        subclass(MyProfileKey::class, MyProfileKey.serializer())
-        subclass(AdminKey::class, AdminKey.serializer())
-        subclass(AdminReviewKey::class, AdminReviewKey.serializer())
-        subclass(AdminUserKey::class, AdminUserKey.serializer())
-        subclass(AdminRolesKey::class, AdminRolesKey.serializer())
-        subclass(AdminLiveKey::class, AdminLiveKey.serializer())
-        subclass(AdminAnnounceKey::class, AdminAnnounceKey.serializer())
-        subclass(AdminFeedbackKey::class, AdminFeedbackKey.serializer())
     }
 }
 

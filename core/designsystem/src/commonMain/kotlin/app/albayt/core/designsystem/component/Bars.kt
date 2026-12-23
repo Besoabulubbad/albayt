@@ -13,28 +13,24 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
@@ -46,63 +42,6 @@ import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.VerseSizes
-
-/*
- * The tab bar is not in design v10: the app opens on the main page and has no tabs. It stays, in the new colours,
- * until the main page replaces it (plan, stage 1), and leaves with its measures below.
- */
-private val TabBarHeight = 64.dp
-private val TabIndicatorWidth = 56.dp
-private val TabIndicatorHeight = 28.dp
-
-/** One tab: its icon and its name. */
-data class TabItem(val icon: AppIcon, val label: String)
-
-/**
- * The tab bar: on `bg` with a `lineSoft` hairline on top. Each tab is its icon over its name (`caption`). The active
- * one has a pill of `accentTint` behind the icon; the others are `textMuted`.
- */
-@Composable
-fun TabBar(items: List<TabItem>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
-    val colors = AppTheme.colors
-    Column(modifier.fillMaxWidth().background(colors.bg)) {
-        Box(Modifier.fillMaxWidth().height(Border.hairline).background(colors.lineSoft))
-        Row(Modifier.fillMaxWidth().heightIn(min = TabBarHeight).selectableGroup()) {
-            items.forEachIndexed { index, item ->
-                val active = index == selected
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = TabBarHeight)
-                        .semantics { this.selected = active }
-                        .tappable(RoundedCornerShape(Corner.c12), Role.Tab, { onSelect(index) }),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(Space.s4, Alignment.CenterVertically),
-                ) {
-                    Box(
-                        Modifier
-                            .size(TabIndicatorWidth, TabIndicatorHeight)
-                            .background(
-                                if (active) colors.accentTint else Color.Transparent,
-                                RoundedCornerShape(Radius.pill),
-                            ),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(item.icon, null, if (active) colors.onAccentTint else colors.textMuted, Size.icon)
-                    }
-                    BasicText(
-                        item.label,
-                        style = AppTheme.text.caption.copy(
-                            color = if (active) colors.text else colors.textMuted,
-                            textAlign = TextAlign.Center,
-                        ),
-                        maxLines = 1,
-                    )
-                }
-            }
-        }
-    }
-}
 
 /** The player's repeat cycle: off → the ayah → the surah. */
 enum class RepeatMode { Off, Ayah, Surah }

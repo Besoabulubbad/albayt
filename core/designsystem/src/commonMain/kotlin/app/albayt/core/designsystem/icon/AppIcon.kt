@@ -31,7 +31,6 @@ import app.albayt.core.designsystem.resources.ic_circle_x
 import app.albayt.core.designsystem.resources.ic_clock
 import app.albayt.core.designsystem.resources.ic_compass
 import app.albayt.core.designsystem.resources.ic_copy
-import app.albayt.core.designsystem.resources.ic_door_open
 import app.albayt.core.designsystem.resources.ic_download
 import app.albayt.core.designsystem.resources.ic_ellipsis
 import app.albayt.core.designsystem.resources.ic_external_link
@@ -45,6 +44,7 @@ import app.albayt.core.designsystem.resources.ic_info
 import app.albayt.core.designsystem.resources.ic_lightbulb
 import app.albayt.core.designsystem.resources.ic_list
 import app.albayt.core.designsystem.resources.ic_list_start
+import app.albayt.core.designsystem.resources.ic_lock
 import app.albayt.core.designsystem.resources.ic_log_out
 import app.albayt.core.designsystem.resources.ic_map_pin
 import app.albayt.core.designsystem.resources.ic_maximize
@@ -81,6 +81,7 @@ import app.albayt.core.designsystem.resources.ic_sunrise
 import app.albayt.core.designsystem.resources.ic_sunset
 import app.albayt.core.designsystem.resources.ic_timer
 import app.albayt.core.designsystem.resources.ic_trash_2
+import app.albayt.core.designsystem.resources.ic_user
 import app.albayt.core.designsystem.resources.ic_user_round
 import app.albayt.core.designsystem.resources.ic_users_round
 import app.albayt.core.designsystem.resources.ic_video
@@ -91,8 +92,9 @@ import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
 
 /**
- * Every icon the app uses, by meaning (design v8 ICONS.md: Lucide only). A directional icon records the direction it
- * is drawn for ([drawnFor]) and is mirrored in the other one, so it stays right when English arrives (ADR 0014):
+ * Every icon the app uses, by meaning (design/v10/ICONS.md: Lucide only, stroke 1.75). A directional icon records the
+ * direction it is drawn for ([drawnFor]) and is mirrored in the other one, so it stays right when English arrives
+ * (ADR 0014):
  * [Back] is `arrow-right`, drawn for Arabic (it points right = back) and mirrored in English. Media icons, search,
  * volume and repeat never mirror; previous and next keep their right-to-left order, unmirrored (ICONS.md).
  */
@@ -109,11 +111,13 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     ExitFullScreen(Res.drawable.ic_minimize),
     OpenExternal(Res.drawable.ic_external_link, drawnFor = LayoutDirection.Ltr),
 
-    // The four tabs (design v8 ICONS.md)
-    TabDhikr(Res.drawable.ic_moon),
-    TabCommunity(Res.drawable.ic_message_circle),
-    TabQuran(Res.drawable.ic_book_open),
-    TabSettings(Res.drawable.ic_circle_user),
+    // The main page (H1): its places, a locked place, and a person
+    Quran(Res.drawable.ic_book_open),
+    OnAir(Res.drawable.ic_radio),
+    Diyaa(Res.drawable.ic_sun),
+    Furqan(Res.drawable.ic_scale),
+    Locked(Res.drawable.ic_lock),
+    Person(Res.drawable.ic_user),
 
     // Home and hubs
     Profile(Res.drawable.ic_user_round),
@@ -121,14 +125,9 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     Reminders(Res.drawable.ic_bell),
     ReminderSet(Res.drawable.ic_bell_ring),
 
-    // The sections on الذكر (ICONS.md): ادرس، الضياء، الفرقان
-    SectionStudy(Res.drawable.ic_door_open),
-    SectionDiyaa(Res.drawable.ic_sun),
-    SectionFurqan(Res.drawable.ic_scale),
     MushafAndListening(Res.drawable.ic_book_open_text),
     Community(Res.drawable.ic_users_round),
     Collections(Res.drawable.ic_folder),
-    Live(Res.drawable.ic_radio),
 
     // Mushaf, ayah and study
     Index(Res.drawable.ic_list),

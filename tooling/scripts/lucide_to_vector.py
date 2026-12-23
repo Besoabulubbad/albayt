@@ -28,7 +28,7 @@ FILLED = ["bookmark-check"]
 # Lucide name → drawable name (ic_<name> with underscores). One icon per meaning; DESIGN §7 plus the v5 screens.
 ICONS = [
     "chevron-left", "chevron-down", "chevron-up", "x", "search", "settings", "bell", "user-round",
-    "book-open", "scale", "book-open-text", "door-open", "users-round", "bookmark", "bookmark-check", "list",
+    "book-open", "scale", "book-open-text", "users-round", "bookmark", "bookmark-check", "list",
     "play", "pause", "list-start", "share-2", "copy", "volume-2", "skip-forward", "skip-back", "repeat-1", "mic",
     "radio", "quote", "message-circle-question", "lightbulb", "sunrise", "sunset", "compass", "external-link",
     "download", "wifi-off", "check", "circle-check", "clock", "flag", "heart", "message-circle",
@@ -38,6 +38,8 @@ ICONS = [
     # Design v8 (ICONS.md): back, the settings tab, search options, repeat states, rows, community, settings.
     "arrow-right", "circle-user", "sliders-horizontal", "repeat", "folder", "bell-ring", "video", "shield-check",
     "ellipsis", "sun-moon",
+    # Design v10 (design/v10/ICONS.md): a locked place, a person.
+    "lock", "user",
 ]
 
 

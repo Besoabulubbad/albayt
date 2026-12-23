@@ -55,6 +55,7 @@ import app.albayt.core.designsystem.component.RepeatMode
 import app.albayt.core.designsystem.component.ScrolledPage
 import app.albayt.core.designsystem.component.SlidingTopBar
 import app.albayt.core.designsystem.component.Toast
+import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarMinHeight
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.printedLineWidth
@@ -79,7 +80,6 @@ import app.albayt.core.ui.Plural
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.pluralString
 import app.albayt.feature.mushaf.resources.Res
-import app.albayt.feature.mushaf.resources.reader_ask
 import app.albayt.feature.mushaf.resources.reader_ayahs_few
 import app.albayt.feature.mushaf.resources.reader_ayahs_many
 import app.albayt.feature.mushaf.resources.reader_ayahs_one
@@ -465,7 +465,7 @@ private fun Sheet(about: AyahAbout, saved: Boolean, format: AppFormatter, onInte
             AyahAction(AppIcon.Share, stringResource(Res.string.reader_share), { onIntent(MushafIntent.Share(text)) }),
             AyahAction(AppIcon.Copy, stringResource(Res.string.reader_copy), { onIntent(MushafIntent.Copy(text)) }),
         ),
-        ask = AyahAction(AppIcon.Ask, stringResource(Res.string.reader_ask), { onIntent(MushafIntent.Ask) }),
+        ask = null,
         doors = doorsLine(about.doors, format),
     )
 }

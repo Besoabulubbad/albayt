@@ -13,8 +13,6 @@ import app.albayt.core.model.AyahKey
 import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.PlaybackState
-import app.albayt.core.navigation.CommunityKey
-import app.albayt.core.navigation.ComposeKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.QuranHubKey
@@ -64,8 +62,8 @@ class MushafViewModel(
         is MushafIntent.Shown -> shown(intent.page, intent.turned)
         is MushafIntent.Retry -> load(intent.page, force = true)
         MushafIntent.Back -> sendEffect(MushafEffect.Back)
-        MushafIntent.OpenIndex -> sendEffect(MushafEffect.OpenElsewhere(listOf(QuranHubKey)))
-        MushafIntent.OpenSearch -> sendEffect(MushafEffect.OpenElsewhere(listOf(MushafSearchKey())))
+        MushafIntent.OpenIndex -> sendEffect(MushafEffect.ReturnTo(QuranHubKey))
+        MushafIntent.OpenSearch -> sendEffect(MushafEffect.Open(MushafSearchKey()))
         is MushafIntent.Selecting -> selecting(intent)
         is MushafIntent.SheetAction -> sheet(intent)
         is MushafIntent.Reading -> reading(intent)
@@ -125,7 +123,6 @@ class MushafViewModel(
             val many = currentState.selection?.let { it.from != it.to } == true
             setState { copy(notice = if (many) Notice.CopiedMany else Notice.Copied) }
         }
-        MushafIntent.Ask -> ask()
         MushafIntent.DownloadRecitation -> downloadRecitation()
         MushafIntent.NoticeShown -> setState { copy(notice = null) }
     }
@@ -255,14 +252,6 @@ class MushafViewModel(
         setState { copy(notice = if (waits) Notice.DownloadWaitsForWifi else Notice.Downloading, moreOpen = false) }
     }
 
-    /** «اسأل عنها في المجتمع»: a question in المجتمع with this verse attached (design v8 B7). */
-    private fun ask() {
-        val key = currentState.tapped ?: return
-        close()
-        val compose = ComposeKey(postType = QUESTION, verseKey = key.toString())
-        sendEffect(MushafEffect.OpenElsewhere(listOf(CommunityKey, compose)))
-    }
-
     private fun open() {
         viewModelScope.launch {
             val verse = key.verseKey?.let(::parseVerse)
@@ -312,7 +301,6 @@ class MushafViewModel(
 
         /** Saving watches at most this many ayahs (a long range saves them all, but shows the first ones' state). */
         private const val MAX_SAVED_WATCHED = 50
-        private const val QUESTION = "question"
     }
 
     private fun parseVerse(text: String): AyahKey? =

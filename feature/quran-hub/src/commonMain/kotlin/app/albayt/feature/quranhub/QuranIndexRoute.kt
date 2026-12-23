@@ -13,6 +13,7 @@ fun QuranIndexRoute(navigator: Navigator, viewModel: QuranIndexViewModel = koinV
     val state by viewModel.state.collectAsStateWithLifecycle()
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
+            QuranIndexEffect.Back -> navigator.back()
             is QuranIndexEffect.Navigate -> navigator.goTo(effect.key)
         }
     }

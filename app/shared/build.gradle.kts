@@ -30,6 +30,7 @@ kotlin {
             implementation(project(":core:database"))
             implementation(project(":core:data"))
             implementation(project(":core:domain"))
+            implementation(project(":core:model")) // the ayah the dock names
             // Features, as they land.
             implementation(project(":feature:home"))
             implementation(project(":feature:quran-hub"))
@@ -49,11 +50,13 @@ kotlin {
         named("androidHostTest").dependencies {
             implementation(libs.koin.test)
             implementation(libs.ktor.client.core) // the wiring test names the HTTP client's own types
-            implementation(project(":core:model")) // the downloads' state, which a journey changes
             // The journeys: the real screens over the real Quran, used as a reader uses them.
             runtimeOnly(libs.compose.uiTestManifest) // the activity they run in
             implementation(libs.compose.uiTestJunit4)
             implementation(libs.compose.uiTest)
+            implementation(libs.androidx.activity) // the journey through the whole app presses the activity's Back
+            implementation(libs.androidx.testExt.junit) // the rule that gives a journey its activity
+            implementation(libs.androidx.work.testing) // background work is held, not run, while a journey walks
             implementation(libs.robolectric)
             implementation(libs.robolectric.annotations)
             implementation(libs.robolectric.shadowsFramework)

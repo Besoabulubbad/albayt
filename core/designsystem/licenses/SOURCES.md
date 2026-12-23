@@ -10,4 +10,4 @@ IBM Plex Sans Arabic is the UI font (DESIGN §3). Digital Khatt V2 is the Quran 
 
 ## Icons
 
-`src/commonMain/composeResources/drawable/ic_*.xml`: 74 Lucide icons and the filled `bookmark-check` (design v8 ICONS.md added 10 and retired `chevron-right`, `ellipsis-vertical` and `wheat`, 2026-12-02), converted from `lucide-static` **1.82.0** (npm, 2026-11-27) by `tooling/scripts/lucide_to_vector.py` (stroke 1.75, DESIGN §7). Licence: ISC (`Lucide-ISC.txt`). Re-run the script after a version bump; `AppIcon` lists every icon by meaning.
+`src/commonMain/composeResources/drawable/ic_*.xml`: 75 Lucide icons and the filled `bookmark-check` (design v8 ICONS.md added 10 and retired `chevron-right`, `ellipsis-vertical` and `wheat`, 2026-12-02; design v10's main page added `lock` and `user` and retired `door-open`, 2026-12-23), converted from `lucide-static` **1.82.0** (npm, 2026-11-27) by `tooling/scripts/lucide_to_vector.py` (stroke 1.75, DESIGN §7). Licence: ISC (`Lucide-ISC.txt`). Re-run the script after a version bump; `AppIcon` lists every icon by meaning.

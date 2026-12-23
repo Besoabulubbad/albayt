@@ -29,7 +29,6 @@
     <string name="reader_saved">محفوظة</string>
     <string name="reader_share">شارك</string>
     <string name="reader_copy">انسخ</string>
-    <string name="reader_ask">اسأل عنها في المجتمع</string>
     <string name="reader_doors_one">في باب: %1$s</string>
     <string name="reader_doors_two">في بابين: %1$s</string>
     <string name="reader_doors_more">في أبواب: %1$s</string>

@@ -7,6 +7,35 @@ The owner and Claude go through every screen to agree what it shows, where its d
 > **Design v8 (2026-12-02, ADR 0022)** replaces v7 as the UI; the v7 note below still holds where v8 does not change it.
 >
 > **Design v7 (2026-11-28, ADR 0018).** The UI now follows `design/` v7: four tabs, the mini player, and the v7 screens. The behaviour agreed below still stands; where v7 differs on fonts, word tap, «تلاوة», the player options, the search types, the first-APK features, the name or analytics, ADR 0018–0020 record the owner's decisions. Screen names below are the v5 ones.
+## Design v10: the screens as built
+
+Each v10 screen's decisions are written here when it is built. The sections after this one are the history of earlier designs.
+
+### The main page (H1, H1c) and the app's one history
+
+Built 23 December 2026. The board draws it; these are the decisions on top of the board.
+
+- **The app opens on the main page,** and it is the bottom of the app's one history. Back there closes the app. There is no tab bar.
+- **The head's line** is the night of the month («الليلة ٢٥ من الشهر») once a city is chosen on the Moon page. Without a city it is the phase's name («تربيع أخير»): a night starts at sunset, so it cannot be counted without a place. The board shows the night always; the data wins.
+- **The moon is read again** each time the page comes back on screen, since a night may have passed.
+- **The head is the visitor's (H1c),** «دخول», until accounts exist (stage 5). It opens حسابي.
+- **ذِكر is closed, with a lock,** until its own stage (4), like ضِياء and فُرقان. The board draws it open.
+- **A tap on a closed place** says «قريبًا» in a line of confirmation for four seconds, and goes nowhere.
+- **At 200% text** قُرآن's square lies down as a row like the others, as the board draws it.
+- **A place whose screen is not built yet** (the Moon page and حسابي, for a few changes) says so, with the way back. No place leads to a dead end.
+
+**One history**
+
+- Every place opens on top of the one before it, and Back walks out the way you came in.
+- **From the reader,** «ابحث» opens the search on top of the page, and Back returns to the page. «الفهرس» goes back to the index the reader was opened from; when the reader was opened from elsewhere (a notification, the dock), the index opens on top.
+- **A notification** opens its page over the main page, so Back from it walks home.
+
+**The dock (Q4b)**
+
+- It shows at the bottom of every screen while a recitation is under way, playing or paused, except on the Mushaf page, where the reader's own player bar takes that slot.
+- It has play or pause, the ayah being recited with the reciter under it, and the next ayah. A tap on the words opens the Mushaf at that ayah.
+- The radio and the live take the same slot with their stages. Only one sound plays at a time.
+
 ## 1. Home
 
 **Agreed 2026-11-26.**
