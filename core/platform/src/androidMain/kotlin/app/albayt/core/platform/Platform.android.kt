@@ -2,9 +2,9 @@ package app.albayt.core.platform
 
 import android.content.Context
 import android.content.Intent
-import android.net.ConnectivityManager
 import android.provider.Settings
 import androidx.core.content.pm.PackageInfoCompat
+import app.albayt.core.common.Connections
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
@@ -24,11 +24,8 @@ internal class AndroidMotionSettings(private val context: Context) : MotionSetti
 }
 
 internal class AndroidNetworkInfo(private val context: Context) : NetworkInfo {
-    override fun metered(): Boolean {
-        val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return false
-        // With no connection at all Android answers "metered": there is nothing to ask about then.
-        return connectivity.activeNetwork != null && connectivity.isActiveNetworkMetered
-    }
+    /** A VPN counts as what carries it: Wi-Fi behind a VPN is not mobile data ([Connections]). */
+    override fun metered(): Boolean = Connections.metered(context)
 }
 
 actual val platformModule: Module = module {

@@ -11,6 +11,7 @@ import androidx.work.ListenableWorker
 import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import app.albayt.core.audio.SurahNames
+import app.albayt.core.common.Connections
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
@@ -33,6 +34,9 @@ class RecitationDownloadWorker(
             return@coroutineScope Result.success()
         }
         if (before.running) return@coroutineScope Result.success() // the transfer has it
+        // «Wi-Fi فقط» does not allow a Wi-Fi that spends mobile data (a phone's hotspot): later, then.
+        val wifiOnly = inputData.getBoolean(AndroidRecitationScheduler.WIFI_ONLY, false)
+        if (wifiOnly && Connections.metered(applicationContext)) return@coroutineScope Result.retry()
         val notifications = DownloadNotifications(applicationContext, names)
         val shown = launch { notifications.follow(downloader.downloads, ::show) }
         val outcome = try {

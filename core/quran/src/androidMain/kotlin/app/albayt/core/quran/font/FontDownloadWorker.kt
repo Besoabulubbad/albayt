@@ -11,6 +11,8 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import app.albayt.core.common.Connections
 import java.util.concurrent.TimeUnit
 
 /**
@@ -23,16 +25,24 @@ class FontDownloadWorker(
     private val downloader: PageFontDownloader,
 ) : CoroutineWorker(context, params) {
 
-    override suspend fun doWork(): Result = when (downloader.downloadAll()) {
-        DownloadOutcome.Complete -> Result.success()
-        // The connection dropped: WorkManager runs it again, with growing pauses, when the network returns.
-        DownloadOutcome.NoConnection -> Result.retry()
-        // Some pages failed every attempt: try them again later, but not forever (they stay on Digital Khatt).
-        is DownloadOutcome.Incomplete -> if (runAttemptCount < MAX_RUNS) Result.retry() else Result.success()
+    override suspend fun doWork(): Result {
+        // The system woke this for a Wi-Fi network; one that spends mobile data all the same (a phone's hotspot) is
+        // not what «Wi-Fi فقط» allows.
+        if (inputData.getBoolean(WIFI_ONLY, false) && Connections.metered(applicationContext)) return Result.retry()
+        return when (downloader.downloadAll()) {
+            DownloadOutcome.Complete -> Result.success()
+            // The connection dropped: WorkManager runs it again, with growing pauses, when the network returns.
+            DownloadOutcome.NoConnection -> Result.retry()
+            // Some pages failed every attempt: try them again later, but not forever (they stay on Digital Khatt).
+            is DownloadOutcome.Incomplete -> if (runAttemptCount < MAX_RUNS) Result.retry() else Result.success()
+        }
     }
 
-    private companion object {
+    internal companion object {
         const val MAX_RUNS = 5
+
+        /** Input: true when the reader chose «Wi-Fi فقط». */
+        const val WIFI_ONLY = "wifiOnly"
     }
 }
 
@@ -57,12 +67,17 @@ class FontWorkerFactory(private val downloader: PageFontDownloader) : WorkerFact
 internal class WorkManagerFontScheduler(private val context: Context) : FontDownloadScheduler {
 
     override fun start(allowMobileData: Boolean) {
-        val constraints = Constraints.Builder()
-            .setRequiredNetworkType(if (allowMobileData) NetworkType.CONNECTED else NetworkType.UNMETERED)
-            .setRequiresStorageNotLow(true)
-            .build()
+        val constraints = Constraints.Builder().setRequiresStorageNotLow(true)
+        if (allowMobileData) {
+            constraints.setRequiredNetworkType(NetworkType.CONNECTED)
+        } else {
+            // «Wi-Fi فقط»: Wi-Fi also behind a VPN, which Android alone would count as mobile data ([Connections]).
+            // Before Android 9 the system cannot be asked that, and waits for what it calls unmetered.
+            constraints.setRequiredNetworkRequest(Connections.wifi(), NetworkType.UNMETERED)
+        }
         val request = OneTimeWorkRequestBuilder<FontDownloadWorker>()
-            .setConstraints(constraints)
+            .setConstraints(constraints.build())
+            .setInputData(workDataOf(FontDownloadWorker.WIFI_ONLY to !allowMobileData))
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, BACKOFF_SECONDS, TimeUnit.SECONDS)
             .addTag(WORK_NAME)
             .build()
