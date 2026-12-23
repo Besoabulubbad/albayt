@@ -117,7 +117,8 @@ Pure computation from time and place: the moon's phase, lit fraction, distance, 
 
 | Rule | Tool |
 |---|---|
-| The module graph above; from stage 0, no module outside the list | Konsist |
+| The module graph above | Konsist |
+| No module outside the module list, no empty module, no module folder left out of the build | `ModulesTest` |
 | No Material outside `core:designsystem` | Konsist |
 | Tokens, motion, direction, text and inset rules | detekt custom rules |
 | Quran quotes and highlights placed exactly | build-time tests in `core:quran` |

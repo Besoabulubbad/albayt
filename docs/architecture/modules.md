@@ -5,7 +5,7 @@ Every Gradle module of the final version (design v10, [ADR 0036](../adr/0036-des
 **Rules of the list**
 
 - A module exists only when it holds code. An empty shell is removed, and a module is added by the PR that brings its first code.
-- A module not named here fails the architecture test (the test is added in stage 0).
+- A module of the build that is not named here, a module with no code, and a module folder left out of the build each fail `ModulesTest`.
 - "Stage" is the stage of [the plan](../plan.md) that builds it.
 
 ## Application
@@ -68,15 +68,15 @@ All features share one contract: they may depend on `:core:ui`, `:core:designsys
 | Path | Owns |
 |---|---|
 | `build-logic/` | Convention plugins, the token generator, the Quran database build, resource checks |
-| `tooling/detekt-rules`, `tooling/konsist` | The custom lint rules; the architecture tests |
+| `:tooling:detekt-rules`, `:tooling:konsist` | The custom lint rules; the tests of the architecture, of the module list and of the app's name. Both are modules of the build |
 | `tooling/mushaf-check`, `tooling/recitation-check` | Measuring a page font against its layout; a reciter's timings against the audio |
 | `tooling/tracking-check` | Scoring verse tracking on recorded recitation (stage 5) |
 | `firebase/` | The recitation function (ADR 0007) |
 | `design/` | The design handoff, verbatim: `design/v10/` is the binding one |
 | `docs/` | The plan, the ADRs, the specs, the testing strategy |
 
-## Removed in stage 0
+## Removed
 
-Empty shells of parts that design v10 ends or postpones: `:feature:admin`, `:feature:community`, `:feature:doors`, `:feature:diyaa`, `:feature:hizb`, `:feature:profile`, `:feature:settings`, `:feature:collections`, `:feature:live` (returns in stage 5), `:core:firebase` and `:core:update` (both return in stage 1b).
+The empty shells of parts that design v10 ended or postponed were removed in stage 0: `:feature:admin`, `:feature:collections`, `:feature:community`, `:feature:diyaa`, `:feature:doors`, `:feature:hizb`, `:feature:live`, `:feature:moon`, `:feature:profile`, `:feature:settings`, `:core:firebase` and `:core:update`. Those in the tables above return with their first code, in the stage named there.
 
 The content engines for the doors and الضياء in `:core:quran` stay: they are proven, and ضِياء returns after this version.
