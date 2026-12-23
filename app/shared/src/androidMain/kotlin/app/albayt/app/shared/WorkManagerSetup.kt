@@ -2,10 +2,9 @@ package app.albayt.app.shared
 
 import androidx.work.Configuration
 import androidx.work.DelegatingWorkerFactory
+import androidx.work.WorkerFactory
 import app.albayt.core.audio.SurahNames
 import app.albayt.core.audio.download.RecitationDownloader
-import app.albayt.core.audio.download.RecitationWorkerFactory
-import app.albayt.core.quran.font.FontWorkerFactory
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.get
 
@@ -16,10 +15,9 @@ import org.koin.core.component.get
 object WorkManagerSetup : KoinComponent {
     fun configuration(): Configuration = Configuration.Builder()
         .setWorkerFactory(
-            DelegatingWorkerFactory().apply {
-                addFactory(get<FontWorkerFactory>())
-                addFactory(get<RecitationWorkerFactory>())
-            },
+            // Every module that runs work in the background gives its factory, the updater's among them where
+            // the app updates itself.
+            DelegatingWorkerFactory().apply { getKoin().getAll<WorkerFactory>().forEach(::addFactory) },
         )
         // The recitation's transfer is a job of its own, numbered below WorkManager's (ADR 0034).
         .setJobSchedulerJobIdRange(FIRST_JOB, LAST_JOB)

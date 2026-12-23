@@ -37,6 +37,17 @@ Built 23 December 2026. The board draws it; these are the decisions on top of th
 - It has play or pause, the ayah being recited with the reciter under it, and the next ayah. A tap on the words opens the Mushaf at that ayah.
 - The radio and the live take the same slot with their stages. Only one sound plays at a time.
 
+### The app's own update (U1 to U5)
+
+Built 23 December 2026, for the app handed out as a file (ADR 0041). The store build and the iPhone app show none of it.
+
+- **The line under the main page's head** carries the update: «تحديث متوفر» with «حدّث» (U1), «يُنزَّل التحديث ، ٤٠٪» with its bar (U2), «التحديث جاهز» with «ثبّت», and «تعذّر التحديث» with its reason and «أعد المحاولة» (U5). It is on the main page only, stays until the person updates, and never blocks the page.
+- **The app asks for the latest version** each time it comes to the front, at most once in fifteen minutes, and in the background about twice a day.
+- **«ثبّت» the first time** opens the sheet before Android's question (U3). «تابع» opens Android's screen; back from it, the install goes on by itself if the person allowed it. «ليس الآن» keeps the fetched file and its line.
+- **A required update (U4)** takes the whole app: no screen, no dock, and Back opens nothing. While it downloads, the button becomes the bar with «يُنزَّل التحديث ، ٤٠٪» under it. When it stops, the reason takes the place of the page's line and the button says «أعد المحاولة»; the board does not draw this state.
+- **The notification** uses U1's words («تحديث متوفر», «الإصدار ٠٫١٫١»), or «حدّث البيت لتكمل» for a required one, on its own channel «تحديث البيت». A tap opens the app. It goes away when the app is opened. It is shown only to a person who allowed notifications.
+- **After the install** Android closes the app; the person opens it again.
+
 ## 1. Home
 
 **Agreed 2026-11-26.**

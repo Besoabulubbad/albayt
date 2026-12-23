@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!--
+      Only in the app that is handed out as a file (ADR 0010): it fetches its own next version, and asks Android's
+      installer to replace it. The store build does not include this module, so it has none of this.
+    -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Asked for by the app when it first needs to tell the person something. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
+    <application>
+        <receiver
+            android:name="app.albayt.core.update.InstallAnswerReceiver"
+            android:exported="false" />
+    </application>
+</manifest>

@@ -1,6 +1,7 @@
 package app.albayt.core.quran
 
 import android.content.Context
+import androidx.work.WorkerFactory
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.SurahNameFont
 import app.albayt.core.quran.db.QuranDatabase
@@ -22,6 +23,7 @@ import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.koin.core.module.Module
+import org.koin.dsl.bind
 import org.koin.dsl.module
 import java.io.File
 
@@ -56,7 +58,7 @@ internal actual val quranStorageModule: Module = module {
     single<FontFiles> { AndroidFontFiles(get<Context>()) }
     single<FontFetcher> { AndroidFontFetcher() }
     single<FontDownloadScheduler> { WorkManagerFontScheduler(get()) }
-    single { FontWorkerFactory(get()) }
+    single { FontWorkerFactory(get()) } bind WorkerFactory::class
     single<PageFontProvider> {
         val cache = get<AndroidPageFontCache>()
         StorePageFontProvider(get(), get()) { page ->

@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.provider.Settings
+import androidx.core.content.pm.PackageInfoCompat
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
@@ -35,4 +36,12 @@ actual val platformModule: Module = module {
     single<MotionSettings> { AndroidMotionSettings(get()) }
     single<LocationProvider> { AndroidLocationProvider(get()) }
     single<NetworkInfo> { AndroidNetworkInfo(get()) }
+    // The app handed out as a file puts its own updater here (ADR 0010); the store build keeps this.
+    single<AppUpdates> { NoAppUpdates(get<Context>().runningVersion()) }
+}
+
+/** The version of the app that is running, as Android knows it. */
+fun Context.runningVersion(): AppVersion {
+    val info = packageManager.getPackageInfo(packageName, 0)
+    return AppVersion(PackageInfoCompat.getLongVersionCode(info).toInt(), info.versionName.orEmpty())
 }

@@ -10,11 +10,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavEntry
@@ -33,6 +37,7 @@ import app.albayt.app.shared.resources.shell_dock_recitation
 import app.albayt.app.shared.resources.shell_soon_action
 import app.albayt.app.shared.resources.shell_soon_body
 import app.albayt.app.shared.resources.shell_soon_title
+import app.albayt.core.common.AppClock
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.Dock
 import app.albayt.core.designsystem.component.DockLabels
@@ -48,11 +53,18 @@ import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.Navigator
 import app.albayt.core.navigation.StackNavigator
 import app.albayt.core.navigation.appSavedStateConfiguration
+import app.albayt.core.platform.AppUpdates
+import app.albayt.core.platform.InstallStart
+import app.albayt.core.platform.MotionSettings
+import app.albayt.core.platform.UpdateState
 import app.albayt.feature.home.homeEntries
 import app.albayt.feature.mushaf.mushafEntries
 import app.albayt.feature.quranhub.quranHubEntries
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
 
 /**
  * The app's shell (design v10, brief §4): one history that survives process death, with the main page at its bottom
@@ -81,27 +93,71 @@ internal fun AppScaffold(modifier: Modifier = Modifier) {
         prepareQuran()
     }
 
+    // The app's own update (ADR 0041): asked for each time the app comes to the front, and never more often than
+    // every few minutes.
+    val updates = koinInject<AppUpdates>()
+    val update by updates.state.collectAsState()
+    val scope = rememberCoroutineScope()
+    val clock = koinInject<AppClock>()
+    var asked by remember { mutableStateOf<Instant?>(null) }
+    // «ثبّت» waits for the sheet before Android's question (U3) the first time; back from that question, it goes on.
+    var askLeave by remember { mutableStateOf(false) }
+    var leaveAsked by remember { mutableStateOf(false) }
+    val install = { if (updates.install() == InstallStart.NeedsPermission) askLeave = true }
+    LifecycleResumeEffect(updates) {
+        val now = clock.now()
+        if (asked.let { it == null || now - it >= CHECK_GAP }) {
+            asked = now
+            scope.launch { updates.check() }
+        }
+        if (leaveAsked) {
+            leaveAsked = false
+            updates.install()
+        }
+        onPauseOrDispose { }
+    }
+    val found = update as? UpdateState.Found
+    val line: @Composable () -> Unit = {
+        if (found != null) UpdateLine(found, onDownload = updates::download, onInstall = install)
+    }
+
     val entries = rememberDecoratedNavEntries(
         backStack = stack,
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
         ),
-        entryProvider = entryProvider(fallback = { comingSoon(it, navigator) }) { appEntries(navigator) },
+        entryProvider = entryProvider(fallback = { comingSoon(it, navigator) }) { appEntries(navigator, line) },
     )
 
     // The Mushaf page reaches the edges of the screen: behind the system bars the ground is the page's paper.
-    val reading = navigator.top is MushafKey
+    // A required update takes the whole app (U4): nothing else can be opened until it is installed.
+    val required = found?.takeIf { it.required }
+    val reading = navigator.top is MushafKey && required == null
     val ground = if (reading) AppTheme.page.paper else AppTheme.colors.bg
     // The shell owns the insets (detekt InsetsOnlyInOwners): every screen keeps clear of the system bars, and ends
     // above the keyboard, so a search's results scroll clear of it.
     Column(modifier.fillMaxSize().background(ground).safeDrawingPadding()) {
-        Box(Modifier.weight(1f)) {
-            NavDisplay(entries = entries, onBack = { navigator.back() })
+        if (required != null) {
+            RequiredUpdate(required, onDownload = updates::download, onInstall = install, Modifier.weight(1f))
+        } else {
+            Box(Modifier.weight(1f)) {
+                NavDisplay(entries = entries, onBack = { navigator.back() })
+            }
+            // On the Mushaf page the reader's own player bar takes this slot, so the two never stack (Q4b).
+            if (!reading) RecitationDock(navigator)
         }
-        // On the Mushaf page the reader's own player bar takes this slot, so the two never stack (the board's Q4b).
-        if (!reading) RecitationDock(navigator)
     }
+    InstallLeaveSheet(
+        visible = askLeave,
+        onContinue = {
+            askLeave = false
+            leaveAsked = true
+            updates.openInstallPermission()
+        },
+        onLater = { askLeave = false },
+        reducedMotion = koinInject<MotionSettings>().reduceMotion,
+    )
 }
 
 /**
@@ -137,9 +193,12 @@ private fun RecitationDock(navigator: Navigator) {
 /** The frames of the first screen and its fonts, before other work starts. */
 private const val FRAMES_FIRST = 30
 
+/** The least time between two questions about a newer version while the app is in use. */
+private val CHECK_GAP = 15.minutes
+
 /** Every feature's entries. Each feature adds its `<name>Entries(navigator)` here. */
-private fun EntryProviderScope<NavKey>.appEntries(navigator: Navigator) {
-    homeEntries(navigator)
+private fun EntryProviderScope<NavKey>.appEntries(navigator: Navigator, line: @Composable () -> Unit) {
+    homeEntries(navigator, line)
     quranHubEntries(navigator)
     mushafEntries(navigator)
 }

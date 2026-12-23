@@ -55,12 +55,18 @@ import org.jetbrains.compose.resources.stringResource
  * The main page, stateless (design v10 H1 and H1c): the head, then قُرآن as the one square, then ذِكر, ضِياء and
  * فُرقان as rows. Each is an icon in a circle and a name; nothing else.
  *
+ * - [line] is the one line under the head, when something wants the place; the app's shell decides which.
  * - There are no accounts yet, so the head is the visitor's (H1c): «دخول».
  * - ذِكر opens with its own stage (plan, stage 4); until then it is closed like ضِياء and فُرقان, and a tap on a
  *   closed place says «قريبًا» for four seconds.
  */
 @Composable
-fun HomeScreen(state: HomeUiState, onIntent: (HomeIntent) -> Unit, modifier: Modifier = Modifier) {
+fun HomeScreen(
+    state: HomeUiState,
+    onIntent: (HomeIntent) -> Unit,
+    modifier: Modifier = Modifier,
+    line: @Composable () -> Unit = {},
+) {
     val language = LocalAppLanguage.current
     val format = remember(language) { AppFormatter(language) }
     val closed = PlaceMark.Locked(stringResource(Res.string.home_locked))
@@ -85,6 +91,8 @@ fun HomeScreen(state: HomeUiState, onIntent: (HomeIntent) -> Unit, modifier: Mod
                 },
                 line = state.moon?.let { headLine(it, format) },
             )
+            // The one line under the head (an update, a role, the word about usage data), when there is one.
+            line()
             MainSquare(stringResource(Res.string.home_quran), AppIcon.Quran, { onIntent(HomeIntent.OpenQuran) })
             MainRow(stringResource(Res.string.home_dhikr), AppIcon.OnAir, openClosed, mark = closed)
             MainRow(stringResource(Res.string.home_diyaa), AppIcon.Diyaa, openClosed, mark = closed)

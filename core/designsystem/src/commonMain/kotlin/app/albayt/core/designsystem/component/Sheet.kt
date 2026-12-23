@@ -133,6 +133,25 @@ fun ModalSheet(
     }
 }
 
+/**
+ * The words of a sheet or of a quiet page (the board's U3): an optional [title] in `title`, and [text] in `meta`
+ * under it. The title is a heading for screen readers.
+ */
+@Composable
+fun SheetText(text: String, modifier: Modifier = Modifier, title: String? = null) {
+    val colors = AppTheme.colors
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s4)) {
+        if (title != null) {
+            BasicText(
+                title,
+                style = AppTheme.text.title.copy(color = colors.text),
+                modifier = Modifier.semantics { heading() },
+            )
+        }
+        BasicText(text, style = AppTheme.text.meta.copy(color = colors.textMuted))
+    }
+}
+
 /** One action of the [AyahBar]: its icon and what it says aloud. */
 data class AyahBarAction(val icon: AppIcon, val label: String, val onClick: () -> Unit)
 

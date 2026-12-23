@@ -8,6 +8,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import androidx.work.WorkerFactory
 import app.albayt.core.audio.download.AndroidRecitationScheduler
 import app.albayt.core.audio.download.AndroidRecitationStorage
 import app.albayt.core.audio.download.RecitationDownloadScheduler
@@ -18,6 +19,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import org.koin.core.module.Module
+import org.koin.dsl.bind
 import org.koin.dsl.module
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -102,5 +104,5 @@ internal actual val audioEngineModule: Module = module {
     single<AudioEngine> { Media3Engine(get()) }
     single<RecitationStorage> { AndroidRecitationStorage(get()) }
     single<RecitationDownloadScheduler> { AndroidRecitationScheduler(get(), get()) }
-    single { RecitationWorkerFactory(get(), get()) }
+    single { RecitationWorkerFactory(get(), get()) } bind WorkerFactory::class
 }

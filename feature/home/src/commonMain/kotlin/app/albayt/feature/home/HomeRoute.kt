@@ -10,7 +10,7 @@ import org.koin.compose.viewmodel.koinViewModel
 
 /** The main page with its ViewModel and navigation; [HomeScreen] is the stateless part. */
 @Composable
-fun HomeRoute(navigator: Navigator, viewModel: HomeViewModel = koinViewModel()) {
+fun HomeRoute(navigator: Navigator, line: @Composable () -> Unit = {}, viewModel: HomeViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
@@ -21,5 +21,5 @@ fun HomeRoute(navigator: Navigator, viewModel: HomeViewModel = koinViewModel()) 
         viewModel.onIntent(HomeIntent.Shown)
         onPauseOrDispose { }
     }
-    HomeScreen(state = state, onIntent = viewModel::onIntent)
+    HomeScreen(state = state, onIntent = viewModel::onIntent, line = line)
 }

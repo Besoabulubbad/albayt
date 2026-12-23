@@ -1,5 +1,8 @@
 package app.albayt.feature.home
 
+import app.albayt.core.designsystem.component.HeadLine
+import app.albayt.core.designsystem.component.LineAction
+import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.domain.MoonToday
 import app.albayt.core.model.MoonPhaseName
 import app.albayt.core.testing.SnapshotCase
@@ -12,6 +15,12 @@ internal val homeSnapshots = listOf(
     SnapshotCase("home", fullMatrix = true) { HomeScreen(HomeUiState(moon), {}) },
     SnapshotCase("home_withPlace") { HomeScreen(HomeUiState(moon.copy(lunarNight = 25)), {}) },
     SnapshotCase("home_soon") { HomeScreen(HomeUiState(moon, soon = true), {}) },
+    // A line under the head, as an update draws it (U1); the app's shell gives the real one.
+    SnapshotCase("home_withLine") {
+        HomeScreen(HomeUiState(moon), {}) {
+            HeadLine("تحديث متوفر", AppIcon.Download, text = "الإصدار ١٫١", action = LineAction("حدّث") {})
+        }
+    },
     SnapshotCase("home_beforeTheMoon") { HomeScreen(HomeUiState(), {}) },
 )
 

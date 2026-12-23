@@ -2,6 +2,7 @@ package app.albayt.core.platform
 
 import org.koin.core.module.Module
 import org.koin.dsl.module
+import platform.Foundation.NSBundle
 import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIApplication
@@ -28,4 +29,13 @@ actual val platformModule: Module = module {
             override fun metered(): Boolean = false
         }
     }
+    // The iPhone app is updated by Apple's ways (ADR 0041).
+    single<AppUpdates> { NoAppUpdates(runningVersion()) }
+}
+
+/** The version in the app's bundle: its build number and the name people read. */
+private fun runningVersion(): AppVersion {
+    val info = NSBundle.mainBundle.infoDictionary
+    val build = (info?.get("CFBundleVersion") as? String)?.toIntOrNull() ?: 0
+    return AppVersion(build, info?.get("CFBundleShortVersionString") as? String ?: "")
 }

@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -12,9 +13,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -23,6 +26,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -33,9 +38,12 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
+import app.albayt.core.designsystem.resources.Res
+import app.albayt.core.designsystem.resources.brand_mark
 import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Corner
 import app.albayt.core.designsystem.tokens.Durations
@@ -45,6 +53,7 @@ import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.button
+import org.jetbrains.compose.resources.painterResource
 import androidx.compose.animation.core.RepeatMode as Pulse
 
 /** The moon in the head of the main page: tonight's phase, what it says aloud, and where a tap goes. */
@@ -334,5 +343,112 @@ fun Dock(
             }
         }
         IconButton(AppIcon.Next, labels.next, onNext)
+    }
+}
+
+/** The one action of a [HeadLine]: a filled chip («حدّث», «ثبّت», «أعد المحاولة», «تمّ»). */
+data class LineAction(val label: String, val onClick: () -> Unit)
+
+/**
+ * A line under the main page's head (the board's `.hline`: U1, U2, U5, H1e): a `surface` fill, radius 18. An icon,
+ * [title] in `label` over [text] in `meta`, and at the end either its one [action] or, while something is on its
+ * way, how far it is ([progress], 0 to 1). It never covers anything and never blocks the page.
+ */
+@Composable
+fun HeadLine(
+    title: String,
+    icon: AppIcon,
+    modifier: Modifier = Modifier,
+    text: String? = null,
+    action: LineAction? = null,
+    progress: Float? = null,
+) {
+    val colors = AppTheme.colors
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = Space.s16, end = Space.s16, top = Space.s8)
+            .background(colors.surface, RoundedCornerShape(Corner.c18))
+            .padding(horizontal = Space.s14, vertical = Space.s10),
+        horizontalArrangement = Arrangement.spacedBy(Space.s10),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = colors.text, size = Measure.iconMedium)
+        Column(Modifier.weight(1f)) {
+            BasicText(title, style = AppTheme.text.label.copy(color = colors.text))
+            if (text != null) BasicText(text, style = AppTheme.text.meta.copy(color = colors.textMuted))
+        }
+        when {
+            action != null -> Chip(action.label, selected = true, onClick = action.onClick, action = true)
+            progress != null -> LevelBar(progress, Modifier.width(Measure.lineProgress))
+        }
+    }
+}
+
+/**
+ * How far something is (the board's `.lvl`): a `surface2` track 8 high with an `accent` fill. Decorative: the words
+ * beside it say the number.
+ */
+@Composable
+fun LevelBar(fraction: Float, modifier: Modifier = Modifier) {
+    val colors = AppTheme.colors
+    val shape = RoundedCornerShape(Radius.pill)
+    Box(modifier.height(Space.s8).background(colors.surface2, shape)) {
+        Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(Space.s8).background(colors.accent, shape))
+    }
+}
+
+/** The lit door, the app's mark (design v10 I1), in one colour. Decorative. */
+@Composable
+fun BrandMark(size: Dp, tint: Color, modifier: Modifier = Modifier) {
+    Image(
+        painter = painterResource(Res.drawable.brand_mark),
+        contentDescription = null,
+        colorFilter = ColorFilter.tint(tint),
+        modifier = modifier.size(size),
+    )
+}
+
+/**
+ * A page that says one thing under the mark (the board's U4): the mark on a tile of `accent`, [title] in `title`,
+ * [text] in `meta`, then what the caller puts under them (the one button, or its progress), and a [caption].
+ */
+@Composable
+fun MarkMessage(
+    title: String,
+    text: String,
+    modifier: Modifier = Modifier,
+    caption: String? = null,
+    content: @Composable () -> Unit,
+) {
+    val colors = AppTheme.colors
+    Column(
+        modifier = modifier.fillMaxWidth().padding(horizontal = Space.s32),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier.size(Measure.markTile).background(colors.accent, RoundedCornerShape(Corner.c18)),
+            contentAlignment = Alignment.Center,
+        ) {
+            BrandMark(Measure.markOnTile, colors.onAccent)
+        }
+        BasicText(
+            title,
+            style = AppTheme.text.title.copy(color = colors.text, textAlign = TextAlign.Center),
+            modifier = Modifier.padding(top = Space.s14).semantics { heading() },
+        )
+        BasicText(
+            text,
+            style = AppTheme.text.meta.copy(color = colors.textMuted, textAlign = TextAlign.Center),
+            modifier = Modifier.padding(top = Space.s6, bottom = Space.s16),
+        )
+        content()
+        if (caption != null) {
+            BasicText(
+                caption,
+                style = AppTheme.text.caption.copy(color = colors.textMuted, textAlign = TextAlign.Center),
+                modifier = Modifier.padding(top = Space.s10),
+            )
+        }
     }
 }

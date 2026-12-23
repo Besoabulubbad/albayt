@@ -4,11 +4,11 @@ import android.app.Application
 import androidx.work.Configuration
 import app.albayt.app.shared.WorkManagerSetup
 import app.albayt.app.shared.initKoin
-import app.albayt.core.audio.NotificationLook
-import app.albayt.core.audio.NotificationLookOwner
 import app.albayt.core.audio.SurahNames
 import app.albayt.core.audio.download.RecitationDownloader
 import app.albayt.core.audio.download.RecitationDownloaderOwner
+import app.albayt.core.common.NotificationLook
+import app.albayt.core.common.NotificationLookOwner
 import org.koin.android.ext.koin.androidContext
 
 /**
@@ -23,7 +23,8 @@ class AlbaytApplication :
     NotificationLookOwner {
     override fun onCreate() {
         super.onCreate()
-        initKoin { androidContext(this@AlbaytApplication) }
+        val koin = initKoin(extra = Flavor.modules(this)) { androidContext(this@AlbaytApplication) }.koin
+        Flavor.started(koin)
     }
 
     override val workManagerConfiguration: Configuration

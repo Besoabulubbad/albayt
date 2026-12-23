@@ -161,6 +161,7 @@ junit = { module = "junit:junit", version.ref = "junit" }
 turbine = { module = "app.cash.turbine:turbine", version.ref = "turbine" }
 robolectric-annotations = { module = "org.robolectric:annotations", version.ref = "robolectric" }
 robolectric-shadowsFramework = { module = "org.robolectric:shadows-framework", version.ref = "robolectric" }
+robolectric-shadowapi = { module = "org.robolectric:shadowapi", version.ref = "robolectric" }
 robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 roborazzi-core = { module = "io.github.takahirom.roborazzi:roborazzi-core", version.ref = "roborazzi" }
 # Image comparison used by Roborazzi's CompareOptions (the pixel tolerance).

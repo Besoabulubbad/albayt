@@ -1,0 +1,166 @@
+package app.albayt.app.shared
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import app.albayt.app.shared.resources.Res
+import app.albayt.app.shared.resources.shell_update_available
+import app.albayt.app.shared.resources.shell_update_bad_file
+import app.albayt.app.shared.resources.shell_update_downloading
+import app.albayt.app.shared.resources.shell_update_downloading_text
+import app.albayt.app.shared.resources.shell_update_failed
+import app.albayt.app.shared.resources.shell_update_install
+import app.albayt.app.shared.resources.shell_update_later
+import app.albayt.app.shared.resources.shell_update_leave_continue
+import app.albayt.app.shared.resources.shell_update_leave_text
+import app.albayt.app.shared.resources.shell_update_leave_title
+import app.albayt.app.shared.resources.shell_update_no_connection
+import app.albayt.app.shared.resources.shell_update_no_space
+import app.albayt.app.shared.resources.shell_update_now
+import app.albayt.app.shared.resources.shell_update_ready
+import app.albayt.app.shared.resources.shell_update_required_caption
+import app.albayt.app.shared.resources.shell_update_required_text
+import app.albayt.app.shared.resources.shell_update_required_title
+import app.albayt.app.shared.resources.shell_update_retry
+import app.albayt.app.shared.resources.shell_update_version
+import app.albayt.core.designsystem.component.Button
+import app.albayt.core.designsystem.component.ButtonKind
+import app.albayt.core.designsystem.component.HeadLine
+import app.albayt.core.designsystem.component.LevelBar
+import app.albayt.core.designsystem.component.LineAction
+import app.albayt.core.designsystem.component.MarkMessage
+import app.albayt.core.designsystem.component.ModalSheet
+import app.albayt.core.designsystem.component.SheetText
+import app.albayt.core.designsystem.icon.AppIcon
+import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.localization.AppFormatter
+import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.platform.UpdateFailure
+import app.albayt.core.platform.UpdateState
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * The update as one line under the main page's head (design v10 U1, U2, U5): a version is ready, it is on its way,
+ * it is here, or it stopped and why. It stays until the person updates, and never blocks the page.
+ */
+@Composable
+internal fun UpdateLine(found: UpdateState.Found, onDownload: () -> Unit, onInstall: () -> Unit) {
+    val format = formatter()
+    when (found) {
+        is UpdateState.Available -> HeadLine(
+            title = stringResource(Res.string.shell_update_available),
+            text = stringResource(Res.string.shell_update_version, format.version(found.release.version.name)),
+            icon = AppIcon.Download,
+            action = LineAction(stringResource(Res.string.shell_update_now), onDownload),
+        )
+        is UpdateState.Downloading -> HeadLine(
+            title = stringResource(Res.string.shell_update_downloading, format.percent(found.percent())),
+            text = stringResource(Res.string.shell_update_downloading_text),
+            icon = AppIcon.Download,
+            progress = found.fraction,
+        )
+        is UpdateState.Ready -> HeadLine(
+            title = stringResource(Res.string.shell_update_ready),
+            text = stringResource(Res.string.shell_update_version, format.version(found.release.version.name)),
+            icon = AppIcon.Download,
+            action = LineAction(stringResource(Res.string.shell_update_install), onInstall),
+        )
+        is UpdateState.Failed -> HeadLine(
+            title = stringResource(Res.string.shell_update_failed),
+            text = failure(found.failure),
+            icon = AppIcon.Warning,
+            action = LineAction(stringResource(Res.string.shell_update_retry), onDownload),
+        )
+    }
+}
+
+/**
+ * An update that is required (design v10 U4): a full page with only the update; nothing else can be opened. While
+ * the version is on its way the button becomes its progress; a stop says why and offers to try again.
+ */
+@Composable
+internal fun RequiredUpdate(
+    found: UpdateState.Found,
+    onDownload: () -> Unit,
+    onInstall: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val format = formatter()
+    val release = found.release
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        MarkMessage(
+            title = stringResource(Res.string.shell_update_required_title),
+            text = when (found) {
+                is UpdateState.Failed -> failure(found.failure)
+                else -> stringResource(Res.string.shell_update_required_text)
+            },
+            caption = stringResource(
+                Res.string.shell_update_required_caption,
+                format.version(release.version.name),
+                format.megabytes(release.size),
+            ),
+        ) {
+            when (found) {
+                is UpdateState.Available ->
+                    Button(stringResource(Res.string.shell_update_now), onDownload, Modifier.fillMaxWidth())
+                is UpdateState.Downloading -> Column(
+                    Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(Space.s8),
+                ) {
+                    LevelBar(found.fraction, Modifier.fillMaxWidth())
+                    SheetText(stringResource(Res.string.shell_update_downloading, format.percent(found.percent())))
+                }
+                is UpdateState.Ready ->
+                    Button(stringResource(Res.string.shell_update_install), onInstall, Modifier.fillMaxWidth())
+                is UpdateState.Failed ->
+                    Button(stringResource(Res.string.shell_update_retry), onDownload, Modifier.fillMaxWidth())
+            }
+        }
+    }
+}
+
+/**
+ * Before Android's own question (design v10 U3), the first time only: Android asks the person to allow installing
+ * from this app, and this sheet says why first. «ليس الآن» keeps the fetched update and its line.
+ */
+@Composable
+internal fun InstallLeaveSheet(visible: Boolean, onContinue: () -> Unit, onLater: () -> Unit, reducedMotion: Boolean) {
+    ModalSheet(visible = visible, onDismiss = onLater, reducedMotion = reducedMotion) {
+        SheetText(
+            title = stringResource(Res.string.shell_update_leave_title),
+            text = stringResource(Res.string.shell_update_leave_text),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(Space.s8), modifier = Modifier.padding(top = Space.s4)) {
+            Button(stringResource(Res.string.shell_update_leave_continue), onContinue, Modifier.fillMaxWidth())
+            val later = stringResource(Res.string.shell_update_later)
+            Button(later, onLater, Modifier.fillMaxWidth(), ButtonKind.Secondary)
+        }
+    }
+}
+
+@Composable
+private fun failure(failure: UpdateFailure): String = stringResource(
+    when (failure) {
+        UpdateFailure.NoConnection -> Res.string.shell_update_no_connection
+        UpdateFailure.NoSpace -> Res.string.shell_update_no_space
+        UpdateFailure.BadFile -> Res.string.shell_update_bad_file
+    },
+)
+
+@Composable
+private fun formatter(): AppFormatter {
+    val language = LocalAppLanguage.current
+    return remember(language) { AppFormatter(language) }
+}
+
+private fun UpdateState.Downloading.percent(): Int = (fraction * PERCENT).toInt().coerceIn(0, PERCENT)
+
+private const val PERCENT = 100

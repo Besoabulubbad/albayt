@@ -76,6 +76,14 @@ For the app handed out as a file (the `direct` build). The store build uses the 
 - **Marking a version as required** is done when it is published: the release workflow takes the lowest version still allowed.
 - **Ready with the first version that is handed out** (plan, stage 1b). Nothing of the cycle waits for a later version.
 
+Added on 23 December 2026, while the cycle was built. Each of these has to be right in the first version, because a version already on a phone cannot learn it later.
+
+- **A version a phone's Android cannot run.** The small file also says the lowest Android the version runs on (`minSdk`). A phone below it is never offered that version and is never locked by it: the version it runs is its last. Without this, such a phone would be told to update to a file Android refuses, for ever.
+- **The small file can grow.** A field the app does not know is passed over, so a later version of the file can say more without breaking the versions already handed out.
+- **How an install can end.** The person says no to Android's question, or Android stops it for its own reasons: the checked file stays, and «ثبّت» asks again. The phone has no room: said as U5's «لا مساحة كافية على هاتفك.», and trying again does not fetch the file again. Android refuses the file: it is deleted and fetched anew, as a file that failed its checks.
+- **The notification** is shown to a person who has allowed notifications. The app does not ask for them because of an update; it asks where the design says (the first «ذكّرني», and a notification switch in الإعدادات). The line on the main page never depends on it.
+- **After the install** Android closes the app and does not open it again; the person opens it. Asked of the designer (round 3).
+
 ### The line about usage data
 
 The answers file says the line (H1f) points to a switch that is off. The owner then decided that collection is on by default (ADR 0039). The line stays, and becomes the place people are told; its words are asked of the designer again.
@@ -95,6 +103,9 @@ The answers file says the line (H1f) points to a switch that is off. The owner t
 - A file with a wrong checksum, a wrong size or another signer is refused and deleted (tests).
 - A download that is cut resumes and ends in the same file (test).
 - A version below the lowest allowed shows only the update, also after a restart and offline (tests).
+- A version this phone's Android cannot run is not offered and does not lock the app (test).
+- Each way an install can end is told apart, and a hand-over that is cut takes its session back (tests).
+- Every `play` build is checked on every `check`: it does not contain the update's module, and its merged manifest does not ask to install packages (`check…StoreRules`, ADR 0010).
 - On the emulator, an installed version updates itself to the next from a test server, end to end, before each release.
 - The rule tests of ADR 0040 use the five levels: nobody but the top owner removes an owner; a «مشرف أول» never receives the list of everyone or an email.
 
