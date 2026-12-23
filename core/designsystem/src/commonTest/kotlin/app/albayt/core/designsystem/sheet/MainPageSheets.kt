@@ -4,16 +4,22 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import app.albayt.core.designsystem.component.Button
 import app.albayt.core.designsystem.component.Dock
 import app.albayt.core.designsystem.component.DockLabels
 import app.albayt.core.designsystem.component.HeadAccount
+import app.albayt.core.designsystem.component.HeadLine
 import app.albayt.core.designsystem.component.HeadMoon
+import app.albayt.core.designsystem.component.LevelBar
+import app.albayt.core.designsystem.component.LineAction
 import app.albayt.core.designsystem.component.MainHead
 import app.albayt.core.designsystem.component.MainRow
 import app.albayt.core.designsystem.component.MainSquare
+import app.albayt.core.designsystem.component.MarkMessage
 import app.albayt.core.designsystem.component.MoonPhase
 import app.albayt.core.designsystem.component.OnAirPill
 import app.albayt.core.designsystem.component.PlaceMark
@@ -31,6 +37,8 @@ internal val homeSnapshots = listOf(
     SnapshotCase("mainHead") { MainHeadSheet() },
     SnapshotCase("dock", fullMatrix = true) { DockSheet() },
     SnapshotCase("moon") { MoonSheet() },
+    SnapshotCase("headLine", fullMatrix = true) { HeadLineSheet() },
+    SnapshotCase("markMessage", fullMatrix = true) { MarkMessageSheet() },
 )
 
 private val noop: () -> Unit = {}
@@ -52,6 +60,27 @@ private fun MainHeadSheet() = Column(verticalArrangement = Arrangement.spacedBy(
     MainHead("البيت", moon, HeadAccount.SignIn("دخول", noop), line = "هلال متناقص")
     MainHead("البيت", null, HeadAccount.SignIn("دخول", noop))
     OnAirPill("مباشر", Modifier.padding(horizontal = Space.screenGutter), still = true)
+}
+
+/** The line under the head as the app's update draws it: ready (U1), on its way (U2), here, and stopped (U5). */
+@Composable
+private fun HeadLineSheet() = Column {
+    HeadLine("تحديث متوفر", AppIcon.Download, text = "الإصدار ١٫١", action = LineAction("حدّث", noop))
+    HeadLine("يُنزَّل التحديث ، ٤٠٪", AppIcon.Download, text = "أكمل ما تفعل ، ونخبرك حين يجهز.", progress = 0.4f)
+    HeadLine("التحديث جاهز", AppIcon.Download, text = "الإصدار ١٫١", action = LineAction("ثبّت", noop))
+    HeadLine("تعذّر التحديث", AppIcon.Warning, text = "لا اتصال الآن.", action = LineAction("أعد المحاولة", noop))
+    HeadLine("تحديث متوفر", AppIcon.Download)
+}
+
+/** The page of a required update (U4): with its button, and while the version is on its way. */
+@Composable
+private fun MarkMessageSheet() = Column(verticalArrangement = Arrangement.spacedBy(Space.s32)) {
+    MarkMessage("حدّث البيت لتكمل", "هذه النسخة لم تعد تعمل. التحديث يأخذ دقيقة.", caption = "الإصدار ١٫١ ، ٢٤ م.ب") {
+        Button("حدّث", noop, Modifier.fillMaxWidth())
+    }
+    MarkMessage("حدّث البيت لتكمل", "هذه النسخة لم تعد تعمل. التحديث يأخذ دقيقة.") {
+        LevelBar(0.4f, Modifier.fillMaxWidth())
+    }
 }
 
 private val dockLabels = DockLabels(play = "شغّل", pause = "أوقف", next = "الآية التالية")

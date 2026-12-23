@@ -117,6 +117,13 @@ internal object Measure {
     /** `.hrow`: the least height of a place on the main page. */
     val mainRow: Dp = 72.dp
 
+    /** U2: the most room the progress takes at the end of a line under the main page's head. */
+    val lineProgress: Dp = 56.dp
+
+    /** U4: the tile of accent that carries the mark, and the mark on it. */
+    val markTile: Dp = 72.dp
+    val markOnTile: Dp = 56.dp
+
     /** `.badge`: a count. */
     val badge: Dp = 20.dp
 

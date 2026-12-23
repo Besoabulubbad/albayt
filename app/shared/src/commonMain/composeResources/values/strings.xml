@@ -6,6 +6,26 @@
     <string name="shell_dock_play">شغّل</string>
     <string name="shell_dock_pause">أوقف</string>
     <string name="shell_dock_next">الآية التالية</string>
+    <!-- The app's own update (design v10 U1 to U5; words from design/v10/DESIGN-ANSWERS-v10.md, round 2, point 4) -->
+    <string name="shell_update_available">تحديث متوفر</string>
+    <string name="shell_update_version">الإصدار %1$s</string>
+    <string name="shell_update_now">حدّث</string>
+    <string name="shell_update_downloading">يُنزَّل التحديث ، %1$s</string>
+    <string name="shell_update_downloading_text">أكمل ما تفعل ، ونخبرك حين يجهز.</string>
+    <string name="shell_update_ready">التحديث جاهز</string>
+    <string name="shell_update_install">ثبّت</string>
+    <string name="shell_update_failed">تعذّر التحديث</string>
+    <string name="shell_update_no_connection">لا اتصال الآن.</string>
+    <string name="shell_update_no_space">لا مساحة كافية على هاتفك.</string>
+    <string name="shell_update_bad_file">الملف لم يجتز الفحص ، سننزّله من جديد.</string>
+    <string name="shell_update_retry">أعد المحاولة</string>
+    <string name="shell_update_leave_title">اسمح للبيت بتثبيت التحديث</string>
+    <string name="shell_update_leave_text">سيسألك أندرويد مرة واحدة أن تسمح للبيت بتثبيت التطبيقات. نستعمل ذلك لتحديث البيت نفسه فقط.</string>
+    <string name="shell_update_leave_continue">تابع</string>
+    <string name="shell_update_later">ليس الآن</string>
+    <string name="shell_update_required_title">حدّث البيت لتكمل</string>
+    <string name="shell_update_required_text">هذه النسخة لم تعد تعمل. التحديث يأخذ دقيقة.</string>
+    <string name="shell_update_required_caption">الإصدار %1$s ، %2$s م.ب</string>
     <!-- A place whose screen is still being built -->
     <string name="shell_soon_title">قريبًا</string>
     <string name="shell_soon_body">هذه الصفحة قيد البناء، وتصل في تحديث قريب.</string>

@@ -1,0 +1,129 @@
+package app.albayt.core.platform
+
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/** A version of the app: its number, which only grows, and the name people read («٠٫١٫٠»). */
+data class AppVersion(val code: Int, val name: String)
+
+/**
+ * A published version, as the small file beside the app file describes it (ADR 0041): where the app file is, its
+ * [size] in bytes and its [sha256], one line of [notes], and the lowest version that may still run ([lowestAllowed]).
+ * [minSdk] is the lowest Android the version runs on (0: any): a phone below it is never offered the version.
+ */
+data class AppRelease(
+    val version: AppVersion,
+    val url: String,
+    val size: Long,
+    val sha256: String,
+    val notes: String,
+    val lowestAllowed: Int,
+    val minSdk: Int = 0,
+)
+
+/** Why an update stopped (design v10 U5). */
+enum class UpdateFailure {
+    /** «لا اتصال الآن.» */
+    NoConnection,
+
+    /** «لا مساحة كافية على هاتفك.» */
+    NoSpace,
+
+    /** «الملف لم يجتز الفحص ، سننزّله من جديد.»: the wrong size, the wrong checksum, or not signed by us. */
+    BadFile,
+}
+
+/** Where the app's own update stands (design v10 U1 to U5). */
+sealed interface UpdateState {
+
+    /** No newer version is known. */
+    data object UpToDate : UpdateState
+
+    /** A newer version is known. It is [required] when the running version is below the lowest still allowed (U4). */
+    sealed interface Found : UpdateState {
+        val release: AppRelease
+        val required: Boolean
+    }
+
+    /** «تحديث متوفر» (U1). */
+    data class Available(override val release: AppRelease, override val required: Boolean) : Found
+
+    /** «التحديث يُنزَّل» (U2), [fraction] of it here. */
+    data class Downloading(
+        override val release: AppRelease,
+        override val required: Boolean,
+        val fraction: Float,
+    ) : Found
+
+    /** «التحديث جاهز» (U2): the file is here and passed its checks. */
+    data class Ready(override val release: AppRelease, override val required: Boolean) : Found
+
+    /** «تعذّر التحديث» (U5). */
+    data class Failed(
+        override val release: AppRelease,
+        override val required: Boolean,
+        val failure: UpdateFailure,
+    ) : Found
+}
+
+/** What asking for the latest version learned. */
+enum class CheckOutcome {
+    /** A newer version that the app did not know of. */
+    Found,
+
+    /** The newer version the app already knew of. */
+    Known,
+
+    /** The running version is the latest. */
+    UpToDate,
+
+    /** The place could not be reached; what was known still holds. */
+    Unreachable,
+}
+
+/** What «ثبّت» did. */
+enum class InstallStart {
+    /** Android's installer has the file. */
+    Started,
+
+    /** Android must first be allowed to install from this app; the sheet before its question comes first (U3). */
+    NeedsPermission,
+
+    /** No checked file is here. */
+    NotReady,
+}
+
+/**
+ * The app's own update (ADR 0010, ADR 0041). Only the Android app that is handed out as a file updates itself
+ * ([supported]); the store build and the iPhone app are updated by their stores, and get [NoAppUpdates].
+ */
+interface AppUpdates {
+    val supported: Boolean
+
+    /** The version that is running. */
+    val running: AppVersion
+
+    val state: StateFlow<UpdateState>
+
+    /** Asks whether a newer version is published: at start, in the background, and by hand. */
+    suspend fun check(): CheckOutcome
+
+    /** «حدّث» and «أعد المحاولة»: fetches the found version, resuming what is already here, and checks the file. */
+    fun download()
+
+    /** «ثبّت»: hands the checked file to Android's own installer. */
+    fun install(): InstallStart
+
+    /** «تابع» on the sheet before Android's question (U3): opens the system's screen for it. */
+    fun openInstallPermission()
+}
+
+/** A build that does not update itself. */
+class NoAppUpdates(override val running: AppVersion) : AppUpdates {
+    override val supported: Boolean = false
+    override val state: StateFlow<UpdateState> = MutableStateFlow(UpdateState.UpToDate)
+    override suspend fun check(): CheckOutcome = CheckOutcome.UpToDate
+    override fun download() = Unit
+    override fun install(): InstallStart = InstallStart.NotReady
+    override fun openInstallPermission() = Unit
+}

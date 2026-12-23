@@ -26,6 +26,18 @@ class AppFormatter(val language: AppLanguage) {
     fun tenths(value: Long): String =
         digits(value / TENTHS) + (if (language == AppLanguage.Arabic) ARABIC_DECIMAL else ".") + digits(value % TENTHS)
 
+    /** A version's name, as people read it: «١٫١٫٠» / "1.1.0" (design v10 U1, «الإصدار ١٫١»). */
+    fun version(name: String): String = when (language) {
+        AppLanguage.Arabic -> localiseDigits(name).replace(".", ARABIC_DECIMAL)
+        AppLanguage.English -> name
+    }
+
+    /** A file's size in megabytes, to one decimal below ten: «٨٫٤» / "8.4", «٢٤» / "24" (design v10 U4, «٢٤ م.ب»). */
+    fun megabytes(bytes: Long): String {
+        val tenths = (bytes * TENTHS + MEGABYTE / 2) / MEGABYTE
+        return if (tenths < TENTHS * TENTHS) tenths(tenths) else digits((tenths + TENTHS / 2) / TENTHS)
+    }
+
     /** A range with an en dash and no spaces: «١٤٣–١٤٤» / "143–144" (DESIGN §2). */
     fun range(from: Int, to: Int): String = "${digits(from)}$EN_DASH${digits(to)}"
 
@@ -77,6 +89,7 @@ class AppFormatter(val language: AppLanguage) {
         const val GROUP = 3
         const val TENTHS = 10
         const val ARABIC_DECIMAL = "٫"
+        private const val MEGABYTE = 1024L * 1024
         const val EN_DASH = '–'
         const val ARABIC_INDIC_ZERO = '٠'
         const val ARABIC_THOUSANDS = "٬"

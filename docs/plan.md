@@ -61,7 +61,7 @@ Android and iPhone move together: a stage is done on both.
 - Tokens of v10 in both themes; the shared pieces (top bar, rows, sheets, buttons); the lit-door icon, splash and notification icon. Done.
 - One history with the main page at its root; no tab bar; one dock at the bottom of every screen for whichever sound is playing. Done.
 - The main page (H1, H1c). Done. H1b, the row that is on air, is drawn and waits for the live (stage 5).
-- The Moon page (H4, H4b).
+- The Moon page (H4, H4b). Built after stage 1b, so the app to hand out comes right after the main page (owner, 2026-12-23).
    - *Exit:* the generator reads `design/v10/tokens.json`; every component's screenshots are re-recorded and reviewed in both themes; a navigation test reaches every built screen and Back walks out the way it came in; the v8 design files leave the tree.
 
 ### 1b. An app to hand out, with its whole update cycle
@@ -76,6 +76,8 @@ Right after the main page, so the owner and a tester follow every later stage on
 - **A required update:** a full screen that locks the app until it is updated (U4), set when a version is published.
 - **Usage counts,** on by default, with the switch that turns them off, the pages that lead to it (A3, A8, A9), the line that tells people, and the Firebase side ([the tracking plan](analytics/tracking-plan.md)).
 - A short page for a tester: how to install the first time.
+
+Built so far: the cycle inside the app (learning of a version at open and in the background, the line on the main page, the notification, the download that resumes, the checks, the install, the required update), with its tests. Left: the release workflow and the signing key, the row in الإعدادات with حسابي's pages, usage counts, the tester's page, and the run on the emulator from a real published version.
    - *Exit:* on the emulator, an installed version finds the next one in each of the three ways and updates itself, end to end; a file with a wrong checksum or another signer is refused; a version below the lowest allowed shows only the update, also offline and after a restart; a cut download resumes; nothing is sent once the usage switch is off, and turning it off forgets the phone (tests for each); and once by hand on the owner's phone.
 
 From then on, each merged screen or stage is published as a new version.

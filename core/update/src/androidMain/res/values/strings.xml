@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The update's notification. Until the designer answers (docs/design-requests.md, round 3) it uses U1's and U4's words. -->
+<resources>
+    <string name="update_channel">تحديث البيت</string>
+    <string name="update_available_title">تحديث متوفر</string>
+    <string name="update_required_title">حدّث البيت لتكمل</string>
+    <string name="update_version">الإصدار %1$s</string>
+</resources>

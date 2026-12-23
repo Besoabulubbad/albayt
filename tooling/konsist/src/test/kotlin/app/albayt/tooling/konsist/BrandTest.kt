@@ -24,6 +24,12 @@ class BrandTest {
     }
 
     @Test
+    fun `the mark drawn inside the app is the design's file`() {
+        val mark = File(root, "core/designsystem/src/commonMain/composeResources/drawable/brand_mark.xml")
+        assertTrue(mark.sameAs(File(root, "design/v10/brand/android/res/drawable/ic_stat_bayt.xml")), "brand_mark.xml")
+    }
+
+    @Test
     fun `the iOS icons and the lit mark are the design's files`() {
         val design = File(root, "design/v10/brand")
         val assets = File(root, "iosApp/iosApp/Assets.xcassets")

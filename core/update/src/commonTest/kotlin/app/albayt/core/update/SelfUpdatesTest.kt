@@ -1,0 +1,365 @@
+package app.albayt.core.update
+
+import app.albayt.core.platform.AppRelease
+import app.albayt.core.platform.AppVersion
+import app.albayt.core.platform.CheckOutcome
+import app.albayt.core.platform.InstallStart
+import app.albayt.core.platform.UpdateFailure
+import app.albayt.core.platform.UpdateState
+import app.albayt.core.testing.runAppTest
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.TestScope
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** The cycle of ADR 0041 over a fake place, a fake phone and a fake installer. */
+class SelfUpdatesTest {
+
+    private val running = AppVersion(1000, "0.1.0")
+    private val next = release(1001, lowestAllowed = 900)
+    private val after = release(1002, lowestAllowed = 900)
+
+    private val place = Place()
+    private val memory = Memory()
+    private val phone = Phone()
+    private val installer = FakeInstaller()
+
+    private fun TestScope.updates() = SelfUpdates(running, place, memory, phone, installer, backgroundScope, ANDROID)
+
+    // Learning of a version
+
+    @Test
+    fun a_newer_version_is_found_and_an_equal_or_older_one_is_not() = runAppTest {
+        val updates = updates()
+        place.latest = release(1000)
+        assertEquals(CheckOutcome.UpToDate, updates.check())
+        place.latest = release(999)
+        assertEquals(CheckOutcome.UpToDate, updates.check())
+        assertEquals(UpdateState.UpToDate, updates.state.value)
+
+        place.latest = next
+        assertEquals(CheckOutcome.Found, updates.check())
+        assertEquals(UpdateState.Available(next, required = false), updates.state.value)
+        assertEquals(next, memory.known(), "the found version is remembered")
+        assertEquals(CheckOutcome.Known, updates.check(), "asking again finds nothing new")
+    }
+
+    @Test
+    fun a_version_this_phones_android_cannot_run_is_never_offered_and_never_locks_it() = runAppTest {
+        val updates = updates()
+        place.latest = release(1001, lowestAllowed = 1001).copy(minSdk = ANDROID + 1)
+        assertEquals(CheckOutcome.UpToDate, updates.check())
+        assertEquals(UpdateState.UpToDate, updates.state.value)
+        assertEquals(null, memory.known())
+
+        val fits = release(1001).copy(minSdk = ANDROID)
+        place.latest = fits
+        assertEquals(CheckOutcome.Found, updates.check())
+        assertEquals(UpdateState.Available(fits, required = false), updates.state.value)
+    }
+
+    @Test
+    fun a_place_that_cannot_be_reached_changes_nothing() = runAppTest {
+        val updates = updates()
+        place.latest = next
+        updates.check()
+        place.latest = null
+        assertEquals(CheckOutcome.Unreachable, updates.check())
+        assertEquals(UpdateState.Available(next, required = false), updates.state.value)
+    }
+
+    // Downloading and checking
+
+    @Test
+    fun a_download_shows_its_progress_and_is_ready_once_the_file_passes_its_checks() = runAppTest {
+        val updates = found(next)
+        val hold = phone.holdFetch()
+        updates.download()
+        testScheduler.runCurrent()
+        assertEquals(UpdateState.Downloading(next, required = false, fraction = 0f), updates.state.value)
+        phone.progress(0.4f)
+        assertEquals(UpdateState.Downloading(next, required = false, fraction = 0.4f), updates.state.value)
+        hold.complete(Fetched.Whole)
+        testScheduler.runCurrent()
+        assertEquals(UpdateState.Ready(next, required = false), updates.state.value)
+        assertEquals(listOf(next), phone.checked)
+    }
+
+    @Test
+    fun a_file_that_fails_its_checks_is_never_offered() = runAppTest {
+        val updates = found(next)
+        phone.passes = false
+        updates.download()
+        testScheduler.runCurrent()
+        assertEquals(UpdateState.Failed(next, required = false, UpdateFailure.BadFile), updates.state.value)
+        assertEquals(InstallStart.NotReady, updates.install())
+        assertTrue(installer.installed.isEmpty())
+    }
+
+    @Test
+    fun a_lost_connection_and_a_full_phone_are_said_and_trying_again_goes_on() = runAppTest {
+        val updates = found(next)
+        phone.fetches = ArrayDeque(listOf(Fetched.NoConnection, Fetched.NoSpace, Fetched.Whole))
+        updates.download()
+        testScheduler.runCurrent()
+        assertEquals(UpdateState.Failed(next, required = false, UpdateFailure.NoConnection), updates.state.value)
+        updates.download()
+        testScheduler.runCurrent()
+        assertEquals(UpdateState.Failed(next, required = false, UpdateFailure.NoSpace), updates.state.value)
+        updates.download()
+        testScheduler.runCurrent()
+        assertEquals(UpdateState.Ready(next, required = false), updates.state.value)
+    }
+
+    @Test
+    fun a_check_does_not_restart_the_download_of_the_same_version() = runAppTest {
+        val updates = found(next)
+        val hold = phone.holdFetch()
+        updates.download()
+        testScheduler.runCurrent()
+        phone.progress(0.6f)
+        assertEquals(CheckOutcome.Known, updates.check())
+        assertEquals(UpdateState.Downloading(next, required = false, fraction = 0.6f), updates.state.value)
+        hold.complete(Fetched.Whole)
+        testScheduler.runCurrent()
+        assertEquals(UpdateState.Ready(next, required = false), updates.state.value)
+    }
+
+    @Test
+    fun a_newer_version_takes_the_place_of_the_one_being_fetched() = runAppTest {
+        val updates = found(next)
+        val hold = phone.holdFetch()
+        updates.download()
+        testScheduler.runCurrent()
+        place.latest = after
+        assertEquals(CheckOutcome.Found, updates.check())
+        assertEquals(UpdateState.Available(after, required = false), updates.state.value)
+        hold.complete(Fetched.Whole)
+        testScheduler.runCurrent()
+        assertEquals(UpdateState.Available(after, required = false), updates.state.value, "the old file is not offered")
+        assertEquals(after, phone.kept, "only the newer version's file is kept")
+    }
+
+    // Installing
+
+    @Test
+    fun installing_waits_for_the_persons_leave_and_then_hands_over_the_checked_file() = runAppTest {
+        val updates = found(next)
+        assertEquals(InstallStart.NotReady, updates.install(), "nothing is here yet")
+        updates.download()
+        testScheduler.runCurrent()
+
+        installer.allowed = false
+        assertEquals(InstallStart.NeedsPermission, updates.install())
+        assertTrue(installer.installed.isEmpty())
+        updates.openInstallPermission()
+        assertEquals(1, installer.permissionOpened)
+
+        installer.allowed = true
+        assertEquals(InstallStart.Started, updates.install())
+        testScheduler.runCurrent()
+        assertEquals(listOf(next), installer.installed)
+    }
+
+    @Test
+    fun an_install_the_person_declines_keeps_the_file_ready_and_can_be_asked_again() = runAppTest {
+        val updates = ready(next)
+        updates.install()
+        testScheduler.runCurrent()
+        installer.end(InstallEnd.Declined)
+        testScheduler.runCurrent()
+        assertEquals(UpdateState.Ready(next, required = false), updates.state.value)
+
+        // A question left unanswered is taken back when «ثبّت» is tapped again.
+        updates.install()
+        testScheduler.runCurrent()
+        updates.install()
+        testScheduler.runCurrent()
+        assertEquals(listOf(next, next, next), installer.installed)
+        assertEquals(1, installer.takenBack)
+    }
+
+    @Test
+    fun an_install_with_no_room_says_so_and_trying_again_does_not_fetch_the_file_again() = runAppTest {
+        val updates = ready(next)
+        updates.install()
+        testScheduler.runCurrent()
+        installer.end(InstallEnd.NoSpace)
+        testScheduler.runCurrent()
+        assertEquals(UpdateState.Failed(next, required = false, UpdateFailure.NoSpace), updates.state.value)
+
+        val fetchedBefore = phone.fetched
+        updates.download()
+        testScheduler.runCurrent()
+        assertEquals(UpdateState.Ready(next, required = false), updates.state.value)
+        assertEquals(fetchedBefore, phone.fetched, "the checked file was still here")
+    }
+
+    @Test
+    fun a_file_android_will_not_take_is_deleted_and_fetched_anew() = runAppTest {
+        val updates = ready(next)
+        updates.install()
+        testScheduler.runCurrent()
+        installer.end(InstallEnd.Refused)
+        testScheduler.runCurrent()
+        assertEquals(UpdateState.Failed(next, required = false, UpdateFailure.BadFile), updates.state.value)
+        assertEquals(null, phone.here, "the refused file is gone")
+
+        val fetchedBefore = phone.fetched
+        updates.download()
+        testScheduler.runCurrent()
+        assertEquals(fetchedBefore + 1, phone.fetched)
+        assertEquals(UpdateState.Ready(next, required = false), updates.state.value)
+    }
+
+    // A required update
+
+    @Test
+    fun a_version_below_the_lowest_allowed_makes_the_update_required_in_every_state() = runAppTest {
+        val must = release(1001, lowestAllowed = 1001)
+        val updates = found(must)
+        assertEquals(UpdateState.Available(must, required = true), updates.state.value)
+        phone.fetches = ArrayDeque(listOf(Fetched.NoConnection, Fetched.Whole))
+        updates.download()
+        testScheduler.runCurrent()
+        assertEquals(UpdateState.Failed(must, required = true, UpdateFailure.NoConnection), updates.state.value)
+        updates.download()
+        testScheduler.runCurrent()
+        assertEquals(UpdateState.Ready(must, required = true), updates.state.value)
+    }
+
+    @Test
+    fun a_required_update_holds_after_a_restart_and_without_a_connection() = runAppTest {
+        val must = release(1001, lowestAllowed = 1001)
+        memory.remember(must)
+        place.latest = null
+        val updates = updates()
+        assertEquals(CheckOutcome.Unreachable, updates.check())
+        assertEquals(UpdateState.Available(must, required = true), updates.state.value)
+    }
+
+    // What a start finds
+
+    @Test
+    fun a_start_finds_the_checked_file_that_was_fetched_before() = runAppTest {
+        memory.remember(next)
+        phone.here = next
+        place.latest = next
+        val updates = updates()
+        assertEquals(CheckOutcome.Known, updates.check(), "a version found before a restart is not found anew")
+        assertEquals(UpdateState.Ready(next, required = false), updates.state.value)
+    }
+
+    @Test
+    fun after_the_update_is_installed_its_file_and_its_notice_are_gone() = runAppTest {
+        memory.remember(release(1000))
+        phone.here = release(1000)
+        place.latest = release(1000)
+        val updates = updates()
+        assertEquals(CheckOutcome.UpToDate, updates.check())
+        assertEquals(UpdateState.UpToDate, updates.state.value)
+        assertEquals(null, phone.here, "the installed version's file is deleted")
+    }
+
+    private suspend fun TestScope.ready(release: AppRelease): SelfUpdates {
+        val updates = found(release)
+        updates.download()
+        testScheduler.runCurrent()
+        assertEquals(UpdateState.Ready(release, required = false), updates.state.value)
+        return updates
+    }
+
+    private suspend fun TestScope.found(release: AppRelease): SelfUpdates {
+        val updates = updates()
+        place.latest = release
+        updates.check()
+        return updates
+    }
+
+    private fun release(code: Int, lowestAllowed: Int = 0) = AppRelease(
+        version = AppVersion(code, "0.1.${code - 1000}"),
+        url = "https://example.org/albayt-$code.apk",
+        size = 1_000,
+        sha256 = "a".repeat(64),
+        notes = "",
+        lowestAllowed = lowestAllowed,
+    )
+
+    private class Place(var latest: AppRelease? = null) : ReleaseFeed {
+        override suspend fun latest(): AppRelease? = latest
+    }
+
+    private class Memory : UpdateMemory {
+        private var known: AppRelease? = null
+        override suspend fun known(): AppRelease? = known
+        override suspend fun remember(release: AppRelease) {
+            known = release
+        }
+    }
+
+    /** The phone's storage: [here] is the checked file it holds; a fetch ends as [fetches] says, or when let go. */
+    private class Phone : AppFile {
+        var here: AppRelease? = null
+        var kept: AppRelease? = null
+        var passes = true
+        var fetches = ArrayDeque<Fetched>()
+        var fetched = 0
+        val checked = mutableListOf<AppRelease>()
+        private var held: CompletableDeferred<Fetched>? = null
+        private var report: (Float) -> Unit = {}
+
+        fun holdFetch() = CompletableDeferred<Fetched>().also { held = it }
+        fun progress(fraction: Float) = report(fraction)
+
+        override suspend fun ready(release: AppRelease): Boolean = here == release
+
+        override suspend fun fetch(release: AppRelease, progress: (Float) -> Unit): Fetched {
+            report = progress
+            fetched++
+            return held?.await() ?: fetches.removeFirstOrNull() ?: Fetched.Whole
+        }
+
+        override suspend fun check(release: AppRelease): Boolean {
+            checked += release
+            if (passes) here = release
+            return passes
+        }
+
+        override suspend fun clear(keep: AppRelease?) {
+            kept = keep
+            if (here != keep) here = null
+        }
+    }
+
+    /** Android's installer: each hand-over waits for its end, as the real one waits for the person's answer. */
+    private class FakeInstaller : Installer {
+        var allowed = true
+        var permissionOpened = 0
+        var takenBack = 0
+        val installed = mutableListOf<AppRelease>()
+        private var waiting = CompletableDeferred<InstallEnd>()
+
+        fun end(end: InstallEnd) = waiting.complete(end)
+
+        override fun allowed() = allowed
+        override fun openPermission() {
+            permissionOpened++
+        }
+        override suspend fun install(release: AppRelease): InstallEnd {
+            installed += release
+            waiting = CompletableDeferred()
+            try {
+                return waiting.await()
+            } catch (e: CancellationException) {
+                takenBack++
+                throw e
+            }
+        }
+    }
+
+    private companion object {
+        const val ANDROID = 30
+    }
+}

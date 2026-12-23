@@ -50,7 +50,8 @@ val appModules: List<Module> = listOf(
  * Starts Koin once per process: from `AlbaytApplication` on Android (which adds `androidContext`) and from
  * `MainViewController` on iOS.
  */
-fun initKoin(platform: KoinAppDeclaration = {}): KoinApplication = startKoin {
+fun initKoin(extra: List<Module> = emptyList(), platform: KoinAppDeclaration = {}): KoinApplication = startKoin {
     platform()
-    modules(appModules)
+    // The build's own modules come last, so they take the place of what the shared ones give by default.
+    modules(appModules + extra)
 }

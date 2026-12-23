@@ -53,6 +53,22 @@ class AppFormatterTest {
     }
 
     @Test
+    fun `a_version_reads_in_the_languages_digits_and_decimal_mark`() {
+        assertEquals("٠٫١٫١", ar.version("0.1.1"))
+        assertEquals("١٫١", ar.version("1.1"))
+        assertEquals("0.1.1", en.version("0.1.1"))
+    }
+
+    @Test
+    fun `megabytes_have_one_decimal_below_ten_and_none_from_ten_up`() {
+        assertEquals("٨٫٤", ar.megabytes(8_812_345))
+        assertEquals("٠٫١", ar.megabytes(100_000))
+        assertEquals("٢٤", ar.megabytes(25_165_824))
+        assertEquals("١٠", ar.megabytes(10_460_000))
+        assertEquals("8.4", en.megabytes(8_812_345))
+    }
+
+    @Test
     fun `isolate_wraps_text_in_first_strong_isolates`() {
         assertEquals("⁨Quran Foundation⁩", ar.isolate("Quran Foundation"))
     }

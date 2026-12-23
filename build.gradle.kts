@@ -90,5 +90,13 @@ dependencyAnalysis {
             onUnusedAnnotationProcessors { severity("fail") }
             onRedundantPlugins { severity("fail") }
         }
+        project(":app:android") {
+            onIncorrectConfiguration {
+                severity("fail")
+                // The analyser looks at the debug build only and asks for `directDebugImplementation`; every
+                // `direct` build updates itself (ADR 0010).
+                exclude(":core:update")
+            }
+        }
     }
 }

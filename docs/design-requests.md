@@ -50,9 +50,12 @@ Round 2's answer drew the opposite: a switch that is off, and a line (H1f) that 
   - it failed, with «أعد المحاولة».
   - Where it sits among the page's rows.
 
+- **The required update when it stops (U4 with U5's reason).** The board draws U4 with its button and says the button becomes the progress; it does not draw the page when the download fails.
+- **After the install.** Android closes the app and does not open it again. Should the notification say «تمّ التحديث ، افتح البيت», or is nothing better?
+
 **No design is needed for** marking a version as required: that is done when it is published.
 
-*Meanwhile:* the row sits at the end of الإعدادات in the pattern of its other rows, and the notification uses U1's words.
+*Meanwhile:* the row sits at the end of الإعدادات in the pattern of its other rows, and the notification uses U1's words. On U4 a stop puts the reason in place of the page's line, with «أعد المحاولة». After the install, nothing is said.
 
 ---
 

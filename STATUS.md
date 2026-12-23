@@ -6,7 +6,17 @@
 
 ## Now
 
-**Stage 1, the theme and the main page** ([#177](https://github.com/Besoabulubbad/albayt/issues/177)). The theme and the main page are in; the Moon page is next.
+**Stage 1b, an app to hand out** ([#187](https://github.com/Besoabulubbad/albayt/issues/187)). It comes before the Moon page, so the file follows the main page directly (owner). The update cycle inside the app is in; publishing it is next.
+
+- [x] The cycle inside the app: it learns of a version when it opens and in the background, shows the line on the main page (U1, U2, U5) and a notification, fetches the file and resumes a cut download, checks its size, checksum and signer, hands it to Android's installer with the sheet before its question (U3), and locks the app when the update is required (U4)
+- [x] The store build cannot update itself: a check on every `play` build fails if it contains the update's code or asks to install packages
+- [ ] Publishing: the version taken from the tag, the signing key (in GitHub's secrets, with a copy for the owner to keep offline), and the release workflow that makes the signed file and the small file beside it
+- [ ] حسابي as a visitor sees it, and الإعدادات with the update's row (A1, A3)
+- [ ] Usage counts, on by default, with their switch and the line that tells people (A8, A9, H1f), and the Firebase side
+- [ ] The tester's page: how to install the first time
+- [ ] On the emulator: a published version updates itself to the next, end to end; then the file goes to the owner
+
+**Stage 1, the theme and the main page** ([#177](https://github.com/Besoabulubbad/albayt/issues/177)). The theme and the main page are in; the Moon page and the cleanup follow stage 1b.
 
 - [x] The v10 colours, type, spacing, motion and shadows, read from `design/v10/tokens.json`, in both themes; the shared components redrawn to the board; every screenshot re-recorded and looked at (#195)
 - [x] The lit-door icon, the splash and the notification icon, on Android and iPhone, from the design's own files (#197)
@@ -27,8 +37,8 @@
 
 ## Next, in this order
 
-1. **Stage 1: the theme and the main page** (the open lines above).
-2. **Stage 1b: an app to hand out** ([#187](https://github.com/Besoabulubbad/albayt/issues/187)). A signed file with its whole update cycle: the notice in the app, the notification, the button in settings, the download, the checks, a required update that locks the app. From then on every finished piece is published as a new version.
+1. **Stage 1b: an app to hand out** (the open lines above). From then on every finished piece is published as a new version.
+2. **Stage 1: the Moon page and the cleanup** (its open lines above).
 
 ## What is left, stage by stage
 
@@ -36,7 +46,7 @@
 |---|---|---|
 | 0 | A clean start | Done |
 | 1 | The theme and the main page | The theme and the main page are in; the Moon page, the icon and the old design files are left |
-| 1b | An app to hand out, with its whole update cycle | Not started |
+| 1b | An app to hand out, with its whole update cycle | The cycle inside the app is built and tested; publishing, الإعدادات, usage counts and the tester's page are left |
 | 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Not started. The engine, the search and the reader work today in the old look. Found on 23 Dec, to fix here: with the page fonts on the device, a screen reader is given the fonts' codes instead of the words of the page. Asked by the owner on 23 Dec, to build here: the player shows that it is loading until the sound starts |
 | 3 | «دراسة» and المرجعيات: words and roots, similar verses, notes, bookmarks, collections | Not started. The data behind them is built |
 | 4 | ذِكر and the radio | Not started |
@@ -60,7 +70,7 @@ Later, not in this version: the reciter's desktop console, the daily reading, ض
 
 - The launcher icon's mark inside the safe circle, so a round mask does not touch it
 - The words for usage data now that it is on by default
-- The notification for an update, and the update's row in الإعدادات
+- The notification for an update, and the update's row in الإعدادات; the required update when its download stops; what is said after the install
 - Later: the moon page's redesign, the desktop console
 
 ## Done
@@ -69,6 +79,7 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 23 Dec 2026 | The update cycle inside the app, and the check that the store build has none of it | #198 |
 | 23 Dec 2026 | The lit-door icon, the splash, and the mark on notifications | #197 |
 | 23 Dec 2026 | The main page, one history with no tabs, and the dock | #196 |
 | 23 Dec 2026 | The v10 theme: the tokens, the shared components, every screenshot | #195 |
