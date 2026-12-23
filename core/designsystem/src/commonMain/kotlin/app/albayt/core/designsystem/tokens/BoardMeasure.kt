@@ -10,6 +10,9 @@ import androidx.compose.ui.unit.dp
  * never sizes one.
  */
 internal object BoardMeasure {
+    /** `.plt`: the least height of the caption line of the player bar. */
+    val playerCaption: Dp = 18.dp
+
     /** `.hmoon`: the moon in the main page's head. */
     val headMoon: Dp = 36.dp
 

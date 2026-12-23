@@ -38,10 +38,12 @@ class PlayerLoadingTest {
 
     @Test
     fun the_player_bars_button_is_the_pause_and_says_it_is_loading_until_the_first_sound() {
-        var state by mutableStateOf(MiniPlayerState(TITLE, playing = true, RepeatMode.Off, SPEED, loading = true))
+        var state by mutableStateOf(
+            PlayerBarState(TITLE, RECITER, playing = true, RepeatMode.Off, SPEED, loading = true),
+        )
         var pressed = 0
-        val actions = MiniPlayerActions({ pressed++ }, noop, noop, noop, noop, noop)
-        compose.setContent { AppTheme { MiniPlayer(state, actions, playerLabels, reducedMotion = true) } }
+        val actions = PlayerBarActions({ pressed++ }, noop, noop, noop, noop, noop)
+        compose.setContent { AppTheme { PlayerBar(state, actions, playerLabels, reducedMotion = true) } }
 
         compose.onNode(hasContentDescription(PAUSE) and hasStateDescription(LOADING)).assertExists().performClick()
         assertEquals(1, pressed, "a press while it loads is a press on pause")
@@ -94,9 +96,10 @@ class PlayerLoadingTest {
         assertEquals(1, pressed)
     }
 
-    private val playerLabels = MiniPlayerLabels(
+    private val playerLabels = PlayerBarLabels(
         play = PLAY,
         pause = PAUSE,
+        loading = LOADING,
         previous = "الآية السابقة",
         next = "الآية التالية",
         repeat = "التكرار",
@@ -104,14 +107,14 @@ class PlayerLoadingTest {
         repeatAyah = "تكرار الآية",
         repeatSurah = "تكرار السورة",
         speed = "السرعة",
-        options = "نطاق التشغيل والمؤقت",
-        loading = LOADING,
+        stop = "إيقاف التلاوة",
     )
 
     private val dockLabels = DockLabels(play = PLAY, pause = PAUSE, next = "الآية التالية", loading = LOADING)
 
     private companion object {
         const val TITLE = "البقرة ٢٥٥"
+        const val RECITER = "علي جابر"
         const val SPEED = "١×"
         const val PLAY = "شغّل"
         const val PAUSE = "أوقف"

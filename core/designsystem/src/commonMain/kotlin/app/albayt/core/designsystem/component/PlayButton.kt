@@ -11,6 +11,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.Dp
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
 import app.albayt.core.designsystem.tokens.Border
@@ -24,8 +25,9 @@ internal data class PlayLabels(val play: String, val pause: String, val loading:
 internal data class PlayColors(val fill: Color, val ink: Color)
 
 /**
- * The round button that plays or pauses, in the player bar and in the dock (the board's `.mp`): a circle of 36 inside
- * a touch target of 48. Its icon is what a press does, so it is the pause while the wish is to play.
+ * The round button that plays or pauses, in the player bar and in the dock (the board's `.pc.on` and `.mp`): a disc
+ * of [diameter] (40 in the player bar, 36 in the dock) inside a touch target of 48. Its icon is what a press does,
+ * so it is the pause while the wish is to play.
  *
  * While the sound is being fetched ([loading]) a ring turns around the circle, a gap away from it, and a screen
  * reader hears [PlayLabels.loading] as the button's state (owner, 2026-12-23; the board does not draw this state
@@ -39,6 +41,7 @@ internal fun PlayButton(
     colors: PlayColors,
     onClick: () -> Unit,
     still: Boolean = false,
+    diameter: Dp = Measure.dockButton,
 ) {
     val pause = playing || loading
     TouchTarget(
@@ -49,9 +52,9 @@ internal fun PlayButton(
         Box(contentAlignment = Alignment.Center) {
             if (loading) {
                 // The ring's own line, and the same again as the gap between it and the circle.
-                TurningRing(still = still, diameter = Measure.dockButton + Border.ring * RING_PARTS, line = Border.ring)
+                TurningRing(still = still, diameter = diameter + Border.ring * RING_PARTS, line = Border.ring)
             }
-            Box(Modifier.size(Measure.dockButton).background(colors.fill, CircleShape), Alignment.Center) {
+            Box(Modifier.size(diameter).background(colors.fill, CircleShape), Alignment.Center) {
                 Icon(
                     if (pause) AppIcon.Pause else AppIcon.Play,
                     if (pause) labels.pause else labels.play,

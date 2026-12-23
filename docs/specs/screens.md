@@ -38,6 +38,16 @@ Built 23 December 2026. The board draws it; these are the decisions on top of th
 - **While the sound is being fetched** (owner, 23 December 2026), here and in the reader's player bar: from the tap until the first sound, a ring turns around the play button, and again whenever the sound stops to fetch more, or the next surah's file is on its way. The button is the pause for as long as the wish is to play, so a press while it loads pauses: what was being fetched stays ready and does not start by itself. A screen reader hears «يُحمَّل الصوت» as the button's state. With reduced motion the ring is still. A recitation that cannot be fetched says so as before, and the ring goes.
 - The radio and the live take the same slot with their stages. Only one sound plays at a time.
 
+**The player bar in the reader (Q4)**
+
+Built 24 December 2026, as the board draws it.
+
+- A caption says what is playing: the surah and the ayah («البقرة ١٥٢») and the reciter («علي جابر»).
+- Under it are six controls, each a whole 48 target, spread over the bar: repeat (off, the ayah, the surah), previous, play or pause, next, the speed (١×، ١٫٢٥×، ١٫٥×، ٠٫٧٥×), and × to stop and close. On the narrowest phone (320 dp) the six fit exactly, at every text size.
+- Where the bar is 420 dp wide or more (a phone on its side, a tablet) the caption sits beside the controls on one row.
+- **× replaces the long press** that used to stop the recitation: nothing in the reader's player exists only as a long press any more (brief, "Removed").
+- The speed's text follows the text size only as far as its target holds it, so a sixth control is never pushed off the bar.
+
 ### The app's own update (U1 to U5)
 
 Built 23 December 2026, for the app handed out as a file (ADR 0041). The store build and the iPhone app show none of it.

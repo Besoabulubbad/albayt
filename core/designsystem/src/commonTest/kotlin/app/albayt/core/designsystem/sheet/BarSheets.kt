@@ -7,11 +7,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.albayt.core.designsystem.component.AyahBar
 import app.albayt.core.designsystem.component.AyahBarAction
-import app.albayt.core.designsystem.component.MiniPlayer
-import app.albayt.core.designsystem.component.MiniPlayerActions
-import app.albayt.core.designsystem.component.MiniPlayerLabels
-import app.albayt.core.designsystem.component.MiniPlayerState
 import app.albayt.core.designsystem.component.PageBar
+import app.albayt.core.designsystem.component.PlayerBar
+import app.albayt.core.designsystem.component.PlayerBarActions
+import app.albayt.core.designsystem.component.PlayerBarLabels
+import app.albayt.core.designsystem.component.PlayerBarState
 import app.albayt.core.designsystem.component.ReaderTopBar
 import app.albayt.core.designsystem.component.ReaderTopBarLabels
 import app.albayt.core.designsystem.component.RepeatMode
@@ -25,17 +25,18 @@ import app.albayt.core.testing.SnapshotCase
  * surah band. Sample copy only. Light and dark at 100, 130 and 200 %, also at 320 dp.
  */
 internal val barSnapshots = listOf(
-    SnapshotCase("miniPlayer", fullMatrix = true) { MiniPlayerSheet() },
-    SnapshotCase("miniPlayerLoading") { MiniPlayerLoadingSheet() },
+    SnapshotCase("playerBar", fullMatrix = true) { PlayerBarSheet() },
+    SnapshotCase("playerBarLoading") { PlayerBarLoadingSheet() },
     SnapshotCase("reader", fullMatrix = true) { ReaderSheet() },
     SnapshotCase("ayahBar", fullMatrix = true) { AyahBarSheet() },
 )
 
 private val noop: () -> Unit = {}
 
-private val playerLabels = MiniPlayerLabels(
+private val playerLabels = PlayerBarLabels(
     play = "شغّل",
     pause = "أوقف",
+    loading = "يُحمَّل الصوت",
     previous = "الآية السابقة",
     next = "الآية التالية",
     repeat = "التكرار",
@@ -43,24 +44,27 @@ private val playerLabels = MiniPlayerLabels(
     repeatAyah = "تكرار الآية",
     repeatSurah = "تكرار السورة",
     speed = "السرعة",
-    options = "نطاق التشغيل والمؤقت",
-    loading = "يُحمَّل الصوت",
+    stop = "إيقاف التلاوة",
 )
 
-private val playerActions = MiniPlayerActions(noop, noop, noop, noop, noop, noop)
+private val playerActions = PlayerBarActions(noop, noop, noop, noop, noop, noop)
 
+private fun player(title: String, playing: Boolean, repeat: RepeatMode, speed: String, loading: Boolean = false) =
+    PlayerBarState(title, reciter = "علي جابر", playing, repeat, speed, loading)
+
+/** The player bar (Q4) playing, paused with the ayah repeated at its longest speed, and repeating the surah. */
 @Composable
-private fun MiniPlayerSheet() = Column {
-    MiniPlayer(MiniPlayerState("البقرة ٢٥٥", playing = true, RepeatMode.Off, "١×"), playerActions, playerLabels)
-    MiniPlayer(MiniPlayerState("البقرة ٢٥٥", playing = false, RepeatMode.Ayah, "١٫٢٥×"), playerActions, playerLabels)
-    MiniPlayer(MiniPlayerState("آل عمران ٢٠٠", playing = true, RepeatMode.Surah, "١×"), playerActions, playerLabels)
+private fun PlayerBarSheet() = Column {
+    PlayerBar(player("البقرة ١٥٢", playing = true, RepeatMode.Off, "١×"), playerActions, playerLabels)
+    PlayerBar(player("البقرة ١٥٢", playing = false, RepeatMode.Ayah, "١٫٢٥×"), playerActions, playerLabels)
+    PlayerBar(player("آل عمران ٢٠٠", playing = true, RepeatMode.Surah, "٠٫٧٥×"), playerActions, playerLabels)
 }
 
 /** The sound is being fetched: the ring around the play button, held still so the picture is the same every time. */
 @Composable
-private fun MiniPlayerLoadingSheet() = Column {
-    val loading = MiniPlayerState("البقرة ٢٥٥", playing = true, RepeatMode.Off, "١×", loading = true)
-    MiniPlayer(loading, playerActions, playerLabels, reducedMotion = true)
+private fun PlayerBarLoadingSheet() = Column {
+    val loading = player("البقرة ١٥٢", playing = true, RepeatMode.Off, "١×", loading = true)
+    PlayerBar(loading, playerActions, playerLabels, reducedMotion = true)
 }
 
 @Composable

@@ -72,6 +72,9 @@
     <string name="reader_play">تشغيل</string>
     <string name="reader_pause">إيقاف مؤقت</string>
     <string name="reader_loading">يُحمَّل الصوت</string>
+    <!-- The player bar's caption (design v10 Q4): what is playing, and who recites it -->
+    <string name="reader_player_title">%1$s %2$s</string>
+    <string name="reader_player_reciter">علي جابر</string>
     <string name="reader_previous">الآية السابقة</string>
     <string name="reader_next">الآية التالية</string>
     <string name="reader_repeat">التكرار</string>

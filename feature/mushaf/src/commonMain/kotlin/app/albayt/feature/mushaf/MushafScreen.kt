@@ -41,12 +41,12 @@ import app.albayt.core.designsystem.component.BarOverPage
 import app.albayt.core.designsystem.component.Button
 import app.albayt.core.designsystem.component.ButtonKind
 import app.albayt.core.designsystem.component.EmptyState
-import app.albayt.core.designsystem.component.MiniPlayer
-import app.albayt.core.designsystem.component.MiniPlayerActions
-import app.albayt.core.designsystem.component.MiniPlayerLabels
-import app.albayt.core.designsystem.component.MiniPlayerState
 import app.albayt.core.designsystem.component.ModalSheet
 import app.albayt.core.designsystem.component.PageBar
+import app.albayt.core.designsystem.component.PlayerBar
+import app.albayt.core.designsystem.component.PlayerBarActions
+import app.albayt.core.designsystem.component.PlayerBarLabels
+import app.albayt.core.designsystem.component.PlayerBarState
 import app.albayt.core.designsystem.component.PrintedLine
 import app.albayt.core.designsystem.component.PrintedPage
 import app.albayt.core.designsystem.component.ReaderTopBar
@@ -120,6 +120,8 @@ import app.albayt.feature.mushaf.resources.reader_order
 import app.albayt.feature.mushaf.resources.reader_page
 import app.albayt.feature.mushaf.resources.reader_pause
 import app.albayt.feature.mushaf.resources.reader_play
+import app.albayt.feature.mushaf.resources.reader_player_reciter
+import app.albayt.feature.mushaf.resources.reader_player_title
 import app.albayt.feature.mushaf.resources.reader_previous
 import app.albayt.feature.mushaf.resources.reader_quarter
 import app.albayt.feature.mushaf.resources.reader_repeat
@@ -558,8 +560,8 @@ private fun MobileDataQuestion(format: AppFormatter, onIntent: (MushafIntent) ->
 }
 
 /**
- * The mini player (design v8 §6) while a recitation is under way: «البقرة ، الآية ٣» and its controls. Until the
- * sound starts, its play button says that it is loading.
+ * The player bar (design v10 Q4) while a recitation is under way: «البقرة ١٥٢» with the reciter, and its six
+ * controls. Until the sound starts, its play button says that it is loading.
  */
 @Composable
 private fun Player(
@@ -571,7 +573,7 @@ private fun Player(
     val playback = state.playback
     val current = playback.current
     val title = if (current != null && state.playingSurah != null) {
-        stringResource(Res.string.reader_sheet_title, state.playingSurah, format.digits(current.ayah))
+        stringResource(Res.string.reader_player_title, state.playingSurah, format.digits(current.ayah))
     } else {
         ""
     }
@@ -582,9 +584,10 @@ private fun Player(
         else -> Res.string.reader_speed_1
     }
     val control = { pressed: PlayerControl -> onIntent(MushafIntent.Player(pressed)) }
-    MiniPlayer(
-        state = MiniPlayerState(
+    PlayerBar(
+        state = PlayerBarState(
             title = title,
+            reciter = stringResource(Res.string.reader_player_reciter),
             playing = playback.playing,
             repeat = when (playback.repeat) {
                 RecitationRepeat.Off -> RepeatMode.Off
@@ -594,15 +597,15 @@ private fun Player(
             speed = stringResource(speed),
             loading = playback.loading,
         ),
-        actions = MiniPlayerActions(
+        actions = PlayerBarActions(
             onPlayPause = { control(PlayerControl.PlayPause) },
             onPrevious = { control(PlayerControl.Previous) },
             onNext = { control(PlayerControl.Next) },
             onRepeat = { control(PlayerControl.Repeat) },
             onSpeed = { control(PlayerControl.Speed) },
-            onOptions = { control(PlayerControl.Stop) },
+            onStop = { control(PlayerControl.Stop) },
         ),
-        labels = MiniPlayerLabels(
+        labels = PlayerBarLabels(
             play = stringResource(Res.string.reader_play),
             pause = stringResource(Res.string.reader_pause),
             previous = stringResource(Res.string.reader_previous),
@@ -612,7 +615,7 @@ private fun Player(
             repeatAyah = stringResource(Res.string.reader_repeat_ayah),
             repeatSurah = stringResource(Res.string.reader_repeat_surah),
             speed = stringResource(Res.string.reader_speed),
-            options = stringResource(Res.string.reader_stop_listening),
+            stop = stringResource(Res.string.reader_stop_listening),
             loading = stringResource(Res.string.reader_loading),
         ),
         reducedMotion = reducedMotion,
