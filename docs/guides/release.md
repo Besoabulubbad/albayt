@@ -62,23 +62,25 @@ A version that has reached the earlier place is never deleted and never taken ba
 
 ## The trial
 
-`tooling/release/trial.sh v0.1.1` needs a running emulator and the signing key on this machine. It:
+`tooling/release/trial.sh v0.1.1` needs a running emulator, the signing key on this machine, and Maestro. It:
 
 1. builds the same code as a release one patch older, signed with the real key, and told to ask the candidate's own `latest.json` instead of the newest version's;
 2. removes the app from the emulator and installs that older build;
-3. leaves the app open, with the line «تحديث متوفر» on the main page.
+3. updates it as a person does (`tooling/release/update-flow.yaml`): from the row in الإعدادات, «حدّث», the download, «ثبّت», the sheet before Android's question, Android's own page for the permission, its question «هل المطلوب تحديث هذا التطبيق؟», and, when Play Protect has not seen the file, its scan;
+4. fails unless the emulator ends on the candidate: "The emulator updated itself to 0.1.1."
 
-From there the update is done by hand on the emulator: «حدّث», the download, «ثبّت», the sheet before Android's question, Android's own screen for the permission, its question «هل المطلوب تحديث هذا التطبيق؟», and, the first time it sees the file, Play Protect's offer to scan it. Then `tooling/release/trial.sh v0.1.1 --ended` reads the version the emulator ends on, and fails unless it is the candidate's.
+The whole trial takes about a minute and a half. It refuses to run against anything but an emulator: it removes the app, and with it everything the app kept.
 
-What the first trial showed (23 December 2026, Pixel 10 emulator, Android 17), to know what to expect:
+- `--early` tries the switch itself: the older build asks the published place as everyone does, and finds the candidate only in the earlier place. The flow first checks that nothing is offered, then turns on «النسخ المبكرة», and the update goes as above. It is run when the switch or the rule behind it changes, before the candidate is promoted for everyone.
+- `--by-hand` installs the older build and stops; the update is done by hand, and `--ended` then says whether it ended on the candidate. A required update locks the app, so it is tried this way.
+- The flow reads Android's own screens by their Arabic words on Android 17. When Android changes them, the flow changes with them.
 
-- A build one patch below the first version is below the lowest allowed, so it shows the required update (U4). Later candidates are tried as ordinary updates, from the line on the main page.
+What the trials showed, to know what to expect:
+
+- A build one patch below the first version is below the lowest allowed, so it shows the required update (U4). Later candidates are tried as ordinary updates.
 - On Android 17 the system opens the app again by itself when the install ends. On the owner's Samsung phone it stayed closed.
-- GitHub needs up to a minute and a half before it serves a release that was just published, promoted or changed. A check made in that minute says «تعذّر الفحص»; the next one finds it.
-
-It refuses to run against anything but an emulator: it removes the app, and with it everything the app kept.
-
-`tooling/release/trial.sh v0.1.1 --early` tries the switch itself: the older build asks the published place as everyone does, and finds the candidate only in the earlier place. The app says it is up to date until «النسخ المبكرة» is turned on; then the line appears and the update goes as above. It is run when the switch or the rule behind it changes, not for every version.
+- GitHub needs up to a minute and a half before it serves a release that was just published, promoted or changed. A check made in that minute says «تعذّر الفحص»; the flow asks again until the version is found.
+- Play Protect offers to scan a file the first time it sees it, and not again.
 
 ## Making a version required
 
