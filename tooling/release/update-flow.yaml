@@ -1,0 +1,71 @@
+# The update, done as a person does it, from the row in الإعدادات to Android's installer (docs/guides/release.md).
+# tooling/release/trial.sh runs it on an emulator, against an installed older version. With `-e EARLY=true` it first
+# checks that nothing is offered, then turns on «النسخ المبكرة» (ADR 0043).
+#
+# The words of Android's own screens are the Arabic ones of Android 17 on a Pixel emulator. When Android changes
+# them, this file changes with them.
+appId: app.albayt
+---
+- launchApp:
+    stopApp: false
+- tapOn: "حسابي"
+- tapOn: "الإعدادات"
+- runFlow:
+    when:
+      true: ${typeof EARLY !== 'undefined' && EARLY == 'true'}
+    commands:
+      # Asked first with the switch off: the version is only in the earlier place, so nothing is offered.
+      - tapOn:
+          text: "افحص الآن"
+          optional: true
+      - assertVisible: "البيت محدَّث"
+      - assertNotVisible: "حدّث"
+      - tapOn: "النسخ المبكرة"
+# GitHub serves a file that was just published up to a minute and a half late: ask until the version is found.
+- repeat:
+    times: 12
+    while:
+      notVisible: "حدّث"
+    commands:
+      - tapOn:
+          text: "افحص الآن"
+          optional: true
+      - extendedWaitUntil:
+          visible: "حدّث"
+          timeout: 10000
+          optional: true
+- tapOn: "حدّث"
+- extendedWaitUntil:
+    visible: "ثبّت"
+    timeout: 300000
+- tapOn: "ثبّت"
+# The first time: the app's sheet before Android's question, then Android's own page for the permission.
+- extendedWaitUntil:
+    visible: "اسمح للبيت بتثبيت التحديث"
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible: "اسمح للبيت بتثبيت التحديث"
+    commands:
+      - tapOn: "تابع"
+      - tapOn: "السماح بتثبيت تطبيقات من هذا المصدر"
+      - back
+- extendedWaitUntil:
+    visible: "هل المطلوب تحديث هذا التطبيق؟"
+    timeout: 30000
+- tapOn: "تحديث"
+# Play Protect offers to scan a file it has not seen before.
+- extendedWaitUntil:
+    visible: "فحص التطبيق"
+    timeout: 15000
+    optional: true
+- runFlow:
+    when:
+      visible: "فحص التطبيق"
+    commands:
+      - tapOn: "فحص التطبيق"
+      - extendedWaitUntil:
+          visible: "يبدو أنّ هذا التطبيق آمن"
+          timeout: 180000
+      - tapOn: "تثبيت"

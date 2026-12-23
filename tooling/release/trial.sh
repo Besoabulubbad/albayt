@@ -1,17 +1,27 @@
 #!/bin/bash
-# Tries a candidate on a running emulator before it becomes the newest version (ADR 0041; docs/guides/release.md).
+# Tries a candidate on a running emulator before it is offered to anyone (ADR 0041; docs/guides/release.md).
 #
-#   tooling/release/trial.sh v0.1.1          install a build one patch older that asks the candidate's small file
-#   tooling/release/trial.sh v0.1.1 --early  the same, with the candidate in the earlier place only (ADR 0043): the
-#                                            app is offered it once «النسخ المبكرة» is turned on in الإعدادات
-#   tooling/release/trial.sh v0.1.1 --ended  after the update was done on the emulator: fail unless it ended on it
+#   tooling/release/trial.sh v0.1.1            install a build one patch older that asks the candidate's small file,
+#                                              update it as a person does (update-flow.yaml), and fail unless the
+#                                              emulator ends on the candidate
+#   tooling/release/trial.sh v0.1.1 --early    the same, with the candidate in the earlier place only (ADR 0043):
+#                                              nothing is offered until «النسخ المبكرة» is turned on
+#   tooling/release/trial.sh v0.1.1 --by-hand  install the older build and stop: the update is done by hand
+#   tooling/release/trial.sh v0.1.1 --ended    after an update done by hand: fail unless it ended on the candidate
 #
-# It needs the signing key on this machine (ALBAYT_KEYSTORE and its three companions in the environment).
+# It needs the signing key on this machine (ALBAYT_KEYSTORE and its three companions in the environment), and
+# Maestro for the update itself. A required update locks the app, so it is tried by hand.
 set -euo pipefail
 
-tag="${1:?usage: trial.sh v0.1.1 [--early | --ended]}"
+usage="usage: trial.sh v0.1.1 [--early | --by-hand | --ended]"
+tag="${1:?$usage}"
+mode="${2:-}"
 version="${tag#v}"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "'$tag' is not a version tag" >&2; exit 2; }
+case "$mode" in
+    "" | --early | --by-hand | --ended) ;;
+    *) echo "$usage" >&2; exit 2 ;;
+esac
 
 adb="${ANDROID_HOME:-$HOME/Library/Android/sdk}/platform-tools/adb"
 serial="${ANDROID_SERIAL:-$("$adb" devices | awk 'NR > 1 && $2 == "device" { print $1; exit }')}"
@@ -21,10 +31,15 @@ export ANDROID_SERIAL="$serial"
 
 installed() { "$adb" shell dumpsys package app.albayt | sed -n 's/^ *versionName=//p' | head -1; }
 
-if [[ "${2:-}" == "--ended" ]]; then
+ended() {
+    local now
     now="$(installed)"
     [[ "$now" == "$version" ]] || { echo "The emulator is on '${now:-no version}', not on $version" >&2; exit 1; }
     echo "The emulator updated itself to $version."
+}
+
+if [[ "$mode" == "--ended" ]]; then
+    ended
     exit 0
 fi
 
@@ -38,15 +53,15 @@ elif (( major > 0 )); then older="$((major - 1)).999.999"
 else echo "Nothing is older than $version" >&2; exit 2
 fi
 
-root="$(cd "$(dirname "$0")/../.." && pwd)"
+here="$(cd "$(dirname "$0")" && pwd)"
+root="$(cd "$here/../.." && pwd)"
 feed="https://github.com/Besoabulubbad/albayt/releases/download/$tag/latest.json"
-if [[ "${2:-}" == "--early" ]]; then
-    # The place everyone asks stays the published one; the candidate is what the earlier place offers.
+if [[ "$mode" == "--early" ]]; then
+    # The place everyone asks stays the published one, which must not offer the candidate yet; the candidate is
+    # what the earlier place offers.
     place="-Palbayt.updateFeedEarly=$feed"
-    how="Turn on «النسخ المبكرة» in الإعدادات, update"
 else
     place="-Palbayt.updateFeed=$feed"
-    how="Update"
 fi
 echo "Building $older, which asks $feed"
 (cd "$root" && ./gradlew :app:android:assembleDirectRelease -Palbayt.version="$older" "$place" --console=plain -q)
@@ -55,4 +70,22 @@ apk="$(ls "$root"/app/android/build/outputs/apk/direct/release/*.apk | head -1)"
 "$adb" uninstall app.albayt > /dev/null 2>&1 || true
 "$adb" install "$apk" > /dev/null
 "$adb" shell am start -n app.albayt/.MainActivity > /dev/null
-echo "The emulator runs $(installed). $how it from the app, then: tooling/release/trial.sh $tag --ended"
+echo "The emulator runs $(installed)."
+
+if [[ "$mode" == "--by-hand" ]]; then
+    echo "Update it from the app, then: tooling/release/trial.sh $tag --ended"
+    exit 0
+fi
+
+maestro="$(command -v maestro || echo "$HOME/.maestro/bin/maestro")"
+[[ -x "$maestro" ]] || { echo "Maestro is not installed (https://maestro.mobile.dev): use --by-hand" >&2; exit 1; }
+early=false
+[[ "$mode" == "--early" ]] && early=true
+"$maestro" --device "$serial" test -e EARLY="$early" "$here/update-flow.yaml"
+
+# Android replaces the app after its last question; give it a moment.
+for _ in $(seq 1 24); do
+    [[ "$(installed)" == "$version" ]] && break
+    sleep 5
+done
+ended
