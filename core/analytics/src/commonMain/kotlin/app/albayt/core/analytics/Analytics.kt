@@ -4,10 +4,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
-/** The user's one-time answer to the consent prompt (DESIGN Prompts; ADR 0008). Unknown counts as no. */
+/** The state of the «ساعدنا بتحسين البيت» switch (design v10, A9; ADR 0039). Unknown counts as off. */
 enum class AnalyticsConsent { Unknown, Granted, Denied }
 
-/** Where events go: Firebase Analytics from Phase 7; nothing before. */
+/** Where events go: Firebase Analytics once it is set up (plan, stage 1b); nothing before. */
 interface AnalyticsSink {
     fun log(name: String, params: Map<String, Any>)
     fun setUserProperty(name: String, value: String)
@@ -22,8 +22,8 @@ object NoAnalyticsSink : AnalyticsSink {
 }
 
 /**
- * Where [AnalyticsEvent.unlinked] events go (tracking plan, "Zero-result searches"): a create-only record with no user
- * or install link, never Firebase Analytics. Set up in Phase 7; nothing before.
+ * Where [AnalyticsEvent.unlinked] events go (tracking plan, "Searches that find nothing"): a create-only record with no
+ * user or install link, never Firebase Analytics. Nothing before it is set up.
  */
 fun interface UnlinkedSink {
     fun record(name: String, params: Map<String, Any>)
@@ -34,18 +34,18 @@ object NoUnlinkedSink : UnlinkedSink {
     override fun record(name: String, params: Map<String, Any>) = Unit
 }
 
-/** The user properties the plan allows: no identity, never which staff role. */
+/** The user properties the plan allows: no identity, never which staff role, never a place. */
 enum class UserProperty(val key: String) {
     Theme("theme"),
+    TextScale("text_scale"),
     SignedIn("signed_in"),
     Staff("staff"),
-    LocationSource("location_source"),
 }
 
 /**
- * The only way the app sends analytics (ADR 0008). Nothing leaves before consent is [AnalyticsConsent.Granted]; a
- * denial also asks the SDK to stop collecting on the device. Events are typed, so only the tracking plan can be sent;
- * unlinked ones go only to the [UnlinkedSink].
+ * The only way the app sends analytics (ADR 0008, ADR 0039). Nothing leaves until the switch is on
+ * ([AnalyticsConsent.Granted]); turning it off also asks the SDK to stop collecting on the device. Events are typed,
+ * so only the tracking plan can be sent; unlinked ones go only to the [UnlinkedSink].
  */
 class Analytics(
     private val sink: AnalyticsSink,
@@ -55,14 +55,14 @@ class Analytics(
 
     private val consentState = MutableStateFlow(initialConsent)
 
-    /** The current answer, for Settings → الخصوصية. */
+    /** The switch's state, for «ما نحفظه عنك». */
     val consent: StateFlow<AnalyticsConsent> = consentState.asStateFlow()
 
     init {
         sink.setCollectionEnabled(initialConsent == AnalyticsConsent.Granted)
     }
 
-    /** Records the user's answer from the prompt or the Settings switch. */
+    /** Records the switch being turned on or off. */
     fun setConsent(consent: AnalyticsConsent) {
         consentState.value = consent
         sink.setCollectionEnabled(consent == AnalyticsConsent.Granted)
