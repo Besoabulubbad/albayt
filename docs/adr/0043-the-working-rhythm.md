@@ -67,7 +67,7 @@ Measured on 24 December 2026, on the commit that brings this record:
 | The same checks the day before, with the iPhone tests and build | 10 to 11 minutes |
 | The Quran engine's ordinary tests | 105 tests in 29 seconds, no proof class; not run again when nothing of theirs changed. They were 107 tests in about three minutes |
 | The proof run (`-PsearchProof=true`) | All ten proof classes, the two that moved among them; 124 tests, 0 failed, in 5 minutes 22 seconds |
-| The formatting step on a clean tree | 25 seconds, no file changed |
+| The formatting step on a clean tree | 25 seconds, no file changed. **Corrected the same day:** the step corrected nothing at all until the player's loading change, because the linter's formatting rules had automatic correction turned off (`config/detekt/detekt.yml`), and a clean tree could not show that. With it on, the step fixes wrapping, trailing commas and unused imports; the order of imports is still reported for a hand fix |
 | The weekly check | The iPhone tests and the app build passed, in 9 minutes |
 
 A change that touches code runs again the tests of what it reaches, so its check takes longer than the first row. With the first version built this way (0.1.2, the same day):

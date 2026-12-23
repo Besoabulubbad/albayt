@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,7 +11,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -56,14 +54,20 @@ data class MiniPlayerLabels(
     val repeatSurah: String,
     val speed: String,
     val options: String,
+    /** The play button's state while no sound comes yet. */
+    val loading: String,
 )
 
-/** What the mini player shows and does. [speed] is the formatted speed («١×»); [title] «surah n». */
+/**
+ * What the mini player shows and does. [speed] is the formatted speed («١×»); [title] «surah n». [loading] while the
+ * sound is being fetched: from the tap until the first sound.
+ */
 data class MiniPlayerState(
     val title: String,
     val playing: Boolean,
     val repeat: RepeatMode,
     val speed: String,
+    val loading: Boolean = false,
 )
 
 /** The mini player's actions. [onOptions] opens play scope and the sleep timer (owner, ADR 0018). */
@@ -84,6 +88,9 @@ data class MiniPlayerActions(
  *
  * Repeat is `textMuted` when off and `text` when on; the ayah and the surah differ by their icon, and the state is
  * spoken, so it never rests on colour.
+ *
+ * While the sound is being fetched a ring turns around the play button ([PlayButton]); with [reducedMotion] it is
+ * still.
  */
 @Composable
 fun MiniPlayer(
@@ -91,6 +98,7 @@ fun MiniPlayer(
     actions: MiniPlayerActions,
     labels: MiniPlayerLabels,
     modifier: Modifier = Modifier,
+    reducedMotion: Boolean = false,
 ) {
     val colors = AppTheme.colors
     val (repeatIcon, repeatTint, repeatState) = when (state.repeat) {
@@ -116,12 +124,14 @@ fun MiniPlayer(
             modifier = Modifier.semantics { stateDescription = repeatState },
         )
         IconButton(AppIcon.Previous, labels.previous, actions.onPrevious)
-        TouchTarget(Modifier.tappable(CircleShape, Role.Button, actions.onPlayPause)) {
-            Box(Modifier.size(Measure.dockButton).background(colors.accent, CircleShape), Alignment.Center) {
-                val icon = if (state.playing) AppIcon.Pause else AppIcon.Play
-                Icon(icon, if (state.playing) labels.pause else labels.play, colors.onAccent, Size.iconMedium)
-            }
-        }
+        PlayButton(
+            playing = state.playing,
+            loading = state.loading,
+            labels = PlayLabels(labels.play, labels.pause, labels.loading),
+            colors = PlayColors(colors.accent, colors.onAccent),
+            onClick = actions.onPlayPause,
+            still = reducedMotion,
+        )
         IconButton(AppIcon.Next, labels.next, actions.onNext)
         TouchTarget(Modifier.tappable(RoundedCornerShape(Radius.pill), Role.Button, actions.onSpeed)) {
             BasicText(

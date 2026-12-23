@@ -16,6 +16,7 @@ import platform.AVFoundation.AVAudioTimePitchAlgorithmSpectral
 import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerItem
 import platform.AVFoundation.AVPlayerItemStatusReadyToPlay
+import platform.AVFoundation.AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate
 import platform.AVFoundation.audioTimePitchAlgorithm
 import platform.AVFoundation.currentItem
 import platform.AVFoundation.currentTime
@@ -25,6 +26,7 @@ import platform.AVFoundation.playImmediatelyAtRate
 import platform.AVFoundation.rate
 import platform.AVFoundation.seekToTime
 import platform.AVFoundation.status
+import platform.AVFoundation.timeControlStatus
 import platform.CoreMedia.CMTimeGetSeconds
 import platform.CoreMedia.CMTimeMake
 import platform.CoreMedia.kCMTimeZero
@@ -82,7 +84,9 @@ internal class AvEngine : AudioEngine {
         val ms = (CMTimeGetSeconds(current.currentTime()) * MILLIS).toLong()
         val total = current.currentItem?.let { CMTimeGetSeconds(it.duration) * MILLIS }
         val ended = total != null && !total.isNaN() && ms >= total.toLong()
-        return EnginePosition(ms, playing = current.rate > 0f, ended = ended)
+        // AVPlayer's own word for "playing is wished and the data is not here yet".
+        val waiting = current.timeControlStatus == AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate
+        return EnginePosition(ms, playing = current.rate > 0f, ended = ended, waiting = waiting)
     }
 
     override suspend fun stop() {

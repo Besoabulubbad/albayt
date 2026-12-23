@@ -15,7 +15,9 @@ config:
 formatting:
   active: true
   android: true
-  autoCorrect: false
+  # A check never changes a file: it only reports. The formatting step of tooling/check/change.sh corrects what a
+  # formatter can, with `detekt --auto-correct`; that flag does nothing unless this is true.
+  autoCorrect: true
   MaximumLineLength:
     active: true
     maxLineLength: 120

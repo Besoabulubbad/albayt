@@ -30,6 +30,7 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import app.albayt.app.shared.resources.Res
 import app.albayt.app.shared.resources.shell_dock_ayah
+import app.albayt.app.shared.resources.shell_dock_loading
 import app.albayt.app.shared.resources.shell_dock_next
 import app.albayt.app.shared.resources.shell_dock_pause
 import app.albayt.app.shared.resources.shell_dock_play
@@ -182,10 +183,13 @@ private fun RecitationDock(navigator: Navigator) {
         title = stringResource(Res.string.shell_dock_ayah, name, format.digits(current.ayah)),
         line = stringResource(Res.string.shell_dock_recitation),
         playing = playback.playing,
+        loading = playback.loading,
+        reducedMotion = koinInject<MotionSettings>().reduceMotion,
         labels = DockLabels(
             play = stringResource(Res.string.shell_dock_play),
             pause = stringResource(Res.string.shell_dock_pause),
             next = stringResource(Res.string.shell_dock_next),
+            loading = stringResource(Res.string.shell_dock_loading),
         ),
         onPlayPause = listening::playPause,
         onNext = { listening.skip(forward = true) },

@@ -15,7 +15,9 @@ if [[ "${1:-}" == "--no-format" ]]; then
 fi
 
 if $format; then
-    # Fixes what a formatter can fix (import order, spacing, wrapping). What is left is reported by the check below.
+    # Fixes what the linter can fix by itself (wrapping, trailing commas, unused imports, spacing). It fails when it
+    # found something, also when it fixed it, so its own result is not read: what is left, such as the order of
+    # imports, is reported by the check below.
     ./gradlew detekt --auto-correct --continue --quiet "$@" > /dev/null 2>&1 || true
 fi
 

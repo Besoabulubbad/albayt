@@ -87,6 +87,8 @@ internal class Media3Engine(private val context: Context) : AudioEngine {
             // The wish to play: true while buffering after a seek, so the controls do not flicker to "paused".
             playing = player.playWhenReady,
             ended = player.playbackState == Player.STATE_ENDED,
+            // Media3's own word for "playing is wished and the data is not here yet".
+            waiting = player.playWhenReady && player.playbackState == Player.STATE_BUFFERING,
         )
     }
 

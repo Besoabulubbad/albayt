@@ -71,6 +71,7 @@
     <string name="reader_more">المزيد</string>
     <string name="reader_play">تشغيل</string>
     <string name="reader_pause">إيقاف مؤقت</string>
+    <string name="reader_loading">يُحمَّل الصوت</string>
     <string name="reader_previous">الآية السابقة</string>
     <string name="reader_next">الآية التالية</string>
     <string name="reader_repeat">التكرار</string>

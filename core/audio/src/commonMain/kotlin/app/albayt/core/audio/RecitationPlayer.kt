@@ -41,9 +41,10 @@ internal class DeviceFirstRecitationSource(
 
 /**
  * Where the engine is in the loaded file. [playing] is the wish to play (it stays true while buffering after a seek);
- * [ended] when the file has run out.
+ * [ended] when the file has run out; [waiting] when the wish is to play and no sound comes, because the engine is
+ * still fetching what it needs.
  */
-data class EnginePosition(val ms: Long, val playing: Boolean, val ended: Boolean)
+data class EnginePosition(val ms: Long, val playing: Boolean, val ended: Boolean, val waiting: Boolean = false)
 
 /**
  * The platform's audio player: Media3 behind a media session on Android (background playback and media controls,
@@ -88,9 +89,10 @@ class RecitationPlayer(
     /** Exactly [from] to [to] (in Mushaf order), then stop. */
     fun playRange(from: AyahKey, to: AyahKey) = start(PlayScope.Range(from, to))
 
+    /** Also while the sound is still being fetched: it is then ready, and does not start by itself. */
     fun pause() {
         scope.launch { engine.pause() }
-        playback.update { it.copy(playing = false) }
+        playback.update { it.copy(playing = false, loading = false) }
     }
 
     /**
@@ -152,14 +154,15 @@ class RecitationPlayer(
 
     private fun start(play: PlayScope) {
         job?.cancel()
-        playback.update { it.copy(scope = play, current = play.start, playing = false, loading = true, failed = false) }
+        // The wish to play holds from the tap; that no sound comes yet is said until the engine has it.
+        playback.update { it.copy(scope = play, current = play.start, playing = true, loading = true, failed = false) }
         job = scope.launch {
             val surah = load(play.start.surah) ?: return@launch
             val timing = surah.timing(play.start) ?: return@launch fail()
             engine.setSpeed(playback.value.speed)
             seek(timing.fromMs)
-            engine.play()
-            playback.update { it.copy(loading = false, playing = true) }
+            // Paused while it was being fetched: it stays ready, and waits for the person.
+            if (playback.value.playing) engine.play()
             follow(play)
         }
     }
@@ -205,18 +208,19 @@ class RecitationPlayer(
             delay(tickMs)
             val at = engine.position()
             if (!at.playing && !at.ended) {
-                playback.update { it.copy(playing = false) }
+                playback.update { it.copy(playing = false, loading = false) }
                 continue
             }
             when (val step = step(play, surah, at)) {
                 is Step.Again -> seek(step.fromMs)
                 Step.Done -> {
                     engine.pause()
-                    playback.update { it.copy(playing = false, current = play.start) }
+                    playback.update { it.copy(playing = false, loading = false, current = play.start) }
                     return
                 }
                 Step.SurahEnded -> surah = nextSurah(surah, play) ?: return
-                is Step.Reciting -> playback.update { it.copy(current = step.key, playing = true) }
+                is Step.Reciting ->
+                    playback.update { it.copy(current = step.key, playing = true, loading = at.waiting) }
             }
         }
     }
@@ -254,9 +258,11 @@ class RecitationPlayer(
         val rangeEnds = play is PlayScope.Range && play.end.surah <= ended.surah
         if (!again && (ended.surah == LAST_SURAH || rangeEnds)) {
             engine.pause()
-            playback.update { it.copy(playing = false) }
+            playback.update { it.copy(playing = false, loading = false) }
             return null
         }
+        // The next surah is another file: until it sounds, the player says it is being fetched.
+        if (!again) playback.update { it.copy(loading = true) }
         val next = if (again) ended else load(ended.surah + 1) ?: return null
         val first = next.ayahs.first()
         seek(first.fromMs)

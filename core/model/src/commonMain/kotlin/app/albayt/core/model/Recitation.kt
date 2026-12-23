@@ -38,6 +38,9 @@ enum class RecitationRepeat { Off, Ayah, Surah }
 /**
  * The recitation as it plays: what it covers, the ayah being recited, and the controls' state. [failed] when the
  * recitation could not be fetched or played (no connection, or listening not available yet).
+ *
+ * [playing] is the wish to play, from the tap on. [loading] says that no sound comes yet: from the tap until the
+ * first sound, and again whenever the sound stops to fetch more (owner, 2026-12-23).
  */
 data class PlaybackState(
     val scope: PlayScope? = null,

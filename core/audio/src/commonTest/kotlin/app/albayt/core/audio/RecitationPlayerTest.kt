@@ -8,6 +8,7 @@ import app.albayt.core.model.PlayScope
 import app.albayt.core.model.RecitationRepeat
 import app.albayt.core.model.SurahRecitation
 import app.albayt.core.testing.runAppTest
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -20,8 +21,13 @@ class RecitationPlayerTest {
     /** Each surah has three ayahs of ten seconds: 0–10 s, 10–20 s, 20–30 s. */
     private class Source(private val failing: Boolean = false) : RecitationSource {
         val asked = mutableListOf<Int>()
+
+        /** A slow connection: while it is set, an answer waits until it is let go. */
+        var held: CompletableDeferred<Unit>? = null
+
         override suspend fun surah(surah: Int): AppResult<SurahRecitation> {
             asked += surah
+            held?.await()
             if (failing) return AppResult.Failure(AppError.Offline)
             val ayahs = (1..3).map { AyahTiming(AyahKey(surah, it), (it - 1) * TEN_S, it * TEN_S) }
             return AppResult.Success(SurahRecitation(surah, "https://audio/$surah.mp3", ayahs))
@@ -39,6 +45,9 @@ class RecitationPlayerTest {
         private var reads = 0
         var ms = 0L
         var playing = false
+
+        /** The wish is to play and no sound comes: the engine is still fetching. */
+        var waiting = false
         var speed = 1f
         override suspend fun load(url: String, title: String) {
             loaded = url
@@ -59,7 +68,7 @@ class RecitationPlayerTest {
         }
         override suspend fun position(): EnginePosition {
             pendingSeek?.let { target -> if (++reads > lag) ms = target.also { pendingSeek = null } }
-            return EnginePosition(ms, playing, ended = ms >= THIRTY_S)
+            return EnginePosition(ms, playing, ended = ms >= THIRTY_S, waiting = playing && waiting)
         }
         override suspend fun stop() {
             playing = false
@@ -251,6 +260,105 @@ class RecitationPlayerTest {
         runCurrent()
         assertTrue(player.state.value.failed)
         assertEquals(false, player.state.value.playing)
+        assertEquals(false, player.state.value.loading, "it is not shown as still coming")
+    }
+
+    // Loading: from the tap until the first sound (owner, 2026-12-23)
+
+    @Test
+    fun on_a_held_connection_the_player_says_it_is_loading_until_the_sound_starts() = runAppTest {
+        val engine = Engine().apply { waiting = true }
+        val source = Source().apply { held = CompletableDeferred() }
+        val player = player(source, engine)
+        player.playAyah(AyahKey(2, 2))
+        runCurrent()
+        assertEquals(true, player.state.value.loading, "from the tap")
+        assertEquals(true, player.state.value.playing, "the wish to play holds from the tap")
+        assertEquals(AyahKey(2, 2), player.state.value.current)
+        assertEquals(false, engine.playing, "nothing plays while the timings are on their way")
+
+        // However long the connection takes.
+        advanceTimeBy(60_000)
+        runCurrent()
+        assertEquals(true, player.state.value.loading)
+
+        // The timings arrive; the engine is asked to play and is still fetching the sound.
+        source.held?.complete(Unit)
+        at(engine, 10_200)
+        assertEquals(true, engine.playing)
+        assertEquals(true, player.state.value.loading, "asked to play is not yet sound")
+
+        // The first sound.
+        engine.waiting = false
+        at(engine, 10_400)
+        assertEquals(false, player.state.value.loading)
+        assertEquals(true, player.state.value.playing)
+    }
+
+    @Test
+    fun a_pause_while_it_loads_is_kept_and_nothing_starts_by_itself() = runAppTest {
+        val engine = Engine()
+        val source = Source().apply { held = CompletableDeferred() }
+        val player = player(source, engine)
+        player.playFrom(AyahKey(2, 1))
+        runCurrent()
+        player.pause()
+        runCurrent()
+        assertEquals(false, player.state.value.playing)
+        assertEquals(false, player.state.value.loading, "a paused player is not shown as loading")
+
+        source.held?.complete(Unit)
+        at(engine, 0)
+        assertEquals(false, engine.playing, "what arrived after the pause does not start by itself")
+        assertEquals(false, player.state.value.playing)
+
+        // It is ready: play starts it where it was asked for.
+        player.resume()
+        at(engine, 1_000)
+        assertEquals(true, engine.playing)
+        assertEquals(true, player.state.value.playing)
+        assertEquals(AyahKey(2, 1), player.state.value.current)
+    }
+
+    @Test
+    fun when_the_sound_stops_to_fetch_more_the_player_says_so_again() = runAppTest {
+        val engine = Engine()
+        val player = player(Source(), engine)
+        player.playFrom(AyahKey(2, 1))
+        runCurrent()
+        at(engine, 1_000)
+        assertEquals(false, player.state.value.loading)
+
+        engine.waiting = true
+        at(engine, 1_100)
+        assertEquals(true, player.state.value.loading)
+        assertEquals(true, player.state.value.playing, "the wish to play has not changed")
+
+        engine.waiting = false
+        at(engine, 1_300)
+        assertEquals(false, player.state.value.loading)
+    }
+
+    @Test
+    fun the_next_surahs_file_is_loading_until_it_sounds() = runAppTest {
+        val engine = Engine()
+        val source = Source()
+        val player = player(source, engine)
+        player.playFrom(AyahKey(2, 3))
+        runCurrent()
+        at(engine, 21_000)
+        assertEquals(false, player.state.value.loading)
+
+        // The surah ends, and the next one's file is slow to come.
+        source.held = CompletableDeferred()
+        at(engine, THIRTY_S)
+        assertEquals(listOf(2, 3), source.asked)
+        assertEquals(true, player.state.value.loading)
+
+        source.held?.complete(Unit)
+        at(engine, 500)
+        assertEquals(AyahKey(3, 1), player.state.value.current)
+        assertEquals(false, player.state.value.loading)
     }
 
     private companion object {
