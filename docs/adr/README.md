@@ -26,7 +26,7 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0007](0007-recitation-audio-quran-foundation.md) | Recitation audio and timings from the Quran Foundation API, through our backend | accepted | 2026-11-26 |
 | [0008](0008-analytics-and-crash-reporting.md) | Opt-in, purpose-limited analytics and crash reporting with Firebase | accepted, amended by 0038 and 0039 | 2026-11-26 |
 | [0009](0009-app-identity.md) | App identity: `almuflihun`, application ID `app.almuflihun` | accepted | 2026-11-26 |
-| [0010](0010-self-updating-apk.md) | The directly distributed APK updates itself | accepted, amended by 0038 | 2026-11-26 |
+| [0010](0010-self-updating-apk.md) | The directly distributed APK updates itself | accepted, amended by 0038 and 0041 | 2026-11-26 |
 | [0011](0011-architecture-from-sojourn.md) | Architecture and engineering setup reused from Sojourn | accepted | 2026-11-26 |
 | [0012](0012-study-engine.md) | A Quran study engine: collections, advanced search, word study, related verses | accepted | 2026-11-26 |
 | [0013](0013-mushaf-fonts-download.md) | The Mushaf: exact QPC page fonts downloaded once, Digital Khatt bundled as the fallback | accepted, amended by 0016, 0033 and 0036 | 2026-11-27 |
@@ -54,9 +54,10 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0035](0035-voice-at-other-speeds.md) | The voice at other speeds: our own stretching (WSOLA) in place of Media3's Sonic | accepted | 2026-12-22 |
 | [0036](0036-design-v10-final.md) | Design v10 is the final design: four places, the Quran as a research place, a radio and one live room | accepted, amended by 0038 and 0040 | 2026-12-23 |
 | [0037](0037-one-name-albayt.md) | One name: the app is «البيت», and `albayt` in code | accepted | 2026-12-23 |
-| [0038](0038-design-v10-answers.md) | Design v10's answers: what the designer and the owner settled on 23 December | accepted | 2026-12-23 |
+| [0038](0038-design-v10-answers.md) | Design v10's answers: what the designer and the owner settled on 23 December | accepted, amended by 0041 | 2026-12-23 |
 | [0039](0039-usage-data-v10.md) | Usage data for design v10: what we measure, and how it becomes decisions | accepted | 2026-12-23 |
-| [0040](0040-roles-and-access.md) | Roles and access: who gives a role, and features opened for some people or for everyone | accepted | 2026-12-23 |
+| [0040](0040-roles-and-access.md) | Roles and access: who gives a role, and features opened for some people or for everyone | accepted, amended by 0041 | 2026-12-23 |
+| [0041](0041-round-2-and-the-apps-own-update.md) | Round 2's answers, and the app's own update from start to end | accepted | 2026-12-23 |
 
 ## How these were decided
 

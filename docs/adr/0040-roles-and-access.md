@@ -1,6 +1,6 @@
 # 0040 — Roles and access: who gives a role, and features opened for some people or for everyone
 
-- **Status:** accepted
+- **Status:** accepted, amended by [0041](0041-round-2-and-the-apps-own-update.md)
 - **Date:** 2026-12-23
 - **Deciders:** Mohammad Abu Lubad (owner), Claude
 - **Tags:** product, live, privacy, security

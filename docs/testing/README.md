@@ -30,6 +30,7 @@
 | Privacy | A recording, a kept message, a name beside a question, usage data sent after the person turned it off or about what they read | Checks on the service, the logs and the network | [live.md](live.md), [verse-tracking.md](verse-tracking.md) |
 | Roles and opened features | A role held without being given; a closed part shown to someone it is not open for; an open part lost because the network went | Rule tests on the service; the access list tested closed, open for one, open for all, and offline | [live.md](live.md), ADR 0040 |
 | A person's own shelf | A lost bookmark, note or collection | Every stored-data change tested from each shipped version; restart and killed-process tests | `core:database`, `core:data` tests |
+| The app's own update | A file we did not sign installed; a broken version left running; an update that cannot finish | The file's checksum and its signer checked before it is offered; a required update that cannot be passed; the whole cycle run end to end on the emulator before each release | ADR 0041; `core:update` tests (stage 1b) |
 | Secrets | A key in the repository or the app | Secret scanning on push; a search of the built app | CI, release checks |
 
 ## The layers

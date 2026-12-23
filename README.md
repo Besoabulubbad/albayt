@@ -2,13 +2,13 @@
 
 A calm, non-profit app built around the Quran, in Arabic. The Quran is its only source.
 
-> Work in progress. Nothing is released yet; see [the plan](docs/plan.md).
+> Work in progress. Nothing is released yet. **[STATUS.md](STATUS.md)** says what is being built now and what is left; [the plan](docs/plan.md) says why and in what order.
 
 <p>
   <img src="design/v10/previews/01-H1-light.png" alt="The main page: قُرآن, ذِكر, ضِياء and فُرقان" width="180">
-  <img src="design/v10/previews/12-Q2-light.png" alt="The Mushaf page as printed" width="180">
-  <img src="design/v10/previews/09-Q6-light.png" alt="Search results, each ayah whole" width="180">
-  <img src="design/v10/previews/41-L3a-dark.png" alt="A live recitation, following the reciter verse by verse" width="180">
+  <img src="design/v10/previews/20-Q2-light.png" alt="The Mushaf page as printed" width="180">
+  <img src="design/v10/previews/17-Q6-light.png" alt="Search results, each ayah whole" width="180">
+  <img src="design/v10/previews/50-L3a-dark.png" alt="A live recitation, following the reciter verse by verse" width="180">
 </p>
 
 ## What it does

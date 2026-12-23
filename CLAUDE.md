@@ -55,6 +55,7 @@ Convention plugins live in `build-logic/` (`albayt.*`); versions in `gradle/libs
 
 ## Documentation duties
 
+- Starting, finishing or re-planning a piece of work → [STATUS.md](STATUS.md), in the same PR. It is the one page that says what is being done now and what is left.
 - New library, pattern or reversal of a decision → an ADR (`docs/adr/`, copy `0000-template.md`).
 - Per-screen behaviour agreed with the owner → `docs/specs/screens.md`.
 - Anything the design does not cover → `docs/design-requests.md`, never an invented answer.
