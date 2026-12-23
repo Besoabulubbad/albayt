@@ -16,6 +16,10 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <!-- Lets the speed tests read how the release build starts and draws (tooling/benchmark). -->
+        <profileable
+            android:shell="true"
+            tools:targetApi="29" />
         <activity
             android:exported="true"
             android:name=".MainActivity">

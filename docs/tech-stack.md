@@ -58,7 +58,7 @@ Every library and tool, the version we intend to pin, and where it was checked. 
 | Konsist | 0.18.1 (1.0.0 at beta) |
 | detekt + Compose rules | 1.23.8 + 0.7.0 (our rules are tested against the Kotlin 2.0.21 compiler that detekt contains) |
 | dependency-analysis | 3.9.0 (3.21.0 gives wrong advice with this toolchain) |
-| Macrobenchmark / baseline profiles | 1.5.0 |
+| Macrobenchmark, UI Automator, ProfileInstaller | 1.5.0, 2.4.1, 1.4.1 |
 | Maestro | CLI 2.12.1 |
 | Firebase emulator suite | pinned in CI |
 | Dokka, MkDocs Material | 2.3.1, 9.8.1 |

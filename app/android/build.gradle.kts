@@ -23,4 +23,6 @@ dependencies {
     implementation(libs.koin.android) // androidContext()
     implementation(libs.koin.core) // initKoin's KoinAppDeclaration
     implementation(libs.androidx.work.runtime) // Configuration.Provider
+    // Installs the app's profile when it comes as a file, and lets the speed tests compile it.
+    runtimeOnly(libs.androidx.profileinstaller)
 }

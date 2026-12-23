@@ -48,6 +48,17 @@
 | Load and time | A full, long live; a long recitation | Before rehearsals and before release |
 | Rehearsals | Real people, with a checklist | Before the live ships |
 
+## How the device tests are run
+
+| What | Command | Needs |
+|---|---|---|
+| Speed tests | `./gradlew :tooling:benchmark:connectedBenchmarkAndroidTest` | A phone, with the app's `benchmark` build. On an emulator add `-Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR`; those numbers only show that the tests run |
+| Scripted flows | `./gradlew :app:android:installDirectDebug`, then `tooling/flows/run.sh` | A phone or an emulator, and Maestro |
+
+- A bar is read only from a real phone, in the middle of the range, with the release build.
+- Each stage adds the measurements and the flows of its own screens; a flow that follows a screen is rewritten when that screen is.
+- The two-device setup for a reciter and a listener is built with the live's first trial (plan, stage 5).
+
 ## The gate of each stage
 
 A stage of [the plan](../plan.md) is done when:

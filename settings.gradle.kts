@@ -58,3 +58,4 @@ include(":feature:mushaf")
 // Tooling
 include(":tooling:konsist")
 include(":tooling:detekt-rules")
+include(":tooling:benchmark")

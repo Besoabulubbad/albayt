@@ -69,6 +69,8 @@ All features share one contract: they may depend on `:core:ui`, `:core:designsys
 |---|---|
 | `build-logic/` | Convention plugins, the token generator, the Quran database build, resource checks |
 | `:tooling:detekt-rules`, `:tooling:konsist` | The custom lint rules; the tests of the architecture, of the module list and of the app's name. Both are modules of the build |
+| `:tooling:benchmark` | The speed tests: Macrobenchmark drives the release build of the app from outside it. A module of the build |
+| `tooling/flows` | The scripted flows (Maestro), run against a phone or an emulator |
 | `tooling/mushaf-check`, `tooling/recitation-check` | Measuring a page font against its layout; a reciter's timings against the audio |
 | `tooling/tracking-check` | Scoring verse tracking on recorded recitation (stage 5) |
 | `firebase/` | The recitation function (ADR 0007) |

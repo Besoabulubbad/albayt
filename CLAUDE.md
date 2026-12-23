@@ -42,6 +42,8 @@ This file is the contract between the codebase and any AI agent (Claude Code, th
 ./gradlew :app:shared:linkDebugFrameworkIosSimulatorArm64   # iOS framework (needs Xcode)
 ./gradlew check buildHealth                           # what CI runs on every PR (.github/workflows/pr.yml)
 ./gradlew :core:quran:testAndroidHostTest -PsearchProof=true   # the whole-Quran search proofs (not run on GitHub)
+./gradlew :tooling:benchmark:connectedBenchmarkAndroidTest    # the speed tests, on a connected phone (docs/testing/README.md)
+tooling/flows/run.sh                                          # the scripted flows, on a connected phone or emulator
 ```
 
 Convention plugins live in `build-logic/` (`albayt.*`); versions in `gradle/libs.versions.toml`.
