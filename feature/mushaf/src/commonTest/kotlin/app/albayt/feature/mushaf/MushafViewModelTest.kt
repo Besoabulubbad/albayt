@@ -126,6 +126,7 @@ class MushafViewModelTest {
         Network(metered),
         ReaderSettings(prefs),
         listening,
+        listeningSettings(),
         downloads,
         screenReader,
         Analytics(sent),
