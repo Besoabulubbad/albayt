@@ -168,6 +168,35 @@ Built 23 December 2026, as a visitor sees them: accounts come with the live (sta
 - **What a version brings** (owner, 24 December 2026: "can we write what's in the update in the app after it finds there's a newer version?"). The words are the release's own, one line, written when the version is tagged. They show wherever a found version waits for the person: under the update's line on the main page while it says «حدّث» or «ثبّت»; in الإعدادات as a row «في هذا الإصدار» under the update's row; and in the update's notification when it is opened out. A version that says nothing shows nothing more.
 - **The ready update's words** are «الإصدار ١٫١. يُغلق البيت أثناء التثبيت.», not the board's «ويفتح من جديد», until the install is tried on the emulator (requests, round 4, point 1).
 
+### «التنزيلات» (Q10, Q10b)
+
+Built 24 December 2026, in v10's look. What downloads, and how, is as before (ADR 0034); this is the page.
+
+- **«صفحات المصحف»**, one list of two rows.
+  - **«٦٠٤ صفحات»** says where the pages are: «الصفحات كلها على جهازك ، ٥١ م.ب» with a check; «يُنزَّل ، ١٢٠ من ٦٠٤» with a bar; «ينتظر Wi-Fi ، ١٢٠ من ٦٠٤» or «ينتظر الاتصال ، ١٢٠ من ٦٠٤» with a button that asks for them now. The size is the app's own number, not the board's example. Until the phone has said how many pages it holds, the row turns a ring.
+  - **«التنزيل عبر»**, «Wi-Fi فقط» or «أي شبكة»: the app's one choice of networks, for the pages and the recitation. It stands at the row's end where it fits beside its name, and under the name, as wide as the row, where it does not (large text, a narrow phone).
+- **«التلاوة»**, with «علي جابر» at the head's end.
+  - **«المساحة المستخدمة»** says how much of the recitation is on the phone and how much all of it is, «٨٨ م.ب من ١٫٤ غ.ب», with a bar of the same share.
+  - **When the phone is full,** a row under it says «لا توجد مساحة كافية على جهازك» and «احذف سورة أو أفرغ مساحة ، ثم نزّل من جديد.», and each waiting surah says «ينتظر مساحة كافية».
+  - **«أظهر التنزيل في الإشعارات»** is a row in the same list while something is asked for and the phone's notifications are off for the app.
+  - **«نزّل كل القرآن»** asks for every surah that is not here. While surahs are asked for it is «أوقف التنزيل», which takes them all out of the queue. Once every surah is here there is no button.
+  - **A row for each surah** says one of the board's eight things and has one thing to do: its size, with the button that asks for it; «يُنزَّل ، ٦٠٪», with a bar and × ; «في الانتظار», «ينتظر Wi-Fi», «ينتظر الاتصال» or «ينتظر مساحة كافية», with × ; «على جهازك», with the bin; «تعذّر التنزيل», with the button that asks again. The downloader does not say why a surah failed, so the row does not either.
+- **Deleting asks first:** «حذف تلاوة البقرة», how much leaves the phone, «احذف» and «أبقِها».
+- **On mobile data, asking for something that only Wi-Fi may bring opens one sheet.** What was asked for is in the queue already, waiting for Wi-Fi.
+  - **For the pages it is the sheet of Q10b,** word for word: «نزّل صفحات المصحف», «نحو ٥١ م.ب تُنزَّل مرة واحدة ، لترى الصفحة كما طُبعت. ويمكنك تغيير ذلك من التنزيلات.»
+  - **For the recitation** it says «أنت على بيانات الهاتف» and the size of what was asked for.
+  - **«نزّل الآن»** allows every network from then on; **«على Wi-Fi فقط»** keeps to Wi-Fi. They are the two choices of «التنزيل عبر».
+  - **Closing the sheet without an answer remembers nothing,** as Q10b says: the choice stays as it was, and the reader's own first question is still to come.
+- **Other states.** While the list of surahs is read from the phone, nothing is drawn under the recitation's first list; if it cannot be read, the page says «تعذّر عرض السور.» with «أعد المحاولة». The page never speaks of being offline apart from what a row waits for: nothing on it needs a connection to be shown.
+- **Shapes.** The page is in the column of 560 like every page and has no short form: it scrolls under its top bar. It is pictured on a phone on its side and on a tablet.
+- **Counted** (tracking plan, `download`): what is asked for here and what is stopped here. How a download ends is not counted yet.
+
+**Not built yet**
+
+- **The line of progress under the reader's top bar** (Q10b), and the reader's own sheet in the board's words: they are the reader's, and come with its bars.
+- **The two ways in of the design,** the ⋮ menu of the index and the row in reading settings with its status line: they come with the index and with reading settings. Until then the page is reached as before.
+- **Grey blocks while the list is read** (design answers, point 24) come when the component exists.
+
 ### The Moon page, tonight, and the city (H4, H4b)
 
 Built 24 December 2026, as the board draws it, with what is written here on top. It is the first of the Moon pages. The month (H5), the next crescent (H6) and the notable moments (H10) followed the same day, then the moon with the sun (H8) and why it changes (H9), then where the moon is now (H7) and the reminders (H4c); each is written under it. With those the Moon page is whole.
