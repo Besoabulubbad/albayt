@@ -56,6 +56,7 @@ import app.albayt.feature.account.resources.update_downloading
 import app.albayt.feature.account.resources.update_downloading_text
 import app.albayt.feature.account.resources.update_failed
 import app.albayt.feature.account.resources.update_install
+import app.albayt.feature.account.resources.update_installing
 import app.albayt.feature.account.resources.update_last_check
 import app.albayt.feature.account.resources.update_megabytes
 import app.albayt.feature.account.resources.update_no_connection
@@ -162,7 +163,7 @@ private fun UpdateRowItem(row: UpdateRow, onIntent: (SettingsIntent) -> Unit, re
     when {
         // A copy that its store updates shows the version it is, and nothing to press.
         !row.selfUpdating -> ListRow(stringResource(Res.string.update_current), subtitle = running, icon = AppIcon.Done)
-        update is UpdateState.Found -> FoundRow(update, onIntent)
+        update is UpdateState.Found -> FoundRow(update, row.installing, onIntent, reducedMotion)
         row.checking -> ListRow(
             title = stringResource(Res.string.update_checking),
             subtitle = running,
@@ -196,7 +197,12 @@ private fun EarlyVersionsRow(on: Boolean, onIntent: (SettingsIntent) -> Unit) {
 }
 
 @Composable
-private fun FoundRow(found: UpdateState.Found, onIntent: (SettingsIntent) -> Unit) {
+private fun FoundRow(
+    found: UpdateState.Found,
+    installing: Boolean,
+    onIntent: (SettingsIntent) -> Unit,
+    reducedMotion: Boolean,
+) {
     val format = formatter()
     val version = format.version(found.release.version.name)
     when (found) {
@@ -222,15 +228,20 @@ private fun FoundRow(found: UpdateState.Found, onIntent: (SettingsIntent) -> Uni
             icon = AppIcon.Download,
             trailing = RowTrailing.Level(found.fraction),
         )
+        // From «ثبّت» until Android's installer is done, the row says so, and the button is a turning ring.
         is UpdateState.Ready -> ListRow(
-            title = stringResource(Res.string.update_ready),
+            title = stringResource(if (installing) Res.string.update_installing else Res.string.update_ready),
             subtitle = stringResource(Res.string.update_ready_text, version),
             icon = AppIcon.Download,
-            trailing = RowTrailing.Button(
-                stringResource(Res.string.update_install),
-                { onIntent(SettingsIntent.Install) },
-                filled = true,
-            ),
+            trailing = if (installing) {
+                RowTrailing.Busy(still = reducedMotion)
+            } else {
+                RowTrailing.Button(
+                    stringResource(Res.string.update_install),
+                    { onIntent(SettingsIntent.Install) },
+                    filled = true,
+                )
+            },
         )
         is UpdateState.Failed -> ListRow(
             title = stringResource(Res.string.update_failed),

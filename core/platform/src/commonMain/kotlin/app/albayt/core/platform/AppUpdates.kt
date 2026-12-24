@@ -124,6 +124,14 @@ interface AppUpdates {
     /** «ثبّت»: hands the checked file to Android's own installer. */
     fun install(): InstallStart
 
+    /**
+     * Whether «ثبّت» was pressed and Android's installer has not ended with it: from the press, through Android's own
+     * question and its installing, until the app is replaced, the question is closed or the install fails. The app's
+     * screens say that it is under way in place of «ثبّت», so a press is answered at once however long Android takes
+     * to show its own screens.
+     */
+    val installing: StateFlow<Boolean>
+
     /** «تابع» on the sheet before Android's question (U3): opens the system's screen for it. */
     fun openInstallPermission()
 
@@ -155,6 +163,7 @@ class NoAppUpdates(override val running: AppVersion) : AppUpdates {
     override suspend fun check(): CheckOutcome = CheckOutcome.UpToDate
     override fun download() = Unit
     override fun install(): InstallStart = InstallStart.NotReady
+    override val installing: StateFlow<Boolean> = MutableStateFlow(false)
     override fun openInstallPermission() = Unit
     override val installAsked: StateFlow<Boolean> = MutableStateFlow(false)
     override fun installTaken() = Unit

@@ -37,6 +37,7 @@ internal class HandUpdater(start: UpdateState = UpdateState.UpToDate) : AppUpdat
     override val running = AppVersion(1000, "0.1.0")
     override val state = MutableStateFlow(start)
     override val checking = MutableStateFlow(false)
+    override val installing = MutableStateFlow(false)
     override val lastCheck = MutableStateFlow<LastCheck?>(null)
     override val installAsked = MutableStateFlow(false)
     var checks = 0

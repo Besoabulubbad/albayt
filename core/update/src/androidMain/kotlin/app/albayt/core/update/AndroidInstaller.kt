@@ -6,6 +6,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import androidx.core.content.IntentCompat
 import app.albayt.core.common.DispatcherProvider
@@ -47,6 +49,8 @@ internal class AndroidInstaller(
             return@withContext InstallEnd.NoSpace
         }
         val answer = InstallAnswers.expect(id)
+        val ended = SessionEnded(id)
+        installer.registerSessionCallback(ended, Handler(Looper.getMainLooper()))
         var answered = false
         try {
             handOver(id, apk)
@@ -57,9 +61,30 @@ internal class AndroidInstaller(
             // Android copies the file into its own storage first; that is where a full phone shows.
             InstallEnd.NoSpace
         } finally {
+            installer.unregisterSessionCallback(ended)
             InstallAnswers.forget(id)
             // Not answered: the hand-over was cut, or the person tapped «ثبّت» again. The session is taken back.
             if (!answered) takeBack(id)
+        }
+    }
+
+    /**
+     * Android ending the session [id] without success, heard from the installer itself. Its answer normally comes
+     * first and says why; should it not come (the question was closed in a way that sends none), the wait still
+     * ends, as an install the person did not go through with. Nobody is left looking at an install that is over.
+     */
+    private class SessionEnded(private val id: Int) : PackageInstaller.SessionCallback() {
+        override fun onCreated(sessionId: Int) = Unit
+        override fun onBadgingChanged(sessionId: Int) = Unit
+        override fun onActiveChanged(sessionId: Int, active: Boolean) = Unit
+        override fun onProgressChanged(sessionId: Int, progress: Float) = Unit
+        override fun onFinished(sessionId: Int, success: Boolean) {
+            if (sessionId != id || success) return
+            // The answer that says why is given a moment to arrive first.
+            Handler(Looper.getMainLooper()).postDelayed(
+                { InstallAnswers.answer(id, PackageInstaller.STATUS_FAILURE_ABORTED) },
+                ANSWER_GRACE_MS,
+            )
         }
     }
 
@@ -94,6 +119,9 @@ internal class AndroidInstaller(
         else -> InstallEnd.Declined
     }
 }
+
+/** How long Android's own answer is waited for after it ended a session, before the end is taken as it stands. */
+private const val ANSWER_GRACE_MS = 2_000L
 
 /** The answers Android's installer sends back, each to the hand-over that waits for it. */
 internal object InstallAnswers {

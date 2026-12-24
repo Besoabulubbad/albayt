@@ -21,7 +21,8 @@ sealed interface CheckedAt {
 
 /**
  * What the update's row shows (design v10 U7, U8). A build that does not update itself ([selfUpdating] false: the
- * store build, the iPhone app) shows its version only.
+ * store build, the iPhone app) shows its version only. [installing] is true from «ثبّت» until Android's installer
+ * is done, closed or stopped: the row says so, with a turning ring where the button was.
  */
 data class UpdateRow(
     val running: AppVersion,
@@ -29,6 +30,7 @@ data class UpdateRow(
     val update: UpdateState = UpdateState.UpToDate,
     val checking: Boolean = false,
     val checked: CheckedAt? = null,
+    val installing: Boolean = false,
 )
 
 /**

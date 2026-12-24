@@ -29,6 +29,11 @@ internal val accountSnapshots = listOf(
         SettingsScreen(settings(row(UpdateState.Downloading(release, required = false, fraction = 0.4f))), {})
     },
     SnapshotCase("settings_ready") { SettingsScreen(settings(row(UpdateState.Ready(release, required = false))), {}) },
+    // From «ثبّت» until Android's installer is done: the row says so, with the ring where the button was.
+    SnapshotCase("settings_installing") {
+        val installing = row(UpdateState.Ready(release, required = false)).copy(installing = true)
+        SettingsScreen(settings(installing), {}, reducedMotion = true)
+    },
     SnapshotCase("settings_failed") {
         SettingsScreen(settings(row(UpdateState.Failed(release, required = false, UpdateFailure.NoSpace))), {})
     },

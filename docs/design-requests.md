@@ -146,6 +146,7 @@ Also decided while building, where the package is silent:
   - **Where the engine and the board differ,** the app shows the engine's: the meeting with Jupiter at «٩:٤٩ م» (board «٩:٥١»), the eclipse of the sun from «١١:٤٢ ص» (board «١١:٤١»), and the closest full moon of 2027, «الجمعة ٢٢ يناير», which the board's list leaves out.
 
 - **A required update found in the background** takes U4's title in its notification, «حدّث البيت لتكمل», in place of «تحديث متوفر للبيت». Once it downloads, is ready or stops, the notification says so with U6's own titles, as for any update.
+- **Installing, which the board does not draw:** from «ثبّت» until Android's installer is done, closed or stopped, the update's line, its row and the required update's page read «يُثبَّت التحديث», with the turning ring (`.spin`) where the button was. The words under them stay.
 - **The update's notification, where U6 is silent:**
   - Its ready line is the row's (round 4, point 1): «الإصدار ١٫١. يُغلق البيت أثناء التثبيت.», not the board's «ويفتح من جديد».
   - A tap on the notification itself opens the app in every state, as it does in the first.

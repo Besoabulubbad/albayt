@@ -137,8 +137,11 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
         onPauseOrDispose { }
     }
     val found = update as? UpdateState.Found
+    // From «ثبّت» until Android's installer is done, the app says so where the button was.
+    val handingOver by updates.installing.collectAsState()
+    val installing = Installing(handingOver, still = koinInject<MotionSettings>().reduceMotion)
     val line: @Composable () -> Unit = {
-        if (found != null) UpdateLine(found, onDownload = download, onInstall = install)
+        if (found != null) UpdateLine(found, installing, onDownload = download, onInstall = install)
     }
 
     val entries = rememberDecoratedNavEntries(
@@ -165,7 +168,7 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
     // above the keyboard, so a search's results scroll clear of it.
     Column(modifier.fillMaxSize().background(ground).safeDrawingPadding()) {
         if (required != null) {
-            RequiredUpdate(required, onDownload = updates::download, onInstall = install, Modifier.weight(1f))
+            RequiredUpdate(required, installing, updates::download, onInstall = install, Modifier.weight(1f))
         } else {
             Box(Modifier.weight(1f)) {
                 NavDisplay(entries = entries, onBack = { navigator.back() })

@@ -26,8 +26,13 @@ class SettingsViewModel(
                 .collect { (look, early) -> setState { copy(look = look, earlyVersions = early) } }
         }
         viewModelScope.launch {
-            combine(updates.state, updates.checking, updates.lastCheck) { update, checking, last ->
-                UpdateRow(updates.running, updates.supported, update, checking, last?.let(::checkedAt))
+            combine(
+                updates.state,
+                updates.checking,
+                updates.lastCheck,
+                updates.installing,
+            ) { update, checking, last, installing ->
+                UpdateRow(updates.running, updates.supported, update, checking, last?.let(::checkedAt), installing)
             }.collect { setState { copy(update = it) } }
         }
     }

@@ -39,6 +39,17 @@ internal val homeSnapshots = listOf(
     SnapshotCase("dockLoading") { DockLoadingSheet() },
     SnapshotCase("moon") { MoonSheet() },
     SnapshotCase("headLine", fullMatrix = true) { HeadLineSheet() },
+    // From «ثبّت» until Android's installer is done: the ring where the button was (drawn still).
+    SnapshotCase("headLineWorking") {
+        HeadLine(
+            title = "يُثبَّت التحديث",
+            icon = AppIcon.Download,
+            text = "الإصدار ١٫١",
+            action = LineAction("ثبّت", noop),
+            working = true,
+            still = true,
+        )
+    },
     SnapshotCase("markMessage", fullMatrix = true) { MarkMessageSheet() },
 )
 
