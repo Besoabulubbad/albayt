@@ -4,104 +4,120 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
-import app.albayt.core.designsystem.icon.Icon
-import app.albayt.core.designsystem.tokens.Measure
-import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.VerseSizes
 
+/** The reader's top bar is this tall: a whole 48 target with the bar's padding above and below it. */
+val ReaderTopBarHeight: Dp = Size.tapTarget + Space.s6 * 2
+
+/** What the reader's top bar says aloud, from the caller's strings. [menu] names what the ⋮ opens. */
+data class ReaderTopBarLabels(val back: String, val search: String, val menu: String? = null)
+
 /**
- * The reader's top bar, on the page's paper and in its ink, so the page reaches the top of the screen (the board's
- * `.rtop`): back, the surah name with a chevron (opens the surah list), the place
- * («الجزء n ، الحزب n ، الربع n», `meta`) updating as pages turn, then search, the reading settings (when
- * [onSettings] is given) and the index.
+ * The reader's top bar (the board's Q2 and `.rtop`), on the page's paper and in its ink, so the page reaches the top
+ * of the screen: back at its start, search and the ⋮ at its end. Each is a whole 48 target around the board's circle
+ * of 44, and the bar's padding is less by as much, so every icon stands where the board draws it.
+ *
+ * The ⋮ is drawn only when [onMenu] is given: a control that opens nothing is not drawn. The board's switch
+ * «قراءة ، دراسة» stands in the middle; it joins with «دراسة».
  */
 @Composable
 fun ReaderTopBar(
-    surah: String,
-    place: String,
     labels: ReaderTopBarLabels,
     onBack: () -> Unit,
-    onSurahs: () -> Unit,
     onSearch: () -> Unit,
-    onIndex: () -> Unit,
     modifier: Modifier = Modifier,
-    onSettings: (() -> Unit)? = null,
+    onMenu: (() -> Unit)? = null,
 ) {
-    val colors = AppTheme.colors
     val page = AppTheme.page
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = Measure.topBar)
             .background(page.paper)
-            .padding(horizontal = Space.s4),
+            .padding(horizontal = Space.s8, vertical = Space.s6),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.s2),
     ) {
-        IconButton(AppIcon.Back, labels.back, onBack, tint = page.ink)
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .tappable(RoundedCornerShape(Radius.inner), Role.Button, onSurahs, ink = page.ink)
-                .semantics { stateDescription = labels.surahs }
-                .padding(horizontal = Space.s4),
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Space.s4),
-            ) {
-                BasicText(
-                    surah,
-                    style = AppTheme.text.title.copy(color = page.ink),
-                    modifier = Modifier.semantics { heading() },
-                )
-                Icon(AppIcon.Expand, null, colors.textMuted, Size.iconSmall)
-            }
-            BasicText(place, style = AppTheme.text.meta.copy(color = colors.textMuted))
-        }
+        IconButton(AppIcon.Back, labels.back, onBack, tint = page.ink, size = Size.iconLarge)
+        Spacer(Modifier.weight(1f))
         IconButton(AppIcon.Search, labels.search, onSearch, tint = page.ink)
-        if (onSettings != null && labels.settings != null) {
-            IconButton(AppIcon.Settings, labels.settings, onSettings, tint = page.ink)
-        }
-        IconButton(AppIcon.Index, labels.index, onIndex, tint = page.ink)
+        if (onMenu != null && labels.menu != null) IconButton(AppIcon.Menu, labels.menu, onMenu, tint = page.ink)
     }
 }
 
-/** The reader's labels, from the caller's strings. */
-data class ReaderTopBarLabels(
-    val back: String,
-    val surahs: String,
-    val search: String,
-    val index: String,
-    val settings: String? = null,
-)
-
-/** The page bar at the bottom of the reader, on the page: «الصفحة n» in the page's ink and «من ٦٠٤», in `meta`. */
+/**
+ * The line over the page (the board's `.phd`): the surah open at the top of the page at its start, and the place
+ * («الجزء ٢ ، الحزب ٣») at its end, in `caption` and the page's quiet colour. It belongs to the page, not to the
+ * bars. The surah is a heading for a screen reader.
+ *
+ * [margin] is the page's own side margin, so the line stands in line with the verse. Where the two do not fit on one
+ * line (the narrowest phone at the largest text), the place goes under the surah, at the line's end; nothing is cut.
+ */
 @Composable
-fun PageBar(page: String, of: String, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier.fillMaxWidth().padding(vertical = Space.s8),
-        horizontalArrangement = Arrangement.spacedBy(Space.s4, Alignment.CenterHorizontally),
-    ) {
-        BasicText(page, style = AppTheme.text.meta.copy(color = AppTheme.page.ink))
-        BasicText(of, style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted))
+fun PageHeadLine(surah: String, place: String, modifier: Modifier = Modifier, margin: Dp = Space.screenGutter) {
+    TwoEnds(
+        start = surah,
+        end = place,
+        modifier = modifier.padding(start = margin, end = margin, top = Space.s4, bottom = Space.s2),
+        startModifier = Modifier.semantics { heading() },
+    )
+}
+
+/**
+ * The page bar under the page (the board's `.pgbar`): «الصفحة ٢٣» at its start and «من ٦٠٤» at its end, in `caption`
+ * and the page's quiet colour. [margin] is the page's own side margin, as for [PageHeadLine].
+ */
+@Composable
+fun PageBar(page: String, of: String, modifier: Modifier = Modifier, margin: Dp = Space.screenGutter) {
+    TwoEnds(
+        start = page,
+        end = of,
+        modifier = modifier.padding(start = margin, end = margin, top = Space.s6, bottom = Space.s10),
+    )
+}
+
+/**
+ * Two quiet runs of words on the page's paper, one at each end of a line. Where the two do not fit on one line, the
+ * second goes under the first, still at its end, so neither is broken in its middle while it fits a line by itself.
+ */
+@Composable
+private fun TwoEnds(start: String, end: String, modifier: Modifier, startModifier: Modifier = Modifier) {
+    val style = AppTheme.text.caption.copy(color = AppTheme.page.muted)
+    Layout(
+        content = {
+            BasicText(start, style = style, modifier = startModifier)
+            BasicText(end, style = style)
+        },
+        modifier = modifier.fillMaxWidth(),
+    ) { measurables, constraints ->
+        val room = constraints.copy(minWidth = 0, minHeight = 0)
+        val first = measurables[0].measure(room)
+        val second = measurables[1].measure(room)
+        val together = first.width + Space.s8.roundToPx() + second.width
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else together
+        val oneLine = together <= width
+        // One style and one line each: on a shared line the two stand on one baseline.
+        val height = if (oneLine) maxOf(first.height, second.height) else first.height + second.height
+        layout(width, height) {
+            first.placeRelative(0, 0)
+            second.placeRelative(width - second.width, if (oneLine) 0 else first.height)
+        }
     }
 }
 

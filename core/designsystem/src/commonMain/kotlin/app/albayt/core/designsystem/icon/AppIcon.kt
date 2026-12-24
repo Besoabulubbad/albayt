@@ -84,7 +84,7 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     Collapse(Res.drawable.ic_chevron_up),
     Close(Res.drawable.ic_x),
     More(Res.drawable.ic_ellipsis),
-    Menu(Res.drawable.ic_ellipsis_vertical), // the ⋮ of a top bar
+    Menu(Res.drawable.ic_ellipsis_vertical), // the ⋮ of a bar: what belongs to the screen
     OpenExternal(Res.drawable.ic_external_link, drawnFor = LayoutDirection.Ltr),
 
     // The main page (H1): its places, a locked place, and a person

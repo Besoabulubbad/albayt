@@ -30,7 +30,7 @@ Built 23 December 2026. The board draws it; these are the decisions on top of th
 **One history**
 
 - Every place opens on top of the one before it, and Back walks out the way you came in.
-- **From the reader,** «ابحث» opens the search on top of the page, and Back returns to the page. «الفهرس» goes back to the index the reader was opened from; when the reader was opened from elsewhere (a notification, the dock), the index opens on top.
+- **From the reader,** «ابحث» opens the search on top of the page, and Back returns to the page. The reader's bar has no way to the index of its own (Q2): Back leaves the reader the way it was entered, to the index, to the search's results, or to wherever the dock was tapped.
 - **A notification** opens its page over the main page, so Back from it walks home.
 
 **The dock (Q4b)**
@@ -50,6 +50,26 @@ Built 24 December 2026, as the board draws it.
 - **× replaces the long press** that used to stop the recitation: nothing in the reader's player exists only as a long press any more (brief, "Removed").
 - The speed's text follows the text size only as far as its target holds it, so a sixth control is never pushed off the bar.
 
+**The reader's bars (Q2)**
+
+Built 24 December 2026, as the board draws them. They replace the bar that held the surah's name, the gear and «الفهرس», and the page number in one piece.
+
+- **The top bar** is on the page's paper: back at its start, search and ⋮ at its end. Each is a whole 48 target around the board's circle of 44, and stands where the board draws it.
+- **The ⋮ opens «إعدادات القراءة»** (Q5), and that is the name a screen reader hears for it.
+- **The switch «قراءة ، دراسة» is not drawn yet.** It joins with «دراسة» (stage 3): a control whose place does not exist is not drawn, greyed or locked. Until then the middle of the bar is paper.
+- **There is no «الفهرس» in the bar,** and the surah's name is no longer a button. Back leaves the reader the way it was entered ("One history" above).
+- **The line over the page** says the surah open at the top of the page at its start («سورة البقرة») and the place at its end («الجزء ٢ ، الحزب ٣»). The quarter is no longer said: the board's line has none.
+  - It belongs to the page, not to the bars: each page carries its own line, which turns with it.
+  - A page that is not there yet keeps the room of its line, so nothing moves when the page comes.
+  - The surah is a heading for a screen reader.
+- **The page bar** has «الصفحة ٢٣» at its start and «من ٦٠٤» at its end.
+- **Both lines** are in `caption`, in the page's quiet colour (`mushafPage.muted`).
+  - They stand in line with the verse: at the page's own margin, the narrow one or the wider one of «الهوامش».
+  - They follow the text size, as all the app's words do. On the narrowest phone at the largest text, with the wider margin, the longest places do not fit beside the surah: the place then goes under it, still at the line's end. Nothing is cut or broken in its middle.
+- **The paper around the page** is the board's: 6 above the line over the page, the page's first line straight under that line, and 6 under its last line. It was 8 above and below the page.
+- **On a phone on its side (Z2)** the form is as before: the top bar lies over the page and slides away while reading down. The line over the page is the head of what is scrolled, under the bar's room, and the page bar follows the last line. Both stand at that form's margin of 32.
+- **The room left to the page.** The top bar no longer grows with the text, since it holds no words. On a screen where the page is fitted to its height, what the bars and lines take is in "The page check" of [the Quran's testing page](../testing/quran.md).
+- **Not in this version:** the bars hiding by themselves (the next version of the stage); the fonts' progress line moving under the top bar (Q10b, with «التنزيلات»); «لون الصفحة» changing paper and ink alone (with «إعدادات القراءة»).
 ### The index, سورة and الجزء (Q1, Q1b)
 
 Built 24 December 2026, as the board draws it. These are the decisions on top of the board.

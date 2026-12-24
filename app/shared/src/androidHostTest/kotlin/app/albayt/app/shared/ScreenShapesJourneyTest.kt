@@ -93,10 +93,10 @@ class ScreenShapesJourneyTest {
         tap(WIFI_ONLY)
         gone(WIFI_ONLY)
 
-        // The reader's bar runs from one edge of the screen to the other: back at its start, the index at its end.
+        // The reader's bar runs from one edge of the screen to the other: back at its start, the ⋮ at its end.
         see("الصفحة ١")
-        val index = bounds(compose.onNodeWithContentDescription(INDEX))
-        assertTrue("the reader's bar reaches past the column: $index", index.left < SIDE)
+        val menu = bounds(compose.onNodeWithContentDescription(READING_SETTINGS))
+        assertTrue("the reader's bar reaches past the column: $menu", menu.left < SIDE)
         back()
         see(FIRST_SURAH)
         assertInTheColumn(bounds(compose.onNodeWithContentDescription(MENU)))
@@ -135,7 +135,7 @@ class ScreenShapesJourneyTest {
         const val QURAN = "قُرآن"
         const val FIRST_SURAH = "الفاتحة"
         const val MENU = "خيارات أخرى"
-        const val INDEX = "الفهرس"
+        const val READING_SETTINGS = "إعدادات القراءة"
         const val WIFI_ONLY = "على Wi-Fi فقط"
         const val SCREEN = 800f
         const val COLUMN = 560f
