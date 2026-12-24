@@ -29,6 +29,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.ThemeMode
 import app.albayt.core.designsystem.component.AyahAction
@@ -43,6 +44,7 @@ import app.albayt.core.designsystem.component.ButtonKind
 import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.ModalSheet
 import app.albayt.core.designsystem.component.PageBar
+import app.albayt.core.designsystem.component.PageHeadLine
 import app.albayt.core.designsystem.component.PlayerBar
 import app.albayt.core.designsystem.component.PlayerBarActions
 import app.albayt.core.designsystem.component.PlayerBarLabels
@@ -51,13 +53,12 @@ import app.albayt.core.designsystem.component.PrintedAyah
 import app.albayt.core.designsystem.component.PrintedLine
 import app.albayt.core.designsystem.component.PrintedPage
 import app.albayt.core.designsystem.component.ReaderTopBar
+import app.albayt.core.designsystem.component.ReaderTopBarHeight
 import app.albayt.core.designsystem.component.ReaderTopBarLabels
 import app.albayt.core.designsystem.component.RepeatMode
 import app.albayt.core.designsystem.component.ScrolledPage
 import app.albayt.core.designsystem.component.SlidingTopBar
 import app.albayt.core.designsystem.component.Toast
-import app.albayt.core.designsystem.component.TopBar
-import app.albayt.core.designsystem.component.TopBarMinHeight
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.printed
 import app.albayt.core.designsystem.printedLineWidth
@@ -97,7 +98,6 @@ import app.albayt.feature.mushaf.resources.reader_fonts_progress
 import app.albayt.feature.mushaf.resources.reader_fonts_title
 import app.albayt.feature.mushaf.resources.reader_fonts_wifi
 import app.albayt.feature.mushaf.resources.reader_hizb
-import app.albayt.feature.mushaf.resources.reader_index
 import app.albayt.feature.mushaf.resources.reader_juz
 import app.albayt.feature.mushaf.resources.reader_listen
 import app.albayt.feature.mushaf.resources.reader_listening_unavailable
@@ -118,7 +118,6 @@ import app.albayt.feature.mushaf.resources.reader_play
 import app.albayt.feature.mushaf.resources.reader_player_reciter
 import app.albayt.feature.mushaf.resources.reader_player_title
 import app.albayt.feature.mushaf.resources.reader_previous
-import app.albayt.feature.mushaf.resources.reader_quarter
 import app.albayt.feature.mushaf.resources.reader_repeat
 import app.albayt.feature.mushaf.resources.reader_repeat_ayah
 import app.albayt.feature.mushaf.resources.reader_repeat_off
@@ -138,15 +137,15 @@ import app.albayt.feature.mushaf.resources.reader_speed_125
 import app.albayt.feature.mushaf.resources.reader_speed_15
 import app.albayt.feature.mushaf.resources.reader_stop_listening
 import app.albayt.feature.mushaf.resources.reader_surah
-import app.albayt.feature.mushaf.resources.reader_surahs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The reader, stateless (design v8 C2): the top bar (back, the surah, «الجزء ، الحزب ، الربع», search, index), the
- * printed pages swiped right to left as in a Mushaf, and «الصفحة n من ٦٠٤».
+ * The reader, stateless (design v10 Q2): the top bar (back, search, and the ⋮ that opens «إعدادات القراءة»), the
+ * printed pages swiped right to left as in a Mushaf, each under its own line («سورة البقرة» and «الجزء ٢ ، الحزب ٣»),
+ * and the page bar with «الصفحة ٢٣» and «من ٦٠٤» at its two ends.
  */
 @Composable
 fun MushafScreen(
@@ -223,8 +222,8 @@ private fun ReaderContent(
 }
 
 /**
- * The top bar, the pages and the page's number. On a wide screen (a phone on its side) the page fills the width and is
- * scrolled: the top bar slides away while reading down, and the page's number follows the last line.
+ * The top bar, the pages and the page bar. On a wide screen (a phone on its side) the page fills the width and is
+ * scrolled: the top bar slides away while reading down, and the page bar follows the last line.
  */
 @Composable
 private fun Reader(
@@ -238,27 +237,23 @@ private fun Reader(
         val wide = maxWidth > maxHeight
         val density = LocalDensity.current
         val bar = remember { BarOverPage() }
-        var barHeight by remember { mutableStateOf(TopBarMinHeight) }
+        var barHeight by remember { mutableStateOf(ReaderTopBarHeight) }
+        val margin = pageMargin(wide, state.look.margins)
         Column(Modifier.fillMaxSize()) {
-            if (!wide) TopBar(state, format, onIntent)
+            if (!wide) TopBar(onIntent)
             if (opening != null) {
                 Box(Modifier.weight(1f).nestedScroll(bar)) {
-                    val number = @Composable { PageNumber(state.current ?: opening, format) }
+                    val number = @Composable { PageNumber(state.current ?: opening, format, margin) }
                     val scrolled = if (wide) ScrolledPage(top = barHeight, foot = number) else null
-                    Pages(state, opening, format, onIntent, scrolled, onTurned = bar::show)
+                    Pages(state, opening, format, onIntent, PageShape(margin, scrolled), onTurned = bar::show)
                     if (wide) {
                         SlidingTopBar(bar.shown) {
-                            TopBar(
-                                state,
-                                format,
-                                onIntent,
-                                Modifier.onSizeChanged { barHeight = with(density) { it.height.toDp() } },
-                            )
+                            TopBar(onIntent, Modifier.onSizeChanged { barHeight = with(density) { it.height.toDp() } })
                         }
                     }
                 }
                 if (state.playback.active) Player(state, format, onIntent, reducedMotion)
-                if (!wide) PageNumber(state.current ?: opening, format)
+                if (!wide) PageNumber(state.current ?: opening, format, margin)
                 FontsLine(state, format)
             } else if (state.failed) {
                 Failed(state.current ?: 1, onIntent)
@@ -267,39 +262,53 @@ private fun Reader(
     }
 }
 
+/**
+ * The reader's top bar (Q2): back, search, and the ⋮, which opens «إعدادات القراءة» and says so. The board's switch
+ * «قراءة ، دراسة» joins with «دراسة» (docs/specs/screens.md, "The reader's bars").
+ */
 @Composable
-private fun TopBar(
-    state: MushafUiState,
-    format: AppFormatter,
-    onIntent: (MushafIntent) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val current = state.current?.let { (state.pages[it] as? ScreenState.Content)?.data }
+private fun TopBar(onIntent: (MushafIntent) -> Unit, modifier: Modifier = Modifier) {
     ReaderTopBar(
-        surah = current?.surah?.name.orEmpty(),
-        place = current?.let { place(it, format) }.orEmpty(),
         labels = ReaderTopBarLabels(
             back = stringResource(Res.string.reader_back),
-            surahs = stringResource(Res.string.reader_surahs),
             search = stringResource(Res.string.reader_search),
-            index = stringResource(Res.string.reader_index),
-            settings = stringResource(Res.string.reader_settings),
+            menu = stringResource(Res.string.reader_settings),
         ),
-        onSettings = { onIntent(MushafIntent.Settings(open = true)) },
         onBack = { onIntent(MushafIntent.Back) },
-        onSurahs = { onIntent(MushafIntent.OpenIndex) },
         onSearch = { onIntent(MushafIntent.OpenSearch) },
-        onIndex = { onIntent(MushafIntent.OpenIndex) },
+        onMenu = { onIntent(MushafIntent.Settings(open = true)) },
         modifier = modifier,
     )
 }
 
-/** «الصفحة n من ٦٠٤». */
+/** The page's side margin: the line over the page and the page bar stand at it too, in line with the verse. */
+private fun pageMargin(wide: Boolean, margins: PageMargins): Dp = when {
+    wide -> Space.s32
+    margins == PageMargins.Narrow -> Space.s8
+    else -> Space.screenGutter
+}
+
+/** «الصفحة ٢٣» and «من ٦٠٤», at the two ends of the page bar. */
 @Composable
-private fun PageNumber(page: Int, format: AppFormatter) = PageBar(
+private fun PageNumber(page: Int, format: AppFormatter, margin: Dp) = PageBar(
     page = stringResource(Res.string.reader_page, format.digits(page)),
     of = stringResource(Res.string.reader_of, format.digits(MushafPage.COUNT)),
+    margin = margin,
 )
+
+/**
+ * The line over a page: «سورة البقرة» for the surah open at its top, and «الجزء ٢ ، الحزب ٣». It keeps its room while
+ * the page is not there yet, so the page's lines do not move when it comes.
+ */
+@Composable
+private fun PageHead(page: ReaderPage?, format: AppFormatter, margin: Dp) = PageHeadLine(
+    surah = page?.let { stringResource(Res.string.reader_surah, it.surah.name) }.orEmpty(),
+    place = page?.let { place(it, format) }.orEmpty(),
+    margin = margin,
+)
+
+/** How a page stands on this screen: its side [margin], and how it is [scrolled] on a wide screen (else it fits). */
+private class PageShape(val margin: Dp, val scrolled: ScrolledPage?)
 
 @Composable
 private fun Pages(
@@ -307,9 +316,10 @@ private fun Pages(
     opening: Int,
     format: AppFormatter,
     onIntent: (MushafIntent) -> Unit,
-    scrolled: ScrolledPage?,
+    shape: PageShape,
     onTurned: () -> Unit,
 ) {
+    val scrolled = shape.scrolled
     val pager = rememberPagerState(initialPage = opening - 1) { MushafPage.COUNT }
     LaunchedEffect(pager) {
         // The opening page is shown, not read; every page settled on after a swipe is read.
@@ -343,32 +353,55 @@ private fun Pages(
     ) { index ->
         val number = index + 1
         DisposableEffect(number) { onDispose { selectionBounds.remove(number) } }
-        Page(number, state, format, onIntent, scrolled) { bounds ->
+        Page(number, state, format, onIntent, shape) { bounds ->
             if (bounds == null) selectionBounds.remove(number) else selectionBounds[number] = bounds
         }
     }
 }
 
-/** Page [number] in its own font, or why it is not there. */
+/**
+ * Page [number] under its own line, in its own font, or why it is not there. Upright the line stands over the page;
+ * on a wide screen it is the head of what is scrolled.
+ */
 @Composable
 private fun Page(
     number: Int,
     state: MushafUiState,
     format: AppFormatter,
     onIntent: (MushafIntent) -> Unit,
-    scrolled: ScrolledPage?,
+    shape: PageShape,
     onSelectionBounds: (Rect?) -> Unit,
 ) {
+    val loaded = (state.pages[number] as? ScreenState.Content)?.data
+    val head = @Composable { PageHead(loaded, format, shape.margin) }
+    val scrolled = shape.scrolled?.headed(head)
+    Column(Modifier.fillMaxSize()) {
+        // The board's page keeps this much of its paper above its line.
+        if (scrolled == null) Box(Modifier.padding(top = Space.s6)) { head() }
+        PageBody(number, state, format, onIntent, PageShape(shape.margin, scrolled), onSelectionBounds)
+    }
+}
+
+@Composable
+private fun PageBody(
+    number: Int,
+    state: MushafUiState,
+    format: AppFormatter,
+    onIntent: (MushafIntent) -> Unit,
+    shape: PageShape,
+    onSelectionBounds: (Rect?) -> Unit,
+) {
+    val scrolled = shape.scrolled
     val font = state.fonts[number] ?: PageFont.Fallback
     val family = rememberMushafFontFamily(font)
     val names = rememberSurahNameFontFamily(state.surahNames)
     val basmalaFont = state.fonts[MushafViewModel.BASMALA_PAGE] ?: PageFont.Fallback
     val basmalaFamily = (basmalaFont as? PageFont.Exact)?.let { rememberMushafFontFamily(it) }
-    val side = if (state.look.margins == PageMargins.Narrow) Space.s8 else Space.screenGutter
     val edges = if (scrolled == null) {
-        Modifier.padding(horizontal = side, vertical = Space.s8)
+        // The page's first line follows the line over it; under its last line the paper keeps what the board keeps.
+        Modifier.padding(start = shape.margin, end = shape.margin, bottom = Space.s6)
     } else {
-        Modifier.padding(horizontal = Space.s32)
+        Modifier.padding(horizontal = shape.margin)
     }
     Box(Modifier.fillMaxSize().then(edges)) {
         when (val page = state.pages[number]) {
@@ -673,12 +706,11 @@ private fun SelectionBar(
     }
 }
 
-/** «الجزء ٢٩ ، الحزب ٥٧ ، الربع ١». */
+/** «الجزء ٢٩ ، الحزب ٥٧». */
 @Composable
 private fun place(page: ReaderPage, format: AppFormatter): String = format.parts(
     stringResource(Res.string.reader_juz, format.digits(page.juz)),
     stringResource(Res.string.reader_hizb, format.digits(page.hizb)),
-    stringResource(Res.string.reader_quarter, format.digits(page.quarter)),
 )
 
 @Composable

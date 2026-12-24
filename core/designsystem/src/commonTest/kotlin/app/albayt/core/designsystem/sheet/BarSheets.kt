@@ -1,13 +1,16 @@
 package app.albayt.core.designsystem.sheet
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.AyahBar
 import app.albayt.core.designsystem.component.AyahBarAction
 import app.albayt.core.designsystem.component.PageBar
+import app.albayt.core.designsystem.component.PageHeadLine
 import app.albayt.core.designsystem.component.PlayerBar
 import app.albayt.core.designsystem.component.PlayerBarActions
 import app.albayt.core.designsystem.component.PlayerBarLabels
@@ -21,8 +24,8 @@ import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.testing.SnapshotCase
 
 /**
- * The bars: the player in its three repeat states, the ayah bar, and the reader's top bar, hizb line, page bar and
- * surah band. Sample copy only. Light and dark at 100, 130 and 200 %, also at 320 dp.
+ * The bars: the player in its three repeat states, the ayah bar, and the reader's top bar, the line over its page, its
+ * page bar and the surah band. Sample copy only. Light and dark at 100, 130 and 200 %, also at 320 dp.
  */
 internal val barSnapshots = listOf(
     SnapshotCase("playerBar", fullMatrix = true) { PlayerBarSheet() },
@@ -90,17 +93,22 @@ private fun AyahBarSheet() = Column(
 
 @Composable
 private fun ReaderSheet() = Column(verticalArrangement = Arrangement.spacedBy(Space.s16)) {
-    Column {
+    // The reader's bars are on the page's paper, whatever is behind them.
+    Column(Modifier.background(AppTheme.page.paper)) {
         ReaderTopBar(
-            surah = "البقرة",
-            place = "الجزء ٣ ، الحزب ٥ ، الربع ٢",
-            labels = ReaderTopBarLabels(back = "رجوع", surahs = "السور", search = "ابحث", index = "الفهرس"),
+            labels = ReaderTopBarLabels(back = "رجوع", search = "ابحث", menu = "إعدادات القراءة"),
             onBack = noop,
-            onSurahs = noop,
             onSearch = noop,
-            onIndex = noop,
+            onMenu = noop,
         )
+        PageHeadLine("سورة البقرة", "الجزء ٢ ، الحزب ٣")
+        // Among the longest pairs there are: on the narrowest phone at the largest text the place goes under.
+        PageHeadLine("سورة المنافقون", "الجزء ٢٨ ، الحزب ٥٦")
+        // The page's narrow margin.
+        PageHeadLine("سورة المنافقون", "الجزء ٢٨ ، الحزب ٥٦", margin = Space.s8)
+        PageBar("الصفحة ٢٣", "من ٦٠٤")
+        // Nothing to open: the bar has no ⋮.
+        ReaderTopBar(ReaderTopBarLabels(back = "رجوع", search = "ابحث"), onBack = noop, onSearch = noop)
     }
     SurahBand("سورة التوبة", "١٢٩ آية ، ترتيبها في المصحف ٩")
-    PageBar("الصفحة ١٨٧", "من ٦٠٤")
 }

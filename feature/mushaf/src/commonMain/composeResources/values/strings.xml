@@ -1,13 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The reader (design v8 C2). -->
+<!-- The reader (design v10 Q2). -->
 <resources>
     <string name="reader_back">رجوع</string>
-    <string name="reader_surahs">السور</string>
     <string name="reader_search">ابحث</string>
-    <string name="reader_index">الفهرس</string>
     <string name="reader_juz">الجزء %1$s</string>
     <string name="reader_hizb">الحزب %1$s</string>
-    <string name="reader_quarter">الربع %1$s</string>
     <string name="reader_page">الصفحة %1$s</string>
     <string name="reader_of">من %1$s</string>
     <string name="reader_surah">سورة %1$s</string>
@@ -48,7 +45,7 @@
     <string name="reader_fonts_size">نحو %1$s م.ب تُنزَّل مرة واحدة</string>
     <string name="reader_fonts_wifi_only">Wi-Fi فقط</string>
     <string name="reader_fonts_any_network">أي شبكة</string>
-    <!-- «إعدادات القراءة» (ADR 0023). Copy by docs/guides/copy-and-accessibility.md §3, decided (design-requests §9, 38). -->
+    <!-- «إعدادات القراءة» (ADR 0023), which is also what the ⋮ of the reader's bar says aloud. Copy by docs/guides/copy-and-accessibility.md §3, decided (design-requests §9, 38). -->
     <string name="reader_settings">إعدادات القراءة</string>
     <string name="reader_margins">الهوامش</string>
     <string name="reader_margins_narrow">ضيقة</string>
