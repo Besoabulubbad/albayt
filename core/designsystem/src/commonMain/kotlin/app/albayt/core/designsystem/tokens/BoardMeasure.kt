@@ -48,6 +48,15 @@ internal object BoardMeasure {
     /** `.lvl`: how tall a bar that says how far something is. */
     val levelBar: Dp = 8.dp
 
+    /** Q10: the room an icon button takes at a row's end; its target is the whole 48. */
+    val rowButton: Dp = 36.dp
+
+    /** Q10: the most room the bar takes at the end of a download's row. */
+    val rowBar: Dp = 64.dp
+
+    /** Q5, Q10: the least width of a choice at the end of a row («التنزيل عبر»). */
+    val rowChoice: Dp = 170.dp
+
     /** U4: the tile of accent that carries the mark, and the mark on it. */
     val markTile: Dp = 72.dp
     val markOnTile: Dp = 56.dp

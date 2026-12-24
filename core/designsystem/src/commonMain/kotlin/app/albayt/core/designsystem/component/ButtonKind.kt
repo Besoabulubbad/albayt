@@ -75,8 +75,9 @@ private fun ButtonKind.disabledLook(): ButtonLook {
 }
 
 /**
- * A button: a `pill`, 44 visible and at least 48 to touch. [icon] sits before the words. The words are the button's
- * spoken label, in `button`; a button of words only ([ButtonKind.Text]) has them in `label`.
+ * A button: a `pill`, 44 visible and at least 48 to touch. [icon] sits before the words, at `iconSmall` (the board's
+ * «نزّل كل القرآن», Q10). The words are the button's spoken label, in `button`; a button of words only
+ * ([ButtonKind.Text]) has them in `label`.
  */
 @Composable
 fun Button(
@@ -116,7 +117,7 @@ fun Button(
                 horizontalArrangement = Arrangement.spacedBy(Space.s6, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (icon != null) Icon(icon, contentDescription = null, tint = content, size = Size.icon)
+                if (icon != null) Icon(icon, contentDescription = null, tint = content, size = Size.iconSmall)
                 BasicText(text, style = words.copy(color = content, textAlign = TextAlign.Center))
             }
         },

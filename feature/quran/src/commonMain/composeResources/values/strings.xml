@@ -117,12 +117,15 @@
     <string name="advanced_way_root">بالجذر</string>
     <string name="advanced_way_everything">دون أي شرط</string>
 
-    <!-- «التنزيلات» (design v9 P3, ADR 0034) -->
+    <!-- «التنزيلات» (design v10 Q10 and Q10b, ADR 0034) -->
     <string name="downloads_title">التنزيلات</string>
     <string name="downloads_back">رجوع</string>
-    <string name="downloads_mushaf">المصحف</string>
     <string name="downloads_pages">صفحات المصحف</string>
-    <string name="downloads_pages_count">%1$s من %2$s صفحة</string>
+    <!-- The pages' row: «٦٠٤ صفحات», then «الصفحات كلها على جهازك ، ٥١ م.ب» or «يُنزَّل ، ١٢٠ من ٦٠٤» -->
+    <string name="downloads_pages_all">%1$s صفحات</string>
+    <string name="downloads_pages_here">الصفحات كلها على جهازك</string>
+    <!-- How much of a whole is here: «١٢٠ من ٦٠٤», «٨٨ م.ب من ١٫٤ غ.ب» -->
+    <string name="downloads_of">%1$s من %2$s</string>
     <string name="downloads_pages_get">نزّل صفحات المصحف</string>
     <string name="downloads_network">التنزيل عبر</string>
     <string name="downloads_network_wifi">Wi-Fi فقط</string>
@@ -132,19 +135,23 @@
     <string name="downloads_used">المساحة المستخدمة</string>
     <string name="downloads_all">نزّل كل القرآن</string>
     <string name="downloads_stop">أوقف التنزيل</string>
-    <string name="downloads_no_space">لا توجد مساحة كافية على جهازك. احذف سورة أو أفرغ مساحة، ثم نزّل من جديد.</string>
+    <string name="downloads_no_space">لا توجد مساحة كافية على جهازك</string>
+    <string name="downloads_no_space_details">احذف سورة أو أفرغ مساحة ، ثم نزّل من جديد.</string>
     <string name="downloads_notify">أظهر التنزيل في الإشعارات</string>
     <string name="downloads_notify_details">لترى أين وصل بعد إغلاق التطبيق</string>
-    <!-- A row's state: «١٢٠ م.ب ، على جهازك», «يُنزَّل ، ٦٠٪» -->
+    <!-- A row's state, one of the eight of Q10: its size, «يُنزَّل ، ٦٠٪», «على جهازك» and the rest -->
     <string name="downloads_here">على جهازك</string>
     <string name="downloads_coming">يُنزَّل ، %1$s</string>
     <string name="downloads_waiting_turn">في الانتظار</string>
     <string name="downloads_waiting_wifi">ينتظر Wi-Fi</string>
     <string name="downloads_waiting_connection">ينتظر الاتصال</string>
     <string name="downloads_waiting_space">ينتظر مساحة كافية</string>
-    <string name="downloads_failed">تعذّر التنزيل ، حاول مجددًا</string>
+    <string name="downloads_failed">تعذّر التنزيل</string>
     <string name="downloads_megabytes">%1$s م.ب</string>
     <string name="downloads_gigabytes">%1$s غ.ب</string>
+    <!-- The list of surahs could not be read -->
+    <string name="downloads_error">تعذّر عرض السور.</string>
+    <string name="downloads_retry">أعد المحاولة</string>
     <!-- Spoken labels of the row's button -->
     <string name="downloads_get">نزّل تلاوة %1$s</string>
     <string name="downloads_cancel">ألغِ تنزيل %1$s</string>
@@ -153,8 +160,10 @@
     <string name="downloads_delete_body">تُحذف من جهازك %1$s. يمكنك تنزيلها من جديد متى شئت.</string>
     <string name="downloads_delete">احذف</string>
     <string name="downloads_delete_keep">أبقِها</string>
+    <!-- The question on mobile data: the pages' is the sheet of Q10b; the recitation's keeps its own words -->
+    <string name="downloads_question_pages">نحو %1$s تُنزَّل مرة واحدة ، لترى الصفحة كما طُبعت. ويمكنك تغيير ذلك من التنزيلات.</string>
     <string name="downloads_question_title">أنت على بيانات الهاتف</string>
-    <string name="downloads_question_body">الحجم نحو %1$s. نزّل الآن، أو انتظر حتى تتصل بشبكة Wi-Fi فيبدأ التنزيل وحده.</string>
+    <string name="downloads_question_body">الحجم نحو %1$s. نزّل الآن ، أو انتظر حتى تتصل بشبكة Wi-Fi فيبدأ التنزيل وحده.</string>
     <string name="downloads_question_now">نزّل الآن</string>
-    <string name="downloads_question_wifi">انتظر Wi-Fi</string>
+    <string name="downloads_question_wifi">على Wi-Fi فقط</string>
 </resources>

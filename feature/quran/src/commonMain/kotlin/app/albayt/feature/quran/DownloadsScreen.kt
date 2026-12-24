@@ -10,22 +10,21 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.Button
 import app.albayt.core.designsystem.component.ButtonKind
-import app.albayt.core.designsystem.component.Card
-import app.albayt.core.designsystem.component.CardRow
+import app.albayt.core.designsystem.component.ChoiceRow
+import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.EmptyState
-import app.albayt.core.designsystem.component.LevelBar
 import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.ModalSheet
+import app.albayt.core.designsystem.component.RowList
+import app.albayt.core.designsystem.component.RowListPart
 import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.SectionHeader
-import app.albayt.core.designsystem.component.SegmentedControl
+import app.albayt.core.designsystem.component.SheetText
 import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.icon.AppIcon
@@ -36,6 +35,8 @@ import app.albayt.core.domain.MobileData
 import app.albayt.core.domain.MushafFonts
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.model.MushafPage
+import app.albayt.core.model.RecitationDownloads
 import app.albayt.core.model.Surah
 import app.albayt.core.ui.ScreenState
 import app.albayt.feature.quran.resources.Res
@@ -48,27 +49,32 @@ import app.albayt.feature.quran.resources.downloads_delete_body
 import app.albayt.feature.quran.resources.downloads_delete_keep
 import app.albayt.feature.quran.resources.downloads_delete_surah
 import app.albayt.feature.quran.resources.downloads_delete_title
+import app.albayt.feature.quran.resources.downloads_error
 import app.albayt.feature.quran.resources.downloads_failed
 import app.albayt.feature.quran.resources.downloads_get
 import app.albayt.feature.quran.resources.downloads_gigabytes
 import app.albayt.feature.quran.resources.downloads_here
 import app.albayt.feature.quran.resources.downloads_megabytes
-import app.albayt.feature.quran.resources.downloads_mushaf
 import app.albayt.feature.quran.resources.downloads_network
 import app.albayt.feature.quran.resources.downloads_network_any
 import app.albayt.feature.quran.resources.downloads_network_wifi
 import app.albayt.feature.quran.resources.downloads_no_space
+import app.albayt.feature.quran.resources.downloads_no_space_details
 import app.albayt.feature.quran.resources.downloads_notify
 import app.albayt.feature.quran.resources.downloads_notify_details
+import app.albayt.feature.quran.resources.downloads_of
 import app.albayt.feature.quran.resources.downloads_pages
-import app.albayt.feature.quran.resources.downloads_pages_count
+import app.albayt.feature.quran.resources.downloads_pages_all
 import app.albayt.feature.quran.resources.downloads_pages_get
+import app.albayt.feature.quran.resources.downloads_pages_here
 import app.albayt.feature.quran.resources.downloads_question_body
 import app.albayt.feature.quran.resources.downloads_question_now
+import app.albayt.feature.quran.resources.downloads_question_pages
 import app.albayt.feature.quran.resources.downloads_question_title
 import app.albayt.feature.quran.resources.downloads_question_wifi
 import app.albayt.feature.quran.resources.downloads_recitation
 import app.albayt.feature.quran.resources.downloads_reciter
+import app.albayt.feature.quran.resources.downloads_retry
 import app.albayt.feature.quran.resources.downloads_stop
 import app.albayt.feature.quran.resources.downloads_title
 import app.albayt.feature.quran.resources.downloads_used
@@ -76,13 +82,16 @@ import app.albayt.feature.quran.resources.downloads_waiting_connection
 import app.albayt.feature.quran.resources.downloads_waiting_space
 import app.albayt.feature.quran.resources.downloads_waiting_turn
 import app.albayt.feature.quran.resources.downloads_waiting_wifi
-import app.albayt.feature.quran.resources.quran_error
-import app.albayt.feature.quran.resources.quran_retry
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * «التنزيلات», stateless (design v9 P3): the Mushaf's pages; the networks downloads may use; the recitation's space,
- * «نزّل كل القرآن», and every surah with its size and what can be done with it.
+ * «التنزيلات», stateless (design v10 Q10): the Mushaf's pages with the one choice of networks, then the recitation
+ * with «نزّل كل القرآن» over a row for every surah.
+ *
+ * - **Kept from before v10, in the board's rows and buttons:** «المساحة المستخدمة», «أوقف التنزيل» while surahs are
+ *   coming, the way to the phone's notifications, the word that the phone is full, and the question on mobile data
+ *   for the recitation.
+ * - **The question on mobile data** for the pages is the sheet of Q10b, word for word.
  */
 @Composable
 fun DownloadsScreen(
@@ -101,94 +110,137 @@ fun DownloadsScreen(
                 stringResource(Res.string.downloads_title),
                 back = TopBarBack(stringResource(Res.string.downloads_back)) { onIntent(DownloadsIntent.Back) },
             )
-            LazyColumn(
-                contentPadding = PaddingValues(horizontal = Space.screenGutter, vertical = Space.s12),
-            ) {
-                mushaf(state, format, onIntent)
-                recitation(state, format, onIntent, onNotify)
+            LazyColumn(contentPadding = PaddingValues(bottom = Space.s24)) {
+                item { Pages(state, format, onIntent, reducedMotion) }
+                item { Recitation(state.recitation, format, onNotify) }
+                surahs(state, onIntent, format)
             }
         }
-        // A question's two answers stay at the sheet's bottom while its words scroll (the board's Z5).
-        ModalSheet(
-            visible = state.deleting != null,
-            onDismiss = { onIntent(DownloadsIntent.AnswerDelete(delete = false)) },
-            reducedMotion = reducedMotion,
-            actions = { if (state.deleting != null) DeleteAnswers(onIntent) },
-        ) {
-            state.deleting?.let { DeleteQuestion(it, state.recitation.present[it.number] ?: 0, format) }
-        }
-        ModalSheet(
-            visible = state.question != null,
-            onDismiss = { onIntent(DownloadsIntent.AnswerNetwork(now = false)) },
-            reducedMotion = reducedMotion,
-            actions = { if (state.question != null) MobileDataAnswers(onIntent) },
-        ) {
-            state.question?.let { MobileDataQuestion(it, format) }
-        }
+        DeleteSheet(state, format, onIntent, reducedMotion)
+        MobileDataSheet(state.question, format, onIntent, reducedMotion)
     }
 }
 
-/** An item above the surahs' rows, which sit together: the space under it is its own. */
-private fun LazyListScope.spaced(content: @Composable () -> Unit) =
-    item { Box(Modifier.padding(bottom = Space.s12)) { content() } }
-
-/** The Mushaf's pages, and the networks: one choice for the pages and the recitation. */
-private fun LazyListScope.mushaf(
+/** «صفحات المصحف»: where the pages are, and the networks every download may use. */
+@Composable
+private fun Pages(
     state: DownloadsUiState,
     format: AppFormatter,
     onIntent: (DownloadsIntent) -> Unit,
+    reducedMotion: Boolean,
 ) {
-    spaced { SectionHeader(stringResource(Res.string.downloads_mushaf)) }
-    spaced { state.pages?.let { Pages(it, state.network, format, onIntent) } }
-    spaced { SectionHeader(stringResource(Res.string.downloads_network)) }
-    spaced {
-        SegmentedControl(
+    SectionHeader(stringResource(Res.string.downloads_pages), Modifier.sectionSpace())
+    RowList(Modifier.padding(bottom = Space.s8)) {
+        PagesRow(state.pages, state.network, format, onIntent, reducedMotion)
+        Divider()
+        ChoiceRow(
+            title = stringResource(Res.string.downloads_network),
             options = listOf(
                 stringResource(Res.string.downloads_network_wifi),
                 stringResource(Res.string.downloads_network_any),
             ),
             selected = if (state.network == MobileData.Allowed) 1 else 0,
             onSelect = { onIntent(DownloadsIntent.ChooseNetwork(mobileData = it == 1)) },
-            modifier = Modifier.fillMaxWidth(),
         )
     }
 }
 
-private fun LazyListScope.recitation(
-    state: DownloadsUiState,
+/**
+ * «٦٠٤ صفحات», and under it where they are: all here with a check; coming, with how many are here and a bar;
+ * waiting for Wi-Fi or for a connection, with the way to ask for them now. Before that is read from the device,
+ * the row turns its ring.
+ */
+@Composable
+private fun PagesRow(
+    pages: FontsProgress?,
+    network: MobileData,
     format: AppFormatter,
     onIntent: (DownloadsIntent) -> Unit,
-    onNotify: (() -> Unit)?,
+    reducedMotion: Boolean,
 ) {
-    spaced {
-        SectionHeader(
-            format.parts(stringResource(Res.string.downloads_recitation), stringResource(Res.string.downloads_reciter)),
-        )
+    val title = stringResource(Res.string.downloads_pages_all, format.digits(MushafPage.COUNT))
+    if (pages == null) {
+        ListRow(title, settings = true, trailing = RowTrailing.Busy(still = reducedMotion))
+        return
     }
-    spaced { Used(state.recitation.usedBytes, format) }
-    if (state.recitation.noSpace) {
-        spaced {
-            BasicText(
+    val count = stringResource(Res.string.downloads_of, format.digits(pages.present), format.digits(pages.total))
+    val details = when {
+        pages.complete ->
+            format.parts(stringResource(Res.string.downloads_pages_here), size(MushafFonts.TOTAL_BYTES, format))
+        pages.running -> stringResource(Res.string.downloads_coming, count)
+        network == MobileData.Allowed ->
+            format.parts(stringResource(Res.string.downloads_waiting_connection), count)
+        else -> format.parts(stringResource(Res.string.downloads_waiting_wifi), count)
+    }
+    val end = when {
+        pages.complete -> RowTrailing.Check
+        pages.running -> RowTrailing.Level(pages.present.toFloat() / pages.total, wide = true)
+        else -> RowTrailing.Action(AppIcon.Download, stringResource(Res.string.downloads_pages_get)) {
+            onIntent(DownloadsIntent.DownloadPages)
+        }
+    }
+    ListRow(title, subtitle = details, settings = true, trailing = end)
+}
+
+/**
+ * «التلاوة» and whose it is; then how much of it is on the phone, the word that the phone is full, and, while
+ * something is coming and notifications are off, the way to see it from outside the app.
+ */
+@Composable
+private fun Recitation(recitation: RecitationDownloads, format: AppFormatter, onNotify: (() -> Unit)?) {
+    SectionHeader(
+        stringResource(Res.string.downloads_recitation),
+        Modifier.sectionSpace(),
+        value = stringResource(Res.string.downloads_reciter),
+    )
+    RowList(Modifier.padding(bottom = Space.s8)) {
+        val used = size(recitation.usedBytes, format)
+        ListRow(
+            stringResource(Res.string.downloads_used),
+            subtitle = stringResource(Res.string.downloads_of, used, size(Downloads.RECITATION_BYTES, format)),
+            trailing = RowTrailing.Level(recitation.usedBytes.toFloat() / Downloads.RECITATION_BYTES, wide = true),
+        )
+        if (recitation.noSpace) {
+            Divider()
+            ListRow(
                 stringResource(Res.string.downloads_no_space),
-                style = AppTheme.text.body.copy(color = AppTheme.colors.danger),
+                subtitle = stringResource(Res.string.downloads_no_space_details),
+                icon = AppIcon.Warning,
+            )
+        }
+        if (onNotify != null && recitation.queue.isNotEmpty()) {
+            Divider()
+            ListRow(
+                stringResource(Res.string.downloads_notify),
+                subtitle = stringResource(Res.string.downloads_notify_details),
+                icon = AppIcon.Reminders,
+                trailing = RowTrailing.Chevron,
+                onClick = onNotify,
             )
         }
     }
-    if (onNotify != null && state.recitation.queue.isNotEmpty()) spaced { NotifyRow(onNotify) }
+}
+
+/**
+ * The button over the surahs and a row for each. While the list is being read nothing is drawn under the
+ * recitation's head (design answers, point 24: nothing before 400 ms, and the list is on the phone); when it cannot
+ * be read, the page says so with «أعد المحاولة».
+ */
+private fun LazyListScope.surahs(state: DownloadsUiState, onIntent: (DownloadsIntent) -> Unit, format: AppFormatter) {
     when (val surahs = state.surahs) {
         is ScreenState.Content -> {
-            spaced { All(state, surahs.data.size, format, onIntent) }
+            item { All(state.recitation, surahs.data.size, onIntent) }
             itemsIndexed(surahs.data, key = { _, surah -> surah.number }) { i, surah ->
-                CardRow(first = i == 0, last = i == surahs.data.lastIndex) {
+                RowListPart(first = i == 0, last = i == surahs.data.lastIndex) {
                     SurahRow(surah, state.recitation.status(surah.number, state.network), format, onIntent)
                 }
             }
         }
-        is ScreenState.Error, is ScreenState.Offline -> spaced {
+        is ScreenState.Error, is ScreenState.Offline -> item {
             EmptyState(
-                title = stringResource(Res.string.quran_error),
+                title = stringResource(Res.string.downloads_error),
                 body = null,
-                action = stringResource(Res.string.quran_retry),
+                action = stringResource(Res.string.downloads_retry),
                 onAction = { onIntent(DownloadsIntent.Retry) },
             )
         }
@@ -196,94 +248,21 @@ private fun LazyListScope.recitation(
     }
 }
 
-/** While something downloads and notifications are off: the way to see it from outside the app. */
+/** «نزّل كل القرآن», or «أوقف التنزيل» while surahs are coming; nothing once all are here. */
 @Composable
-private fun NotifyRow(onNotify: () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
-        ListRow(
-            stringResource(Res.string.downloads_notify),
-            subtitle = stringResource(Res.string.downloads_notify_details),
-            icon = AppIcon.Reminders,
-            trailing = RowTrailing.Chevron,
-            onClick = onNotify,
-        )
-    }
-}
-
-/** «صفحات المصحف»: how many are here, and what the rest waits for. */
-@Composable
-private fun Pages(
-    pages: FontsProgress,
-    network: MobileData,
-    format: AppFormatter,
-    onIntent: (DownloadsIntent) -> Unit,
-) {
-    val (here, all) = format.digits(pages.present) to format.digits(pages.total)
-    val count = stringResource(Res.string.downloads_pages_count, here, all)
-    val details = when {
-        pages.complete ->
-            format.parts(size(MushafFonts.TOTAL_BYTES, format), stringResource(Res.string.downloads_here))
-        pages.running -> format.parts(
-            stringResource(Res.string.downloads_coming, format.percent(pages.present * WHOLE / pages.total)),
-            count,
-        )
-        network == MobileData.Allowed ->
-            format.parts(stringResource(Res.string.downloads_waiting_connection), count)
-        else -> format.parts(stringResource(Res.string.downloads_waiting_wifi), count)
-    }
-    val get = RowTrailing.Action(AppIcon.Download, stringResource(Res.string.downloads_pages_get)) {
-        onIntent(DownloadsIntent.DownloadPages)
-    }
-    Card(Modifier.fillMaxWidth()) {
-        ListRow(
-            stringResource(Res.string.downloads_pages),
-            subtitle = details,
-            trailing = if (pages.complete || pages.running) RowTrailing.None else get,
-        )
-        if (!pages.complete) Progress(pages.present.toFloat() / pages.total)
-    }
-}
-
-/** «المساحة المستخدمة», and how much of the whole recitation is here. */
-@Composable
-private fun Used(bytes: Long, format: AppFormatter) {
-    Card(Modifier.fillMaxWidth()) {
-        ListRow(stringResource(Res.string.downloads_used), trailing = RowTrailing.Value(size(bytes, format)))
-        Progress(bytes.toFloat() / Downloads.RECITATION_BYTES)
-    }
-}
-
-@Composable
-private fun Progress(fraction: Float) {
-    Box(Modifier.padding(start = Space.s12, end = Space.s12, bottom = Space.s10)) {
-        LevelBar(fraction, Modifier.fillMaxWidth())
-    }
-}
-
-/** «نزّل كل القرآن» with what is left of it, or «أوقف التنزيل» while surahs are coming; nothing once all are here. */
-@Composable
-private fun All(state: DownloadsUiState, surahs: Int, format: AppFormatter, onIntent: (DownloadsIntent) -> Unit) {
-    val recitation = state.recitation
+private fun All(recitation: RecitationDownloads, surahs: Int, onIntent: (DownloadsIntent) -> Unit) {
     if (recitation.present.size >= surahs) return
-    if (recitation.queue.isEmpty()) {
-        val left = size(Downloads.RECITATION_BYTES - recitation.usedBytes, format)
-        Button(
-            format.parts(stringResource(Res.string.downloads_all), left),
-            { onIntent(DownloadsIntent.DownloadAll) },
-            Modifier.fillMaxWidth(),
-            kind = ButtonKind.Secondary,
-        )
-    } else {
-        Button(
-            stringResource(Res.string.downloads_stop),
-            { onIntent(DownloadsIntent.StopAll) },
-            Modifier.fillMaxWidth(),
-            kind = ButtonKind.Secondary,
-        )
-    }
+    val stops = recitation.queue.isNotEmpty()
+    Button(
+        text = stringResource(if (stops) Res.string.downloads_stop else Res.string.downloads_all),
+        onClick = { onIntent(if (stops) DownloadsIntent.StopAll else DownloadsIntent.DownloadAll) },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Space.screenGutter).padding(bottom = Space.s8),
+        kind = ButtonKind.Secondary,
+        icon = if (stops) AppIcon.Close else AppIcon.Download,
+    )
 }
 
-/** A surah: its size, or where its download is, and the one thing to do with it. */
+/** A surah: one of the eight things the board lets its row say, and the one thing to do with it. */
 @Composable
 private fun SurahRow(
     surah: Surah,
@@ -293,7 +272,7 @@ private fun SurahRow(
 ) {
     val details = when (status) {
         is SurahStatus.Absent -> size(status.bytes, format)
-        is SurahStatus.Here -> format.parts(size(status.bytes, format), stringResource(Res.string.downloads_here))
+        is SurahStatus.Here -> stringResource(Res.string.downloads_here)
         is SurahStatus.Coming -> stringResource(Res.string.downloads_coming, format.percent(status.percent))
         is SurahStatus.Waiting -> stringResource(
             when (status.reason) {
@@ -305,77 +284,129 @@ private fun SurahRow(
         )
         SurahStatus.Failed -> stringResource(Res.string.downloads_failed)
     }
-    val action = when (status) {
+    val cancel = RowTrailing.Action(AppIcon.Close, stringResource(Res.string.downloads_cancel, surah.name)) {
+        onIntent(DownloadsIntent.Cancel(surah.number))
+    }
+    val end = when (status) {
         is SurahStatus.Absent, SurahStatus.Failed ->
             RowTrailing.Action(AppIcon.Download, stringResource(Res.string.downloads_get, surah.name)) {
                 onIntent(DownloadsIntent.Download(surah.number))
             }
-        is SurahStatus.Coming, is SurahStatus.Waiting ->
-            RowTrailing.Action(AppIcon.Close, stringResource(Res.string.downloads_cancel, surah.name)) {
-                onIntent(DownloadsIntent.Cancel(surah.number))
-            }
+        // The board draws the bar alone; the way to stop this one surah stays after it.
+        is SurahStatus.Coming -> RowTrailing.Level(status.percent / WHOLE.toFloat(), wide = true, stop = cancel)
+        is SurahStatus.Waiting -> cancel
         is SurahStatus.Here ->
             RowTrailing.Action(AppIcon.Delete, stringResource(Res.string.downloads_delete_surah, surah.name)) {
                 onIntent(DownloadsIntent.AskDelete(surah))
             }
     }
-    ListRow(surah.name, subtitle = details, trailing = action)
-    if (status is SurahStatus.Coming) Progress(status.percent / WHOLE.toFloat())
+    ListRow(surah.name, subtitle = details, trailing = end)
 }
 
+/** Deleting asks first: the surah and how much leaves the phone, «احذف» and «أبقِها». */
 @Composable
-private fun DeleteQuestion(surah: Surah, bytes: Long, format: AppFormatter) {
-    Question(
-        title = stringResource(Res.string.downloads_delete_title, surah.name),
-        body = stringResource(Res.string.downloads_delete_body, size(bytes, format)),
-    )
-}
-
-@Composable
-private fun DeleteAnswers(onIntent: (DownloadsIntent) -> Unit) {
-    Button(
-        stringResource(Res.string.downloads_delete),
-        { onIntent(DownloadsIntent.AnswerDelete(delete = true)) },
-        Modifier.fillMaxWidth(),
-        kind = ButtonKind.Danger,
-    )
-    Button(
-        stringResource(Res.string.downloads_delete_keep),
-        { onIntent(DownloadsIntent.AnswerDelete(delete = false)) },
-        Modifier.fillMaxWidth(),
-        kind = ButtonKind.Text,
-    )
-}
-
-@Composable
-private fun MobileDataQuestion(question: NetworkQuestion, format: AppFormatter) {
-    Question(
-        title = stringResource(Res.string.downloads_question_title),
-        body = stringResource(Res.string.downloads_question_body, size(question.bytes, format)),
-    )
-}
-
-@Composable
-private fun MobileDataAnswers(onIntent: (DownloadsIntent) -> Unit) {
-    Button(
-        stringResource(Res.string.downloads_question_now),
-        { onIntent(DownloadsIntent.AnswerNetwork(now = true)) },
-        Modifier.fillMaxWidth(),
-    )
-    Button(
-        stringResource(Res.string.downloads_question_wifi),
-        { onIntent(DownloadsIntent.AnswerNetwork(now = false)) },
-        Modifier.fillMaxWidth(),
-        kind = ButtonKind.Text,
-    )
-}
-
-@Composable
-private fun Question(title: String, body: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
-        BasicText(title, style = AppTheme.text.subhead.copy(color = AppTheme.colors.text))
-        BasicText(body, style = AppTheme.text.body.copy(color = AppTheme.colors.textMuted))
+private fun DeleteSheet(
+    state: DownloadsUiState,
+    format: AppFormatter,
+    onIntent: (DownloadsIntent) -> Unit,
+    reducedMotion: Boolean,
+) {
+    // What was asked, and its size, stay in the sheet while it slides away.
+    val asked = lastOf(state.deleting?.let { it to (state.recitation.present[it.number] ?: 0L) })
+    ModalSheet(
+        visible = state.deleting != null,
+        onDismiss = { onIntent(DownloadsIntent.AnswerDelete(delete = false)) },
+        reducedMotion = reducedMotion,
+        actions = {
+            Answers {
+                Button(
+                    stringResource(Res.string.downloads_delete),
+                    { onIntent(DownloadsIntent.AnswerDelete(delete = true)) },
+                    Modifier.fillMaxWidth(),
+                    kind = ButtonKind.Danger,
+                )
+                Button(
+                    stringResource(Res.string.downloads_delete_keep),
+                    { onIntent(DownloadsIntent.AnswerDelete(delete = false)) },
+                    Modifier.fillMaxWidth(),
+                    kind = ButtonKind.Secondary,
+                )
+            }
+        },
+    ) {
+        if (asked != null) {
+            val (surah, bytes) = asked
+            SheetText(
+                title = stringResource(Res.string.downloads_delete_title, surah.name),
+                text = stringResource(Res.string.downloads_delete_body, size(bytes, format)),
+            )
+        }
     }
+}
+
+/**
+ * The question on mobile data (Q10b): «نزّل الآن» allows every network, «على Wi-Fi فقط» keeps to Wi-Fi, and closing
+ * the sheet without an answer remembers nothing. Asked about the pages it is the board's sheet word for word; asked
+ * about the recitation it keeps its own title and line, with the size of what was asked for.
+ */
+@Composable
+private fun MobileDataSheet(
+    question: NetworkQuestion?,
+    format: AppFormatter,
+    onIntent: (DownloadsIntent) -> Unit,
+    reducedMotion: Boolean,
+) {
+    val asked = lastOf(question)
+    ModalSheet(
+        visible = question != null,
+        onDismiss = { onIntent(DownloadsIntent.CloseQuestion) },
+        reducedMotion = reducedMotion,
+        actions = {
+            Answers {
+                Button(
+                    stringResource(Res.string.downloads_question_now),
+                    { onIntent(DownloadsIntent.AnswerNetwork(now = true)) },
+                    Modifier.fillMaxWidth(),
+                )
+                Button(
+                    stringResource(Res.string.downloads_question_wifi),
+                    { onIntent(DownloadsIntent.AnswerNetwork(now = false)) },
+                    Modifier.fillMaxWidth(),
+                    kind = ButtonKind.Secondary,
+                )
+            }
+        },
+    ) {
+        if (asked != null) {
+            val bytes = size(asked.bytes, format)
+            if (asked.pages) {
+                SheetText(
+                    title = stringResource(Res.string.downloads_pages_get),
+                    text = stringResource(Res.string.downloads_question_pages, bytes),
+                )
+            } else {
+                SheetText(
+                    title = stringResource(Res.string.downloads_question_title),
+                    text = stringResource(Res.string.downloads_question_body, bytes),
+                )
+            }
+        }
+    }
+}
+
+/** A sheet's two answers, the main one over the other; they stay at its bottom while its words scroll (Z5). */
+@Composable
+private fun Answers(content: @Composable () -> Unit) {
+    Column(Modifier.padding(top = Space.s4), verticalArrangement = Arrangement.spacedBy(Space.s8)) { content() }
+}
+
+/** [value], or the last one there was: what a sheet showed stays in it while it leaves. */
+@Composable
+private fun <T : Any> lastOf(value: T?): T? {
+    val kept = remember { arrayOfNulls<Any>(1) }
+    if (value != null) kept[0] = value
+    @Suppress("UNCHECKED_CAST")
+    return kept[0] as T?
 }
 
 /** «٦٤ م.ب», «١٫٤ غ.ب»; under a megabyte counts as one. */
@@ -386,6 +417,9 @@ private fun size(bytes: Long, format: AppFormatter): String = if (bytes >= GIGAB
     val megabytes = if (bytes == 0L) 0 else ((bytes + MEGABYTE / 2) / MEGABYTE).coerceAtLeast(1)
     stringResource(Res.string.downloads_megabytes, format.digits(megabytes))
 }
+
+/** The room above and below a group's title (the board's `.sec`). */
+private fun Modifier.sectionSpace(): Modifier = padding(top = Space.s8, bottom = Space.s6)
 
 private const val WHOLE = 100
 private const val TENTHS = 10

@@ -76,16 +76,30 @@ abstract class ScreenshotSuite(private val case: SnapshotCase, private val varia
         private const val SNAPSHOT_TAG = "albayt-snapshot"
 
         /**
-         * A 0.5 % pixel tolerance, as on iOS. Baselines recorded on macOS and verified on Linux CI differ only in the
-         * anti-aliased edges of thin vector strokes (icons); text and colours match exactly. A changed glyph, colour or
-         * layout moves far more pixels than this.
+         * How much of a picture may differ from the kept one.
+         *
+         * - **Where the pictures are recorded, none of it.** They are recorded on a Mac with Apple's chip, and there
+         *   a fresh drawing is the kept picture byte for byte (measured on 24 December 2026: all 1198 Android
+         *   pictures). So no change passes unseen. The smallest real ones measured that day: an icon drawn at 18
+         *   where it was 20 moved 0.026 % of a picture's pixels, and a button's icon at 16 where it was 20 moved
+         *   0.31 %. Both would have passed under the 0.5 % this check allowed everywhere before.
+         * - **On any other machine, 0.5 %,** as before. Pictures recorded on macOS and drawn on Linux differ in the
+         *   anti-aliased edges of thin strokes (icons); how much has not been measured again, so that machine keeps
+         *   its room until it is.
          */
         @OptIn(ExperimentalRoborazziApi::class)
         private fun tolerantOptions() = RoborazziOptions(
-            compareOptions = RoborazziOptions.CompareOptions(changeThreshold = CHANGE_THRESHOLD),
+            compareOptions = RoborazziOptions.CompareOptions(changeThreshold = changeThreshold()),
         )
 
-        private const val CHANGE_THRESHOLD = 0.005f
+        /** The share of a picture's pixels that may differ on a machine with this system and this chip. */
+        fun changeThreshold(
+            os: String = System.getProperty("os.name").orEmpty(),
+            chip: String = System.getProperty("os.arch").orEmpty(),
+        ): Float = if (os.startsWith("Mac") && chip == "aarch64") EXACT else OTHER_MACHINES
+
+        private const val EXACT = 0f
+        private const val OTHER_MACHINES = 0.005f
 
         /**
          * Every case in `PreviewVariants.Standard`; cases marked `fullMatrix` in all of `PreviewVariants.Matrix`; a

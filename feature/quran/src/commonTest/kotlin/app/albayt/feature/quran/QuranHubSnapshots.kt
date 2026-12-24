@@ -5,12 +5,10 @@ import app.albayt.core.domain.AdvancedAnswer
 import app.albayt.core.domain.AdvancedSearch
 import app.albayt.core.domain.AyahHit
 import app.albayt.core.domain.Change
-import app.albayt.core.domain.FontsProgress
 import app.albayt.core.domain.FormsRule
 import app.albayt.core.domain.FoundAyah
 import app.albayt.core.domain.IndexPart
 import app.albayt.core.domain.IndexQuarter
-import app.albayt.core.domain.MobileData
 import app.albayt.core.domain.QuranIndex
 import app.albayt.core.domain.SearchAnswer
 import app.albayt.core.domain.SearchLevel
@@ -21,7 +19,6 @@ import app.albayt.core.domain.WordsRule
 import app.albayt.core.model.Ayah
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.QuranWord
-import app.albayt.core.model.RecitationDownloads
 import app.albayt.core.model.RevelationPlace
 import app.albayt.core.model.Surah
 import app.albayt.core.testing.SnapshotCase
@@ -58,19 +55,13 @@ internal val quranHubSnapshots = listOf(
     SnapshotCase("search_advanced", fullMatrix = true) { SearchScreen(advanced.copy(panelOpen = true), {}) },
     SnapshotCase("search_advanced_results") { SearchScreen(advanced, {}) },
     SnapshotCase("search_advanced_nothing", fullMatrix = true) { SearchScreen(nothingChosen, {}) },
-    SnapshotCase("downloads", fullMatrix = true) { DownloadsScreen(downloading, {}) },
-    SnapshotCase("downloads_waiting") { DownloadsScreen(waiting, {}) },
-    SnapshotCase("downloads_question") {
-        DownloadsScreen(waiting.copy(question = NetworkQuestion(listOf(2), pages = false, bytes = 125_000_000)), {})
-    },
-    SnapshotCase("downloads_delete") { DownloadsScreen(downloading.copy(deleting = fatiha), {}) },
-)
+) + downloadsSnapshots
 
 private val fatiha = Surah(1, "الفاتحة", 7, RevelationPlace.Meccan, 5, 1)
 private val baqara = Surah(2, "البقرة", 286, RevelationPlace.Medinan, 87, 2)
 private val nas = Surah(114, "الناس", 6, RevelationPlace.Meccan, 21, 604)
 
-/** The three surahs the search's and the downloads' pictures list. */
+/** The three surahs the search's pictures list. */
 private val someSurahs = listOf(fatiha, baqara, nas)
 
 /** The index as Q1 draws its start: a juz that opens with a surah, and juz that start inside one. */
@@ -99,27 +90,6 @@ private val index = QuranIndex(
 
 /** The first juz whole, and the start of the second. */
 private val firstJuz = index.copy(juz = index.juz.take(2))
-
-/** الفاتحة is here, البقرة is coming and الناس waits its turn, with every page of the Mushaf here. */
-private val downloading = DownloadsUiState(
-    surahs = ScreenState.Content(someSurahs),
-    recitation = RecitationDownloads(
-        present = mapOf(1 to 1_437_907L),
-        queue = listOf(2, 114),
-        running = true,
-        fraction = 0.6f,
-    ),
-    pages = FontsProgress(present = 604, running = false),
-    network = MobileData.Allowed,
-)
-
-/** Everything waits for Wi-Fi, and الفاتحة failed. */
-private val waiting = DownloadsUiState(
-    surahs = ScreenState.Content(someSurahs),
-    recitation = RecitationDownloads(queue = listOf(2), failed = setOf(1)),
-    pages = FontsProgress(present = 120, running = false),
-    network = MobileData.WifiOnly,
-)
 
 private val fatiha2 = Ayah(
     key = AyahKey(1, 2),
