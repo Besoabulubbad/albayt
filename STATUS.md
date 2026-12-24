@@ -6,6 +6,8 @@
 
 ## Now
 
+**Version 0.5.0 is the newest early version** (24 December 2026): **the month can be counted from the full moon,** as a choice in الإعدادات, «بداية الشهر», beside the app's own count from the crescent. Counted from the full moon, night 1 is the first night after the moon is fullest, and the month goes by the calendar month most of it falls in («الليلة ٢٩ من ديسمبر»). It waits for the owner's word to go to everyone.
+
 **Version 0.4.1 is the newest version for everyone** (24 December 2026, sent by the owner's word the same hour): two things the owner saw on his phone with 0.4.0, mended. **The moon blends between pages:** opening another page while the moon was over the top bar cut it at the bar for a moment; it now goes out whole with the page and comes back whole. **«دلّني» keeps its compass while the moon is below the horizon,** pointing to where it will rise; without it the page read as a compass that did not work.
 
 Before it, **version 0.4.0** (24 December 2026), by the owner's word that day: "finish the moon then give it to everyone". **The Moon page is whole.** This version brings:
@@ -86,6 +88,7 @@ What a version left for a later one, by the working rhythm's rule (a screen's iP
 - **From 0.1.9 and 0.2.0:** the iPhone pictures of the Moon pages and of the main page with the moon's light (192 new on Android across the two); the Moon pages on a phone on its side; the dock under a Moon page seen on a device while a recitation plays; TalkBack on them; the pages looked at with the real engine far in the north, where a month may have 28 or 31 nights or none.
 - **From 0.3.0:** the iPhone pictures of the two new pages and their drawings (66 new on Android); the two pages on a phone on its side; TalkBack on them, where each row of numbers and each bar is meant to be heard whole; the two pages looked at with the real engine far in the north and south of the equator.
 - **From the last Moon version:** the reminders on the iPhone, which first needs its leave to notify (ADR 0045); a reminder seen arriving on a real phone at its own moment, days after it was set, and after a restart; the compass on a real phone, lying flat and held up, against a known direction; the iPhone compass run at all (it compiles); TalkBack on the ring's words and on the bells.
+- **The working rhythm has a fast lane for small fixes** (owner, 24 December): only the tests of what changed, the build and the update trial, then straight out. The full check and the emulator look-through run once per larger version. To be written into [the working rhythm](docs/guides/working-rhythm.md) and ADR 0043.
 - **The picture check lets a small change pass** (half a percent of a picture's pixels, which is more than a changed line of words). Found on 24 December; until it is tightened, every change that could touch a picture is recorded, measured against the kept one and looked at.
 - **From 0.1.4:** the iPhone pictures of the new player bar. The old player's iPhone pictures were removed with it; the weekly iPhone check records the new ones.
 
@@ -113,7 +116,7 @@ Later, not in this version: the reciter's desktop console, the daily reading, ض
 **The owner**
 
 - **Turn on «النسخ المبكرة»** on your phone once it is on 0.1.2 (حسابي ← الإعدادات), to be offered every version from here on
-- **Say when a newer version goes to everyone.** 0.4.1 went on 24 December by your word ("give me the moon update"); a later version waits for your word again
+- **Say when a newer version goes to everyone.** 0.4.1 went on 24 December by your word ("give me the moon update"). 0.5.0, with the count from the full moon, is on early versions; the command is `tooling/release/promote.sh v0.5.0`
 - **Try «استخدم موقعي التقريبي» on your phone** (القمر ← اختر مدينتك). The emulator has no network location, so only a refusal and a place that cannot be found were seen on a device; a place that is found is held by tests alone
 - Send the designer round 4 of the requests, ten points ([design-requests.md](docs/design-requests.md))
 - The accounts of the other owners, when the live's service is built
@@ -142,6 +145,8 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 24 Dec 2026 | **Version 0.5.0 published** to early versions, after the version's check, its scripted trial and the smoke flows; on the file itself the choice in الإعدادات renames tonight «الليلة ٢٩ من ديسمبر» | tag `v0.5.0` |
+| 24 Dec 2026 | **Version 0.4.1 made the newest for everyone,** by the owner's word | tag `v0.4.1` |
 | 24 Dec 2026 | The month can be counted from the full moon, as a choice in الإعدادات beside the app's own count, after a study over 64 full moons in seven cities (the owner; ADR 0046) | #236 |
 | 24 Dec 2026 | **Version 0.4.1 published** to early versions, after its scripted trial; on the file itself the compass shows with the moon down | tag `v0.4.1` |
 | 24 Dec 2026 | The moon fades whole with its page when another page opens, and «دلّني» keeps its compass while the moon is below the horizon (the owner, from his phone) | #234 |
