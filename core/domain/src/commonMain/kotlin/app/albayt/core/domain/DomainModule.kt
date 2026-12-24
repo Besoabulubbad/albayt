@@ -33,6 +33,7 @@ val domainModule: Module = module {
     factoryOf(::ReadMushaf)
     factoryOf(::AyahActions)
     factoryOf(::DownloadedMushafFonts) bind MushafFonts::class
+    factoryOf(::DownloadAsks)
     factoryOf(::DeviceDownloads) bind Downloads::class
     factoryOf(::ReaderSettings)
     factoryOf(::AppSettings)

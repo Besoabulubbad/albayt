@@ -3,8 +3,6 @@ package app.albayt.feature.quran
 import androidx.lifecycle.viewModelScope
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.AnalyticsEvent
-import app.albayt.core.analytics.DownloadResult
-import app.albayt.core.analytics.DownloadWhat
 import app.albayt.core.analytics.ScreenName
 import app.albayt.core.analytics.ScreenStateCode
 import app.albayt.core.common.AppResult
@@ -49,10 +47,10 @@ class DownloadsViewModel(
     }
 
     override fun handle(intent: DownloadsIntent) = when (intent) {
-        is DownloadsIntent.Download -> download(listOf(intent.surah), DownloadWhat.Surah)
-        is DownloadsIntent.Cancel -> stop(listOf(intent.surah), DownloadWhat.Surah)
-        DownloadsIntent.DownloadAll -> download(absent(), DownloadWhat.AllSurahs)
-        DownloadsIntent.StopAll -> stop(currentState.recitation.queue, DownloadWhat.AllSurahs)
+        is DownloadsIntent.Download -> download(listOf(intent.surah), all = false)
+        is DownloadsIntent.Cancel -> stop(listOf(intent.surah))
+        DownloadsIntent.DownloadAll -> download(absent(), all = true)
+        DownloadsIntent.StopAll -> stop(currentState.recitation.queue)
         DownloadsIntent.DownloadPages -> downloadPages()
         is DownloadsIntent.AskDelete -> setState { copy(deleting = intent.surah) }
         is DownloadsIntent.AnswerDelete -> answerDelete(intent.delete)
@@ -87,19 +85,16 @@ class DownloadsViewModel(
     }
 
     /** Asks for [surahs] at once: they wait for Wi-Fi if that is the choice, and the question offers not to wait. */
-    private fun download(surahs: List<Int>, what: DownloadWhat) {
-        analytics.log(AnalyticsEvent.Download(what, DownloadResult.Started))
-        launch { downloads.download(surahs) }
+    private fun download(surahs: List<Int>, all: Boolean) {
+        launch { downloads.download(surahs, all) }
         askIfWaiting(NetworkQuestion(surahs, pages = false, bytes = surahs.sumOf(Downloads::bytes)))
     }
 
-    private fun stop(surahs: List<Int>, what: DownloadWhat) {
-        analytics.log(AnalyticsEvent.Download(what, DownloadResult.Stopped))
+    private fun stop(surahs: List<Int>) {
         launch { downloads.cancel(surahs) }
     }
 
     private fun downloadPages() {
-        analytics.log(AnalyticsEvent.Download(DownloadWhat.Pages, DownloadResult.Started))
         launch { downloads.downloadPages() }
         askIfWaiting(NetworkQuestion(emptyList(), pages = true, bytes = MushafFonts.TOTAL_BYTES))
     }

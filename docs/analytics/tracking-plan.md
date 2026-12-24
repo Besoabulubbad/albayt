@@ -2,7 +2,7 @@
 
 What «البيت» collects about its use, and how that becomes decisions (ADR [0008](../adr/0008-analytics-and-crash-reporting.md), [0020](../adr/0020-analytics-v7.md), [0039](../adr/0039-usage-data-v10.md)). It exists so the app can be improved from what people do, without waiting for a report or a review. **Every event the app sends is listed here, and each answers a question below. No question, no event.** What Firebase adds by itself is listed too. Owned by the analysis agent (`.claude/agents/analytics-analyst.md`); changed only through a reviewed PR.
 
-- **Status:** v3.1, 2026-12-24 (v3 of 2026-12-23, amended with the first version that counts; "Changes in v3.1" is near the end), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
+- **Status:** v3.2, 2026-12-24 (v3 of 2026-12-23; amended twice that day, with the first version that counts and with the first pages of قُرآن's final look: "Changes in v3.1" and "Changes in v3.2" near the end), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
 
 ## What we want to know
 
@@ -117,11 +117,26 @@ A `search` is sent once, when the person is done with a query: they press the se
 
 ### When an ayah's actions are counted (Q4, Q6)
 
-- `ayah_select` is sent when a selection is made: `one` at the tap that selects an ayah, `several` once, when a long press first makes it more than one. Making a range longer or shorter is the same selection, and clearing it sends nothing.
+- `ayah_select` is sent once for a selection. A selection begins with the tap or long press that selects an ayah while none is selected, and lasts until it is cleared. `one` is sent when it begins; `several` once, the first time a long press makes it more than one. Moving it to another ayah, or making a range longer or shorter, is the same selection and sends nothing; nor does clearing it. So `one` counts selections, and `several` the part of them that became a range.
+- «نزّل تلاوة …» in the sheet of «المزيد» is a `download` (`surah`, `started`), not an `ayah_action`.
+- `more` alone is not the task's success: "Act on an ayah" succeeds with any `ayah_action` but `more`.
+- Until the shelf gives another way to the collections, an ayah that is already «محفوظة» reaches «أضف إلى مجموعة» only by taking its bookmark off and setting it again. Until then `bookmark_set` `no` is not read as people removing bookmarks.
 - `ayah_action` is sent at each press of an action, on the bar or in the sheet of «المزيد»: `listen`, `copy`, `share`, `bookmark`, and `more` when that sheet opens. `note` and `study` wait for their places.
 - `bookmark_set` is sent once for a press of «علامة», however many ayahs are selected: `yes` when it set the bookmark, `no` when it took it off.
 - `collection_add` is sent once when the selected ayahs are put in a collection, also the one just made; taking them out sends nothing. Its `from` is `saved_line` in the reader; `shelf` waits for the shelf.
 - `collection_create` says how many collections the person has once the new one is made. «العلامات» is not counted among them.
+
+### When a download is counted (Q7)
+
+- A download is one ask: «نزّل» on a surah's row or «نزّل تلاوة …» in the reader (`surah`), «نزّل كل القرآن» (`all_surahs`), or the row of the Mushaf's pages (`pages`). `started` is sent at the ask, wherever it is made.
+- It ends once: `done` when all it asked for is on the phone; `failed` when the app gave up on any of it after its own tries; `stopped` when the person stopped it while part of it was still to come. `stopped` carries the `what` of the ask it ends, not of the button pressed.
+- Waiting for Wi-Fi, for a connection or for room on the phone is not an end. What the app fetches by itself (the pages at first start, a file renewed by the weekly check) is not an ask and sends nothing.
+- Never one event for each surah of an ask. `done` and `failed` are sent when the app is next started, not at the moment they happen, so the time between an ask and its end says nothing of a file's size.
+- To say how an ask ended, the open asks are kept on the phone, as the downloader's own queue is. They are kept only while counting is on, dropped when the switch is turned off, and never sent.
+
+### The index's tabs (Q2)
+
+- `index_tab` is sent when a person chooses another tab. The tab the index opens on sends nothing: `juz` is read against the index's `screen_view`, not against `surah`. `shelf` waits for its tab.
 
 ### Tasks and their success (Useful)
 
@@ -249,12 +264,34 @@ These hold no phone and no person, so they are not part of the switch:
 - **The ease question** («كم كان هذا سهلًا؟»). Design v10 asks nothing in a pop-up.
 - **A/B tests.** As before (ADR 0020).
 
+## What is sent today
+
+Kept current with every version that changes it; the dated sections after it say what changed and when.
+
+- **From the app's shell:** `screen_view` for every screen, with its door (`launch`, `back`, `notification`, `dock`, or the screen before it), and the user properties.
+- **The main page:** `locked_tap`. **The Moon:** `moon_city`.
+- **الإعدادات:** `setting_change` for `theme`, `text_size`, `month_start` and `early_versions`. The reader's own settings are not counted until its sheet is rebuilt.
+- **The index:** `index_tab`, and `screen_state` when it cannot be read.
+- **Downloads:** `download` with all four results, from wherever a download is asked; `screen_state` for «التنزيلات».
+- **The reader's ayah bar:** `ayah_select`, `ayah_action` (all but `note` and `study`), `bookmark_set`, `collection_create`, `collection_add` (`saved_line`).
+- **Not yet:** the search's events, the player's, the radio's and the live's come as their screens are built in the new look; `permission_answer` is owed where a leave is asked; `search_zero` waits for its separate place. Nothing is sent on the iPhone.
+- **Nobody signs in yet, so nobody is known to hold a role: until accounts exist the owner's own phone is counted like any other,** unless its switch is off.
+
+## Changes in v3.2 (24 December 2026, with the first pages of قُرآن's final look)
+
+Read by the analysis agent on main that day, after the index, «التنزيلات» and the reader's ayah bar began to send.
+
+- **A selection is counted once.** `ayah_select` `one` was sent for every ayah a selection moved to: a count of ayahs touched, which rule 3 does not allow. It is now sent when a selection begins, and `several` once in a selection.
+- **A download is counted where it is asked and where it ends,** not on one page: an ask from the reader was not counted, `stopped` did not carry the `what` of what it stopped, and `done` and `failed` were never sent. "When a download is counted" is new.
+- **The dock is a door.** The reader opened from the dock was recorded as reached from the page under it.
+- **"What is sent today" has its own place,** above; a dated section is no longer rewritten.
+
 ## Changes in v3.1 (24 December 2026, with the first version that counts)
 
 - **The Moon's pages have their own names** (`moon_month`, `moon_crescent`, `moon_moments`, `moon_sun`, `moon_why`, `moon_now`). They were designed after v3; without names, which of them is opened could not be read (Q1). They are read under the Moon's one line of the scoreboard, not judged one by one. The reminders' sheet opened from الإعدادات is tonight's page, `moon`, with `from` saying `settings`.
 - **Two settings joined `setting_change`:** `month_start` (`crescent`, `full_moon`) and `early_versions` (`on`, `off`). Both are choices of the app's own, with nothing of the person in them. The people who take early versions are few; their line is left blank below the plan's floor like any other.
 - **Rules 1 and 2 say how an install is deleted,** and what that one request leaves behind. **Rule 12 says how crash reports are kept free of words.** "What Firebase adds by itself" lists what comes with a crash report.
-- **What is sent today:** `screen_view`, `locked_tap`, `moon_city`, `setting_change` and the user properties; from the index (Q1), `index_tab` when a person chooses a tab, and `screen_state` when it cannot be read; from «التنزيلات», `download` with `started` and `stopped` (what the person asks for and stops on that page; `done` and `failed` wait for the downloader to report them, since a download also ends while the page is closed), and `screen_state` for that page; from the reader's ayah bar, `ayah_select`, `ayah_action` (all but `note` and `study`), `bookmark_set`, `collection_create` and `collection_add` (`saved_line`). The other events are sent as their screens are built in the new look (stages 2 to 5), and `search_zero` when its separate place exists. Nothing is sent on the iPhone yet. **Nobody signs in yet, so nobody is known to hold a role: until accounts exist the owner's own phone is counted like any other,** unless its switch is off.
+- **What was sent in that first version:** `screen_view`, `locked_tap`, `moon_city`, `setting_change` and the user properties. Nothing on the iPhone.
 - **Still to be checked before a counting version goes to everyone:** what leaves the phone, read on the network, for any identifier of the device itself.
 
 ## Changes from v2

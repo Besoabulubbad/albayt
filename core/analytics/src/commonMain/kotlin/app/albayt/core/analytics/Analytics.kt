@@ -117,5 +117,12 @@ class Analytics(
         if (collecting()) sink.setUserProperty(property.key, property.value)
     }
 
+    /**
+     * Whether anything is being counted now: the build counts, the switch is on, and the person holds no role. What
+     * is only kept in order to count something later (an asked download, to say how it ended) is kept only while
+     * this is true.
+     */
+    val collecting: Boolean get() = sink.counts && collecting()
+
     private fun collecting() = consentState.value != AnalyticsConsent.Denied && !holdsRole.value
 }
