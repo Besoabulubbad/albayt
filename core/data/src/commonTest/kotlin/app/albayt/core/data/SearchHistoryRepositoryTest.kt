@@ -22,9 +22,9 @@ class SearchHistoryRepositoryTest : PlatformTest() {
         override fun now(): Instant = Instant.fromEpochMilliseconds(++millis)
     }
 
-    private val history by lazy {
-        LocalSearchHistoryRepository(inMemoryUserDatabase(), Ticking(), TestDispatcherProvider())
-    }
+    private val database by lazy { inMemoryUserDatabase() }
+
+    private val history by lazy { LocalSearchHistoryRepository(database, Ticking(), TestDispatcherProvider()) }
 
     private fun simple(text: String) = SearchQuery(listOf(SearchTerm(text)))
 
@@ -60,5 +60,33 @@ class SearchHistoryRepositoryTest : PlatformTest() {
         assertEquals(simple("كلمة25"), recent[1])
         history.clear()
         assertEquals(emptyList(), history.recent().first())
+    }
+
+    @Test
+    fun one_search_is_removed_and_the_others_stay_in_their_order() = runAppTest {
+        val inSurah = SearchQuery(listOf(SearchTerm("الصبر")), SearchScope.Surah(2))
+        listOf(simple("الصبر"), inSurah, simple("الحمد"), simple("الرحمن")).forEach { history.record(it) }
+        history.remove(simple("الصبر"))
+        assertEquals(
+            listOf(simple("الرحمن"), simple("الحمد"), inSurah),
+            history.recent().first(),
+            "the same word searched in one surah is another search",
+        )
+        history.remove(simple("الكهف")) // never searched: nothing to remove
+        assertEquals(3, history.recent().first().size)
+
+        history.record(simple("الصبر"))
+        assertEquals(simple("الصبر"), history.recent().first().first(), "searched again, it is kept again")
+    }
+
+    @Test
+    fun a_search_kept_in_another_form_of_its_text_is_removed_too() = runAppTest {
+        // The same query, not as today's code writes it: its parts in another order, and one part it does not know.
+        val older = """{"scope":"quran","a":[],"terms":[{"join":"And","mode":"Letters","text":"الصبر"}],"v":1}"""
+        database.searchHistoryQueries.recordSearch(older, 0) // before anything the clock of this test stamps
+        history.record(simple("الحمد"))
+        assertEquals(listOf(simple("الحمد"), simple("الصبر")), history.recent().first())
+        history.remove(simple("الصبر"))
+        assertEquals(listOf(simple("الحمد")), history.recent().first())
     }
 }

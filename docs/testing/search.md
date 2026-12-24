@@ -27,7 +27,7 @@ It applies to the search engine in `core:quran`, its rules, the Quran's sources,
 | 2 | Golden numbers | The numbers people quote, such as how many ayahs hold a phrase at each step | `SmartSearchGoldenTest`, `ManualSearchGoldenTest`, against section 9 of the rules | Every PR |
 | 3 | **The proofs** | The engine equals the oracle over the whole Quran | Ten proof classes, run with `-PsearchProof=true` | Every change named below |
 | 4 | ViewModel | What the screen does with a result: counts, the step that answered, the ways on when nothing is found | `SearchViewModelTest` | Every PR touching the screens |
-| 5 | Journeys | The real screen over the real Quran, used as a person uses it | `SearchJourneyTest`, 16 journeys | Every PR |
+| 5 | Journeys | The real screen over the real Quran, used as a person uses it | `SearchJourneyTest`, 16 journeys; `SearchBeforeTypingJourneyTest`, 2 | Every PR |
 | 6 | Drawing | Results in their printed shape: the right words lit, nothing cut, at every size | Screenshot tests; the check of the answers file's point 2 | Every change to the result list |
 | 7 | Speed | Results within the bar, on a mid-range phone | Macrobenchmark | Every change to search or its list; before release |
 | 8 | On a phone | The same journeys with a real keyboard | By hand, written in the PR | Before a stage is called done |
@@ -77,6 +77,8 @@ Tested as a person searches, on the real app graph and the real Quran:
 - After a search that finds nothing, the next one works.
 - Every dead end offers a way on, with its count, and that count is true when followed.
 - A number alone, a surah's name, and a surah with a number each open the right place.
+- A typed place has one row that says where it is, in the Quran's own numbers: «الآية ٥٢ من ٧٨» for «الرحمن ٥٢».
+- A recent search is removed alone, and another is searched again from its row.
 - Each choice of the advanced search does what its words say.
 
 ### 6. Drawing

@@ -95,6 +95,7 @@ class QuranIndexViewModelTest {
     private val history = object : SearchHistoryRepository {
         override fun recent(): Flow<List<SearchQuery>> = emptyFlow()
         override suspend fun record(query: SearchQuery) = Unit
+        override suspend fun remove(query: SearchQuery) = Unit
         override suspend fun clear() = Unit
     }
 

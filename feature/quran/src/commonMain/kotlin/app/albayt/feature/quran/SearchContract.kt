@@ -18,18 +18,27 @@ import app.albayt.core.ui.UiState
 enum class PlaceKind { Surah, Juz, Hizb }
 
 /**
- * Search in القرآن (design v9 Q6, Q7; owner, 2026-12-22): simple by default, with places typed as «22:21» or
- * «بقرة ٤٠», and «بحث متقدم» for the rest. Before typing: the recent searches. While typing: live results.
+ * What the index knows of a typed place, for the end of its row (design v10 Q6b): how many [ayahs] its surah has,
+ * for an ayah or a run of ayahs («الآية ٥٢ من ٧٨»), or the [page] a surah, a juz or a hizb opens at. A typed page
+ * says its own number, and has neither.
+ */
+data class PlaceFacts(val ayahs: Int? = null, val page: Int? = null)
+
+/**
+ * Search in القرآن (design v9 Q6, Q7; owner, 2026-12-22; before typing and the typed place, design v10 Q6c and Q6b):
+ * simple by default, with places typed as «22:21» or «بقرة ٤٠», and «بحث متقدم» for the rest. Before typing: the
+ * [recent] searches. While typing: live results.
  *
- * Simple: [answer] is the smart search, [level] the step on screen with its [hits]. Advanced: [advanced] holds the
- * reader's choices, and [found] what they find; [panelOpen] while they are being made, [picking] while a surah, juz or
- * hizb is chosen from a list. [shown] are the results loaded so far. While [searching], an empty list does not yet
- * mean that nothing was found.
+ * Simple: [answer] is the smart search, [level] the step on screen with its [hits]; [placeFacts] go with the place
+ * the answer names. Advanced: [advanced] holds the reader's choices, and [found] what they find; [panelOpen] while
+ * they are being made, [picking] while a surah, juz or hizb is chosen from a list. [shown] are the results loaded so
+ * far. While [searching], an empty list does not yet mean that nothing was found.
  */
 data class SearchUiState(
     val query: String = "",
     val recent: List<String> = emptyList(),
     val answer: SearchAnswer? = null,
+    val placeFacts: PlaceFacts? = null,
     val level: SearchLevel? = null,
     val hits: List<AyahHit> = emptyList(),
     val shown: List<FoundAyah> = emptyList(),
@@ -42,9 +51,6 @@ data class SearchUiState(
     val surahs: List<Surah> = emptyList(),
 ) : UiState {
     val hasMore: Boolean get() = shown.size < hits.size
-
-    /** The verse a typed place names, shown under its row. */
-    val quickAyah: FoundAyah? get() = shown.singleOrNull()?.takeIf { answer?.place != null && answer.level == null }
 }
 
 sealed interface SearchIntent : UiIntent {
@@ -56,6 +62,11 @@ sealed interface SearchIntent : UiIntent {
      */
     data object Submit : SearchIntent
     data class Pick(val text: String) : SearchIntent
+
+    /** × on one recent search: it alone leaves the list. */
+    data class Forget(val text: String) : SearchIntent
+
+    /** «امسح»: every recent search leaves. */
     data object ForgetRecent : SearchIntent
     data class ShowLevel(val level: SearchLevel) : SearchIntent
     data object More : SearchIntent

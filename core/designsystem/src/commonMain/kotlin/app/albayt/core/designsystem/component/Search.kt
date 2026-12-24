@@ -8,21 +8,17 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
-import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
@@ -87,40 +83,5 @@ fun ResultsHeader(count: String, modifier: Modifier = Modifier, note: String? = 
             modifier = Modifier.weight(1f).semantics { heading() },
         )
         if (note != null) BasicText(note, style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted))
-    }
-}
-
-/**
- * A search suggestion (design v8 §6): the icon (`clock` for a recent search, kept on the device only), the phrase in
- * `subhead`, the count in `meta` («٨٩ آية»).
- */
-@Composable
-fun SuggestionRow(
-    phrase: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    count: String? = null,
-    recent: Boolean = false,
-) {
-    val colors = AppTheme.colors
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = Measure.row)
-            .tappable(RoundedCornerShape(Radius.inner), Role.Button, onClick)
-            .semantics(mergeDescendants = true) {}
-            .padding(horizontal = Space.s4),
-        horizontalArrangement = Arrangement.spacedBy(Space.s12),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(if (recent) AppIcon.Pending else AppIcon.Search, null, colors.textMuted, Size.icon)
-        BasicText(
-            phrase,
-            style = AppTheme.text.subhead.copy(color = colors.text),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f),
-        )
-        if (count != null) BasicText(count, style = AppTheme.text.meta.copy(color = colors.textMuted))
     }
 }

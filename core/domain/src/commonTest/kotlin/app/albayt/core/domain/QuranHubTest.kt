@@ -110,6 +110,9 @@ class QuranHubTest {
         override suspend fun record(query: SearchQuery) {
             saved.value = listOf(query) + saved.value
         }
+        override suspend fun remove(query: SearchQuery) {
+            saved.value = saved.value - query
+        }
         override suspend fun clear() {
             saved.value = emptyList()
         }
@@ -208,5 +211,20 @@ class QuranHubTest {
         searchText.remember("الحمد")
         assertEquals(listOf("الحمد", "الصبر"), searchText.recent().first())
         assertEquals(listOf(SearchTerm("الحمد")), history.saved.value.first().terms)
+    }
+
+    @Test
+    fun forgetting_one_recent_search_leaves_the_others_and_takes_every_kept_search_that_reads_as_it() = runAppTest {
+        val history = History()
+        val searchText = SearchQuranText(Search(), quran, history, TestDispatcherProvider())
+        searchText.remember("الصبر")
+        // The same words kept another way, as a search of one surah: the list shows the two as one line.
+        history.record(SearchQuery(listOf(SearchTerm("الصبر")), SearchScope.Surah(2)))
+        searchText.remember("الحمد")
+        assertEquals(listOf("الحمد", "الصبر"), searchText.recent().first())
+
+        searchText.forget("الصبر")
+        assertEquals(listOf("الحمد"), searchText.recent().first())
+        assertEquals(1, history.saved.value.size, "nothing that reads as it is left under it")
     }
 }

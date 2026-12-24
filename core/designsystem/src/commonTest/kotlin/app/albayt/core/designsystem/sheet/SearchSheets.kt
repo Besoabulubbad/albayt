@@ -9,10 +9,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import app.albayt.core.designsystem.component.Card
 import app.albayt.core.designsystem.component.Chip
 import app.albayt.core.designsystem.component.ChipChoice
-import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.IndexRow
 import app.albayt.core.designsystem.component.IndexRowBlocks
 import app.albayt.core.designsystem.component.IndexTabs
@@ -26,7 +24,6 @@ import app.albayt.core.designsystem.component.SearchField
 import app.albayt.core.designsystem.component.SearchFieldLabels
 import app.albayt.core.designsystem.component.SmartLine
 import app.albayt.core.designsystem.component.StepChips
-import app.albayt.core.designsystem.component.SuggestionRow
 import app.albayt.core.designsystem.component.TextLink
 import app.albayt.core.designsystem.component.VerseCard
 import app.albayt.core.designsystem.component.VersePlay
@@ -81,24 +78,15 @@ private fun SmartLineSheet() = Screen {
     VerseCard(ref = "الفاتحة ٢", words = fatiha2, highlighted = setOf(0, 3), play = play)
 }
 
-/** Q1's pieces: the tabs, a band where a juz starts, the flat rows; and the search's rows, which keep their card. */
+/** Q1's pieces: the tabs, a band where a juz starts, the flat rows. The search's own rows are in `searchRows`. */
 @Composable
-private fun QuranIndexSheet() = Column(verticalArrangement = Arrangement.spacedBy(Space.s12)) {
-    Column {
-        IndexTabs(listOf("سورة", "الجزء"), selected = 0, onSelect = {})
-        JuzBand("الجزء ١", page = "١", pageSpoken = "الصفحة ١")
-        IndexRow("١", "الفاتحة", "٧ آيات", page = "١", pageSpoken = "الصفحة ١", onClick = noop)
-        IndexRow("٢", "البقرة", "٢٨٦ آية", page = "٢", pageSpoken = "الصفحة ٢", onClick = noop)
-        JuzBand("الجزء ٢", page = "٢٢", pageSpoken = "الصفحة ٢٢")
-        IndexRow("١١٤", "الناس", "٦ آيات", page = "٦٠٤", pageSpoken = "الصفحة ٦٠٤", onClick = noop)
-    }
-    Screen {
-        Card {
-            SuggestionRow("الصبر والصلاة", noop, count = "آيتان", recent = true)
-            Divider()
-            SuggestionRow("الحمد", noop, count = "٤٣ آية")
-        }
-    }
+private fun QuranIndexSheet() = Column {
+    IndexTabs(listOf("سورة", "الجزء"), selected = 0, onSelect = {})
+    JuzBand("الجزء ١", page = "١", pageSpoken = "الصفحة ١")
+    IndexRow("١", "الفاتحة", "٧ آيات", page = "١", pageSpoken = "الصفحة ١", onClick = noop)
+    IndexRow("٢", "البقرة", "٢٨٦ آية", page = "٢", pageSpoken = "الصفحة ٢", onClick = noop)
+    JuzBand("الجزء ٢", page = "٢٢", pageSpoken = "الصفحة ٢٢")
+    IndexRow("١١٤", "الناس", "٦ آيات", page = "٦٠٤", pageSpoken = "الصفحة ٦٠٤", onClick = noop)
 }
 
 /** Q1b's pieces: a juz's own band, then a hizb in its four quarters, and the start of the next hizb. */

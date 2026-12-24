@@ -31,8 +31,10 @@
     <!-- Search -->
     <string name="search_clear">امسح</string>
     <string name="search_back">رجوع</string>
-    <string name="search_recent">عمليات البحث الأخيرة</string>
-    <string name="search_clear_recent">امسح الكل</string>
+    <!-- Before typing (design v10 Q6c): the recent searches, «امسح» for all of them, and × for one, spoken «امسح الصبر والصلاة» -->
+    <string name="search_recent">آخر ما بحثت عنه</string>
+    <string name="search_clear_recent">امسح</string>
+    <string name="search_forget_one">امسح %1$s</string>
     <!-- «١٢ موضعًا في ١٢ آية» for one word -->
     <string name="search_places">%1$s في %2$s</string>
     <string name="search_places_zero">لا مواضع</string>
@@ -58,6 +60,11 @@
     <string name="search_open_juz">افتح الجزء %1$s</string>
     <string name="search_open_hizb">افتح الحزب %1$s</string>
     <string name="search_open_surah">افتح سورة %1$s</string>
+    <!-- The end of that row (design v10 Q6b): «الآية ٥٢ من ٧٨», and for a run of ayahs «الآيات ٢١٩–٢٢٠ من ٢٨٦» -->
+    <string name="search_ayah_of">الآية %1$s من %2$s</string>
+    <string name="search_ayahs_of">الآيات %1$s من %2$s</string>
+    <!-- Under the row, while the place is all that was found -->
+    <string name="search_place_hint">اكتب سورة وآية لتفتحها مباشرة.</string>
     <!-- The words the reference parser accepts, space-separated -->
     <string name="search_words_page">ص صفحة الصفحة</string>
     <string name="search_words_juz">جزء الجزء</string>
