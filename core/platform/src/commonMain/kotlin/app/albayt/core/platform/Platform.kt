@@ -1,5 +1,6 @@
 package app.albayt.core.platform
 
+import kotlinx.coroutines.flow.Flow
 import org.koin.core.module.Module
 
 /**
@@ -16,6 +17,16 @@ interface ShareSheet {
  */
 interface MotionSettings {
     val reduceMotion: Boolean
+}
+
+/**
+ * Whether a screen reader is on (Android: TalkBack, by its touch exploration; iPhone: VoiceOver). What hides by itself
+ * for the eye, as the reader's top bar does, stays for a person who cannot tap an empty place to bring it back (design
+ * answers, B.6).
+ */
+interface ScreenReader {
+    /** The answer now, and each new answer when the person turns the screen reader on or off. */
+    val on: Flow<Boolean>
 }
 
 /**

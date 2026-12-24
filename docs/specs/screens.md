@@ -67,9 +67,40 @@ Built 24 December 2026, as the board draws them. They replace the bar that held 
   - They stand in line with the verse: at the page's own margin, the narrow one or the wider one of «الهوامش».
   - They follow the text size, as all the app's words do. On the narrowest phone at the largest text, with the wider margin, the longest places do not fit beside the surah: the place then goes under it, still at the line's end. Nothing is cut or broken in its middle.
 - **The paper around the page** is the board's: 6 above the line over the page, the page's first line straight under that line, and 6 under its last line. It was 8 above and below the page.
-- **On a phone on its side (Z2)** the form is as before: the top bar lies over the page and slides away while reading down. The line over the page is the head of what is scrolled, under the bar's room, and the page bar follows the last line. Both stand at that form's margin of 32.
+- **On a phone on its side (Z2)** the form is as before: the top bar lies over the top of the page, which is scrolled. The line over the page is the head of what is scrolled, under the bar's room, and the page bar follows the last line. Both stand at that form's margin of 32. How the bar leaves is in the next part.
 - **The room left to the page.** The top bar no longer grows with the text, since it holds no words. On a screen where the page is fitted to its height, what the bars and lines take is in "The page check" of [the Quran's testing page](../testing/quran.md).
-- **Not in this version:** the bars hiding by themselves (the next version of the stage); the fonts' progress line moving under the top bar (Q10b, with «التنزيلات»); «لون الصفحة» changing paper and ink alone (with «إعدادات القراءة»).
+- **Not in this version:** the fonts' progress line moving under the top bar (Q10b, with «التنزيلات»); «لون الصفحة» changing paper and ink alone (with «إعدادات القراءة»).
+
+**The reader's bars hide by themselves (Q2, Z2)**
+
+Built 24 December 2026, by point B.6 of the design's answers. Where that point is silent, what was chosen is in [design-requests.md](../design-requests.md), "Decided, not asked".
+
+- **The top bar is the one that leaves:** back, search and the ⋮. The line over the page and the page bar belong to the page and always stay. The recitation's player bar is not the page's bar and stays too.
+- **When it leaves:**
+  - 4 seconds after the last touch on the screen. Every touch starts the 4 seconds again, whatever it touched, and they do not run while a finger is on the screen.
+  - When a page is turned, by a swipe or by the recitation moving on to the next page.
+- **A tap outside the words:**
+  - With an ayah selected, it clears the selection, as before, and leaves the bar as it is.
+  - With none selected, it hides the bar if it shows, and shows it if it is hidden.
+  - Outside the words is the paper around the words and between them, the line over the page, the page bar, and the top bar's own room, between its controls and when it is hidden. The player bar is not: a tap on it between its controls does nothing.
+  - A tap is a finger that came down and went up in one place. A finger that moved is not one, also where nothing scrolls.
+- **A tap on an ayah** selects it, and brings the bar back if it was hidden.
+- **What holds the bar.** While any of these lasts the bar does not leave, by the wait, by a page turn or by a tap:
+  - an ayah is selected;
+  - a sheet is open;
+  - a line of confirmation shows;
+  - the page on screen is loading or could not be opened;
+  - TalkBack or VoiceOver is on.
+
+  Each of them also brings a hidden bar back. When the last of them ends the bar is still there, and the 4 seconds start again.
+- **The page never moves.** A hidden bar keeps its room: the page is fitted once, with that room counted, and its letters and lines are the same with the bar and without it. The bar fades out and in, in `motion.base`; with reduced motion it goes and comes at once.
+- **Hidden is hidden at once,** for a finger, a keyboard and whatever reads the screen: from the moment the bar starts to fade its controls cannot be pressed, focused or read.
+- **With a screen reader the bar never hides.** A person who cannot see where the paper is cannot tap it to bring the bar back. The app asks the phone (`ScreenReader` in `core:platform`: TalkBack's touch exploration on Android, VoiceOver on iPhone) and follows the answer while the reader is open: turned on while the bar is hidden, it brings the bar back.
+- **Back leaves the reader in one press,** whether the bar shows or not. A selection or an open sheet still takes Back first, as before.
+- **On a phone on its side (Z2)** the rule is the same. Until this version the bar left while reading down and came back on scrolling up or on a page turn. Now scrolling does neither, and a page turn hides it. The bar lies over the top of the scrolled page: while it is hidden its place is the page's, and the words under it can be tapped.
+- **«أخفِ الأشرطة وحدها»** is kept with the reading settings (`ReaderSettings.hideBars`), on until the person turns it off. Its switch comes with «إعدادات القراءة» (Q5). Off, neither the 4 seconds nor a page turn hides the bar; a tap outside the words still does.
+- **Nothing is counted here.** `setting_change` with `hide_bars` is sent by the switch, when it exists.
+
 ### The index, سورة and الجزء (Q1, Q1b)
 
 Built 24 December 2026, as the board draws it. These are the decisions on top of the board.

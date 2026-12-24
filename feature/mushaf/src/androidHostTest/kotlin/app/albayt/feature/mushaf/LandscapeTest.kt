@@ -3,8 +3,10 @@ package app.albayt.feature.mushaf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -17,6 +19,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.ui.ScreenState
 import org.junit.Rule
@@ -43,18 +46,41 @@ class LandscapeTest {
         ),
     )
 
+    private val intents = mutableListOf<MushafIntent>()
+
+    /**
+     * Z2: "the bars hide as they do upright". Until design v10's B.6 was built, the bar left while reading down and
+     * came back on scrolling up or on a page turn; a page turn now hides it, and scrolling does neither.
+     */
     @Test
-    fun the_top_bar_leaves_while_reading_down_and_comes_back_on_scrolling_up_or_turning_the_page() {
+    fun the_top_bar_hides_as_it_does_upright_and_scrolling_neither_sends_it_away_nor_brings_it_back() {
         show()
         assertShown("رجوع", true)
         swipe { swipeUp() }
+        assertShown("رجوع", true)
+        pass(REST)
         assertShown("رجوع", false)
         swipe { swipeDown(startY = centerY, endY = centerY + 200f) }
-        assertShown("رجوع", true)
-        swipe { swipeUp() }
         assertShown("رجوع", false)
-        swipe { swipeRight() }
+        // A tap outside the words, in the page's margin, brings it back.
+        swipe { click(Offset(IN_THE_MARGIN.toPx(), centerY)) }
         assertShown("رجوع", true)
+        swipe { swipeRight() }
+        assertEquals(51, state.current)
+        assertShown("رجوع", false)
+    }
+
+    @Test
+    fun a_hidden_bar_leaves_its_place_to_the_page_under_it() {
+        show()
+        // Read down, so the page's lines lie under the bar's place.
+        swipe { swipeUp() }
+        pass(REST)
+        assertShown("رجوع", false)
+        intents.clear()
+        swipe { click(Offset(centerX, UNDER_THE_BAR.toPx())) }
+        assertEquals(1, intents.size, "the tap reached the page: $intents")
+        assertTrue(intents.single().let { it is MushafIntent.TapWord || it == MushafIntent.TapOutside })
     }
 
     @Test
@@ -105,7 +131,22 @@ class LandscapeTest {
         return nodes.fetchSemanticsNodes().indices.count { nodes[it].isDisplayed() }
     }
 
-    private fun show() = compose.setContent { AppTheme { MushafScreen(state, {}) } }
+    private fun show() = compose.setContent {
+        AppTheme {
+            MushafScreen(
+                state,
+                { intent ->
+                    intents += intent
+                    state = state.after(intent)
+                },
+            )
+        }
+    }
+
+    private fun pass(ms: Long) {
+        compose.mainClock.advanceTimeBy(ms)
+        compose.waitForIdle()
+    }
 
     private fun assertShown(label: String, shown: Boolean) {
         compose.waitForIdle()
@@ -121,5 +162,12 @@ class LandscapeTest {
     private companion object {
         /** More swipes than a page is tall on this screen. */
         const val PAGE_DOWN = 8
+
+        /** The design's wait before the bar leaves. */
+        const val REST = 4_000L
+
+        /** Inside this form's margin of 32, clear of the words; and inside the top bar's 60. */
+        val IN_THE_MARGIN = 10.dp
+        val UNDER_THE_BAR = 30.dp
     }
 }

@@ -62,9 +62,29 @@ data class MushafUiState(
     val look: ReadingLook = ReadingLook(),
     /** The recitation on the device, for «نزّل تلاوة …» in «المزيد». */
     val recitation: RecitationDownloads = RecitationDownloads(),
+    /**
+     * The top bar (design answers, B.6): [barHidden] once a tap outside the words, the wait or a page turn hid it;
+     * [screenReader] while TalkBack or VoiceOver is on. What the screen draws is [barShown].
+     */
+    val barHidden: Boolean = false,
+    val screenReader: Boolean = false,
 ) : UiState {
     val sheetOpen: Boolean
         get() = settingsOpen || askMobileData || moreOpen && passage != null || collecting != null
+
+    /**
+     * What keeps the top bar on screen, whatever hid it: a selection, an open sheet, a notice, a page that is not
+     * there (loading or failed), or a screen reader. The line over the page and the page bar never leave.
+     */
+    val barHeld: Boolean
+        get() = selection != null || sheetOpen || notice != null || !pageThere || screenReader
+
+    val barShown: Boolean get() = !barHidden || barHeld
+
+    /** The bar shows, nothing holds it and it hides by itself: the wait after the last touch runs. */
+    val barRests: Boolean get() = !barHidden && !barHeld && look.hideBars
+
+    private val pageThere: Boolean get() = current?.let { pages[it] } is ScreenState.Content
 }
 
 /**
@@ -85,6 +105,12 @@ data class NewName(val text: String = "", val taken: Boolean = false) {
     val usable: Boolean get() = !taken && CollectionNames.kept(text) != null
 }
 
+/** A tap outside the words with nothing selected: it hides the bar if it shows, and shows it if hidden. */
+internal fun MushafUiState.barTapped(): MushafUiState = if (barHeld) this else copy(barHidden = !barHidden)
+
+/** The wait ran out, or a page was turned: the bar leaves, unless something holds it or it does not hide by itself. */
+internal fun MushafUiState.barLeft(): MushafUiState = if (barRests) copy(barHidden = true) else this
+
 /** The mini player's controls (design v8 §6). */
 enum class PlayerControl { PlayPause, Previous, Next, Repeat, Speed, Stop }
 
@@ -97,10 +123,14 @@ data class AyahSpan(val from: AyahKey, val to: AyahKey) {
     val surahs: List<Int> get() = (from.surah..to.surah).toList()
 }
 
-/** The reading settings as chosen (ADR 0023): the margins and the page's theme. */
+/**
+ * The reading settings as chosen (ADR 0023): the margins, the page's theme, and whether the bars hide by themselves
+ * («أخفِ الأشرطة وحدها», whose switch comes with «إعدادات القراءة»).
+ */
 data class ReadingLook(
     val margins: PageMargins = PageMargins.Narrow,
     val theme: PageTheme = PageTheme.System,
+    val hideBars: Boolean = true,
 )
 
 /** One reading setting changed in «إعدادات القراءة». */
@@ -132,6 +162,18 @@ sealed interface MushafIntent : UiIntent {
 
     /** Choosing ayahs on the page. */
     sealed interface Selecting : MushafIntent
+
+    /** What hides and shows the top bar (design answers, B.6). A page turn hides it too ([Shown]). */
+    sealed interface Bar : MushafIntent
+
+    /**
+     * A tap outside the words: the margins, between the lines, the line over the page, the page bar. With an ayah
+     * selected it clears the selection; with none it hides the top bar if it shows, and shows it if hidden.
+     */
+    data object TapOutside : Bar
+
+    /** Nothing on the screen was touched for as long as the bar waits: it leaves. */
+    data object Rested : Bar
 
     /** The open sheet's actions on the chosen ayah or ayahs. */
     sealed interface SheetAction : MushafIntent

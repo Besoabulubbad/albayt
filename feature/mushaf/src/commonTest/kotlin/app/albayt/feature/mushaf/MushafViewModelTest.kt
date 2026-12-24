@@ -43,6 +43,7 @@ import app.albayt.core.model.WordRange
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.platform.NetworkInfo
 import app.albayt.core.quran.QuranReader
+import app.albayt.core.testing.FakeScreenReader
 import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.runAppTest
 import app.albayt.core.ui.ScreenState
@@ -66,14 +67,19 @@ import kotlin.time.Instant
 
 class MushafViewModelTest {
 
+    /** A page the Mushaf cannot give, in the test that names one. */
+    private var missingPage: Int? = null
+
+    /** Whether a screen reader is on, for the test that turns it. */
+    private val screenReader = FakeScreenReader()
+
     /** Every page opens with the ayah whose number is the page, in surah 2. */
     private val quran = object : QuranReader {
-        override suspend fun page(number: Int) = AppResult.Success(
-            MushafPage(
-                number,
-                listOf(MushafLine.Words(1, false, listOf(QuranWord(1, AyahKey(2, number), 1, "", "كلمة", false)))),
-            ),
-        )
+        override suspend fun page(number: Int): AppResult<MushafPage> {
+            if (number == missingPage) return AppResult.Failure(AppError.Offline)
+            val word = QuranWord(1, AyahKey(2, number), 1, "", "كلمة", false)
+            return AppResult.Success(MushafPage(number, listOf(MushafLine.Words(1, false, listOf(word)))))
+        }
         override suspend fun ayah(key: AyahKey) = AppResult.Success(Ayah(key, 1, emptyList(), ""))
         override suspend fun surahs() =
             AppResult.Success(listOf(Surah(2, "البقرة", 286, RevelationPlace.Medinan, 87, 2)))
@@ -282,8 +288,14 @@ class MushafViewModelTest {
         ReaderSettings(prefs),
         listening,
         downloads,
+        screenReader,
         Analytics(sent),
     )
+
+    private companion object {
+        /** The page the Mushaf cannot give in the test of a page that failed. */
+        const val MISSING_PAGE = 45
+    }
 
     @Test
     fun with_every_page_here_mobile_data_is_not_asked_about() = runAppTest {
@@ -360,6 +372,148 @@ class MushafViewModelTest {
         testScheduler.advanceUntilIdle()
         model.onIntent(MushafIntent.LongPressWord(page = 40, line = 0, word = 0))
         assertEquals(AyahSpan(AyahKey(2, 40), AyahKey(2, 40)), model.state.value.selection)
+    }
+
+    @Test
+    fun a_tap_outside_the_words_clears_a_selection_and_with_none_hides_and_shows_the_top_bar() = runAppTest {
+        val model = model(MushafKey(page = 40), Reading())
+        testScheduler.advanceUntilIdle()
+        assertEquals(true, model.state.value.barShown, "the reader opens with its bar")
+
+        model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
+        model.onIntent(MushafIntent.TapOutside)
+        runCurrent()
+        assertNull(model.state.value.selection, "with an ayah selected, the tap clears the selection")
+        assertEquals(true, model.state.value.barShown, "and that is all it does")
+
+        model.onIntent(MushafIntent.TapOutside)
+        assertEquals(false, model.state.value.barShown, "with none, it hides the bar")
+        model.onIntent(MushafIntent.TapOutside)
+        assertEquals(true, model.state.value.barShown, "and shows it again")
+    }
+
+    @Test
+    fun the_top_bar_leaves_after_the_wait_and_on_a_page_turn_and_a_tap_on_an_ayah_brings_it_back() = runAppTest {
+        val model = model(MushafKey(page = 40), Reading())
+        testScheduler.advanceUntilIdle()
+        assertEquals(true, model.state.value.barRests, "the bar shows and nothing holds it: the wait runs")
+        model.onIntent(MushafIntent.Rested)
+        assertEquals(false, model.state.value.barShown, "nothing was touched for as long as the bar waits")
+        assertEquals(false, model.state.value.barRests, "a hidden bar waits for nothing")
+
+        model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
+        runCurrent()
+        assertEquals(true, model.state.value.barShown, "selecting an ayah brings the bar back")
+        model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
+        runCurrent()
+        assertNull(model.state.value.selection)
+        assertEquals(true, model.state.value.barShown, "and it is still there when the selection is cleared")
+        assertEquals(true, model.state.value.barRests, "waiting again")
+
+        model.onIntent(MushafIntent.Shown(41, turned = true))
+        runCurrent()
+        assertEquals(false, model.state.value.barShown, "a page turn hides it")
+        model.onIntent(MushafIntent.TapOutside)
+        model.onIntent(MushafIntent.Shown(41, turned = false))
+        assertEquals(true, model.state.value.barShown, "a page that is only shown, not turned to, hides nothing")
+    }
+
+    @Test
+    fun what_holds_the_top_bar_keeps_it_and_brings_it_back_and_it_waits_again_after() = runAppTest {
+        missingPage = MISSING_PAGE
+        val model = model(MushafKey(page = 40), Reading())
+        assertEquals(true, model.state.value.barHeld, "the page is not there yet")
+        model.onIntent(MushafIntent.Rested)
+        assertEquals(true, model.state.value.barShown, "nothing hides the bar while the page loads")
+        testScheduler.advanceUntilIdle()
+        assertEquals(false, model.state.value.barHeld)
+
+        // Each of these keeps the bar: neither the wait, nor a page turn, nor a tap outside the words hides it.
+        val holds = listOf<Pair<MushafIntent, MushafIntent>>(
+            MushafIntent.TapWord(page = 40, line = 0, word = 0) to MushafIntent.CloseSheet,
+            MushafIntent.Settings(open = true) to MushafIntent.Settings(open = false),
+            MushafIntent.Copy("…") to MushafIntent.NoticeShown,
+        )
+        for ((begins, ends) in holds) {
+            model.onIntent(MushafIntent.Rested)
+            assertEquals(false, model.state.value.barShown, "hidden before $begins")
+            model.onIntent(begins)
+            runCurrent()
+            assertEquals(true, model.state.value.barShown, "$begins brings the bar back")
+            model.onIntent(MushafIntent.Rested)
+            model.onIntent(MushafIntent.Shown(40, turned = true))
+            if (begins !is MushafIntent.TapWord) model.onIntent(MushafIntent.TapOutside)
+            assertEquals(true, model.state.value.barShown, "and nothing hides it while it lasts")
+            model.onIntent(ends)
+            runCurrent()
+            assertEquals(true, model.state.value.barShown, "$ends: the bar is still there")
+            assertEquals(true, model.state.value.barRests, "and waits again")
+        }
+
+        model.onIntent(MushafIntent.Rested)
+        model.onIntent(MushafIntent.Shown(MISSING_PAGE, turned = true))
+        testScheduler.advanceUntilIdle()
+        assertIs<ScreenState.Offline<*>>(model.state.value.pages[MISSING_PAGE])
+        assertEquals(true, model.state.value.barShown, "a page that failed shows the bar: the ways out are on it")
+        model.onIntent(MushafIntent.Rested)
+        assertEquals(true, model.state.value.barShown)
+    }
+
+    @Test
+    fun with_a_screen_reader_the_top_bar_never_hides_and_turning_one_on_brings_it_back() = runAppTest {
+        screenReader.on.value = true
+        val model = model(MushafKey(page = 40), Reading())
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.Rested)
+        model.onIntent(MushafIntent.TapOutside)
+        model.onIntent(MushafIntent.Shown(41, turned = true))
+        runCurrent()
+        assertEquals(true, model.state.value.barShown, "not by the wait, a tap or a page turn")
+        assertEquals(false, model.state.value.barRests)
+
+        screenReader.on.value = false
+        runCurrent()
+        assertEquals(true, model.state.value.barRests, "turned off while the reader is open: the bar waits")
+        model.onIntent(MushafIntent.Rested)
+        assertEquals(false, model.state.value.barShown)
+        screenReader.on.value = true
+        runCurrent()
+        assertEquals(true, model.state.value.barShown, "turned on while the bar is hidden: it comes back")
+    }
+
+    @Test
+    fun with_the_hiding_turned_off_only_a_tap_outside_the_words_hides_the_top_bar() = runAppTest {
+        val prefs = Prefs()
+        ReaderSettings(prefs).setHideBars(false)
+        val model = model(MushafKey(page = 40), Reading(), prefs = prefs)
+        testScheduler.advanceUntilIdle()
+        assertEquals(false, model.state.value.look.hideBars)
+        assertEquals(false, model.state.value.barRests, "the wait does not run")
+        model.onIntent(MushafIntent.Rested)
+        model.onIntent(MushafIntent.Shown(41, turned = true))
+        runCurrent()
+        assertEquals(true, model.state.value.barShown, "neither the wait nor a page turn hides it")
+        model.onIntent(MushafIntent.TapOutside)
+        assertEquals(false, model.state.value.barShown, "the person's own tap still does")
+        model.onIntent(MushafIntent.TapOutside)
+        assertEquals(true, model.state.value.barShown)
+
+        ReaderSettings(prefs).setHideBars(true)
+        testScheduler.advanceUntilIdle()
+        assertEquals(true, model.state.value.barRests, "turned on again, it waits")
+    }
+
+    @Test
+    fun back_leaves_the_reader_in_one_press_while_the_top_bar_is_hidden() = runAppTest {
+        val model = model(MushafKey(page = 40), Reading())
+        val effects = mutableListOf<MushafEffect>()
+        backgroundScope.launch { model.effects.collect(effects::add) }
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.Rested)
+        model.onIntent(MushafIntent.Back)
+        runCurrent()
+        assertEquals(listOf<MushafEffect>(MushafEffect.Back), effects)
+        assertEquals(false, model.state.value.barShown, "it does not first show the bar")
     }
 
     @Test

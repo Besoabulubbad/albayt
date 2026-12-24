@@ -16,9 +16,9 @@ import kotlin.time.Instant
 
 /**
  * The reader (design v10 Q2): its bar, then a page opening a surah (its line, band, basmala, lines) with the
- * arrival verse lit, and the page bar; and a page that failed to open. The words are الفاتحة ٢, the sample used
- * across the screenshot suites; the real reader draws the bundled text line by line. Light and dark at 100, 130 and
- * 200 %, also at 320 dp.
+ * arrival verse lit, and the page bar; a page that failed to open; and the page with its top bar hidden. The words
+ * are الفاتحة ٢, the sample used across the screenshot suites; the real reader draws the bundled text line by line.
+ * Light and dark at 100, 130 and 200 %, also at 320 dp.
  *
  * Then keeping an ayah (Q3c, Q3d), over the selected ayah: the line that says it was saved, with «أضف إلى مجموعة»;
  * a line with nothing to press; the sheet of collections, with a check on the one that holds the ayah, and before the
@@ -28,6 +28,8 @@ import kotlin.time.Instant
 internal val mushafSnapshots = listOf(
     SnapshotCase("reader_page", fullMatrix = true) { MushafScreen(reading, {}) },
     SnapshotCase("reader_error") { MushafScreen(MushafUiState(failed = true), {}) },
+    // The top bar hidden (design answers, B.6): its room stays, and the page stands where it stood.
+    SnapshotCase("reader_bar_hidden") { MushafScreen(reading.copy(barHidden = true), {}) },
     SnapshotCase("reader_saved", fullMatrix = true) { MushafScreen(selected.copy(notice = Notice.Saved), {}) },
     SnapshotCase("reader_copied") { MushafScreen(selected.copy(notice = Notice.Copied), {}) },
     SnapshotCase("reader_collections", fullMatrix = true) {

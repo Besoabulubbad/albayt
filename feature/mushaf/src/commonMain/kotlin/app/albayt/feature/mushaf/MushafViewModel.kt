@@ -24,11 +24,14 @@ import app.albayt.core.model.VerseCollection
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.platform.NetworkInfo
+import app.albayt.core.platform.ScreenReader
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.ScreenViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
@@ -39,7 +42,7 @@ import kotlinx.coroutines.launch
  * of the bar was used, a bookmark set or taken off, a collection made and an ayah put in one. Never which ayah, which
  * surah, or a collection's name.
  */
-@Suppress("LongParameterList") // one for each thing the reader does: read, keep, listen, download, set, count
+@Suppress("LongParameterList") // where it opens, and one for each thing the reader asks of the app
 class MushafViewModel(
     private val key: MushafKey,
     private val reader: ReadMushaf,
@@ -48,6 +51,7 @@ class MushafViewModel(
     private val settings: ReaderSettings,
     private val listening: Listening,
     private val downloads: Downloads,
+    private val screenReader: ScreenReader,
     private val analytics: Analytics,
 ) : ScreenViewModel<MushafUiState, MushafIntent, MushafEffect>(MushafUiState()) {
 
@@ -67,8 +71,15 @@ class MushafViewModel(
         viewModelScope.launch { mushafFonts.surahNames().collect { setState { copy(surahNames = it) } } }
         viewModelScope.launch { listening.state.collect(::played) }
         viewModelScope.launch {
-            combine(settings.margins, settings.theme, ::ReadingLook)
+            combine(settings.margins, settings.theme, settings.hideBars, ::ReadingLook)
                 .collect { setState { copy(look = it) } }
+        }
+        viewModelScope.launch { screenReader.on.collect { on -> setState { copy(screenReader = on) } } }
+        // What holds the top bar on screen also brings it back: when it lets go, the bar is there and waits again.
+        viewModelScope.launch {
+            state.map { it.barHeld }.distinctUntilChanged().collect { held ->
+                if (held) setState { copy(barHidden = false) }
+            }
         }
     }
 
@@ -78,6 +89,7 @@ class MushafViewModel(
         MushafIntent.Back -> sendEffect(MushafEffect.Back)
         MushafIntent.OpenSearch -> sendEffect(MushafEffect.Open(MushafSearchKey()))
         is MushafIntent.Selecting -> selecting(intent)
+        is MushafIntent.Bar -> bar(intent)
         is MushafIntent.SheetAction -> sheet(intent)
         is MushafIntent.Reading -> reading(intent)
         is MushafIntent.Listen -> listen(intent)
@@ -125,6 +137,11 @@ class MushafViewModel(
     private fun selecting(intent: MushafIntent.Selecting) = when (intent) {
         is MushafIntent.TapWord -> keyAt(intent.page, intent.line, intent.word)?.let(::select) ?: Unit
         is MushafIntent.LongPressWord -> keyAt(intent.page, intent.line, intent.word)?.let(::mark) ?: Unit
+    }
+
+    private fun bar(intent: MushafIntent.Bar) = when (intent) {
+        MushafIntent.TapOutside -> if (currentState.selection != null) close() else setState { barTapped() }
+        MushafIntent.Rested -> setState { barLeft() }
     }
 
     private fun sheet(intent: MushafIntent.SheetAction) = when (intent) {
@@ -412,6 +429,8 @@ class MushafViewModel(
         setState { copy(current = page) }
         around(page)
         if (!turned) return
+        // A page turn hides the top bar, as the wait does (design answers, B.6).
+        setState { barLeft() }
         viewModelScope.launch {
             val loaded = (currentState.pages[page] as? ScreenState.Content)?.data ?: return@launch
             reader.read(loaded)

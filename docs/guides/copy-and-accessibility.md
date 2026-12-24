@@ -59,7 +59,7 @@ The rules of the Quran's text among other words, of direction, of copy, of acces
 ## 5. Motion
 
 - **Motion only explains where something went.** Its durations and curves are the motion tokens; the linter refuses a number of milliseconds in a screen (`MotionTokensOnly`).
-- **When the person asked the phone for less motion, every duration is 0,** and what pulses or turns is still (`DESIGN-ANSWERS-v10.md`, §25). A sheet appears and goes; a highlight shows and hides. `MotionSettings` (`core:platform`) says whether it was asked.
+- **When the person asked the phone for less motion, every duration is 0,** and what pulses or turns is still (`DESIGN-ANSWERS-v10.md`, §25). A sheet appears and goes; a highlight shows and hides. `MotionSettings` (`core:platform`) says whether it was asked. What hides by itself for the eye never hides from a screen reader: `ScreenReader` (`core:platform`) says whether one is on (the reader's top bar, [screens.md](../specs/screens.md)).
 
 ## 6. The names older lines use
 

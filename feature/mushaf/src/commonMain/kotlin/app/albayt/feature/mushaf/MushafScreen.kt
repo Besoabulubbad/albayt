@@ -4,8 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -23,10 +25,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -38,10 +38,11 @@ import app.albayt.core.designsystem.component.AyahBarAction
 import app.albayt.core.designsystem.component.AyahBarPopup
 import app.albayt.core.designsystem.component.AyahSheet
 import app.albayt.core.designsystem.component.BandMark
-import app.albayt.core.designsystem.component.BarOverPage
+import app.albayt.core.designsystem.component.BarGround
 import app.albayt.core.designsystem.component.Button
 import app.albayt.core.designsystem.component.ButtonKind
 import app.albayt.core.designsystem.component.EmptyState
+import app.albayt.core.designsystem.component.HidingBar
 import app.albayt.core.designsystem.component.ModalSheet
 import app.albayt.core.designsystem.component.PageBar
 import app.albayt.core.designsystem.component.PageHeadLine
@@ -57,7 +58,6 @@ import app.albayt.core.designsystem.component.ReaderTopBarHeight
 import app.albayt.core.designsystem.component.ReaderTopBarLabels
 import app.albayt.core.designsystem.component.RepeatMode
 import app.albayt.core.designsystem.component.ScrolledPage
-import app.albayt.core.designsystem.component.SlidingTopBar
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.printed
 import app.albayt.core.designsystem.printedLineWidth
@@ -136,7 +136,8 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The reader, stateless (design v10 Q2): the top bar (back, search, and the ⋮ that opens «إعدادات القراءة»), the
  * printed pages swiped right to left as in a Mushaf, each under its own line («سورة البقرة» and «الجزء ٢ ، الحزب ٣»),
- * and the page bar with «الصفحة ٢٣» and «من ٦٠٤» at its two ends.
+ * and the page bar with «الصفحة ٢٣» and «من ٦٠٤» at its two ends. The top bar hides by itself and returns on a tap
+ * outside the words (docs/specs/screens.md, "The reader's bars hide by themselves").
  */
 @Composable
 fun MushafScreen(
@@ -212,8 +213,9 @@ private fun ReaderContent(
 }
 
 /**
- * The top bar, the pages and the page bar. On a wide screen (a phone on its side) the page fills the width and is
- * scrolled: the top bar slides away while reading down, and the page bar follows the last line.
+ * The top bar, the pages and the page bar. The top bar lies over a room of its own at the top, which stays when the
+ * bar is hidden: the page is fitted once and never moves. On a wide screen (a phone on its side) the page fills the
+ * width and is scrolled, from under that room, and the page bar follows the last line.
  */
 @Composable
 private fun Reader(
@@ -225,29 +227,29 @@ private fun Reader(
     val opening = state.opening
     BoxWithConstraints(Modifier.fillMaxSize().background(AppTheme.page.paper)) {
         val wide = maxWidth > maxHeight
-        val density = LocalDensity.current
-        val bar = remember { BarOverPage() }
-        var barHeight by remember { mutableStateOf(ReaderTopBarHeight) }
         val margin = pageMargin(wide, state.look.margins)
-        Column(Modifier.fillMaxSize()) {
-            if (!wide) TopBar(onIntent)
-            if (opening != null) {
-                Box(Modifier.weight(1f).nestedScroll(bar)) {
-                    val number = @Composable { PageNumber(state.current ?: opening, format, margin) }
-                    val scrolled = if (wide) ScrolledPage(top = barHeight, foot = number) else null
-                    Pages(state, opening, format, onIntent, PageShape(margin, scrolled), onTurned = bar::show)
-                    if (wide) {
-                        SlidingTopBar(bar.shown) {
-                            TopBar(onIntent, Modifier.onSizeChanged { barHeight = with(density) { it.height.toDp() } })
-                        }
+        BarGround(
+            resting = state.barRests,
+            onRest = { onIntent(MushafIntent.Rested) },
+            onTap = { onIntent(MushafIntent.TapOutside) },
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            Column(Modifier.fillMaxSize()) {
+                if (!wide) Spacer(Modifier.height(ReaderTopBarHeight))
+                if (opening != null) {
+                    Box(Modifier.weight(1f)) {
+                        val number = @Composable { PageNumber(state.current ?: opening, format, margin) }
+                        val scrolled = if (wide) ScrolledPage(top = ReaderTopBarHeight, foot = number) else null
+                        Pages(state, opening, format, onIntent, PageShape(margin, scrolled))
                     }
+                    if (state.playback.active) Player(state, format, onIntent, reducedMotion)
+                    if (!wide) PageNumber(state.current ?: opening, format, margin)
+                    FontsLine(state, format)
+                } else if (state.failed) {
+                    Failed(state.current ?: 1, onIntent)
                 }
-                if (state.playback.active) Player(state, format, onIntent, reducedMotion)
-                if (!wide) PageNumber(state.current ?: opening, format, margin)
-                FontsLine(state, format)
-            } else if (state.failed) {
-                Failed(state.current ?: 1, onIntent)
             }
+            HidingBar(state.barShown, reducedMotion = reducedMotion) { TopBar(onIntent) }
         }
     }
 }
@@ -257,7 +259,7 @@ private fun Reader(
  * «قراءة ، دراسة» joins with «دراسة» (docs/specs/screens.md, "The reader's bars").
  */
 @Composable
-private fun TopBar(onIntent: (MushafIntent) -> Unit, modifier: Modifier = Modifier) {
+private fun TopBar(onIntent: (MushafIntent) -> Unit) {
     ReaderTopBar(
         labels = ReaderTopBarLabels(
             back = stringResource(Res.string.reader_back),
@@ -267,7 +269,6 @@ private fun TopBar(onIntent: (MushafIntent) -> Unit, modifier: Modifier = Modifi
         onBack = { onIntent(MushafIntent.Back) },
         onSearch = { onIntent(MushafIntent.OpenSearch) },
         onMenu = { onIntent(MushafIntent.Settings(open = true)) },
-        modifier = modifier,
     )
 }
 
@@ -307,7 +308,6 @@ private fun Pages(
     format: AppFormatter,
     onIntent: (MushafIntent) -> Unit,
     shape: PageShape,
-    onTurned: () -> Unit,
 ) {
     val scrolled = shape.scrolled
     val pager = rememberPagerState(initialPage = opening - 1) { MushafPage.COUNT }
@@ -315,7 +315,6 @@ private fun Pages(
         // The opening page is shown, not read; every page settled on after a swipe is read.
         onIntent(MushafIntent.Shown(opening, turned = false))
         snapshotFlow { pager.settledPage }.distinctUntilChanged().drop(1).collect { index ->
-            onTurned()
             onIntent(MushafIntent.Shown(index + 1, turned = true))
         }
     }
@@ -417,7 +416,6 @@ private fun PageBody(
                 basmalaFont = basmalaFamily,
                 onWordTap = { line, word -> onIntent(MushafIntent.TapWord(number, line, word)) },
                 onWordLongPress = { line, word -> onIntent(MushafIntent.LongPressWord(number, line, word)) },
-                onEmptyTap = { onIntent(MushafIntent.CloseSheet) },
                 onSelectionBounds = onSelectionBounds,
             )
             is ScreenState.Error, is ScreenState.Offline -> Failed(number, onIntent)
