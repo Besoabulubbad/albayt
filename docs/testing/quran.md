@@ -2,7 +2,7 @@
 
 The Quran section is the core of an app for people who study. A wrong word, a lit ayah that drifts from the recitation, a line that overlaps, or a tap that does the unexpected each cost the reader's trust. This page says how every change to it is tested.
 
-It applies to `feature/mushaf`, `feature/quran-hub`, `core:quran`, `core:audio`, the reader's parts of `core:designsystem`, and the recitation function. It is one page of [the testing strategy](README.md), and adds to the [quality bar](../guides/quality-bar.md) without replacing it.
+It applies to `feature/mushaf`, `feature/quran`, `core:quran`, `core:audio`, the reader's parts of `core:designsystem`, and the recitation function. It is one page of [the testing strategy](README.md), and adds to the [quality bar](../guides/quality-bar.md) without replacing it.
 
 ## The rules
 

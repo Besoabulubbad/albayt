@@ -36,7 +36,7 @@ kotlin {
             implementation(project(":feature:home"))
             implementation(project(":feature:moon"))
             implementation(project(":feature:account"))
-            implementation(project(":feature:quran-hub"))
+            implementation(project(":feature:quran"))
             implementation(project(":feature:mushaf"))
             // initKoin returns Koin's KoinApplication and takes its KoinAppDeclaration.
             api(libs.koin.core)

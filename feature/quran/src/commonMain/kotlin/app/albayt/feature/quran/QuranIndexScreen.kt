@@ -1,0 +1,207 @@
+package app.albayt.feature.quran
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import app.albayt.core.designsystem.component.Card
+import app.albayt.core.designsystem.component.CardRow
+import app.albayt.core.designsystem.component.EmptyState
+import app.albayt.core.designsystem.component.IndexRow
+import app.albayt.core.designsystem.component.ListRow
+import app.albayt.core.designsystem.component.RowTrailing
+import app.albayt.core.designsystem.component.SearchEntry
+import app.albayt.core.designsystem.component.SegmentedControl
+import app.albayt.core.designsystem.component.TopBar
+import app.albayt.core.designsystem.component.TopBarAction
+import app.albayt.core.designsystem.component.TopBarBack
+import app.albayt.core.designsystem.icon.AppIcon
+import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.domain.IndexPart
+import app.albayt.core.localization.AppFormatter
+import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.model.Surah
+import app.albayt.core.ui.Plural
+import app.albayt.core.ui.ScreenState
+import app.albayt.core.ui.pluralString
+import app.albayt.feature.quran.resources.Res
+import app.albayt.feature.quran.resources.downloads_invite
+import app.albayt.feature.quran.resources.downloads_invite_close
+import app.albayt.feature.quran.resources.downloads_invite_details
+import app.albayt.feature.quran.resources.downloads_title
+import app.albayt.feature.quran.resources.quran_ayahs_few
+import app.albayt.feature.quran.resources.quran_ayahs_many
+import app.albayt.feature.quran.resources.quran_ayahs_one
+import app.albayt.feature.quran.resources.quran_ayahs_other
+import app.albayt.feature.quran.resources.quran_ayahs_two
+import app.albayt.feature.quran.resources.quran_ayahs_zero
+import app.albayt.feature.quran.resources.quran_back
+import app.albayt.feature.quran.resources.quran_error
+import app.albayt.feature.quran.resources.quran_hizb
+import app.albayt.feature.quran.resources.quran_juz
+import app.albayt.feature.quran.resources.quran_page
+import app.albayt.feature.quran.resources.quran_retry
+import app.albayt.feature.quran.resources.quran_search_placeholder
+import app.albayt.feature.quran.resources.quran_starts_at
+import app.albayt.feature.quran.resources.quran_tab_hizbs
+import app.albayt.feature.quran.resources.quran_tab_juz
+import app.albayt.feature.quran.resources.quran_tab_surahs
+import app.albayt.feature.quran.resources.quran_title
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * القرآن's index, stateless (design v8 C1): the title, the search way in, السور / الأجزاء / الأحزاب, and the rows.
+ * Each row opens the Mushaf at its first page. Play joins the rows with the audio player (Phase 8).
+ */
+@Composable
+fun QuranIndexScreen(state: QuranIndexUiState, onIntent: (QuranIndexIntent) -> Unit, modifier: Modifier = Modifier) {
+    val language = LocalAppLanguage.current
+    val format = remember(language) { AppFormatter(language) }
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = Space.s16),
+    ) {
+        item { Spaced { Head(onIntent) } }
+        item {
+            Spaced(Edges) {
+                SearchEntry(stringResource(Res.string.quran_search_placeholder), {
+                    onIntent(QuranIndexIntent.OpenSearch)
+                })
+            }
+        }
+        if (state.invite) item(key = "invitation") { Spaced(Edges.animateItem()) { Invitation(onIntent) } }
+        item {
+            Spaced(Edges) {
+                SegmentedControl(
+                    options = listOf(
+                        stringResource(Res.string.quran_tab_surahs),
+                        stringResource(Res.string.quran_tab_juz),
+                        stringResource(Res.string.quran_tab_hizbs),
+                    ),
+                    selected = state.tab.ordinal,
+                    onSelect = { onIntent(QuranIndexIntent.SelectTab(IndexTab.entries[it])) },
+                )
+            }
+        }
+        rows(state, format, onIntent)
+    }
+}
+
+private val Edges = Modifier.padding(horizontal = Space.screenGutter)
+
+/** An item above the list's rows, which sit together: the space under it is its own. */
+@Composable
+private fun Spaced(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Box(modifier.padding(bottom = Space.s16)) { content() }
+}
+
+/** The head (the board's Q1): back to the main page, «قُرآن», and the way to «التنزيلات» that is always there. */
+@Composable
+private fun Head(onIntent: (QuranIndexIntent) -> Unit) {
+    TopBar(
+        title = stringResource(Res.string.quran_title),
+        back = TopBarBack(stringResource(Res.string.quran_back)) { onIntent(QuranIndexIntent.Back) },
+        actions = listOf(
+            TopBarAction(
+                icon = AppIcon.Download,
+                label = stringResource(Res.string.downloads_title),
+                onClick = { onIntent(QuranIndexIntent.OpenDownloads) },
+            ),
+        ),
+    )
+}
+
+/** Says once that القرآن can be listened to offline: until something is downloaded, or the card is closed. */
+@Composable
+private fun Invitation(onIntent: (QuranIndexIntent) -> Unit) {
+    Card(Modifier.fillMaxWidth()) {
+        ListRow(
+            stringResource(Res.string.downloads_invite),
+            subtitle = stringResource(Res.string.downloads_invite_details),
+            icon = AppIcon.Download,
+            trailing = RowTrailing.Action(AppIcon.Close, stringResource(Res.string.downloads_invite_close)) {
+                onIntent(QuranIndexIntent.CloseInvitation)
+            },
+            onClick = { onIntent(QuranIndexIntent.OpenDownloads) },
+        )
+    }
+}
+
+/** The tab's rows, each an item: all 114 surahs at once would hold the first frame for most of a second. */
+private fun LazyListScope.rows(
+    state: QuranIndexUiState,
+    format: AppFormatter,
+    onIntent: (QuranIndexIntent) -> Unit,
+) {
+    when (val index = state.index) {
+        is ScreenState.Content -> when (state.tab) {
+            IndexTab.Surahs -> itemsIndexed(index.data.surahs, key = { _, surah -> "s${surah.number}" }) { i, surah ->
+                CardRow(first = i == 0, last = i == index.data.surahs.lastIndex, Edges) {
+                    SurahRow(surah, format, onIntent)
+                }
+            }
+            IndexTab.Juz -> parts(index.data.juz, "j", Res.string.quran_juz, format, onIntent)
+            IndexTab.Hizbs -> parts(index.data.hizbs, "h", Res.string.quran_hizb, format, onIntent)
+        }
+        is ScreenState.Error, is ScreenState.Offline -> item {
+            EmptyState(
+                title = stringResource(Res.string.quran_error),
+                body = null,
+                action = stringResource(Res.string.quran_retry),
+                onAction = { onIntent(QuranIndexIntent.Retry) },
+            )
+        }
+        ScreenState.Loading, ScreenState.Empty -> Unit
+    }
+}
+
+@Composable
+private fun SurahRow(surah: Surah, format: AppFormatter, onIntent: (QuranIndexIntent) -> Unit) {
+    IndexRow(
+        number = format.digits(surah.number),
+        title = surah.name,
+        details = format.parts(
+            pluralString(Ayahs, surah.ayahCount, format.digits(surah.ayahCount)),
+            stringResource(Res.string.quran_page, format.digits(surah.firstPage)),
+        ),
+        onClick = { onIntent(QuranIndexIntent.OpenPage(surah.firstPage)) },
+    )
+}
+
+private fun LazyListScope.parts(
+    parts: List<IndexPart>,
+    key: String,
+    title: StringResource,
+    format: AppFormatter,
+    onIntent: (QuranIndexIntent) -> Unit,
+) = itemsIndexed(parts, key = { _, part -> "$key${part.number}" }) { i, part ->
+    CardRow(first = i == 0, last = i == parts.lastIndex, Edges) {
+        IndexRow(
+            number = format.digits(part.number),
+            title = stringResource(title, format.digits(part.number)),
+            details = format.parts(
+                stringResource(Res.string.quran_starts_at, format.reference(part.surahName, part.ayah)),
+                stringResource(Res.string.quran_page, format.digits(part.firstPage)),
+            ),
+            onClick = { onIntent(QuranIndexIntent.OpenPage(part.firstPage)) },
+        )
+    }
+}
+
+/** «آية واحدة»، «آيتان»، «٧ آيات»، «٢٨٦ آية». */
+internal val Ayahs = Plural(
+    Res.string.quran_ayahs_zero,
+    Res.string.quran_ayahs_one,
+    Res.string.quran_ayahs_two,
+    Res.string.quran_ayahs_few,
+    Res.string.quran_ayahs_many,
+    Res.string.quran_ayahs_other,
+)

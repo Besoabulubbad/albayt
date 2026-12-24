@@ -5,7 +5,7 @@ import app.albayt.core.analytics.AnalyticsConsent
 import app.albayt.core.domain.PlaceWords
 import app.albayt.core.navigation.MushafKey
 import app.albayt.feature.mushaf.MushafViewModel
-import app.albayt.feature.quranhub.SearchViewModel
+import app.albayt.feature.quran.SearchViewModel
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineScope

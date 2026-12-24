@@ -21,7 +21,7 @@ import app.albayt.feature.account.accountModule
 import app.albayt.feature.home.homeModule
 import app.albayt.feature.moon.moonModule
 import app.albayt.feature.mushaf.mushafModule
-import app.albayt.feature.quranhub.quranHubModule
+import app.albayt.feature.quran.quranHubModule
 import kotlinx.coroutines.flow.first
 import org.koin.core.KoinApplication
 import org.koin.core.context.startKoin
