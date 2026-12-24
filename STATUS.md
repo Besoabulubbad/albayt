@@ -6,7 +6,7 @@
 
 ## Now
 
-**Version 0.1.7 is the newest early version** (24 December 2026): the app asks once for leave to notify of its updates, and says when an update is done. The same day, 0.1.6 made the update's notification follow the update through its states, with a «حدّث» that fetches the file without opening the app, 0.1.5 gave a screen reader each ayah's own words on the Mushaf page, 0.1.4 brought the reader's player bar in the new look, with × to stop, and 0.1.3 made the player say that it is loading until the sound starts. All five reach whoever turned on «النسخ المبكرة» (حسابي ← الإعدادات). **Version 0.1.2 is the newest for everyone** (24 December 2026); it brought that switch. 0.1.0 and 0.1.1 went out on 23 December. [The page to send](https://github.com/Besoabulubbad/albayt/releases/latest), and the link that always gives the newest file, `https://github.com/Besoabulubbad/albayt/releases/latest/download/albayt.apk`. From here every finished piece reaches people as an update.
+**Version 0.1.8 is the newest early version** (24 December 2026): no line of a Mushaf page is wider than its page, and no word is cut. That was a real fault: on a phone 360 dp wide, before the page fonts arrive, the last word of a line of page 1 was cut, which is what the owner once saw; in the printed fonts, lines on 21 pages were a few pixels too wide. **It is recommended for everyone at once, and waits for the owner's word** (see "Waiting on"). The same day, 0.1.7 made the app ask once for leave to notify of its updates and say when an update is done, 0.1.6 made the update's notification follow the update through its states, with a «حدّث» that fetches the file without opening the app, 0.1.5 gave a screen reader each ayah's own words on the Mushaf page, 0.1.4 brought the reader's player bar in the new look, with × to stop, and 0.1.3 made the player say that it is loading until the sound starts. All six reach whoever turned on «النسخ المبكرة» (حسابي ← الإعدادات). **Version 0.1.2 is the newest for everyone** (24 December 2026); it brought that switch. 0.1.0 and 0.1.1 went out on 23 December. [The page to send](https://github.com/Besoabulubbad/albayt/releases/latest), and the link that always gives the newest file, `https://github.com/Besoabulubbad/albayt/releases/latest/download/albayt.apk`. From here every finished piece reaches people as an update.
 
 **Stage 1b, an app to hand out** ([#187](https://github.com/Besoabulubbad/albayt/issues/187)). Published and updating itself; its open lines below each come as a small version.
 
@@ -50,10 +50,9 @@
 
 From 24 December 2026 the work goes out in small versions, each holding one thing to try ([the working rhythm](docs/guides/working-rhythm.md), ADR 0043). The order:
 
-1. **The lines of the Mushaf page that do not fit.** The new check that lays out all 604 pages found lines a hair wider than their page on some pages, a few words cut, and, with the fallback font, the sixth line of page 1 too wide: what the owner once saw on a phone. The check is being brought onto today's code and the faults mended.
-2. **The Moon page, a page per version** (H4 to H10, the city H4b, the reminders H4c), tonight and the city first; the head of the main page names the month with the first of them. The engine now gives every number these pages need, each held to published tables, and the pages are mapped with a cut into eight versions and eighteen open questions ([the map](docs/specs/moon-pages-map.md)).
-3. **Usage counts** with their switch, then **the push when a version is published.** Both need the app registered with Firebase.
-4. **The rules for sizes** on what is built, then **the old design files leave.**
+1. **The Moon page, a page per version** (H4 to H10, the city H4b, the reminders H4c), tonight and the city first; the head of the main page names the month with the first of them. The engine now gives every number these pages need, each held to published tables, and the pages are mapped with a cut into eight versions and eighteen open questions ([the map](docs/specs/moon-pages-map.md)).
+2. **Usage counts** with their switch, then **the push when a version is published.** Both need the app registered with Firebase.
+3. **The rules for sizes** on what is built, then **the old design files leave.**
 
 
 Stage 2, قُرآن, is mapped: every board frame against today's code, what is open, and a proposed cut into fifteen small versions ([the map](docs/specs/stage-2-map.md)). Two of them are out: the player saying that it is loading (0.1.3) and the player bar in the new look (0.1.4).
@@ -76,7 +75,7 @@ What a version left for a later one, by the working rhythm's rule (a screen's iP
 | 0 | A clean start | Done |
 | 1 | The theme and the main page | The theme, the main page and the icon are in; the Moon page's engine is ready and its seven pages mapped; the pages themselves, the rules for sizes and the old design files are left |
 | 1b | An app to hand out, with its whole update cycle | Version 0.1.2 is published for everyone and updates itself, with early versions; the notification in all its states, the leave to notify and the word that an update is done are out to early versions (0.1.6, 0.1.7). The push and usage counts are left, and need Firebase |
-| 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Mapped, and begun with the player. The engine, the search and the reader work today in the old look. The player saying that it is loading is built (0.1.3). [The map](docs/specs/stage-2-map.md) lists every screen and a cut into small versions |
+| 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Mapped, and begun with the player. The engine, the search and the reader work today in the old look. The player saying that it is loading is built (0.1.3). [The map](docs/specs/stage-2-map.md) lists every screen and a cut into small versions The page check now guards every page's layout (#221), and the lines it found too wide are mended (#222) |
 | 3 | «دراسة» and المرجعيات: words and roots, similar verses, notes, bookmarks, collections | Not started. The data behind them is built |
 | 4 | ذِكر and the radio | Not started |
 | 5 | The live: accounts and the owner's page, the listener, the reciter, the moderator, verse tracking | Not started. Three short trials come first |
@@ -90,7 +89,8 @@ Later, not in this version: the reciter's desktop console, the daily reading, ض
 **The owner**
 
 - **Turn on «النسخ المبكرة»** on your phone once it is on 0.1.2 (حسابي ← الإعدادات), to be offered every version from here on
-- Send the designer round 4 of the requests, eight points ([design-requests.md](docs/design-requests.md))
+- **Say whether 0.1.8 goes to everyone now.** It mends a cut word of a verse, which the working rhythm puts among what never waits; friends are on 0.1.2, which has the fault. It passed its trial. The command is `tooling/release/promote.sh v0.1.8`
+- Send the designer round 4 of the requests, nine points ([design-requests.md](docs/design-requests.md))
 - The accounts of the other owners, when the live's service is built
 - Reciters for a test live (stage 5)
 - A domain, before the first store upload, so the application id can be made final
@@ -107,6 +107,7 @@ Later, not in this version: the reciter's desktop console, the daily reading, ض
 - The launcher icon's mark inside the safe circle, so a round mask does not touch it
 - What a screen reader is told of the ayah being recited, and of the marks inside the text
 - Whether the update's notification takes a download up again when the person leaves the app in the middle of it
+- The Mushaf page at large text on a short screen: the bars grow and the page's letters come out smaller
 - Later: the desktop console
 
 ## Done
@@ -115,6 +116,9 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 24 Dec 2026 | **Version 0.1.8 published** to early versions, after its scripted trial; on the file itself, at the owner's screen size with no page fonts, the line of page 1 shows its last word whole | tag `v0.1.8` |
+| 24 Dec 2026 | No line of a Mushaf page is wider than its page, and no word is cut; the page's letters no longer take the text size | #222 |
+| 24 Dec 2026 | The page check: all 604 pages laid out on the real reader, on five screens, in both fonts, at three text sizes. The testing page promised it and the tree had none | #221 |
 | 24 Dec 2026 | The scripted trial leaves permissions as a phone has them, so it meets the sheet for leave to notify | #219 |
 | 24 Dec 2026 | **Version 0.1.7 published** to early versions, after its scripted trial | tag `v0.1.7` |
 | 24 Dec 2026 | The app asks once for leave to notify of its updates, and says when an update is done | #218 |
