@@ -32,6 +32,8 @@ actual val platformModule: Module = module {
     single<ShareSheet> { AndroidShareSheet(get()) }
     single<MotionSettings> { AndroidMotionSettings(get()) }
     single<LocationProvider> { AndroidLocationProvider(get()) }
+    single<Compass> { AndroidCompass(get()) }
+    single<Reminders> { AndroidReminders(get()) }
     single<NetworkInfo> { AndroidNetworkInfo(get()) }
     // The app handed out as a file puts its own updater here (ADR 0010); the store build keeps this.
     single<AppUpdates> { NoAppUpdates(get<Context>().runningVersion()) }

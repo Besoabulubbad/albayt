@@ -18,5 +18,13 @@ kotlin {
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.activity) // ActivityResultContracts
         }
+        named("androidHostTest").dependencies {
+            // The compass's arithmetic runs on Android's own sensor code.
+            implementation(libs.kotlin.test)
+            implementation(libs.robolectric)
+            implementation(libs.robolectric.annotations)
+            implementation(libs.robolectric.shadowsFramework) // the alarm that was set, and what was notified
+            implementation(libs.junit)
+        }
     }
 }

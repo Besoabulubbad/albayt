@@ -14,6 +14,7 @@ import app.albayt.core.designsystem.ThemeMode
 import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.RowList
+import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.tokens.Space
@@ -24,6 +25,8 @@ import app.albayt.feature.moon.resources.Res
 import app.albayt.feature.moon.resources.moon_back
 import app.albayt.feature.moon.resources.moon_door_moments
 import app.albayt.feature.moon.resources.moon_moments_about
+import app.albayt.feature.moon.resources.moon_remind_off
+import app.albayt.feature.moon.resources.moon_remind_on
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -35,7 +38,11 @@ import org.jetbrains.compose.resources.stringResource
  * Each row's bell, a reminder of that one moment, joins the page with the reminders (H4c).
  */
 @Composable
-fun MoonMomentsScreen(state: MoonMomentsUiState, onIntent: (MoonPageIntent) -> Unit, modifier: Modifier = Modifier) {
+fun MoonMomentsScreen(
+    state: MoonMomentsUiState,
+    onIntent: (MoonMomentsIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     AppTheme(mode = ThemeMode.Dark) {
         val language = LocalAppLanguage.current
         val format = remember(language) { AppFormatter(language) }
@@ -43,25 +50,43 @@ fun MoonMomentsScreen(state: MoonMomentsUiState, onIntent: (MoonPageIntent) -> U
             TopBar(
                 title = stringResource(Res.string.moon_door_moments),
                 subtitle = stringResource(Res.string.moon_moments_about),
-                back = TopBarBack(stringResource(Res.string.moon_back)) { onIntent(MoonPageIntent.Back) },
+                back = TopBarBack(stringResource(Res.string.moon_back)) { onIntent(MoonMomentsIntent.Back) },
             )
-            state.moments?.let { Moments(it, format) }
+            state.moments?.let { Moments(it, state, format, onIntent) }
         }
     }
 }
 
 @Composable
-private fun Moments(ahead: MomentsAhead, format: AppFormatter) {
+private fun Moments(
+    ahead: MomentsAhead,
+    state: MoonMomentsUiState,
+    format: AppFormatter,
+    onIntent: (MoonMomentsIntent) -> Unit,
+) {
     val rows = remember(ahead) { momentRows(ahead.moments) }
+    val on = stringResource(Res.string.moon_remind_on)
+    val off = stringResource(Res.string.moon_remind_off)
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = Space.s14)) {
         RowList {
             rows.forEachIndexed { index, row ->
                 if (index > 0) Divider()
-                ListRow(
-                    title = momentTitle(row, ahead),
-                    subtitle = momentWhen(row, ahead, format),
-                    note = momentNote(row, ahead, format),
-                )
+                val title = momentTitle(row, ahead)
+                val whenIs = momentWhen(row, ahead, format)
+                val note = momentNote(row, ahead, format)
+                // The bell is drawn while the row's reminder is still ahead. Its reminder says the row's own words.
+                val bell = if (row.key in state.bells) {
+                    val said = format.parts(listOf(whenIs, note).filter { it.isNotEmpty() })
+                    RowTrailing.Bell(
+                        on = row.key in state.rung,
+                        onChange = { onIntent(MoonMomentsIntent.Bell(row.key, it, title, said)) },
+                        onLabel = on,
+                        offLabel = off,
+                    )
+                } else {
+                    RowTrailing.None
+                }
+                ListRow(title = title, subtitle = whenIs, note = note, trailing = bell)
             }
         }
     }

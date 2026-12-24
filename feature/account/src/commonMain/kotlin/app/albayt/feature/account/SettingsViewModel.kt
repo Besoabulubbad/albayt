@@ -6,6 +6,7 @@ import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.TextSteps
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.LastCheck
+import app.albayt.core.platform.Reminders
 import app.albayt.core.ui.ScreenViewModel
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -15,8 +16,9 @@ class SettingsViewModel(
     private val settings: AppSettings,
     private val updates: AppUpdates,
     private val clock: AppClock,
+    reminders: Reminders,
 ) : ScreenViewModel<SettingsUiState, SettingsIntent, SettingsEffect>(
-    SettingsUiState(update = UpdateRow(updates.running, updates.supported)),
+    SettingsUiState(update = UpdateRow(updates.running, updates.supported), reminders = reminders.supported),
 ) {
 
     init {
@@ -40,6 +42,7 @@ class SettingsViewModel(
     override fun handle(intent: SettingsIntent) {
         when (intent) {
             SettingsIntent.Back -> sendEffect(SettingsEffect.Back)
+            SettingsIntent.OpenMoonReminders -> sendEffect(SettingsEffect.OpenMoonReminders)
             is SettingsIntent.ChooseAppearance -> viewModelScope.launch { settings.setAppearance(intent.appearance) }
             is SettingsIntent.ChooseTextStep ->
                 viewModelScope.launch { settings.setTextScale(TextSteps[intent.index.coerceIn(TextSteps.indices)]) }

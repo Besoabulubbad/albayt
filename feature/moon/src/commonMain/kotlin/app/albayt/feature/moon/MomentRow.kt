@@ -48,7 +48,10 @@ import kotlin.time.Instant
  * وأقرب بدر في السنة»). [moments] of a full moon are in the order they are said: the season's name, then the
  * distance.
  */
-internal data class MomentRow(val at: Instant, val moments: List<NotableMoment>)
+internal data class MomentRow(val at: Instant, val moments: List<NotableMoment>) {
+    /** Which moment this is, for its bell: what it is and when, which no two rows share. */
+    val key: String get() = moments.joinToString("+") { it::class.simpleName.orEmpty() } + "@" + at.epochSeconds
+}
 
 /** The rows of [moments], which are in time order: full moons that are the same moon become one row. */
 internal fun momentRows(moments: List<NotableMoment>): List<MomentRow> {

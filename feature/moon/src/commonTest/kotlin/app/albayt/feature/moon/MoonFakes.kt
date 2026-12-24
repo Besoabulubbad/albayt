@@ -11,6 +11,7 @@ import app.albayt.core.domain.GetMoonMonth
 import app.albayt.core.domain.GetMoonWithSun
 import app.albayt.core.domain.GetNextCrescent
 import app.albayt.core.domain.GetNotableMoments
+import app.albayt.core.domain.MoonReminderSettings
 import app.albayt.core.model.City
 import app.albayt.core.model.LunarMonth
 import app.albayt.core.model.NextCrescent
@@ -22,7 +23,13 @@ import app.albayt.core.model.Place
 import app.albayt.core.model.Road
 import app.albayt.core.model.SkyPath
 import app.albayt.core.model.UpSpan
+import app.albayt.core.platform.Compass
+import app.albayt.core.platform.GeoPoint
+import app.albayt.core.platform.Reminder
+import app.albayt.core.platform.ReminderChannel
+import app.albayt.core.platform.Reminders
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
@@ -151,3 +158,39 @@ internal fun doorsOver(
     GetNotableMoments(calendar, sky, clock),
     GetMoonWithSun(stars, sky, calendar, clock),
 )
+
+/** A compass turned by hand; [available] false is a phone that has none. */
+internal class FakeCompass(override val available: Boolean = true) : Compass {
+    private val readings = MutableSharedFlow<Float>(extraBufferCapacity = 8)
+
+    /** How many times the compass was followed, and for which part of the earth. */
+    var followed = 0
+    var near: GeoPoint? = null
+
+    override fun headings(near: GeoPoint?): Flow<Float> {
+        followed++
+        this.near = near
+        return readings
+    }
+
+    fun turn(heading: Float) {
+        check(readings.tryEmit(heading))
+    }
+}
+
+/** Reminders that only remember what they were last asked to set; [supported] false is a build that cannot. */
+internal class FakeReminders(override val supported: Boolean = true) : Reminders {
+    var channel: ReminderChannel? = null
+    var set: List<Reminder> = emptyList()
+    var replaced = 0
+
+    override fun replace(channel: ReminderChannel, reminders: List<Reminder>) {
+        this.channel = channel
+        set = reminders
+        replaced++
+    }
+}
+
+/** The moon's reminders over [prefs], as the pages use them. */
+internal fun remindingOver(prefs: PreferencesRepository, reminders: Reminders = FakeReminders()) =
+    MoonReminding(MoonReminderSettings(prefs), reminders)

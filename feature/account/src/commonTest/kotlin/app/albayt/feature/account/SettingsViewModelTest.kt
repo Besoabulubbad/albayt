@@ -12,6 +12,10 @@ import app.albayt.core.platform.CheckOutcome
 import app.albayt.core.platform.InstallStart
 import app.albayt.core.platform.LastCheck
 import app.albayt.core.platform.NoAppUpdates
+import app.albayt.core.platform.NoReminders
+import app.albayt.core.platform.Reminder
+import app.albayt.core.platform.ReminderChannel
+import app.albayt.core.platform.Reminders
 import app.albayt.core.platform.UpdateState
 import app.albayt.core.testing.runAppTest
 import app.cash.turbine.test
@@ -40,8 +44,23 @@ class SettingsViewModelTest {
         override fun now(): Instant = Instant.parse("2026-12-23T06:41:00Z")
     }
 
-    private fun viewModel(updates: AppUpdates = this.updates) =
-        SettingsViewModel(AppSettings(preferences), updates, clock)
+    private fun viewModel(updates: AppUpdates = this.updates, reminders: Reminders = NoReminders) =
+        SettingsViewModel(AppSettings(preferences), updates, clock, reminders)
+
+    @Test
+    fun the_moons_row_is_there_where_the_app_can_remind_and_opens_its_reminders() = runAppTest {
+        assertEquals(false, viewModel().state.value.reminders, "a build that cannot remind has no row")
+        val can = object : Reminders {
+            override val supported = true
+            override fun replace(channel: ReminderChannel, reminders: List<Reminder>) = Unit
+        }
+        val viewModel = viewModel(reminders = can)
+        assertEquals(true, viewModel.state.value.reminders)
+        viewModel.effects.test {
+            viewModel.onIntent(SettingsIntent.OpenMoonReminders)
+            assertEquals(SettingsEffect.OpenMoonReminders, awaitItem())
+        }
+    }
 
     @Test
     fun the_look_is_read_from_the_device_and_a_choice_is_kept() = runAppTest {

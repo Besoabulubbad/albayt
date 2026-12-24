@@ -7,6 +7,7 @@ import app.albayt.core.domain.CityChoice
 import app.albayt.core.domain.GetMoonDoors
 import app.albayt.core.domain.GetMoonTonight
 import app.albayt.core.model.City
+import app.albayt.core.navigation.MoonNowKey
 import app.albayt.core.platform.LocationPermission
 import app.albayt.core.platform.LocationProvider
 import app.albayt.core.ui.ScreenViewModel
@@ -19,8 +20,11 @@ class MoonViewModel(
     private val getDoors: GetMoonDoors,
     private val choice: CityChoice,
     private val location: LocationProvider,
+    private val reminding: MoonReminding,
     private val dispatchers: DispatcherProvider,
-) : ScreenViewModel<MoonUiState, MoonIntent, MoonEffect>(MoonUiState()) {
+) : ScreenViewModel<MoonUiState, MoonIntent, MoonEffect>(
+    MoonUiState(reminding = RemindingState().takeIf { reminding.supported }),
+) {
 
     /** The chosen city, once the device has said whether there is one. */
     private var city: City? = null
@@ -38,6 +42,17 @@ class MoonViewModel(
                 readDoors()
             }
         }
+        if (reminding.supported) {
+            viewModelScope.launch {
+                reminding.choices.collect { choices ->
+                    setState {
+                        copy(
+                            reminding = this.reminding?.copy(kinds = choices.kinds),
+                        )
+                    }
+                }
+            }
+        }
     }
 
     override fun handle(intent: MoonIntent) {
@@ -49,6 +64,8 @@ class MoonViewModel(
             MoonIntent.Tick -> read()
             MoonIntent.Back -> sendEffect(MoonEffect.Back)
             is MoonIntent.Open -> sendEffect(MoonEffect.Open(intent.door.key))
+            MoonIntent.Guide -> sendEffect(MoonEffect.Open(MoonNowKey))
+            is MoonIntent.Reminding -> remind(intent)
             MoonIntent.OpenCities -> {
                 setState { copy(cities = CitySheet()) }
                 find("")
@@ -56,11 +73,20 @@ class MoonViewModel(
             MoonIntent.CloseCities -> close()
             is MoonIntent.Search -> search(intent.query)
             is MoonIntent.Choose -> viewModelScope.launch {
-                choice.choose(intent.city)
+                choose(intent.city)
                 close()
             }
             MoonIntent.UseLocation -> useLocation()
             is MoonIntent.LocationAnswered -> if (intent.allowed) locate() else noLocation()
+        }
+    }
+
+    /** The sheet «نبّهني»: opening it, closing it, and turning one of its three reminders on or off. */
+    private fun remind(intent: MoonIntent.Reminding) {
+        when (intent) {
+            MoonIntent.OpenReminders -> setState { copy(reminding = reminding?.copy(open = true)) }
+            MoonIntent.CloseReminders -> setState { copy(reminding = reminding?.copy(open = false)) }
+            is MoonIntent.Remind -> viewModelScope.launch { reminding.set(intent.kind, intent.on) }
         }
     }
 
@@ -128,12 +154,18 @@ class MoonViewModel(
         viewModelScope.launch {
             when (val fix = location.currentApproximate()) {
                 is AppResult.Success -> {
-                    choice.choose(choice.nearest(fix.value.latitude, fix.value.longitude))
+                    choose(choice.nearest(fix.value.latitude, fix.value.longitude))
                     close()
                 }
                 is AppResult.Failure -> noLocation()
             }
         }
+    }
+
+    /** Keeps [chosen] as the city. The bells of the moments were the city before's, and are turned off with it. */
+    private suspend fun choose(chosen: City) {
+        if (chosen.id != city?.id) reminding.cityChanged()
+        choice.choose(chosen)
     }
 
     private fun noLocation() {

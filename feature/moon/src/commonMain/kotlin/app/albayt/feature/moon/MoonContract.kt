@@ -1,6 +1,7 @@
 package app.albayt.feature.moon
 
 import app.albayt.core.domain.MoonDoors
+import app.albayt.core.domain.MoonReminderKind
 import app.albayt.core.domain.MoonTonight
 import app.albayt.core.model.City
 import app.albayt.core.navigation.AppNavKey
@@ -26,7 +27,14 @@ data class MoonUiState(
     val moon: MoonTonight? = null,
     val cities: CitySheet? = null,
     val doors: MoonDoors? = null,
+    val reminding: RemindingState? = null,
 ) : UiState
+
+/**
+ * The moon's reminders on tonight's page (H4c); null where this build cannot remind, and then no bell is drawn.
+ * [kinds] are the ones turned on; [open] while the sheet «نبّهني» is.
+ */
+data class RemindingState(val kinds: Set<MoonReminderKind> = emptySet(), val open: Boolean = false)
 
 /**
  * The city sheet: what is typed, and the cities to choose from. Before anything is typed those are the largest of
@@ -64,6 +72,15 @@ sealed interface MoonIntent : UiIntent {
 
     /** A door to one of the moon's other pages. */
     data class Open(val door: MoonDoor) : MoonIntent
+
+    /** «دلّني»: where the moon is now, with the compass. */
+    data object Guide : MoonIntent
+
+    /** The sheet «نبّهني» and its three switches. */
+    sealed interface Reminding : MoonIntent
+    data object OpenReminders : Reminding
+    data object CloseReminders : Reminding
+    data class Remind(val kind: MoonReminderKind, val on: Boolean) : Reminding
     data object OpenCities : MoonIntent
     data object CloseCities : MoonIntent
     data class Search(val query: String) : MoonIntent

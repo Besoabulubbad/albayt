@@ -42,6 +42,9 @@ import app.albayt.feature.account.resources.settings_appearance_light
 import app.albayt.feature.account.resources.settings_appearance_system
 import app.albayt.feature.account.resources.settings_off
 import app.albayt.feature.account.resources.settings_on
+import app.albayt.feature.account.resources.settings_reminders
+import app.albayt.feature.account.resources.settings_reminders_moon
+import app.albayt.feature.account.resources.settings_reminders_moon_about
 import app.albayt.feature.account.resources.settings_text_size
 import app.albayt.feature.account.resources.settings_text_size_note
 import app.albayt.feature.account.resources.settings_text_size_phone_large
@@ -100,6 +103,18 @@ fun SettingsScreen(
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.s24)) {
             AppearanceGroup(look, onIntent)
             TextSizeGroup(look, onIntent)
+            if (state.reminders) {
+                SectionHeader(stringResource(Res.string.settings_reminders), Modifier.sectionSpace())
+                RowList {
+                    ListRow(
+                        title = stringResource(Res.string.settings_reminders_moon),
+                        subtitle = stringResource(Res.string.settings_reminders_moon_about),
+                        icon = AppIcon.Reminders,
+                        trailing = RowTrailing.Chevron,
+                        onClick = { onIntent(SettingsIntent.OpenMoonReminders) },
+                    )
+                }
+            }
             SectionHeader(stringResource(Res.string.settings_update), Modifier.sectionSpace())
             RowList {
                 UpdateRowItem(state.update, onIntent, reducedMotion)

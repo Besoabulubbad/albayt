@@ -39,6 +39,12 @@ sealed interface MoonPageKey : AppNavKey
 /** Why the moon changes (H9). */
 @Serializable data object MoonWhyKey : MoonPageKey
 
+/** Where the moon is now, with the phone's compass (H7). */
+@Serializable data object MoonNowKey : MoonPageKey
+
+/** Tonight's page with the sheet of the moon's reminders open over it (H4c), as الإعدادات opens it. */
+@Serializable data object MoonRemindersKey : MoonPageKey
+
 /** حسابي (A1), also for a visitor. */
 @Serializable data object AccountKey : AppNavKey
 

@@ -33,6 +33,10 @@ internal object BoardMeasure {
     val delayBar: Dp = 26.dp
     val delayPerMinute: Dp = 0.65.dp
 
+    /** The compass ring of H7, and the dial of how high to look. */
+    val compass = 232.dp
+    val heightDial = 130.dp
+
     /** U2: the most room the bar takes at the end of a line under the main page's head. */
     val lineBar: Dp = 56.dp
 

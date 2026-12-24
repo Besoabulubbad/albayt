@@ -268,6 +268,58 @@
     <string name="moon_star_spica">نجم السماك الأعزل</string>
     <string name="moon_star_antares">نجم قلب العقرب</string>
 
+    <!-- Where it is now (H7), and its chip on tonight's page -->
+    <string name="moon_guide">دلّني</string>
+    <string name="moon_where_title">أين القمر الآن</string>
+    <string name="moon_compass_north">شمال</string>
+    <string name="moon_compass_east">شرق</string>
+    <string name="moon_compass_south">جنوب</string>
+    <string name="moon_compass_west">غرب</string>
+    <string name="moon_where_in">في %1$s ، %2$s</string>
+    <string name="moon_where_turn">استدر حتى يصير السهم أمامك</string>
+    <string name="moon_where_ahead">القمر أمامك الآن</string>
+    <string name="moon_where_height">ارتفاعه %1$s</string>
+    <string name="moon_where_low">انظر قرب الأفق.</string>
+    <string name="moon_where_lower">ارفع نظرك أقل من نصف المسافة بين الأفق وما فوق رأسك.</string>
+    <string name="moon_where_middle">ارفع نظرك نحو نصف المسافة بين الأفق وما فوق رأسك.</string>
+    <string name="moon_where_high">ارفع نظرك أكثر من نصف المسافة بين الأفق وما فوق رأسك.</string>
+    <string name="moon_where_overhead">انظر فوق رأسك تقريبًا.</string>
+    <string name="moon_where_under">تحت الأفق الآن</string>
+    <string name="moon_where_compass">السهم يتبع بوصلة هاتفك. إن لم تكن فيه بوصلة ، نكتفي بالاتجاه بالكلمات.</string>
+
+    <!-- The reminders (H4c), the crescent's switch (H6) and the moments' bells (H10) -->
+    <string name="moon_remind">نبّهني</string>
+    <string name="moon_remind_crescent">ليلة الهلال</string>
+    <string name="moon_remind_crescent_about">أول ليلة من الشهر الجديد ، عند الغروب</string>
+    <string name="moon_remind_full">البدر</string>
+    <string name="moon_remind_full_about">ليلة يكتمل القمر</string>
+    <string name="moon_remind_eclipses">الخسوف والكسوف</string>
+    <string name="moon_remind_eclipses_about">ما يُرى من مدينتك فقط</string>
+    <string name="moon_remind_all_off">كلها متوقفة حتى تشغّلها.</string>
+    <string name="moon_remind_no_city">تصلك بعد أن تختار مدينتك.</string>
+    <string name="moon_remind_blocked">الإشعارات متوقفة في إعدادات الهاتف.</string>
+    <string name="moon_remind_open_settings">افتح الإعدادات</string>
+    <string name="moon_remind_on">مفعّل</string>
+    <string name="moon_remind_off">متوقف</string>
+    <string name="moon_remind_leave_title">ننبّهك في وقته</string>
+    <string name="moon_remind_leave_text">نحتاج إذن الإشعارات لنرسل لك التنبيه في وقته.</string>
+    <string name="moon_remind_allow">اسمح</string>
+    <string name="moon_remind_later">ليس الآن</string>
+    <string name="moon_crescent_remind">نبّهني ليلة الهلال</string>
+    <string name="moon_crescent_remind_about">عند غروب ذلك المساء</string>
+    <!-- What the reminders say, on the channel «القمر» -->
+    <string name="moon_remind_channel">القمر</string>
+    <string name="moon_remind_channel_about">ليلة الهلال ، والبدر ، والخسوف والكسوف ، ولحظات اخترتها</string>
+    <string name="moon_remind_crescent_text">يغرب القمر %1$s ، بعد الشمس %2$s.</string>
+    <string name="moon_remind_crescent_plain">أول ليلة من الشهر.</string>
+    <string name="moon_remind_full_title">الليلة بدر</string>
+    <string name="moon_remind_full_rose">أشرق القمر %1$s من %2$s.</string>
+    <string name="moon_remind_full_rises">يشرق القمر %1$s من %2$s.</string>
+    <string name="moon_remind_full_plain">يكتمل القمر %1$s.</string>
+    <string name="moon_remind_solar_title">كسوف الشمس اليوم</string>
+    <string name="moon_remind_lunar_title">خسوف القمر الليلة</string>
+    <string name="moon_remind_eclipse_text">%1$s. يبدأ %2$s ، وذروته %3$s.</string>
+
     <!-- The city -->
     <string name="moon_city_change">غيّر المدينة</string>
     <string name="moon_city_choose">اختر مدينتك لترى الشروق والغروب</string>

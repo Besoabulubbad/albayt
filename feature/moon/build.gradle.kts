@@ -8,7 +8,8 @@ kotlin {
         commonMain.dependencies {
             api(project(":core:model")) // the moon and the city as the page shows them
             api(project(":core:common")) // MoonViewModel takes the DispatcherProvider
-            api(project(":core:platform")) // the approximate location, asked for from the city sheet
+            api(project(":core:platform")) // the approximate location, the compass, the leave to notify
+            api(libs.kotlinx.coroutines.core) // MoonReminding.choices is a Flow
             implementation(libs.kotlinx.datetime) // times in the city's own time
         }
         commonTest.dependencies {

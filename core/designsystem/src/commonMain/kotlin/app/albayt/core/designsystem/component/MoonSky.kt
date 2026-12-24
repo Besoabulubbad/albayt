@@ -96,7 +96,7 @@ fun DrawingCard(
 
 /** The words of a drawing: `caption`, held at 130% of the text size, in [color]. */
 @Composable
-private fun drawingText(color: Color): TextStyle {
+internal fun drawingText(color: Color): TextStyle {
     val held = (TextScales.mid / LocalDensity.current.fontScale).coerceAtMost(1f)
     return AppTheme.text.caption.let { it.copy(color = color, fontSize = it.fontSize * held) }
 }

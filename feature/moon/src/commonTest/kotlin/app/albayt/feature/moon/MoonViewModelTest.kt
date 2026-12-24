@@ -2,8 +2,11 @@ package app.albayt.feature.moon
 
 import app.albayt.core.common.AppClock
 import app.albayt.core.data.SkyRepository
+import app.albayt.core.domain.ChosenMoment
 import app.albayt.core.domain.CityChoice
 import app.albayt.core.domain.GetMoonTonight
+import app.albayt.core.domain.MoonReminderKind
+import app.albayt.core.domain.MoonReminderSettings
 import app.albayt.core.model.Country
 import app.albayt.core.model.HijriMonth
 import app.albayt.core.model.LunarNight
@@ -16,6 +19,7 @@ import app.albayt.core.model.SkyPosition
 import app.albayt.core.navigation.MoonCrescentKey
 import app.albayt.core.navigation.MoonMomentsKey
 import app.albayt.core.navigation.MoonMonthKey
+import app.albayt.core.navigation.MoonNowKey
 import app.albayt.core.navigation.MoonSunKey
 import app.albayt.core.navigation.MoonWhyKey
 import app.albayt.core.platform.GeoPoint
@@ -24,6 +28,7 @@ import app.albayt.core.testing.FakeLocationProvider
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import app.cash.turbine.test
+import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -31,6 +36,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
@@ -82,15 +88,79 @@ class MoonViewModelTest {
     private val location = FakeLocationProvider()
     private var calendar = BoardCalendar()
 
-    private fun viewModel(dispatchers: TestDispatcherProvider) =
-        MoonViewModel(GetMoonTonight(sky, clock), doorsOver(calendar, sky, clock), choice, location, dispatchers)
+    private var reminders = FakeReminders()
+
+    private fun viewModel(dispatchers: TestDispatcherProvider) = MoonViewModel(
+        GetMoonTonight(sky, clock),
+        doorsOver(calendar, sky, clock),
+        choice,
+        location,
+        remindingOver(prefs, reminders),
+        dispatchers,
+    )
+
+    // ---- The reminders
+
+    @Test
+    fun the_three_reminders_are_off_until_turned_on_and_are_kept() = runAppTest { dispatchers ->
+        val moon = viewModel(dispatchers)
+        testScheduler.advanceUntilIdle()
+        assertEquals(RemindingState(), moon.state.value.reminding, "nothing is on, and the sheet is closed")
+
+        moon.onIntent(MoonIntent.OpenReminders)
+        assertEquals(true, moon.state.value.reminding?.open)
+        moon.onIntent(MoonIntent.Remind(MoonReminderKind.Crescent, on = true))
+        moon.onIntent(MoonIntent.Remind(MoonReminderKind.Eclipses, on = true))
+        testScheduler.advanceUntilIdle()
+        assertEquals(setOf(MoonReminderKind.Crescent, MoonReminderKind.Eclipses), moon.state.value.reminding?.kinds)
+        moon.onIntent(MoonIntent.Remind(MoonReminderKind.Crescent, on = false))
+        moon.onIntent(MoonIntent.CloseReminders)
+        testScheduler.advanceUntilIdle()
+        assertEquals(RemindingState(setOf(MoonReminderKind.Eclipses), open = false), moon.state.value.reminding)
+
+        // Another opening of the page finds what was turned on.
+        val again = viewModel(dispatchers)
+        testScheduler.advanceUntilIdle()
+        assertEquals(setOf(MoonReminderKind.Eclipses), again.state.value.reminding?.kinds)
+    }
+
+    @Test
+    fun choosing_another_city_turns_the_moments_bells_off_and_keeps_the_three_kinds() = runAppTest { dispatchers ->
+        choice.choose(amman)
+        val settings = MoonReminderSettings(prefs)
+        settings.set(MoonReminderKind.FullMoon, on = true)
+        settings.choose(ChosenMoment("MoonNearPlanet@1", BoardEvening.at + 4.days, "القمر قرب المشتري", "٩:٤٩ م"))
+        val moon = viewModel(dispatchers)
+        testScheduler.advanceUntilIdle()
+
+        // The same city again changes nothing.
+        moon.onIntent(MoonIntent.Choose(amman))
+        testScheduler.advanceUntilIdle()
+        assertEquals(1, settings.choices.first().moments.size)
+
+        // Another city: the bell's time and words were Amman's.
+        moon.onIntent(MoonIntent.Choose(mecca))
+        testScheduler.advanceUntilIdle()
+        assertEquals(emptyList(), settings.choices.first().moments)
+        assertEquals(setOf(MoonReminderKind.FullMoon), settings.choices.first().kinds)
+    }
+
+    @Test
+    fun a_build_that_cannot_remind_has_no_bell() = runAppTest { dispatchers ->
+        reminders = FakeReminders(supported = false)
+        val moon = viewModel(dispatchers)
+        testScheduler.advanceUntilIdle()
+        assertNull(moon.state.value.reminding)
+        moon.onIntent(MoonIntent.OpenReminders)
+        assertNull(moon.state.value.reminding)
+    }
 
     // ---- Tonight
 
     @Test
     fun nothing_is_shown_before_the_moon_is_computed() = runAppTest { dispatchers ->
         val moon = viewModel(dispatchers)
-        assertEquals(MoonUiState(), moon.state.value)
+        assertEquals(MoonUiState(reminding = RemindingState()), moon.state.value)
         testScheduler.advanceUntilIdle()
         assertNotNull(moon.state.value.moon)
     }
@@ -202,6 +272,9 @@ class MoonViewModelTest {
                 moon.onIntent(MoonIntent.Open(door))
                 assertEquals(MoonEffect.Open(key), awaitItem())
             }
+            // «دلّني» on the card of where the moon is now.
+            moon.onIntent(MoonIntent.Guide)
+            assertEquals(MoonEffect.Open(MoonNowKey), awaitItem())
         }
     }
 
