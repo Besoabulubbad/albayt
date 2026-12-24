@@ -452,6 +452,8 @@ data class LineAction(val label: String, val onClick: () -> Unit)
  * its way, how far it is ([progress], 0 to 1), or, while something is under way that has no measure ([working]), a
  * turning ring, which is [still] with reduced motion. It never covers anything and never blocks the page.
  *
+ * [note] is a few more words under all of it, across the line's whole width, in `meta`: what a version brings.
+ *
  * From large text (150%) the action moves under the words, at the line's end, so the words keep the line's width
  * (design answers, sizes).
  */
@@ -465,6 +467,7 @@ fun HeadLine(
     progress: Float? = null,
     working: Boolean = false,
     still: Boolean = false,
+    note: String? = null,
 ) {
     val colors = AppTheme.colors
     val under = action != null && LocalDensity.current.fontScale >= TextScales.large
@@ -490,6 +493,13 @@ fun HeadLine(
                 action != null && !under -> LineChip(action)
                 progress != null -> LevelBar(progress, Modifier.width(BoardMeasure.lineBar))
             }
+        }
+        if (note != null) {
+            BasicText(
+                note,
+                style = AppTheme.text.meta.copy(color = colors.textMuted),
+                modifier = Modifier.fillMaxWidth().padding(top = Space.s6),
+            )
         }
         if (action != null && under && !working) LineChip(action)
     }

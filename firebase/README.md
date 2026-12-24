@@ -42,18 +42,19 @@ npx tsc --noEmit  # type-checks the function
 
 `functions/src/forget.ts` asks Firebase to delete what one install sent to Analytics, when a person turns usage counts off. It is given the install's random number and nothing else, and keeps and logs nothing.
 
-### What the owner does once, before it works
+### What it needs in the project
 
-1. **The property's number.** In Google Analytics: Admin, Property details. It is a number of nine or ten digits, and is not a secret.
-2. **Leave to delete.** In Google Analytics: Admin, Property access management, add the function's own account with the role Editor. Its address is shown in the Google Cloud console under Cloud Run, `forgetinstall`, Security (by default `PROJECT_NUMBER-compute@developer.gserviceaccount.com`).
-3. **Deploy,** with the property's number:
-   ```bash
-   cd firebase/functions
-   echo "ANALYTICS_PROPERTY=THE_NUMBER" > .env        # git ignores it
-   npx firebase deploy --only functions:forgetInstall --project quran-community-380a5
-   ```
-4. **Keep the address out of the log** (ADR 0048): in Google Cloud, Logging, Log router, add an exclusion for the requests to `forgetinstall`, so who turned counting off is not kept even for 30 days.
-5. **Proof:** on a phone or the emulator, turn «ساعدنا بتحسين البيت» off; the function's log shows one call answered, with no number in it.
+1. **Google's Analytics Admin API enabled** in the Cloud project (APIs and services, library, "Google Analytics Admin API"). Without it the function answers `SERVICE_DISABLED`.
+2. **The property's number.** Analytics, Admin, Property details. It is `567423433`, the default in `index.ts`; a deployment that is not interactive reads it from `functions/.env` (`ANALYTICS_PROPERTY=567423433`), which git ignores.
+3. **Leave to delete.** The function runs as `967192099419-compute@developer.gserviceaccount.com`. If Analytics answers `PERMISSION_DENIED` without `SERVICE_DISABLED`, add that address as Editor in Analytics, Admin, Property access management.
+4. **Keep the address out of the log** (ADR 0048): in Google Cloud, Logging, Log router, add an exclusion for the requests to `forgetinstall`.
+
+```bash
+cd firebase
+npx --prefix functions firebase deploy --only functions:forgetInstall --project quran-community-380a5
+```
+
+When it cannot ask, the function says why with Google's own fixed codes and nothing else, in its answer and in its log.
 
 ## Telling phones of a version (ADR 0049)
 

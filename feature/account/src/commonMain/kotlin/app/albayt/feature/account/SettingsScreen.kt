@@ -62,6 +62,7 @@ import app.albayt.feature.account.resources.settings_title
 import app.albayt.feature.account.resources.settings_update
 import app.albayt.feature.account.resources.update_available
 import app.albayt.feature.account.resources.update_bad_file
+import app.albayt.feature.account.resources.update_brings
 import app.albayt.feature.account.resources.update_check_now
 import app.albayt.feature.account.resources.update_checking
 import app.albayt.feature.account.resources.update_current
@@ -139,6 +140,7 @@ fun SettingsScreen(
             SectionHeader(stringResource(Res.string.settings_update), Modifier.sectionSpace())
             RowList {
                 UpdateRowItem(state.update, onIntent, reducedMotion)
+                WhatItBringsRow(state.update)
                 if (state.update.selfUpdating) {
                     Divider()
                     EarlyVersionsRow(state.earlyVersions, onIntent)
@@ -250,6 +252,15 @@ private fun UpdateRowItem(row: UpdateRow, onIntent: (SettingsIntent) -> Unit, re
             ),
         )
     }
+}
+
+/** «في هذا الإصدار»: what a found version brings, as its release wrote it (owner, 24 December 2026). */
+@Composable
+private fun WhatItBringsRow(row: UpdateRow) {
+    val notes = (row.update as? UpdateState.Found)?.release?.notes?.trim().orEmpty()
+    if (!row.selfUpdating || notes.isEmpty()) return
+    Divider()
+    ListRow(title = stringResource(Res.string.update_brings), subtitle = notes)
 }
 
 @Composable

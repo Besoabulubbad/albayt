@@ -27,6 +27,18 @@ internal val homeSnapshots = listOf(
             HeadLine("تحديث متوفر", AppIcon.Download, text = "الإصدار ١٫١", action = LineAction("حدّث") {})
         }
     },
+    // The update's line with what the version brings under it.
+    SnapshotCase("home_withLineAndNote", fullMatrix = true) {
+        HomeScreen(HomeUiState(moon), {}) {
+            HeadLine(
+                title = "تحديث متوفر",
+                icon = AppIcon.Download,
+                text = "الإصدار ١٫١",
+                action = LineAction("حدّث") {},
+                note = "القمر: أسماء الشهور بترتيبها في السنة ، وبداية الشهر من الهلال أو من البدر",
+            )
+        }
+    },
     // The line that says counting is on (H1f); the app's shell gives the real one.
     SnapshotCase("home_usageLine", fullMatrix = true, screen = SnapshotScreen.Page) {
         HomeScreen(HomeUiState(moon.copy(lunarNight = 15, lunarMonth = HijriMonth.Rajab)), {}) {

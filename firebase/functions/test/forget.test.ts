@@ -54,3 +54,26 @@ test("without the property nothing is asked", async () => {
   await assert.rejects(forgetInstall(unset, INSTALL), (e: unknown) => e instanceof ForgetError && e.status === 500);
   assert.equal(calls.length, 0);
 });
+
+test("Google's own fixed codes say why it refused, and none of its free text does", async () => {
+  const refusal = {
+    error: {
+      status: "PERMISSION_DENIED",
+      message: `no access for ${INSTALL}`,
+      details: [{ reason: "SERVICE_DISABLED" }, { reason: `free text ${INSTALL}` }],
+    },
+  };
+  const refusing: ForgetDeps = {
+    property: "123456789",
+    token: async () => "token",
+    fetcher: (async () => new Response(JSON.stringify(refusal), { status: 403 })) as typeof fetch,
+  };
+  await assert.rejects(forgetInstall(refusing, INSTALL), (e: unknown) => {
+    return (
+      e instanceof ForgetError &&
+      e.message === "Analytics answered 403 PERMISSION_DENIED SERVICE_DISABLED" &&
+      !e.message.includes(INSTALL)
+    );
+  });
+});
+

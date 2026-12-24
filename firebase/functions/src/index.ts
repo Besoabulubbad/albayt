@@ -58,8 +58,8 @@ export const recitation = onCall(
   },
 );
 
-/** The app's Analytics property, a number: set when the function is deployed (`firebase/README.md`). */
-const analyticsProperty = defineString("ANALYTICS_PROPERTY", { default: "" });
+/** The app's Analytics property (Analytics, Admin, Property details). A number, not a secret. */
+const analyticsProperty = defineString("ANALYTICS_PROPERTY", { default: "567423433" });
 const forgetLimiter = new RateLimiter(10, 60_000);
 const auth = new GoogleAuth({ scopes: [FORGET_SCOPE] });
 
@@ -85,7 +85,8 @@ export const forgetInstall = onCall({ maxInstances: 2, timeoutSeconds: 30 }, asy
     if (error instanceof ForgetError && error.status === 400) throw new HttpsError("invalid-argument", error.message);
     // Said without the number, so a deletion that fails for everyone (leave not given, the property not set) is seen.
     logger.warn("forgetInstall could not ask", { reason: error instanceof ForgetError ? error.message : "unknown" });
-    throw new HttpsError("unavailable", "the deletion could not be asked for");
+    const reason = error instanceof ForgetError ? error.message : "unknown";
+    throw new HttpsError("unavailable", `the deletion could not be asked for (${reason})`);
   }
 });
 

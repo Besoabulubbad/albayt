@@ -43,6 +43,20 @@ export async function forgetInstall(deps: ForgetDeps, install: unknown): Promise
       body: JSON.stringify({ appInstanceId: install }),
     },
   );
-  // The answer's text may repeat the number, so only its status is passed on.
-  if (!response.ok) throw new ForgetError(502, `Analytics answered ${response.status}`);
+  if (!response.ok) throw new ForgetError(502, `Analytics answered ${response.status}${await why(response)}`);
+}
+
+/**
+ * Why Google refused, as its own fixed codes (`PERMISSION_DENIED`, `SERVICE_DISABLED`). The answer's free text may
+ * repeat the number, so none of it is passed on: only codes made of capital letters and underscores.
+ */
+async function why(response: Response): Promise<string> {
+  try {
+    const error = ((await response.json()) as { error?: { status?: unknown; details?: { reason?: unknown }[] } }).error;
+    const codes = [error?.status, ...(error?.details ?? []).map((detail) => detail.reason)];
+    const fixed = codes.filter((code): code is string => typeof code === "string" && /^[A-Z_]{3,60}$/.test(code));
+    return fixed.length > 0 ? ` ${fixed.join(" ")}` : "";
+  } catch {
+    return "";
+  }
 }

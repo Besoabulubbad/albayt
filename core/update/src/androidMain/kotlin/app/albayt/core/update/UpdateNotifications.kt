@@ -112,13 +112,13 @@ internal class UpdateNotifications(private val context: Context) {
             format.version(found.release.version.name),
             format.megabytes(found.release.size),
         )
-        return resting(title, text).addAction(action(R.string.update_now, download())).build()
+        return resting(title, text, found.release.notes).addAction(action(R.string.update_now, download())).build()
     }
 
     /** «تحديث البيت جاهز», what installing does, and «ثبّت». */
     private fun ready(found: UpdateState.Ready): Notification {
         val text = context.getString(R.string.update_ready_text, format.version(found.release.version.name))
-        val notification = resting(R.string.update_ready_title, text)
+        val notification = resting(R.string.update_ready_title, text, found.release.notes)
         install()?.let { notification.addAction(action(R.string.update_install, it)) }
         return notification.build()
     }
@@ -141,10 +141,13 @@ internal class UpdateNotifications(private val context: Context) {
         // At once: Android may otherwise hold a running service's notification back for some seconds.
         .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
 
-    /** A state that waits for the person: one line of [text], whole when the notification is opened out. */
-    private fun resting(title: Int, text: String): NotificationCompat.Builder = builder(title)
+    /**
+     * A state that waits for the person: one line of [text], whole when the notification is opened out, and then
+     * with what the version brings under it ([notes], as the release wrote them), when it says.
+     */
+    private fun resting(title: Int, text: String, notes: String = ""): NotificationCompat.Builder = builder(title)
         .setContentText(text)
-        .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+        .setStyle(NotificationCompat.BigTextStyle().bigText(if (notes.isBlank()) text else "$text\n${notes.trim()}"))
         .setAutoCancel(true)
 
     /** The app's mark and accent (design v10 N1); the system's icon where the app gives none. */
