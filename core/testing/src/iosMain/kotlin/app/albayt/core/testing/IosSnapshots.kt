@@ -25,7 +25,8 @@ private const val DEVICE_HEIGHT_DP = 844f
 private const val SNAPSHOT_TAG = "albayt-snapshot"
 
 /**
- * iOS compares with a 0.5 % pixel tolerance; Android stays exact. Text and icon edges anti-alias slightly differently
+ * iOS compares with a 0.5 % pixel tolerance; Android is exact on the Mac where its pictures are recorded
+ * (`ScreenshotSuite`). Text and icon edges anti-alias slightly differently
  * across simulator devices and runtimes (measured: 0.07–0.15 % of pixels, alpha unchanged, after a new iOS 27.2
  * simulator runtime appeared locally). Roborazzi's iOS documentation uses the same mechanism (its example: 1 %).
  * A changed glyph, colour or layout moves far more pixels than this.

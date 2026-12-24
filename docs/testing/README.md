@@ -46,7 +46,7 @@ Three rhythms (ADR 0043, [the working rhythm](../guides/working-rhythm.md)): eve
 | ViewModel | Every interaction of a screen | Every change |
 | Compose UI | Real taps on real components, read from the semantics tree | Every UI change |
 | Journeys | The real app over the real data, used as a person uses it | Every change |
-| Screenshots | Light and dark, 100/130/200% text, 320 and 390 dp, Android and iPhone. On Android, a page whose layout answers to the shape of the screen is also drawn whole, in its column: a phone on its side (800 by 360, at the three text sizes) and a tablet upright (800 by 1140) | Android with every visual change, iPhone weekly; new baselines only when reviewed |
+| Screenshots | Light and dark, 100/130/200% text, 320 and 390 dp, Android and iPhone. On Android, a page whose layout answers to the shape of the screen is also drawn whole, in its column: a phone on its side (800 by 360, at the three text sizes) and a tablet upright (800 by 1140). An Android picture must match its kept one in every pixel on the Mac where the pictures are recorded; on another machine, and for the iPhone pictures, up to 0.5% of its pixels may differ, since thin strokes are drawn a little differently there | Android with every visual change, iPhone weekly; new baselines only when reviewed |
 | From outside | The service and the voice server tried by a client that breaks the rules | Every change to the live |
 | On devices | The new thing on the emulator as a person uses it, and the update's trial; then real phones: one flagship, one mid-range Android, one iPhone | The emulator with every version; real phones before each stage is called done |
 | Load and time | A full, long live; a long recitation | Before rehearsals and before release |
