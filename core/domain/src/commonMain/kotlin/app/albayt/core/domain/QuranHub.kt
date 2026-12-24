@@ -22,16 +22,71 @@ import app.albayt.core.quran.SearchTerm
 import app.albayt.core.quran.WordForms
 import app.albayt.core.quran.WordsMatch
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
-/** Where a juz or a hizb starts: its number, first page, and the surah and ayah it opens with. */
-data class IndexPart(val number: Int, val firstPage: Int, val surahName: String, val ayah: Int)
+/**
+ * Where a juz or a hizb starts: its number, first page, and the surah ([surah], by number, and [surahName]) and ayah
+ * it opens with.
+ */
+data class IndexPart(val number: Int, val firstPage: Int, val surah: Int, val surahName: String, val ayah: Int)
 
-/** The القرآن index (design v8 C1): السور، الأجزاء، الأحزاب. */
-data class QuranIndex(val surahs: List<Surah>, val juz: List<IndexPart>, val hizbs: List<IndexPart>)
+/** One line of the index's «سورة» list (the board's Q1): a surah, or the band where a juz starts. */
+sealed interface SurahListEntry {
+    data class Chapter(val surah: Surah) : SurahListEntry
+    data class JuzStart(val juz: IndexPart) : SurahListEntry
+}
 
-/** Builds the index from the bundled text and the hizb data, once; a juz is two hizbs. */
+/**
+ * A quarter of a hizb as the index lists it (the board's Q1b): the [hizb] it is in, the [part] of the hizb that
+ * begins here (0 is the hizb's own start, then its quarter, its half and its three quarters), its first page, and
+ * the surah and ayah it begins at.
+ */
+data class IndexQuarter(val hizb: Int, val part: Int, val firstPage: Int, val surahName: String, val ayah: Int)
+
+/** One line of the index's «الجزء» list (the board's Q1b): the band of a juz, or one of its eight quarters. */
+sealed interface JuzListEntry {
+    data class Band(val juz: IndexPart) : JuzListEntry
+    data class Quarter(val quarter: IndexQuarter) : JuzListEntry
+}
+
+/**
+ * The قُرآن index (the board's Q1 and Q1b): the surahs, where each juz and each hizb starts, and the 240 quarters of
+ * the hizbs.
+ */
+data class QuranIndex(
+    val surahs: List<Surah>,
+    val juz: List<IndexPart>,
+    val hizbs: List<IndexPart>,
+    val quarters: List<IndexQuarter>,
+) {
+
+    /**
+     * The surahs in order with a band where each juz starts (Q1): before the surah a juz opens with, after the surah
+     * a juz starts inside. Put together once, when the index is built, so that opening the screen puts nothing
+     * together.
+     */
+    val surahList: List<SurahListEntry> = surahs.flatMap { surah ->
+        val (opening, inside) = juz.filter { it.surah == surah.number }.partition { it.ayah == 1 }
+        opening.map(SurahListEntry::JuzStart) + SurahListEntry.Chapter(surah) + inside.map(SurahListEntry::JuzStart)
+    }
+
+    /** Each juz under its band, with its two hizbs in quarters (Q1b). Put together once, like [surahList]. */
+    val juzList: List<JuzListEntry> = quarters.groupBy { juzOf(it.hizb) }.let { ofJuz ->
+        juz.flatMap { band ->
+            listOf(JuzListEntry.Band(band)) + ofJuz[band.number].orEmpty().map(JuzListEntry::Quarter)
+        }
+    }
+}
+
+/** A juz is two hizbs: hizbs 19 and 20 are juz 10. */
+private fun juzOf(hizb: Int): Int = (hizb + 1) / 2
+
+/**
+ * Builds the index from the bundled text and the hizb data, once; a juz is two hizbs. Each of the 240 quarters is
+ * looked up for its page, off the main thread, the one time the index is built.
+ */
 class GetQuranIndex(private val quran: QuranReader, private val content: ContentReader) {
 
     private var known: QuranIndex? = null
@@ -43,22 +98,40 @@ class GetQuranIndex(private val quran: QuranReader, private val content: Content
     private suspend fun build(): AppResult<QuranIndex> {
         val surahs = quran.surahs().orReturn { return it }
         val names = surahs.associate { it.number to it.name }
-        val hizbs = content.hizbs().orReturn { return it }.map { hizb ->
+        val parts = content.hizbs().orReturn { return it }
+        val hizbs = parts.map { hizb ->
             val page = quran.position(hizb.start).orReturn { return it }.page
-            IndexPart(hizb.number, page, names.getValue(hizb.start.surah), hizb.start.ayah)
+            IndexPart(hizb.number, page, hizb.start.surah, names.getValue(hizb.start.surah), hizb.start.ayah)
         }
-        val juz = hizbs.filter { it.number % 2 == 1 }.map { it.copy(number = (it.number + 1) / 2) }
-        return AppResult.Success(QuranIndex(surahs, juz, hizbs))
+        val juz = hizbs.filter { it.number % 2 == 1 }.map { it.copy(number = juzOf(it.number)) }
+        val quarters = parts.flatMap { hizb ->
+            hizb.quarters.mapIndexed { part, start ->
+                // A hizb's first quarter is its own start, whose page is already known.
+                val page = if (start == hizb.start) {
+                    hizbs.first { it.number == hizb.number }.firstPage
+                } else {
+                    quran.position(start).orReturn { return it }.page
+                }
+                IndexQuarter(hizb.number, part, page, names.getValue(start.surah), start.ayah)
+            }
+        }
+        return AppResult.Success(QuranIndex(surahs, juz, hizbs, quarters))
     }
 }
 
 /**
- * Gets القرآن ready while the reader looks at the first screen: its index, then the search's word index. Opening the
- * tab and typing the first letter then wait for nothing.
+ * Gets القرآن ready while the reader looks at the first screen: its index, the font the index writes the surahs'
+ * names in (when it is on the device), then the search's word index. Opening قُرآن and typing the first letter then
+ * wait for nothing.
  */
-class PrepareQuran(private val index: GetQuranIndex, private val search: SearchQuranText) {
+class PrepareQuran(
+    private val index: GetQuranIndex,
+    private val search: SearchQuranText,
+    private val fonts: MushafFonts,
+) {
     suspend operator fun invoke() {
         index()
+        fonts.surahNames().first()
         search.prepare()
     }
 }

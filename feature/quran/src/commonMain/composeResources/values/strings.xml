@@ -1,16 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- القرآن (design v8 C1, C4–C6). Copy follows docs/guides/copy-and-accessibility.md §3; the steps are docs/specs/search-rules.md §5. -->
+<!-- قُرآن: the index (design v10 Q1, its words from design/v10/COPY.md), the search and the downloads. The search's steps are docs/specs/search-rules.md §5. -->
 <resources>
     <string name="quran_title">قُرآن</string>
     <string name="quran_back">رجوع</string>
-    <string name="quran_search_placeholder">آية، كلمات، سورة، ٢:٢١٩</string>
-    <string name="quran_tab_surahs">السور</string>
-    <string name="quran_tab_juz">الأجزاء</string>
-    <string name="quran_tab_hizbs">الأحزاب</string>
+    <!-- The field of the index and of the search (Q1, Q6) -->
+    <string name="quran_search_placeholder">ابحث ، أو اكتب سورة وآية</string>
+    <!-- What a screen reader says of the ⋮ in the top bar -->
+    <string name="quran_menu">خيارات أخرى</string>
+    <string name="quran_tab_surahs">سورة</string>
+    <string name="quran_tab_juz">الجزء</string>
     <string name="quran_page">الصفحة %1$s</string>
     <string name="quran_juz">الجزء %1$s</string>
     <string name="quran_hizb">الحزب %1$s</string>
-    <string name="quran_starts_at">يبدأ من %1$s</string>
+    <!-- Where a quarter of a hizb begins (Q1b): «الأنفال ، الآية ٤١» -->
+    <string name="quran_begins_at">%1$s ، الآية %2$s</string>
+    <!-- What a screen reader says of a quarter's pie (Q1b), after «الحزب ١٩» for the hizb's own start -->
+    <string name="quran_hizb_quarter">ربع الحزب %1$s</string>
+    <string name="quran_hizb_half">نصف الحزب %1$s</string>
+    <string name="quran_hizb_three_quarters">ثلاثة أرباع الحزب %1$s</string>
     <string name="quran_ayahs_zero">لا آيات</string>
     <string name="quran_ayahs_one">آية واحدة</string>
     <string name="quran_ayahs_two">آيتان</string>
@@ -18,6 +25,7 @@
     <string name="quran_ayahs_many">%1$s آية</string>
     <string name="quran_ayahs_other">%1$s آية</string>
     <string name="quran_error">تعذّر فتح الفهرس.</string>
+    <string name="quran_index_retry">أعد المحاولة</string>
     <string name="quran_retry">حاول مجددًا</string>
 
     <!-- Search -->
@@ -111,10 +119,6 @@
 
     <!-- «التنزيلات» (design v10 Q10 and Q10b, ADR 0034) -->
     <string name="downloads_title">التنزيلات</string>
-    <!-- The card in القرآن while nothing is downloaded; closed, it does not come back. -->
-    <string name="downloads_invite">استمع دون اتصال</string>
-    <string name="downloads_invite_details">نزّل تلاوة السور التي تريدها على جهازك</string>
-    <string name="downloads_invite_close">أخفِ هذه البطاقة</string>
     <string name="downloads_back">رجوع</string>
     <string name="downloads_pages">صفحات المصحف</string>
     <!-- The pages' row: «٦٠٤ صفحات», then «الصفحات كلها على جهازك ، ٥١ م.ب» or «يُنزَّل ، ١٢٠ من ٦٠٤» -->

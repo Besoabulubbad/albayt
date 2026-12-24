@@ -22,19 +22,29 @@ interface SurahNameFontProvider {
     fun font(): Flow<SurahNameFont?>
 }
 
-/** [ready] returns the platform's ready-to-draw font when it is stored, or null. */
+/**
+ * [ready] returns the platform's ready-to-draw font when it is stored, or null.
+ *
+ * The font is kept once it has been read: whoever asks after that is given it at once, with no wait for the file, so
+ * a screen that opens later (the index, a page of the reader) draws its first frame with the names in their own
+ * shape instead of drawing them twice.
+ */
 internal class StoreSurahNameFontProvider(
     private val store: PageFontStore,
     private val ready: suspend () -> SurahNameFont?,
 ) : SurahNameFontProvider {
+    private var known: SurahNameFont? = null
+
     override fun font(): Flow<SurahNameFont?> = flow {
-        val now = ready()
+        val now = known ?: read()
         emit(now)
         if (now == null) {
             store.surahNamesSaved.first { it }
-            ready()?.let { emit(it) }
+            read()?.let { emit(it) }
         }
     }
+
+    private suspend fun read(): SurahNameFont? = ready()?.also { known = it }
 }
 
 /** [exact] returns the platform's ready-to-draw font for a stored page, or null when it is not on the device. */

@@ -70,7 +70,17 @@ class QuranHubTest {
         override suspend fun doors(): AppResult<List<Door>> = error("unused")
         override suspend fun slides(): AppResult<List<Slide>> = error("unused")
         override suspend fun hizbs() = AppResult.Success(
-            (1..4).map { n -> Hizb(n, (n + 1) / 2, AyahKey(2, n * 10), AyahKey(2, n * 10 + 9), emptyList()) },
+            (1..4).map { n ->
+                val start = n * 10
+                // The four quarters of a hizb start at its own start and two, four and six ayahs later.
+                Hizb(
+                    n,
+                    (n + 1) / 2,
+                    AyahKey(2, start),
+                    AyahKey(2, start + 9),
+                    (0..6 step 2).map { AyahKey(2, start + it) },
+                )
+            },
         )
         override suspend fun diyaa(): AppResult<Diyaa> = error("unused")
     }
@@ -114,7 +124,50 @@ class QuranHubTest {
         assertEquals(listOf(1, 2), index.juz.map { it.number })
         assertEquals(listOf(10, 30), index.juz.map { it.firstPage }, "a juz opens where its first hizb does")
         assertEquals("البقرة", index.juz.first().surahName)
+        assertEquals(2, index.juz.first().surah)
         assertEquals(surahs, index.surahs)
+    }
+
+    /** Q1: الجزء ١ opens with الفاتحة, so its band is over it; ٢ and ٣ start inside البقرة, so theirs follow it. */
+    @Test
+    fun the_surah_list_has_a_band_where_each_juz_starts() {
+        val juz = listOf(
+            IndexPart(1, 1, 1, "الفاتحة", 1),
+            IndexPart(2, 22, 2, "البقرة", 142),
+            IndexPart(3, 42, 2, "البقرة", 253),
+        )
+        val list = QuranIndex(surahs, juz, hizbs = emptyList(), quarters = emptyList()).surahList
+        assertEquals(
+            listOf("juz 1", "الفاتحة", "البقرة", "juz 2", "juz 3"),
+            list.map { entry ->
+                when (entry) {
+                    is SurahListEntry.JuzStart -> "juz ${entry.juz.number}"
+                    is SurahListEntry.Chapter -> entry.surah.name
+                }
+            },
+        )
+    }
+
+    /** Q1b: under each juz's band its two hizbs, each in four quarters, each with the page it begins on. */
+    @Test
+    fun the_juz_list_has_each_juz_with_its_two_hizbs_in_quarters() = runAppTest {
+        val index = (GetQuranIndex(quran, content)() as AppResult.Success).value
+        assertEquals(16, index.quarters.size, "four hizbs, four quarters each")
+        assertEquals(
+            listOf("juz 1") + listOf(10, 12, 14, 16, 20, 22, 24, 26).map { "البقرة $it" } +
+                listOf("juz 2") + listOf(30, 32, 34, 36, 40, 42, 44, 46).map { "البقرة $it" },
+            index.juzList.map { entry ->
+                when (entry) {
+                    is JuzListEntry.Band -> "juz ${entry.juz.number}"
+                    is JuzListEntry.Quarter -> "${entry.quarter.surahName} ${entry.quarter.ayah}"
+                }
+            },
+        )
+        val quarters = index.juzList.filterIsInstance<JuzListEntry.Quarter>().map { it.quarter }
+        assertEquals(listOf(1, 1, 1, 1, 2, 2, 2, 2), quarters.take(8).map { it.hizb })
+        assertEquals(listOf(0, 1, 2, 3, 0, 1, 2, 3), quarters.take(8).map { it.part })
+        // The fake Quran prints each ayah on the page of its number.
+        assertEquals(quarters.map { it.ayah }, quarters.map { it.firstPage }, "a quarter opens on its ayah's page")
     }
 
     @Test

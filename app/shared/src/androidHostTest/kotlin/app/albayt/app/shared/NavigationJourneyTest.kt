@@ -67,10 +67,13 @@ class NavigationJourneyTest {
         tap(QURAN)
         see(FIRST_SURAH)
 
-        compose.onNodeWithContentDescription(DOWNLOADS).performClick()
-        see(DOWNLOADS)
+        // «التنزيلات» is a row of the index's ⋮ menu.
+        compose.onNodeWithContentDescription(MENU).performClick()
+        tap(DOWNLOADS)
+        see("صفحات المصحف")
         back()
         see(FIRST_SURAH)
+        gone(DOWNLOADS)
 
         tap(SEARCH)
         see("بحث متقدم")
@@ -91,7 +94,8 @@ class NavigationJourneyTest {
         // The reader's bar has no way to the index of its own (Q2): Back leaves the reader the way it was entered.
         back()
         see(FIRST_SURAH)
-        gone("الصفحة ١")
+        // The index says «الصفحة ١» too, of its first surah; the end of the page bar is the reader's alone.
+        gone("من ٦٠٤")
 
         back()
         see(ACCOUNT)
@@ -173,8 +177,9 @@ class NavigationJourneyTest {
         const val ACCOUNT = "حسابي"
         const val QURAN = "قُرآن"
         const val FIRST_SURAH = "الفاتحة"
+        const val MENU = "خيارات أخرى"
         const val DOWNLOADS = "التنزيلات"
-        const val SEARCH = "آية، كلمات، سورة، ٢:٢١٩"
+        const val SEARCH = "ابحث ، أو اكتب سورة وآية"
         const val SOON = "قريبًا"
         const val WAIT = 10_000L
     }

@@ -70,6 +70,26 @@ Built 24 December 2026, as the board draws them. They replace the bar that held 
 - **On a phone on its side (Z2)** the form is as before: the top bar lies over the page and slides away while reading down. The line over the page is the head of what is scrolled, under the bar's room, and the page bar follows the last line. Both stand at that form's margin of 32.
 - **The room left to the page.** The top bar no longer grows with the text, since it holds no words. On a screen where the page is fitted to its height, what the bars and lines take is in "The page check" of [the Quran's testing page](../testing/quran.md).
 - **Not in this version:** the bars hiding by themselves (the next version of the stage); the fonts' progress line moving under the top bar (Q10b, with «التنزيلات»); «لون الصفحة» changing paper and ink alone (with «إعدادات القراءة»).
+### The index, سورة and الجزء (Q1, Q1b)
+
+Built 24 December 2026, as the board draws it. These are the decisions on top of the board.
+
+- **قُرآن opens here.** The top bar has back, «قُرآن» and ⋮. Under it are the search field, the tabs, and the list of the chosen tab.
+- **The field is a way in, not a field:** a tap opens the search with the keyboard up. Its words are the search's own, «ابحث ، أو اكتب سورة وآية», on one line, cut with «…» where the screen is too narrow for them.
+- **The tabs are the ones whose lists exist.** «المرجعيات» is not drawn until its page is built, in stage 3: no tab leads nowhere. The chosen tab has the line under it; a screen reader hears which one is chosen. Each list keeps the place it was scrolled to while another one shows.
+- **«سورة»** lists the 114 surahs in order, with a band where each juz starts: over the surah a juz opens with, and after the surah a juz starts inside (so «الجزء ٢» and «الجزء ٣» follow البقرة). A band says the juz and its first page. It is a heading, not a button: a juz is opened from its own tab, by the first row under its band.
+- **A row** has the surah's number in a circle, its name, its number of ayahs, and its first page at the end. The whole row is one button and opens the Mushaf at that page. There is no «مكية» or «مدنية», no arrow and no play button.
+- **«الجزء»** lists the thirty juz, each under its own band (the juz and its first page), with its two hizbs in quarters: eight rows. A row has a pie, where the quarter begins, and its first page; it opens the Mushaf at that page. Where a hizb starts the pie is a whole circle with the hizb's number; then a quarter, a half and three quarters, filled clockwise from the top. The lists «الأجزاء» and «الأحزاب» of the old index are this one list.
+- **A quarter says where it begins by reference,** «الأنفال ، الآية ٤١», in the app's font. The board draws the quarter's opening words, cut with «…»; a verse is never cut, so they are not shown.
+- **A screen reader hears a quarter as** «ربع الحزب ١٩ ، الأنفال ، الآية ٦١ ، الصفحة ١٨٤»: the pie is a drawing, so its words are said in its place («الحزب ١٩», «ربع الحزب ١٩», «نصف الحزب ١٩», «ثلاثة أرباع الحزب ١٩»).
+- **The name is written as the Mushaf writes it,** in the font of the reader's surah band, once that font is on the device; until then it is in the app's own font, on the same line, so nothing moves when the font comes. The font is read once, behind the app's first screen, so the index's first frame already has it. A screen reader is always given the name's letters.
+- **A screen reader hears a row as** «الفاتحة ، ٧ آيات ، الصفحة ١». The number in the circle is not read; the name says which surah it is.
+- **The ⋮ menu** is a sheet with one list, as the board draws a menu (L4e). It holds what exists: «التنزيلات». «إعدادات القراءة» belongs to the reader, which is another part of the app, and joins this menu with the version that builds reading settings (Q5). The download button beside the title and the card «استمع دون اتصال» are gone.
+- **While the index loads** the screen shows grey blocks in the shape of a band and its rows, but only once the wait has lasted 400 ms: the index is made ready behind the app's first screen, so they are rarely seen. They stand still.
+- **If the index cannot be read** the list says «تعذّر فتح الفهرس.» with «أعد المحاولة». The index comes from the app's own data, so it has no empty form and never speaks of a connection.
+- **On a phone on its side** (under 480 dp of height) the top bar stays; the field leads the list and scrolls away with it; the tabs stop under the top bar. Upright and on a tablet the top bar, the field and the tabs all stay and the list scrolls under them.
+- **At large text** nothing is cut: a name wraps and its row grows, a tab's words wrap inside their part. A name in calligraphy is one shape and cannot wrap: where it is wider than its room it is drawn smaller, whole.
+- **Counted** (the tracking plan): the tab a person chooses, `index_tab`, once per choice; and an index that cannot be read, `screen_state`, once per visit. Nothing about which surah is opened.
 
 ### Every shape of screen: the column, the phone on its side, sheets (Z1, Z5, Z6)
 
@@ -90,7 +110,7 @@ Built 24 December 2026, on what the app has today. The rules are the design's (t
 - **It needs width as well as shortness:** the square stands beside the rows only where the rows keep at least the width a 320 dp phone gives them, which is from 522 dp. A room that is short and narrow (a small split window) keeps the upright layout and scrolls.
 - **At large text the square stays beside the rows** on a short screen, and grows with them; it does not lie down as a row there, since it is no longer a fixed square that a long name could leave.
 - **With a line under the head** (an update, the word about counting) the page is taller than a phone on its side and scrolls.
-- **No other page has a short form of its own yet:** each keeps its layout in the column and scrolls under its top bar. الإعدادات and the Moon pages are pictured that way; the index, the search, the downloads, حسابي, «عن البيت», the sources and «ما نحفظه عنك» are in the column by the same rule and have no picture on a phone on its side yet.
+- **No other page has a short form of its own yet:** each keeps its layout in the column and scrolls under its top bar. الإعدادات and the Moon pages are pictured that way; the search, the downloads, حسابي, «عن البيت», the sources and «ما نحفظه عنك» are in the column by the same rule and have no picture on a phone on its side yet. The index has its short form: see "The index, سورة and الجزء" above.
 
 **Sheets**
 

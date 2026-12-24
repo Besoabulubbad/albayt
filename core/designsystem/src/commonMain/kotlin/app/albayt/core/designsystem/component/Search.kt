@@ -2,27 +2,22 @@ package app.albayt.core.designsystem.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
@@ -92,52 +87,6 @@ fun ResultsHeader(count: String, modifier: Modifier = Modifier, note: String? = 
             modifier = Modifier.weight(1f).semantics { heading() },
         )
         if (note != null) BasicText(note, style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted))
-    }
-}
-
-/**
- * A row of the Quran index (C1): the number in a `surfaceSunk` circle, the name in `subhead`, the details in `meta`
- * («٧ آيات ، الصفحة ١»), and play on the end side. The same row lists juz and hizb.
- */
-@Composable
-fun IndexRow(
-    number: String,
-    title: String,
-    details: String?,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    play: VersePlay? = null,
-) {
-    val colors = AppTheme.colors
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = Measure.rowTall)
-            .tappable(RoundedCornerShape(Radius.inner), Role.Button, onClick)
-            .padding(horizontal = Space.s4, vertical = Space.s8),
-        horizontalArrangement = Arrangement.spacedBy(Space.s12),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier
-                .defaultMinSize(Measure.avatarSmall, Measure.avatarSmall)
-                .background(colors.surface2, CircleShape)
-                .padding(Space.s4)
-                .clearAndSetSemantics {},
-            contentAlignment = Alignment.Center,
-        ) {
-            BasicText(number, style = AppTheme.text.meta.copy(color = colors.textMuted, textAlign = TextAlign.Center))
-        }
-        Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
-            BasicText(title, style = AppTheme.text.subhead.copy(color = colors.text))
-            if (details != null) BasicText(details, style = AppTheme.text.meta.copy(color = colors.textMuted))
-        }
-        if (play != null) {
-            IconButton(AppIcon.Play, play.label, play.onClick, tint = colors.accentInk)
-        } else {
-            // A list that opens a page (الضياء's stations, A5) ends with the chevron.
-            Icon(AppIcon.Forward, null, colors.textMuted, Size.icon)
-        }
     }
 }
 
