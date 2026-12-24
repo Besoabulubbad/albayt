@@ -1,7 +1,9 @@
 package app.albayt.feature.moon
 
+import app.albayt.core.domain.MoonMonth
 import app.albayt.core.model.CompassPoint
 import app.albayt.core.model.HijriMonth
+import app.albayt.core.model.LunarNight
 import app.albayt.core.model.MoonPhaseName
 import app.albayt.core.model.RoadStar
 import app.albayt.core.model.StarGroup
@@ -129,3 +131,14 @@ internal fun starName(star: RoadStar): StringResource = when (star) {
     RoadStar.Spica -> Res.string.moon_star_spica
     RoadStar.Antares -> Res.string.moon_star_antares
 }
+
+/**
+ * The name the month of [night] goes by: its name of the lunar year by the app's own count, the month of the common
+ * calendar most of it falls in when it is counted from the full moon.
+ */
+internal fun monthName(night: LunarNight): StringResource =
+    night.commonMonth?.let { monthOfYear(it - 1) } ?: monthName(night.month)
+
+/** The name [month] goes by, as [monthName] of a night. */
+internal fun monthName(month: MoonMonth): StringResource =
+    month.commonMonth?.let { monthOfYear(it - 1) } ?: monthName(month.name)

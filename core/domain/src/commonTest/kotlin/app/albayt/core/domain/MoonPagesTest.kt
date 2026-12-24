@@ -11,6 +11,7 @@ import app.albayt.core.model.HijriMonth
 import app.albayt.core.model.HorizonEvent
 import app.albayt.core.model.LunarMonth
 import app.albayt.core.model.LunarNight
+import app.albayt.core.model.MonthCount
 import app.albayt.core.model.MonthNight
 import app.albayt.core.model.MoonPhaseName
 import app.albayt.core.model.MoonState
@@ -74,6 +75,42 @@ class MoonPagesTest {
     )
 
     // ---- The month
+
+    @Test
+    fun counted_from_the_full_moon_the_crescents_night_is_in_the_middle_and_the_full_moon_is_last() {
+        // A month from the night after one full moon to the night of the next: the dark moon in night 14, the
+        // crescent's evening in night 15, the full moon in night 30.
+        val fromFull = rajab.copy(
+            lastQuarter = firstSunset + 6.days + 3.hours,
+            nextConjunction = firstSunset + 13.days + 10.hours,
+            crescent = firstSunset + 14.days,
+            firstQuarter = firstSunset + 21.days + 2.hours,
+            fullMoon = firstSunset + 29.days + 11.hours,
+            commonMonth = 12,
+        )
+        val calendar = object : MoonCalendarRepository by Calendar() {
+            override fun monthCount() = MonthCount.FullMoon
+            override fun lunarMonth(place: Place, at: Instant) = fromFull
+        }
+        val month = assertNotNull(GetMoonMonth(calendar, clock)(amman))
+        assertEquals(MonthCount.FullMoon, month.count)
+        assertEquals(12, month.commonMonth, "it goes by the common calendar's month")
+        assertEquals(
+            mapOf(
+                7 to NightName.LastQuarter,
+                14 to NightName.Dark,
+                15 to NightName.Crescent,
+                22 to NightName.FirstQuarter,
+                30 to NightName.Full,
+            ),
+            month.nights.filter { it.name != null }.associate { it.night.number to it.name },
+        )
+        // The app's own count says so too, and names night 1 the crescent's.
+        val own = assertNotNull(GetMoonMonth(Calendar(), clock)(amman))
+        assertEquals(MonthCount.Crescent, own.count)
+        assertNull(own.commonMonth)
+        assertEquals(NightName.Crescent, own.nights.first().name)
+    }
 
     @Test
     fun the_month_has_every_night_with_five_of_them_named() {

@@ -323,7 +323,7 @@ class UpdateDownloadServiceTest {
 
     // The same press over the real cycle and the real files, as a process that Android has just started meets them.
 
-    private val folder: File = Files.createTempDirectory("update").toFile()
+    private val folder: File = Files.createTempDirectory("update").toFile().goesWithTheTests()
     private val app = ByteArray(40_000) { (it % 97).toByte() }
     private val published = AppRelease(
         version = AppVersion(1001, "0.1.1"),

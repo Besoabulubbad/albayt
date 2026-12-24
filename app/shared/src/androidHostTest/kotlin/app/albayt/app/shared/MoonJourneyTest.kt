@@ -386,6 +386,8 @@ class MoonJourneyTest {
 
         tap("لحظات مميزة")
         see("ما يُرى من مدينتك ، القادم منها")
+        // Tonight's page has gone: while one page fades into another, a press can land on the one that is leaving.
+        gone("غيّر المدينة")
         // The first of the two meetings with Jupiter: its bell sets a reminder that says the row's own words,
         // at the sunset that begins its night.
         see("القمر قرب المشتري")
@@ -416,6 +418,73 @@ class MoonJourneyTest {
             runBlocking { settings.choices.first() }.kinds.isNotEmpty()
         }
         assertEquals("nothing can be set without a city", emptyList<Reminder>(), set.all)
+    }
+
+    // ---- The month counted from the full moon
+
+    @Test
+    fun counting_from_the_full_moon_renumbers_the_nights_and_leaves_the_sky_as_it_is() {
+        chooseAmman()
+        see("الليلة ١٥ من رجب")
+        back()
+        see(QURAN)
+
+        tap("حسابي")
+        tap("الإعدادات")
+        see("بداية الشهر")
+        val same = "أوقات القمر نفسها لا تتغير ، العدّ وحده يتغير."
+        see("الليلة ١ أول مساء يغرب فيه القمر بعد الشمس. $same")
+        tap("من البدر")
+        see("الليلة ١ أول ليلة بعد اكتمال القمر ، والشهر باسم الشهر الميلادي الذي يقع أكثره فيه.", substring = true)
+        back()
+        back()
+
+        // The moon was last fullest on 24 November, just after sunset: night 1 began on the evening of the 25th,
+        // and tonight is the twenty-ninth, the last, of a month that is mostly in December.
+        see(QURAN)
+        see("الليلة ٢٩ من ديسمبر")
+        openTheMoon()
+        see("الليلة ٢٩ من ديسمبر")
+        // The sky is the same: the phase, the rise, the highest, the set.
+        see("بدر ، مضيء ٩٩٫٧٪ ، يبعد ٣٥٧٬٠٠٠ كم")
+        listOf("٤:٤٩ م", "١٢:٢٤ ص", "٧:٥٨ ص").forEach(::see)
+        see("أشرق قبل غروب الشمس بـ ٤٨ دقيقة")
+        see("ديسمبر ، ٢٩ ليلة")
+        see("شعبان ، مساء الجمعة ٨ يناير")
+
+        tap("الشهر")
+        see("٢٩ ليلة")
+        // The fullest moon is in the last night; the dark moon and the crescent are in the middle.
+        see("الليلة ٢٩ ، البدر")
+        see("الليلة ١٤ ، المحاق")
+        see("الليلة ١٥ ، الهلال")
+        see("العدّ من البدر في عمّان: الليلة ١ أول ليلة بعد اكتمال القمر ،", substring = true)
+        see("والشهر باسم الشهر الميلادي الذي يقع أكثره فيه.", substring = true)
+        back()
+
+        tap("الهلال القادم")
+        see("هلال شعبان")
+        see("مساء الجمعة ٨ يناير ، بعد ١٦ ليلة")
+        see("الهلال أول مساء يغرب فيه القمر بعد الشمس.", substring = true)
+        back()
+
+        // The crescent's reminder names the crescent, since its evening is no longer night 1.
+        compose.onNode(hasContentDescription("نبّهني")).performClick()
+        tap("ليلة الهلال")
+        waitFor { set.all.count { it.id.startsWith("crescent-") } == 12 }
+        assertEquals("هلال شعبان الليلة", set.all.first().title)
+        assertEquals("يغرب القمر ٦:١٩ م ، بعد الشمس بـ ٣١ دقيقة.", set.all.first().text)
+        back()
+        back()
+
+        // Back to the app's own count: everything is as it was, and the reminder is worded as before.
+        tap("حسابي")
+        tap("الإعدادات")
+        tap("من الهلال")
+        back()
+        back()
+        see("الليلة ١٥ من رجب")
+        waitFor { set.all.firstOrNull()?.title == "الليلة ١ من شعبان" }
     }
 
     private fun waitFor(condition: () -> Boolean) = compose.waitUntil(WAIT) {

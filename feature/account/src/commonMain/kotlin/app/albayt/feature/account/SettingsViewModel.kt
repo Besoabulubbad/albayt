@@ -3,6 +3,7 @@ package app.albayt.feature.account
 import androidx.lifecycle.viewModelScope
 import app.albayt.core.common.AppClock
 import app.albayt.core.domain.AppSettings
+import app.albayt.core.domain.MonthCountChoice
 import app.albayt.core.domain.TextSteps
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.LastCheck
@@ -16,6 +17,7 @@ class SettingsViewModel(
     private val settings: AppSettings,
     private val updates: AppUpdates,
     private val clock: AppClock,
+    private val month: MonthCountChoice,
     reminders: Reminders,
 ) : ScreenViewModel<SettingsUiState, SettingsIntent, SettingsEffect>(
     SettingsUiState(update = UpdateRow(updates.running, updates.supported), reminders = reminders.supported),
@@ -27,6 +29,7 @@ class SettingsViewModel(
             combine(settings.look, settings.earlyVersions) { look, early -> look to early }
                 .collect { (look, early) -> setState { copy(look = look, earlyVersions = early) } }
         }
+        viewModelScope.launch { month.count.collect { setState { copy(monthCount = it) } } }
         viewModelScope.launch {
             combine(
                 updates.state,
@@ -43,6 +46,7 @@ class SettingsViewModel(
         when (intent) {
             SettingsIntent.Back -> sendEffect(SettingsEffect.Back)
             SettingsIntent.OpenMoonReminders -> sendEffect(SettingsEffect.OpenMoonReminders)
+            is SettingsIntent.ChooseMonthCount -> viewModelScope.launch { month.choose(intent.count) }
             is SettingsIntent.ChooseAppearance -> viewModelScope.launch { settings.setAppearance(intent.appearance) }
             is SettingsIntent.ChooseTextStep ->
                 viewModelScope.launch { settings.setTextScale(TextSteps[intent.index.coerceIn(TextSteps.indices)]) }

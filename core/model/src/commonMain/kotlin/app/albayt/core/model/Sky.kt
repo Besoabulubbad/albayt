@@ -53,11 +53,36 @@ data class SunDay(
 )
 
 /**
- * «الليلة n» (DESIGN DECISIONS #6): night 1 is the first evening after the conjunction on which the moon sets after
- * the sun at the place; each night begins at sunset. [began] is this night's sunset, [monthBegan] night 1's.
+ * How the nights of a month are counted. Each night begins at sunset either way; what differs is which evening is
+ * night 1.
  */
-data class LunarNight(val number: Int, val began: Instant, val monthBegan: Instant, val conjunction: Instant) {
-    /** The month's known name: «الليلة ١٥ من رجب». */
+enum class MonthCount {
+    /** The app's own: night 1 is the first evening after the conjunction on which the moon sets after the sun. */
+    Crescent,
+
+    /** The person's choice: night 1 begins at the first sunset after the moment the moon is fullest. */
+    FullMoon,
+}
+
+/**
+ * «الليلة n» (DESIGN DECISIONS #6). By the app's own count night 1 is the first evening after the conjunction on
+ * which the moon sets after the sun at the place; by the count from the full moon ([MonthCount.FullMoon]) it is the
+ * first night after the moon is fullest. Each night begins at sunset. [began] is this night's sunset, [monthBegan]
+ * night 1's. [conjunction] is the one this month follows, or, counted from the full moon, the one before that full
+ * moon.
+ *
+ * By the app's own count the month is known by its name of the lunar year ([month]). Counted from the full moon it
+ * is named by the month of the common calendar most of its nights fall in, [commonMonth] (1 for January to 12),
+ * which is null by the app's own count (owner, 24 December 2026: "the real month name, not the Hijri calendar").
+ */
+data class LunarNight(
+    val number: Int,
+    val began: Instant,
+    val monthBegan: Instant,
+    val conjunction: Instant,
+    val commonMonth: Int? = null,
+) {
+    /** The month's known name by the app's own count: «الليلة ١٥ من رجب». */
     val month: HijriMonth get() = HijriMonth.of(conjunction)
 }
 
@@ -160,6 +185,14 @@ data class MonthNight(
  * The lunar month a moment falls in, by «الليلة n»: every night from night 1 to the night before next month's 1, and
  * the moments its moon is half lit, full, and half lit again. [ends] is the sunset that begins the next month's
  * night 1, the evening of the next crescent; [nextConjunction] falls in the last night or the one before it.
+ *
+ * Counted from the full moon ([MonthCount.FullMoon]) the month runs from the night after one full moon to the night
+ * of the next: [fullMoon] is that next one, in the last night; [lastQuarter], [nextConjunction] and [firstQuarter]
+ * follow each other inside the month; and [ends] is the first sunset after [fullMoon].
+ *
+ * [crescent] is the sunset that begins the night of the crescent: night 1 by the app's own count (and then it may
+ * be left null), a night in the middle of the month counted from the full moon. [commonMonth] is the name such a
+ * month goes by, as in [LunarNight.commonMonth].
  */
 data class LunarMonth(
     val conjunction: Instant,
@@ -169,6 +202,8 @@ data class LunarMonth(
     val firstQuarter: Instant,
     val fullMoon: Instant,
     val lastQuarter: Instant,
+    val crescent: Instant? = null,
+    val commonMonth: Int? = null,
 ) {
     /** The month's known name: «رجب ، ٣٠ ليلة». */
     val month: HijriMonth get() = HijriMonth.of(conjunction)

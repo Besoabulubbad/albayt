@@ -132,7 +132,7 @@ class AppScreensTest {
 
     // From the notification's button to the app's screens, over the real cycle.
 
-    private val folder: File = Files.createTempDirectory("update").toFile()
+    private val folder: File = Files.createTempDirectory("update").toFile().goesWithTheTests()
     private val app = ByteArray(40_000) { (it % 97).toByte() }
     private val published = AppRelease(
         version = AppVersion(1001, "0.1.1"),

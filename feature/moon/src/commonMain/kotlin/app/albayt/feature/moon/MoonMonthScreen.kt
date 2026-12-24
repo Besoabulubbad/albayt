@@ -25,10 +25,12 @@ import app.albayt.core.domain.MoonNight
 import app.albayt.core.domain.NightName
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.model.MonthCount
 import app.albayt.feature.moon.resources.Res
 import app.albayt.feature.moon.resources.moon_back
 import app.albayt.feature.moon.resources.moon_door_month
 import app.albayt.feature.moon.resources.moon_month_count
+import app.albayt.feature.moon.resources.moon_month_count_full
 import app.albayt.feature.moon.resources.moon_month_earlier
 import app.albayt.feature.moon.resources.moon_month_later
 import app.albayt.feature.moon.resources.moon_night_began
@@ -64,7 +66,7 @@ fun MoonMonthScreen(state: MoonMonthUiState, onIntent: (MoonMonthIntent) -> Unit
         val month = state.month
         Column(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
             TopBar(
-                title = stringResource(month?.let { monthName(it.name) } ?: Res.string.moon_door_month),
+                title = stringResource(month?.let { monthName(it) } ?: Res.string.moon_door_month),
                 subtitle = month?.let { nights(it.nights.size, format) },
                 back = TopBarBack(stringResource(Res.string.moon_back)) { onIntent(MoonMonthIntent.Back) },
                 actions = if (month == null) emptyList() else arrows(month, onIntent),
@@ -122,7 +124,13 @@ private fun Nights(month: MoonMonth, selected: Int, format: AppFormatter, onInte
             )
         }
         BasicText(
-            stringResource(Res.string.moon_month_count, month.city.name),
+            stringResource(
+                when (month.count) {
+                    MonthCount.Crescent -> Res.string.moon_month_count
+                    MonthCount.FullMoon -> Res.string.moon_month_count_full
+                },
+                month.city.name,
+            ),
             style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted),
             modifier = Modifier.padding(start = Space.s20, end = Space.s20, top = Space.s6),
         )

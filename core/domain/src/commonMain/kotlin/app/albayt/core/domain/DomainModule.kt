@@ -22,6 +22,8 @@ val domainModule: Module = module {
     factoryOf(::GetMoonWithSun)
     factoryOf(::GetMoonRoad)
     singleOf(::MoonReminderSettings)
+    factoryOf(::MonthCountChoice)
+    factoryOf(::MoonRemindersAsked)
     factoryOf(::PlanMoonReminders)
     factoryOf(::MomentReminderTime)
     factoryOf(::GetTilawaToday)

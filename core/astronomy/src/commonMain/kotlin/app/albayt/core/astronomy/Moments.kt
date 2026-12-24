@@ -1,5 +1,6 @@
 package app.albayt.core.astronomy
 
+import app.albayt.core.model.MonthCount
 import app.albayt.core.model.NextEclipses
 import app.albayt.core.model.NotableMoment
 import app.albayt.core.model.Place
@@ -85,7 +86,8 @@ class EngineMoments(private val sky: Sky = EngineSky()) : NotableMoments {
     /** Night 1 of each month whose conjunction falls in the window. */
     private fun crescents(place: Place, start: Time, end: Time): List<NotableMoment> =
         quarters(start.addDays(-CRESCENT_LOOKBACK_DAYS), end, NEW).mapNotNull { conjunction ->
-            val night = sky.lunarNight(place, conjunction.addDays(CRESCENT_PROBE_DAYS).toInstant())
+            val probe = conjunction.addDays(CRESCENT_PROBE_DAYS).toInstant()
+            val night = sky.lunarNight(place, probe, MonthCount.Crescent)
                 ?: return@mapNotNull null
             val sameMonth = abs(night.conjunction.toEpochMilliseconds() - conjunction.toInstant().toEpochMilliseconds())
             if (sameMonth < MILLIS_PER_HOUR) NotableMoment.Crescent(night.monthBegan, night.conjunction) else null

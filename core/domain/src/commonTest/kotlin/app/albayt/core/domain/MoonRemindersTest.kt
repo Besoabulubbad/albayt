@@ -12,6 +12,7 @@ import app.albayt.core.model.HijriMonth
 import app.albayt.core.model.HorizonEvent
 import app.albayt.core.model.LunarMonth
 import app.albayt.core.model.LunarNight
+import app.albayt.core.model.MonthCount
 import app.albayt.core.model.MonthNight
 import app.albayt.core.model.MoonPhaseName
 import app.albayt.core.model.MoonState
@@ -240,6 +241,15 @@ class MoonRemindersTest {
         val polar = Calendar(countable = false)
         val plan = PlanMoonReminders(polar, Stars(), clock)(amman, MoonReminderKind.entries.toSet())
         assertEquals(emptyList(), plan.reminders)
+    }
+
+    @Test
+    fun the_plan_says_which_count_it_was_made_by() {
+        val fromFull = object : MoonCalendarRepository by Calendar() {
+            override fun monthCount() = MonthCount.FullMoon
+        }
+        assertEquals(MonthCount.FullMoon, PlanMoonReminders(fromFull, Stars(), clock)(amman, emptySet()).count)
+        assertEquals(MonthCount.Crescent, PlanMoonReminders(Calendar(), Stars(), clock)(amman, emptySet()).count)
     }
 
     // ---- A chosen moment's time

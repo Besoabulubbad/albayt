@@ -1,10 +1,13 @@
 package app.albayt.feature.account
 
 import app.albayt.core.common.AppClock
+import app.albayt.core.data.MonthCountStore
 import app.albayt.core.data.PreferencesRepository
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.Look
+import app.albayt.core.domain.MonthCountChoice
+import app.albayt.core.model.MonthCount
 import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.AppVersion
@@ -45,7 +48,32 @@ class SettingsViewModelTest {
     }
 
     private fun viewModel(updates: AppUpdates = this.updates, reminders: Reminders = NoReminders) =
-        SettingsViewModel(AppSettings(preferences), updates, clock, reminders)
+        SettingsViewModel(
+            AppSettings(preferences),
+            updates,
+            clock,
+            MonthCountChoice(MonthCountStore(preferences)),
+            reminders,
+        )
+
+    @Test
+    fun the_month_is_counted_the_apps_own_way_until_the_other_is_chosen_and_the_choice_is_kept() = runAppTest {
+        val viewModel = viewModel()
+        testScheduler.runCurrent()
+        assertEquals(MonthCount.Crescent, viewModel.state.value.monthCount)
+
+        viewModel.onIntent(SettingsIntent.ChooseMonthCount(MonthCount.FullMoon))
+        testScheduler.runCurrent()
+        assertEquals(MonthCount.FullMoon, viewModel.state.value.monthCount)
+        // Another start of the app finds what was chosen.
+        val again = viewModel()
+        testScheduler.runCurrent()
+        assertEquals(MonthCount.FullMoon, again.state.value.monthCount)
+
+        again.onIntent(SettingsIntent.ChooseMonthCount(MonthCount.Crescent))
+        testScheduler.runCurrent()
+        assertEquals(MonthCount.Crescent, again.state.value.monthCount)
+    }
 
     @Test
     fun the_moons_row_is_there_where_the_app_can_remind_and_opens_its_reminders() = runAppTest {

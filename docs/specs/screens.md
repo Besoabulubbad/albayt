@@ -143,6 +143,19 @@ Built 24 December 2026, as the board draws it, with what is written here on top.
 - A moon that does not come up within two days: «القمر تحت الأفق الآن», «لا يشرق اليوم», and no card of three.
 - Where nights cannot be counted, the doors to the moon with the sun, to the month and to the next crescent are not shown; why it changes and the notable moments still are.
 
+### How the month is counted («بداية الشهر», in الإعدادات)
+
+Built 24 December 2026 (ADR 0046), at the owner's word. The board has no such choice.
+
+- **Two ways,** chosen in الإعدادات under «بداية الشهر»: «من الهلال», the app's own and the default, or «من البدر».
+- **«من الهلال»:** night 1 is the first evening the moon sets after the sun. The line under the choice says so.
+- **«من البدر»:** night 1 begins at the first sunset after the moment the moon is fullest, so the moon wanes through all of night 1 and the fullest moon is in the month's last night. The month goes by the month of the common calendar most of its nights fall in («الليلة ٢٩ من ديسمبر»), not by a name of the lunar year. The line says «الليلة ١ أول ليلة بعد اكتمال القمر ، والشهر باسم الشهر الميلادي الذي يقع أكثره فيه.»
+- **Either way the line ends** «أوقات القمر نفسها لا تتغير ، العدّ وحده يتغير.»
+- **What follows the choice:** the night and the month's name in the head of the main page and on tonight's page; the month's page (its nights, its length, which night is named for the crescent, the quarters, the full moon and the dark moon, and its line about the count: «العدّ من البدر في عمّان: الليلة ١ أول ليلة بعد اكتمال القمر ، والشهر باسم الشهر الميلادي الذي يقع أكثره فيه.»); the numbers under the week of moonrises; and the reminders.
+- **What does not:** every time, place and percentage of the sky; the crescent's page, whose evening is the same and whose last line then reads «الهلال أول مساء يغرب فيه القمر بعد الشمس.»; the notable moments.
+- **The crescent's reminder** is titled «هلال شعبان الليلة» when the month is counted from the full moon, since that evening is then not night 1.
+- **A month from the full moon has 29 or 30 nights** wherever the sun sets every day, also far in the north.
+
 ### The moon's reminders (H4c)
 
 Built 24 December 2026, as the board draws it. How they are kept and set is ADR 0045.

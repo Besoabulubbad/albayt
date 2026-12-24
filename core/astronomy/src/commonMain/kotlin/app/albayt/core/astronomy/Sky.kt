@@ -4,6 +4,7 @@ import app.albayt.core.model.Culmination
 import app.albayt.core.model.HorizonEvent
 import app.albayt.core.model.LunarMonth
 import app.albayt.core.model.LunarNight
+import app.albayt.core.model.MonthCount
 import app.albayt.core.model.MonthNight
 import app.albayt.core.model.MoonDay
 import app.albayt.core.model.MoonPhaseName
@@ -43,8 +44,12 @@ interface Sky {
     fun moonDay(place: Place, date: LocalDate, zone: TimeZone): MoonDay
     fun sunDay(place: Place, date: LocalDate, zone: TimeZone): SunDay
 
-    /** «الليلة n» at [at] for [place]; null where the sun does not set (polar summer), so the rule cannot apply. */
-    fun lunarNight(place: Place, at: Instant): LunarNight?
+    /**
+     * «الليلة n» at [at] for [place]; null where the sun does not set (polar summer), so no night can be counted.
+     * By the count the person chose, or by [count] when one is named: the crescent's own evenings are always by
+     * the app's rule.
+     */
+    fun lunarNight(place: Place, at: Instant, count: MonthCount? = null): LunarNight?
 
     /** Where the moon stands now, seen from [place] (refraction included). */
     fun moonPosition(place: Place, at: Instant): SkyPosition
@@ -122,8 +127,23 @@ interface SunAndStars {
     }
 }
 
-/** [Sky] and [SunAndStars] on Astronomy Engine. */
-class EngineSky : Sky, SunAndStars {
+/**
+ * [Sky] and [SunAndStars] on Astronomy Engine. [count] says which way the person counts the month; with none, the
+ * app's own.
+ */
+class EngineSky(private val count: MonthCountSource = MonthCountSource { MonthCount.Crescent }) : Sky, SunAndStars {
+
+    /** The count the person chose; the app's own until they choose the other. */
+    fun monthCount(): MonthCount = count.current()
+
+    override fun lunarNight(place: Place, at: Instant, count: MonthCount?): LunarNight? = when (count ?: monthCount()) {
+        MonthCount.Crescent -> crescentNight(place, at)
+        MonthCount.FullMoon -> try {
+            FullMoonCount.night(place.observer(), at.toTime())
+        } catch (_: LunarRule.NoSunset) {
+            null
+        }
+    }
 
     override fun moon(at: Instant): MoonState {
         val time = at.toTime()
@@ -169,7 +189,7 @@ class EngineSky : Sky, SunAndStars {
         )
     }
 
-    override fun lunarNight(place: Place, at: Instant): LunarNight? = try {
+    private fun crescentNight(place: Place, at: Instant): LunarNight? = try {
         val observer = place.observer()
         val time = at.toTime()
         var conjunction = LunarRule.previousNewMoon(time)
@@ -217,6 +237,13 @@ class EngineSky : Sky, SunAndStars {
     override fun lunarMonth(place: Place, at: Instant): LunarMonth? {
         val night = lunarNight(place, at) ?: return null
         val observer = place.observer()
+        if (count.current() == MonthCount.FullMoon) {
+            return try {
+                FullMoonCount.month(observer, night) { moon(it.toInstant()) }
+            } catch (_: LunarRule.NoSunset) {
+                null
+            }
+        }
         return try {
             val conjunction = night.conjunction.toTime()
             val next = LunarRule.nextPhase(NEW, conjunction.addDays(1.0))
@@ -236,6 +263,7 @@ class EngineSky : Sky, SunAndStars {
                 firstQuarter = LunarRule.nextPhase(FIRST_QUARTER, conjunction).toInstant(),
                 fullMoon = LunarRule.nextPhase(FULL, conjunction).toInstant(),
                 lastQuarter = LunarRule.nextPhase(LAST_QUARTER, conjunction).toInstant(),
+                crescent = night.monthBegan,
             )
         } catch (_: LunarRule.NoSunset) {
             null
@@ -270,7 +298,8 @@ class EngineSky : Sky, SunAndStars {
     }
 
     override fun nextCrescent(place: Place, after: Instant): NextCrescent? {
-        val night = lunarNight(place, after) ?: return null
+        // The crescent is the app's own rule, however the person counts the month.
+        val night = lunarNight(place, after, MonthCount.Crescent) ?: return null
         return try {
             val conjunction = LunarRule.nextPhase(NEW, night.conjunction.toTime().addDays(1.0))
             Crescents.around(place.observer(), conjunction)

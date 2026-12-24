@@ -26,7 +26,7 @@ class PackageSignerTest {
     private val packages = shadowOf(context.packageManager)
     private val ours = Signature("0a0b0c")
     private val another = Signature("0d0e0f")
-    private val file: File = Files.createTempFile("albayt", ".apk").toFile()
+    private val file: File = Files.createTempFile("albayt", ".apk").toFile().apply { deleteOnExit() }
     private val signer = PackageSigner(context)
 
     @Before

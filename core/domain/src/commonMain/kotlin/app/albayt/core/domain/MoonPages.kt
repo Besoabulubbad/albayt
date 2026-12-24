@@ -6,6 +6,7 @@ import app.albayt.core.data.SkyRepository
 import app.albayt.core.model.City
 import app.albayt.core.model.CrescentEvening
 import app.albayt.core.model.HijriMonth
+import app.albayt.core.model.MonthCount
 import app.albayt.core.model.MonthNight
 import app.albayt.core.model.NightMoon
 import app.albayt.core.model.NightRise
@@ -30,7 +31,7 @@ enum class NightName { Crescent, FirstQuarter, Full, LastQuarter, Dark }
 data class MoonNight(val night: MonthNight, val name: NightName?, val moon: NightMoon)
 
 /**
- * A lunar month at [city], every night of it.
+ * A lunar month at [city], every night of it, by the [count] the person chose.
  *
  * - [tonight] is the number of the night now, when this is the month now; null for any other month.
  * - [earlier] and [later] are moments in the month before and the month after, to ask for them with; each is null
@@ -46,6 +47,8 @@ data class MoonMonth(
     val tonight: Int?,
     val earlier: Instant?,
     val later: Instant?,
+    val count: MonthCount = MonthCount.Crescent,
+    val commonMonth: Int? = null,
 )
 
 /** Computes a [MoonMonth] on the device. */
@@ -60,7 +63,13 @@ class GetMoonMonth(private val calendar: MoonCalendarRepository, private val clo
         val month = calendar.lunarMonth(city.place, at ?: now) ?: return null
         // A night has one name: where two moments fall in one night, the earlier one names it.
         val names = buildMap {
-            put(month.nights.first().number, NightName.Crescent)
+            // The crescent's night: night 1 by the app's own count, a night in the middle counted from the full moon.
+            (month.crescent?.let { month.nightAt(it) } ?: month.nights.first()).let {
+                put(
+                    it.number,
+                    NightName.Crescent,
+                )
+            }
             listOf(
                 month.firstQuarter to NightName.FirstQuarter,
                 month.fullMoon to NightName.Full,
@@ -79,6 +88,8 @@ class GetMoonMonth(private val calendar: MoonCalendarRepository, private val clo
             tonight = month.nightAt(now)?.number,
             earlier = before.takeIf { calendar.lunarMonth(city.place, it) != null },
             later = after.takeIf { calendar.lunarMonth(city.place, it) != null },
+            count = calendar.monthCount(),
+            commonMonth = month.commonMonth,
         )
     }
 
@@ -103,6 +114,7 @@ data class CrescentAhead(
     val before: CrescentEvening,
     val first: CrescentEvening,
     val after: CrescentEvening,
+    val count: MonthCount = MonthCount.Crescent,
 ) {
     /**
      * Thin and low: under 5° above the horizon at sunset, or less than 40 minutes after the sun (design answers, "the
@@ -138,6 +150,7 @@ class GetNextCrescent(
             before = crescent.before,
             first = crescent.first,
             after = crescent.after,
+            count = calendar.monthCount(),
         )
     }
 }

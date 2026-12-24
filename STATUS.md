@@ -6,15 +6,15 @@
 
 ## Now
 
-**Version 0.4.1 is the newest early version** (24 December 2026): two things the owner saw on his phone with 0.4.0, mended. **The moon blends between pages:** opening another page while the moon was over the top bar cut it at the bar for a moment; it now goes out whole with the page and comes back whole. **«دلّني» keeps its compass while the moon is below the horizon,** pointing to where it will rise; without it the page read as a compass that did not work. It waits for the owner's word to go to everyone.
+**Version 0.4.1 is the newest version for everyone** (24 December 2026, sent by the owner's word the same hour): two things the owner saw on his phone with 0.4.0, mended. **The moon blends between pages:** opening another page while the moon was over the top bar cut it at the bar for a moment; it now goes out whole with the page and comes back whole. **«دلّني» keeps its compass while the moon is below the horizon,** pointing to where it will rise; without it the page read as a compass that did not work.
 
-**Version 0.4.0 is the newest version for everyone** (24 December 2026), by the owner's word that day: "finish the moon then give it to everyone". **The Moon page is whole.** This version brings:
+Before it, **version 0.4.0** (24 December 2026), by the owner's word that day: "finish the moon then give it to everyone". **The Moon page is whole.** This version brings:
 
 - **«دلّني»:** a compass that turns with the phone, its arrow at the moon, and how high to look, in degrees and in words.
 - **«نبّهني»:** three reminders, each off until turned on: the first night of a month, the night of the full moon, an eclipse seen from the city. The crescent's page has its switch, every notable moment has a bell, and الإعدادات has the row «القمر». They are kept on the phone and set by its own alarm clock; nothing is sent anywhere (ADR 0045).
 - **The moon passes over the top bar** when tonight's page is pushed up, where the bar used to cut it (the owner, from his phone).
 
-**Asked for next, by the owner the same day: a second way to count the month,** chosen in الإعدادات. The default stays what the app has (night 1 is the first evening the moon sets after the sun). In the other, the month begins from the full moon: day 1 is the first night in which the moon is already waning, right after its fullest. The owner asked that it be studied first, to know exactly which night that is; the numbers of the sky (rise, set, how much is lit, eclipses) do not change with the count. **The study is done and he has decided** (the same day): day 1 begins at the first sunset after the moment the moon is fullest; the month shows a name and a number, and carries the name of the month its full moon was in. Over 64 full moons in seven cities such a month always has 29 or 30 nights. It is being built.
+**Asked for next, by the owner the same day: a second way to count the month,** chosen in الإعدادات. The default stays what the app has (night 1 is the first evening the moon sets after the sun). In the other, the month begins from the full moon: day 1 is the first night in which the moon is already waning, right after its fullest. The owner asked that it be studied first, to know exactly which night that is; the numbers of the sky (rise, set, how much is lit, eclipses) do not change with the count. **The study is done and he has decided** (the same day): day 1 begins at the first sunset after the moment the moon is fullest; the month shows a name and a number; the name is the month of the common calendar most of its nights fall in («الليلة ٢٩ من ديسمبر»), by his later word ("the real month name, not the Hijri calendar"), and the app's own count keeps رجب، شعبان…. Over 64 full moons in seven cities such a month always has 29 or 30 nights. **It is built** (ADR 0046, #236): «بداية الشهر» in الإعدادات, with «من الهلال» as it was and «من البدر»; every page that counts nights follows it, and nothing the sky gives changes.
 
 The version before, 0.3.0, brought **two more Moon pages, the ones with the large drawings.** From tonight's page two new doors open. **«القمر والشمس»** reads the moon against the sun: one line of a day with the hours each is up, the sky from above with the moon's path beside the sun's and the summer sun's, their numbers side by side, and how many minutes later the moon rises each night, this week and in the week of the autumn full moon. **«لماذا يتغيّر»** is for the person who wants to understand: the sun's light, the earth and the moon seen from above at tonight's angle, and the road the two travel among the stars, with the group each is in and the bright star nearest the moon. Every drawing is made from the night's real positions, and at the board's own evening every number on both pages is the board's.
 
@@ -72,9 +72,8 @@ The version before it, 0.1.9, brought **the Moon page, tonight, with its city.**
 
 From 24 December 2026 the work goes out in versions, often, each holding what belongs together ([the working rhythm](docs/guides/working-rhythm.md), ADR 0043 as the owner amended it that day: "give me more with each release"). The order:
 
-1. **The month counted from the full moon,** as a choice in الإعدادات beside the count the app has (owner, 24 December). First the study he asked for: which night is day 1 when the moon is fullest by day or close to a sunset, over several years and several cities, written up with its numbers; then the option, with every page that counts nights following it.
-2. **Usage counts** with their switch, then **the push when a version is published.** Both need the app registered with Firebase.
-3. **The rules for sizes** on what is built, then **the old design files leave.**
+1. **Usage counts** with their switch, then **the push when a version is published.** Both need the app registered with Firebase.
+2. **The rules for sizes** on what is built, then **the old design files leave.**
 
 
 Stage 2, قُرآن, is mapped: every board frame against today's code, what is open, and a proposed cut into fifteen small versions ([the map](docs/specs/stage-2-map.md)). Two of them are out: the player saying that it is loading (0.1.3) and the player bar in the new look (0.1.4).
@@ -114,7 +113,7 @@ Later, not in this version: the reciter's desktop console, the daily reading, ض
 **The owner**
 
 - **Turn on «النسخ المبكرة»** on your phone once it is on 0.1.2 (حسابي ← الإعدادات), to be offered every version from here on
-- **Say when a newer version goes to everyone.** 0.4.0 went on 24 December by your word. 0.4.1 mends two things you saw in it and is on early versions; the command is `tooling/release/promote.sh v0.4.1`
+- **Say when a newer version goes to everyone.** 0.4.1 went on 24 December by your word ("give me the moon update"); a later version waits for your word again
 - **Try «استخدم موقعي التقريبي» on your phone** (القمر ← اختر مدينتك). The emulator has no network location, so only a refusal and a place that cannot be found were seen on a device; a place that is found is held by tests alone
 - Send the designer round 4 of the requests, ten points ([design-requests.md](docs/design-requests.md))
 - The accounts of the other owners, when the live's service is built
@@ -143,6 +142,7 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 24 Dec 2026 | The month can be counted from the full moon, as a choice in الإعدادات beside the app's own count, after a study over 64 full moons in seven cities (the owner; ADR 0046) | #236 |
 | 24 Dec 2026 | **Version 0.4.1 published** to early versions, after its scripted trial; on the file itself the compass shows with the moon down | tag `v0.4.1` |
 | 24 Dec 2026 | The moon fades whole with its page when another page opens, and «دلّني» keeps its compass while the moon is below the horizon (the owner, from his phone) | #234 |
 | 24 Dec 2026 | **Version 0.4.0 published and made the newest for everyone,** by the owner's word, after its scripted trial and the smoke flows; on the file itself the compass page opens and Android holds the alarm of a reminder turned on | tag `v0.4.0` |

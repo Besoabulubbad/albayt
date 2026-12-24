@@ -50,6 +50,11 @@
     <!-- The switch under the update's row (ADR 0043): only in the app that updates itself -->
     <string name="early_versions">النسخ المبكرة</string>
     <string name="early_versions_text">تصلك كل نسخة قبل الجميع ، فتكثر التحديثات.</string>
+    <string name="settings_month">بداية الشهر</string>
+    <string name="settings_month_crescent">من الهلال</string>
+    <string name="settings_month_full">من البدر</string>
+    <string name="settings_month_crescent_about">الليلة ١ أول مساء يغرب فيه القمر بعد الشمس. أوقات القمر نفسها لا تتغير ، العدّ وحده يتغير.</string>
+    <string name="settings_month_full_about">الليلة ١ أول ليلة بعد اكتمال القمر ، والشهر باسم الشهر الميلادي الذي يقع أكثره فيه. أوقات القمر نفسها لا تتغير ، العدّ وحده يتغير.</string>
     <string name="settings_reminders">التنبيهات</string>
     <string name="settings_reminders_moon">القمر</string>
     <string name="settings_reminders_moon_about">ليلة الهلال ، والبدر ، والخسوف والكسوف</string>

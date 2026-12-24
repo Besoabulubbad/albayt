@@ -3,6 +3,7 @@ package app.albayt.core.data
 import app.albayt.core.astronomy.NotableMoments
 import app.albayt.core.astronomy.Sky
 import app.albayt.core.model.LunarMonth
+import app.albayt.core.model.MonthCount
 import app.albayt.core.model.NextCrescent
 import app.albayt.core.model.NextEclipses
 import app.albayt.core.model.NightMoon
@@ -17,6 +18,12 @@ import kotlin.time.Instant
  * network.
  */
 interface MoonCalendarRepository {
+    /**
+     * The way the months here are counted: the app's own, from the crescent, unless the person chose the count
+     * from the full moon. The pages say which, in the line that tells how the count is made.
+     */
+    fun monthCount(): MonthCount = MonthCount.Crescent
+
     /** Every night of the lunar month [at] falls in; null where the sun does not set, so nights cannot be counted. */
     fun lunarMonth(place: Place, at: Instant): LunarMonth?
 
@@ -33,7 +40,13 @@ interface MoonCalendarRepository {
     fun nextEclipses(place: Place, after: Instant): NextEclipses
 }
 
-internal class EngineMoonCalendar(private val sky: Sky, private val notable: NotableMoments) : MoonCalendarRepository {
+internal class EngineMoonCalendar(
+    private val sky: Sky,
+    private val notable: NotableMoments,
+    private val count: MonthCountStore,
+) : MoonCalendarRepository {
+    override fun monthCount(): MonthCount = count.current()
+
     override fun lunarMonth(place: Place, at: Instant): LunarMonth? = sky.lunarMonth(place, at)
 
     override fun nightMoon(place: Place, began: Instant): NightMoon = sky.nightMoon(place, began)

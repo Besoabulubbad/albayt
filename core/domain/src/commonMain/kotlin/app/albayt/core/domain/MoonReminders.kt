@@ -1,6 +1,7 @@
 package app.albayt.core.domain
 
 import app.albayt.core.common.AppClock
+import app.albayt.core.data.MonthCountStore
 import app.albayt.core.data.MoonCalendarRepository
 import app.albayt.core.data.PreferencesRepository
 import app.albayt.core.data.SkyRepository
@@ -9,6 +10,7 @@ import app.albayt.core.model.City
 import app.albayt.core.model.CrescentEvening
 import app.albayt.core.model.HijriMonth
 import app.albayt.core.model.HorizonEvent
+import app.albayt.core.model.MonthCount
 import app.albayt.core.model.NotableMoment
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -114,6 +116,33 @@ class MoonReminderSettings(private val preferences: PreferencesRepository) {
     }
 }
 
+/**
+ * The person's choice of how the month is counted (owner, 24 December 2026), for الإعدادات: the app's own, from the
+ * crescent, or from the full moon. Every page that counts nights follows it; nothing the sky itself gives (rise,
+ * set, how much is lit, eclipses) changes with it.
+ */
+class MonthCountChoice(private val store: MonthCountStore) {
+    val count: Flow<MonthCount> = store.count
+
+    suspend fun choose(count: MonthCount) = store.choose(count)
+}
+
+/**
+ * Everything the moon's reminders are worked out from, as one stream: what the person asked for and the city, told
+ * again whenever either changes or the way the month is counted does, since the first night of a month moves with
+ * the count.
+ */
+class MoonRemindersAsked(
+    private val settings: MoonReminderSettings,
+    choice: CityChoice,
+    count: MonthCountChoice,
+) {
+    val changes: Flow<Pair<MoonReminderChoices, City?>> =
+        combine(settings.choices, choice.city, count.count) { choices, city, _ -> choices to city }
+
+    suspend fun prune(now: Instant) = settings.prune(now)
+}
+
 // ---- What is to be said, and when
 
 /** A reminder of one of the three kinds, with what its words need. [at] is when it is said. */
@@ -137,6 +166,7 @@ data class MoonReminderPlan(
     val zone: TimeZone,
     val asOf: Instant,
     val reminders: List<MoonReminder>,
+    val count: MonthCount = MonthCount.Crescent,
 )
 
 /**
@@ -156,7 +186,7 @@ class PlanMoonReminders(
             if (MoonReminderKind.FullMoon in kinds) addAll(fullMoons(city, now))
             if (MoonReminderKind.Eclipses in kinds) addAll(eclipses(city, now, zone))
         }
-        return MoonReminderPlan(city, zone, now, reminders.sortedBy { it.at })
+        return MoonReminderPlan(city, zone, now, reminders.sortedBy { it.at }, calendar.monthCount())
     }
 
     private fun crescents(city: City, now: Instant): List<MoonReminder> = buildList {
