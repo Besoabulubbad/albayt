@@ -2,6 +2,8 @@
 
 **What this page is.** A reading of design v10's Moon pages (H4 to H10, the city H4b, the reminders H4c) against the engine and the design system, made on 24 December 2026 to plan the Moon page of [the plan](../plan.md), stage 1. For each page: what it shows, every number it needs and where the engine gives it, the components it has and lacks, and what the design leaves open. Then a proposed cut into versions ([the working rhythm](../guides/working-rhythm.md)), what is not proven, and the questions that are still open. It was written by the agent that added the engine's missing parts, and then read by engineering.
 
+**Built so far:** version 1 of the cut below, tonight and the city (H4, H4b), with the head naming the month, on 24 December 2026. What it decided is in [screens.md](screens.md) ("The Moon page, tonight, and the city") and under "Decided, not asked" in [design-requests.md](../design-requests.md); of the open questions below it settled 9, 10, 16 and 17, and part of 11 and 12. `:feature:moon` now exists, `SkyRepository` passes the moon's position and its path, and the city is kept through `CityChoice`.
+
 **How to use it.** It is a working paper, not a decision. The plan, the ADRs, [screens.md](screens.md) and [design-requests.md](../design-requests.md) win wherever they differ from it. Each open question is settled in its own document, in the version that needs it. When the Moon page is built, this page is deleted.
 
 "New" below means the engine gained it with this page (`core/astronomy/README.md` says how each is proven); "missing" means it is still missing.

@@ -17,13 +17,14 @@ Each v10 screen's decisions are written here when it is built. The sections afte
 Built 23 December 2026. The board draws it; these are the decisions on top of the board.
 
 - **The app opens on the main page,** and it is the bottom of the app's one history. Back there closes the app. There is no tab bar.
-- **The head's line** is the night of the month («الليلة ٢٥ من الشهر») once a city is chosen on the Moon page. Without a city it is the phase's name («تربيع أخير»): a night starts at sunset, so it cannot be counted without a place. The board shows the night always; the data wins.
+- **The head's line** is the night of the month with the month's known name («الليلة ١٥ من رجب») once a city is chosen on the Moon page, and it follows a new choice at once. Without a city it is the phase's name («تربيع أخير»): a night starts at sunset, so it cannot be counted without a place. The board shows the night always; the data wins.
+- **The moon in the head has light** (owner, 24 December 2026), as on its own page: see "The Moon page" below. South of the equator it is drawn turned round, once the city says so.
 - **The moon is read again** each time the page comes back on screen, since a night may have passed.
 - **The head is the visitor's (H1c)** until accounts exist (stage 5). Its chip says «حسابي» and opens حسابي; the board's «دخول» returns with sign-in.
 - **ذِكر is closed, with a lock,** until its own stage (4), like ضِياء and فُرقان. The board draws it open.
 - **A tap on a closed place** says «قريبًا» in a line of confirmation for four seconds, and goes nowhere.
 - **At 200% text** قُرآن's square lies down as a row like the others, as the board draws it.
-- **A place whose screen is not built yet** (the Moon page and حسابي, for a few changes) says so, with the way back. No place leads to a dead end.
+- **A place whose screen is not built yet** says so, with the way back. No place leads to a dead end. (Every place the main page opens today is built.)
 
 **One history**
 
@@ -95,6 +96,40 @@ Built 23 December 2026, as a visitor sees them: accounts come with the live (sta
 - **«مصادر النص والصوت»** lists what the app holds from others, as `THIRD_PARTY.md` does: what it is, whose it is, and on what terms. A name in Latin letters keeps its place in its line.
 - **The ready update's words** are «الإصدار ١٫١. يُغلق البيت أثناء التثبيت.», not the board's «ويفتح من جديد», until the install is tried on the emulator (requests, round 4, point 1).
 
+### The Moon page, tonight, and the city (H4, H4b)
+
+Built 24 December 2026, as the board draws it, with what is written here on top. It is the first of the Moon pages; the others (H5 to H10, the reminders H4c) each come as their own version.
+
+- **Always dark,** whatever look the person chose: the page, the phone's own bars over it, and the dock under it.
+- **Every number is computed on the phone** for the chosen city, and read again each minute while the page is on screen, since the moon moves.
+- **The moon** is drawn at its exact lit part, not in steps, and **has light** (owner, 24 December 2026): a soft light of its own colour around its lit part only, stronger the more of it is lit, none at new moon. Its two colours are as the design gives them. South of the equator it is drawn turned round.
+- **Under it:** the night of the month with the month's known name («الليلة ١٥ من رجب»), then the phase in a word, how much is lit to one decimal, and how far it is to the nearest hundred kilometres («بدر ، مضيء ٩٩٫٧٪ ، يبعد ٣٥٧٬٠٠٠ كم»). The engine's distance is good to about 50 km, so the page does not tell it to the kilometre as the board does.
+- **«القمر الآن»:** its direction in one of eight names and its height («القمر الآن في الشرق», «ارتفاعه ٥٥° فوق الأفق»). Below the horizon: «القمر تحت الأفق الآن», and under it its next rise, «يشرق ٤:٤٩ م من الشمال الشرقي».
+- **The card of three:** when it rises, is highest and sets, each with its direction and degrees or its height. They are those of the passage the moon is on, or of the next one while it is down. From large text (150%) the three lie under each other.
+- **Times** are told to the nearest minute, in the city's own time, whatever the phone's.
+- **The city's row** at the foot names the city, with «غيّر المدينة», and opens the sheet.
+- **Not yet on the page:** the five doors to the other moon pages, the bell and «دلّني». Each joins with its page: a row that leads nowhere is not shown.
+
+**Without a city**
+
+- The page shows the moon, the phase's name as its title, how much is lit and how far it is.
+- Everything that needs a place, the night of the month included, is replaced by the one row «اختر مدينتك لترى الشروق والغروب», which opens the sheet.
+
+**The sheet «مدينتك» (H4b)**
+
+- **Before anything is typed** it lists the largest cities of the phone's own time zone, which says roughly where the person is and asks for nothing; where the list has none there, its largest cities.
+- **Typing** searches the whole list kept in the app (every place of 15,000 people or more), in Arabic or Latin letters. Two cities of one name are told apart by their region. A name the list does not have says «لم نجد مدينة بهذا الاسم».
+- **«استخدم موقعي التقريبي»** asks the phone for its approximate place, only then, takes the nearest city of the list, and closes the sheet. A ring turns while the phone looks. If leave is refused or the phone has no place to give, the row says «الموقع غير متاح ، اختر مدينتك من القائمة», and the list is still there.
+- **The list names no «إسرائيل»** (owner, 24 December 2026). The cities its source files under that name are listed under «فلسطين», as the cities of the West Bank and Gaza are, and the region the source calls "Judea and Samaria Area" is «الضفة الغربية». A test holds it over the whole list.
+- **What is kept** is the city's number in the app's own list, on the phone only. The person's position is not kept at all, and nothing is sent anywhere.
+- The sheet keeps one height while a name is typed, never more than nine tenths of the screen, and its list scrolls inside it.
+
+**Far in the north or the south**
+
+- Where the sun does not set or rise for days, no night can be counted: the title is the phase's name, as without a city.
+- A moon that stays up for days: its rise is «—» and its set is «لا يغرب».
+- A moon that does not come up within two days: «القمر تحت الأفق الآن», «لا يشرق اليوم», and no card of three.
+
 ## 1. Home
 
 **Agreed 2026-11-26.**
@@ -131,12 +166,12 @@ The Quran names times for tasbih that are set by the sun and the stars. The app 
 
 ## 2. Moon
 
-**Agreed 2026-11-26.**
+**Agreed 2026-11-26.** The page as built is in "The Moon page, tonight, and the city" above; where the two differ, that section holds.
 
 - Every value is computed on the device for the user's location (or chosen city): phase, lit fraction, distance, sun and moon rise, set, highest point and azimuths, the nightly rise delay, the month's phases, and the notable moments.
 - The engine is Astronomy Engine (MIT) or a port of its maths to common code if its Kotlin build is JVM-only (to verify).
 - The explanatory sentences («في الشتاء تمشي الشمس منخفضة…») are a small set of Arabic templates with conditions, stored as data and approved by the content owners. No prose is hard-coded.
-- Without a location or city, phase and lit fraction still show; rise, set, altitude and direction show «لا نعرف».
+- Without a location or city, phase and lit fraction still show. What needs a place is replaced by the one row «اختر مدينتك لترى الشروق والغروب» (design v10; it was «لا نعرف»).
 
 **«لحظات مميزة» (owner chose the full set):**
 

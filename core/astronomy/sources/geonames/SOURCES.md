@@ -20,3 +20,12 @@ unzip -p alternateNamesV2.zip alternateNamesV2.txt | awk -F'\t' 'NR==FNR{ids[$1]
 Columns of `alternate-names-ar.tsv` (GeoNames): alternateNameId, geonameid, isolanguage, name, isPreferredName, isShortName, isColloquial, isHistoric, from, to.
 
 Coverage (2026-12-02): Arabic rows for 8,935 of 34,256 cities (26%), 1,009 of 1,568 in Arab countries; 8,930 are shown in Arabic, because the other 5 have only colloquial or historic Arabic names, which the list never uses (GeoNames' preferred name first; countries prefer the short form). The others are shown by their usual Latin name, with the country in Arabic (owner, 2026-12-02).
+
+## Names that are the app's own
+
+The source files are kept as published. The list built from them (`CityListBuilder`) differs from GeoNames in three names, by the owner's decision of 24 December 2026 that the list names no «إسرائيل»:
+
+- the countries GeoNames codes `IL` and `PS` are both «فلسطين» ("Palestine");
+- the region `IL.WE`, which GeoNames calls "Judea and Samaria Area", is «الضفة الغربية» ("West Bank").
+
+`CityDirectoryTest` holds this over the whole generated list.

@@ -52,6 +52,34 @@ class CityDirectoryTest {
     }
 
     @Test
+    fun the_list_names_no_israel_and_its_cities_are_under_palestine() = runBlocking {
+        // Owner, 24 December 2026.
+        val names = (rows("countries.tsv") + rows("regions.tsv")).joinToString("\n")
+        listOf("إسرائيل", "اسرائيل", "Israel", "يهودا", "Judea").forEach { word ->
+            assertTrue(word !in names, "«$word» is in the list's countries or regions")
+        }
+        listOf("القدس", "حيفا", "يافا", "غزة", "نابلس", "الخليل").forEach { name ->
+            val found = cities.search(name)
+            assertTrue(found.isNotEmpty(), "$name is not in the list")
+            found.filter { it.name == name }.forEach { assertEquals("فلسطين", it.country.name, name) }
+        }
+        assertEquals("فلسطين", cities.search("Tel Aviv").first().country.name)
+        assertEquals("Palestine", cities.search("Tel Aviv").first().country.latinName)
+    }
+
+    @Test
+    fun before_typing_the_largest_cities_of_the_phones_time_zone_are_offered() = runBlocking {
+        val jordan = cities.largest("Asia/Amman", limit = 4)
+        assertEquals(AMMAN, jordan.first().id)
+        assertTrue(jordan.all { it.timeZone == "Asia/Amman" }, "only cities of that time zone")
+        assertEquals(4, jordan.size)
+        // A time zone the list does not have, or none at all, gives the largest cities of the whole list.
+        val world = cities.largest(null, limit = 3)
+        assertEquals(world, cities.largest("Nowhere/Unknown", limit = 3))
+        assertEquals("Shanghai", world.first().latinName)
+    }
+
+    @Test
     fun the_nearest_city_and_a_stored_choice_come_back() = runBlocking {
         assertEquals(AMMAN, cities.nearest(31.95, 35.93).id)
         assertEquals(MECCA, cities.nearest(21.42, 39.83).id)

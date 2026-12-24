@@ -53,6 +53,7 @@ include(":core:testing")
 
 // Features
 include(":feature:home")
+include(":feature:moon")
 include(":feature:account")
 include(":feature:quran-hub")
 include(":feature:mushaf")

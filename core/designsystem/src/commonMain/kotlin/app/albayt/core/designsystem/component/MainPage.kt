@@ -57,7 +57,14 @@ import org.jetbrains.compose.resources.painterResource
 import androidx.compose.animation.core.RepeatMode as Pulse
 
 /** The moon in the head of the main page: tonight's phase, what it says aloud, and where a tap goes. */
-data class HeadMoon(val lit: Float, val waxing: Boolean, val label: String, val onClick: () -> Unit)
+data class HeadMoon(
+    val lit: Float,
+    val waxing: Boolean,
+    val label: String,
+    val onClick: () -> Unit,
+    /** South of the equator the moon is seen turned round. */
+    val southernSky: Boolean = false,
+)
 
 /** The way to the account in the head of the main page. */
 sealed interface HeadAccount {
@@ -98,7 +105,7 @@ fun MainHead(
                     .semantics { contentDescription = moon.label }
                     .tappable(CircleShape, Role.Button, moon.onClick),
             ) {
-                MoonPhase(moon.lit, moon.waxing, BoardMeasure.headMoon)
+                MoonPhase(moon.lit, moon.waxing, BoardMeasure.headMoon, southernSky = moon.southernSky)
             }
         } else {
             TouchTarget {

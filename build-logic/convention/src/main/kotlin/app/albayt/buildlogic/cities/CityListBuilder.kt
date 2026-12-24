@@ -24,11 +24,17 @@ object CityListBuilder {
         val countries = File(sources, "countryInfo.txt").readLines().filter { it.isNotBlank() && !it.startsWith("#") }
             .map { it.split('\t') }
             .sortedBy { it[0] }
-            .joinToString("") { f -> row(f[0], arabic.pick(f[16], preferShort = true) ?: f[4], f[4]) }
+            .joinToString("") { f ->
+                val own = OWN_COUNTRIES[f[0]]
+                row(f[0], own?.arabic ?: arabic.pick(f[16], preferShort = true) ?: f[4], own?.latin ?: f[4])
+            }
         val regions = File(sources, "admin1CodesASCII.txt").readLines().filter { it.isNotBlank() }
             .map { it.split('\t') }
             .sortedBy { it[0] }
-            .joinToString("") { f -> row(f[0], arabic.pick(f[3], preferShort = false) ?: f[1], f[1]) }
+            .joinToString("") { f ->
+                val own = OWN_REGIONS[f[0]]
+                row(f[0], own?.arabic ?: arabic.pick(f[3], preferShort = false) ?: f[1], own?.latin ?: f[1])
+            }
         val places = ZipFile(File(sources, "cities15000.zip")).use { zip ->
             zip.getInputStream(zip.getEntry("cities15000.txt")).bufferedReader().readLines()
         }.filter { it.isNotBlank() }.map { it.split('\t') }
@@ -58,6 +64,21 @@ object CityListBuilder {
         )
     }
 
+    /** A name the app gives itself, in place of the one GeoNames has. */
+    private class OwnName(val arabic: String, val latin: String)
+
+    /**
+     * The list names no «إسرائيل» (owner, 24 December 2026): the cities GeoNames files under it are listed under
+     * «فلسطين», as the cities it files under the Palestinian Territory are.
+     */
+    private val OWN_COUNTRIES = mapOf(
+        "IL" to OwnName("فلسطين", "Palestine"),
+        "PS" to OwnName("فلسطين", "Palestine"),
+    )
+
+    /** For the same reason the region GeoNames calls "Judea and Samaria Area" is the West Bank. */
+    private val OWN_REGIONS = mapOf("IL.WE" to OwnName("الضفة الغربية", "West Bank"))
+
     /** GeoNames' Arabic names per id: its preferred name first, never a colloquial or historic one. */
     private class ArabicNames(private val byId: Map<String, List<List<String>>>) {
         fun pick(id: String, preferShort: Boolean): String? = byId[id].orEmpty()
@@ -82,7 +103,8 @@ object CityListBuilder {
     private const val HEADER_CITIES =
         "# GeoNames (CC BY 4.0). id, Arabic name or empty, name, ASCII name if different, country, region, lat, lon, " +
             "time zone (line of zones.tsv); largest first\n"
-    private const val HEADER_COUNTRIES = "# GeoNames (CC BY 4.0). code, Arabic name (or Latin), Latin name\n"
+    private const val HEADER_COUNTRIES =
+        "# GeoNames (CC BY 4.0), with the app's own names for IL and PS. code, Arabic name (or Latin), Latin name\n"
     private const val HEADER_ZONES = "# IANA time zones of the city list, one per line; cities.tsv gives the line\n"
     private const val HEADER_REGIONS = "# GeoNames (CC BY 4.0). country.region, Arabic name (or Latin), Latin name\n"
 

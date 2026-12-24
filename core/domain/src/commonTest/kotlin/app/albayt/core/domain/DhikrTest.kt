@@ -12,6 +12,7 @@ import app.albayt.core.model.AyahPosition
 import app.albayt.core.model.Diyaa
 import app.albayt.core.model.Door
 import app.albayt.core.model.DoorEntry
+import app.albayt.core.model.HijriMonth
 import app.albayt.core.model.Hizb
 import app.albayt.core.model.HizbPosition
 import app.albayt.core.model.LunarNight
@@ -21,6 +22,8 @@ import app.albayt.core.model.MushafPage
 import app.albayt.core.model.MushafPosition
 import app.albayt.core.model.Place
 import app.albayt.core.model.RevelationPlace
+import app.albayt.core.model.SkyPath
+import app.albayt.core.model.SkyPosition
 import app.albayt.core.model.Slide
 import app.albayt.core.model.Surah
 import app.albayt.core.quran.ContentReader
@@ -60,6 +63,11 @@ class DhikrTest {
     // A Wednesday.
     private val wednesday = Instant.parse("2026-12-02T10:00:00Z")
 
+    private companion object {
+        /** The conjunction of 9 December 2026: the month after it is رجب. */
+        val RAJAB_CONJUNCTION = Instant.parse("2026-12-09T00:52:00Z")
+    }
+
     // ---- The moon
 
     /** New moons every 29.5 days from an epoch; the moon itself is fixed. */
@@ -72,7 +80,9 @@ class DhikrTest {
             while (next - month > after) next -= month
             return next
         }
-        override fun lunarNight(place: Place, at: Instant) = LunarNight(23, at, at, at)
+        override fun lunarNight(place: Place, at: Instant) = LunarNight(23, at, at, RAJAB_CONJUNCTION)
+        override fun moonPosition(place: Place, at: Instant): SkyPosition = error("unused")
+        override fun moonPath(place: Place, at: Instant): SkyPath = error("unused")
     }
 
     @Test
@@ -86,7 +96,13 @@ class DhikrTest {
         assertEquals(46, nowhere.litPercent)
         assertFalse(nowhere.waxing)
         assertNull(nowhere.lunarNight)
-        assertEquals(23, moon(Place(21.4, 39.8)).lunarNight)
+        assertNull(nowhere.lunarMonth)
+        assertFalse(nowhere.southernSky)
+        val mecca = moon(Place(21.4, 39.8))
+        assertEquals(23, mecca.lunarNight)
+        assertEquals(HijriMonth.Rajab, mecca.lunarMonth, "the head names the month the night is in")
+        assertFalse(mecca.southernSky)
+        assertTrue(moon(Place(-33.9, 151.2)).southernSky, "south of the equator the moon is seen turned round")
         assertTrue(GetMoonToday(Sky(wednesday - 3.days, 40.0), Clock(wednesday))(null).waxing)
     }
 

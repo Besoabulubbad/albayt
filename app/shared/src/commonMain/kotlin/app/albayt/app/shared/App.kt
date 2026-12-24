@@ -31,14 +31,14 @@ fun App(modifier: Modifier = Modifier, onReady: () -> Unit = {}) {
         Appearance.Dark -> ThemeMode.Dark
     }
     AppTheme(mode = mode, textScale = chosen.textScale) {
-        SystemBars(chosen.appearance, dark = AppTheme.dark)
-        AppScaffold(modifier)
+        AppScaffold(modifier, chosen.appearance)
     }
 }
 
 /**
  * The phone's own bars over the app follow the app's look, not the phone's: their icons are dark on a light app and
- * light on a dark one, also when الإعدادات chose the other side than the phone's.
+ * light on a dark one, also when الإعدادات chose the other side than the phone's. The shell calls it, since a page
+ * that is always dark (the Moon page) takes the dark side whatever was chosen.
  */
 @Composable
 internal expect fun SystemBars(appearance: Appearance, dark: Boolean)

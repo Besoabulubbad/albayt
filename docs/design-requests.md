@@ -8,7 +8,7 @@ Rounds 1, 2 and 3 are answered in [`design/v10/DESIGN-ANSWERS-v10.md`](../design
 
 ### Round 4, open
 
-Not sent yet. Seven points. Until a point is answered, the app does what is written under "Meanwhile".
+Not sent yet. Ten points. Until a point is answered, the app does what is written under "Meanwhile".
 
 #### 1. After an update is installed, Android does not open the app again
 
@@ -34,7 +34,7 @@ The moon page's rules say that without a city "the phase, the night and how much
 
 **Please say** what the head's line and H4 show before a city is chosen.
 
-*Meanwhile:* the phase's name alone («تربيع أخير»), and on H4 the row «اختر مدينتك لترى الشروق والغروب».
+*Meanwhile:* the head's line is the phase's name alone («تربيع أخير»). On H4 the phase's name takes the title's place under the moon, with how much is lit and how far it is, and the row «اختر مدينتك لترى الشروق والغروب» takes the place of everything else.
 
 #### 4. The player while it loads (the owner asked on 23 December)
 
@@ -90,6 +90,21 @@ The page never follows the text size: its letters follow the screen's width only
 
 *Meanwhile:* as built. The page check lists every page and look where it happens (`KnownFaults.kt`).
 
+#### 10. The Moon page's words where the design is silent
+
+H4 and H4b are built (24 December 2026). The board gives one evening in one city; the page also has to speak on every other evening and place. Each line below is what the app says now.
+
+- **The moon below the horizon:** «القمر تحت الأفق الآن», and under it «يشرق ٤:٤٩ م من الشمال الشرقي».
+- **Where the moon does not rise or set for days** (far north or south): «لا يشرق اليوم» under the first; in the card of three, «لا يغرب» for a moon that stays up, and «—» for a rise that is days old. Where it does not come up at all, the card of three is not drawn.
+- **Where the sun does not set,** so no night can be counted: the phase's name takes the title's place, as without a city.
+- **A search that finds no city:** «لم نجد مدينة بهذا الاسم».
+- **The approximate location refused or not to be had:** the row's second line becomes «الموقع غير متاح ، اختر مدينتك من القائمة».
+- **The eight phases** in words are the main page's: محاق، هلال، تربيع أول، أحدب متزايد، بدر، أحدب متناقص، تربيع أخير، هلال متناقص. `COPY.md` has «بدر» only.
+
+**Please say** if any of these should read otherwise.
+
+*Meanwhile:* as written.
+
 ### Decided, not asked
 
 The final package left three choices to the owner. The owner handed them to engineering on 23 December ("you decide"). Each takes the designer's own default.
@@ -99,6 +114,21 @@ The final package left three choices to the owner. The owner handed them to engi
 - **«قد لا تراه العين»** is said when the crescent is under 5° at sunset or stays under 40 minutes, as on the board.
 
 Also decided while building, where the package is silent:
+
+- **The moon has light** (owner, 24 December 2026: "don't change its colour, just make it have light"). Wherever the moon is drawn, a soft light of its own lit colour lies around its lit part, outside the disc only: strongest at the moon's edge, gone at half its radius, stronger the more of the moon is lit, none at new moon. The moon's two colours stay as `tokens.json` gives them; the light is the lit colour made faint, not a new colour. On a white ground it can barely show.
+- **The Moon page, tonight (H4) and the city (H4b),** where the board is silent or the app differs from it:
+  - **Not drawn until their pages are built:** the five doors, the bell and «دلّني». A row that leads nowhere is not shown.
+  - **Room for the light:** the moon sits 40 under the top bar where the board, which draws no light, has 4, so the light is whole.
+  - **The top bar's title** is in `title` as on every page; the board draws «القمر» in the smaller `t-sub`.
+  - **Directions** are the eight plain ones, with their degrees: الشمال، الشمال الشرقي، الشرق، الجنوب الشرقي، الجنوب، الجنوب الغربي، الغرب، الشمال الغربي. **Months** are the twelve known names: محرم، صفر، ربيع الأول، ربيع الآخر، جمادى الأولى، جمادى الآخرة، رجب، شعبان، رمضان، شوال، ذو القعدة، ذو الحجة.
+  - **Times are told to the nearest minute.** The board does both: its «١٢:٢٥ ص» is 12:24:53 rounded, and its «٧:٥٨ ص» is 7:58:50 cut. The app says «٧:٥٩ ص» for the second. It is the one number of the board's H4 the app shows differently, apart from the distance.
+  - **Times are in the city's own time,** whatever the phone's, so a person who chose a city elsewhere reads that city's evening.
+  - **The distance is told to the nearest hundred kilometres** («يبعد ٣٥٧٬٠٠٠ كم», where the board has «٣٥٦٬٩٧٩»). The engine's distance is good to about 50 km, and the page does not claim more than is proven.
+  - **Which passage the card of three shows:** the one the moon is on; while the moon is down, the next one.
+  - **Before anything is typed,** the sheet lists the twelve largest cities of the phone's own time zone, which says roughly where the person is without asking for anything; where the list has none there, its twelve largest. A search shows up to thirty.
+  - **A country is named as the city list names it** («المملكة العربية السعودية», where the board has «السعودية»), and **two cities of one name** show their region before the country («دمياط ، مصر»).
+  - **The sheet keeps one height** while a name is typed, so it does not jump with the number of cities found. No sheet is taller than nine tenths of the screen (`share.sheetMaxHeight`), which the app now holds for every sheet.
+  - **The page reads the sky again each minute** while it is on screen.
 
 - **A required update found in the background** takes U4's title in its notification, «حدّث البيت لتكمل», in place of «تحديث متوفر للبيت». Once it downloads, is ready or stops, the notification says so with U6's own titles, as for any update.
 - **The update's notification, where U6 is silent:**

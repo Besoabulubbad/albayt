@@ -13,6 +13,8 @@ import org.koin.dsl.module
 val domainModule: Module = module {
     factoryOf(::GetAyahStudy)
     factoryOf(::GetMoonToday)
+    factoryOf(::GetMoonTonight)
+    factoryOf(::CityChoice)
     factoryOf(::GetTilawaToday)
     factory { PickTadhkira(get(), get(), get(), get()) }
     factoryOf(::GetReadingWeek)

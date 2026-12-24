@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -50,6 +51,7 @@ import app.albayt.core.designsystem.tokens.Easings
 import app.albayt.core.designsystem.tokens.Elevations
 import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
+import app.albayt.core.designsystem.tokens.Shares
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 
@@ -84,7 +86,8 @@ fun SheetSurface(modifier: Modifier = Modifier, content: @Composable ColumnScope
 /**
  * A modal sheet over `scrim`: it slides up at `base` with `standard` and leaves with `leaving`; with
  * [reducedMotion] it only appears and goes (every duration is 0, design answers §25). Tapping the scrim calls
- * [onDismiss].
+ * [onDismiss]. It is never taller than `share.sheetMaxHeight` of its room, so the page under it always shows, and
+ * what is long inside it scrolls.
  */
 @Composable
 fun ModalSheet(
@@ -126,8 +129,10 @@ fun ModalSheet(
             )
         }
         AnimatedVisibility(visible, enter = enter, exit = exit) {
-            // The sheet takes every touch on it, so nothing falls through to the page beneath.
-            SheetSurface(Modifier.pointerInput(Unit) { detectTapGestures { } }, content = content)
+            Box(Modifier.fillMaxHeight(Shares.sheetMaxHeight), contentAlignment = Alignment.BottomCenter) {
+                // The sheet takes every touch on it, so nothing falls through to the page beneath.
+                SheetSurface(Modifier.pointerInput(Unit) { detectTapGestures { } }, content = content)
+            }
         }
     }
 }

@@ -16,6 +16,9 @@ internal object BoardMeasure {
     /** `.hmoon`: the moon in the main page's head. */
     val headMoon: Dp = 36.dp
 
+    /** H4: the moon at the head of its own page. */
+    val pageMoon: Dp = 150.dp
+
     /** U2: the most room the bar takes at the end of a line under the main page's head. */
     val lineBar: Dp = 56.dp
 

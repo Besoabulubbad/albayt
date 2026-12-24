@@ -79,6 +79,7 @@ import app.albayt.core.designsystem.resources.ic_sun
 import app.albayt.core.designsystem.resources.ic_sun_moon
 import app.albayt.core.designsystem.resources.ic_sunrise
 import app.albayt.core.designsystem.resources.ic_sunset
+import app.albayt.core.designsystem.resources.ic_target
 import app.albayt.core.designsystem.resources.ic_timer
 import app.albayt.core.designsystem.resources.ic_trash_2
 import app.albayt.core.designsystem.resources.ic_user
@@ -171,6 +172,7 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     Moonset(Res.drawable.ic_sunset),
     Direction(Res.drawable.ic_compass),
     Location(Res.drawable.ic_map_pin),
+    Here(Res.drawable.ic_target), // where something is now: the moon in the sky (H4)
 
     // Settings and states
     ThemeLight(Res.drawable.ic_sun),

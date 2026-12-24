@@ -1,0 +1,24 @@
+plugins {
+    id("albayt.kmp.feature")
+    id("albayt.screenshot")
+}
+
+kotlin {
+    sourceSets {
+        commonMain.dependencies {
+            api(project(":core:model")) // the moon and the city as the page shows them
+            api(project(":core:common")) // MoonViewModel takes the DispatcherProvider
+            api(project(":core:platform")) // the approximate location, asked for from the city sheet
+            implementation(libs.kotlinx.datetime) // times in the city's own time
+        }
+        commonTest.dependencies {
+            // The ViewModel test runs the real use cases over a fixed sky and a short city list.
+            implementation(project(":core:data"))
+            implementation(libs.turbine)
+        }
+    }
+}
+
+compose.resources {
+    packageOfResClass = "app.albayt.feature.moon.resources"
+}

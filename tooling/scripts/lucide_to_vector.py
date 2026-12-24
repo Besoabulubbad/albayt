@@ -40,6 +40,8 @@ ICONS = [
     "ellipsis", "sun-moon",
     # Design v10 (design/v10/ICONS.md): a locked place, a person.
     "lock", "user",
+    # The moon page (H4): where the moon is now.
+    "target",
 ]
 
 

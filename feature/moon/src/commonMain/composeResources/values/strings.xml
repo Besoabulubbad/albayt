@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Moon page (design v10 H4, H4b). Words follow design/v10/COPY.md: no exclamation marks, no guilt. -->
+<resources>
+    <string name="moon_title">القمر</string>
+    <string name="moon_back">رجوع</string>
+
+    <!-- Under the moon: the night of the month with the month's name, then the phase, the lit part and the distance -->
+    <string name="moon_night">الليلة %1$s من %2$s</string>
+    <string name="moon_lit">مضيء %1$s٪</string>
+    <string name="moon_distance">يبعد %1$s كم</string>
+
+    <!-- The eight phases: the words the main page's head uses -->
+    <string name="moon_phase_new">محاق</string>
+    <string name="moon_phase_waxing_crescent">هلال</string>
+    <string name="moon_phase_first_quarter">تربيع أول</string>
+    <string name="moon_phase_waxing_gibbous">أحدب متزايد</string>
+    <string name="moon_phase_full">بدر</string>
+    <string name="moon_phase_waning_gibbous">أحدب متناقص</string>
+    <string name="moon_phase_last_quarter">تربيع أخير</string>
+    <string name="moon_phase_waning_crescent">هلال متناقص</string>
+
+    <!-- The twelve months by their known names, with no year -->
+    <string name="moon_month_muharram">محرم</string>
+    <string name="moon_month_safar">صفر</string>
+    <string name="moon_month_rabi_al_awwal">ربيع الأول</string>
+    <string name="moon_month_rabi_al_thani">ربيع الآخر</string>
+    <string name="moon_month_jumada_al_ula">جمادى الأولى</string>
+    <string name="moon_month_jumada_al_akhira">جمادى الآخرة</string>
+    <string name="moon_month_rajab">رجب</string>
+    <string name="moon_month_shaban">شعبان</string>
+    <string name="moon_month_ramadan">رمضان</string>
+    <string name="moon_month_shawwal">شوال</string>
+    <string name="moon_month_dhu_al_qadah">ذو القعدة</string>
+    <string name="moon_month_dhu_al_hijjah">ذو الحجة</string>
+
+    <!-- The eight directions -->
+    <string name="moon_direction_n">الشمال</string>
+    <string name="moon_direction_ne">الشمال الشرقي</string>
+    <string name="moon_direction_e">الشرق</string>
+    <string name="moon_direction_se">الجنوب الشرقي</string>
+    <string name="moon_direction_s">الجنوب</string>
+    <string name="moon_direction_sw">الجنوب الغربي</string>
+    <string name="moon_direction_w">الغرب</string>
+    <string name="moon_direction_nw">الشمال الغربي</string>
+    <string name="moon_degrees">%1$s°</string>
+
+    <!-- «القمر الآن»: where it is at this moment, or that it is down and when and where it rises -->
+    <string name="moon_now_in">القمر الآن في %1$s</string>
+    <string name="moon_now_height">ارتفاعه %1$s فوق الأفق</string>
+    <string name="moon_now_down">القمر تحت الأفق الآن</string>
+    <string name="moon_now_rises">يشرق %1$s من %2$s</string>
+    <string name="moon_now_no_rise">لا يشرق اليوم</string>
+
+    <!-- The card of three -->
+    <string name="moon_rises">يشرق</string>
+    <string name="moon_highest">أعلاه</string>
+    <string name="moon_sets">يغرب</string>
+    <string name="moon_no_set">لا يغرب</string>
+    <string name="moon_no_time">—</string>
+
+    <!-- The city -->
+    <string name="moon_city_change">غيّر المدينة</string>
+    <string name="moon_city_choose">اختر مدينتك لترى الشروق والغروب</string>
+    <string name="moon_cities_title">مدينتك</string>
+    <string name="moon_cities_location">استخدم موقعي التقريبي</string>
+    <string name="moon_cities_location_about">نحسب الشروق والغروب على جهازك</string>
+    <string name="moon_cities_location_none">الموقع غير متاح ، اختر مدينتك من القائمة</string>
+    <string name="moon_cities_search">ابحث عن مدينة</string>
+    <string name="moon_cities_clear">امسح</string>
+    <string name="moon_cities_none">لم نجد مدينة بهذا الاسم</string>
+</resources>

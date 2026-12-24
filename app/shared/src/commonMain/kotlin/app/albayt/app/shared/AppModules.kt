@@ -18,6 +18,7 @@ import app.albayt.core.platform.platformModule
 import app.albayt.core.quran.quranModule
 import app.albayt.feature.account.accountModule
 import app.albayt.feature.home.homeModule
+import app.albayt.feature.moon.moonModule
 import app.albayt.feature.mushaf.mushafModule
 import app.albayt.feature.quranhub.quranHubModule
 import kotlinx.coroutines.flow.first
@@ -53,6 +54,7 @@ val appModules: List<Module> = listOf(
     dataModule,
     domainModule,
     homeModule,
+    moonModule,
     accountModule,
     quranHubModule,
     mushafModule,

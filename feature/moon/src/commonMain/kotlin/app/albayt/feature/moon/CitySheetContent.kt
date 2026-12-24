@@ -1,0 +1,105 @@
+package app.albayt.feature.moon
+
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.component.Divider
+import app.albayt.core.designsystem.component.ListRow
+import app.albayt.core.designsystem.component.RowList
+import app.albayt.core.designsystem.component.RowTrailing
+import app.albayt.core.designsystem.component.SearchField
+import app.albayt.core.designsystem.component.SearchFieldLabels
+import app.albayt.core.designsystem.icon.AppIcon
+import app.albayt.core.localization.AppFormatter
+import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.model.City
+import app.albayt.feature.moon.resources.Res
+import app.albayt.feature.moon.resources.moon_cities_clear
+import app.albayt.feature.moon.resources.moon_cities_location
+import app.albayt.feature.moon.resources.moon_cities_location_about
+import app.albayt.feature.moon.resources.moon_cities_location_none
+import app.albayt.feature.moon.resources.moon_cities_none
+import app.albayt.feature.moon.resources.moon_cities_search
+import app.albayt.feature.moon.resources.moon_cities_title
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * What the sheet «مدينتك» holds (design v10 H4b): «استخدم موقعي التقريبي», the search, and the cities to choose
+ * from, which scroll inside the sheet. The city stays on the phone.
+ *
+ * - While the phone finds its place a ring turns at the row's end. If it cannot, or leave is refused, the row says
+ *   «الموقع غير متاح ، اختر مدينتك من القائمة», and the list is still there.
+ * - A search that finds nothing says so in one line.
+ */
+@Composable
+internal fun ColumnScope.CitySheetContent(sheet: CitySheet, onIntent: (MoonIntent) -> Unit, reducedMotion: Boolean) {
+    val colors = AppTheme.colors
+    BasicText(
+        stringResource(Res.string.moon_cities_title),
+        style = AppTheme.text.subhead.copy(color = colors.text),
+        modifier = Modifier.semantics { heading() },
+    )
+    RowList(inSheet = true) {
+        ListRow(
+            title = stringResource(Res.string.moon_cities_location),
+            subtitle = stringResource(
+                if (sheet.noLocation) Res.string.moon_cities_location_none else Res.string.moon_cities_location_about,
+            ),
+            icon = AppIcon.Location,
+            trailing = if (sheet.locating) RowTrailing.Busy(still = reducedMotion) else RowTrailing.None,
+            onClick = { onIntent(MoonIntent.UseLocation) },
+        )
+    }
+    SearchField(
+        value = sheet.query,
+        onValueChange = { onIntent(MoonIntent.Search(it)) },
+        placeholder = stringResource(Res.string.moon_cities_search),
+        labels = SearchFieldLabels(clear = stringResource(Res.string.moon_cities_clear)),
+    )
+    // The list keeps its room whatever it holds, so the sheet does not jump while a name is typed.
+    Box(Modifier.weight(1f)) {
+        if (sheet.cities.isNotEmpty()) {
+            CityList(sheet.cities, onChoose = { onIntent(MoonIntent.Choose(it)) })
+        } else if (!sheet.searching) {
+            BasicText(
+                stringResource(Res.string.moon_cities_none),
+                style = AppTheme.text.meta.copy(color = colors.textMuted),
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+    }
+}
+
+@Composable
+private fun CityList(cities: List<City>, onChoose: (City) -> Unit) {
+    val language = LocalAppLanguage.current
+    val format = remember(language) { AppFormatter(language) }
+    // Two cities of one name are told apart by their region.
+    val shared = remember(cities) { cities.groupingBy { it.name }.eachCount().filterValues { it > 1 }.keys }
+    // A new list starts from its top.
+    RowList(inSheet = true, scroll = remember(cities) { ScrollState(0) }) {
+        cities.forEachIndexed { index, city ->
+            if (index > 0) Divider()
+            ListRow(
+                title = city.name,
+                subtitle = where(city, format, withRegion = city.name in shared),
+                onClick = { onChoose(city) },
+            )
+        }
+    }
+}
+
+/** A city's country, and before it its region when another city in the list has the same name. */
+private fun where(city: City, format: AppFormatter, withRegion: Boolean): String {
+    val region = city.region?.takeIf { withRegion && it != city.name }
+    return if (region != null) format.parts(region, city.country.name) else city.country.name
+}
