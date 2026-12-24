@@ -18,16 +18,24 @@
     <string name="reader_ayahs_few">%1$s آيات</string>
     <string name="reader_ayahs_many">%1$s آية</string>
     <string name="reader_ayahs_other">%1$s آية</string>
-    <!-- The ayah sheet (design v8 C3) -->
+    <!-- The ayah bar (design v10 Q3, Q3c) and the sheet of «المزيد» -->
     <string name="reader_sheet_title">%1$s ، الآية %2$s</string>
-    <string name="reader_save">احفظ</string>
+    <string name="reader_bookmark">علامة</string>
     <string name="reader_saved">محفوظة</string>
     <string name="reader_share">شارك</string>
     <string name="reader_copy">انسخ</string>
     <!-- Shared and copied with the verse, after it -->
     <string name="reader_share_ref">سورة %1$s ، الآية %2$s</string>
-    <string name="reader_notice_saved">حُفظت في المحفوظات</string>
-    <string name="reader_notice_removed">أُزيلت من المحفوظات</string>
+    <!-- The line after «علامة» (Q3c), and its way to the sheet of collections (Q3d) -->
+    <string name="reader_notice_saved">حُفظت في العلامات.</string>
+    <string name="reader_notice_removed">أُزيلت من العلامات.</string>
+    <string name="reader_collect">أضف إلى مجموعة</string>
+    <string name="reader_collection_new">مجموعة جديدة</string>
+    <!-- Asking for the new collection's name: not drawn on the board (design-requests, "Decided, not asked") -->
+    <string name="reader_collection_name">اسم المجموعة</string>
+    <string name="reader_collection_name_limit">حتى %1$s حرفًا.</string>
+    <string name="reader_collection_name_taken">لديك مجموعة بهذا الاسم.</string>
+    <string name="reader_collection_add">أضف</string>
     <string name="reader_notice_copied">نُسخت الآية</string>
     <string name="reader_notice_copied_many">نُسخت الآيات</string>
     <!-- The exact page fonts (ADR 0013). Copy by docs/guides/copy-and-accessibility.md §3, pending the designer (design-requests §3). -->

@@ -58,7 +58,6 @@ import app.albayt.core.designsystem.component.ReaderTopBarHeight
 import app.albayt.core.designsystem.component.ReaderTopBarLabels
 import app.albayt.core.designsystem.component.RepeatMode
 import app.albayt.core.designsystem.component.ScrolledPage
-import app.albayt.core.designsystem.component.Toast
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.printed
 import app.albayt.core.designsystem.printedLineWidth
@@ -90,6 +89,7 @@ import app.albayt.feature.mushaf.resources.reader_ayahs_zero
 import app.albayt.feature.mushaf.resources.reader_back
 import app.albayt.feature.mushaf.resources.reader_band_ayahs
 import app.albayt.feature.mushaf.resources.reader_band_order
+import app.albayt.feature.mushaf.resources.reader_bookmark
 import app.albayt.feature.mushaf.resources.reader_copy
 import app.albayt.feature.mushaf.resources.reader_error
 import app.albayt.feature.mushaf.resources.reader_fonts_body
@@ -100,16 +100,9 @@ import app.albayt.feature.mushaf.resources.reader_fonts_wifi
 import app.albayt.feature.mushaf.resources.reader_hizb
 import app.albayt.feature.mushaf.resources.reader_juz
 import app.albayt.feature.mushaf.resources.reader_listen
-import app.albayt.feature.mushaf.resources.reader_listening_unavailable
 import app.albayt.feature.mushaf.resources.reader_loading
 import app.albayt.feature.mushaf.resources.reader_more
 import app.albayt.feature.mushaf.resources.reader_next
-import app.albayt.feature.mushaf.resources.reader_notice_copied
-import app.albayt.feature.mushaf.resources.reader_notice_copied_many
-import app.albayt.feature.mushaf.resources.reader_notice_download_waits
-import app.albayt.feature.mushaf.resources.reader_notice_downloading
-import app.albayt.feature.mushaf.resources.reader_notice_removed
-import app.albayt.feature.mushaf.resources.reader_notice_saved
 import app.albayt.feature.mushaf.resources.reader_of
 import app.albayt.feature.mushaf.resources.reader_order
 import app.albayt.feature.mushaf.resources.reader_page
@@ -123,7 +116,6 @@ import app.albayt.feature.mushaf.resources.reader_repeat_ayah
 import app.albayt.feature.mushaf.resources.reader_repeat_off
 import app.albayt.feature.mushaf.resources.reader_repeat_surah
 import app.albayt.feature.mushaf.resources.reader_retry
-import app.albayt.feature.mushaf.resources.reader_save
 import app.albayt.feature.mushaf.resources.reader_saved
 import app.albayt.feature.mushaf.resources.reader_search
 import app.albayt.feature.mushaf.resources.reader_settings
@@ -137,7 +129,6 @@ import app.albayt.feature.mushaf.resources.reader_speed_125
 import app.albayt.feature.mushaf.resources.reader_speed_15
 import app.albayt.feature.mushaf.resources.reader_stop_listening
 import app.albayt.feature.mushaf.resources.reader_surah
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.stringResource
@@ -208,6 +199,7 @@ private fun ReaderContent(
             }
             if (passage != null) RecitationRow(passage, state.recitation, format, onIntent)
         }
+        CollectionSheets(state, format, onIntent, reducedMotion)
         ModalSheet(
             visible = state.askMobileData,
             onDismiss = { onIntent(MushafIntent.PostponeMobileData) },
@@ -217,8 +209,6 @@ private fun ReaderContent(
         ) {
             MobileDataQuestion(format)
         }
-        // Over the sheet, so the confirmation is seen while the sheet is open.
-        Notice(state.notice, onIntent, Modifier.align(Alignment.TopCenter))
     }
 }
 
@@ -341,9 +331,12 @@ private fun Pages(
     val still by remember { derivedStateOf { pager.currentPage == pager.settledPage } }
     // It is a window of its own, over everything: an open sheet hides it.
     val barFits = state.selection != null && !state.sheetOpen && still
+    // How much of the page's foot the line of confirmation takes while it shows: the bar keeps clear of it.
+    var lineHeight by remember { mutableStateOf(0) }
     selectionBounds[pager.currentPage + 1]?.takeIf { barFits && it.overlaps(area) }?.let {
         val underBar = with(LocalDensity.current) { scrolled?.top?.toPx() ?: 0f }
-        SelectionBar(state, it.intersect(area), area.copy(top = area.top + underBar), format, onIntent)
+        val free = area.copy(top = area.top + underBar, bottom = area.bottom - lineHeight)
+        SelectionBar(state, it.intersect(area), free, format, onIntent)
     }
     HorizontalPager(
         state = pager,
@@ -356,6 +349,7 @@ private fun Pages(
             if (bounds == null) selectionBounds.remove(number) else selectionBounds[number] = bounds
         }
     }
+    ReaderNotice(state, onIntent) { lineHeight = it }
 }
 
 /**
@@ -494,7 +488,7 @@ private fun spokenAyahs(page: ReaderPage, format: AppFormatter): Map<AyahKey, Pr
     }
 }
 
-/** The ayah sheet (design v8 C3): «البقرة ، الآية ٢٥٥», then احفظ / شارك / انسخ. */
+/** The ayah sheet (design v8 C3): «البقرة ، الآية ٢٥٥», then علامة / شارك / انسخ. */
 @Composable
 private fun Sheet(about: AyahAbout, saved: Boolean, format: AppFormatter, onIntent: (MushafIntent) -> Unit) {
     val key = about.ayah.key
@@ -505,7 +499,7 @@ private fun Sheet(about: AyahAbout, saved: Boolean, format: AppFormatter, onInte
         actions = listOf(
             AyahAction(
                 icon = if (saved) AppIcon.Saved else AppIcon.Save,
-                label = stringResource(if (saved) Res.string.reader_saved else Res.string.reader_save),
+                label = stringResource(if (saved) Res.string.reader_saved else Res.string.reader_bookmark),
                 onClick = { onIntent(MushafIntent.ToggleSave) },
             ),
             AyahAction(AppIcon.Share, stringResource(Res.string.reader_share), { onIntent(MushafIntent.Share(text)) }),
@@ -514,36 +508,6 @@ private fun Sheet(about: AyahAbout, saved: Boolean, format: AppFormatter, onInte
         ask = null,
     )
 }
-
-/** The confirmation after an action, for four seconds (design v8 §6 Toast). */
-@Composable
-private fun Notice(notice: Notice?, onIntent: (MushafIntent) -> Unit, modifier: Modifier) {
-    if (notice == null) return
-    LaunchedEffect(notice) {
-        delay(NOTICE_MS)
-        onIntent(MushafIntent.NoticeShown)
-    }
-    val text = when (notice) {
-        Notice.Saved -> stringResource(Res.string.reader_notice_saved)
-        Notice.Removed -> stringResource(Res.string.reader_notice_removed)
-        Notice.Copied -> stringResource(Res.string.reader_notice_copied)
-        Notice.CopiedMany -> stringResource(Res.string.reader_notice_copied_many)
-        Notice.ListeningUnavailable -> stringResource(Res.string.reader_listening_unavailable)
-        Notice.Downloading -> stringResource(Res.string.reader_notice_downloading)
-        Notice.DownloadWaitsForWifi -> stringResource(Res.string.reader_notice_download_waits)
-    }
-    Box(modifier.padding(Space.screenGutter)) {
-        val icon = when (notice) {
-            Notice.Saved -> AppIcon.Saved
-            Notice.ListeningUnavailable -> AppIcon.Reciter
-            Notice.Downloading, Notice.DownloadWaitsForWifi -> AppIcon.Download
-            else -> AppIcon.Done
-        }
-        Toast(text, icon = icon)
-    }
-}
-
-private const val NOTICE_MS = 4_000L
 
 /** While the current page waits for its exact font and the download runs: «يُنزَّل خط المصحف الدقيق ، ١٢٠ من ٦٠٤». */
 @Composable
@@ -659,8 +623,9 @@ private const val SPEED_FASTER = 1.5f
 private const val SPEED_SLOW = 0.75f
 
 /**
- * The ayah bar beside the selection (owner, 2026-12-04): play (from the ayah onwards, or exactly the selected ayahs),
- * save, share, copy and «المزيد». Above the selection, or below it near the page's top.
+ * The ayah bar beside the selection (design v10 Q3): استمع (from the ayah onwards, or exactly the selected ayahs),
+ * انسخ, شارك, علامة, which is «محفوظة» with its mark filled once every selected ayah has its bookmark (Q3c), and
+ * «المزيد». Above the selection, or below it near the page's top; never over the line of confirmation.
  */
 @Composable
 private fun SelectionBar(
@@ -682,20 +647,20 @@ private fun SelectionBar(
                 onIntent(MushafIntent.PlaySelection)
             },
             actions = listOfNotNull(
-                AyahBarAction(
-                    if (state.saved) AppIcon.Saved else AppIcon.Save,
-                    stringResource(if (state.saved) Res.string.reader_saved else Res.string.reader_save),
-                ) { onIntent(MushafIntent.ToggleSave) },
-                text?.let { shared ->
-                    AyahBarAction(AppIcon.Share, stringResource(Res.string.reader_share)) {
-                        onIntent(MushafIntent.Share(shared))
-                    }
-                },
                 text?.let { copied ->
                     AyahBarAction(AppIcon.Copy, stringResource(Res.string.reader_copy)) {
                         onIntent(MushafIntent.Copy(copied))
                     }
                 },
+                text?.let { shared ->
+                    AyahBarAction(AppIcon.Share, stringResource(Res.string.reader_share)) {
+                        onIntent(MushafIntent.Share(shared))
+                    }
+                },
+                AyahBarAction(
+                    if (state.saved) AppIcon.Saved else AppIcon.Save,
+                    stringResource(if (state.saved) Res.string.reader_saved else Res.string.reader_bookmark),
+                ) { onIntent(MushafIntent.ToggleSave) },
                 AyahBarAction(AppIcon.More, stringResource(Res.string.reader_more)) {
                     onIntent(MushafIntent.More(open = true))
                 },
@@ -724,7 +689,7 @@ private fun Failed(page: Int, onIntent: (MushafIntent) -> Unit) {
 }
 
 /** «آية واحدة»، «آيتان»، «٧ آيات»، «٣٠ آية». */
-private val Ayahs = Plural(
+internal val Ayahs = Plural(
     Res.string.reader_ayahs_zero,
     Res.string.reader_ayahs_one,
     Res.string.reader_ayahs_two,

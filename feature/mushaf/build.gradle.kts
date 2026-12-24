@@ -8,6 +8,7 @@ kotlin {
         commonMain.dependencies {
             api(project(":core:model")) // the page, its lines and its ayahs
             api(project(":core:platform")) // MushafViewModel takes NetworkInfo; sharing a verse, reduced motion
+            api(project(":core:analytics")) // MushafViewModel counts what is done with the selected ayahs
             implementation(project(":core:common"))
         }
         commonTest.dependencies {

@@ -35,6 +35,7 @@ import app.albayt.core.designsystem.resources.ic_external_link
 import app.albayt.core.designsystem.resources.ic_eye
 import app.albayt.core.designsystem.resources.ic_flag
 import app.albayt.core.designsystem.resources.ic_info
+import app.albayt.core.designsystem.resources.ic_layers
 import app.albayt.core.designsystem.resources.ic_lightbulb
 import app.albayt.core.designsystem.resources.ic_list
 import app.albayt.core.designsystem.resources.ic_lock
@@ -109,6 +110,7 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     Saved(Res.drawable.ic_bookmark_check_filled),
     Share(Res.drawable.ic_share_2),
     Copy(Res.drawable.ic_copy),
+    Collection(Res.drawable.ic_layers), // one of the person's collections of ayahs (Q3d)
 
     // Listening
     Play(Res.drawable.ic_play), // media play never mirrors; only chevrons and arrows do

@@ -2,21 +2,25 @@ package app.albayt.core.designsystem.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
@@ -82,6 +86,11 @@ private fun BarButton(action: AyahBarAction, fill: Color, content: Color) {
  * Shows [content] (the [AyahBar]) beside [anchor], the selection's bounds in the window: above it, or below it when
  * there is no room above it in [page] (the page's bounds in the window). Taps elsewhere reach the page; Back calls
  * [onDismiss].
+ *
+ * The bar is a window of its own, and on Android a window takes its text size and its direction from the phone, not
+ * from the app. So the app's own are handed to it: the bar's words follow «حجم النص» like every other word, and it
+ * reads right to left wherever the app does. It is never wider than the page less 8 at each side, so at large text
+ * it wraps to two rows (Q3) and keeps clear of the screen's edges.
  */
 @Composable
 fun AyahBarPopup(
@@ -95,7 +104,9 @@ fun AyahBarPopup(
         isBackEnabled = true,
         onBackCompleted = onDismiss,
     )
-    val gap = with(LocalDensity.current) { Space.s8.toPx() }
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val gap = with(density) { Space.s8.toPx() }
     val provider = remember(anchor, page, gap) {
         object : PopupPositionProvider {
             override fun calculatePosition(
@@ -106,7 +117,12 @@ fun AyahBarPopup(
             ): IntOffset = ayahBarPosition(anchor, page, gap, windowSize.width, popupContentSize)
         }
     }
-    Popup(popupPositionProvider = provider, properties = PopupProperties(focusable = false)) { content() }
+    Popup(popupPositionProvider = provider, properties = PopupProperties(focusable = false)) {
+        CompositionLocalProvider(LocalDensity provides density, LocalLayoutDirection provides direction) {
+            val widest = with(density) { (page.width - 2 * gap).coerceAtLeast(0f).toDp() }
+            Box(Modifier.widthIn(max = widest)) { content() }
+        }
+    }
 }
 
 /**

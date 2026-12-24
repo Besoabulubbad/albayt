@@ -1,5 +1,6 @@
 package app.albayt.feature.mushaf
 
+import app.albayt.core.analytics.Analytics
 import app.albayt.core.audio.AudioEngine
 import app.albayt.core.audio.EnginePosition
 import app.albayt.core.audio.RecitationPlayer
@@ -43,10 +44,12 @@ import app.albayt.core.navigation.MushafKey
 import app.albayt.core.platform.NetworkInfo
 import app.albayt.core.quran.QuranReader
 import app.albayt.core.testing.FakeScreenReader
+import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.runAppTest
 import app.albayt.core.ui.ScreenState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -57,7 +60,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Instant
 
 class MushafViewModelTest {
 
@@ -90,15 +96,27 @@ class MushafViewModelTest {
         override suspend fun pageOpened(page: Int) = Unit
     }
 
+    /** «العلامات» is the collection "default"; the ones the person named are "c1", "c2"… in the order made. */
     private class Collections : CollectionsRepository {
         val members = MutableStateFlow<Map<AyahKey, Set<String>>>(emptyMap())
-        override fun collections(): Flow<List<VerseCollection>> = emptyFlow()
+        val named = MutableStateFlow<List<Pair<String, String>>>(emptyList())
+        override fun collections(): Flow<List<VerseCollection>> = combine(named, members) { named, members ->
+            (listOf("default" to null) + named).map { (id, name) ->
+                val verses = members.values.count { id in it }
+                VerseCollection(id, name, isDefault = id == "default", verses, Instant.fromEpochMilliseconds(0))
+            }
+        }
         override fun verses(collectionId: String): Flow<List<CollectedVerse>> = emptyFlow()
-        override fun placesOf(key: AyahKey): Flow<List<CollectionPlace>> = members.map { all ->
-            all[key].orEmpty().map { CollectionPlace(it, null, isDefault = true, note = null) }
+        override fun placesOf(key: AyahKey): Flow<List<CollectionPlace>> = combine(named, members) { named, all ->
+            val names = named.toMap()
+            all[key].orEmpty().map { CollectionPlace(it, names[it], isDefault = it == "default", note = null) }
         }
         override suspend fun ensureDefault() = "default"
-        override suspend fun create(name: String) = error("unused")
+        override suspend fun create(name: String): String {
+            val id = "c${named.value.size + 1}"
+            named.value += id to name.trim()
+            return id
+        }
         override suspend fun rename(collectionId: String, name: String) = Unit
         override suspend fun delete(collectionId: String) = Unit
         override suspend fun setMembership(key: AyahKey, collectionIds: Set<String>, quote: WordRange?) {
@@ -251,6 +269,9 @@ class MushafViewModelTest {
         assertEquals(false, model.state.value.playback.active)
     }
 
+    /** What the reader would have counted. */
+    private val sent = RecordingSink()
+
     private fun TestScope.model(
         key: MushafKey,
         reading: Reading,
@@ -268,6 +289,7 @@ class MushafViewModelTest {
         listening,
         downloads,
         screenReader,
+        Analytics(sent),
     )
 
     private companion object {
@@ -625,6 +647,232 @@ class MushafViewModelTest {
 
         model.onIntent(MushafIntent.CloseSheet)
         assertNull(model.state.value.selection)
+    }
+
+    @Test
+    fun the_bookmark_is_apart_from_the_collections() = runAppTest {
+        val collections = Collections()
+        val patience = collections.create("الصبر")
+        collections.setMembership(AyahKey(2, 40), setOf(patience), quote = null)
+        val model = model(MushafKey(page = 40), Reading(), collections)
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
+        testScheduler.advanceUntilIdle()
+        assertEquals(false, model.state.value.saved, "in a collection is not bookmarked: the bar says «علامة»")
+
+        model.onIntent(MushafIntent.ToggleSave)
+        testScheduler.advanceUntilIdle()
+        assertEquals(setOf("default", patience), collections.members.value[AyahKey(2, 40)])
+        assertEquals(true, model.state.value.saved)
+
+        model.onIntent(MushafIntent.ToggleSave)
+        testScheduler.advanceUntilIdle()
+        assertEquals(setOf(patience), collections.members.value[AyahKey(2, 40)], "the collection keeps its ayah")
+        assertEquals(false, model.state.value.saved)
+    }
+
+    @Test
+    fun the_saved_line_opens_the_collections_and_a_row_puts_the_ayah_in_and_takes_it_out() = runAppTest {
+        val collections = Collections()
+        val patience = collections.create("الصبر")
+        val thanks = collections.create("الشكر")
+        val model = model(MushafKey(page = 40), Reading(), collections)
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.Collections(open = true))
+        assertNull(model.state.value.collecting, "nothing is selected: there is nothing to collect")
+
+        model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.ToggleSave)
+        testScheduler.advanceUntilIdle()
+        assertEquals(Notice.Saved, model.state.value.notice)
+
+        model.onIntent(MushafIntent.Collections(open = true))
+        testScheduler.advanceUntilIdle()
+        val open = assertNotNull(model.state.value.collecting)
+        assertNull(model.state.value.notice, "the line that led here goes")
+        assertTrue(model.state.value.sheetOpen, "the ayah bar is hidden under the sheet")
+        assertEquals(listOf(patience, thanks), open.collections?.map { it.id }, "«العلامات» is not a collection")
+        assertEquals(emptySet(), open.holding, "the bookmark is not a check")
+
+        model.onIntent(MushafIntent.InCollection(thanks))
+        testScheduler.advanceUntilIdle()
+        assertEquals(setOf("default", thanks), collections.members.value[AyahKey(2, 40)], "the bookmark stays")
+        assertEquals(setOf(thanks), model.state.value.collecting?.holding)
+        assertEquals(listOf(0, 1), model.state.value.collecting?.collections?.map { it.verseCount })
+
+        model.onIntent(MushafIntent.InCollection(thanks))
+        testScheduler.advanceUntilIdle()
+        assertEquals(setOf("default"), collections.members.value[AyahKey(2, 40)])
+        assertEquals(emptySet(), model.state.value.collecting?.holding)
+
+        model.onIntent(MushafIntent.Collections(open = false))
+        assertNull(model.state.value.collecting)
+        assertEquals(AyahKey(2, 40), model.state.value.selection?.from, "the selection is still there")
+    }
+
+    @Test
+    fun a_collection_is_checked_only_when_it_holds_every_selected_ayah() = runAppTest {
+        val collections = Collections()
+        val patience = collections.create("الصبر")
+        collections.setMembership(AyahKey(2, 40), setOf(patience), quote = null)
+        val model = model(MushafKey(page = 40), Reading(), collections)
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
+        model.onIntent(MushafIntent.LongPressWord(page = 41, line = 0, word = 0))
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.Collections(open = true))
+        testScheduler.advanceUntilIdle()
+        assertEquals(emptySet(), model.state.value.collecting?.holding, "one of the two is not in it")
+
+        model.onIntent(MushafIntent.InCollection(patience))
+        testScheduler.advanceUntilIdle()
+        assertEquals(setOf(patience), collections.members.value[AyahKey(2, 41)], "the tap adds the missing one")
+        assertEquals(setOf(patience), model.state.value.collecting?.holding)
+
+        model.onIntent(MushafIntent.InCollection(patience))
+        testScheduler.advanceUntilIdle()
+        assertEquals(emptySet(), collections.members.value[AyahKey(2, 40)], "and again takes both out")
+        assertEquals(emptySet(), collections.members.value[AyahKey(2, 41)])
+    }
+
+    @Test
+    fun a_new_collection_needs_a_name_of_its_own_and_then_holds_the_selection() = runAppTest {
+        val collections = Collections()
+        collections.create("الصبر")
+        val model = model(MushafKey(page = 40), Reading(), collections)
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.Collections(open = true))
+        testScheduler.advanceUntilIdle()
+        fun asked() = assertNotNull(model.state.value.collecting)
+
+        model.onIntent(MushafIntent.NameCollection(asking = true))
+        assertTrue(asked().naming)
+        assertFalse(asked().name.usable, "nothing typed yet")
+        model.onIntent(MushafIntent.NameTyped("   "))
+        assertFalse(asked().name.usable, "spaces are not a name")
+        model.onIntent(MushafIntent.NameDone)
+        testScheduler.advanceUntilIdle()
+        assertTrue(asked().naming, "the done key does nothing without a name")
+        assertEquals(1, collections.named.value.size)
+
+        model.onIntent(MushafIntent.NameTyped(" الصبر "))
+        assertTrue(asked().name.taken, "one of the person's collections has this name")
+        assertFalse(asked().name.usable)
+        model.onIntent(MushafIntent.NameDone)
+        testScheduler.advanceUntilIdle()
+        assertEquals(1, collections.named.value.size)
+
+        model.onIntent(MushafIntent.NameTyped("م".repeat(60)))
+        assertEquals(40, asked().name.text.length, "a name is at most forty characters")
+
+        model.onIntent(MushafIntent.NameCollection(asking = false))
+        assertFalse(asked().naming, "closing the asking comes back to the list")
+        model.onIntent(MushafIntent.NameCollection(asking = true))
+        assertEquals(40, asked().name.text.length, "what was typed is still there")
+
+        model.onIntent(MushafIntent.NameTyped("  آيات   الدعاء "))
+        assertTrue(asked().name.usable)
+        model.onIntent(MushafIntent.NameDone)
+        model.onIntent(MushafIntent.NameDone) // a second press, before the first has finished
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf("الصبر", "آيات الدعاء"), collections.named.value.map { it.second }, "made once, tidy")
+        val made = collections.named.value.last().first
+        assertEquals(setOf(made), collections.members.value[AyahKey(2, 40)], "the selected ayah is in it")
+        assertFalse(asked().naming, "the list is back")
+        assertEquals("", asked().name.text, "and the field is empty for the next one")
+        assertEquals(setOf(made), asked().holding, "the new collection shows with its check")
+        assertEquals(listOf("الصبر", "آيات الدعاء"), asked().collections?.map { it.name })
+    }
+
+    @Test
+    fun what_is_done_with_the_selection_is_counted_and_never_what_was_selected() = runAppTest {
+        val collections = Collections()
+        val patience = collections.create("الصبر")
+        val model = model(MushafKey(page = 40), Reading(), collections)
+        testScheduler.advanceUntilIdle()
+        assertEquals(emptyList(), sent.events, "opening the reader selects nothing")
+
+        model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
+        model.onIntent(MushafIntent.LongPressWord(page = 42, line = 0, word = 0))
+        model.onIntent(MushafIntent.LongPressWord(page = 41, line = 0, word = 0)) // the same selection, made shorter
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf("ayah_select{count=one}", "ayah_select{count=several}"), sent.events)
+        sent.events.clear()
+
+        model.onIntent(MushafIntent.Copy("…"))
+        model.onIntent(MushafIntent.Share("…"))
+        model.onIntent(MushafIntent.More(open = true))
+        model.onIntent(MushafIntent.More(open = false))
+        model.onIntent(MushafIntent.ToggleSave)
+        testScheduler.advanceUntilIdle()
+        assertEquals(
+            listOf(
+                "ayah_action{action=copy}",
+                "ayah_action{action=share}",
+                "ayah_action{action=more}",
+                "ayah_action{action=bookmark}",
+                "bookmark_set{on=yes}",
+            ),
+            sent.events,
+        )
+        sent.events.clear()
+
+        model.onIntent(MushafIntent.Collections(open = true))
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.InCollection(patience))
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.InCollection(patience)) // taken out again: not an add
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.NameCollection(asking = true))
+        model.onIntent(MushafIntent.NameTyped("الشكر"))
+        model.onIntent(MushafIntent.NameDone)
+        testScheduler.advanceUntilIdle()
+        assertEquals(
+            listOf(
+                "collection_add{from=saved_line}",
+                "collection_create{count=2-5}",
+                "collection_add{from=saved_line}",
+            ),
+            sent.events,
+            "the second collection the person has; its name is never sent",
+        )
+        sent.events.clear()
+
+        model.onIntent(MushafIntent.Collections(open = false))
+        model.onIntent(MushafIntent.ToggleSave)
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.PlaySelection)
+        runCurrent()
+        assertEquals(
+            listOf("ayah_action{action=bookmark}", "bookmark_set{on=no}", "ayah_action{action=listen}"),
+            sent.events,
+        )
+    }
+
+    @Test
+    fun the_saved_line_goes_with_its_selection_and_a_line_from_the_sheet_closes_the_sheet() = runAppTest {
+        val model = model(MushafKey(page = 40), Reading())
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.More(open = true))
+        model.onIntent(MushafIntent.ToggleSave)
+        testScheduler.advanceUntilIdle()
+        assertEquals(Notice.Saved, model.state.value.notice)
+        assertFalse(model.state.value.moreOpen, "the line is on the page, so «المزيد» closes for it to be seen")
+
+        model.onIntent(MushafIntent.TapWord(page = 41, line = 0, word = 0))
+        assertNull(model.state.value.notice, "its «أضف إلى مجموعة» was for the ayah that is no longer selected")
+
+        model.onIntent(MushafIntent.More(open = true))
+        model.onIntent(MushafIntent.Copy("…"))
+        assertEquals(Notice.Copied, model.state.value.notice)
+        assertFalse(model.state.value.moreOpen)
+        model.onIntent(MushafIntent.CloseSheet)
+        assertEquals(Notice.Copied, model.state.value.notice, "a line with nothing to press stays its time")
     }
 
     @Test

@@ -1,6 +1,7 @@
 package app.albayt.feature.mushaf
 
 import app.albayt.core.domain.AyahAbout
+import app.albayt.core.domain.CollectionNames
 import app.albayt.core.domain.FontsProgress
 import app.albayt.core.domain.MobileData
 import app.albayt.core.domain.MushafOrder
@@ -13,6 +14,7 @@ import app.albayt.core.model.PageFont
 import app.albayt.core.model.PlaybackState
 import app.albayt.core.model.RecitationDownloads
 import app.albayt.core.model.SurahNameFont
+import app.albayt.core.model.VerseCollection
 import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.UiEffect
@@ -35,12 +37,17 @@ data class MushafUiState(
      */
     val selection: AyahSpan? = null,
     val tapped: AyahKey? = null,
-    /** The tapped ayah's details for «المزيد»; the selection's ayahs for copy and share; whether all are saved. */
+    /**
+     * The tapped ayah's details for «المزيد»; the selection's ayahs for copy and share; whether all of them have
+     * their bookmark («محفوظة», Q3c).
+     */
     val about: AyahAbout? = null,
     val passage: Passage? = null,
     val saved: Boolean = false,
     val moreOpen: Boolean = false,
     val notice: Notice? = null,
+    /** «أضف إلى مجموعة» (Q3d) while it is open over the selection. */
+    val collecting: Collecting? = null,
     val fonts: Map<Int, PageFont> = emptyMap(),
     val fontsProgress: FontsProgress? = null,
     val askMobileData: Boolean = false,
@@ -62,7 +69,8 @@ data class MushafUiState(
     val barHidden: Boolean = false,
     val screenReader: Boolean = false,
 ) : UiState {
-    val sheetOpen: Boolean get() = settingsOpen || askMobileData || moreOpen && passage != null
+    val sheetOpen: Boolean
+        get() = settingsOpen || askMobileData || moreOpen && passage != null || collecting != null
 
     /**
      * What keeps the top bar on screen, whatever hid it: a selection, an open sheet, a notice, a page that is not
@@ -77,6 +85,24 @@ data class MushafUiState(
     val barRests: Boolean get() = !barHidden && !barHeld && look.hideBars
 
     private val pageThere: Boolean get() = current?.let { pages[it] } is ScreenState.Content
+}
+
+/**
+ * «أضف إلى مجموعة» (design v10 Q3d): the person's [collections] (null until they are read), the ones [holding] every
+ * selected ayah, which carry the check, and «مجموعة جديدة»: the [name] typed for it, and whether it is being asked
+ * for ([naming]) in place of the list.
+ */
+data class Collecting(
+    val collections: List<VerseCollection>? = null,
+    val holding: Set<String> = emptySet(),
+    val name: NewName = NewName(),
+    val naming: Boolean = false,
+)
+
+/** The name typed for a new collection, and whether one of the person's collections is [taken] by it already. */
+data class NewName(val text: String = "", val taken: Boolean = false) {
+    /** Whether the collection can be made: something of the name shows, and no collection has it. */
+    val usable: Boolean get() = !taken && CollectionNames.kept(text) != null
 }
 
 /** A tap outside the words with nothing selected: it hides the bar if it shows, and shows it if hidden. */
@@ -113,7 +139,10 @@ sealed interface ReadingChoice {
     data class Theme(val theme: PageTheme) : ReadingChoice
 }
 
-/** The short confirmation after an action (design v8 §6 Toast). */
+/**
+ * The line of confirmation after an action (design v10 Q3c). [Saved] offers «أضف إلى مجموعة» and stays five
+ * seconds; the others say what happened and stay four.
+ */
 enum class Notice { Saved, Removed, Copied, CopiedMany, ListeningUnavailable, Downloading, DownloadWaitsForWifi }
 
 sealed interface MushafIntent : UiIntent {
@@ -152,6 +181,8 @@ sealed interface MushafIntent : UiIntent {
 
     /** «المزيد»: the selection's details in a sheet. */
     data class More(val open: Boolean) : SheetAction
+
+    /** «علامة»: every selected ayah gets its bookmark; when they all have it («محفوظة»), it is taken off them. */
     data object ToggleSave : SheetAction
     data class Share(val text: String) : SheetAction
     data class Copy(val text: String) : SheetAction
@@ -170,6 +201,22 @@ sealed interface MushafIntent : UiIntent {
 
     /** The page turned to follow the recitation. */
     data object Followed : Listen
+
+    /** «أضف إلى مجموعة» (Q3d), which the line that says an ayah was saved opens. */
+    sealed interface Collect : MushafIntent
+
+    /** The sheet of the person's collections opens over the selection, or closes. */
+    data class Collections(val open: Boolean) : Collect
+
+    /** A tap on a collection's row: the selected ayahs go into it, or, when it holds them all, come out of it. */
+    data class InCollection(val id: String) : Collect
+
+    /** «مجموعة جديدة» asks for its name ([asking]), or the asking is closed and the list shows again. */
+    data class NameCollection(val asking: Boolean) : Collect
+    data class NameTyped(val text: String) : Collect
+
+    /** «أضف», or the keyboard's done key: the collection is made and the selected ayahs go into it. */
+    data object NameDone : Collect
 
     /** «إعدادات القراءة» opens, closes, or one of its settings changes. */
     sealed interface Reading : MushafIntent

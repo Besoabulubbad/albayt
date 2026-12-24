@@ -24,15 +24,16 @@ import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.testing.SnapshotCase
 
 /**
- * The bars: the player in its three repeat states, the ayah bar, and the reader's top bar, the line over its page, its
- * page bar and the surah band. Sample copy only. Light and dark at 100, 130 and 200 %, also at 320 dp.
+ * The bars: the player in its three repeat states, the ayah bar (Q3, and saved as in Q3c), and the reader's top bar,
+ * the line over its page, its page bar and the surah band. Sample copy only. Light and dark at 100, 130 and 200 %,
+ * also at 320 dp.
  */
 internal val barSnapshots = listOf(
     SnapshotCase("playerBar", fullMatrix = true) { PlayerBarSheet() },
     SnapshotCase("playerBarLoading") { PlayerBarLoadingSheet() },
     SnapshotCase("reader", fullMatrix = true) { ReaderSheet() },
     SnapshotCase("ayahBar", fullMatrix = true) { AyahBarSheet() },
-)
+) + keepSnapshots
 
 private val noop: () -> Unit = {}
 
@@ -80,14 +81,19 @@ private fun AyahBarSheet() = Column(
         actions = listOf(
             AyahBarAction(AppIcon.Copy, "انسخ", noop),
             AyahBarAction(AppIcon.Share, "شارك", noop),
-            AyahBarAction(AppIcon.Save, "احفظ", noop),
+            AyahBarAction(AppIcon.Save, "علامة", noop),
             AyahBarAction(AppIcon.More, "المزيد", noop),
         ),
     )
-    // Saved: the mark is filled and the word changes.
+    // Saved (Q3c): the mark is filled and the word changes.
     AyahBar(
         play = AyahBarAction(AppIcon.Play, "استمع", noop),
-        actions = listOf(AyahBarAction(AppIcon.Saved, "محفوظة", noop), AyahBarAction(AppIcon.More, "المزيد", noop)),
+        actions = listOf(
+            AyahBarAction(AppIcon.Copy, "انسخ", noop),
+            AyahBarAction(AppIcon.Share, "شارك", noop),
+            AyahBarAction(AppIcon.Saved, "محفوظة", noop),
+            AyahBarAction(AppIcon.More, "المزيد", noop),
+        ),
     )
 }
 
