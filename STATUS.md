@@ -157,6 +157,7 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 24 Dec 2026 | The rules for sizes on what is built: every page but the reader in a column of 560, the main page with قُرآن beside its rows on a phone on its side (Z1), sheets no taller than nine tenths and no wider than 560 with their main button kept at the bottom (Z5); pictures on a phone on its side and on a tablet, 110 new, none of the kept ones changed | #245 |
 | 24 Dec 2026 | **Version 0.6.0 published** to early versions, after the version's check, its scripted trial and the smoke flows; on the file itself tonight reads «الليلة ١٥ من ذو الحجة» | tag `v0.6.0` |
 | 24 Dec 2026 | The moon's months are named by their order in the year, in both counts: ذو الحجة for December (the owner; ADR 0047). The pages say this is not the Hijri calendar | #239 |
 | 24 Dec 2026 | **Version 0.5.0 published** to early versions, after the version's check, its scripted trial and the smoke flows; on the file itself the choice in الإعدادات renames tonight «الليلة ٢٩ من ديسمبر» | tag `v0.5.0` |
