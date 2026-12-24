@@ -54,7 +54,7 @@ class UpdateJourneyTest {
         url = "https://example.org/albayt.apk",
         size = 8_812_345,
         sha256 = "a".repeat(64),
-        notes = "",
+        notes = "القمر: أسماء الشهور بترتيبها في السنة",
         lowestAllowed = 0,
     )
     private val updater = HandUpdater()
@@ -85,6 +85,7 @@ class UpdateJourneyTest {
         open(UpdateState.Available(release, required = false))
         see("تحديث متوفر")
         see("الإصدار ٠٫١٫١")
+        see("القمر: أسماء الشهور بترتيبها في السنة") // what the version brings
         see("قُرآن") // the line never blocks the page
 
         tap("حدّث")
@@ -146,6 +147,8 @@ class UpdateJourneyTest {
         updater.checking.value = false
         updater.state.value = UpdateState.Available(release, required = false)
         see("الإصدار ٠٫١٫١ ، ٨٫٤ م.ب")
+        see("في هذا الإصدار")
+        see("القمر: أسماء الشهور بترتيبها في السنة")
         tap("حدّث")
         assertEquals(1, updater.downloads)
 

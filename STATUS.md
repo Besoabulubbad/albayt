@@ -6,13 +6,20 @@
 
 ## Now
 
-**Version 0.7.0 is the newest early version** (24 December 2026): **the app counts how it is used**, as the owner decided on 23 December (ADR 0039), now that he has registered it with Firebase (ADR 0048). On Android only.
+**Version 0.8.0 is the newest early version** (24 December 2026). Two things the owner asked for:
+
+- **A phone is told at once when a version is published** (ADR 0049). When a version is made the newest, a small function of ours, `announceUpdate`, tells the phones that listen; the phone asks for the version itself and shows the update's notification, without the app being opened. The function is live. No key is kept anywhere for it.
+- **The app says what a version brings:** one line, the release's own words, under the update's line on the main page, in الإعدادات («في هذا الإصدار») and in the notification when opened out.
+
+Also live since this version: `forgetInstall`, which deletes what an install sent when its usage switch is turned off. It still needs the Analytics property's number and leave to delete, both the owner's (below); until then a phone's request waits on the phone.
+
+Before it, **version 0.7.0** (24 December 2026): **the app counts how it is used**, as the owner decided on 23 December (ADR 0039), now that he has registered it with Firebase (ADR 0048). On Android only.
 
 - **What is counted:** which screens are opened and through which door, a tap on a locked place, how the city was chosen (never which), and which setting was changed. And crashes, without any of an error's words. Nothing of what is read or heard, no name, no city.
 - **People are told:** from the second time the app is opened, a line under the main page's head says counting is on, with «افتح الإعداد» and «حسنًا».
 - **«ما نحفظه عنك»** is a new page, reached from that line, from الإعدادات («الخصوصية») and from «عن البيت», with the switch «ساعدنا بتحسين البيت». Off, the counting stops at once, and the phone forgets.
 - **Nothing for advertising:** the app file asks for no advertising permission, and that is checked on every release.
-- **Not finished, and why 0.7.0 is not for everyone yet:** deleting what a phone sent before needs a small server function, `forgetInstall`. It is written and tested but **not deployed**. Until it is, a phone that turns the switch off stops being counted at once, and its request to delete waits on the phone. Three steps of the owner's are in [firebase/README.md](firebase/README.md).
+- **Not finished, and why a counting version is not for everyone yet:** deleting what a phone sent before needs the function `forgetInstall` to be given the Analytics property's number and leave to delete. Until then a phone that turns the switch off stops being counted at once, and its request to delete waits on the phone.
 
 **Version 0.6.0 is the newest early version** (24 December 2026). Two things, both the owner's: **the moon's months are named by their order in the year** (ADR 0047), so December's month is ذو الحجة every year and tonight reads «الليلة ١٥ من ذو الحجة»; and **the month can be counted from the full moon** (ADR 0046), as a choice in الإعدادات, «بداية الشهر», beside the count from the crescent. The names are the same by either count. The owner chose this naming after being told it does not match the Islamic calendar; the month's page and الإعدادات each say so in one line. It waits for his word to go to everyone. (Early version 0.5.0, an hour before, named the count from the full moon by ديسمبر; 0.6.0 replaces that.)
 
@@ -46,7 +53,7 @@ The version before it, 0.1.9, brought **the Moon page, tonight, with its city.**
 - [x] The trial of a candidate runs by itself, in a minute and a half where it took five to eight by hand (#207)
 - [x] The notification's other states and its «حدّث» (U6): downloading, ready and stopped, in place, fetched by a foreground service the press itself starts (ADR 0044). **Version 0.1.6** (#215). Tried on the emulator with the app closed: found by the background check, downloaded from the notification, installed from its «ثبّت», the no-connection state and «أعد المحاولة» from a killed process. That trial found and fixed a fault the tests could not: the "ready" notification went when its service stopped
 - [x] Found on the owner's phone with the first update: the app asks for leave to show notifications (none showed), and says when an update is done, since the app stayed closed after the install. **Version 0.1.7** (#218). Tried on the emulator: the sheet at the first «حدّث» and Android's question after it; the notification «اكتمل تحديث البيت» after the app was replaced while closed. On the emulator's Android 17 the app reopens after its own update, so that notification will first be seen on the owner's phone
-- [ ] A push when a version is published, so the phone learns of it at once (owner, 23 Dec; ADR 0049). Built, phone and server, with its tests; left: the function deployed, and a message seen arriving on the emulator
+- [x] A push when a version is published, so the phone learns of it at once (owner, 23 Dec; ADR 0049), and what the version brings said in the app (owner, 24 Dec): **version 0.8.0**
 - [x] Publishing: the version taken from the tag, the signing key (in GitHub's secrets, and with the owner), and the release workflow that makes the signed file and the small file beside it, as a candidate that is tried before it becomes the newest ([how](docs/guides/release.md)) (#201)
 - [x] On the emulator, with two builds signed by the real key and a temporary pre-release as the published place: an older version found the newer one, fetched it, checked it and installed it, both as a required update and as an ordinary one; the background check told of it with its notification. On Android 17 the system opened the app again by itself (#201)
 - [x] The first version through the workflow itself: the tag `v0.1.0`, the candidate, its trial on the emulator (found by «افحص الآن», fetched, checked, installed, opened again), its promotion; then installed fresh from the public link
@@ -82,8 +89,7 @@ The version before it, 0.1.9, brought **the Moon page, tonight, with its city.**
 
 From 24 December 2026 the work goes out in versions, often, each holding what belongs together ([the working rhythm](docs/guides/working-rhythm.md), ADR 0043 as the owner amended it that day: "give me more with each release"). The order:
 
-1. **The word that a version is published** (ADR 0049) is built, phone and server, and waits for its function to be deployed. No key is needed for it.
-2. **The rules for sizes** on what is built, then **the old design files leave.**
+1. **The rules for sizes** on what is built, and **the old design files leave:** both under way, each on its own branch.
 
 
 Stage 2, قُرآن, is mapped: every board frame against today's code, what is open, and a proposed cut into fifteen small versions ([the map](docs/specs/stage-2-map.md)). Two of them are out: the player saying that it is loading (0.1.3) and the player bar in the new look (0.1.4).
@@ -109,7 +115,7 @@ What a version left for a later one, by the working rhythm's rule (a screen's iP
 |---|---|---|
 | 0 | A clean start | Done |
 | 1 | The theme and the main page | The theme, the main page, the icon and the whole Moon page are in (0.1.9 to 0.6.0). The rules for sizes and the old design files are left |
-| 1b | An app to hand out, with its whole update cycle | Version 0.4.1 is published for everyone and updates itself; early versions get each version as it is tried (0.7.0 now). Usage counts are in, on Android (0.7.0); deleting an install's counts waits for its server function to be deployed. The push is left |
+| 1b | An app to hand out, with its whole update cycle | Done but for one step of the owner's: version 0.4.1 is published for everyone; early versions get each version as it is tried (0.8.0 now), are told of it at once, and say what it brings. Usage counts are in, on Android; deleting an install's counts waits for the Analytics number and leave |
 | 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Mapped, and begun with the player. The engine, the search and the reader work today in the old look. The player saying that it is loading is built (0.1.3). [The map](docs/specs/stage-2-map.md) lists every screen and a cut into small versions The page check now guards every page's layout (#221), and the lines it found too wide are mended (#222) |
 | 3 | «دراسة» and المرجعيات: words and roots, similar verses, notes, bookmarks, collections | Not started. The data behind them is built |
 | 4 | ذِكر and the radio | Not started |
@@ -124,8 +130,8 @@ Later, not in this version: the reciter's desktop console, the daily reading, ض
 **The owner**
 
 - **Turn on «النسخ المبكرة»** on your phone once it is on 0.1.2 (حسابي ← الإعدادات), to be offered every version from here on
-- **Deploy `forgetInstall`** (three steps in [firebase/README.md](firebase/README.md)): the Analytics property's number, leave for the function to delete, and the deployment. 0.7.0 does not go to everyone before it.
-- **Say that the two functions may be deployed** (`announceUpdate`, which tells phones of a version, and `forgetInstall`). This Mac is signed in to Firebase, so it is one word from you. The key file made on 24 December is not needed and can be deleted in the Firebase console.
+- **The Analytics property's number, and leave for the function to delete** (asked 24 December): Analytics, Admin, Property details gives the number; Property access management, add `967192099419-compute@developer.gserviceaccount.com` as Editor. Then a counting version can go to everyone.
+- The key file made on 24 December is not needed any more and can be deleted in the Firebase console (Project settings, Service accounts).
 - **Say when a newer version goes to everyone.** 0.4.1 went on 24 December by your word. 0.6.0 (the months by their order, and the count from the full moon) is on early versions; the command is `tooling/release/promote.sh v0.6.0`. Turning on «النسخ المبكرة» on your own phone brings you every version at once, without sending each to everyone
 - **Try «استخدم موقعي التقريبي» on your phone** (القمر ← اختر مدينتك). The emulator has no network location, so only a refusal and a place that cannot be found were seen on a device; a place that is found is held by tests alone
 - Send the designer round 4 of the requests, ten points ([design-requests.md](docs/design-requests.md))

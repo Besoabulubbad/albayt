@@ -106,6 +106,18 @@ class UpdateCheckWorkerTest {
     }
 
     @Test
+    fun the_notification_opened_out_says_what_the_version_brings() {
+        val brings = release.copy(notes = "القمر: أسماء الشهور بترتيبها في السنة")
+        check(CheckOutcome.Found, UpdateState.Available(brings, required = false))
+        val extras = shown.allNotifications.single().extras
+        assertEquals("الإصدار ٠٫١٫١ ، ٨٫٤ م.ب", extras.getString("android.text"), "closed, it is one line as before")
+        assertEquals(
+            "الإصدار ٠٫١٫١ ، ٨٫٤ م.ب\nالقمر: أسماء الشهور بترتيبها في السنة",
+            extras.getCharSequence("android.bigText").toString(),
+        )
+    }
+
+    @Test
     fun a_version_found_while_the_person_is_in_the_app_is_not_told() {
         notifications.appInFront()
         check(CheckOutcome.Found, UpdateState.Available(release, required = false))
