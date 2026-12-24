@@ -1,5 +1,7 @@
 package app.albayt.feature.quran
 
+import app.albayt.core.analytics.Analytics
+import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
 import app.albayt.core.domain.Downloads
 import app.albayt.core.domain.FontsProgress
@@ -15,12 +17,15 @@ import app.albayt.core.model.Surah
 import app.albayt.core.platform.NetworkInfo
 import app.albayt.core.quran.ContentReader
 import app.albayt.core.quran.QuranReader
+import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.runAppTest
+import app.albayt.core.ui.ScreenState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
@@ -76,12 +81,15 @@ class DownloadsViewModelTest {
         }
     }
 
-    private fun model(kept: Kept, metered: Boolean = false) = DownloadsViewModel(
+    private val sent = RecordingSink()
+
+    private fun model(kept: Kept, metered: Boolean = false, reader: QuranReader = quran) = DownloadsViewModel(
         kept,
-        GetQuranIndex(quran, content),
+        GetQuranIndex(reader, content),
         object : NetworkInfo {
             override fun metered() = metered
         },
+        Analytics(sent),
     )
 
     @Test
@@ -116,6 +124,71 @@ class DownloadsViewModelTest {
         model.onIntent(DownloadsIntent.Download(3))
         testScheduler.advanceUntilIdle()
         assertNull(model.state.value.question, "mobile data is allowed now")
+    }
+
+    @Test
+    fun closing_the_question_without_an_answer_remembers_nothing() = runAppTest {
+        val kept = Kept(MobileData.NotAsked)
+        val model = model(kept, metered = true)
+        testScheduler.advanceUntilIdle()
+        model.onIntent(DownloadsIntent.DownloadPages)
+        testScheduler.advanceUntilIdle()
+        assertEquals(true, assertNotNull(model.state.value.question).pages)
+
+        model.onIntent(DownloadsIntent.CloseQuestion)
+        testScheduler.advanceUntilIdle()
+        assertNull(model.state.value.question)
+        assertEquals(listOf("pages"), kept.did, "no answer was given, so none is kept")
+        assertEquals(MobileData.NotAsked, model.state.value.network)
+
+        model.onIntent(DownloadsIntent.DownloadPages)
+        testScheduler.advanceUntilIdle()
+        assertNotNull(model.state.value.question, "asked again the next time")
+    }
+
+    @Test
+    fun what_is_asked_for_and_what_is_stopped_are_counted() = runAppTest {
+        val kept = Kept(MobileData.WifiOnly, present = mapOf(2 to 5L))
+        val model = model(kept)
+        testScheduler.advanceUntilIdle()
+        model.onIntent(DownloadsIntent.DownloadPages)
+        model.onIntent(DownloadsIntent.Download(1))
+        model.onIntent(DownloadsIntent.Cancel(1))
+        model.onIntent(DownloadsIntent.DownloadAll)
+        testScheduler.advanceUntilIdle()
+        model.onIntent(DownloadsIntent.StopAll)
+        testScheduler.advanceUntilIdle()
+        assertEquals(
+            listOf(
+                "download{what=pages, result=started}",
+                "download{what=surah, result=started}",
+                "download{what=surah, result=stopped}",
+                "download{what=all_surahs, result=started}",
+                "download{what=all_surahs, result=stopped}",
+            ),
+            sent.events,
+        )
+
+        // Deleting, the choice of networks and the two questions are not in the plan, and send nothing.
+        model.onIntent(DownloadsIntent.AskDelete(Surah(2, "البقرة", 286, RevelationPlace.Medinan, 87, 2)))
+        model.onIntent(DownloadsIntent.AnswerDelete(delete = true))
+        model.onIntent(DownloadsIntent.ChooseNetwork(mobileData = true))
+        model.onIntent(DownloadsIntent.CloseQuestion)
+        testScheduler.advanceUntilIdle()
+        assertEquals(5, sent.events.size)
+    }
+
+    @Test
+    fun a_list_that_cannot_be_read_is_a_dead_end_counted_once_a_visit() = runAppTest {
+        val broken = object : QuranReader by quran {
+            override suspend fun surahs() = AppResult.Failure(AppError.NotFound("quran"))
+        }
+        val model = model(Kept(MobileData.WifiOnly), reader = broken)
+        testScheduler.advanceUntilIdle()
+        assertIs<ScreenState.Error>(model.state.value.surahs)
+        model.onIntent(DownloadsIntent.Retry)
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf("screen_state{screen_name=downloads, state=error}"), sent.events)
     }
 
     @Test

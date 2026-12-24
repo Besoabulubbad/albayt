@@ -13,9 +13,9 @@ import app.albayt.core.ui.UiState
 data class NetworkQuestion(val surahs: List<Int>, val pages: Boolean, val bytes: Long)
 
 /**
- * «التنزيلات» (design v9 P3): the Mushaf's pages, the recitation surah by surah, and the networks both may use.
- * [deleting] is the surah whose deletion waits to be confirmed; [question] is open when something was asked for on
- * mobile data that only Wi-Fi may bring.
+ * «التنزيلات» (design v10 Q10): the Mushaf's pages, the recitation surah by surah, and the networks both may use.
+ * [pages] is null until it is read from the device. [deleting] is the surah whose deletion waits to be confirmed;
+ * [question] is open when something was asked for on mobile data that only Wi-Fi may bring.
  */
 data class DownloadsUiState(
     val surahs: ScreenState<List<Surah>> = ScreenState.Loading,
@@ -53,6 +53,9 @@ sealed interface DownloadsIntent : UiIntent {
 
     /** The question on mobile data: now on any network, or later on Wi-Fi. */
     data class AnswerNetwork(val now: Boolean) : DownloadsIntent
+
+    /** The question was closed without an answer: nothing is remembered (Q10b). */
+    data object CloseQuestion : DownloadsIntent
     data object Retry : DownloadsIntent
     data object Back : DownloadsIntent
 }
