@@ -90,6 +90,8 @@ data class PlayerBarActions(
  * - The speed's text follows the text size only as far as its target holds it, so the six targets always fit.
  * - While the sound is being fetched a ring turns around the play button ([PlayButton]); with [reducedMotion] it is
  *   still.
+ * - A tap on the bar between its controls is the bar's: it does not reach the page under it, where a tap on the
+ *   paper hides or shows the reader's top bar ([BarGround]).
  */
 @Composable
 fun PlayerBar(
@@ -108,7 +110,8 @@ fun PlayerBar(
             .fillMaxWidth()
             .elevated(Elevations.level2, shape)
             .background(colors.bg, shape)
-            .border(Border.hairline, colors.line, shape),
+            .border(Border.hairline, colors.line, shape)
+            .takingTaps(),
     ) {
         if (maxWidth >= Size.playerOneRowFrom) {
             Row(

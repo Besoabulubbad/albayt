@@ -19,10 +19,10 @@ It applies to `feature/mushaf`, `feature/quran`, `core:quran`, `core:audio`, the
 |---|---|---|---|
 | Unit | The Quran engine, search rules, the domain, `RecitationPlayer` (scope, ranges, repeat, seeks), reading settings, selection rules | `commonTest` of each module | Every PR |
 | Whole-Quran proofs | Search is exact on all 6,236 ayahs ([search.md](search.md)) | `:core:quran:testAndroidHostTest -PsearchProof=true` | Every search, data or source change (CLAUDE.md) |
-| ViewModel | Every reader interaction: tap, re-tap, long press, play the selection, close, full screen, follow the recitation, open elsewhere | `MushafViewModelTest`, `SearchViewModelTest` | Every PR touching the reader or search |
-| Compose UI | Real taps and long presses on the page and the ayah bar, asserted from the semantics tree: which ayahs are selected, the bar's actions, and that the bar never covers the selection | `runComposeUiTest` in `feature/mushaf` tests | Every reader UI change |
+| ViewModel | Every reader interaction: tap, re-tap, long press, play the selection, close, full screen, follow the recitation, open elsewhere; what hides the top bar, what brings it back and what holds it | `MushafViewModelTest`, `SearchViewModelTest` | Every PR touching the reader or search |
+| Compose UI | Real taps and long presses on the page and the ayah bar, asserted from the semantics tree: which ayahs are selected, the bar's actions, and that the bar never covers the selection. The top bar with the test's clock: it leaves 4 seconds after the last touch and on a page turn, a tap outside the words brings it back, its controls are gone for a finger and a screen reader while it is hidden, and the page's own parts stand where they stood | `SelectionBarTest`, `BarHidingTest`, `LandscapeTest` in `feature/mushaf`; `BarHidingTest`, `ReaderInteractionTest` in `core:designsystem` | Every reader UI change |
 | Screen reader | What TalkBack and VoiceOver are given for a page, read from the semantics tree over the real Mushaf, all 604 pages: each ayah is one stop that says its name and then its words from the verse data; the stops follow the page's order; no code of a page font is in any node; no word is given twice; activating a stop does what a tap on the ayah does. With `QPC_WOFF_DIR` set the pages are drawn with the real page fonts, otherwise with Digital Khatt | `ScreenReaderTest` in `feature/mushaf` (the real pages); `PageReadingTest` and `PageStopsTest` in `core:designsystem` (the components and the rules) | Every change to `PrintedPage`, to a component that draws a verse, or to how the reader fills its page |
-| Journeys | The real screen over the real Quran, used as a person uses it: they type, press the keyboard's search key, and must see the right results with the keyboard gone; after a search that finds nothing, the next one works; every dead end offers a way on | `SearchJourneyTest` in `app:shared` | Every PR |
+| Journeys | The real screen over the real Quran, used as a person uses it: they type, press the keyboard's search key, and must see the right results with the keyboard gone; after a search that finds nothing, the next one works; every dead end offers a way on | `SearchJourneyTest` in `app:shared`; `ReaderJourneyTest` there for the reader's top bar, with the phone's own answer on TalkBack | Every PR |
 | Page rendering | All 604 pages of the 1405H printing as the reader draws them, on 5 screens × 3 text sizes, with and without the player, in the pages' own fonts and in Digital Khatt: the words are the verse data's, no word wider than its share of the line or cut, no line wider than the page, and the rest of [the page check](#the-page-check) | Host test in `app:shared`, package `pagecheck`: the real reader over the bundled Quran. Not in `core:designsystem`, which may not read the Quran ([modules](../architecture/modules.md)) | 23 pages with every change; the whole Mushaf with every version, and with every change to `PrintedPage`, the fonts or the layout ([below](#the-page-check)) |
 | Screenshots | Light/dark × 100/130/200% × 320/390 dp | Roborazzi, Android and iOS | Every visual change; new baselines only when reviewed |
 | Recitation data | A reciter's timings against its audio (pauses at ayah ends, length) | `tooling/recitation-check` | When timings or the reciter change, and before release |
@@ -112,12 +112,14 @@ The live checks follow the method that found the listening bugs:
 - **One tap does one thing:**
   - tap an ayah to select it;
   - tap it again to unselect;
-  - tap between words to clear.
+  - tap outside the words to clear the selection;
+  - with nothing selected, tap outside the words to hide the top bar, and again to show it.
+- **The top bar gets out of the way and the page does not move:** it leaves 4 seconds after the last touch and on a page turn, never while an ayah is selected, a sheet is open, a notice shows, or the page is not there. Its room stays, so the page's letters and lines are the same with it and without it ([screens.md](../specs/screens.md), "The reader's bars hide by themselves").
 - **Nothing covers what the reader is looking at:** the ayah bar sits beside the selection, never over it. It shows only on a page that holds part of the selection, and comes back with that page (owner, 2026-12-22).
 - **Every action is undoable or harmless:** save, then unsave; selection never deletes anything.
 - **The reader never loses its place:** leaving for another place and coming back, opening search, rotating, or the app being killed leaves the page and the reading where they were.
 - **Large text and small screens:** checked at 200% and 320 dp.
-- **Screen readers:** every action is announced and reachable with TalkBack and VoiceOver. A page is read ayah by ayah, in the words of the text, never in a font's codes (below).
+- **Screen readers:** every action is announced and reachable with TalkBack and VoiceOver. A page is read ayah by ayah, in the words of the text, never in a font's codes (below). The top bar never hides while one is on.
 
 ## Screen readers
 
@@ -138,6 +140,7 @@ The tests read the semantics tree, which is what TalkBack and VoiceOver are give
 5. Double-tap and hold another ayah: the range between the two is selected.
 6. Start a recitation: the page still reads the same, and the page turns with the recitation.
 7. Pages 1 and 2, and a phone on its side: the same.
+8. Stay on a page for ten seconds, then turn it: back, search and «إعدادات القراءة» are still there to be reached. Turn TalkBack off, wait until the top bar leaves, and turn it on again: the bar is back.
 
 ## Done means
 

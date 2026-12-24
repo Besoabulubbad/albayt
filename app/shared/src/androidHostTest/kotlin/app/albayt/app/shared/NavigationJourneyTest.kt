@@ -86,7 +86,8 @@ class NavigationJourneyTest {
         tap("على Wi-Fi فقط")
         gone("على Wi-Fi فقط")
         see("الصفحة ١")
-        // From the reader the search opens on top of it, and back returns to the page.
+        // From the reader the search opens on top of it, and back returns to the page. The reader's top bar leaves 4
+        // seconds after the last touch (ReaderJourneyTest): the search is pressed before that.
         compose.onNodeWithContentDescription("ابحث").performClick()
         see("بحث متقدم")
         back()

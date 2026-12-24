@@ -1,9 +1,5 @@
 package app.albayt.core.designsystem.component
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -13,21 +9,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
-import app.albayt.core.designsystem.tokens.Durations
-import app.albayt.core.designsystem.tokens.Easings
 import kotlin.math.roundToInt
 
 /**
@@ -69,31 +58,3 @@ internal fun PageScroll(page: ScrolledPage, viewport: Int, focus: LineSpan?, con
 
 /** How much of the line above shows when a line is brought into sight, so the reader sees where it is. */
 private const val LINE_ABOVE = 0.25f
-
-/** Whether a bar over a scrolled page shows: gone while reading down, back as soon as the reader scrolls up. */
-@Stable
-class BarOverPage : NestedScrollConnection {
-    var shown by mutableStateOf(true)
-        private set
-
-    fun show() {
-        shown = true
-    }
-
-    override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
-        if (consumed.y < 0f) shown = false
-        if (consumed.y > 0f || available.y > 0f) shown = true
-        return Offset.Zero
-    }
-}
-
-/** Slides [content], a bar at the top of the screen, in and out with [shown]. */
-@Composable
-fun SlidingTopBar(shown: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    AnimatedVisibility(
-        visible = shown,
-        modifier = modifier,
-        enter = slideInVertically(tween(Durations.base, easing = Easings.standard)) { -it },
-        exit = slideOutVertically(tween(Durations.base, easing = Easings.leaving)) { -it },
-    ) { content() }
-}

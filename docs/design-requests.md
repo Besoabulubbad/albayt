@@ -265,6 +265,21 @@ Also decided while building, where the package is silent:
   - **Closing that sheet without an answer** remembers nothing, as Q10b says of the reader's. Before, it was kept as «Wi-Fi فقط», so the reader never asked its own question.
   - **Deleting asks first** (the board says so and draws nothing): a sheet as the others, «حذف تلاوة البقرة», «تُحذف من جهازك ١٢٠ م.ب. يمكنك تنزيلها من جديد متى شئت.», «احذف» as the delete button and «أبقِها» as the outlined one.
   - **The list of surahs cannot be read:** «تعذّر عرض السور.» with «أعد المحاولة» (design answers, point 24). It should never happen: the list is on the phone.
+- **The reader's bars hiding by themselves (Q2, Z2; answers, B.6),** where the answers are silent or say two things:
+  - **Which bars leave.** B.6 speaks of "the bars" and names "the header and footer lines" as places to tap; Z2 says "here the top bar is hidden". The top bar is the one that leaves. The line over the page and the page bar are the page's own and always stay, and so does the player bar, as Z2 says.
+  - **A tap outside the words while an ayah is selected** clears the selection and does nothing to the bar. B.6 gives the tap to the bars and says the bars never hide while an ayah is selected, so with a selection the tap had nothing to do; clearing it is what the tap did before, and what a person reaching for the page expects.
+  - **The hidden bar keeps its room.** The board draws Q2 with the bar and Z2 without it, and does not say what the page does in between. A page that grew when the bar left would change the size of its letters every few seconds. So the page is fitted once, with the bar's room counted, and the bar fades over that room, in `motion.base` (the token file names it for "the bars").
+  - **The 4 seconds are the design's,** from B.6 and Q2's caption. The token file has no name for them (its `motion` holds only how long a movement takes), so they are a named time inside the design system, beside the sizes read from the board.
+  - **The 4 seconds do not run while a finger is on the screen,** and start again with every touch, whatever it touched: the player's controls, a scroll, a page half turned.
+  - **What holds the bar,** beyond B.6's three (an ayah selected, a sheet open, a screen reader): a line of confirmation showing, and a page that is loading or could not be opened, where the bar holds the only ways out.
+  - **What holds the bar also brings it back,** and when it ends the bar stays for its 4 seconds. B.6 says so of a tap on an ayah; the same is done for a sheet, a notice, a page that is not there, and a screen reader turned on.
+  - **A page turned by the recitation** hides the bar as a swipe does.
+  - **On a phone on its side** scrolling no longer hides or shows the bar (the answers: "The bars hide as they do upright"). Until now it left while reading down and came back on scrolling up or on a page turn.
+  - **A tap is a finger that did not move.** Where nothing scrolls, a finger drawn over the page was told as a tap. It is not one now, for the bar and for clearing a selection.
+  - **A tap on the top bar between its controls** is a tap outside the words, and hides the bar. On a phone on its side the bar lies over the page, and such a tap reaches the page under it, as it did before: a word there is selected. **Still open:** whether the bar should take that tap for itself; it would then also stop a scroll that starts on it.
+  - **A tap on the player bar between its controls** does nothing. It is not paper.
+  - **With «أخفِ الأشرطة وحدها» off,** neither the 4 seconds nor a page turn hides the bar. A tap outside the words still does: that is the person's own doing, not the bar's.
+  - **A screen reader is TalkBack reading by touch, or VoiceOver.** **Still open:** a person who uses a keyboard or a switch with no screen reader. A hidden bar cannot be focused, and nothing but a touch on the paper brings it back; selecting an ayah does, and Back always leaves. Whether a key press should bring the bar back is not decided.
 - **A page of the reader for a screen reader** is not written anywhere but in two rules: a verse is read as one block with its reference, and the end mark reads as the ayah's number (DESIGN §9, the quality bar). As built: each ayah is one stop; it says the ayah's name in the words of its sheet, «البقرة ، الآية ٢٥٥», and then the ayah's words; the mark itself is not read again; the band and the basmala are stops in their places; a selected ayah is said to be selected in the phone's own word. No new words were written. **Still open:** what is said of the ayah being recited, which has no words yet, and whether the name comes before the words, as built, or after them, where the mark is printed.
 
 - **The index, سورة (Q1),** where the board is silent or the app differs from it (24 December 2026):
@@ -449,7 +464,7 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
 41. **Selecting ayahs and the ayah bar (owner, 2026-12-04; replaces items 33 and 39).**
     - A tap selects the whole ayah and lights it. A floating bar appears beside it: play (filled), احفظ, شارك, انسخ and «المزيد».
     - The bar sits above the selection, or below it near the page's top. It never covers the selected ayah.
-    - Tapping the selected ayah again unselects it and the bar goes. A tap between words, or Back, does the same.
+    - Tapping the selected ayah again unselects it and the bar goes. A tap between words, or Back, does the same. (Since 24 December 2026 any tap outside the words does, and with nothing selected it hides or shows the reader's top bar: "Decided, not asked" above.)
     - A long press on another ayah extends the selection from the tapped ayah to it, either direction, on any page.
     - **Play:**
       - with one ayah selected, the recitation plays from it onwards;
@@ -499,7 +514,7 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
 48. **The ayah bar and page turns (owner, 2026-12-22). Decided:** the bar shows only on a page that holds part of the selection. It leaves when the page is turned, comes back with the page, and shows on another page once the selection is extended to it.
 49. **The reader on a phone on its side (owner, 2026-12-22: "so it like this, scrollable"). Decided:**
     - The page fills the width, with a 32 dp margin on each side, and is scrolled down. Each line is 1.6 times its letters' height, about as in print. A swipe sideways still turns the page, and the next one starts at its top.
-    - The top bar slides away while reading down. It comes back on scrolling up or turning the page. «الصفحة n من ٦٠٤» follows the page's last line.
+    - The top bar slides away while reading down. It comes back on scrolling up or turning the page. «الصفحة n من ٦٠٤» follows the page's last line. (Since 24 December 2026 the bar hides as it does upright, by design v10's answers, B.6: after 4 seconds and on a page turn, and scrolling does neither.)
     - A jump to a verse, and each ayah of a recitation, scrolls to its first line when that line is out of sight.
     - The same rule covers any screen wider than it is tall, tablets too.
 50. **«التنزيلات» (design v9 P3; owner, 2026-12-22; ADR 0034). Decided:**

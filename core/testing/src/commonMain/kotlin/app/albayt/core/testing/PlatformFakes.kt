@@ -6,7 +6,9 @@ import app.albayt.core.platform.GeoPoint
 import app.albayt.core.platform.LocationPermission
 import app.albayt.core.platform.LocationProvider
 import app.albayt.core.platform.MotionSettings
+import app.albayt.core.platform.ScreenReader
 import app.albayt.core.platform.ShareSheet
+import kotlinx.coroutines.flow.MutableStateFlow
 
 /** Records what was shared, for ViewModel and screen tests. */
 class FakeShareSheet : ShareSheet {
@@ -18,6 +20,11 @@ class FakeShareSheet : ShareSheet {
 
 /** A fixed reduce-motion answer for tests and screenshots. */
 class FakeMotionSettings(override val reduceMotion: Boolean = false) : MotionSettings
+
+/** A screen reader that is on or off as the test says, and can be turned while the screen is open. */
+class FakeScreenReader(on: Boolean = false) : ScreenReader {
+    override val on = MutableStateFlow(on)
+}
 
 /** A location provider with a fixed permission and fix (Jerash by default, as in the design mockups). */
 class FakeLocationProvider(

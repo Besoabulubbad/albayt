@@ -1,7 +1,6 @@
 package app.albayt.core.designsystem.component
 
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -34,7 +33,6 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
@@ -140,7 +138,6 @@ fun PrintedPage(
     basmalaFont: FontFamily? = null,
     onWordTap: ((line: Int, word: Int) -> Unit)? = null,
     onWordLongPress: ((line: Int, word: Int) -> Unit)? = null,
-    onEmptyTap: (() -> Unit)? = null,
     /** Where the selected words are on screen (root coordinates), or null when none are on this page. */
     onSelectionBounds: ((Rect?) -> Unit)? = null,
 ) {
@@ -165,7 +162,7 @@ fun PrintedPage(
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-        BoxWithConstraints(modifier.fillMaxSize().describedAs(spoken).onEmptyTap(onEmptyTap)) {
+        BoxWithConstraints(modifier.fillMaxSize().describedAs(spoken)) {
             val viewport = constraints.maxHeight
             val page = PageArea(
                 width = constraints.maxWidth,
@@ -266,10 +263,6 @@ private const val SCROLLED_FRAME = 1.45f
 
 private fun Modifier.describedAs(spoken: String?) =
     if (spoken != null) semantics { contentDescription = spoken } else this
-
-/** A tap between words (the words' own taps come first) clears the selection. */
-private fun Modifier.onEmptyTap(onTap: (() -> Unit)?) =
-    if (onTap != null) pointerInput(onTap) { detectTapGestures { onTap() } } else this
 
 /** One line of the page in its fitted type; [order] is a band's place among what a screen reader is given. */
 @Composable
