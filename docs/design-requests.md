@@ -60,6 +60,17 @@ From Android 13 an app's notifications are off until the person allows them. The
 
 *Meanwhile:* nothing asks. The line on the main page and the row in الإعدادات carry the update.
 
+#### 7. What a screen reader is told on the Mushaf page
+
+A screen reader is now given the page ayah by ayah: the ayah's name, «البقرة ، الآية ٢٥٥», then its own words (24 December 2026; before, with the page fonts on the device, it was given the fonts' codes). Two things have no words in the design:
+
+- the ayah being recited, or the one a search arrived at: nothing says so to a person who cannot see the lit band;
+- the pause, sajda and quarter marks inside the text: the phone's voice reads them as it finds them, and the verse data is not changed for it.
+
+**Please say** what is said of the recited ayah, and whether those marks are spoken or passed over.
+
+*Meanwhile:* the recited ayah is not announced, and the marks are left to the phone's voice.
+
 ### Decided, not asked
 
 The final package left three choices to the owner. The owner handed them to engineering on 23 December ("you decide"). Each takes the designer's own default.

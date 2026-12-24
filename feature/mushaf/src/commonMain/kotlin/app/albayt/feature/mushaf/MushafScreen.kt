@@ -461,7 +461,7 @@ private fun lines(
 
 /**
  * The page's ayahs as a screen reader names them, each before its own words: «البقرة ، الآية ٢٥٥», as the ayah's sheet
- * and the player name it. An ayah's surah is the one open at the top of the page, or one whose band is on the page.
+ * names it. An ayah's surah is the one open at the top of the page, or one whose band is on the page.
  */
 @Composable
 private fun spokenAyahs(page: ReaderPage, format: AppFormatter): Map<AyahKey, PrintedAyah> {
