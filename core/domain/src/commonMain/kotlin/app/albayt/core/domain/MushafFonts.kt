@@ -55,6 +55,19 @@ interface MushafFonts {
     }
 }
 
+/**
+ * The page fonts for verses drawn outside their page (a search result in «رسم المصحف», ADR 0036). [font] is the
+ * page's own font when it is on the device; otherwise the fallback first, then the page's own the moment it is saved.
+ * Asking leaves the download's order alone: the page the reader is on keeps the front ([MushafFonts.font]).
+ */
+fun interface VerseFonts {
+    fun font(page: Int): Flow<PageFont>
+}
+
+internal class DownloadedVerseFonts(private val provider: PageFontProvider) : VerseFonts {
+    override fun font(page: Int): Flow<PageFont> = provider.fontOutsideThePage(page)
+}
+
 internal class DownloadedMushafFonts(
     private val provider: PageFontProvider,
     private val names: SurahNameFontProvider,

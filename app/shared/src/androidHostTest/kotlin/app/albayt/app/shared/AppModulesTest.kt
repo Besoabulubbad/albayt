@@ -4,6 +4,7 @@ import android.content.Context
 import app.albayt.core.analytics.AnalyticsConsent
 import app.albayt.core.domain.PlaceWords
 import app.albayt.core.navigation.MushafKey
+import app.albayt.core.navigation.SearchDoor
 import app.albayt.feature.mushaf.MushafViewModel
 import app.albayt.feature.quran.SearchViewModel
 import io.ktor.client.HttpClientConfig
@@ -33,9 +34,9 @@ class AppModulesTest {
                 HttpClientEngine::class,
                 HttpClientConfig::class,
             ),
-            // Search takes its query and the place words from its route (parametersOf).
+            // Search takes its query, the screen that opened it and the place words from its route (parametersOf).
             injections = injectedParameters(
-                definition<SearchViewModel>(String::class, PlaceWords::class),
+                definition<SearchViewModel>(String::class, SearchDoor::class, PlaceWords::class),
                 // The reader takes the key it opens with.
                 definition<MushafViewModel>(MushafKey::class),
             ),

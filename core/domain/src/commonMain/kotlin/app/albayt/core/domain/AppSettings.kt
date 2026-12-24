@@ -1,6 +1,7 @@
 package app.albayt.core.domain
 
 import app.albayt.core.data.PreferencesRepository
+import app.albayt.core.model.TextForm
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -9,8 +10,15 @@ import kotlin.math.abs
 /** «المظهر» in الإعدادات: as the phone, or always light or always dark. */
 enum class Appearance { System, Light, Dark }
 
-/** What الإعدادات changes in how the whole app looks (design v10 A3). */
-data class Look(val appearance: Appearance = Appearance.System, val textScale: Float = TextSteps.first())
+/**
+ * What الإعدادات changes in how the whole app looks (design v10 A3): the appearance, the text size, and the form of
+ * Quran text outside the Mushaf's page ([TextForm], ADR 0050).
+ */
+data class Look(
+    val appearance: Appearance = Appearance.System,
+    val textScale: Float = TextSteps.first(),
+    val textForm: TextForm = TextForm.Printed,
+)
 
 /**
  * The steps of «حجم الخط» (design v10 A3): 100, 115, 130, 150, 175 and 200%. The size in use is the phone's own scale
@@ -19,17 +27,29 @@ data class Look(val appearance: Appearance = Appearance.System, val textScale: F
 val TextSteps: List<Float> = listOf(1f, 1.15f, 1.3f, 1.5f, 1.75f, 2f)
 
 /**
- * The app's own settings, kept on the device (design v10 A3): the appearance, the text size, and whether the person
- * takes early versions (ADR 0043). They are never sent anywhere.
+ * The app's own settings, kept on the device (design v10 A3): the appearance, the text size, the form of Quran text
+ * outside the page, and whether the person takes early versions (ADR 0043). They are never sent anywhere.
  */
 class AppSettings(private val preferences: PreferencesRepository) {
 
-    val look: Flow<Look> = combine(preferences.observe(APPEARANCE), preferences.observe(TEXT_SCALE)) { mode, scale ->
-        Look(
-            appearance = Appearance.entries.firstOrNull { it.name == mode } ?: Appearance.System,
-            textScale = step(scale?.toFloatOrNull()),
-        )
+    /**
+     * «عرض الآيات وأسماء السور»: [TextForm.Printed] until the person chooses another, and for a kept value that is
+     * no choice.
+     */
+    val textForm: Flow<TextForm> = preferences.observe(TEXT_FORM).map { saved ->
+        TextForm.entries.firstOrNull { it.name == saved } ?: TextForm.Printed
     }
+
+    val look: Flow<Look> =
+        combine(preferences.observe(APPEARANCE), preferences.observe(TEXT_SCALE), textForm) { mode, scale, form ->
+            Look(
+                appearance = Appearance.entries.firstOrNull { it.name == mode } ?: Appearance.System,
+                textScale = step(scale?.toFloatOrNull()),
+                textForm = form,
+            )
+        }
+
+    suspend fun setTextForm(form: TextForm) = preferences.put(TEXT_FORM, form.name)
 
     /** «النسخ المبكرة»: off until the person turns it on. */
     val earlyVersions: Flow<Boolean> = preferences.observe(EARLY_VERSIONS).map { it == ON }
@@ -56,6 +76,7 @@ class AppSettings(private val preferences: PreferencesRepository) {
     private companion object {
         const val APPEARANCE = "app.appearance"
         const val TEXT_SCALE = "app.textScale"
+        const val TEXT_FORM = "app.textForm"
         const val EARLY_VERSIONS = "app.earlyVersions"
         const val UPDATE_LEAVE_ASKED = "app.updateLeaveAsked"
         const val ON = "on"

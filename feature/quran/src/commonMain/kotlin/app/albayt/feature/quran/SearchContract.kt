@@ -8,7 +8,9 @@ import app.albayt.core.domain.SearchAnswer
 import app.albayt.core.domain.SearchLevel
 import app.albayt.core.domain.SearchPlace
 import app.albayt.core.domain.WayOn
+import app.albayt.core.model.PageFont
 import app.albayt.core.model.Surah
+import app.albayt.core.model.TextForm
 import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.ui.UiEffect
 import app.albayt.core.ui.UiIntent
@@ -33,6 +35,10 @@ data class PlaceFacts(val ayahs: Int? = null, val page: Int? = null)
  * the answer names. Advanced: [advanced] holds the reader's choices, and [found] what they find; [panelOpen] while
  * they are being made, [picking] while a surah, juz or hizb is chosen from a list. [shown] are the results loaded so
  * far. While [searching], an empty list does not yet mean that nothing was found.
+ *
+ * [form] is how a result shows its verse, as the person chose in الإعدادات (ADR 0050). For «رسم المصحف», [fonts]
+ * holds the font of each page a shown result is printed on: the page's own, or the fallback until it is on the
+ * device.
  */
 data class SearchUiState(
     val query: String = "",
@@ -42,6 +48,8 @@ data class SearchUiState(
     val level: SearchLevel? = null,
     val hits: List<AyahHit> = emptyList(),
     val shown: List<FoundAyah> = emptyList(),
+    val form: TextForm = TextForm.Printed,
+    val fonts: Map<Int, PageFont> = emptyMap(),
     val failed: Boolean = false,
     val searching: Boolean = false,
     val advanced: AdvancedSearch? = null,

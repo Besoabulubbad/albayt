@@ -63,6 +63,7 @@ import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.TextScales
 import app.albayt.core.model.SurahNameFont
+import app.albayt.core.model.TextForm
 import kotlinx.coroutines.delay
 import androidx.compose.ui.geometry.Size as Extent
 
@@ -331,12 +332,15 @@ private fun IndexRowFrame(modifier: Modifier = Modifier, content: @Composable Ro
  * fills that line: the font's own line is as tall as its letters' box, and its names are shapes of several letters
  * over each other, which read at that size. Until the font is here the name is in `title`, on the same line, so
  * nothing moves when the font comes.
+ *
+ * A surah's name follows the form the person chose for Quran text outside the page (ADR 0050): in calligraphy only
+ * in «رسم المصحف»; in the two text forms, in ordinary letters, in `title`. A screen reader hears the same name.
  */
 @Composable
 private fun IndexName(title: String, calligraphy: SurahCalligraphy?) {
     val color = AppTheme.colors.text
     val line = BoardMeasure.indexName * BoardMeasure.INDEX_NAME_LINE
-    if (calligraphy == null) {
+    if (calligraphy == null || AppTheme.textForm != TextForm.Printed) {
         BasicText(title, style = AppTheme.text.title.copy(color = color, lineHeight = line))
     } else {
         // The font's code draws the name and holds nothing to read, so the name's letters are given in its place.

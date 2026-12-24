@@ -11,6 +11,7 @@ import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.MonthCountChoice
 import app.albayt.core.domain.TextSteps
 import app.albayt.core.model.MonthCount
+import app.albayt.core.model.TextForm
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.LastCheck
 import app.albayt.core.platform.Reminders
@@ -31,10 +32,13 @@ class SettingsViewModel(
 ) {
 
     init {
-        // Read together, so the switch is drawn once, where it stands.
+        // Read together, so each control is drawn once, where it stands.
         viewModelScope.launch {
-            combine(settings.look, settings.earlyVersions) { look, early -> look to early }
-                .collect { (look, early) -> setState { copy(look = look, earlyVersions = early) } }
+            combine(settings.look, settings.earlyVersions, settings.textForm) { look, early, form ->
+                Triple(look, early, form)
+            }.collect { (look, early, form) ->
+                setState { copy(look = look, earlyVersions = early, textForm = form) }
+            }
         }
         viewModelScope.launch { month.count.collect { setState { copy(monthCount = it) } } }
         viewModelScope.launch {
@@ -67,6 +71,10 @@ class SettingsViewModel(
                 val step = intent.index.coerceIn(TextSteps.indices)
                 counted(Setting.TextSize, TEXT_SIZES[step], changed = TextSteps[step] != currentState.look?.textScale)
                 viewModelScope.launch { settings.setTextScale(TextSteps[step]) }
+            }
+            is SettingsIntent.ChooseTextForm -> {
+                counted(Setting.TextForm, intent.form.code(), changed = intent.form != currentState.textForm)
+                viewModelScope.launch { settings.setTextForm(intent.form) }
             }
             SettingsIntent.CheckNow -> viewModelScope.launch { updates.check() }
             is SettingsIntent.ChooseEarlyVersions -> viewModelScope.launch {
@@ -102,6 +110,12 @@ private fun Appearance.code(): SettingValue = when (this) {
     Appearance.System -> SettingValue.System
     Appearance.Light -> SettingValue.Light
     Appearance.Dark -> SettingValue.Dark
+}
+
+private fun TextForm.code(): SettingValue = when (this) {
+    TextForm.Printed -> SettingValue.Printed
+    TextForm.Marked -> SettingValue.WithMarks
+    TextForm.Bare -> SettingValue.Plain
 }
 
 private fun MonthCount.code(): SettingValue = when (this) {

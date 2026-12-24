@@ -18,7 +18,8 @@ class NavigationTest {
         MoonRemindersKey, AccountKey, SettingsKey, AboutKey, SourcesKey, WhatWeKeepKey,
         QuranHubKey,
         MushafKey(), MushafKey(page = 44), MushafKey(verseKey = "16:90"),
-        MushafSearchKey(), MushafSearchKey("صبر"), DownloadsKey,
+        MushafSearchKey(), MushafSearchKey("صبر"), MushafSearchKey(from = SearchDoor.Index),
+        MushafSearchKey("صبر", SearchDoor.Reader), DownloadsKey,
     )
 
     @Test
@@ -38,6 +39,14 @@ class NavigationTest {
             val encoded = json.encodeToString(serializer, key)
             assertEquals(key, json.decodeFromString(serializer, encoded), encoded)
         }
+    }
+
+    @Test
+    fun `a_search_saved_before_keys_named_their_door_is_still_read_and_names_none`() {
+        val type = MushafSearchKey.serializer().descriptor.serialName
+        val saved = """{"type":"$type","query":"صبر"}"""
+        assertEquals(MushafSearchKey("صبر", from = null), json.decodeFromString(serializer, saved))
+        assertEquals(MushafSearchKey(), json.decodeFromString(serializer, """{"type":"$type"}"""))
     }
 
     private val stack = NavBackStack<NavKey>(HomeKey)

@@ -12,6 +12,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.ListRow
@@ -31,6 +33,7 @@ import app.albayt.core.domain.TextSteps
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.model.MonthCount
+import app.albayt.core.model.TextForm
 import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
 import app.albayt.feature.account.resources.Res
@@ -42,6 +45,11 @@ import app.albayt.feature.account.resources.settings_appearance
 import app.albayt.feature.account.resources.settings_appearance_dark
 import app.albayt.feature.account.resources.settings_appearance_light
 import app.albayt.feature.account.resources.settings_appearance_system
+import app.albayt.feature.account.resources.settings_form
+import app.albayt.feature.account.resources.settings_form_about
+import app.albayt.feature.account.resources.settings_form_bare
+import app.albayt.feature.account.resources.settings_form_marked
+import app.albayt.feature.account.resources.settings_form_printed
 import app.albayt.feature.account.resources.settings_keep_about
 import app.albayt.feature.account.resources.settings_month
 import app.albayt.feature.account.resources.settings_month_crescent
@@ -89,8 +97,9 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * الإعدادات (design v10 A3). Of its groups, the ones whose part of the app exists: the appearance, the text size,
- * the way to «ما نحفظه عنك» under «الخصوصية», and, last, the update (U7, U8). The other notifications, the people
- * blocked and «احذف حسابي» join with what they switch.
+ * the form of verses in lists and of surah names («عرض الآيات وأسماء السور», ADR 0050), the way to «ما نحفظه عنك»
+ * under «الخصوصية», and, last, the update (U7, U8). The other notifications, the people blocked and «احذف حسابي»
+ * join with what they switch.
  *
  * - **«النسخ المبكرة»** is a switch under the update's row, in the app that updates itself only (ADR 0043).
  *   It is drawn as the board's switch rows are: its words and the switch, no icon.
@@ -115,6 +124,7 @@ fun SettingsScreen(
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.s24)) {
             AppearanceGroup(look, onIntent)
             TextSizeGroup(look, onIntent)
+            TextFormGroup(state.textForm, onIntent)
             MonthCountGroup(state.monthCount, onIntent)
             if (state.reminders) {
                 SectionHeader(stringResource(Res.string.settings_reminders), Modifier.sectionSpace())
@@ -181,6 +191,40 @@ private fun MonthCountGroup(count: MonthCount, onIntent: (SettingsIntent) -> Uni
         stringResource(Res.string.settings_month_names),
         style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted),
         modifier = Modifier.padding(start = Space.s20, end = Space.s20, top = Space.s4),
+    )
+}
+
+/**
+ * «عرض الآيات وأسماء السور» (owner, 24 December 2026; ADR 0050): the form Quran text has outside the Mushaf's
+ * page, in the search's results, in every other list of verses, and wherever a surah is named. Three choices, the
+ * first the one the app starts with, and one line that says what they change and what they leave as it is.
+ *
+ * They are rows of a list, the chosen one checked, not the segments of one control: their words are too long to
+ * stand three abreast on a narrow phone or at large text, where a segment would break a word in two.
+ */
+@Composable
+private fun TextFormGroup(form: TextForm, onIntent: (SettingsIntent) -> Unit) {
+    SectionHeader(stringResource(Res.string.settings_form), Modifier.sectionSpace())
+    val choices = listOf(
+        TextForm.Printed to stringResource(Res.string.settings_form_printed),
+        TextForm.Marked to stringResource(Res.string.settings_form_marked),
+        TextForm.Bare to stringResource(Res.string.settings_form_bare),
+    )
+    RowList {
+        choices.forEachIndexed { i, (choice, words) ->
+            if (i > 0) Divider()
+            ListRow(
+                title = words,
+                modifier = Modifier.semantics { selected = choice == form },
+                trailing = if (choice == form) RowTrailing.Check else RowTrailing.None,
+                onClick = { onIntent(SettingsIntent.ChooseTextForm(choice)) },
+            )
+        }
+    }
+    BasicText(
+        stringResource(Res.string.settings_form_about),
+        style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted),
+        modifier = Modifier.padding(start = Space.s20, end = Space.s20, top = Space.s8),
     )
 }
 

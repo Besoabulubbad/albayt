@@ -28,8 +28,8 @@ It applies to the search engine in `core:quran`, its rules, the Quran's sources,
 | 3 | **The proofs** | The engine equals the oracle over the whole Quran | Ten proof classes, run with `-PsearchProof=true` | Every change named below |
 | 4 | ViewModel | What the screen does with a result: counts, the step that answered, the ways on when nothing is found | `SearchViewModelTest` | Every PR touching the screens |
 | 5 | Journeys | The real screen over the real Quran, used as a person uses it | `SearchJourneyTest`, 16 journeys; `SearchBeforeTypingJourneyTest`, 2 | Every PR |
-| 6 | Drawing | Results in their printed shape: the right words lit, nothing cut, at every size | Screenshot tests; the check of the answers file's point 2 | Every change to the result list |
-| 7 | Speed | Results within the bar, on a mid-range phone | Macrobenchmark | Every change to search or its list; before release |
+| 6 | Drawing | Results in each of their three forms (ADR 0050): the whole verse, the right words lit, nothing cut | `SearchDrawingTest`, `PlainVerseTest`; screenshot tests | Every change to the result list |
+| 7 | Speed | Results within the bar, on a mid-range phone; on the developer's machine, never twice as slow as measured | Macrobenchmark; `SearchSpeedTest` | Every change to search or its list; before release |
 | 8 | On a phone | The same journeys with a real keyboard | By hand, written in the PR | Before a stage is called done |
 
 ### 3. The proofs
@@ -65,7 +65,8 @@ Before any PR that touches one of these, on the developer's machine, with the re
 - the search engine, the oracle or their tests;
 - `docs/specs/search-rules.md`;
 - the Quran's sources, or the build of the database (the text, the morphology, its repairs);
-- the Kotlin compiler or a library the engine uses.
+- the Kotlin compiler or a library the engine uses;
+- the way a result is drawn, or the reader in `core:quran` that gives a result its words (ADR 0036, "Confirmation"; ADR 0050).
 
 They take about fifteen minutes and do not run on GitHub.
 
@@ -83,11 +84,18 @@ Tested as a person searches, on the real app graph and the real Quran:
 
 ### 6. Drawing
 
-Results are drawn with the page fonts, so a highlight covers whole words (answers file, point 2).
+A result shows its verse in one of three forms (ADR [0050](../adr/0050-search-results-in-three-forms.md)): the printed shape, which the app starts with, ordinary text with its marks, or ordinary text with them hidden. In all three a highlight covers whole words.
 
-- The proofs already compare every highlighted word with the oracle's. When the result list is rebuilt with the page fonts (plan, stage 2), a test also checks that the words lit on screen are the words the engine named, for every result of the journeys.
+- **The words lit on screen are the words the engine named.** The proofs already compare every highlighted word with the oracle's. `SearchDrawingTest` then draws the real search screen over the real Quran, in each of the three forms, for seven searches: one word, a phrase, a root, a word of page 1, a word of page 2, the longest verse (البقرة ٢٨٢) and a call that the Mushaf writes as one word. For every result on screen it reads back what was drawn and holds it against the engine's answer and the verse data:
+  - the words drawn are the whole verse, in order;
+  - the words drawn as matches are exactly the engine's ranges;
+  - no word is cut, leaves its verse's room or leaves the screen, and the end mark never starts a line;
+  - a screen reader is given where the verse is, then its own words with their marks, once, and never a font's code.
+  With QPC_WOFF_DIR set it draws the printed shape with the pages' own fonts; without it, with Digital Khatt.
+- **Hiding the marks hides marks only.** `PlainVerseTest` goes through all 6,236 verses: with the marks hidden no combining mark is left; what is left is the source's own characters in the source's order; every character taken out is one of the marks named (U+064B to U+0652, U+0670, U+06D6 to U+06ED); every space stays; and the search counts the same words in both, so its ranges name the same words. A verse shown as text is the data's own tokens, less only the basmala's line before a surah's first ayah.
+- **A verse needs one font.** `QuranReaderTest` holds that no ayah is printed across two pages, so the font of an ayah's page holds all its words.
 - The count line counts matches and ayahs, and equals the oracle's counts.
-- Screenshots at 360 and 412 wide, at 100% and 200% text, light and dark: nothing cut, the marks of two lines never touching.
+- Screenshots of the list in each form, light and dark, at 100%, 130% and 200% text, at 320 and 390 wide. With QPC_WOFF_DIR set, `RealResultsPictures` also draws the board's own search over the real Quran with the pages' fonts, at 360 and 412 wide, at 100% and 200%, light and dark, into `feature/quran/build/real-results/`: pictures to look at and to send to the designer, not kept ones.
 
 ### 7. Speed
 
@@ -99,6 +107,8 @@ Results are drawn with the page fonts, so a highlight covers whole words (answer
 | Opening a result on its page | Within 100 ms |
 
 Measured on a mid-range phone in a release build, with the page fonts on the device. The first-search bar is a starting value, set once from the first measured run. A bar is never loosened without an ADR.
+
+**On the developer's machine,** `SearchSpeedTest` runs with every check: the real ViewModel over the real Quran, from a settled query to its first twenty results ready to draw, for a rare word, a common word and a phrase of two words. It times every form: the printed shape with the pages' fonts on the device and without them, and the two text forms. In the printed shape, the one the app starts with, each may take at most twice what it took on 24 December 2026 (0.45 ms, 3.5 ms and 2.5 ms: the fastest of many runs on a Mac with Apple's chip, inside the whole check, where it runs beside every other test; alone it takes about half). It is a guard against a change that quietly slows the search, not the phone's bar: the phone is the benchmark's.
 
 ## Done means
 

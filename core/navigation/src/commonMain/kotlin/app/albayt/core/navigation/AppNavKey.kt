@@ -66,8 +66,17 @@ sealed interface MoonPageKey : AppNavKey
 /** The Mushaf at [page], or at [verseKey], lit on arrival. */
 @Serializable data class MushafKey(val page: Int? = null, val verseKey: String? = null) : AppNavKey
 
-/** Search in the Quran (Q6), opened with [query] when one is given. */
-@Serializable data class MushafSearchKey(val query: String? = null) : AppNavKey
+/**
+ * Search in the Quran (Q6), opened with [query] when one is given. [from] is the door it was opened through, given
+ * by the page that opens it, for the count of searches alone (tracking plan, Q3). A key that names no door (one
+ * saved before keys named theirs) opens the same search, and its searches are not counted by door.
+ */
+@Serializable
+data class MushafSearchKey(val query: String? = null, val from: SearchDoor? = null) : AppNavKey
+
+/** The doors the search is opened through: the pages that have a control for it. */
+@Serializable
+enum class SearchDoor { Index, Reader }
 
 /** «التنزيلات» (Q10): the recitation and the Mushaf's pages on the device. */
 @Serializable data object DownloadsKey : AppNavKey

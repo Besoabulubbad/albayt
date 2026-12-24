@@ -5,8 +5,10 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -24,6 +26,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.DpRect
 import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.model.TextForm
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -130,6 +133,35 @@ class IndexTest {
         assertEquals(0, compose.onAllNodes(privateUse, useUnmergedTree = true).fetchSemanticsNodes().size)
         compose.onNodeWithText(NAME).performClick()
         assertEquals(listOf(NAME), opened)
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
+    fun a_surah_s_name_is_drawn_in_the_form_chosen_for_quran_text_and_reads_the_same_in_each() {
+        var form by mutableStateOf(TextForm.Printed)
+        compose.setContent {
+            AppTheme(textForm = form) {
+                IndexRow(
+                    number = "٢",
+                    title = NAME,
+                    details = "٢٨٦ آية",
+                    page = "٢",
+                    pageSpoken = "الصفحة ٢",
+                    onClick = { },
+                    calligraphy = SurahCalligraphy(surah = 2, family = FontFamily.Default),
+                )
+            }
+        }
+        // A text that is drawn from its own letters can be asked how it laid them out; a font's code cannot.
+        fun drawnAsLetters() = compose.onAllNodes(hasText(NAME), useUnmergedTree = true).fetchSemanticsNodes()
+            .any { SemanticsActions.GetTextLayoutResult in it.config }
+        TextForm.entries.forEach { chosen ->
+            form = chosen
+            compose.waitForIdle()
+            assertEquals(chosen != TextForm.Printed, drawnAsLetters(), "$chosen")
+            val read = compose.onNodeWithText(NAME).fetchSemanticsNode().config[SemanticsProperties.Text]
+            assertEquals(listOf(NAME, "٢٨٦ آية", "الصفحة ٢"), read.map { it.text }, "$chosen: a screen reader")
+        }
     }
 
     @Test

@@ -85,6 +85,21 @@ sealed interface PageFont {
 }
 
 /**
+ * The form Quran text has outside the Mushaf's page, as the person chose in الإعدادات under «عرض الآيات وأسماء
+ * السور» (owner, 24 December 2026; ADR 0050). One choice rules a verse in a list of verses to look through (the
+ * search's results first; a collection's verses, a root's places and similar verses when they are built) and a
+ * surah's name wherever the app names one outside the page.
+ * - [Printed], «رسم المصحف», what the app starts with: a verse's words as their page prints them, a surah's name
+ *   in the Mushaf's own hand.
+ * - [Marked], «نص مشكول»: a verse's ordinary text as the data holds it, marks and all; a surah's name in ordinary
+ *   letters.
+ * - [Bare], «نص بلا تشكيل»: the same text with its vowel marks hidden; a surah's name as in [Marked].
+ *
+ * The Mushaf's page, the band at a surah's head on it, and a verse shown by itself are always as printed (ADR 0036).
+ */
+enum class TextForm { Printed, Marked, Bare }
+
+/**
  * The surah names in calligraphy (Quran Foundation, downloaded with the page fonts, ADR 0013): a TTF file on Android
  * ([file]), the WOFF bytes on iOS ([bytes]). Draw a name with [glyph] and the word «سورة» with [SURAH_WORD].
  */

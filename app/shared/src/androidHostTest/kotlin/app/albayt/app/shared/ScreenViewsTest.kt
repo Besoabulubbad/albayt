@@ -10,6 +10,7 @@ import app.albayt.core.navigation.MoonRemindersKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.QuranHubKey
+import app.albayt.core.navigation.SearchDoor
 import app.albayt.core.navigation.SettingsKey
 import app.albayt.core.testing.RecordingSink
 import org.junit.Test
@@ -97,6 +98,26 @@ class ScreenViewsTest {
             sent.events,
         )
         assertTrue(sent.events.none { "44" in it || "16:90" in it || "صبر" in it })
+    }
+
+    @Test
+    fun the_search_is_one_screen_whatever_its_key_holds() {
+        // The words and the door a search was opened with are the key's own: the screen's name is read from the
+        // key's kind alone, and the door is what the history says, not what the key says.
+        views.moved(listOf(HomeKey, QuranHubKey))
+        val first = MushafSearchKey(from = SearchDoor.Reader)
+        views.moved(listOf(HomeKey, QuranHubKey, first))
+        views.moved(listOf(HomeKey, QuranHubKey, first, MushafKey(page = 44)))
+        views.moved(listOf(HomeKey, QuranHubKey, first, MushafKey(page = 44), MushafSearchKey("صبر", SearchDoor.Index)))
+        assertEquals(
+            listOf(
+                "screen_view{screen_name=index, from=launch}",
+                "screen_view{screen_name=search, from=index}",
+                "screen_view{screen_name=reader, from=search}",
+                "screen_view{screen_name=search, from=reader}",
+            ),
+            sent.events,
+        )
     }
 
     @Test
