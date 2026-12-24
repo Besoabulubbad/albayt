@@ -17,4 +17,6 @@ xcodebuild -project iosApp/iosApp.xcodeproj -target iosApp -configuration Debug 
     -sdk iphonesimulator -arch arm64 CODE_SIGNING_ALLOWED=NO build > build/weekly-xcodebuild.log 2>&1 \
     && echo "** BUILD SUCCEEDED **" || { echo "** BUILD FAILED ** (build/weekly-xcodebuild.log)"; failed=1; }
 
+# The results themselves are read, as change.sh does and for the same reason.
+"$(dirname "$0")/failed-tests.sh" || failed=1
 exit $failed
