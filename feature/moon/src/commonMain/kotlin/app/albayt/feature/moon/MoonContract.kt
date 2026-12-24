@@ -64,6 +64,9 @@ sealed interface MoonIntent : UiIntent {
 
     /** A door to one of the moon's other pages. */
     data class Open(val door: MoonDoor) : MoonIntent
+
+    /** «دلّني»: where the moon is now, with the compass. */
+    data object Guide : MoonIntent
     data object OpenCities : MoonIntent
     data object CloseCities : MoonIntent
     data class Search(val query: String) : MoonIntent

@@ -11,6 +11,7 @@ import app.albayt.core.navigation.MoonCrescentKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.MoonMomentsKey
 import app.albayt.core.navigation.MoonMonthKey
+import app.albayt.core.navigation.MoonNowKey
 import app.albayt.core.navigation.MoonSunKey
 import app.albayt.core.navigation.MoonWhyKey
 import app.albayt.core.navigation.Navigator
@@ -35,6 +36,7 @@ fun EntryProviderScope<NavKey>.moonEntries(navigator: Navigator) {
     entry<MoonMomentsKey> { MoonMomentsRoute(navigator) }
     entry<MoonSunKey> { MoonSunRoute(navigator) }
     entry<MoonWhyKey> { MoonWhyRoute(navigator) }
+    entry<MoonNowKey> { MoonNowRoute(navigator) }
 }
 
 /** The Moon page with its ViewModel and navigation; [MoonScreen] is the stateless part. */
@@ -130,6 +132,29 @@ fun MoonWhyRoute(navigator: Navigator, viewModel: MoonWhyViewModel = koinViewMod
     MoonWhyScreen(state, viewModel::onIntent)
 }
 
+/** Where the moon is now, with its ViewModel and navigation; [MoonNowScreen] is the stateless part. */
+@Composable
+fun MoonNowRoute(navigator: Navigator, viewModel: MoonNowViewModel = koinViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    CollectEffects(viewModel.effects) { effect ->
+        when (effect) {
+            MoonPageEffect.Back -> navigator.back()
+        }
+    }
+    // The moon moves: its place is read again every minute for as long as the page stays.
+    val scope = rememberCoroutineScope()
+    LifecycleResumeEffect(viewModel) {
+        val watch = scope.launch {
+            while (true) {
+                delay(AGAIN)
+                viewModel.onIntent(MoonNowIntent.Tick)
+            }
+        }
+        onPauseOrDispose { watch.cancel() }
+    }
+    MoonNowScreen(state, viewModel::onIntent)
+}
+
 /** How long what the page says of this moment stands before it is read again. */
 private val AGAIN = 1.minutes
 
@@ -141,4 +166,5 @@ val moonModule: Module = module {
     viewModelOf(::MoonMomentsViewModel)
     viewModelOf(::MoonSunViewModel)
     viewModelOf(::MoonWhyViewModel)
+    viewModelOf(::MoonNowViewModel)
 }

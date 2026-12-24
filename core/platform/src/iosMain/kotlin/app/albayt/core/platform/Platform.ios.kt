@@ -24,6 +24,7 @@ actual val platformModule: Module = module {
     single<ShareSheet> { IosShareSheet() }
     single<MotionSettings> { IosMotionSettings() }
     single<LocationProvider> { IosLocationProvider() }
+    single<Compass> { IosCompass() }
     single<NetworkInfo> {
         object : NetworkInfo {
             override fun metered(): Boolean = false

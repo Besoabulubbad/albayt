@@ -50,6 +50,7 @@ import app.albayt.feature.moon.resources.moon_door_rose_before
 import app.albayt.feature.moon.resources.moon_door_sun
 import app.albayt.feature.moon.resources.moon_door_why
 import app.albayt.feature.moon.resources.moon_door_why_line
+import app.albayt.feature.moon.resources.moon_guide
 import app.albayt.feature.moon.resources.moon_highest
 import app.albayt.feature.moon.resources.moon_lit
 import app.albayt.feature.moon.resources.moon_night
@@ -149,7 +150,7 @@ private fun Tonight(moon: MoonTonight, doors: MoonDoors?, format: AppFormatter, 
                     )
                 }
             } else {
-                Now(sky, format)
+                Now(sky, format) { onIntent(MoonIntent.Guide) }
                 Passage(sky, format)
                 // The doors are for the city the page shows; while another's are on their way, none is drawn.
                 doors?.takeIf { it.cityId == sky.city.id }?.let { Doors(it, format, onIntent) }
@@ -167,14 +168,20 @@ private fun Tonight(moon: MoonTonight, doors: MoonDoors?, format: AppFormatter, 
     }
 }
 
-/** «القمر الآن»: its direction and its height at this moment; below the horizon, that it is, and its next rise. */
+/**
+ * «القمر الآن»: its direction and its height at this moment; below the horizon, that it is, and its next rise.
+ * «دلّني» opens the page that points at it.
+ */
 @Composable
-private fun Now(sky: MoonOverCity, format: AppFormatter) {
+private fun Now(sky: MoonOverCity, format: AppFormatter, onGuide: () -> Unit) {
+    val guide = stringResource(Res.string.moon_guide)
     if (sky.up) {
         FactCard(
             icon = AppIcon.Here,
             title = stringResource(Res.string.moon_now_in, stringResource(directionName(sky.now.azimuth))),
             line = stringResource(Res.string.moon_now_height, degrees(sky.now.altitude.coerceAtLeast(0.0), format)),
+            action = guide,
+            onAction = onGuide,
         )
     } else {
         val rise = sky.rise
@@ -190,6 +197,8 @@ private fun Now(sky: MoonOverCity, format: AppFormatter) {
             } else {
                 stringResource(Res.string.moon_now_no_rise)
             },
+            action = guide,
+            onAction = onGuide,
         )
     }
 }

@@ -16,6 +16,7 @@ import app.albayt.core.model.SkyPosition
 import app.albayt.core.navigation.MoonCrescentKey
 import app.albayt.core.navigation.MoonMomentsKey
 import app.albayt.core.navigation.MoonMonthKey
+import app.albayt.core.navigation.MoonNowKey
 import app.albayt.core.navigation.MoonSunKey
 import app.albayt.core.navigation.MoonWhyKey
 import app.albayt.core.platform.GeoPoint
@@ -202,6 +203,9 @@ class MoonViewModelTest {
                 moon.onIntent(MoonIntent.Open(door))
                 assertEquals(MoonEffect.Open(key), awaitItem())
             }
+            // «دلّني» on the card of where the moon is now.
+            moon.onIntent(MoonIntent.Guide)
+            assertEquals(MoonEffect.Open(MoonNowKey), awaitItem())
         }
     }
 

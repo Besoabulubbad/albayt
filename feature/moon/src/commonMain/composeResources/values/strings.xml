@@ -268,6 +268,25 @@
     <string name="moon_star_spica">نجم السماك الأعزل</string>
     <string name="moon_star_antares">نجم قلب العقرب</string>
 
+    <!-- Where it is now (H7), and its chip on tonight's page -->
+    <string name="moon_guide">دلّني</string>
+    <string name="moon_where_title">أين القمر الآن</string>
+    <string name="moon_compass_north">شمال</string>
+    <string name="moon_compass_east">شرق</string>
+    <string name="moon_compass_south">جنوب</string>
+    <string name="moon_compass_west">غرب</string>
+    <string name="moon_where_in">في %1$s ، %2$s</string>
+    <string name="moon_where_turn">استدر حتى يصير السهم أمامك</string>
+    <string name="moon_where_ahead">القمر أمامك الآن</string>
+    <string name="moon_where_height">ارتفاعه %1$s</string>
+    <string name="moon_where_low">انظر قرب الأفق.</string>
+    <string name="moon_where_lower">ارفع نظرك أقل من نصف المسافة بين الأفق وما فوق رأسك.</string>
+    <string name="moon_where_middle">ارفع نظرك نحو نصف المسافة بين الأفق وما فوق رأسك.</string>
+    <string name="moon_where_high">ارفع نظرك أكثر من نصف المسافة بين الأفق وما فوق رأسك.</string>
+    <string name="moon_where_overhead">انظر فوق رأسك تقريبًا.</string>
+    <string name="moon_where_under">تحت الأفق الآن</string>
+    <string name="moon_where_compass">السهم يتبع بوصلة هاتفك. إن لم تكن فيه بوصلة ، نكتفي بالاتجاه بالكلمات.</string>
+
     <!-- The city -->
     <string name="moon_city_change">غيّر المدينة</string>
     <string name="moon_city_choose">اختر مدينتك لترى الشروق والغروب</string>

@@ -61,26 +61,43 @@ fun MoonHead(
 /**
  * One fact with its icon (the board's `.card.r`, «القمر الآن» on H4): a card with an icon of 20 in `text`, the
  * [title] in `label` and a [line] under it in `meta`, 10 apart. It keeps 16 from the screen's sides. A screen reader
- * hears the two as one.
+ * hears the two as one. With an [action] it ends in that chip («دلّني»), a button of its own; from large text the
+ * chip lies under the words, so that neither is squeezed.
  */
 @Composable
-fun FactCard(icon: AppIcon, title: String, modifier: Modifier = Modifier, line: String? = null) {
+fun FactCard(
+    icon: AppIcon,
+    title: String,
+    modifier: Modifier = Modifier,
+    line: String? = null,
+    action: String? = null,
+    onAction: () -> Unit = {},
+) {
     val colors = AppTheme.colors
-    Row(
+    val under = action != null && LocalDensity.current.fontScale >= TextScales.large
+    Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = Space.screenGutter)
             .background(colors.surface, RoundedCornerShape(Radius.card))
-            .padding(Space.cardPadding)
-            .semantics(mergeDescendants = true) {},
-        horizontalArrangement = Arrangement.spacedBy(Space.s10),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(Space.cardPadding),
+        verticalArrangement = Arrangement.spacedBy(Space.s8),
     ) {
-        Icon(icon, contentDescription = null, tint = colors.text, size = Size.icon)
-        Column(Modifier.weight(1f)) {
-            BasicText(title, style = AppTheme.text.label.copy(color = colors.text))
-            if (line != null) BasicText(line, style = AppTheme.text.meta.copy(color = colors.textMuted))
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.s10), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.weight(1f).semantics(mergeDescendants = true) {},
+                horizontalArrangement = Arrangement.spacedBy(Space.s10),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(icon, contentDescription = null, tint = colors.text, size = Size.icon)
+                Column(Modifier.weight(1f)) {
+                    BasicText(title, style = AppTheme.text.label.copy(color = colors.text))
+                    if (line != null) BasicText(line, style = AppTheme.text.meta.copy(color = colors.textMuted))
+                }
+            }
+            if (action != null && !under) Chip(action, selected = true, onClick = onAction)
         }
+        if (action != null && under) Chip(action, selected = true, onClick = onAction)
     }
 }
 

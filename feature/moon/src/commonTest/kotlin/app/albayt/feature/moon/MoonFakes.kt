@@ -22,7 +22,10 @@ import app.albayt.core.model.Place
 import app.albayt.core.model.Road
 import app.albayt.core.model.SkyPath
 import app.albayt.core.model.UpSpan
+import app.albayt.core.platform.Compass
+import app.albayt.core.platform.GeoPoint
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
@@ -151,3 +154,22 @@ internal fun doorsOver(
     GetNotableMoments(calendar, sky, clock),
     GetMoonWithSun(stars, sky, calendar, clock),
 )
+
+/** A compass turned by hand; [available] false is a phone that has none. */
+internal class FakeCompass(override val available: Boolean = true) : Compass {
+    private val readings = MutableSharedFlow<Float>(extraBufferCapacity = 8)
+
+    /** How many times the compass was followed, and for which part of the earth. */
+    var followed = 0
+    var near: GeoPoint? = null
+
+    override fun headings(near: GeoPoint?): Flow<Float> {
+        followed++
+        this.near = near
+        return readings
+    }
+
+    fun turn(heading: Float) {
+        check(readings.tryEmit(heading))
+    }
+}

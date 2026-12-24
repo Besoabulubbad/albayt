@@ -216,6 +216,22 @@ class MoonJourneyTest {
     }
 
     @Test
+    fun the_guide_points_at_the_moon_in_words_on_a_phone_with_no_compass() {
+        chooseAmman()
+        tap("دلّني")
+        // H7, on the test's phone, which has no compass: the board's direction and height, and no arrow to follow.
+        see("أين القمر الآن")
+        see("٩:٤١ م ، عمّان")
+        see("في الشرق ، ٨٧°")
+        see("ارتفاعه ٥٥°")
+        see("ارفع نظرك أكثر من نصف المسافة بين الأفق وما فوق رأسك.")
+        see("السهم يتبع بوصلة هاتفك. إن لم تكن فيه بوصلة ، نكتفي بالاتجاه بالكلمات.")
+        gone("استدر حتى يصير السهم أمامك")
+        back()
+        see("غيّر المدينة")
+    }
+
+    @Test
     fun why_it_changes_is_drawn_from_the_boards_evening() {
         chooseAmman()
         tap("لماذا يتغيّر")

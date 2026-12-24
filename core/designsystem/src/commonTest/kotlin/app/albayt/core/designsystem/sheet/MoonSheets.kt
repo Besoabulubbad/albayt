@@ -2,23 +2,29 @@ package app.albayt.core.designsystem.sheet
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.albayt.core.designsystem.component.CompareHead
 import app.albayt.core.designsystem.component.CompareRow
+import app.albayt.core.designsystem.component.CompassRing
+import app.albayt.core.designsystem.component.CompassWords
 import app.albayt.core.designsystem.component.CrescentHorizon
 import app.albayt.core.designsystem.component.DayMark
 import app.albayt.core.designsystem.component.DaySpan
 import app.albayt.core.designsystem.component.DayUpLine
 import app.albayt.core.designsystem.component.DelayBar
 import app.albayt.core.designsystem.component.DelayBars
+import app.albayt.core.designsystem.component.DialWords
 import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.DrawingCard
 import app.albayt.core.designsystem.component.Fact
 import app.albayt.core.designsystem.component.FactCard
 import app.albayt.core.designsystem.component.FactColumns
 import app.albayt.core.designsystem.component.FactRow
+import app.albayt.core.designsystem.component.HeightDial
 import app.albayt.core.designsystem.component.HorizonWords
 import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.MonthCell
@@ -53,6 +59,7 @@ internal val moonSnapshots = listOf(
     SnapshotCase("moonWithSun", fullMatrix = true) { MoonWithSunSheet() },
     SnapshotCase("moonOrbit") { MoonOrbitSheet() },
     SnapshotCase("moonRoad", fullMatrix = true) { MoonRoadSheet() },
+    SnapshotCase("moonCompass", fullMatrix = true) { MoonCompassSheet() },
 )
 
 /** The moon's head, the fact with its icon, the facts side by side, and a row with three lines. */
@@ -202,3 +209,18 @@ private fun bar(minutes: Int, night: Int, tonight: Boolean = false) = DelayBar(
 
 /** A number in the digits the app writes. */
 private fun eastern(number: Int): String = number.toString().map { '٠' + (it - '0') }.joinToString("")
+
+/** The compass facing north and turned to the south-east, the dial at three heights, and a fact with its chip. */
+@Composable
+private fun MoonCompassSheet() = Column(
+    verticalArrangement = Arrangement.spacedBy(Space.s8),
+    horizontalAlignment = Alignment.CenterHorizontally,
+) {
+    val words = CompassWords("شمال", "شرق", "جنوب", "غرب")
+    CompassRing(heading = 0f, target = 87f, words = words)
+    CompassRing(heading = 135f, target = 87f, words = words)
+    Row(horizontalArrangement = Arrangement.spacedBy(Space.s8)) {
+        listOf(6f, 55f, 84f).forEach { HeightDial(it, DialWords("٠°", "٩٠°"), Modifier.weight(1f)) }
+    }
+    FactCard(AppIcon.Here, "القمر الآن في الشرق", line = "ارتفاعه ٥٥° فوق الأفق", action = "دلّني")
+}

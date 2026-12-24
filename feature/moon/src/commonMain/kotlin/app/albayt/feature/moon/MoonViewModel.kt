@@ -7,6 +7,7 @@ import app.albayt.core.domain.CityChoice
 import app.albayt.core.domain.GetMoonDoors
 import app.albayt.core.domain.GetMoonTonight
 import app.albayt.core.model.City
+import app.albayt.core.navigation.MoonNowKey
 import app.albayt.core.platform.LocationPermission
 import app.albayt.core.platform.LocationProvider
 import app.albayt.core.ui.ScreenViewModel
@@ -49,6 +50,7 @@ class MoonViewModel(
             MoonIntent.Tick -> read()
             MoonIntent.Back -> sendEffect(MoonEffect.Back)
             is MoonIntent.Open -> sendEffect(MoonEffect.Open(intent.door.key))
+            MoonIntent.Guide -> sendEffect(MoonEffect.Open(MoonNowKey))
             MoonIntent.OpenCities -> {
                 setState { copy(cities = CitySheet()) }
                 find("")

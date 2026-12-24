@@ -66,6 +66,16 @@ internal val moonSnapshots = listOf(
     SnapshotCase("moonSun_otherNight") { MoonSunScreen(MoonSunUiState(crescentNight), {}) },
     SnapshotCase("moonWhy", fullMatrix = true) { MoonWhyScreen(MoonWhyUiState(BoardSky.road), {}) },
     SnapshotCase("moonWhy_crescent") { MoonWhyScreen(MoonWhyUiState(crescentRoad), {}) },
+    // Where it is now (H7): the board's frame, the phone facing north.
+    SnapshotCase("moonNow", fullMatrix = true) { MoonNowScreen(nowOver(heading = 0f), {}) },
+    // The phone turned to the north-east: the ring has turned against it, and the arrow leans to the right.
+    SnapshotCase("moonNow_turned") { MoonNowScreen(nowOver(heading = 40f), {}) },
+    SnapshotCase("moonNow_ahead") { MoonNowScreen(nowOver(heading = 85f), {}) },
+    // A phone with no compass: the direction in words only.
+    SnapshotCase("moonNow_noCompass") { MoonNowScreen(nowOver(heading = null), {}) },
+    SnapshotCase("moonNow_low") { MoonNowScreen(nowOver(heading = 0f, altitude = 6.0), {}) },
+    SnapshotCase("moonNow_overhead") { MoonNowScreen(nowOver(heading = 0f, altitude = 84.0), {}) },
+    SnapshotCase("moonNow_below") { MoonNowScreen(nowOver(heading = 0f, up = false), {}) },
     // Notable moments (H10).
     SnapshotCase("moonMoments", fullMatrix = true) { MoonMomentsScreen(MoonMomentsUiState(BoardMonth.moments), {}) },
     SnapshotCase("moon_cities_noLocation") {
@@ -216,4 +226,12 @@ private val crescentRoad = BoardSky.road.copy(
         nearestStar = NearStar(RoadStar.Antares, 58.2),
     ),
     delayMinutes = 52.0,
+)
+
+/** The board's evening on the page of where the moon is now: in the east at 87°, 55° up. */
+private fun nowOver(heading: Float?, altitude: Double = 55.2, up: Boolean = true) = MoonNowUiState(
+    sky = BoardEvening.overAmman.copy(up = up, now = SkyPosition(BoardEvening.at, azimuth = 87.0, altitude = altitude)),
+    asOf = Instant.parse("2026-12-23T18:41:00Z"),
+    compass = heading != null,
+    heading = heading,
 )
