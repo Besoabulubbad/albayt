@@ -8,6 +8,7 @@ import app.albayt.core.data.ReadingTimeRepository
 import app.albayt.core.data.SkyRepository
 import app.albayt.core.model.Ayah
 import app.albayt.core.model.DoorEntry
+import app.albayt.core.model.HijriMonth
 import app.albayt.core.model.HizbPosition
 import app.albayt.core.model.MoonPhaseName
 import app.albayt.core.model.Place
@@ -29,9 +30,10 @@ import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
 /**
- * The moon for الذكر's moon row (design v8 A1): the phase, the lit part, the moon's age and the nights to المحاق are
- * the same everywhere; «الليلة n» needs a [place], since a night starts at sunset, and is null without one
- * (docs/specs/screens.md §2: without a location, phase and lit fraction still show).
+ * The moon for the main page's head (design v10 H1): the phase, the lit part, the moon's age and the nights to المحاق
+ * are the same everywhere. «الليلة n» and the month's name need a place, since a night starts at sunset: [lunarNight]
+ * and [lunarMonth] are null without one, and where the sun does not set. [southernSky] says the place is south of the
+ * equator, where the moon is seen turned round.
  */
 data class MoonToday(
     val phase: MoonPhaseName,
@@ -41,6 +43,8 @@ data class MoonToday(
     val ageDays: Int,
     val nightsToNewMoon: Int,
     val lunarNight: Int?,
+    val lunarMonth: HijriMonth? = null,
+    val southernSky: Boolean = false,
 )
 
 /** Computes [MoonToday] on the device. */
@@ -51,6 +55,7 @@ class GetMoonToday(private val sky: SkyRepository, private val clock: AppClock) 
         val moon = sky.moon(now)
         val previous = previousNewMoon(now)
         val next = sky.nextNewMoon(now)
+        val night = place?.let { sky.lunarNight(it, now) }
         return MoonToday(
             phase = moon.phase,
             litPercent = (moon.litFraction * PERCENT).roundToInt(),
@@ -58,7 +63,9 @@ class GetMoonToday(private val sky: SkyRepository, private val clock: AppClock) 
             litFraction = moon.litFraction,
             ageDays = ((now - previous) / 1.days).toInt(),
             nightsToNewMoon = ceil((next - now) / 1.days).toInt(),
-            lunarNight = place?.let { sky.lunarNight(it, now)?.number },
+            lunarNight = night?.number,
+            lunarMonth = night?.month,
+            southernSky = place != null && place.latitude < 0,
         )
     }
 

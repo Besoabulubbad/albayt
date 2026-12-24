@@ -120,13 +120,16 @@ private val phases = listOf(
     0.15f to false,
 )
 
-/** Waxing from new to full, then waning: the lit side moves from the right to the left. */
+/**
+ * Waxing from new to full, then waning: the lit side moves from the right to the left. Spaced widely enough that
+ * each moon's light is seen whole.
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MoonSheet() = FlowRow(
     Modifier.padding(Space.screenGutter),
-    horizontalArrangement = Arrangement.spacedBy(Space.s8),
-    verticalArrangement = Arrangement.spacedBy(Space.s8),
+    horizontalArrangement = Arrangement.spacedBy(Space.s32),
+    verticalArrangement = Arrangement.spacedBy(Space.s32),
 ) {
     phases.forEach { (lit, waxing) -> MoonPhase(lit, waxing, Size.tapTarget) }
 }

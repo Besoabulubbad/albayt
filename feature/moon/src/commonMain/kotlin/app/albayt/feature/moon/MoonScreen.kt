@@ -1,0 +1,241 @@
+package app.albayt.feature.moon
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.ThemeMode
+import app.albayt.core.designsystem.component.Fact
+import app.albayt.core.designsystem.component.FactCard
+import app.albayt.core.designsystem.component.FactColumns
+import app.albayt.core.designsystem.component.ListRow
+import app.albayt.core.designsystem.component.ModalSheet
+import app.albayt.core.designsystem.component.MoonHead
+import app.albayt.core.designsystem.component.RowList
+import app.albayt.core.designsystem.component.RowTrailing
+import app.albayt.core.designsystem.component.TopBar
+import app.albayt.core.designsystem.component.TopBarBack
+import app.albayt.core.designsystem.icon.AppIcon
+import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.domain.MoonOverCity
+import app.albayt.core.domain.MoonTonight
+import app.albayt.core.localization.AppFormatter
+import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.feature.moon.resources.Res
+import app.albayt.feature.moon.resources.moon_back
+import app.albayt.feature.moon.resources.moon_city_change
+import app.albayt.feature.moon.resources.moon_city_choose
+import app.albayt.feature.moon.resources.moon_degrees
+import app.albayt.feature.moon.resources.moon_distance
+import app.albayt.feature.moon.resources.moon_highest
+import app.albayt.feature.moon.resources.moon_lit
+import app.albayt.feature.moon.resources.moon_night
+import app.albayt.feature.moon.resources.moon_no_set
+import app.albayt.feature.moon.resources.moon_no_time
+import app.albayt.feature.moon.resources.moon_now_down
+import app.albayt.feature.moon.resources.moon_now_height
+import app.albayt.feature.moon.resources.moon_now_in
+import app.albayt.feature.moon.resources.moon_now_no_rise
+import app.albayt.feature.moon.resources.moon_now_rises
+import app.albayt.feature.moon.resources.moon_rises
+import app.albayt.feature.moon.resources.moon_sets
+import app.albayt.feature.moon.resources.moon_title
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import org.jetbrains.compose.resources.stringResource
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+
+/**
+ * The Moon page, tonight, stateless (design v10 H4): the moon at its exact phase with the night of the month, the
+ * phase, how much is lit and how far it is; where it is at this moment; when it rises, is highest and sets; and the
+ * city all of that is computed for, which opens the sheet «مدينتك» (H4b).
+ *
+ * - **Always dark,** whatever the app's look.
+ * - **Without a city** everything that needs a place, the night of the month included, is replaced by the one row
+ *   «اختر مدينتك لترى الشروق والغروب».
+ * - The doors to the other moon pages, the bell and «دلّني» join the page as those pages are built: a row that leads
+ *   nowhere is not shown.
+ */
+@Composable
+fun MoonScreen(
+    state: MoonUiState,
+    onIntent: (MoonIntent) -> Unit,
+    modifier: Modifier = Modifier,
+    reducedMotion: Boolean = false,
+) {
+    AppTheme(mode = ThemeMode.Dark) {
+        val language = LocalAppLanguage.current
+        val format = remember(language) { AppFormatter(language) }
+        // While the sheet leaves, it keeps the words it had.
+        var last by remember { mutableStateOf(CitySheet()) }
+        SideEffect { state.cities?.let { last = it } }
+        Box(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
+            Column(Modifier.fillMaxSize()) {
+                TopBar(
+                    title = stringResource(Res.string.moon_title),
+                    back = TopBarBack(stringResource(Res.string.moon_back)) { onIntent(MoonIntent.Back) },
+                )
+                // Nothing is drawn before the first values: they are computed on the phone, at once.
+                state.moon?.let { Tonight(it, format, onOpenCities = { onIntent(MoonIntent.OpenCities) }) }
+            }
+            ModalSheet(
+                visible = state.cities != null,
+                onDismiss = { onIntent(MoonIntent.CloseCities) },
+                reducedMotion = reducedMotion,
+            ) {
+                CitySheetContent(state.cities ?: last, onIntent, reducedMotion)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Tonight(moon: MoonTonight, format: AppFormatter, onOpenCities: () -> Unit) {
+    val sky = moon.sky
+    val night = sky?.night
+    val phase = stringResource(phaseName(moon.phase))
+    val lit = stringResource(Res.string.moon_lit, format.tenths((moon.litFraction * PER_MILLE).roundToLong()))
+    // The distance is good to about 50 km, so it is told to the nearest hundred.
+    val distance = stringResource(
+        Res.string.moon_distance,
+        format.number((moon.distanceKm / HUNDRED_KM).roundToLong() * HUNDRED_KM),
+    )
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = Space.s14)) {
+        MoonHead(
+            lit = moon.litFraction.toFloat(),
+            waxing = moon.waxing,
+            // A night starts at sunset, so it cannot be counted without a place: then the phase's name is the title.
+            title = if (night != null) {
+                stringResource(
+                    Res.string.moon_night,
+                    format.digits(night.number),
+                    stringResource(monthName(night.month)),
+                )
+            } else {
+                phase
+            },
+            line = if (night != null) format.parts(phase, lit, distance) else format.parts(lit, distance),
+            southernSky = sky?.southernSky == true,
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
+            if (sky == null) {
+                RowList {
+                    ListRow(
+                        title = stringResource(Res.string.moon_city_choose),
+                        icon = AppIcon.Location,
+                        trailing = RowTrailing.Chevron,
+                        onClick = onOpenCities,
+                    )
+                }
+            } else {
+                Now(sky, format)
+                Passage(sky, format)
+                RowList {
+                    ListRow(
+                        title = sky.city.name,
+                        subtitle = stringResource(Res.string.moon_city_change),
+                        icon = AppIcon.Location,
+                        trailing = RowTrailing.Chevron,
+                        onClick = onOpenCities,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** «القمر الآن»: its direction and its height at this moment; below the horizon, that it is, and its next rise. */
+@Composable
+private fun Now(sky: MoonOverCity, format: AppFormatter) {
+    if (sky.up) {
+        FactCard(
+            icon = AppIcon.Here,
+            title = stringResource(Res.string.moon_now_in, stringResource(directionName(sky.now.azimuth))),
+            line = stringResource(Res.string.moon_now_height, degrees(sky.now.altitude.coerceAtLeast(0.0), format)),
+        )
+    } else {
+        val rise = sky.rise
+        FactCard(
+            icon = AppIcon.Here,
+            title = stringResource(Res.string.moon_now_down),
+            line = if (rise != null) {
+                stringResource(
+                    Res.string.moon_now_rises,
+                    format.time(rise.time, sky.zone),
+                    stringResource(directionName(rise.azimuth)),
+                )
+            } else {
+                stringResource(Res.string.moon_now_no_rise)
+            },
+        )
+    }
+}
+
+/**
+ * When the moon rises, is highest and sets, each with its direction or its height: the passage it is on, or the next
+ * one while it is down. Near the poles a part can be missing; where the moon does not come up at all there is no
+ * passage to tell, and the card is not drawn.
+ */
+@Composable
+private fun Passage(sky: MoonOverCity, format: AppFormatter) {
+    val rise = sky.rise
+    val highest = sky.highest
+    val set = sky.set
+    if (rise == null && highest == null && set == null) return
+    val none = stringResource(Res.string.moon_no_time)
+    FactColumns(
+        listOf(
+            Fact(
+                name = stringResource(Res.string.moon_rises),
+                value = rise?.let { format.time(it.time, sky.zone) } ?: none,
+                note = rise?.let { towards(it.azimuth, format) },
+            ),
+            Fact(
+                name = stringResource(Res.string.moon_highest),
+                value = highest?.let { format.time(it.time, sky.zone) } ?: none,
+                note = highest?.let { degrees(it.altitude, format) },
+            ),
+            Fact(
+                name = stringResource(Res.string.moon_sets),
+                value = set?.let { format.time(it.time, sky.zone) } ?: stringResource(Res.string.moon_no_set),
+                note = set?.let { towards(it.azimuth, format) },
+            ),
+        ),
+    )
+}
+
+/** «الشمال الشرقي ، ٥٧°»: a direction in one of eight names, with its degrees from north. */
+@Composable
+private fun towards(azimuth: Double, format: AppFormatter): String =
+    format.parts(stringResource(directionName(azimuth)), degrees(azimuth, format))
+
+/** Whole degrees: «٥٧°». A full turn is the north again. */
+@Composable
+private fun degrees(value: Double, format: AppFormatter): String =
+    stringResource(Res.string.moon_degrees, format.digits(value.roundToInt().mod(FULL_TURN)))
+
+/** A moment as the city's own clock shows it, to the nearest minute: «٤:٤٩ م». */
+private fun AppFormatter.time(at: Instant, zone: TimeZone): String {
+    val local = (at + HALF_MINUTE).toLocalDateTime(zone)
+    return clock(local.hour, local.minute)
+}
+
+private const val PER_MILLE = 1000
+private const val HUNDRED_KM = 100L
+private const val FULL_TURN = 360
+private val HALF_MINUTE = 30.seconds

@@ -1,18 +1,29 @@
 package app.albayt.feature.home
 
 import app.albayt.core.common.AppClock
+import app.albayt.core.data.CityRepository
+import app.albayt.core.data.PreferencesRepository
 import app.albayt.core.data.SkyRepository
+import app.albayt.core.domain.CityChoice
 import app.albayt.core.domain.GetMoonToday
+import app.albayt.core.model.City
+import app.albayt.core.model.Country
+import app.albayt.core.model.HijriMonth
 import app.albayt.core.model.LunarNight
 import app.albayt.core.model.MoonPhaseName
 import app.albayt.core.model.MoonState
 import app.albayt.core.model.Place
+import app.albayt.core.model.SkyPath
+import app.albayt.core.model.SkyPosition
 import app.albayt.core.navigation.AccountKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import app.cash.turbine.test
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -48,10 +59,20 @@ class HomeViewModelTest {
             return next
         }
 
-        override fun lunarNight(place: Place, at: Instant) = LunarNight(23, at, at, at)
+        override fun lunarNight(place: Place, at: Instant) = LunarNight(23, at, at, RAJAB_CONJUNCTION)
+
+        override fun moonPosition(place: Place, at: Instant): SkyPosition = error("unused")
+
+        override fun moonPath(place: Place, at: Instant): SkyPath = error("unused")
     }
 
-    private fun viewModel(dispatchers: TestDispatcherProvider) = HomeViewModel(GetMoonToday(sky, clock), dispatchers)
+    private val amman = city(250441, "عمّان", Place(31.955, 35.945))
+    private val sydney = city(2147714, "سيدني", Place(-33.868, 151.207))
+    private val prefs = Prefs()
+    private val choice = CityChoice(prefs, Cities(amman, sydney), clock)
+
+    private fun viewModel(dispatchers: TestDispatcherProvider) =
+        HomeViewModel(GetMoonToday(sky, clock), choice, dispatchers)
 
     @Test
     fun the_head_shows_the_moon_without_a_place_and_without_a_night() = runAppTest { dispatchers ->
@@ -63,6 +84,29 @@ class HomeViewModelTest {
         assertEquals(46, moon?.litPercent)
         assertEquals(false, moon?.waxing)
         assertNull(moon?.lunarNight, "a night starts at sunset, so it needs a place")
+        assertNull(moon?.lunarMonth)
+    }
+
+    @Test
+    fun once_a_city_is_chosen_the_head_has_the_night_and_the_months_name() = runAppTest { dispatchers ->
+        choice.choose(amman)
+        val home = viewModel(dispatchers)
+        testScheduler.advanceUntilIdle()
+        assertEquals(23, home.state.value.moon?.lunarNight)
+        assertEquals(HijriMonth.Rajab, home.state.value.moon?.lunarMonth)
+        assertEquals(false, home.state.value.moon?.southernSky)
+    }
+
+    @Test
+    fun a_city_chosen_while_the_page_lives_reaches_the_head_at_once() = runAppTest { dispatchers ->
+        val home = viewModel(dispatchers)
+        testScheduler.advanceUntilIdle()
+        assertNull(home.state.value.moon?.lunarNight)
+        // Chosen on the Moon page, which sits on top of this one.
+        choice.choose(sydney)
+        testScheduler.advanceUntilIdle()
+        assertEquals(23, home.state.value.moon?.lunarNight)
+        assertEquals(true, home.state.value.moon?.southernSky, "south of the equator the moon is drawn turned round")
     }
 
     @Test
@@ -102,8 +146,32 @@ class HomeViewModelTest {
         }
     }
 
+    private fun city(id: Long, name: String, place: Place) =
+        City(id, name, name, true, Country("XX", "بلد", "Country"), null, place, "Asia/Amman")
+
+    private class Cities(private vararg val all: City) : CityRepository {
+        override suspend fun search(query: String, limit: Int): List<City> = error("unused")
+        override suspend fun largest(timeZone: String?, limit: Int): List<City> = error("unused")
+        override suspend fun nearest(latitude: Double, longitude: Double): City = error("unused")
+        override suspend fun byId(id: Long): City? = all.firstOrNull { it.id == id }
+    }
+
+    private class Prefs : PreferencesRepository {
+        private val values = MutableStateFlow(emptyMap<String, String>())
+        override fun observe(key: String): Flow<String?> = values.map { it[key] }
+        override suspend fun put(key: String, value: String) {
+            values.value += key to value
+        }
+        override suspend fun remove(key: String) {
+            values.value -= key
+        }
+    }
+
     private companion object {
         const val MONTH = 29
         const val HALF_MONTH = 14.5
+
+        /** The conjunction of 9 December 2026: the month after it is رجب. */
+        val RAJAB_CONJUNCTION = Instant.parse("2026-12-09T00:52:00Z")
     }
 }

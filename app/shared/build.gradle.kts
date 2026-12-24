@@ -33,6 +33,7 @@ kotlin {
             implementation(project(":core:model")) // the ayah the dock names
             // Features, as they land.
             implementation(project(":feature:home"))
+            implementation(project(":feature:moon"))
             implementation(project(":feature:account"))
             implementation(project(":feature:quran-hub"))
             implementation(project(":feature:mushaf"))
@@ -60,6 +61,7 @@ kotlin {
             implementation(libs.androidx.activity) // the journey through the whole app presses the activity's Back
             implementation(libs.androidx.testExt.junit) // the rule that gives a journey its activity
             implementation(libs.androidx.work.testing) // background work is held, not run, while a journey walks
+            implementation(libs.kotlinx.datetime) // the Moon's journey holds the clock in a city's own time
             implementation(project(":core:ui")) // the page check hands the reader its page as a ScreenState
             implementation(libs.robolectric)
             implementation(libs.robolectric.annotations)

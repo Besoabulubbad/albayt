@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.EntryProviderScope
@@ -40,16 +41,20 @@ import app.albayt.app.shared.resources.shell_soon_body
 import app.albayt.app.shared.resources.shell_soon_title
 import app.albayt.core.common.AppClock
 import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.ThemeMode
 import app.albayt.core.designsystem.component.Dock
 import app.albayt.core.designsystem.component.DockLabels
 import app.albayt.core.designsystem.component.EmptyState
+import app.albayt.core.designsystem.tokens.DarkPalette
 import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.Downloads
 import app.albayt.core.domain.Listening
 import app.albayt.core.domain.PrepareQuran
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.navigation.HomeKey
+import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.Navigator
 import app.albayt.core.navigation.StackNavigator
@@ -61,6 +66,7 @@ import app.albayt.core.platform.UpdateState
 import app.albayt.feature.account.UpdateActions
 import app.albayt.feature.account.accountEntries
 import app.albayt.feature.home.homeEntries
+import app.albayt.feature.moon.moonEntries
 import app.albayt.feature.mushaf.mushafEntries
 import app.albayt.feature.quranhub.quranHubEntries
 import kotlinx.coroutines.launch
@@ -74,7 +80,7 @@ import kotlin.time.Instant
  * and no tab bar; and one dock at the bottom of every screen for whichever sound is playing.
  */
 @Composable
-internal fun AppScaffold(modifier: Modifier = Modifier) {
+internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance = Appearance.System) {
     val stack = rememberNavBackStack(appSavedStateConfiguration, HomeKey)
     val navigator = remember(stack) { StackNavigator(stack) }
 
@@ -150,7 +156,11 @@ internal fun AppScaffold(modifier: Modifier = Modifier) {
     // A required update takes the whole app (U4): nothing else can be opened until it is installed.
     val required = found?.takeIf { it.required }
     val reading = navigator.top is MushafKey && required == null
-    val ground = if (reading) AppTheme.page.paper else AppTheme.colors.bg
+    // The Moon page is always dark (H4): the ground behind the system bars, the phone's own bars and the dock under
+    // the page are dark with it, whatever look the person chose.
+    val night = navigator.top is MoonKey && required == null
+    ShellBars(night, appearance)
+    val ground = groundOf(reading, night)
     // The shell owns the insets (detekt InsetsOnlyInOwners): every screen keeps clear of the system bars, and ends
     // above the keyboard, so a search's results scroll clear of it.
     Column(modifier.fillMaxSize().background(ground).safeDrawingPadding()) {
@@ -161,7 +171,7 @@ internal fun AppScaffold(modifier: Modifier = Modifier) {
                 NavDisplay(entries = entries, onBack = { navigator.back() })
             }
             // On the Mushaf page the reader's own player bar takes this slot, so the two never stack (Q4b).
-            if (!reading) RecitationDock(navigator)
+            if (!reading) DockTheme(night) { RecitationDock(navigator) }
         }
     }
     InstallLeaveSheet(
@@ -181,6 +191,24 @@ internal fun AppScaffold(modifier: Modifier = Modifier) {
         reducedMotion = koinInject<MotionSettings>().reduceMotion,
     )
 }
+
+/** The phone's own bars follow the app's look; over a page that is always dark they take the dark side. */
+@Composable
+private fun ShellBars(night: Boolean, appearance: Appearance) =
+    SystemBars(if (night) Appearance.Dark else appearance, dark = night || AppTheme.dark)
+
+/** The ground behind the system bars: the page's paper under the Mushaf, dark under the Moon page, else the app's. */
+@Composable
+private fun groundOf(reading: Boolean, night: Boolean): Color = when {
+    reading -> AppTheme.page.paper
+    night -> DarkPalette.bg
+    else -> AppTheme.colors.bg
+}
+
+/** The dock takes the look of the page over it: dark under the Moon page, otherwise the app's. */
+@Composable
+private fun DockTheme(night: Boolean, content: @Composable () -> Unit) =
+    AppTheme(mode = if (night || AppTheme.dark) ThemeMode.Dark else ThemeMode.Light, content = content)
 
 /**
  * The dock for the recitation (the board's Q4b): the ayah being recited, play or pause, and the next ayah. A tap on
@@ -228,6 +256,7 @@ private fun EntryProviderScope<NavKey>.appEntries(
     update: UpdateActions,
 ) {
     homeEntries(navigator, line)
+    moonEntries(navigator)
     accountEntries(navigator, update)
     quranHubEntries(navigator)
     mushafEntries(navigator)

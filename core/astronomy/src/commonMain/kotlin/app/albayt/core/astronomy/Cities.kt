@@ -23,6 +23,13 @@ interface CityDirectory {
      */
     suspend fun search(query: String, limit: Int = DEFAULT_LIMIT): List<City>
 
+    /**
+     * The largest cities whose time zone is [timeZone] (an IANA id), largest first; the largest of the whole list
+     * where it has none in that zone or [timeZone] is null. It is what a person is offered before typing: the phone's
+     * own time zone says roughly where they are, and asks for nothing.
+     */
+    suspend fun largest(timeZone: String? = null, limit: Int = DEFAULT_LIMIT): List<City>
+
     /** The city nearest a position (great-circle distance). */
     suspend fun nearest(latitude: Double, longitude: Double): City
 
@@ -49,6 +56,13 @@ class BundledCities(private val read: suspend (String) -> ByteArray) : CityDirec
             .sortedBy { it.first } // stable: larger cities first within a rank, as the file is ordered
             .take(limit)
             .map { it.second }
+    }
+
+    override suspend fun largest(timeZone: String?, limit: Int): List<City> {
+        // The file is ordered by people, largest first.
+        val all = all()
+        val near = if (timeZone == null) emptyList() else all.filter { it.city.timeZone == timeZone }
+        return near.ifEmpty { all }.take(limit).map { it.city }
     }
 
     override suspend fun nearest(latitude: Double, longitude: Double): City =

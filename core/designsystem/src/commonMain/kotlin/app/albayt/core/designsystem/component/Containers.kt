@@ -1,5 +1,6 @@
 package app.albayt.core.designsystem.component
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,16 +63,27 @@ fun Card(modifier: Modifier = Modifier, onClick: (() -> Unit)? = null, content: 
 /**
  * A list of rows (the board's `.list`): a `surface` fill, radius `card`, nothing inside but its rows, which it cuts
  * to its shape. Rows are split by the caller's [Divider].
+ *
+ * - On a screen it keeps 16 from the sides; [inSheet], it takes the sheet's own sides and adds none (the board's
+ *   `.sheet .list`).
+ * - With a [scroll] its rows move inside its shape, for a list that may be taller than its room; the caller gives it
+ *   that room (a weight, in a sheet).
  */
 @Composable
-fun RowList(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun RowList(
+    modifier: Modifier = Modifier,
+    inSheet: Boolean = false,
+    scroll: ScrollState? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     val shape = RoundedCornerShape(Radius.card)
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = Space.screenGutter)
+            .then(if (inSheet) Modifier else Modifier.padding(horizontal = Space.screenGutter))
             .clip(shape)
-            .background(AppTheme.colors.surface),
+            .background(AppTheme.colors.surface)
+            .then(if (scroll != null) Modifier.verticalScroll(scroll) else Modifier),
         content = content,
     )
 }

@@ -137,10 +137,13 @@ class NavigationJourneyTest {
     }
 
     @Test
-    fun a_place_still_being_built_says_so_and_offers_the_way_back() {
-        compose.onNode(hasContentDescription("القمر", substring = true)).performClick()
-        see("هذه الصفحة قيد البناء، وتصل في تحديث قريب.")
-        tap("رجوع")
+    fun the_moon_in_the_head_opens_the_moon_page_and_back_returns() {
+        // The moon joins the head once it is computed.
+        val moon = hasContentDescription("القمر", substring = true)
+        compose.waitUntil(WAIT) { compose.onAllNodes(moon).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(moon).performClick()
+        see("اختر مدينتك لترى الشروق والغروب")
+        back()
         see(QURAN)
     }
 

@@ -11,4 +11,5 @@ val dataModule: Module = module {
     single<PreferencesRepository> { LocalPreferencesRepository(get(), get()) }
     single<ReadingTimeRepository> { LocalReadingTimeRepository(get(), get()) }
     single<SkyRepository> { EngineSkyRepository(get()) }
+    single<CityRepository> { BundledCityRepository(get(), get()) }
 }

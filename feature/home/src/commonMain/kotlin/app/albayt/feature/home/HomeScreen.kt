@@ -27,6 +27,7 @@ import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.MoonToday
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.model.HijriMonth
 import app.albayt.core.model.MoonPhaseName
 import app.albayt.feature.home.resources.Res
 import app.albayt.feature.home.resources.home_account
@@ -35,6 +36,18 @@ import app.albayt.feature.home.resources.home_dhikr
 import app.albayt.feature.home.resources.home_diyaa
 import app.albayt.feature.home.resources.home_furqan
 import app.albayt.feature.home.resources.home_locked
+import app.albayt.feature.home.resources.home_month_dhu_al_hijjah
+import app.albayt.feature.home.resources.home_month_dhu_al_qadah
+import app.albayt.feature.home.resources.home_month_jumada_al_akhira
+import app.albayt.feature.home.resources.home_month_jumada_al_ula
+import app.albayt.feature.home.resources.home_month_muharram
+import app.albayt.feature.home.resources.home_month_rabi_al_awwal
+import app.albayt.feature.home.resources.home_month_rabi_al_thani
+import app.albayt.feature.home.resources.home_month_rajab
+import app.albayt.feature.home.resources.home_month_ramadan
+import app.albayt.feature.home.resources.home_month_safar
+import app.albayt.feature.home.resources.home_month_shaban
+import app.albayt.feature.home.resources.home_month_shawwal
 import app.albayt.feature.home.resources.home_moon
 import app.albayt.feature.home.resources.home_night
 import app.albayt.feature.home.resources.home_phase_first_quarter
@@ -85,6 +98,7 @@ fun HomeScreen(
                         waxing = moon.waxing,
                         label = stringResource(Res.string.home_moon, stringResource(phaseName(moon.phase))),
                         onClick = { onIntent(HomeIntent.OpenMoon) },
+                        southernSky = moon.southernSky,
                     )
                 },
                 account = HeadAccount.SignIn(stringResource(Res.string.home_account)) {
@@ -117,17 +131,34 @@ fun HomeScreen(
 }
 
 /**
- * The line under the app's name: the night of the month where the place is known («الليلة ٢٥ من الشهر»); without a
- * place a night cannot be counted, since it starts at sunset, so the line is the phase's name.
+ * The line under the app's name: the night of the month with the month's name where the place is known («الليلة ١٥
+ * من رجب»); without a place a night cannot be counted, since it starts at sunset, so the line is the phase's name.
  */
 @Composable
 private fun headLine(moon: MoonToday, format: AppFormatter): String {
     val night = moon.lunarNight
-    return if (night != null) {
-        stringResource(Res.string.home_night, format.digits(night))
+    val month = moon.lunarMonth
+    return if (night != null && month != null) {
+        stringResource(Res.string.home_night, format.digits(night), stringResource(monthName(month)))
     } else {
         stringResource(phaseName(moon.phase))
     }
+}
+
+/** The month by its known name, with no year: the words the Moon page uses. */
+private fun monthName(month: HijriMonth): StringResource = when (month) {
+    HijriMonth.Muharram -> Res.string.home_month_muharram
+    HijriMonth.Safar -> Res.string.home_month_safar
+    HijriMonth.RabiAlAwwal -> Res.string.home_month_rabi_al_awwal
+    HijriMonth.RabiAlThani -> Res.string.home_month_rabi_al_thani
+    HijriMonth.JumadaAlUla -> Res.string.home_month_jumada_al_ula
+    HijriMonth.JumadaAlAkhira -> Res.string.home_month_jumada_al_akhira
+    HijriMonth.Rajab -> Res.string.home_month_rajab
+    HijriMonth.Shaban -> Res.string.home_month_shaban
+    HijriMonth.Ramadan -> Res.string.home_month_ramadan
+    HijriMonth.Shawwal -> Res.string.home_month_shawwal
+    HijriMonth.DhuAlQadah -> Res.string.home_month_dhu_al_qadah
+    HijriMonth.DhuAlHijjah -> Res.string.home_month_dhu_al_hijjah
 }
 
 private fun phaseName(phase: MoonPhaseName): StringResource = when (phase) {
