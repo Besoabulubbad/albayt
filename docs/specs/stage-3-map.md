@@ -50,7 +50,7 @@
 6. The page behind «ملاحظاتي» in Q1c.
 7. The page behind «الكل» beside «علاماتي».
 8. Q1c under the chips «العلامات», «المجموعات» and «الملاحظات».
-9. One collection, opened: its ayahs, the note on each, its menu.
+9. One collection, opened: its ayahs, the note on each, its menu. **Settled, 24 December 2026:** the owner chose one setting for every list of verses (ADR 0050): a root's places, the similar verses, a collection's ayahs and the notes list draw a verse in the form chosen in الإعدادات; a verse shown by itself stays printed.
 10. Renaming and deleting a collection, taking an ayah out of one, deleting a note, each with its question and its words.
 11. A word's row when the word has no root.
 12. Q8 while a recitation plays, on a phone on its side, and at the first and last ayah of the Quran.
@@ -125,7 +125,7 @@ Nothing here is decided.
 13. **Writing a note** is not drawn: a sheet or a page, its limit, whether it is kept as typed or by a button. The quality bar asks that "nothing the user typed is ever lost: drafts survive rotation, process death and leaving the screen".
 14. **Deleting, renaming, taking out, sharing.** None is drawn and COPY.md has no words for them. ADR 0012 (S1) promised sharing a collection as plain text; the guide says a verse is shared as the verse and its reference "and nothing else". No v10 document speaks of sharing or exporting a collection or a note.
 15. **A deleted note stays in the file.** `removeVerse` and `deleteVersesOf` set `deleted = 1` and leave the row with its note; the head of `Collections.sq` says the flag is there "so Phase 7 can sync". No document says when such rows are cleared, or that v10 still plans a sync: `screens.md` §9 (history) describes one, `overview.md` and A9 say the shelf is on the phone.
-16. **"On your phone only", and the phone's backup.** A9 and Q9 say the shelf stays on the phone. The manifest allows backup, and `backup_rules.xml` and `data_extraction_rules.xml` leave out `usage.xml` alone. As I read them, the person's database goes with Android's cloud backup and with a move to another phone; I did not try it. No document says whether that agrees with the words, or which the owner wants: notes that survive a lost phone, or notes that never leave it.
+16. **"On your phone only", and the phone's backup.** A9 and Q9 say the shelf stays on the phone. The manifest allows backup, and `backup_rules.xml` and `data_extraction_rules.xml` leave out `usage.xml` alone. As I read them, the person's database goes with Android's cloud backup and with a move to another phone; I did not try it. No document says whether that agrees with the words, or which the owner wants: notes that survive a lost phone, or notes that never leave it. **Settled, 24 December 2026:** the owner chose to keep the phone's backup and to make the words true. «ما نحفظه عنك» is to say the shelf is on the phone and in the phone's own backup when that is on, and never reaches us; the change follows the search results' piece.
 
 **Bookmarks, collections, the shelf**
 

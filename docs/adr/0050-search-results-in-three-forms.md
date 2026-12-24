@@ -27,7 +27,8 @@ The app holds each verse in ordinary spelling with its vowel marks (Tanzil's sim
 - **Easier to read in every form:** flat rows from side to side with a hairline between them, no cards; the count once, at the top; under each verse one short line saying where it is; the matched words clearly lit.
 - **What the first form may and may not do.** It is the same text as the second with marks hidden, never another text and never typed. Only combining marks are hidden: the vowel marks and tanwin, the dagger alif, and the Quran's annotation marks. No letter is removed or changed, no word joined or split. This is proven over all 6236 verses by a test. A screen reader hears the marked text in every form.
 - **The verse is whole in every form,** never cut, and the lit words are the search engine's own ranges in all three.
-- **Everywhere else the rule of ADR 0036 stands:** the page, a verse quoted on any other screen, a shared or copied verse. Opening a result shows the Mushaf's page as printed.
+- **The same choice rules every list of verses** (the owner, later the same day, asked how a verse should look in the lists still to come: a collection's verses, the places of a root, similar verses. He chose "the same setting everywhere"). So the setting is not the search's alone: wherever the app lists verses to be looked through, it draws them in the form the person chose. Its group in الإعدادات is named for that, not for the search.
+- **Everywhere else the rule of ADR 0036 stands:** the Mushaf's page, a verse shown by itself (a quoted verse, the verse of a study page's head), a shared or copied verse. Opening a verse from a list shows the Mushaf's page as printed.
 - **The search itself does not change:** what is found, in what order and how it is counted are the rules page's, and the proofs run as before.
 
 ## Consequences
