@@ -60,11 +60,40 @@ kotlin {
             implementation(libs.androidx.activity) // the journey through the whole app presses the activity's Back
             implementation(libs.androidx.testExt.junit) // the rule that gives a journey its activity
             implementation(libs.androidx.work.testing) // background work is held, not run, while a journey walks
+            implementation(project(":core:ui")) // the page check hands the reader its page as a ScreenState
             implementation(libs.robolectric)
             implementation(libs.robolectric.annotations)
             implementation(libs.robolectric.shadowsFramework)
             implementation(libs.junit)
         }
+    }
+}
+
+// The page check (docs/testing/quran.md, "Page rendering") lays real pages out on the real reader. With every check it
+// lays out the pages listed in PageCheckTest; the whole Mushaf, all 604 pages, takes minutes and runs only with
+// -PpageCheck=true, on the developer's machine, before any change to the page, its fonts or its layout is merged.
+val PAGE_FORKS = 5
+val pageCheck = providers.gradleProperty("pageCheck").map(String::toBoolean).orElse(false)
+
+// The page check draws with the real page fonts when QPC_WOFF_DIR names a folder of them (never committed, ADR 0013).
+val qpcWoffDir = providers.environmentVariable("QPC_WOFF_DIR").orElse("")
+tasks.withType<Test>().configureEach {
+    // Declared, so a result with the fonts is never taken for one without them, nor a whole run for an ordinary one.
+    inputs.property("qpcWoffDir", qpcWoffDir)
+    environment("QPC_WOFF_DIR", qpcWoffDir.get())
+    inputs.property("pageCheck", pageCheck)
+    // The whole run's classes refuse to run without this, so one that slips past the filter below fails loudly.
+    systemProperty("albayt.pageCheck", pageCheck.get())
+    if (pageCheck.get()) {
+        // One class a screen; one JVM each.
+        maxParallelForks = Runtime.getRuntime().availableProcessors().coerceIn(1, PAGE_FORKS)
+        // The fonts' folder is outside the build, so a whole run is never answered from an earlier one.
+        outputs.upToDateWhen { false }
+        outputs.cacheIf { false }
+    } else {
+        // The whole package, whatever its classes are called. A pattern on class names once let two search proofs run
+        // with every check (core/quran/build.gradle.kts).
+        filter { excludeTestsMatching("app.albayt.app.shared.pagecheck.whole.*") }
     }
 }
 

@@ -21,7 +21,7 @@
 | Part | What must never happen | How it is proven | Where |
 |---|---|---|---|
 | The Quran's text | A wrong, cut or retyped verse | Every quote and highlight is placed by word range and checked at build time | `core:quran` tests |
-| The page | A word that overlaps, a line outside the page, a page unlike the printed one | All 604 pages laid out at several widths and text sizes; screenshots | [quran.md](quran.md) |
+| The page | A word that overlaps, a line outside the page, a page unlike the printed one | All 604 pages laid out by the real reader on five screens at three text sizes, with and without the player, in the pages' own fonts and the fallback; the faults it has found stay listed until mended; screenshots | [quran.md](quran.md#the-page-check) |
 | Search | A missed ayah, one that does not belong, or a wrong highlight | Two builders compared over the whole Quran, with 0 problems | [search.md](search.md) |
 | Listening | The lit ayah drifting from the voice | Timings checked against the audio itself | `tooling/recitation-check` |
 | The radio | Two people hearing different moments | The position is a function of the clock, tested by property and with two players | `core:audio` tests |

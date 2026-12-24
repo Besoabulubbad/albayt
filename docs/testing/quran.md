@@ -23,12 +23,75 @@ It applies to `feature/mushaf`, `feature/quran-hub`, `core:quran`, `core:audio`,
 | Compose UI | Real taps and long presses on the page and the ayah bar, asserted from the semantics tree: which ayahs are selected, the bar's actions, and that the bar never covers the selection | `runComposeUiTest` in `feature/mushaf` tests | Every reader UI change |
 | Screen reader | What TalkBack and VoiceOver are given for a page, read from the semantics tree over the real Mushaf, all 604 pages: each ayah is one stop that says its name and then its words from the verse data; the stops follow the page's order; no code of a page font is in any node; no word is given twice; activating a stop does what a tap on the ayah does. With `QPC_WOFF_DIR` set the pages are drawn with the real page fonts, otherwise with Digital Khatt | `ScreenReaderTest` in `feature/mushaf` (the real pages); `PageReadingTest` and `PageStopsTest` in `core:designsystem` (the components and the rules) | Every change to `PrintedPage`, to a component that draws a verse, or to how the reader fills its page |
 | Journeys | The real screen over the real Quran, used as a person uses it: they type, press the keyboard's search key, and must see the right results with the keyboard gone; after a search that finds nothing, the next one works; every dead end offers a way on | `SearchJourneyTest` in `app:shared` | Every PR |
-| Page rendering | All 604 pages of the 1405H printing, at 4 widths × 3 font scales: no word wider than its share of the line, no line wider than the page or taller than its slot | Host test in `core:designsystem` (real fonts when present, Digital Khatt otherwise) | Every change to `PrintedPage`, the fonts or the layout |
+| Page rendering | All 604 pages of the 1405H printing as the reader draws them, on 5 screens × 3 text sizes, with and without the player, in the pages' own fonts and in Digital Khatt: the words are the verse data's, no word wider than its share of the line or cut, no line wider than the page, and the rest of [the page check](#the-page-check) | Host test in `app:shared`, package `pagecheck`: the real reader over the bundled Quran. Not in `core:designsystem`, which may not read the Quran ([modules](../architecture/modules.md)) | 23 pages with every change; the whole Mushaf with every version, and with every change to `PrintedPage`, the fonts or the layout ([below](#the-page-check)) |
 | Screenshots | Light/dark × 100/130/200% × 320/390 dp | Roborazzi, Android and iOS | Every visual change; new baselines only when reviewed |
 | Recitation data | A reciter's timings against its audio (pauses at ayah ends, length) | `tooling/recitation-check` | When timings or the reciter change, and before release |
 | Performance | Budgets: no frame over 16 ms after first draw on cold start and the first Quran tab; search results within 150 ms of the last key; page turn within 100 ms. Baseline profiles from the same flows | Macrobenchmark module | Every change to start-up, the reader or search; before release |
 | Ease of use | Scripted student flows: open a surah, read, select, play, copy a range, leave for another place and return to the same page, full screen, search simple then advanced | Maestro flows run on the emulator | Before each merge to the reader or search; before release |
 | On a phone | The same flows on a real device (the owner's SM-S931B when allowed) | Manual, recorded in the PR | Before release; for bugs seen only on a device |
+
+## The page check
+
+The real reader (`MushafScreen`) draws a real page, read by `ReadMushaf` as the reader's ViewModel reads it. Android's own text engine lays the screen out, under Robolectric. Every line is then read back from the laid-out screen and judged. Nothing in the check computes where a word should be.
+
+**How the page is read.** The page gives a screen reader none of what it draws, so the check cannot read the words there. `PrintedPage` tells a probe (`PageProbe`, set through `LocalPageProbe`) of each word as it places it: its line, its place in the line, what was drawn, the style, and where it is. The line, its slot and the page are the layout's own parents of the word. The app sets no probe; a page with none is laid out and drawn exactly as a page with one.
+
+**What it lays out**
+
+- **Five screens,** each the whole screen of the reader, so the page gets the room the bars and margins really leave it: 320 by 568 dp (the narrowest the app is built for), 360 by 780 (the owner's phone class), 390 by 844 (the design's phone), 560 by 800 (the widest column, in the shape of the designer's tablet) and 844 by 390 (a phone on its side, where the page is scrolled). All at 3 pixels a dp.
+- **Three text sizes:** 100, 130 and 200%, the phone's own setting.
+- **With and without a recitation under way:** the player bar takes height from the page.
+- **Two kinds of letters:** the pages' own fonts, when `QPC_WOFF_DIR` names a folder of them (`p1.woff` to `p604.woff`; never in the repository, ADR 0013), kept and made ready the way a downloaded font is; and Digital Khatt, as on a phone whose fonts are still coming down. Without the folder, the tests of the pages' own fonts are reported as skipped, never as passed.
+
+**What it asserts, for every line of every page**
+
+- The screen holds the line's words as the verse data has them: each once, in order, on its own line.
+- No word is cut, and none is wider than the room its line gives it.
+- No two words of a line overlap; they run from the right.
+- The line's words together are no wider than the page.
+- Every word is inside its line, the line inside its slot, the slot inside the page, the page inside the screen.
+- The slots are equal shares of the page's height, one under the other.
+- The page's words are all of one size, never larger than the printed line's width allows (14.7 ems; 9.42 in the frame of pages 1 and 2).
+- In its own font, each word is as wide as the font file's own table says at the size it is drawn, within a pixel of letter size and a pixel a glyph. A page drawn in another font, or with a missing glyph, fails this.
+- **The page never follows the text size.** At 130 and 200% each line's letters are held against the same line at 100%. Where they differ, the page is laid out a third time, at 100% in the very room it has at the larger text size, to tell two things apart:
+  - the letters differ in the same room: the page itself follows the text size, which is a fault;
+  - they are the same in the same room: the bars grew with the text and left the page less height. That is a question for the design, and is listed as such.
+
+**What it measures and does not assert**
+
+- **Text taller than its slot.** The fonts' own line (about 1.9 ems in the pages' fonts) is taller than a slot of the printed page (1.55 to 1.6 ems). That is how these fonts are built, and by itself is not something a person sees. Each run prints, look by look, on how many pages the text engine's line is taller than its slot and by how much at most.
+- **The ink is not compared.** What a person would see is one line's ink on the next line's, or ink cut at the page's edge. The check reads the boxes the text engine measures, not the drawn glyphs. Glyph bounds alone cannot tell two lines that touch from two lines that nest as they do in print, so no such rule is asserted.
+
+**How to run it**
+
+| Run | Command | Takes | Lays out |
+|---|---|---|---|
+| With every check | part of `:app:shared:testAndroidHostTest`: `PageCheckTest` and `PageCheckBitesTest` | about 22 seconds of the task | 23 pages chosen for what they hold (listed in `PageCheckTest`): 1,380 layouts |
+| The whole Mushaf | `QPC_WOFF_DIR=<folder> ./gradlew :app:shared:testAndroidHostTest -PpageCheck=true --tests "app.albayt.app.shared.pagecheck.*"` | about two and a half minutes, one JVM a screen | 604 pages × 5 screens × 3 text sizes × with and without the player × 2 kinds of letters: 36,240 layouts, 542,640 lines, about 5 million words |
+
+- **The whole run is done, with the real fonts, with every version** (it is part of the version's check: `QPC_WOFF_DIR=<folder> tooling/check/change.sh --no-format -PpageCheck=true`, [release.md](../guides/release.md)), **and before merging any change to `PrintedPage`, the fonts or the layout:** the page and what it uses, the reader's page and the bars around it in `feature:mushaf`, the page fonts or how they are made ready, the layout data, and the versions of Compose and Robolectric. The PR says it was run and what it found. The fonts are never on GitHub, so this run is done on the developer's machine.
+- The whole run's classes are a package of their own (`pagecheck.whole`), which the build leaves out of an ordinary check. A class of it that ran without `-PpageCheck=true` fails at once and says so.
+
+**What it has found**
+
+Run for the first time on 24 December 2026, it found faults on real pages. They are listed in `KnownFaults.kt`, page by page and look by look, with what was measured:
+
+- **A line wider than its page,** so that its last word is squeezed or cut. In the pages' own fonts: 21 pages on the design phone, 25 on the owner's phone class at 130%, 12 on a phone on its side. In Digital Khatt: at 100%, page 2 on four of the five screens and page 1 on three; at large text sizes, up to 96 pages.
+- **Letters that change with the text size in the same room:** every page in Digital Khatt; in the pages' own fonts, the basmala's line and a few of the widest pages by up to a pixel.
+- **Letters made smaller by the bars:** in the pages' own fonts, every page wherever the page is fitted to the height and the bars grow with the text.
+
+The check passes only while what it finds is exactly what is listed: a fault that is not listed fails it, and so does a listed fault that is gone, so mending one means taking it off the list. None of these has been looked at on a phone yet.
+
+**Its teeth**
+
+`PageCheckBitesTest` puts one fault at a time where the check looks and asserts it is reported: a page narrower than its lines, a word made longer, a text size that breaks a line, letters that follow the text size and letters that only the room made smaller, words on each other, a line off its page, unequal slots, two sizes of letters, a word the screen lacks or has too many of, words out of order, a page in another page's font, a page built in another shape, a page that tells the probe nothing. It also asserts that a sound page of the same make has no fault.
+
+**What it cannot see**
+
+- **The ink,** as said above.
+- **A phone.** The host runs Android's text engine, but not a phone's build of it, its fonts for other scripts, or its screen. A fault that only a phone's engine makes is not caught here; that is what the check on a phone is for.
+- **iPhone.** Its text engine is another one. Nothing here speaks for it.
+- **Other looks:** other densities than 3 pixels a dp, the wider margins of «إعدادات القراءة», and the surahs' names in their calligraphy font (the band draws them as text here).
 
 ## Live checks on the emulator
 
