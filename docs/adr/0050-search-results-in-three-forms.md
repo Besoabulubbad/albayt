@@ -1,4 +1,4 @@
-# 0050 — A search result is shown in one of three forms, plain by default
+# 0050 — A verse in a list and a surah's name are shown in one of three forms, printed by default
 
 - **Status:** accepted
 - **Date:** 2026-12-24
@@ -20,14 +20,19 @@ The app holds each verse in ordinary spelling with its vowel marks (Tanzil's sim
 
 ## Decision
 
-- **Three forms, chosen in الإعدادات under «نتائج البحث»:**
-  1. **«نص بلا تشكيل»**, the default: the verse's ordinary text with its vowel marks hidden.
+- **Three forms, chosen in الإعدادات in one group:**
+  1. **«رسم المصحف»**, the default (see "The default, and surah names" below): the printed shape, each word in its page's font.
   2. **«نص مشكول»:** the verse's ordinary text as the data holds it.
-  3. **«رسم المصحف»:** the printed shape, each word in its page's font.
+  3. **«نص بلا تشكيل»:** the verse's ordinary text with its vowel marks hidden.
 - **Easier to read in every form:** flat rows from side to side with a hairline between them, no cards; the count once, at the top; under each verse one short line saying where it is; the matched words clearly lit.
-- **What the first form may and may not do.** It is the same text as the second with marks hidden, never another text and never typed. Only combining marks are hidden: the vowel marks and tanwin, the dagger alif, and the Quran's annotation marks. No letter is removed or changed, no word joined or split. This is proven over all 6236 verses by a test. A screen reader hears the marked text in every form.
+- **What «نص بلا تشكيل» may and may not do.** It is the same text as «نص مشكول» with marks hidden, never another text and never typed. Only combining marks are hidden: the vowel marks and tanwin, the dagger alif, and the Quran's annotation marks. No letter is removed or changed, no word joined or split. This is proven over all 6236 verses by a test. A screen reader hears the marked text in every form.
 - **The verse is whole in every form,** never cut, and the lit words are the search engine's own ranges in all three.
 - **The same choice rules every list of verses** (the owner, later the same day, asked how a verse should look in the lists still to come: a collection's verses, the places of a root, similar verses. He chose "the same setting everywhere"). So the setting is not the search's alone: wherever the app lists verses to be looked through, it draws them in the form the person chose. Its group in الإعدادات is named for that, not for the search.
+- **The default, and surah names** (the owner, the same evening, with a picture of the index on his phone: "for the setting for search results we want the setting to affect also surah names, and by default will be the drawn. And if someone does not want it can switch it to normal. All of them one setting." Asked whether that also makes search results start in the printed shape, against his choice of the morning, he answered yes). So:
+  - **One setting, three values, and it starts on «رسم المصحف».** The morning's default, «نص بلا تشكيل», is withdrawn. A person who finds the drawn shapes hard to read changes one thing and both change.
+  - **A surah's name follows it.** In «رسم المصحف» the name is drawn in the surah-names font, as the index draws it today. In the two text forms it is the surah's name in ordinary letters, in the app's own text font; the two text forms show a name alike.
+  - **Where:** every place the app names a surah outside the Mushaf's page: the index, the search's rows and places, «التنزيلات», the player's bar, the reader's bars, and the lists still to come. The band at a surah's head on the Mushaf's page is part of the page and stays as printed.
+  - A screen reader hears the same name in every form.
 - **Everywhere else the rule of ADR 0036 stands:** the Mushaf's page, a verse shown by itself (a quoted verse, the verse of a study page's head), a shared or copied verse. Opening a verse from a list shows the Mushaf's page as printed.
 - **The search itself does not change:** what is found, in what order and how it is counted are the rules page's, and the proofs run as before.
 
@@ -35,7 +40,8 @@ The app holds each verse in ordinary spelling with its vowel marks (Tanzil's sim
 
 - Good: a person finds a verse faster, and reads it in the printed shape the moment they open it.
 - Good: the plain forms need no page font, so results show at once on a phone that has not fetched the fonts yet.
-- Bad: in the default form the app shows the Quran's words without their vowels. The limits above are what keeps that from becoming a different text, and they are tested, not promised.
+- Bad: with the printed shape as the default, a list of results needs the page fonts of every page it shows. Until they are on the phone Digital Khatt draws the verse (ADR 0036), and the time to show results is measured in this form, the one most people will see.
+- Bad: in the form «نص بلا تشكيل» the app shows the Quran's words without their vowels. The limits above are what keeps that from becoming a different text, and they are tested, not promised.
 - Bad: three forms to draw, test and keep in step.
 - The other app's count for the same word differs from ours («١٧٥ نتيجة» against «٥٩ موضعًا في ٥٨ آية»). It also finds the letters inside longer words and counts the basmala at the head of each surah. Ours counts the word, by the rules page; that is not changed here.
 
@@ -44,7 +50,8 @@ The app holds each verse in ordinary spelling with its vowel marks (Tanzil's sim
 - A test over the whole Quran: the first form holds no combining mark, is a pure filter of the second, and has the same number of words in every verse.
 - The drawing test of `docs/testing/search.md`: the words lit on screen are the engine's, in all three forms.
 - The whole-Quran search proofs, with 0 problems, on the change that builds this.
-- Pictures of the results in each form and of the setting with each choice.
+- Pictures of the results in each form, of the index and the other places of a surah's name in the drawn and the plain form, and of the setting with each choice.
+- The speed of the results measured in the printed form.
 
 ## Links
 
