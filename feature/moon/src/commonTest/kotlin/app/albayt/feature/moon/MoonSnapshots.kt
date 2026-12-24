@@ -104,7 +104,9 @@ internal val moonSnapshots = listOf(
     SnapshotCase("moonNow_noCompass") { MoonNowScreen(nowOver(heading = null), {}) },
     SnapshotCase("moonNow_low") { MoonNowScreen(nowOver(heading = 0f, altitude = 6.0), {}) },
     SnapshotCase("moonNow_overhead") { MoonNowScreen(nowOver(heading = 0f, altitude = 84.0), {}) },
+    // Below the horizon the compass stays, and points to where the moon will rise.
     SnapshotCase("moonNow_below") { MoonNowScreen(nowOver(heading = 0f, up = false), {}) },
+    SnapshotCase("moonNow_below_noCompass") { MoonNowScreen(nowOver(heading = null, up = false), {}) },
     // Notable moments (H10).
     // Every row but tonight's can still be reminded of; the bell of the first meeting with Jupiter is on.
     SnapshotCase("moonMoments", fullMatrix = true) { MoonMomentsScreen(momentsWithBells, {}) },
