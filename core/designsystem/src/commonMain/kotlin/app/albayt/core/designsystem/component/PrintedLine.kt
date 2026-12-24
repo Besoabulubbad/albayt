@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.layout.positionInParent
@@ -217,6 +218,7 @@ private fun PageLines(
     // Where each line is in that area, and each word along its line: a line's bands and the stops are read from them.
     val slots = remember { mutableStateMapOf<Int, LineSpan>() }
     val spans = lines.map { line -> remember(line.words()) { mutableStateMapOf<Int, Pair<Float, Float>>() } }
+    val probe = LocalPageProbe.current
     Column(area) {
         lines.forEachIndexed { index, line ->
             if (frame != null && line is PrintedLine.Band) return@forEachIndexed
@@ -227,7 +229,7 @@ private fun PageLines(
                     .weight(1f),
                 contentAlignment = Alignment.Center,
             ) {
-                val words = LineWords(taps(index), spans[index])
+                val words = LineWords(taps(index), spans[index], probe?.let { told -> WordProbe(index, told) })
                 PageLine(line, fitted, slot, surahNames, spaced, words, order = readingOrder(index))
             }
         }
@@ -284,7 +286,7 @@ private fun PageLine(
             PrintedLine.Words(line.words, centered = true),
             fitted.basmala.copy(color = fitted.words.color),
             spaced,
-            LineWords(WordTaps(), words.spans),
+            LineWords(WordTaps(), words.spans, words.probe),
         )
         is PrintedLine.Band -> PrintedSurahBand(line, slot, surahNames, order)
     }
@@ -404,8 +406,21 @@ internal class WordTaps(
     val onBand: (Rect?) -> Unit = {},
 )
 
-/** A line's words as the page holds them: their [taps], and where each was placed along the line ([spans]). */
-private class LineWords(val taps: WordTaps, val spans: SnapshotStateMap<Int, Pair<Float, Float>>)
+/**
+ * A line's words as the page holds them: their [taps], and where each was placed along the line ([spans]). A test's
+ * [probe], when there is one, is told of each word as it is placed.
+ */
+private class LineWords(
+    val taps: WordTaps,
+    val spans: SnapshotStateMap<Int, Pair<Float, Float>>,
+    val probe: WordProbe? = null,
+)
+
+/** Tells a test's [probe] of a word of line [line]. */
+private class WordProbe(private val line: Int, private val probe: PageProbe) {
+    fun tell(word: Int, drawn: String, style: TextStyle, at: LayoutCoordinates) =
+        probe.placed(line, word, drawn, style, at)
+}
 
 /**
  * A line of words in the page's ink. The [PrintedLine.Words.selected] words stand on one neutral band, from the first
@@ -485,7 +500,10 @@ private fun WordsLine(line: PrintedLine.Words, style: TextStyle, spaced: Boolean
                 // Cleared first, so it takes what the text and the tap would say of themselves; the touch stays.
                 modifier = Modifier
                     .clearAndSetSemantics { }
-                    .onPlaced { spans[index] = it.positionInParent().x to it.positionInParent().x + it.size.width }
+                    .onPlaced {
+                        spans[index] = it.positionInParent().x to it.positionInParent().x + it.size.width
+                        placed.probe?.tell(index, word.drawn, style.copy(color = page.ink), it)
+                    }
                     .then(tap),
             )
         }

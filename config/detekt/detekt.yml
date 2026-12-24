@@ -85,7 +85,8 @@ Compose:
   active: true
   CompositionLocalAllowlist:
     active: true
-    allowedCompositionLocals: ['LocalAppPalette', 'LocalAppTextStyles', 'LocalReduceMotion', 'LocalFrameDrawing']
+    # LocalPageProbe is set by the page check alone (docs/testing/quran.md); the app never sets it.
+    allowedCompositionLocals: ['LocalAppPalette', 'LocalAppTextStyles', 'LocalReduceMotion', 'LocalFrameDrawing', 'LocalPageProbe']
   ContentEmitterReturningValues:
     active: true
   ModifierMissing:

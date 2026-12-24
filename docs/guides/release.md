@@ -34,11 +34,13 @@ A version holds one thing a person can try ([the working rhythm](working-rhythm.
 
 ```bash
 git switch main && git pull
-tooling/check/change.sh --no-format     # the version's check, on the commit that is tagged
+QPC_WOFF_DIR=<fonts> tooling/check/change.sh --no-format -PpageCheck=true   # the version's check, on the commit that is tagged
 git tag -a v0.1.1 -m "صفحة القمر"      # the message's first line is the version's one line of notes
 git push origin v0.1.1                  # starts the workflow
 gh run watch --repo Besoabulubbad/albayt
 ```
+
+`-PpageCheck=true` goes through to Gradle and adds the page check on all 604 pages to the check ([the page check](../testing/quran.md#the-page-check)); `QPC_WOFF_DIR` names the folder of the page fonts, without which the pages' own fonts are skipped and only the fallback is checked.
 
 Then try it and move it on:
 
