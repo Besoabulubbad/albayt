@@ -47,7 +47,9 @@ npx tsc --noEmit  # type-checks the function
 1. **Google's Analytics Admin API enabled** in the Cloud project (APIs and services, library, "Google Analytics Admin API"). Without it the function answers `SERVICE_DISABLED`.
 2. **The property's number.** Analytics, Admin, Property details. It is `567423433`, the default in `index.ts`; a deployment that is not interactive reads it from `functions/.env` (`ANALYTICS_PROPERTY=567423433`), which git ignores.
 3. **Leave to delete.** The function runs as `967192099419-compute@developer.gserviceaccount.com`. If Analytics answers `PERMISSION_DENIED` without `SERVICE_DISABLED`, add that address as Editor in Analytics, Admin, Property access management.
-4. **Keep the address out of the log** (ADR 0048): in Google Cloud, Logging, Log router, add an exclusion for the requests to `forgetinstall`.
+4. **The address is kept out of the log** (ADR 0048): the project's logging has an exclusion, `forget-install-requests`, for the requests to `forgetinstall`. If the project is ever made again, add it again (Logging, Log router).
+
+All four are in place since 24 December 2026.
 
 ```bash
 cd firebase
