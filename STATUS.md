@@ -6,7 +6,7 @@
 
 ## Now
 
-**Version 0.5.0 is the newest early version** (24 December 2026): **the month can be counted from the full moon,** as a choice in الإعدادات, «بداية الشهر», beside the app's own count from the crescent. Counted from the full moon, night 1 is the first night after the moon is fullest, and the month goes by the calendar month most of it falls in («الليلة ٢٩ من ديسمبر»). It waits for the owner's word to go to everyone.
+**Version 0.6.0 is the newest early version** (24 December 2026). Two things, both the owner's: **the moon's months are named by their order in the year** (ADR 0047), so December's month is ذو الحجة every year and tonight reads «الليلة ١٥ من ذو الحجة»; and **the month can be counted from the full moon** (ADR 0046), as a choice in الإعدادات, «بداية الشهر», beside the count from the crescent. The names are the same by either count. The owner chose this naming after being told it does not match the Islamic calendar; the month's page and الإعدادات each say so in one line. It waits for his word to go to everyone. (Early version 0.5.0, an hour before, named the count from the full moon by ديسمبر; 0.6.0 replaces that.)
 
 **Version 0.4.1 is the newest version for everyone** (24 December 2026, sent by the owner's word the same hour): two things the owner saw on his phone with 0.4.0, mended. **The moon blends between pages:** opening another page while the moon was over the top bar cut it at the bar for a moment; it now goes out whole with the page and comes back whole. **«دلّني» keeps its compass while the moon is below the horizon,** pointing to where it will rise; without it the page read as a compass that did not work.
 
@@ -115,7 +115,7 @@ Later, not in this version: the reciter's desktop console, the daily reading, ض
 **The owner**
 
 - **Turn on «النسخ المبكرة»** on your phone once it is on 0.1.2 (حسابي ← الإعدادات), to be offered every version from here on
-- **Say when a newer version goes to everyone.** 0.4.1 went on 24 December by your word ("give me the moon update"). 0.5.0, with the count from the full moon, is on early versions; the command is `tooling/release/promote.sh v0.5.0`
+- **Say when a newer version goes to everyone.** 0.4.1 went on 24 December by your word. 0.6.0 (the months by their order, and the count from the full moon) is on early versions; the command is `tooling/release/promote.sh v0.6.0`. Turning on «النسخ المبكرة» on your own phone brings you every version at once, without sending each to everyone
 - **Try «استخدم موقعي التقريبي» on your phone** (القمر ← اختر مدينتك). The emulator has no network location, so only a refusal and a place that cannot be found were seen on a device; a place that is found is held by tests alone
 - Send the designer round 4 of the requests, ten points ([design-requests.md](docs/design-requests.md))
 - The accounts of the other owners, when the live's service is built
@@ -144,6 +144,7 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 24 Dec 2026 | **Version 0.6.0 published** to early versions, after the version's check, its scripted trial and the smoke flows; on the file itself tonight reads «الليلة ١٥ من ذو الحجة» | tag `v0.6.0` |
 | 24 Dec 2026 | The moon's months are named by their order in the year, in both counts: ذو الحجة for December (the owner; ADR 0047). The pages say this is not the Hijri calendar | #239 |
 | 24 Dec 2026 | **Version 0.5.0 published** to early versions, after the version's check, its scripted trial and the smoke flows; on the file itself the choice in الإعدادات renames tonight «الليلة ٢٩ من ديسمبر» | tag `v0.5.0` |
 | 24 Dec 2026 | **Version 0.4.1 made the newest for everyone,** by the owner's word | tag `v0.4.1` |
