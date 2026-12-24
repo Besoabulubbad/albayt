@@ -50,6 +50,42 @@ Built 24 December 2026, as the board draws it.
 - **× replaces the long press** that used to stop the recitation: nothing in the reader's player exists only as a long press any more (brief, "Removed").
 - The speed's text follows the text size only as far as its target holds it, so a sixth control is never pushed off the bar.
 
+**«استمع حتى» and «مؤقت النوم»: what the player does (Q5's two listening rows)**
+
+The player's part is built, 24 December 2026. The two rows themselves are not drawn yet: they join the sheet of reading settings, and until then both settings hold what the design gives them before anyone chooses.
+
+- **«استمع حتى» says where a recitation that runs on stops by itself:** نهاية السورة (until the person chooses), نهاية الحزب, نهاية الربع, or آية أختارها. The surah, the hizb or the quarter is the one the ayah being recited is in. Before this, «استمع» on one ayah ran on from surah to surah, to the end of the Mushaf.
+  - **It governs the recitation of one selected ayah,** which runs on from it. Several selected ayahs are recited exactly, and end with their last one, whatever the setting says.
+  - **The stop is after the last word of the last ayah,** never inside an ayah. The player looks at the sound ten times a second, and looks again at the moment an ayah ends, so the next ayah does not begin.
+  - **A hizb or a quarter that ends in the next surah is followed there:** the recitation crosses the surah's end, the next surah's sound is fetched as before, and it stops inside that surah.
+  - **Where a part ends is the Mushaf's own data:** the surahs' lengths and the hizbs' quarters that the index lists. A part ends at the ayah before the next one begins. If that data cannot be read, the recitation ends with its surah.
+  - **After the stop the player stays,** and says that the recitation finished: it did not fail, and nobody stopped it. Play then goes on from the next ayah, to the next end of the same kind (the next surah's end, the next quarter's). After the Mushaf's last ayah, play recites that ayah again.
+  - **Changed while a recitation plays, it holds for that recitation** from the ayah being recited.
+  - **«التالي» past the limit** takes the limit of the place it lands in, and so does a place reached from the lock screen: a recitation never runs on because its limit fell behind it.
+  - **Play pressed outside the app after a stop** (the lock screen, the notification, a headset) is taken as the app's own play: it goes on from the next ayah, with its limit, its timer and its count. Sound is never left running with nobody following it.
+  - **«التالي» on the Mushaf's last ayah stays on it.** It used to end the app.
+  - **A repeat was asked for on the player and comes first.** A repeated ayah never reaches the limit. A repeated surah starts over at its end, also when the limit is that end; a limit that falls before the surah's end still stops there.
+- **«آية أختارها»** is the last ayah recited. It can be in a later surah.
+  - **An ayah before the one being recited is refused,** and the screen is told which ayah is being recited, so it can say so. The ayah being recited itself can be chosen: the recitation stops at its end. An address that is not an ayah of the Mushaf is refused too. A refusal changes nothing.
+  - **It is for one listening.** Once a recitation has reached it, or starts past it, the choice is given up and the setting is «نهاية السورة» again, so the row always says what the recitation will do.
+  - While nothing is recited, or a selection is, any ayah can be chosen: it holds for the next recitation that runs on.
+- **«مؤقت النوم»:** متوقف (until the person chooses), ١٥, ٣٠ or ٦٠ دقيقة. What is chosen is kept, and holds for every recitation.
+  - **The count starts when a recitation starts,** and is a moment on the clock. It holds while the app is in the background or the screen is off, and it goes on while the recitation is paused.
+  - **When the time is up the ayah being recited is heard to its end,** and the recitation stops there. The player says that the timer stopped it. This holds for every recitation: one that runs on, a selection, a repeated ayah.
+  - **Nothing starts it again but the person.** Play then goes on from the next ayah, and the count starts anew.
+  - **Stopping the recitation ends the count,** and so does the recitation's own end. «التالي», «السابق» and a pause do not start it again. «استمع» on another ayah while one plays is a new recitation, with a new count.
+  - **A time that runs out over a paused recitation** ends quietly: there is no sound to stop. Play after it starts a new count, so a person who presses play is not cut off at the first ayah's end.
+  - **Changed while a recitation plays,** the new time counts from the moment of the choice, and «متوقف» ends the count.
+  - **The time left** can be read for the row, in whole seconds. It is zero while the last ayah is heard out, and there is none while no timer counts.
+- **Both are kept on the phone only.**
+- **Counted** ([tracking plan](../analytics/tracking-plan.md), "When listening is counted"): `audio_play` when a recitation starts and `audio_stop` when it is over, with `finished`, `sleep_timer`, `user` or `error` and the time it sounded. The two `setting_change` events are sent by the rows, when they are drawn.
+
+**Not built yet**
+
+- **The two rows,** and the place where each choice is made: the design ends them in arrows and draws no further (stage 2 map, open point 13).
+- **Choosing the ayah** for «آية أختارها». The player takes any ayah; no screen offers one yet.
+- **`other_sound`** as a reason: nothing in the app stops a recitation for another sound until the radio exists.
+
 **The reader's bars (Q2)**
 
 Built 24 December 2026, as the board draws them. They replace the bar that held the surah's name, the gear and «الفهرس», and the page number in one piece.

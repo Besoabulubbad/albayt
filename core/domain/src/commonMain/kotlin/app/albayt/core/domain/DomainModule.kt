@@ -1,5 +1,7 @@
 package app.albayt.core.domain
 
+import app.albayt.core.audio.ListeningChoices
+import app.albayt.core.audio.RecitationUsage
 import app.albayt.core.audio.SurahNames
 import app.albayt.core.common.AppResult
 import app.albayt.core.quran.QuranReader
@@ -39,6 +41,9 @@ val domainModule: Module = module {
     factoryOf(::AppSettings)
     singleOf(::UsageCounting) // counts one opening each time the app starts
     factoryOf(::Listening)
+    singleOf(::DeviceListeningChoices) bind ListeningChoices::class // keeps the Mushaf's parts it read
+    factoryOf(::ListeningSettings)
+    singleOf(::ListeningCounts) bind RecitationUsage::class
     single<SurahNames> {
         val quran = get<QuranReader>()
         SurahNames { surah -> (quran.surahs() as? AppResult.Success)?.value?.firstOrNull { it.number == surah }?.name }

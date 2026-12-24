@@ -2,7 +2,7 @@
 
 What «البيت» collects about its use, and how that becomes decisions (ADR [0008](../adr/0008-analytics-and-crash-reporting.md), [0020](../adr/0020-analytics-v7.md), [0039](../adr/0039-usage-data-v10.md)). It exists so the app can be improved from what people do, without waiting for a report or a review. **Every event the app sends is listed here, and each answers a question below. No question, no event.** What Firebase adds by itself is listed too. Owned by the analysis agent (`.claude/agents/analytics-analyst.md`); changed only through a reviewed PR.
 
-- **Status:** v3.2, 2026-12-24 (v3 of 2026-12-23; amended twice that day, with the first version that counts and with the first pages of قُرآن's final look: "Changes in v3.1" and "Changes in v3.2" near the end), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
+- **Status:** v3.3, 2026-12-24 (v3 of 2026-12-23; amended three times that day, with the first version that counts, with the first pages of قُرآن's final look, and with the recitation's limit and timer: "Changes in v3.1", "Changes in v3.2" and "Changes in v3.3" near the end), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
 
 ## What we want to know
 
@@ -133,6 +133,15 @@ A `search` is sent once, when the person is done with a query: they press the se
 - Waiting for Wi-Fi, for a connection or for room on the phone is not an end. What the app fetches by itself (the pages at first start, a file renewed by the weekly check) is not an ask and sends nothing.
 - Never one event for each surah of an ask. `done` and `failed` are sent when the app is next started, not at the moment they happen, so the time between an ask and its end says nothing of a file's size.
 - To say how an ask ended, the open asks are kept on the phone, as the downloader's own queue is. They are kept only while counting is on, dropped when the switch is turned off, and never sent.
+
+### When listening is counted (Q7)
+
+- A recitation, for the counts, begins when sound is asked for from silence or in place of another recitation, and is over when it ends by itself, fails, or the person stops it. Pausing, playing on, «التالي» and «السابق» are inside it.
+- `audio_play` is sent once when it begins: `ayah` when it is one ayah or runs on from one, `selection` when it is several selected ayahs. Play pressed after a recitation has ended begins another.
+- `audio_stop` is sent once when it is over. Its `reason` is `finished` when it reached its own end (its ayah, its selection, or «استمع حتى»), `sleep_timer` when the timer stopped it, `user` when the person stopped it or started another in its place, `error` when its sound could not be fetched. Closing a player that had already ended sends nothing.
+- `minutes_bucket` is the time the recitation sounded, by the clock: not the time it was paused, and not the wait for the sound.
+- `other_sound` is not sent yet: nothing stops a recitation for another sound until the radio exists.
+- Both are sent by the player's own side of the app, so a recitation is counted the same whichever screen or control starts or stops it. Nothing of what was recited is in either.
 
 ### The index's tabs (Q2)
 
@@ -274,8 +283,16 @@ Kept current with every version that changes it; the dated sections after it say
 - **The index:** `index_tab`, and `screen_state` when it cannot be read.
 - **Downloads:** `download` with all four results, from wherever a download is asked; `screen_state` for «التنزيلات».
 - **The reader's ayah bar:** `ayah_select`, `ayah_action` (all but `note` and `study`), `bookmark_set`, `collection_create`, `collection_add` (`saved_line`).
-- **Not yet:** the search's events, the player's, the radio's and the live's come as their screens are built in the new look; `permission_answer` is owed where a leave is asked; `search_zero` waits for its separate place. Nothing is sent on the iPhone.
+- **The recitation:** `audio_play` and `audio_stop`, with every reason but `other_sound`.
+- **Not yet:** the search's events, the player's `media_control` and `audio_error`, the `setting_change` of «استمع حتى» and «مؤقت النوم» (with their rows), the radio's and the live's come as their screens are built in the new look; `permission_answer` is owed where a leave is asked; `search_zero` waits for its separate place. Nothing is sent on the iPhone.
 - **Nobody signs in yet, so nobody is known to hold a role: until accounts exist the owner's own phone is counted like any other,** unless its switch is off.
+
+## Changes in v3.3 (24 December 2026, with the recitation's limit and its timer)
+
+Written with the player's change; not yet read by the analysis agent.
+
+- **Listening is counted.** `audio_play` and `audio_stop` were in the plan and nothing sent them. They are now sent from the player's side, once each for a recitation. "When listening is counted" is new, and says what a recitation is, what each reason means and what the minutes measure.
+- No event and no value was added. `sleep_timer` became a reason the app can give, and `finished` one that a recitation running on from an ayah can have: before, there was no timer, and such a recitation had no end of its own.
 
 ## Changes in v3.2 (24 December 2026, with the first pages of قُرآن's final look)
 

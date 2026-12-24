@@ -321,6 +321,22 @@ Also decided while building, where the package is silent:
   - **A juz's band is not a button here either.** The first row under it, the start of its first hizb, opens the juz's first page.
   - **A row opens the page its quarter begins on.** The ayah it begins at is not marked on the page.
 
+- **«استمع حتى» and «مؤقت النوم» (Q5), what the player does,** where the design names the choices and says no more (24 December 2026):
+  - **Which surah, hizb or quarter:** the one the ayah being recited is in. A quarter is a quarter of a hizb, the Mushaf's own mark, 240 in all.
+  - **A selection is not governed by «استمع حتى».** Several selected ayahs are recited exactly, as the design answers say of the ayah bar; the setting is for the recitation that runs on from one ayah.
+  - **Play after the stop goes on** from the next ayah, to the next end of the same kind. The design does not say what the play button does once a recitation has reached its limit; hearing the limit's last ayah again would be of no use.
+  - **A repeat comes before the limit.** A repeated surah starts over at its end also when «استمع حتى» is the surah's end, which is what the design gives everyone: otherwise the repeat control would do nothing until the setting was changed. A limit that falls before the surah's end still stops there.
+  - **«التالي» past the limit** takes the limit of where it lands.
+  - **Play pressed on the lock screen after a stop** does what the app's own play does. Left alone, the phone would play on past the limit with the app not following.
+  - **A chosen ayah is for one listening.** Reached, or behind the place a recitation starts at, it is given up and the setting is «نهاية السورة» again. A setting that named an ayah already passed would say one thing while the recitation did another.
+  - **A chosen ayah before the one being recited is refused,** and nothing changes. The ayah being recited itself can be chosen.
+  - **«مؤقت النوم» is kept and holds for every recitation,** like «استمع حتى» beside it in the same list. The count starts with each recitation the person starts.
+  - **The timer is a time on the clock:** it goes on through a pause, as the timers people know do. If it runs out over a paused recitation it ends quietly, and play after that starts a new count.
+  - **The timer stops any recitation,** a selection and a repeated ayah too, always at the end of the ayah being recited.
+  - **After the timer's stop, play goes on from the next ayah** and counts anew.
+  - **A timer changed while a recitation plays** counts its new time from the moment of the choice.
+  - **Where each choice is made, and how an ayah is picked, is still not decided:** that is the rows' part, with the sheet of reading settings.
+
 ### Still owed to the designer by engineering
 
 - The five screens of round 1's point 2 (Q6, Q8, Q9, L3a, L4a) from the app itself, as each is built.

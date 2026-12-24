@@ -1,0 +1,144 @@
+package app.albayt.core.audio
+
+import app.albayt.core.common.AppClock
+import app.albayt.core.common.AppError
+import app.albayt.core.common.AppResult
+import app.albayt.core.model.AyahKey
+import app.albayt.core.model.AyahTiming
+import app.albayt.core.model.SleepTimer
+import app.albayt.core.model.SurahRecitation
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.datetime.TimeZone
+import kotlin.time.Duration
+import kotlin.time.Instant
+
+/** Each surah has three ayahs of ten seconds: 0–10 s, 10–20 s, 20–30 s. Or [ayahs] of [ayahMs] each. */
+internal class Source(
+    private val failing: Boolean = false,
+    private val ayahMs: Long = TEN_S,
+    private val ayahs: Int = 3,
+) : RecitationSource {
+    val asked = mutableListOf<Int>()
+
+    /** A slow connection: while it is set, an answer waits until it is let go. */
+    var held: CompletableDeferred<Unit>? = null
+
+    override suspend fun surah(surah: Int): AppResult<SurahRecitation> {
+        asked += surah
+        held?.await()
+        if (failing) return AppResult.Failure(AppError.Offline)
+        val timings = (1..ayahs).map { AyahTiming(AyahKey(surah, it), (it - 1) * ayahMs, it * ayahMs) }
+        return AppResult.Success(SurahRecitation(surah, "https://audio/$surah.mp3", timings))
+    }
+}
+
+/** What the person chose: where a recitation from an ayah ends ([last]; null is the surah's end), and the timer. */
+internal class Choices(var last: (AyahKey) -> AyahKey? = { null }) : ListeningChoices {
+    var timer = SleepTimer.Off
+    val reached = mutableListOf<AyahKey>()
+    override suspend fun lastAyah(from: AyahKey): AyahKey? = last(from)
+    override suspend fun sleepTimer(): SleepTimer = timer
+    override suspend fun reached(last: AyahKey) {
+        reached += last
+    }
+}
+
+/** What the player told for the counts, in order: `started ayah`, `stopped Finished 0m`. */
+internal class Usage : RecitationUsage {
+    val told = mutableListOf<String>()
+    var listened = Duration.ZERO
+    override fun started(selection: Boolean) {
+        told += if (selection) "started selection" else "started ayah"
+    }
+    override fun stopped(why: RecitationStop, listened: Duration) {
+        this.listened = listened
+        told += "stopped $why ${listened.inWholeMinutes}m"
+    }
+}
+
+/** The test's own time as the clock; [ahead] moves the clock alone, as when the app was held while time passed. */
+internal class Clock(private val scheduler: TestCoroutineScheduler) : AppClock {
+    var ahead: Duration = Duration.ZERO
+    override val timeZone = TimeZone.UTC
+    override fun now(): Instant = Instant.fromEpochMilliseconds(START_MS + scheduler.currentTime) + ahead
+}
+
+/** An engine whose position the test moves; it plays to the end of a file of [lengthMs], 30 s unless said. */
+internal class Engine(private val lengthMs: Long = THIRTY_S) : AudioEngine {
+    var loaded: String? = null
+    var loads = 0
+
+    /** A seek that lands only after [lag] position reads, as a real engine may report the old place first. */
+    var lag = 0
+    private var pendingSeek: Long? = null
+    private var reads = 0
+    var ms = 0L
+    var playing = false
+
+    /** With the test's time given, the sound runs by itself while it plays, as a real engine's does. */
+    var time: (() -> Long)? = null
+    private var seen = 0L
+
+    private fun run() {
+        val now = time?.invoke() ?: return
+        if (playing) ms += now - seen
+        seen = now
+    }
+
+    /** The wish is to play and no sound comes: the engine is still fetching. */
+    var waiting = false
+    var speed = 1f
+    override suspend fun load(url: String, title: String) {
+        loaded = url
+        loads++
+        ms = 0
+    }
+    override suspend fun play() {
+        run()
+        playing = true
+    }
+    override suspend fun pause() {
+        run()
+        playing = false
+    }
+    override suspend fun seekTo(ms: Long) {
+        run()
+        if (lag == 0) this.ms = ms else pendingSeek = ms.also { reads = 0 }
+    }
+    override suspend fun setSpeed(speed: Float) {
+        this.speed = speed
+    }
+    override suspend fun position(): EnginePosition {
+        run()
+        pendingSeek?.let { target -> if (++reads > lag) ms = target.also { pendingSeek = null } }
+        return EnginePosition(ms, playing, ended = ms >= lengthMs, waiting = playing && waiting)
+    }
+    override suspend fun stop() {
+        playing = false
+    }
+}
+
+internal fun TestScope.player(
+    source: RecitationSource,
+    engine: Engine,
+    choices: ListeningChoices = ListeningChoices.Default,
+    usage: RecitationUsage = RecitationUsage.None,
+    clock: AppClock = Clock(testScheduler),
+) = RecitationPlayer(source, engine, backgroundScope, tickMs = TICK, choices = choices, clock = clock, usage = usage)
+
+/** Moves the engine to [ms] and lets the player look. */
+internal fun TestScope.at(engine: Engine, ms: Long) {
+    engine.ms = ms
+    advanceTimeBy(TICK + 1)
+    runCurrent()
+}
+
+internal const val TICK = 100L
+internal const val START_MS = 1_800_000_000_000L
+internal const val TEN_S = 10_000L
+internal const val TWENTY_S = 20_000L
+internal const val THIRTY_S = 30_000L

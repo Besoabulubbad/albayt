@@ -1,89 +1,18 @@
 package app.albayt.core.audio
 
-import app.albayt.core.common.AppError
-import app.albayt.core.common.AppResult
 import app.albayt.core.model.AyahKey
-import app.albayt.core.model.AyahTiming
 import app.albayt.core.model.PlayScope
 import app.albayt.core.model.RecitationRepeat
-import app.albayt.core.model.SurahRecitation
 import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
+/** The recitation as it is played: one ayah, onwards, a selection, repeats, skips, and what is said while it loads. */
 class RecitationPlayerTest {
-
-    /** Each surah has three ayahs of ten seconds: 0–10 s, 10–20 s, 20–30 s. */
-    private class Source(private val failing: Boolean = false) : RecitationSource {
-        val asked = mutableListOf<Int>()
-
-        /** A slow connection: while it is set, an answer waits until it is let go. */
-        var held: CompletableDeferred<Unit>? = null
-
-        override suspend fun surah(surah: Int): AppResult<SurahRecitation> {
-            asked += surah
-            held?.await()
-            if (failing) return AppResult.Failure(AppError.Offline)
-            val ayahs = (1..3).map { AyahTiming(AyahKey(surah, it), (it - 1) * TEN_S, it * TEN_S) }
-            return AppResult.Success(SurahRecitation(surah, "https://audio/$surah.mp3", ayahs))
-        }
-    }
-
-    /** An engine whose position the test moves; it plays to the end of a 30 s file. */
-    private class Engine : AudioEngine {
-        var loaded: String? = null
-        var loads = 0
-
-        /** A seek that lands only after [lag] position reads, as a real engine may report the old place first. */
-        var lag = 0
-        private var pendingSeek: Long? = null
-        private var reads = 0
-        var ms = 0L
-        var playing = false
-
-        /** The wish is to play and no sound comes: the engine is still fetching. */
-        var waiting = false
-        var speed = 1f
-        override suspend fun load(url: String, title: String) {
-            loaded = url
-            loads++
-            ms = 0
-        }
-        override suspend fun play() {
-            playing = true
-        }
-        override suspend fun pause() {
-            playing = false
-        }
-        override suspend fun seekTo(ms: Long) {
-            if (lag == 0) this.ms = ms else pendingSeek = ms.also { reads = 0 }
-        }
-        override suspend fun setSpeed(speed: Float) {
-            this.speed = speed
-        }
-        override suspend fun position(): EnginePosition {
-            pendingSeek?.let { target -> if (++reads > lag) ms = target.also { pendingSeek = null } }
-            return EnginePosition(ms, playing, ended = ms >= THIRTY_S, waiting = playing && waiting)
-        }
-        override suspend fun stop() {
-            playing = false
-        }
-    }
-
-    private fun TestScope.player(source: RecitationSource, engine: Engine) =
-        RecitationPlayer(source, engine, backgroundScope, tickMs = TICK)
-
-    /** Moves the engine to [ms] and lets the player look. */
-    private fun TestScope.at(engine: Engine, ms: Long) {
-        engine.ms = ms
-        advanceTimeBy(TICK + 1)
-        runCurrent()
-    }
 
     @Test
     fun listening_to_one_ayah_starts_at_it_and_stops_at_its_end() = runAppTest {
@@ -103,10 +32,10 @@ class RecitationPlayerTest {
     }
 
     @Test
-    fun from_here_follows_the_ayahs_and_goes_on_to_the_next_surah() = runAppTest {
+    fun from_here_follows_the_ayahs_and_goes_on_to_the_next_surah_when_its_limit_is_there() = runAppTest {
         val engine = Engine()
         val source = Source()
-        val player = player(source, engine)
+        val player = player(source, engine, Choices { AyahKey(3, 3) })
         player.playFrom(AyahKey(2, 2))
         runCurrent()
         at(engine, 21_000)
@@ -343,7 +272,7 @@ class RecitationPlayerTest {
     fun the_next_surahs_file_is_loading_until_it_sounds() = runAppTest {
         val engine = Engine()
         val source = Source()
-        val player = player(source, engine)
+        val player = player(source, engine, Choices { AyahKey(3, 3) })
         player.playFrom(AyahKey(2, 3))
         runCurrent()
         at(engine, 21_000)
@@ -359,12 +288,5 @@ class RecitationPlayerTest {
         at(engine, 500)
         assertEquals(AyahKey(3, 1), player.state.value.current)
         assertEquals(false, player.state.value.loading)
-    }
-
-    private companion object {
-        const val TICK = 100L
-        const val TEN_S = 10_000L
-        const val TWENTY_S = 20_000L
-        const val THIRTY_S = 30_000L
     }
 }
