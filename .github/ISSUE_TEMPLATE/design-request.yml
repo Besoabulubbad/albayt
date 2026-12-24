@@ -7,7 +7,7 @@ body:
     id: screen
     attributes:
       label: Screen
-      description: Name from design/SCREENS.md
+      description: Its code on the board, such as H1 or Q3b (design/v10/BRIEF-v10.md, section 11)
     validations:
       required: true
   - type: textarea

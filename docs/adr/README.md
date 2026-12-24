@@ -4,7 +4,7 @@ Every significant decision about this codebase, in [MADR](https://adr.github.io/
 
 **Rule:** code that contradicts an accepted ADR is a defect, whoever wrote it. If the ADR is wrong, fix the ADR first.
 
-The app's final version is design v10, adopted by [0036](0036-design-v10-final.md): start there. Design and content decisions made with the designer on earlier versions live in [`design/DECISIONS.md`](../../design/DECISIONS.md); the ADRs here link to them rather than repeat them.
+The app's final version is design v10, adopted by [0036](0036-design-v10-final.md): start there. Design and content decisions made with the designer on earlier versions were kept in `design/DECISIONS.md`, and the older ADRs cite them by number (`DECISIONS #6`) rather than repeat them. That file left the tree with the earlier designs on 24 December 2026: every version up to the tag `v0.8.0` holds it (`git show v0.8.0:design/DECISIONS.md`), and what its still-cited numbers mean now is in [the rules of copy and accessibility](../guides/copy-and-accessibility.md), §6.
 
 ## How to propose one
 

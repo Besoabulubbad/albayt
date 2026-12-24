@@ -172,12 +172,12 @@ class ReaderInteractionTest {
     fun a_framed_page_reads_its_title_out_and_reports_taps_inside_the_frame() {
         val taps = mutableListOf<Pair<Int, Int>>()
         val mark = BandMark("ترتيبها", "١")
-        val title = PrintedLine.Band(surah = 1, name = "سورة الفاتحة", details = "مكية", start = mark, end = mark)
+        val title = PrintedLine.Band(surah = 1, name = "سورة الفاتحة", details = "٧ آيات", start = mark, end = mark)
         val lines = listOf(title) + List(7) { PrintedLine.Words(words, centered = true) }
         compose.setContent {
             AppTheme { PrintedPage(lines, framed = true, onWordTap = { line, word -> taps += line to word }) }
         }
-        compose.onAllNodesWithContentDescription("سورة الفاتحة ، مكية").assertCountEquals(1)
+        compose.onAllNodesWithContentDescription("سورة الفاتحة ، ٧ آيات").assertCountEquals(1)
         stopsOf("ثان").assertCountEquals(7)[6].performClick()
         compose.waitForIdle()
         assertEquals(listOf(7 to 1), taps, "the line is counted from the title")

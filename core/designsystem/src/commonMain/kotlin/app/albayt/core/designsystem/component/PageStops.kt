@@ -118,7 +118,7 @@ internal class PlacedWords(val lines: Map<Int, LineSpan>, val words: List<Map<In
 }
 
 /**
- * A printed page as a screen reader moves through it (DESIGN §9; docs/testing/quran.md): over the page's lines, which
+ * A printed page as a screen reader moves through it (docs/testing/quran.md, "Screen readers"): over its lines, which
  * give it nothing themselves, one stop for each of [stops], in the area of its words. A stop says the ayah's name and
  * its words' own letters, never what a font draws them with; says that it is selected; and, activated or pressed for
  * long, does what a tap or a long press on its first word does ([taps]). The stops draw nothing and take no touch: the

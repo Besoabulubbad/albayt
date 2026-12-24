@@ -4,7 +4,7 @@
 
 ## Design screen(s)
 
-<!-- e.g. design/screens/HomeB.png, HomeStates.png -->
+<!-- Its code on the v10 board and its picture, e.g. H1, design/v10/previews/01-H1-light.png -->
 
 ## Quality bar (docs/guides/quality-bar.md)
 

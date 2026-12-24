@@ -26,8 +26,6 @@ import app.albayt.core.model.AyahPosition
 import app.albayt.core.model.AyahTiming
 import app.albayt.core.model.CollectedVerse
 import app.albayt.core.model.CollectionPlace
-import app.albayt.core.model.DoorMention
-import app.albayt.core.model.HizbPosition
 import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.MushafPosition
@@ -36,20 +34,14 @@ import app.albayt.core.model.PlayScope
 import app.albayt.core.model.QuranWord
 import app.albayt.core.model.RecitationDownloads
 import app.albayt.core.model.RevelationPlace
-import app.albayt.core.model.RootUsage
-import app.albayt.core.model.SharedPhrase
 import app.albayt.core.model.Surah
 import app.albayt.core.model.SurahNameFont
-import app.albayt.core.model.SurahOverview
 import app.albayt.core.model.SurahRecitation
 import app.albayt.core.model.VerseCollection
-import app.albayt.core.model.WordMorphology
 import app.albayt.core.model.WordRange
-import app.albayt.core.model.WordStudy
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.platform.NetworkInfo
 import app.albayt.core.quran.QuranReader
-import app.albayt.core.quran.QuranStudy
 import app.albayt.core.testing.runAppTest
 import app.albayt.core.ui.ScreenState
 import kotlinx.coroutines.flow.Flow
@@ -85,23 +77,11 @@ class MushafViewModelTest {
     private class Reading : ReadingRepository {
         val mushaf = MutableStateFlow<MushafPosition?>(null)
         override fun mushafPosition(): Flow<MushafPosition?> = mushaf
-        override fun hizbPosition(): Flow<HizbPosition?> = emptyFlow()
         override suspend fun saveMushafPosition(position: MushafPosition) {
             mushaf.value = position
         }
-        override suspend fun saveHizbPosition(position: HizbPosition) = Unit
         override fun recentPages(): Flow<List<Int>> = flowOf(emptyList())
         override suspend fun pageOpened(page: Int) = Unit
-    }
-
-    private val study = object : QuranStudy {
-        override suspend fun sharedPhrases(key: AyahKey): AppResult<List<SharedPhrase>> = error("unused")
-        override suspend fun morphology(key: AyahKey): AppResult<List<WordMorphology>> = error("unused")
-        override suspend fun rootUsage(root: String): AppResult<RootUsage> = error("unused")
-        override suspend fun wordStudy(key: AyahKey, position: Int): AppResult<WordStudy> = error("unused")
-        override suspend fun surahOverview(surah: Int, rootCount: Int): AppResult<SurahOverview> = error("unused")
-        override suspend fun doorsQuoting(key: AyahKey) =
-            AppResult.Success(listOf(DoorMention("sabr", "الصبر", true), DoorMention("hidden", "مخفي", false)))
     }
 
     private class Collections : CollectionsRepository {
@@ -276,7 +256,7 @@ class MushafViewModelTest {
     ) = MushafViewModel(
         key,
         ReadMushaf(quran, reading),
-        AyahActions(quran, study, collections),
+        AyahActions(quran, collections),
         Network(metered),
         ReaderSettings(prefs),
         listening,
@@ -388,7 +368,7 @@ class MushafViewModelTest {
                 ),
             )
         }
-        val passage = AyahActions(two, study, Collections()).passage(AyahKey(3, 2), AyahKey(2, 285))
+        val passage = AyahActions(two, Collections()).passage(AyahKey(3, 2), AyahKey(2, 285))
         val keys = assertIs<AppResult.Success<Passage>>(passage).value.ayahs.map { it.key }
         assertEquals(listOf(AyahKey(2, 285), AyahKey(2, 286), AyahKey(3, 1), AyahKey(3, 2)), keys)
     }
@@ -476,7 +456,6 @@ class MushafViewModelTest {
         model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
         testScheduler.advanceUntilIdle()
         assertEquals(AyahKey(2, 40), model.state.value.selection?.from)
-        assertEquals(listOf("الصبر"), model.state.value.about?.doors, "only visible doors are named")
         assertEquals("البقرة", model.state.value.about?.surahName)
 
         model.onIntent(MushafIntent.ToggleSave)

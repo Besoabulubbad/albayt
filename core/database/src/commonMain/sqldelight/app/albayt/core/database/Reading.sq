@@ -1,9 +1,10 @@
--- Where the reader is (docs/specs/screens.md §4): the Mushaf and the Hizb are separate readings, each with its own
--- memory; opening one never moves the other. Positions move only when the reader reads, never on a jump, so the
--- screen can always offer «عُد إلى قراءتك». On the device only.
+-- Where the reader is (docs/specs/screens.md §4). The position moves only when the reader reads, never on a jump, so
+-- the screen can always offer «عُد إلى قراءتك». On the device only.
 
 CREATE TABLE reading_position (
-    -- "mushaf" or "hizb"
+    -- "mushaf". The daily reading was to keep a row "hizb" with its own place; design v10 ended it before any
+    -- handed-out version wrote one (ADR 0036). The app writes only "mushaf", with no hizb. The column stays: a
+    -- table of a person's own data is not changed without a migration.
     surface TEXT NOT NULL PRIMARY KEY,
     hizb INTEGER,
     page INTEGER NOT NULL,
@@ -12,7 +13,7 @@ CREATE TABLE reading_position (
     updated_at INTEGER NOT NULL
 );
 
--- «آخر الصفحات» (DESIGN): the last pages opened, newest first.
+-- «آخر الصفحات»: the last pages opened, newest first.
 CREATE TABLE recent_page (
     page INTEGER NOT NULL PRIMARY KEY,
     opened_at INTEGER NOT NULL

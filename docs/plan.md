@@ -66,7 +66,11 @@ Android and iPhone move together: a stage is done on both. Inside a stage the wo
 - The Moon page, in full (H4 to H10, with the city H4b and the reminders H4c): tonight, the month night by night, the next crescent, where the moon is now, the moon with the sun, why it changes, notable moments. Always dark. The head of the main page names the month. Built after stage 1b, so the app to hand out comes right after the main page (owner, 2026-12-23).
    - The engine gains what these pages need: the paths of the sun and the moon through a day and a night, the star group each is in, the bright star nearest the moon, the nightly delay of moonrise, the week of the autumn full moon. Done on 24 December 2026, each number held to published tables; what each page takes from it, what is open, and a cut into eight versions are in [the map of the Moon pages](specs/moon-pages-map.md).
 - The rules for sizes on what is built: the main page's short form (Z1), the 560 column, sheets at most nine tenths of the screen. The screenshot sizes gain a phone on its side and the column.
-   - *Exit:* the generator reads `design/v10/tokens.json`; every component's screenshots are re-recorded and reviewed in both themes; a navigation test reaches every built screen and Back walks out the way it came in; the v8 design files leave the tree.
+- The files of the designs before v10 leave the tree, with the code of what v10 ended. Done on 24 December 2026.
+   - The rules v10 keeps from them (the Quran's text among other words, direction, copy, accessibility, motion) are in [guides/copy-and-accessibility.md](guides/copy-and-accessibility.md), which also says what each of the old files' names means now.
+   - What left of the code: the daily reading's saved place and the time with the Quran with their use cases, «مكية» and «مدنية», the doors line in the ayah's sheet, and the icons that no screen uses and v10 does not list (29 names of `AppIcon`, 30 drawings). The reader's own database keeps the column and the table they used.
+   - What stays: `design/data`, the content that came with those designs and is still shipped. The Quran database build reads it there.
+   - *Exit:* the generator reads `design/v10/tokens.json`; every component's screenshots are re-recorded and reviewed in both themes; a navigation test reaches every built screen and Back walks out the way it came in; the v8 design files leave the tree (they left on 24 December 2026).
 
 ### 1b. An app to hand out, with its whole update cycle
 

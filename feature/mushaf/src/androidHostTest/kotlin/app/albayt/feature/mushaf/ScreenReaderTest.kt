@@ -229,7 +229,7 @@ class ScreenReaderTest {
     private fun letters(ayah: Ayah): String =
         ayah.words.filterNot { it.isAyahEnd }.joinToString(" ") { it.text }
 
-    /** «سورة المائدة ، مدنية ، ١٢٠ آية ، ترتيبها في المصحف ٥»: its start is enough to know the band. */
+    /** «سورة المائدة ، ١٢٠ آية ، ترتيبها في المصحف ٥»: its start is enough to know the band. */
     private fun band(surah: Int): String =
         given().mapNotNull { it.description() }.single { it.startsWith("سورة ${surah(surah)} ،") }
 

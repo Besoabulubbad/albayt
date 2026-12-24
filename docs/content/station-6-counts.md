@@ -18,7 +18,7 @@ A verse is counted for a tree when **one of its words is the tree's name**:
 - A name may carry the attached letters و، ف (and), ب، ل، ك (prepositions) and the article ال, and may end in tanween alef or ة (والنخل، بنخل، ونخلا، النخلة). Nothing else is attached.
 - Words are compared by their letters only (vowel marks set aside), in the shipped Tanzil text without pause marks.
 - A verse is counted **once** per tree, however many times it names it.
-- **Not counted:** words for parts or products of the tree that are not its name: زيت (oil, 24:35), طلع (spathe), قنوان (clusters), لينة (59:5). Deciding that one of these means the tree would be interpretation, which the app does not do (DESIGN §1).
+- **Not counted:** words for parts or products of the tree that are not its name: زيت (oil, 24:35), طلع (spathe), قنوان (clusters), لينة (59:5). Deciding that one of these means the tree would be interpretation, which the app does not do ([the rules, §1](../guides/copy-and-accessibility.md)).
 - **Why the fruit is not counted separately:** the only candidate, رطب, means "moist" in 6:59 («ولا رطب ولا يابس») and dates in 19:25. Telling the two apart needs interpretation; and 19:25 is already counted, because it names «النخلة».
 
 ## The counts and the verses

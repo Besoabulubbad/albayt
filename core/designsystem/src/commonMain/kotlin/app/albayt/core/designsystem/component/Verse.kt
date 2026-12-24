@@ -181,9 +181,9 @@ internal fun QuranText(
 }
 
 /**
- * A verse as it is read out, in one block (DESIGN §9): what names it, then its [words] in order. The words are the
- * verse's own letters from the verse data, whatever its font is given to draw them. Every component that draws a verse
- * says it through this, so a verse is read the same way wherever it is.
+ * A verse as it is read out, in one block (docs/guides/copy-and-accessibility.md §4): what names it, then its [words]
+ * in order. The words are the verse's own letters from the verse data, whatever its font is given to draw them. Every
+ * component that draws a verse says it through this, so a verse is read the same way wherever it is.
  */
 internal fun spokenVerse(names: List<String?>, words: List<String>): String =
     (names.filterNotNull() + words.joinToString(" ")).joinToString("، ")

@@ -3,24 +3,14 @@ package app.albayt.core.domain
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.AppResult
 import app.albayt.core.data.PreferencesRepository
-import app.albayt.core.data.ReadingRepository
-import app.albayt.core.data.ReadingTimeRepository
 import app.albayt.core.data.SkyRepository
 import app.albayt.core.model.Ayah
 import app.albayt.core.model.DoorEntry
 import app.albayt.core.model.HijriMonth
-import app.albayt.core.model.HizbPosition
 import app.albayt.core.model.MoonPhaseName
 import app.albayt.core.model.Place
 import app.albayt.core.quran.ContentReader
 import app.albayt.core.quran.QuranReader
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
-import kotlinx.datetime.DatePeriod
-import kotlinx.datetime.LocalDate
-import kotlinx.datetime.isoDayNumber
-import kotlinx.datetime.minus
-import kotlinx.datetime.plus
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 import kotlin.random.Random
@@ -86,60 +76,6 @@ class GetMoonToday(private val sky: SkyRepository, private val clock: AppClock) 
     }
 }
 
-/**
- * The تلاوة card (design v8 A1, ADR 0018): the hizb reading with its own memory, from where the reader left. It moves
- * only when the reader reads; nothing advances by date and there is no "behind". [page] is the saved page, or null
- * before the first reading; [finished] once the hizb's last ayah was reached (the card then offers the next hizb).
- */
-data class TilawaToday(
-    val hizb: Int,
-    val surahName: String,
-    val firstPage: Int,
-    val lastPage: Int,
-    val page: Int?,
-    val finished: Boolean,
-) {
-    val pageCount: Int get() = lastPage - firstPage + 1
-
-    /** Pages behind the reader in this hizb. */
-    val pagesRead: Int get() = when {
-        finished -> pageCount
-        page == null -> 0
-        else -> page - firstPage
-    }
-
-    val started: Boolean get() = page != null
-}
-
-/** Follows the Hizb reading's saved position and describes it for the تلاوة card. */
-class GetTilawaToday(
-    private val reading: ReadingRepository,
-    private val content: ContentReader,
-    private val quran: QuranReader,
-) {
-    operator fun invoke(): Flow<AppResult<TilawaToday>> = reading.hizbPosition().map { describe(it) }
-
-    @Suppress("ReturnCount") // one early failure exit per data source, via orReturn
-    private suspend fun describe(position: HizbPosition?): AppResult<TilawaToday> {
-        val hizbs = content.hizbs().orReturn { return it }
-        val hizb = hizbs.first { it.number == (position?.hizb ?: 1) }
-        val first = quran.position(hizb.start).orReturn { return it }.page
-        val last = quran.position(hizb.end).orReturn { return it }.page
-        val surah = position?.ayah?.surah ?: hizb.start.surah
-        val name = quran.surahs().orReturn { return it }.first { it.number == surah }.name
-        return AppResult.Success(
-            TilawaToday(
-                hizb = hizb.number,
-                surahName = name,
-                firstPage = first,
-                lastPage = last,
-                page = position?.page,
-                finished = position?.ayah == hizb.end,
-            ),
-        )
-    }
-}
-
 /** The value, or a non-local return of the failure: `val x = result.orReturn { return it }`. */
 internal inline fun <T> AppResult<T>.orReturn(onFailure: (AppResult.Failure) -> Nothing): T = when (this) {
     is AppResult.Success -> value
@@ -202,31 +138,5 @@ class PickTadhkira(
         private const val SEEN = "tadhkira.seen"
         private const val BAG = "tadhkira.bag"
         private const val SEPARATOR = ","
-    }
-}
-
-/** One day of «وقتك مع القرآن»: seconds with Quran text or recitation; [finishedHizb] once the reader tracks it. */
-data class ReadingDay(val date: LocalDate, val seconds: Long, val finishedHizb: Boolean = false)
-
-/** The week, Sunday to Saturday (docs/specs/screens.md §3). No goals, no streaks. */
-data class ReadingWeek(val days: List<ReadingDay>) {
-    val totalSeconds: Long get() = days.sumOf { it.seconds }
-    val daysRead: Int get() = days.count { it.seconds > 0 }
-}
-
-/** Follows this week's reading time for the week strip. */
-class GetReadingWeek(private val time: ReadingTimeRepository, private val clock: AppClock) {
-    operator fun invoke(): Flow<ReadingWeek> {
-        val today = clock.today()
-        val sunday = today.minus(DatePeriod(days = today.dayOfWeek.isoDayNumber % DAYS))
-        val saturday = sunday.plus(DatePeriod(days = DAYS - 1))
-        return time.days(sunday, saturday).map { seconds ->
-            val dates = (0 until DAYS).map { offset -> sunday.plus(DatePeriod(days = offset)) }
-            ReadingWeek(dates.map { date -> ReadingDay(date, seconds[date] ?: 0) })
-        }
-    }
-
-    private companion object {
-        const val DAYS = 7
     }
 }

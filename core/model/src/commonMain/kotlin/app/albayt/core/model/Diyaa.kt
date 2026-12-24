@@ -4,8 +4,8 @@ package app.albayt.core.model
 data class Diyaa(val title: String, val intro: String, val stations: List<Station>, val summary: List<SummaryLine>)
 
 /**
- * One station of the journey. [illustration] names a drawing in `design/illustrations`; [tint] is the station's
- * background as the design file gives it (to be mapped to a design token by the screen, never used raw).
+ * One station of the journey. [illustration] names its drawing (drawn again when ضِياء returns); [tint] is the
+ * station's background as the design file gives it (to be mapped to a design token by the screen, never used raw).
  */
 data class Station(
     val number: Int,
@@ -23,10 +23,10 @@ sealed interface DiyaaBlock {
     /** Full verses, with the placed [highlights] inside them. */
     data class Verses(val keys: List<AyahKey>, val highlights: List<WordRange>) : DiyaaBlock
 
-    /** «تأمّل»: a reflection in the app's words (DESIGN §1, third level). */
+    /** «تأمّل»: a reflection in the app's words (the third level, docs/guides/copy-and-accessibility.md §1). */
     data class Note(val text: String) : DiyaaBlock
 
-    /** «من اللغة»: what a word means in Arabic (DESIGN §1, second level). */
+    /** «من اللغة»: what a word means in Arabic (the second level, docs/guides/copy-and-accessibility.md §1). */
     data class Language(val word: String, val meaning: String) : DiyaaBlock
 
     data class Rule(val label: String, val text: String) : DiyaaBlock

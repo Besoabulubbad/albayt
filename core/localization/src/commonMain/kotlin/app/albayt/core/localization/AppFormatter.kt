@@ -1,10 +1,10 @@
 package app.albayt.core.localization
 
 /**
- * Every number, range, list and verse reference shown in the UI goes through here, in the UI [language] (DESIGN §2,
- * §8; ADR 0014). Arabic: Arabic-Indic digits, «٬» thousands, «،» between parts, «سورة البقرة ١٧٢». English (later):
- * Western digits, ",", "Al-Baqarah 172". Surah names come from the content data in the right language; this class only
- * formats.
+ * Every number, range, list and verse reference shown in the UI goes through here, in the UI [language]
+ * (docs/guides/copy-and-accessibility.md §2; ADR 0014). Arabic: Arabic-Indic digits, «٬» thousands, «،» between parts,
+ * «سورة البقرة ١٧٢». English (later): Western digits, ",", "Al-Baqarah 172". Surah names come from the content data in
+ * the right language; this class only formats.
  */
 class AppFormatter(val language: AppLanguage) {
 
@@ -38,7 +38,7 @@ class AppFormatter(val language: AppLanguage) {
         return if (tenths < TENTHS * TENTHS) tenths(tenths) else digits((tenths + TENTHS / 2) / TENTHS)
     }
 
-    /** A range with an en dash and no spaces: «١٤٣–١٤٤» / "143–144" (DESIGN §2). */
+    /** A range with an en dash and no spaces: «١٤٣–١٤٤» / "143–144". */
     /** An hour of the day as people say it, on twelve hours: «٩:٤١ ص», «٤:٤٩ م». */
     fun clock(hour: Int, minute: Int): String {
         val twelve = (hour % HALF_DAY).let { if (it == 0) HALF_DAY else it }

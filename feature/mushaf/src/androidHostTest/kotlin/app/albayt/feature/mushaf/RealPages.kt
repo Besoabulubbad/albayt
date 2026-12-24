@@ -9,7 +9,6 @@ import app.albayt.core.domain.ReadMushaf
 import app.albayt.core.domain.ReaderPage
 import app.albayt.core.model.Ayah
 import app.albayt.core.model.AyahKey
-import app.albayt.core.model.HizbPosition
 import app.albayt.core.model.MushafPosition
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.Surah
@@ -86,9 +85,7 @@ internal class RealPages(context: Context) {
     /** The reader's place is not kept in these tests. */
     private object NoReading : ReadingRepository {
         override fun mushafPosition(): Flow<MushafPosition?> = emptyFlow()
-        override fun hizbPosition(): Flow<HizbPosition?> = emptyFlow()
         override suspend fun saveMushafPosition(position: MushafPosition) = Unit
-        override suspend fun saveHizbPosition(position: HizbPosition) = Unit
         override fun recentPages(): Flow<List<Int>> = emptyFlow()
         override suspend fun pageOpened(page: Int) = Unit
     }

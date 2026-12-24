@@ -1,16 +1,9 @@
--- «وقتك مع القرآن» (docs/specs/screens.md §3, design v8 WeekStrip): seconds spent with Quran text or recitation, per
--- local day (ISO date). On the device only; no goals, no streaks.
+-- Seconds spent with Quran text or recitation, per local day (ISO date): the week strip of design v8's «وقتك مع القرآن».
+-- Design v10 ended it and stores no reading progress (ADR 0036), so nothing reads or writes this table. It never
+-- held anything: no handed-out version counted the time. It stays in the schema because a table of a person's own
+-- data is not dropped without a migration.
 
 CREATE TABLE reading_time (
     day TEXT NOT NULL PRIMARY KEY,
     seconds INTEGER NOT NULL
 );
-
-between:
-SELECT day, seconds FROM reading_time WHERE day >= ? AND day <= ? ORDER BY day;
-
-insertDay:
-INSERT OR IGNORE INTO reading_time (day, seconds) VALUES (?, 0);
-
-addSeconds:
-UPDATE reading_time SET seconds = seconds + ? WHERE day = ?;

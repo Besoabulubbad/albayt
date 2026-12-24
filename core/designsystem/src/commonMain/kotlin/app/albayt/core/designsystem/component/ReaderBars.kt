@@ -107,7 +107,7 @@ fun PageBar(page: String, of: String, modifier: Modifier = Modifier) {
 
 /**
  * The band at the start of a surah: hairlines above and below, the [name] in `title`, the [details]
- * («مكية ، ٣٠ آية ، ترتيبها في المصحف ٦٧») in `meta`, then the [basmala] on its own line in the Quran font, not
+ * («٣٠ آية ، ترتيبها في المصحف ٦٧») in `meta`, then the [basmala] on its own line in the Quran font, not
  * numbered (none for at-Tawba; al-Fatiha numbers it as its first ayah, so the caller passes none). The basmala's words
  * come from the bundled text.
  */

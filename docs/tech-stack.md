@@ -71,6 +71,6 @@ Every library and tool, the version we intend to pin, and where it was checked. 
 | Hilt / Dagger | Koin | multiplatform (Sojourn ADR 0004) |
 | Navigation 2 | Navigation 3 | back stack as state (Sojourn ADR 0005) |
 | Room | SQLDelight | SQL-first, mature KMP drivers |
-| Firebase native SDKs directly in common code | GitLive SDK behind `core:firebase` | Firebase has no official KMP SDK (DECISIONS #15) |
+| Firebase native SDKs directly in common code | GitLive SDK behind `core:firebase` | Firebase has no official KMP SDK |
 | YouTube Android Player API | IFrame player wrapper | the native API is deprecated |
-| quran_android code | our own engine | GPL-3.0 (DECISIONS #5) |
+| quran_android code | our own engine | GPL-3.0 (`CLAUDE.md`, "Do not") |
