@@ -1,5 +1,6 @@
 package app.albayt.core.astronomy
 
+import app.albayt.core.model.NextEclipses
 import app.albayt.core.model.NotableMoment
 import app.albayt.core.model.Place
 import app.albayt.core.model.Planet
@@ -10,13 +11,13 @@ import io.github.cosinekitty.astronomy.Direction
 import io.github.cosinekitty.astronomy.EclipseKind
 import io.github.cosinekitty.astronomy.EquatorEpoch
 import io.github.cosinekitty.astronomy.KM_PER_AU
+import io.github.cosinekitty.astronomy.LocalSolarEclipseInfo
+import io.github.cosinekitty.astronomy.LunarEclipseInfo
 import io.github.cosinekitty.astronomy.Observer
-import io.github.cosinekitty.astronomy.Refraction
 import io.github.cosinekitty.astronomy.Time
 import io.github.cosinekitty.astronomy.equator
 import io.github.cosinekitty.astronomy.geoMoon
 import io.github.cosinekitty.astronomy.geoVector
-import io.github.cosinekitty.astronomy.horizon
 import io.github.cosinekitty.astronomy.nextLocalSolarEclipse
 import io.github.cosinekitty.astronomy.nextLunarEclipse
 import io.github.cosinekitty.astronomy.nextMoonQuarter
@@ -39,6 +40,18 @@ interface NotableMoments {
      * new moon, the year's closest and farthest full moons); the others depend on where the reader is.
      */
     fun between(place: Place?, from: Instant, to: Instant, zone: TimeZone): List<NotableMoment>
+
+    /**
+     * The first eclipse of the moon and the first of the sun that can be seen from [place] and end after [after],
+     * however far ahead, by the same rules as [between].
+     */
+    fun nextEclipses(place: Place, after: Instant): NextEclipses
+
+    /**
+     * «بدر الحصاد» at or after [after]: the full moon nearest an autumn equinox of the place's half of the earth.
+     * [SunAndStars.nightRises] around this moment gives the week whose moonrises slip the least.
+     */
+    fun nextHarvestFullMoon(place: Place, after: Instant): Instant
 }
 
 /** [NotableMoments] on Astronomy Engine, with the owner's rules (2026-12-02): partial and total eclipses only, seen
@@ -56,7 +69,7 @@ class EngineMoments(private val sky: Sky = EngineSky()) : NotableMoments {
         moments += newMoons(start, end)
         moments += fullMoonDistances(fullMoons, zone)
         if (place != null) {
-            val observer = Observer(place.latitude, place.longitude, place.elevationMeters)
+            val observer = place.observer()
             moments += crescents(place, start, end)
             moments += seasonalFullMoons(fullMoons, north = place.latitude >= 0)
             moments += lunarEclipses(observer, start, end)
@@ -113,28 +126,52 @@ class EngineMoments(private val sky: Sky = EngineSky()) : NotableMoments {
     private fun nearest(fullMoons: List<Time>, instant: Time): Time? =
         fullMoons.minBy { abs(it.ut - instant.ut) }.takeIf { abs(it.ut - instant.ut) <= HALF_LUNATION }
 
-    private fun lunarEclipses(observer: Observer, start: Time, end: Time): List<NotableMoment> {
-        val result = mutableListOf<NotableMoment>()
-        var eclipse = searchLunarEclipse(start.addDays(-1.0))
-        while (eclipse.peak.ut < end.ut + 1.0) {
-            if (eclipse.kind == EclipseKind.Partial || eclipse.kind == EclipseKind.Total) {
-                val begins = eclipse.peak.addDays(-eclipse.sdPartial / MINUTES_PER_DAY)
-                val ends = eclipse.peak.addDays(eclipse.sdPartial / MINUTES_PER_DAY)
-                if (moonUpDuring(observer, begins, ends)) {
-                    val total = eclipse.kind == EclipseKind.Total
-                    result += NotableMoment.LunarEclipse(
-                        at = eclipse.peak.toInstant(),
-                        total = total,
-                        partialBegins = begins.toInstant(),
-                        partialEnds = ends.toInstant(),
-                        totalBegins = if (total) eclipse.peak.offsetMinutes(-eclipse.sdTotal) else null,
-                        totalEnds = if (total) eclipse.peak.offsetMinutes(eclipse.sdTotal) else null,
-                    )
-                }
-            }
-            eclipse = nextLunarEclipse(eclipse.peak)
+    override fun nextEclipses(place: Place, after: Instant): NextEclipses {
+        val observer = place.observer()
+        val start = after.toTime().addDays(-1.0)
+        return NextEclipses(
+            lunar = lunarEclipsesFrom(start).take(ECLIPSES_TO_TRY).mapNotNull { seenFrom(observer, it) }
+                .firstOrNull { it.partialEnds > after },
+            solar = solarEclipsesFrom(observer, start).take(ECLIPSES_TO_TRY).mapNotNull { seen(it) }
+                .firstOrNull { it.ends > after },
+        )
+    }
+
+    override fun nextHarvestFullMoon(place: Place, after: Instant): Instant {
+        val year = after.toLocalDateTime(TimeZone.UTC).year
+        return (year - 1..year + 2).firstNotNullOf { candidate ->
+            val s = seasons(candidate)
+            val autumn = if (place.latitude >= 0) s.septemberEquinox else s.marchEquinox
+            val around = fullMoons(autumn.addDays(-HALF_LUNATION * 2), autumn.addDays(HALF_LUNATION * 2))
+            nearest(around, autumn)?.toInstant()?.takeIf { it >= after }
         }
-        return result
+    }
+
+    private fun lunarEclipses(observer: Observer, start: Time, end: Time): List<NotableMoment> =
+        lunarEclipsesFrom(start.addDays(-1.0)).takeWhile { it.peak.ut < end.ut + 1.0 }
+            .mapNotNull { seenFrom(observer, it) }.toList()
+
+    private fun lunarEclipsesFrom(start: Time): Sequence<LunarEclipseInfo> =
+        generateSequence(searchLunarEclipse(start)) { nextLunarEclipse(it.peak) }
+
+    /** A partial or total eclipse of the moon with the moon up at the place during it; null for any other. */
+    private fun seenFrom(observer: Observer, eclipse: LunarEclipseInfo): NotableMoment.LunarEclipse? {
+        if (eclipse.kind != EclipseKind.Partial && eclipse.kind != EclipseKind.Total) return null
+        val begins = eclipse.peak.addDays(-eclipse.sdPartial / MINUTES_PER_DAY)
+        val ends = eclipse.peak.addDays(eclipse.sdPartial / MINUTES_PER_DAY)
+        if (!moonUpDuring(observer, begins, ends)) return null
+        val total = eclipse.kind == EclipseKind.Total
+        return NotableMoment.LunarEclipse(
+            at = eclipse.peak.toInstant(),
+            total = total,
+            partialBegins = begins.toInstant(),
+            partialEnds = ends.toInstant(),
+            totalBegins = if (total) eclipse.peak.offsetMinutes(-eclipse.sdTotal) else null,
+            totalEnds = if (total) eclipse.peak.offsetMinutes(eclipse.sdTotal) else null,
+            moonAtBegin = altitude(Body.Moon, observer, begins),
+            moonAtPeak = altitude(Body.Moon, observer, eclipse.peak),
+            moonAtEnd = altitude(Body.Moon, observer, ends),
+        )
     }
 
     /** The moon above the horizon at some minute of the partial phase. */
@@ -142,29 +179,29 @@ class EngineMoments(private val sky: Sky = EngineSky()) : NotableMoments {
         generateSequence(begins) { it.addDays(1.0 / MINUTES_PER_DAY) }.takeWhile { it.ut <= ends.ut }
             .any { altitude(Body.Moon, observer, it) > 0 }
 
-    private fun solarEclipses(observer: Observer, start: Time, end: Time): List<NotableMoment> {
-        val result = mutableListOf<NotableMoment>()
-        var eclipse = searchLocalSolarEclipse(start.addDays(-1.0), observer)
-        while (eclipse.peak.time.ut < end.ut + 1.0) {
-            val seen = listOf(eclipse.partialBegin, eclipse.peak, eclipse.partialEnd).any { it.altitude > 0 }
-            if (seen) {
-                result += NotableMoment.SolarEclipse(
-                    at = eclipse.peak.time.toInstant(),
-                    kind = when (eclipse.kind) {
-                        EclipseKind.Total -> SolarEclipseKind.Total
-                        EclipseKind.Annular -> SolarEclipseKind.Annular
-                        else -> SolarEclipseKind.Partial
-                    },
-                    obscuration = eclipse.obscuration,
-                    begins = eclipse.partialBegin.time.toInstant(),
-                    ends = eclipse.partialEnd.time.toInstant(),
-                    centralBegins = eclipse.totalBegin?.time?.toInstant(),
-                    centralEnds = eclipse.totalEnd?.time?.toInstant(),
-                )
-            }
-            eclipse = nextLocalSolarEclipse(eclipse.peak.time, observer)
-        }
-        return result
+    private fun solarEclipses(observer: Observer, start: Time, end: Time): List<NotableMoment> =
+        solarEclipsesFrom(observer, start.addDays(-1.0)).takeWhile { it.peak.time.ut < end.ut + 1.0 }
+            .mapNotNull { seen(it) }.toList()
+
+    private fun solarEclipsesFrom(observer: Observer, start: Time): Sequence<LocalSolarEclipseInfo> =
+        generateSequence(searchLocalSolarEclipse(start, observer)) { nextLocalSolarEclipse(it.peak.time, observer) }
+
+    /** An eclipse of the sun at the place with the sun up at a contact or at the peak; null for any other. */
+    private fun seen(eclipse: LocalSolarEclipseInfo): NotableMoment.SolarEclipse? {
+        if (listOf(eclipse.partialBegin, eclipse.peak, eclipse.partialEnd).none { it.altitude > 0 }) return null
+        return NotableMoment.SolarEclipse(
+            at = eclipse.peak.time.toInstant(),
+            kind = when (eclipse.kind) {
+                EclipseKind.Total -> SolarEclipseKind.Total
+                EclipseKind.Annular -> SolarEclipseKind.Annular
+                else -> SolarEclipseKind.Partial
+            },
+            obscuration = eclipse.obscuration,
+            begins = eclipse.partialBegin.time.toInstant(),
+            ends = eclipse.partialEnd.time.toInstant(),
+            centralBegins = eclipse.totalBegin?.time?.toInstant(),
+            centralEnds = eclipse.totalEnd?.time?.toInstant(),
+        )
     }
 
     /**
@@ -206,9 +243,7 @@ class EngineMoments(private val sky: Sky = EngineSky()) : NotableMoments {
         return moon.vec.angleWith(other.vec)
     }
 
-    private fun altitude(body: Body, observer: Observer, time: Time): Double =
-        equator(body, time, observer, EquatorEpoch.OfDate, Aberration.Corrected)
-            .let { horizon(time, observer, it.ra, it.dec, Refraction.Normal).altitude }
+    private fun altitude(body: Body, observer: Observer, time: Time): Double = horizontal(body, observer, time).altitude
 
     private fun quarters(start: Time, end: Time, quarter: Int): List<Time> {
         val result = mutableListOf<Time>()
@@ -221,10 +256,6 @@ class EngineMoments(private val sky: Sky = EngineSky()) : NotableMoments {
     }
 
     private fun Time.offsetMinutes(minutes: Double) = addDays(minutes / MINUTES_PER_DAY).toInstant()
-
-    private fun Instant.toTime() = Time.fromMillisecondsSince1970(toEpochMilliseconds())
-
-    private fun Time.toInstant() = Instant.fromEpochMilliseconds(toMillisecondsSince1970())
 
     private companion object {
         const val NEW = 0
@@ -239,6 +270,7 @@ class EngineMoments(private val sky: Sky = EngineSky()) : NotableMoments {
         const val CRESCENT_LOOKBACK_DAYS = 5.0
         const val CRESCENT_PROBE_DAYS = 5.0
         const val MILLIS_PER_HOUR = 3_600_000L
+        const val ECLIPSES_TO_TRY = 200 // far more than any place waits for one it can see
         val PLANETS = listOf(
             Planet.Mercury to Body.Mercury,
             Planet.Venus to Body.Venus,

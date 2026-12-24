@@ -17,4 +17,6 @@ Against the US Naval Observatory data published with Astronomy Engine (`generate
 
 Against NASA's lunar eclipse catalogue 2001–2100 and local solar eclipse contacts (Fred Espenak; `generate/eclipse/le2001.html` and `local_solar_eclipse.txt`, copied into `src/androidHostTest/resources/nasa`): all 143 partial and total lunar eclipses within 1.5 minutes of greatest eclipse and 2 minutes of each duration; every published solar contact within 1 minute (`MoonPageReferenceTest`).
 
+Against JPL Horizons (DE441) at five places from the tropics to above the polar circle, for what design v10's Moon pages added (`src/androidHostTest/resources/horizons`, fetched 24 December 2026): positions within 0.001°, rises and sets within a minute, the sun and the moon along the ecliptic within 0.002°, the star group of each over 19 years, local eclipses of the sun within 0.6 minutes. The moon's distance differs from Horizons' by up to 53 km. The numbers and the one corner where the engine's table of constellation borders and Horizons disagree are in the module's [README](../../../../../../../README.md).
+
 To update: replace `astronomy.kt` from upstream, re-apply the three patches, update the commit above, and run the tests.

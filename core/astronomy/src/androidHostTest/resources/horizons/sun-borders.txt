@@ -1,0 +1,19 @@
+# JPL Horizons (NASA Jet Propulsion Laboratory, ssd.jpl.nasa.gov/api/horizons.api), ephemeris DE441, fetched on
+# 24 December 2026. Observer tables (EPHEM_TYPE='OBSERVER'), times in UT. A US government work.
+# Sun (10) from the earth's centre (CENTER='500@399'), QUANTITIES='29,31'. The year 2027 at STEP_SIZE='1 h', then the
+# hour around each change of star group at STEP_SIZE='1 m'. Each line is one border of the thirteen:
+# the group left, the last minute in it and the sun's longitude then; the group entered, its first minute and the
+# longitude then (degrees along the ecliptic of date).
+Sgr 2027-01-20T08:22Z 300.03684 Cap 2027-01-20T08:23Z 300.03755
+Cap 2027-02-16T18:53Z 327.86951 Aqr 2027-02-16T18:54Z 327.87021
+Aqr 2027-03-12T20:22Z 352.03143 Psc 2027-03-12T20:23Z 352.03212
+Psc 2027-04-19T08:26Z 29.06983 Ari 2027-04-19T08:27Z 29.07051
+Ari 2027-05-14T19:51Z 53.80115 Tau 2027-05-14T19:52Z 53.80182
+Tau 2027-06-22T03:26Z 90.52676 Gem 2027-06-22T03:27Z 90.52742
+Gem 2027-07-21T08:15Z 118.37651 Cnc 2027-07-21T08:16Z 118.37717
+Cnc 2027-08-11T07:15Z 138.42769 Leo 2027-08-11T07:16Z 138.42835
+Leo 2027-09-17T08:30Z 174.24066 Vir 2027-09-17T08:31Z 174.24134
+Vir 2027-10-31T20:45Z 218.20044 Lib 2027-10-31T20:46Z 218.20113
+Lib 2027-11-23T23:48Z 241.45392 Sco 2027-11-23T23:49Z 241.45463
+Sco 2027-11-30T11:43Z 248.03020 Oph 2027-11-30T11:44Z 248.03090
+Oph 2027-12-18T19:17Z 266.63106 Sgr 2027-12-18T19:18Z 266.63176

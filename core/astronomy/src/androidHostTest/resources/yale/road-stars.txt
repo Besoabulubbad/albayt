@@ -1,0 +1,14 @@
+# Yale Bright Star Catalogue, 5th revised edition (Hoffleit and Warren, 1991; CDS catalogue V/50), file bsc5.dat as
+# served by tdc-www.harvard.edu/catalogs/bsc5.dat.gz, fetched on 24 December 2026. The nine stars H9 draws near the
+# road, each line as the catalogue prints it. By the catalogue's own layout: bytes 1-4 the HR number, 76-83 right
+# ascension for 2000 (hours, minutes, seconds), 84-90 declination (sign, degrees, minutes, seconds), 149-154 and
+# 155-160 the yearly drift east and north (seconds of arc a year).
+1165 25Eta TauBD+23  541  23630 76199 139I W                034132.3+234746034729.1+240618166.67-23.45 2.87  -0.09 -0.34 -0.04   B7IIIe             +0.019-0.046 +.008+010V?    215  1.6   0.0 O   5*
+1457 87Alp TauBD+16  629  29139 94027 168I   3321  Alp Tau  043010.9+161830043555.2+163033180.97-20.25 0.85  +1.54 +1.90 +0.94   K5+III            v+0.063-0.190 +.048+054SB   < 17  9.8 121.7AC   6*
+1791112Bet TauBD+28  795  35497 77168 202I W                051958.1+283123052617.5+283627177.99-03.74 1.65  -0.13 -0.49 -0.10   B7III              +0.022-0.175 +.028+009V      71       33.4      *
+2421 24Gam GemBD+16 1223  47105 95912 251I W                063156.1+162905063742.7+162357196.77  4.45 1.93   0.00 +0.04 -0.01   A0IV               +0.042-0.042 +.033-013SB     32  9.0 143.5AC   3*
+2891 66Alp GemBD+32 1581  60179          I   6175A YY Gem   072813.0+320627073436.0+315318187.44 22.48 1.98  +0.03 +0.01 -0.01   A1V                -0.171-0.098 +.067+006SB1O   14  0.9   2.0AB   6*
+2990 78Bet GemBD+28 1463  62509 79666 295I   6335   3712    073911.8+281604074518.9+280134192.23 23.41 1.14  +1.00 +0.85 +0.50   K0IIIb            e-0.628-0.046 +.094+003V    < 17 10.2 201.1AC   7*
+3982 32Alp LeoBD+12 2149  87901 98967 380I   7654A  4750    100302.8+122722100822.3+115802226.43 48.94 1.35  -0.11 -0.36 -0.10   B7V               e-0.248+0.006 +.045+006SB    329  6.8 177.6AB   4*
+5056 67Alp VirBD-10 3672 116658157923 498I W       Alp Vir  131955.4-103822132511.6-110941316.11 50.84 0.98  -0.23 -0.93 -0.24   B1III-IV+B2V       -0.041-0.028 +.023+001SB2O  159  1.5   0.0 O   5*
+6134 21Alp ScoCD-2611359 148478184415 616I  10074  Alp Sco  162316.4-261236162924.4-262555351.95 15.06 0.96  +1.83 +1.34 +1.23   M1.5Iab-Ib+B4Ve    -0.010-0.020 +.024-003SB  =< 20  4.2   2.9      *
