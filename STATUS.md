@@ -99,8 +99,8 @@ What a version left for a later one, by the working rhythm's rule (a screen's iP
 | Stage | What | State |
 |---|---|---|
 | 0 | A clean start | Done |
-| 1 | The theme and the main page | The theme, the main page and the icon are in; of the Moon's pages, tonight, the city, the month, the next crescent and the notable moments are out (0.1.9, 0.2.0); the moon with the sun, why it changes, where it is now and the reminders are left, with the rules for sizes and the old design files |
-| 1b | An app to hand out, with its whole update cycle | Version 0.1.2 is published for everyone and updates itself, with early versions; the notification in all its states, the leave to notify and the word that an update is done are out to early versions (0.1.6, 0.1.7). The push and usage counts are left, and need Firebase |
+| 1 | The theme and the main page | The theme, the main page, the icon and the whole Moon page are in (0.1.9 to 0.6.0). The rules for sizes and the old design files are left |
+| 1b | An app to hand out, with its whole update cycle | Version 0.4.1 is published for everyone and updates itself; early versions get each version as it is tried (0.6.0 now). The notification in all its states, the leave to notify and the word that an update is done are in. The push and usage counts are left, and need Firebase |
 | 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Mapped, and begun with the player. The engine, the search and the reader work today in the old look. The player saying that it is loading is built (0.1.3). [The map](docs/specs/stage-2-map.md) lists every screen and a cut into small versions The page check now guards every page's layout (#221), and the lines it found too wide are mended (#222) |
 | 3 | «دراسة» and المرجعيات: words and roots, similar verses, notes, bookmarks, collections | Not started. The data behind them is built |
 | 4 | ذِكر and the radio | Not started |
