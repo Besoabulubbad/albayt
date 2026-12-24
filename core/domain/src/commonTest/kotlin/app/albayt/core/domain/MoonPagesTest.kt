@@ -3,6 +3,7 @@ package app.albayt.core.domain
 import app.albayt.core.common.AppClock
 import app.albayt.core.data.MoonCalendarRepository
 import app.albayt.core.data.SkyRepository
+import app.albayt.core.data.SunAndStarsRepository
 import app.albayt.core.model.City
 import app.albayt.core.model.Country
 import app.albayt.core.model.CrescentEvening
@@ -16,12 +17,15 @@ import app.albayt.core.model.MoonState
 import app.albayt.core.model.NextCrescent
 import app.albayt.core.model.NextEclipses
 import app.albayt.core.model.NightMoon
+import app.albayt.core.model.NightRise
 import app.albayt.core.model.NotableMoment
 import app.albayt.core.model.Place
 import app.albayt.core.model.Planet
+import app.albayt.core.model.Road
 import app.albayt.core.model.SkyPath
 import app.albayt.core.model.SkyPosition
 import app.albayt.core.model.SolarEclipseKind
+import app.albayt.core.model.UpSpan
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -227,6 +231,7 @@ class MoonPagesTest {
             GetMoonMonth(calendar, clock),
             GetNextCrescent(calendar, Sky(), clock),
             GetNotableMoments(calendar, Sky(), clock),
+            GetMoonWithSun(Stars(), Sky(), calendar, clock),
         )(amman)
         assertEquals(HijriMonth.Rajab, doors.month?.name)
         assertEquals(30, doors.month?.nights?.size)
@@ -238,6 +243,7 @@ class MoonPagesTest {
             GetMoonMonth(polar, clock),
             GetNextCrescent(polar, Sky(), clock),
             GetNotableMoments(polar, Sky(), clock),
+            GetMoonWithSun(Stars(), Sky(night = null), polar, clock),
         )(amman)
         assertEquals(MoonDoors(amman.id, null, null, null), none)
     }
@@ -291,6 +297,17 @@ class MoonPagesTest {
         override fun nextEclipses(place: Place, after: Instant): NextEclipses = eclipses
     }
 
+    /** No moonrises are known: the doors' line about tonight's rise is then absent. */
+    private class Stars : SunAndStarsRepository {
+        override fun sunPath(place: Place, at: Instant): SkyPath = SkyPath(null, null, null, null, emptyList())
+        override fun summerSunPath(place: Place, at: Instant): SkyPath = SkyPath(null, null, null, null, emptyList())
+        override fun sunUp(place: Place, from: Instant, until: Instant): List<UpSpan> = emptyList()
+        override fun moonUp(place: Place, from: Instant, until: Instant): List<UpSpan> = emptyList()
+        override fun nightRises(place: Place, at: Instant): List<NightRise> = emptyList()
+        override fun nextHarvestFullMoon(place: Place, after: Instant): Instant = after + 200.days
+        override fun road(place: Place, at: Instant): Road = error("unused")
+    }
+
     private inner class Sky(
         private val night: LunarNight? = LunarNight(
             15,
@@ -303,6 +320,6 @@ class MoonPagesTest {
         override fun nextNewMoon(after: Instant): Instant = error("unused")
         override fun lunarNight(place: Place, at: Instant): LunarNight? = night
         override fun moonPosition(place: Place, at: Instant): SkyPosition = error("unused")
-        override fun moonPath(place: Place, at: Instant): SkyPath = error("unused")
+        override fun moonPath(place: Place, at: Instant): SkyPath = SkyPath(null, null, null, null, emptyList())
     }
 }

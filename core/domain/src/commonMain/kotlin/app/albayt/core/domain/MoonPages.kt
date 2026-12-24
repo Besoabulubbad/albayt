@@ -8,6 +8,7 @@ import app.albayt.core.model.CrescentEvening
 import app.albayt.core.model.HijriMonth
 import app.albayt.core.model.MonthNight
 import app.albayt.core.model.NightMoon
+import app.albayt.core.model.NightRise
 import app.albayt.core.model.NotableMoment
 import kotlinx.datetime.DateTimePeriod
 import kotlinx.datetime.TimeZone
@@ -191,18 +192,31 @@ class GetNotableMoments(
 // ---- The doors on tonight's page (design v10 H4)
 
 /**
- * What the doors on tonight's page lead to, each with what its line says: the month and its length, the next
- * crescent's evening, and the nearest notable moment. A part is null where it cannot be computed for the city, and
- * its door is then not shown. [cityId] is the city they were computed for.
+ * What the doors on tonight's page lead to, each with what its line says: tonight's moonrise against the sunset
+ * ([rise]), the month and its length, the next crescent's evening, and the nearest notable moment. A part is null
+ * where it cannot be computed for the city, and its door is then not shown. [cityId] is the city they were
+ * computed for.
  */
-data class MoonDoors(val cityId: Long, val month: MoonMonth?, val crescent: CrescentAhead?, val moments: MomentsAhead?)
+data class MoonDoors(
+    val cityId: Long,
+    val month: MoonMonth?,
+    val crescent: CrescentAhead?,
+    val moments: MomentsAhead?,
+    val rise: NightRise? = null,
+)
 
 /** Computes [MoonDoors] on the device. */
 class GetMoonDoors(
     private val month: GetMoonMonth,
     private val crescent: GetNextCrescent,
     private val moments: GetNotableMoments,
+    private val withSun: GetMoonWithSun,
 ) {
-    operator fun invoke(city: City): MoonDoors =
-        MoonDoors(city.id, month(city), crescent(city), moments(city).takeIf { it.moments.isNotEmpty() })
+    operator fun invoke(city: City): MoonDoors = MoonDoors(
+        cityId = city.id,
+        month = month(city),
+        crescent = crescent(city),
+        moments = moments(city).takeIf { it.moments.isNotEmpty() },
+        rise = withSun.riseTonight(city),
+    )
 }

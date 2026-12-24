@@ -4,6 +4,11 @@ import app.albayt.core.domain.MoonDoors
 import app.albayt.core.domain.MoonTonight
 import app.albayt.core.model.City
 import app.albayt.core.navigation.AppNavKey
+import app.albayt.core.navigation.MoonCrescentKey
+import app.albayt.core.navigation.MoonMomentsKey
+import app.albayt.core.navigation.MoonMonthKey
+import app.albayt.core.navigation.MoonSunKey
+import app.albayt.core.navigation.MoonWhyKey
 import app.albayt.core.ui.UiEffect
 import app.albayt.core.ui.UiIntent
 import app.albayt.core.ui.UiState
@@ -40,6 +45,15 @@ data class CitySheet(
     val noLocation: Boolean = false,
 )
 
+/** The doors on tonight's page, in the order the board draws them, each with the page it opens. */
+enum class MoonDoor(val key: AppNavKey) {
+    WithSun(MoonSunKey),
+    Month(MoonMonthKey),
+    Crescent(MoonCrescentKey),
+    Why(MoonWhyKey),
+    Moments(MoonMomentsKey),
+}
+
 sealed interface MoonIntent : UiIntent {
     /** The page is on screen again: everything on it is read anew. */
     data object Shown : MoonIntent
@@ -49,9 +63,7 @@ sealed interface MoonIntent : UiIntent {
     data object Back : MoonIntent
 
     /** A door to one of the moon's other pages. */
-    data object OpenMonth : MoonIntent
-    data object OpenCrescent : MoonIntent
-    data object OpenMoments : MoonIntent
+    data class Open(val door: MoonDoor) : MoonIntent
     data object OpenCities : MoonIntent
     data object CloseCities : MoonIntent
     data class Search(val query: String) : MoonIntent

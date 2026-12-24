@@ -331,5 +331,5 @@ internal object BoardMonth {
         ),
     )
 
-    val doors = MoonDoors(BoardEvening.amman.id, rajab, shaban, moments)
+    val doors = MoonDoors(BoardEvening.amman.id, rajab, shaban, moments, rise = BoardSky.week[2])
 }

@@ -33,6 +33,12 @@ sealed interface MoonPageKey : AppNavKey
 /** The moon's notable moments (H10). */
 @Serializable data object MoonMomentsKey : MoonPageKey
 
+/** The moon read against the sun (H8). */
+@Serializable data object MoonSunKey : MoonPageKey
+
+/** Why the moon changes (H9). */
+@Serializable data object MoonWhyKey : MoonPageKey
+
 /** حسابي (A1), also for a visitor. */
 @Serializable data object AccountKey : AppNavKey
 

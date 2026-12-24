@@ -47,6 +47,8 @@ val appNavSerializersModule: SerializersModule = SerializersModule {
         subclass(MoonMonthKey::class, MoonMonthKey.serializer())
         subclass(MoonCrescentKey::class, MoonCrescentKey.serializer())
         subclass(MoonMomentsKey::class, MoonMomentsKey.serializer())
+        subclass(MoonSunKey::class, MoonSunKey.serializer())
+        subclass(MoonWhyKey::class, MoonWhyKey.serializer())
         subclass(AccountKey::class, AccountKey.serializer())
         subclass(SettingsKey::class, SettingsKey.serializer())
         subclass(AboutKey::class, AboutKey.serializer())

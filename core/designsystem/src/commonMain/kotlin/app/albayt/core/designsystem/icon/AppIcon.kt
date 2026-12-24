@@ -179,6 +179,8 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     Calendar(Res.drawable.ic_calendar), // the month, night by night (H5)
     Watch(Res.drawable.ic_eye), // what to look for: the next crescent (H6)
     Moments(Res.drawable.ic_clock), // moments ahead: the moon's notable ones (H10)
+    WithSun(Res.drawable.ic_sun), // the moon read against the sun (H8)
+    Why(Res.drawable.ic_info), // why something is so: why the moon changes (H9)
     Earlier(Res.drawable.ic_chevron_right, drawnFor = LayoutDirection.Rtl), // the month before
     Later(Res.drawable.ic_chevron_left, drawnFor = LayoutDirection.Rtl), // the month after
 

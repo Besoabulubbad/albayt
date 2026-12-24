@@ -5,8 +5,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import app.albayt.core.designsystem.component.CompareHead
+import app.albayt.core.designsystem.component.CompareRow
 import app.albayt.core.designsystem.component.CrescentHorizon
+import app.albayt.core.designsystem.component.DayMark
+import app.albayt.core.designsystem.component.DaySpan
+import app.albayt.core.designsystem.component.DayUpLine
+import app.albayt.core.designsystem.component.DelayBar
+import app.albayt.core.designsystem.component.DelayBars
 import app.albayt.core.designsystem.component.Divider
+import app.albayt.core.designsystem.component.DrawingCard
 import app.albayt.core.designsystem.component.Fact
 import app.albayt.core.designsystem.component.FactCard
 import app.albayt.core.designsystem.component.FactColumns
@@ -17,7 +25,16 @@ import app.albayt.core.designsystem.component.MonthCell
 import app.albayt.core.designsystem.component.MonthGrid
 import app.albayt.core.designsystem.component.MoonHead
 import app.albayt.core.designsystem.component.NightCard
+import app.albayt.core.designsystem.component.OrbitFromAbove
+import app.albayt.core.designsystem.component.OrbitWords
+import app.albayt.core.designsystem.component.RoadPart
+import app.albayt.core.designsystem.component.RoadWords
 import app.albayt.core.designsystem.component.RowList
+import app.albayt.core.designsystem.component.SkyFromAbove
+import app.albayt.core.designsystem.component.SkyPoint
+import app.albayt.core.designsystem.component.SkyTrack
+import app.albayt.core.designsystem.component.SkyWords
+import app.albayt.core.designsystem.component.StarRoad
 import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarAction
 import app.albayt.core.designsystem.component.TopBarBack
@@ -33,6 +50,9 @@ internal val moonSnapshots = listOf(
     SnapshotCase("moonTonight") { MoonTonightSheet() },
     SnapshotCase("moonMonth", fullMatrix = true) { MoonMonthSheet() },
     SnapshotCase("moonCrescent", fullMatrix = true) { MoonCrescentSheet() },
+    SnapshotCase("moonWithSun", fullMatrix = true) { MoonWithSunSheet() },
+    SnapshotCase("moonOrbit") { MoonOrbitSheet() },
+    SnapshotCase("moonRoad", fullMatrix = true) { MoonRoadSheet() },
 )
 
 /** The moon's head, the fact with its icon, the facts side by side, and a row with three lines. */
@@ -105,3 +125,80 @@ private fun MoonCrescentSheet() = Column(verticalArrangement = Arrangement.space
         FactRow("يبقى بعد الشمس", "٣١ دقيقة")
     }
 }
+
+/** The day's line, the two things side by side, and two weeks of delay bars on one scale. */
+@Composable
+private fun MoonWithSunSheet() = Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
+    DrawingCard("متى يظهر كلٌّ منهما", text = "أشرق القمر قبل غروب الشمس بـ ٤٨ دقيقة ، ويبقى الليل كله.") {
+        DayUpLine(
+            sun = listOf(DaySpan(0f, 0.234f), DaySpan(0.815f, 1f)),
+            moon = listOf(DaySpan(0.2f, 0.832f)),
+            moonMarks = listOf(DayMark(0.2f, "شروق القمر"), DayMark(0.832f, "غروب القمر")),
+            sunMarks = listOf(DayMark(0.234f, "غروب الشمس"), DayMark(0.815f, "شروق الشمس")),
+            middle = "منتصف الليل",
+        )
+    }
+    RowList {
+        CompareHead("القمر", "الشمس")
+        Divider()
+        CompareRow("يشرق من", "٥٧°", "١١٧°", says = "يشرق من ، القمر ٥٧° ، الشمس ١١٧°")
+        Divider()
+        CompareRow("يصعد مائلًا عن الأفق", "٥٤°", "٥٥°", says = "يصعد مائلًا عن الأفق ، القمر ٥٤° ، الشمس ٥٥°")
+    }
+    Column(Modifier.padding(horizontal = Space.screenGutter)) {
+        DelayBars(listOf(43, 53, 64, 72, 76, 74, 71).mapIndexed { i, m -> bar(m, FIRST_NIGHT + i, tonight = i == 2) })
+        DelayBars(listOf(27, 26, 26, 28, 30, 35, 40).mapIndexed { i, m -> bar(m, FIRST_NIGHT + 1 + i) })
+    }
+}
+
+/** The moon on its circle at four angles from the sun: new, a quarter, full, and the last quarter. */
+@Composable
+private fun MoonOrbitSheet() = Column {
+    listOf(8f, 90f, 176f, 270f).forEach { angle ->
+        OrbitFromAbove(angle, OrbitWords("ضوء الشمس", "الأرض", "القمر"))
+    }
+}
+
+private val groups = listOf(
+    "الحمل" to 29.07f, "الثور" to 53.8f, "الجوزاء" to 90.52f, "السرطان" to 118.37f, "الأسد" to 138.42f,
+    "العذراء" to 174.23f, "الميزان" to 218.19f, "العقرب" to 241.43f, "الحوّاء" to 248.02f, "القوس" to 266.62f,
+    "الجدي" to 300.04f, "الدلو" to 327.87f, "الحوت" to 352.03f,
+)
+
+/** The sky from above with three paths, and the road with the moon opposite the sun and then beside it. */
+@Composable
+private fun MoonRoadSheet() = Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
+    val parts = groups.mapIndexed { index, (name, from) ->
+        RoadPart(name, from, groups[(index + 1) % groups.size].second, held = name == "الثور" || name == "القوس")
+    }
+    val stars = listOf(60.37f, 70.17f, 82.95f, 99.48f, 110.62f, 113.59f, 150.21f, 204.22f, 250.14f)
+    StarRoad(parts, stars, sun = 271.94f, moon = 87.9f, words = RoadWords("الشمس", "القمر", "بينهما ١٧٦°"))
+    StarRoad(parts, stars, sun = 271.94f, moon = 300.5f, words = RoadWords("الشمس", "القمر", "بينهما ٢٩°"))
+    SkyFromAbove(
+        moon = SkyTrack(arc(57f, 302f, 85f), "القمر ٨٥°"),
+        sun = SkyTrack(arc(117f, 243f, 35f), "الشمس ٣٥°"),
+        summerSun = SkyTrack(arc(61f, 299f, 81f)),
+        words = SkyWords("الشمال", "الجنوب", "الشرق", "الغرب", "القمر", "الشمس", "شمس الصيف"),
+    )
+}
+
+/** A rough path from where a body rises to where it sets, through its highest in the south. */
+private fun arc(rise: Float, set: Float, top: Float): List<SkyPoint> = (0..STEPS).map { step ->
+    val part = step / STEPS.toFloat()
+    val height = top * kotlin.math.sin(part * kotlin.math.PI).toFloat()
+    SkyPoint(rise + (set - rise) * part, height)
+}
+
+private const val STEPS = 24
+private const val FIRST_NIGHT = 13
+
+private fun bar(minutes: Int, night: Int, tonight: Boolean = false) = DelayBar(
+    minutes = minutes.toFloat(),
+    value = eastern(minutes),
+    label = eastern(night),
+    says = "الليلة ${eastern(night)} ، ${eastern(minutes)} دقيقة",
+    tonight = tonight,
+)
+
+/** A number in the digits the app writes. */
+private fun eastern(number: Int): String = number.toString().map { '٠' + (it - '0') }.joinToString("")

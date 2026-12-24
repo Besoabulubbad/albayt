@@ -16,6 +16,8 @@ import app.albayt.core.model.SkyPosition
 import app.albayt.core.navigation.MoonCrescentKey
 import app.albayt.core.navigation.MoonMomentsKey
 import app.albayt.core.navigation.MoonMonthKey
+import app.albayt.core.navigation.MoonSunKey
+import app.albayt.core.navigation.MoonWhyKey
 import app.albayt.core.platform.GeoPoint
 import app.albayt.core.platform.LocationPermission
 import app.albayt.core.testing.FakeLocationProvider
@@ -36,6 +38,7 @@ import kotlin.time.Instant
 class MoonViewModelTest {
 
     private var now = BoardEvening.at
+    private var night: LunarNight? = BoardEvening.night
 
     private val clock = object : AppClock {
         override val timeZone: TimeZone = BoardEvening.zone
@@ -50,7 +53,7 @@ class MoonViewModelTest {
 
         override fun nextNewMoon(after: Instant): Instant = error("unused")
 
-        override fun lunarNight(place: Place, at: Instant): LunarNight? = BoardEvening.night
+        override fun lunarNight(place: Place, at: Instant): LunarNight? = night
 
         override fun moonPosition(place: Place, at: Instant): SkyPosition {
             asked++
@@ -164,18 +167,22 @@ class MoonViewModelTest {
         assertEquals(30, doors.month?.nights?.size)
         assertEquals(HijriMonth.Shaban, doors.crescent?.month)
         assertEquals(16, doors.crescent?.nightsAway)
+        // Tonight's moonrise against the sunset: 48 minutes before it.
+        assertEquals(-47.94, doors.rise?.afterSunsetMinutes)
         assertTrue(doors.moments?.moments?.first() is NotableMoment.FullMoonDistance)
     }
 
     @Test
     fun where_the_month_cannot_be_counted_its_door_and_the_crescents_are_gone() = runAppTest { dispatchers ->
         calendar = BoardCalendar(countable = { false })
+        night = null
         choice.choose(amman)
         val moon = viewModel(dispatchers)
         testScheduler.advanceUntilIdle()
         val doors = assertNotNull(moon.state.value.doors)
         assertNull(doors.month)
         assertNull(doors.crescent)
+        assertNull(doors.rise)
         assertNotNull(doors.moments, "the moments need no count of nights")
     }
 
@@ -183,12 +190,18 @@ class MoonViewModelTest {
     fun each_door_opens_its_page_on_top_of_this_one() = runAppTest { dispatchers ->
         val moon = viewModel(dispatchers)
         moon.effects.test {
-            moon.onIntent(MoonIntent.OpenMonth)
-            assertEquals(MoonEffect.Open(MoonMonthKey), awaitItem())
-            moon.onIntent(MoonIntent.OpenCrescent)
-            assertEquals(MoonEffect.Open(MoonCrescentKey), awaitItem())
-            moon.onIntent(MoonIntent.OpenMoments)
-            assertEquals(MoonEffect.Open(MoonMomentsKey), awaitItem())
+            val pages = listOf(
+                MoonDoor.WithSun to MoonSunKey,
+                MoonDoor.Month to MoonMonthKey,
+                MoonDoor.Crescent to MoonCrescentKey,
+                MoonDoor.Why to MoonWhyKey,
+                MoonDoor.Moments to MoonMomentsKey,
+            )
+            assertEquals(MoonDoor.entries, pages.map { it.first }, "every door, in the board's order")
+            pages.forEach { (door, key) ->
+                moon.onIntent(MoonIntent.Open(door))
+                assertEquals(MoonEffect.Open(key), awaitItem())
+            }
         }
     }
 

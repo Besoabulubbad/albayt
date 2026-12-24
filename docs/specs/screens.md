@@ -99,7 +99,7 @@ Built 23 December 2026, as a visitor sees them: accounts come with the live (sta
 
 ### The Moon page, tonight, and the city (H4, H4b)
 
-Built 24 December 2026, as the board draws it, with what is written here on top. It is the first of the Moon pages. The month (H5), the next crescent (H6) and the notable moments (H10) followed the same day, and are written under it; the moon with the sun (H8), why it changes (H9), where it is now (H7) and the reminders (H4c) are still to come.
+Built 24 December 2026, as the board draws it, with what is written here on top. It is the first of the Moon pages. The month (H5), the next crescent (H6) and the notable moments (H10) followed the same day, then the moon with the sun (H8) and why it changes (H9); each is written under it. Where the moon is now (H7) and the reminders (H4c) are still to come.
 
 - **Always dark,** whatever look the person chose: the page, the phone's own bars over it, and the dock under it.
 - **Every number is computed on the phone** for the chosen city, and read again each minute while the page is on screen, since the moon moves.
@@ -109,8 +109,15 @@ Built 24 December 2026, as the board draws it, with what is written here on top.
 - **The card of three:** when it rises, is highest and sets, each with its direction and degrees or its height. They are those of the passage the moon is on, or of the next one while it is down. From large text (150%) the three lie under each other.
 - **Times** are told as a clock shows them at that moment, their seconds dropped, in the city's own time, whatever the phone's. (The first version rounded to the nearest minute; the board drops the seconds in all but one of its times, and so does the app from 0.2.0.)
 - **The city's row** at the foot names the city, with «غيّر المدينة», and opens the sheet.
-- **The doors** to the moon's other pages, each with one line of what it holds: «الشهر» («رجب ، ٣٠ ليلة»), «الهلال القادم» («شعبان ، مساء الجمعة ٨ يناير») and «لحظات مميزة» with the nearest of them («بدر الشتاء الليلة ، وأقرب بدر في السنة»). A door whose page has nothing for the city is not shown. They are read when the page comes on screen, not each minute.
-- **Not yet on the page:** the doors «القمر والشمس» and «لماذا يتغيّر», the bell and «دلّني». Each joins with its page: a row that leads nowhere is not shown.
+- **The doors** to the moon's other pages, in the board's order, each with one line of what it holds:
+  - «القمر والشمس», with tonight's moonrise against the sunset («أشرق قبل غروب الشمس بـ ٤٨ دقيقة»). A moon still to rise «يشرق»; one that rises after the sunset says «بعد غروب الشمس». From an hour on the span is told in hours and minutes («بـ ١ س و٢٨ د»). A night with no moonrise has no line.
+  - «الشهر» («رجب ، ٣٠ ليلة»).
+  - «الهلال القادم» («شعبان ، مساء الجمعة ٨ يناير»).
+  - «لماذا يتغيّر» («القمر بين الشمس والنجوم»).
+  - «لحظات مميزة», with the nearest of them («بدر الشتاء الليلة ، وأقرب بدر في السنة»).
+
+  A door whose page has nothing for the city is not shown. They are read when the page comes on screen, not each minute.
+- **Not yet on the page:** the bell and «دلّني». Each joins with its page: a row that leads nowhere is not shown.
 
 **Without a city**
 
@@ -131,7 +138,7 @@ Built 24 December 2026, as the board draws it, with what is written here on top.
 - Where the sun does not set or rise for days, no night can be counted: the title is the phase's name, as without a city.
 - A moon that stays up for days: its rise is «—» and its set is «لا يغرب».
 - A moon that does not come up within two days: «القمر تحت الأفق الآن», «لا يشرق اليوم», and no card of three.
-- Where nights cannot be counted, the doors to the month and to the next crescent are not shown; the notable moments still are.
+- Where nights cannot be counted, the doors to the moon with the sun, to the month and to the next crescent are not shown; why it changes and the notable moments still are.
 
 ### The moon's month, night by night (H5)
 
@@ -155,6 +162,37 @@ Built 24 December 2026, as the board draws it, without its reminder, which comes
 - **One line about seeing it:** under 5° at sunset, or less than 40 minutes after the sun, it reads «هلال رقيق ومنخفض ، قد لا تراه العين هذا المساء.» (the designer's limits, the owner's to set). The line then gives the evening after: how long the moon stays and how high it is. Above those limits only the evening after is given.
 - **The evening before:** where the moon set before the sun that evening, a line says so and by how many minutes; the rule is said always: «الليلة ١ عندنا أول مساء يغرب فيه القمر بعد الشمس.»
 - The app shows the sky, not a ruling: it never says a month has or has not begun for worship.
+
+### The moon with the sun (H8)
+
+Built 24 December 2026, as the board draws it. Three drawings, each with one sentence under it, and the numbers side by side.
+
+- **«متى يظهر كلٌّ منهما»** is one line of a day, read from the right: from the noon before tonight's sunset to the noon after. The sun's hours above the horizon are yellow, the moon's a cream bar over them, with their moments named and a tick each quarter.
+- **Its sentence** sets tonight's moonrise against the sunset: «أشرق القمر قبل غروب الشمس بـ ٤٨ دقيقة ، ويبقى الليل كله. ليلة الغد يشرق بعد الغروب بـ ٢٤ دقيقة.» A moon still to rise «يشرق». «ويبقى الليل كله» is said when the moon is up from the sunset to the sunrise after. A night with no moonrise has no sentence.
+- **«من أين يأتيان وإلى أين»** is the sky from above: the circle is the horizon, its middle is overhead, north at the top and east at the right, as on a map. Three paths cross it: the moon's of tonight, the sun's of the day beside it, and the sun's on the longest day, dashed, to compare. Each path's highest point says its height.
+- **Its sentence:** on the night of the winter full moon, north of the equator, with the moon at 75° or more, the designer's: «بدر الشتاء يمشي في طريق شمس الصيف: يشرق من الشمال الشرقي ويمرّ فوق رأسك. وشمس اليوم تبقى منخفضة في الجنوب.» On every other night: «يبلغ القمر الليلة ٨٥° ، والشمس ٣٥° في نهارها.»
+- **Side by side,** the moon and the sun: where each rises, how high it gets, where it sets, and how steeply it climbs from the horizon, in whole degrees. What does not happen that day is «—».
+- **«كل ليلة يتأخر شروقه»** has a bar for each of seven nights, as tall as the minutes its moonrise came after the one before, with tonight's in yellow: the two nights before tonight, tonight, and the four after. A week that crosses two months names both.
+- **Under it, the week of the autumn full moon** on the same scale, around the evening of its date, and what autumn does: «في الخريف يتأخر ٢٦ دقيقة فقط ، فيشرق القمر قريبًا من غروب الشمس ٣ ليالٍ متتالية. مساء الخميس ١٦ سبتمبر ٢٠٢٧ يشرق ٦:٤٣ م ، بعد الغروب بدقيقتين.» "Near sunset" is within 40 minutes of it, before or after; the nights counted are the longest run of them; the evening named is the one whose moonrise is nearest its sunset.
+- **To a screen reader** the drawings say nothing and their sentences say it; each row of numbers and each bar is read whole («يشرق من ، القمر ٥٧° ، الشمس ١١٧°», «الليلة ١٥ ، ٦٤ دقيقة»).
+- **At large text** the day's line grows taller with its words, and words that would meet are moved apart.
+- **By day** the page stays on the night that began at the last sunset, as the head of the main page does: its line of a day, its moonrise and its moon's path are that night's, until the next sunset.
+- Where nights cannot be counted the page has nothing to read, and its door is not shown.
+
+### Why the moon changes (H9)
+
+Built 24 December 2026, as the board draws it. Both drawings are made from tonight's real positions, so they change every night.
+
+- **«كما يُرى من فوق»:** the sun's light comes from one side; the earth is in the middle with the moon on its circle, at tonight's angle from the sun, each with its lit half towards the sun.
+- **Its sentence:** «نصف القمر مضيء دائمًا ، وهو الذي يواجه الشمس.», then one by tonight's phase. Four are the designer's: full «الليلة القمر مقابل الشمس ، فنرى نصفه المضيء كله.»; a quarter «الليلة القمر على جنب الشمس ، فنرى نصف وجهه المضيء.»; a crescent «الليلة القمر قريب من الشمس ، فنرى من وجهه المضيء حافة رقيقة.»; the dark moon «الليلة القمر بيننا وبين الشمس ، فوجهه المضيء بعيد عنا.» Between a quarter and full, ours: «الليلة القمر بين جنب الشمس ومقابلتها ، فنرى أكثر وجهه المضيء.»
+- **«طريقه بين النجوم»** is one strip for the whole road the sun and the moon travel, east at the left. Thirteen stretches are named by the star group each crosses (الحمل، الثور، الجوزاء، السرطان، الأسد، العذراء، الميزان، العقرب، الحوّاء، القوس، الجدي، الدلو، الحوت), nine bright stars near the road are dots, and the sun and the moon stand where they are tonight, with a bracket that says the angle between them.
+- **Its sentence** names the group the moon is over, the bright star nearest it with how far, and the group the sun is in: «القمر الليلة في الثور ، قرب نجم قرن الثور (٦°). والشمس في القوس. كلما ابتعد القمر عن الشمس على هذا الطريق رأينا منه أكثر.»
+- **The moon's group** is the stretch of the road it stands over, as the strip draws it, also on the nights it strays into a neighbouring group or one outside the thirteen.
+- **The nine stars** by the names Arabic has for them: الثريا، الدبران، قرن الثور، الهنعة، رأس التوأم المقدم، رأس التوأم المؤخر، قلب الأسد، السماك الأعزل، قلب العقرب.
+- **Four facts** close the page: the moon goes «١٣° نحو الشرق» each day (its mean), so its rise comes later each night by tonight's own delay («١ س و٤ د الليلة», «—» with no moonrise to compare), it returns to the sun every «٢٩ أو ٣٠ ليلة», and the sun takes a year.
+- **One line under them** says what the dots are and whose names and borders these are.
+- **At large text** the strip grows taller: a group's name with no room beside the one before it goes a line further from the strip.
+- The page needs only a city, so it opens also where nights cannot be counted; its bar then names no night.
 
 ### The moon's notable moments (H10)
 

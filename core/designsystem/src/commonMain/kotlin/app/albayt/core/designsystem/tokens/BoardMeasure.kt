@@ -26,6 +26,13 @@ internal object BoardMeasure {
     /** `.row.fct`: a row of one fact on the crescent's page. */
     val factRow: Dp = 44.dp
 
+    /** `.row.cmp`: each of the two columns set side by side on H8. */
+    val compareColumn: Dp = 74.dp
+
+    /** `.dbars`: a bar of the nightly delay is at most this wide, and this tall for each minute (28 for 43). */
+    val delayBar: Dp = 26.dp
+    val delayPerMinute: Dp = 0.65.dp
+
     /** U2: the most room the bar takes at the end of a line under the main page's head. */
     val lineBar: Dp = 56.dp
 

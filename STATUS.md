@@ -39,7 +39,7 @@ The version before it, 0.1.9, brought **the Moon page, tonight, with its city.**
 - [ ] The Moon page, in full: H4 to H10, the city (H4b) and the reminders (H4c). Seven pages since the final package
   - [x] Tonight (H4) and the city (H4b); the head of the main page names the night and the month; the moon has light (#224, version 0.1.9)
   - [x] The month night by night (H5), the next crescent (H6) and the notable moments (H10), with their doors on tonight's page (#226, version 0.2.0)
-  - [ ] The moon with the sun (H8) and why it changes (H9): the pages with the large drawings, together
+  - [x] The moon with the sun (H8) and why it changes (H9): the pages with the large drawings, together, with their two doors on tonight's page
   - [ ] The reminders (H4c) with the bell on tonight's page, the switch on the crescent's and the bell on each moment; and where the moon is now (H7), which needs the phone's compass on both platforms
 - [ ] The rules for sizes on what is built: the main page on a phone on its side (Z1), the 560 column, sheets at most nine tenths of the screen; the screenshot sizes gain a phone on its side and the column
 - [ ] The v8 design files leave the tree, with the rules v10 keeps moved to where they are read; and the code of what v10 ended leaves with them (the daily reading's saved progress and its use cases, «مكية» and «مدنية», the doors line in the reader's sheet, icons no screen uses)
@@ -58,7 +58,7 @@ The version before it, 0.1.9, brought **the Moon page, tonight, with its city.**
 
 From 24 December 2026 the work goes out in versions, often, each holding what belongs together ([the working rhythm](docs/guides/working-rhythm.md), ADR 0043 as the owner amended it that day: "give me more with each release"). The order:
 
-1. **The Moon pages, a few per release.** Out: tonight and the city (0.1.9); the month, the next crescent and the notable moments (0.2.0). Next: the moon with the sun (H8) and why it changes (H9) together, the two pages with the large drawings. Then the reminders (H4c) with their bells and switch, and where the moon is now (H7). The engine gives every number these pages need, each held to published tables ([the map](docs/specs/moon-pages-map.md)).
+1. **The Moon pages, a few per release.** Out: tonight and the city (0.1.9); the month, the next crescent and the notable moments (0.2.0). Built and waiting for its version: the moon with the sun (H8) and why it changes (H9) together, the two pages with the large drawings. Next: the reminders (H4c) with their bells and switch, and where the moon is now (H7). The engine gives every number these pages need, each held to published tables ([the map](docs/specs/moon-pages-map.md)).
 2. **Usage counts** with their switch, then **the push when a version is published.** Both need the app registered with Firebase.
 3. **The rules for sizes** on what is built, then **the old design files leave.**
 
@@ -69,7 +69,6 @@ Stage 2, قُرآن, is mapped: every board frame against today's code, what is 
 
 What a version left for a later one, by the working rhythm's rule (a screen's iPhone screenshots until the weekly check, its layout on a phone on its side until the version after).
 
-- **From the Moon engine (#217):** the in-app page «مصادر النص والصوت» names the star catalogue when the page that draws those stars (H9) is built; `THIRD_PARTY.md` names it already.
 - **The weekly iPhone check has not run since 0.1.3.** The shared code of every module compiles for iPhone after tonight's changes (checked on 24 December); its tests, pictures and the app's build are due.
 - **From 0.1.9 and 0.2.0:** the iPhone pictures of the Moon pages and of the main page with the moon's light (192 new on Android across the two); the Moon pages on a phone on its side; the dock under a Moon page seen on a device while a recitation plays; TalkBack on them; the pages looked at with the real engine far in the north, where a month may have 28 or 31 nights or none.
 - **The picture check lets a small change pass** (half a percent of a picture's pixels, which is more than a changed line of words). Found on 24 December; until it is tightened, every change that could touch a picture is recorded, measured against the kept one and looked at.
@@ -129,6 +128,7 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 24 Dec 2026 | The moon with the sun (H8) and why it changes (H9), with their doors on tonight's page: six drawings made from the night's real positions, every number as the board has it; the sources page names the star catalogue | #230 |
 | 24 Dec 2026 | **Version 0.2.1 published** to early versions, after its scripted trial | tag `v0.2.1` |
 | 24 Dec 2026 | From «ثبّت» until Android's installer is done the app says «يُثبَّت التحديث»; the wait also ends when Android ends the install without telling the app (owner's report) | #228 |
 | 24 Dec 2026 | **Version 0.2.0 published** to early versions, after its scripted trial; on the file itself the three pages open from their doors, with the bars dark over each | tag `v0.2.0` |

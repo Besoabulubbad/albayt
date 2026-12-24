@@ -37,7 +37,8 @@ class AppIconTest {
             .map { it.toSet() }.toSet()
         assertEquals(
             setOf(
-                setOf(AppIcon.Diyaa, AppIcon.ThemeLight), // sun
+                setOf(AppIcon.Diyaa, AppIcon.ThemeLight, AppIcon.WithSun), // sun
+                setOf(AppIcon.Info, AppIcon.Why), // info: a quiet note, and why the moon changes
                 setOf(AppIcon.Forward, AppIcon.Later), // chevron-left: opens the next place, and the month after
                 setOf(AppIcon.Moments, AppIcon.Pending), // clock: a time, and the moon's notable moments
             ),
