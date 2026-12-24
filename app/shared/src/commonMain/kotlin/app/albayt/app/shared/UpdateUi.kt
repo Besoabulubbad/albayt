@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -26,6 +27,7 @@ import app.albayt.app.shared.resources.shell_update_downloading
 import app.albayt.app.shared.resources.shell_update_downloading_text
 import app.albayt.app.shared.resources.shell_update_failed
 import app.albayt.app.shared.resources.shell_update_install
+import app.albayt.app.shared.resources.shell_update_installing
 import app.albayt.app.shared.resources.shell_update_later
 import app.albayt.app.shared.resources.shell_update_leave_continue
 import app.albayt.app.shared.resources.shell_update_leave_text
@@ -48,7 +50,9 @@ import app.albayt.core.designsystem.component.LineAction
 import app.albayt.core.designsystem.component.MarkMessage
 import app.albayt.core.designsystem.component.ModalSheet
 import app.albayt.core.designsystem.component.SheetText
+import app.albayt.core.designsystem.component.TurningRing
 import app.albayt.core.designsystem.icon.AppIcon
+import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.localization.AppFormatter
@@ -64,12 +68,23 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
+/** Whether «ثبّت» was pressed and Android's installer is not done, and whether its ring stands still. */
+internal class Installing(val now: Boolean, val still: Boolean)
+
 /**
  * The update as one line under the main page's head (design v10 U1, U2, U5): a version is ready, it is on its way,
  * it is here, or it stopped and why. It stays until the person updates, and never blocks the page.
+ *
+ * From «ثبّت» until Android's installer is done ([installing]) the line says so, with a turning ring where the
+ * button was: the press is answered at once, however long Android takes to show its own screens.
  */
 @Composable
-internal fun UpdateLine(found: UpdateState.Found, onDownload: () -> Unit, onInstall: () -> Unit) {
+internal fun UpdateLine(
+    found: UpdateState.Found,
+    installing: Installing,
+    onDownload: () -> Unit,
+    onInstall: () -> Unit,
+) {
     val format = formatter()
     when (found) {
         is UpdateState.Available -> HeadLine(
@@ -85,10 +100,14 @@ internal fun UpdateLine(found: UpdateState.Found, onDownload: () -> Unit, onInst
             progress = found.fraction,
         )
         is UpdateState.Ready -> HeadLine(
-            title = stringResource(Res.string.shell_update_ready),
+            title = stringResource(
+                if (installing.now) Res.string.shell_update_installing else Res.string.shell_update_ready,
+            ),
             text = stringResource(Res.string.shell_update_version, format.version(found.release.version.name)),
             icon = AppIcon.Download,
             action = LineAction(stringResource(Res.string.shell_update_install), onInstall),
+            working = installing.now,
+            still = installing.still,
         )
         is UpdateState.Failed -> HeadLine(
             title = stringResource(Res.string.shell_update_failed),
@@ -106,6 +125,7 @@ internal fun UpdateLine(found: UpdateState.Found, onDownload: () -> Unit, onInst
 @Composable
 internal fun RequiredUpdate(
     found: UpdateState.Found,
+    installing: Installing,
     onDownload: () -> Unit,
     onInstall: () -> Unit,
     modifier: Modifier = Modifier,
@@ -142,13 +162,30 @@ internal fun RequiredUpdate(
                         ),
                     )
                 }
-                is UpdateState.Ready ->
+                is UpdateState.Ready -> if (installing.now) {
+                    InstallingNow(installing.still)
+                } else {
                     Button(stringResource(Res.string.shell_update_install), onInstall, Modifier.fillMaxWidth())
+                }
                 is UpdateState.Failed ->
                     Button(stringResource(Res.string.shell_update_retry), onDownload, Modifier.fillMaxWidth())
             }
         }
     }
+}
+
+/** On the required update's page, where «ثبّت» was: a turning ring and the words that say what is under way. */
+@Composable
+private fun InstallingNow(still: Boolean) = Column(
+    Modifier.fillMaxWidth().heightIn(min = Size.tapTarget),
+    horizontalAlignment = Alignment.CenterHorizontally,
+    verticalArrangement = Arrangement.spacedBy(Space.s8, Alignment.CenterVertically),
+) {
+    TurningRing(still = still)
+    BasicText(
+        stringResource(Res.string.shell_update_installing),
+        style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted, textAlign = TextAlign.Center),
+    )
 }
 
 /**

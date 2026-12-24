@@ -256,6 +256,40 @@ class UpdateJourneyTest {
     }
 
     @Test
+    fun from_the_press_until_androids_installer_is_done_the_app_says_it_is_installing() {
+        open(UpdateState.Ready(release, required = false))
+        see("التحديث جاهز")
+        see("ثبّت")
+        // «ثبّت» was pressed and Android has the file: the line says so, and its button is gone.
+        updater.installing.value = true
+        see("يُثبَّت التحديث")
+        gone("ثبّت")
+        gone("التحديث جاهز")
+        // The row in the settings says the same.
+        tap("حسابي")
+        tap("الإعدادات")
+        see("يُثبَّت التحديث")
+        gone("ثبّت")
+        // The person closed Android's question: «ثبّت» is back, here and on the main page.
+        updater.installing.value = false
+        see("ثبّت")
+        see("التحديث جاهز")
+        gone("يُثبَّت التحديث")
+    }
+
+    @Test
+    fun a_required_update_being_installed_says_so_in_place_of_its_button() {
+        open(UpdateState.Ready(release, required = true))
+        see("ثبّت")
+        updater.installing.value = true
+        see("يُثبَّت التحديث")
+        gone("ثبّت")
+        see("حدّث البيت لتكمل")
+        updater.installing.value = false
+        see("ثبّت")
+    }
+
+    @Test
     fun a_required_update_is_the_only_thing_on_screen_until_it_is_installed() {
         open(UpdateState.Available(release, required = true))
         see("حدّث البيت لتكمل")
@@ -318,6 +352,7 @@ class UpdateJourneyTest {
         override val running = AppVersion(1000, "0.1.0")
         override val state = MutableStateFlow<UpdateState>(UpdateState.UpToDate)
         override val checking = MutableStateFlow(false)
+        override val installing = MutableStateFlow(false)
         override val lastCheck = MutableStateFlow<LastCheck?>(null)
         var checks = 0
         var downloads = 0

@@ -39,6 +39,8 @@
          (docs/design-requests.md, round 4, point 1). -->
     <string name="update_ready_text">الإصدار %1$s. يُغلق البيت أثناء التثبيت.</string>
     <string name="update_install">ثبّت</string>
+    <!-- From «ثبّت» until Android's installer is done, closed or stopped -->
+    <string name="update_installing">يُثبَّت التحديث</string>
     <string name="update_failed">تعذّر التحديث</string>
     <string name="update_no_connection">لا اتصال الآن.</string>
     <string name="update_no_space">لا مساحة كافية على هاتفك.</string>

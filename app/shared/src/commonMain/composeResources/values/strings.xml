@@ -15,6 +15,8 @@
     <string name="shell_update_downloading_text">أكمل ما تفعل ، ونخبرك حين يجهز.</string>
     <string name="shell_update_ready">التحديث جاهز</string>
     <string name="shell_update_install">ثبّت</string>
+    <!-- From «ثبّت» until Android's installer is done, closed or stopped -->
+    <string name="shell_update_installing">يُثبَّت التحديث</string>
     <string name="shell_update_failed">تعذّر التحديث</string>
     <string name="shell_update_no_connection">لا اتصال الآن.</string>
     <string name="shell_update_no_space">لا مساحة كافية على هاتفك.</string>

@@ -10,6 +10,7 @@ import app.albayt.core.platform.LastCheck
 import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -59,9 +60,12 @@ class SelfUpdates(
     private val wanted = MutableStateFlow(false)
     override val installAsked: StateFlow<Boolean> = wanted.asStateFlow()
 
+    private val handing = MutableStateFlow(false)
+    override val installing: StateFlow<Boolean> = handing.asStateFlow()
+
     private val turn = Mutex()
     private var fetching: Job? = null
-    private var installing: Job? = null
+    private var handOver: Job? = null
 
     /** What was known before this start is read once, by whoever needs it first: a check, or [askInstall]. */
     private val restoring = Mutex()
@@ -119,7 +123,7 @@ class SelfUpdates(
             else -> {
                 keep(latest, said.early)
                 fetching?.cancel()
-                installing?.cancel()
+                handOver?.cancel()
                 show(latest)
                 CheckOutcome.Found
             }
@@ -156,7 +160,7 @@ class SelfUpdates(
     /** Nothing is on offer any more: its download and its question are stopped, and what was kept of it is deleted. */
     private suspend fun withdraw() {
         fetching?.cancel()
-        installing?.cancel()
+        handOver?.cancel()
         memory.forget()
         heardEarly = false
         file.clear(keep = null)
@@ -197,17 +201,27 @@ class SelfUpdates(
         if (!installer.allowed()) return InstallStart.NeedsPermission
         val release = ready.release
         // «ثبّت» again starts over: a question the person left unanswered is taken back first.
-        installing?.cancel()
-        installing = scope.launch {
-            when (installer.install(release)) {
-                InstallEnd.Declined -> Unit
-                InstallEnd.NoSpace -> if (shows(release)) current.value = failed(release, UpdateFailure.NoSpace)
-                InstallEnd.Refused -> {
-                    file.clear(keep = null)
-                    if (shows(release)) current.value = failed(release, UpdateFailure.BadFile)
+        handOver?.cancel()
+        // Said at once, before Android has done anything: the screens answer the press without waiting for it.
+        handing.value = true
+        lateinit var mine: Job
+        mine = scope.launch(start = CoroutineStart.LAZY) {
+            try {
+                when (installer.install(release)) {
+                    InstallEnd.Declined -> Unit
+                    InstallEnd.NoSpace -> if (shows(release)) current.value = failed(release, UpdateFailure.NoSpace)
+                    InstallEnd.Refused -> {
+                        file.clear(keep = null)
+                        if (shows(release)) current.value = failed(release, UpdateFailure.BadFile)
+                    }
                 }
+            } finally {
+                // Unless a newer «ثبّت» has taken this one's place, the hand-over is over.
+                if (handOver === mine) handing.value = false
             }
         }
+        handOver = mine
+        mine.start()
         return InstallStart.Started
     }
 

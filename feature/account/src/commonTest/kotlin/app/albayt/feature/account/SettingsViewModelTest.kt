@@ -142,6 +142,20 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun the_row_says_it_is_installing_for_as_long_as_androids_installer_has_the_update() = runAppTest {
+        val viewModel = viewModel()
+        testScheduler.runCurrent()
+        assertEquals(false, viewModel.state.value.update.installing)
+        updates.installing.value = true
+        testScheduler.runCurrent()
+        assertEquals(true, viewModel.state.value.update.installing)
+        // The person closes Android's question: «ثبّت» is back.
+        updates.installing.value = false
+        testScheduler.runCurrent()
+        assertEquals(false, viewModel.state.value.update.installing)
+    }
+
+    @Test
     fun a_copy_that_its_store_updates_shows_its_version_only() = runAppTest {
         val viewModel = viewModel(NoAppUpdates(running))
         testScheduler.runCurrent()
@@ -164,6 +178,7 @@ class SettingsViewModelTest {
         override val supported = true
         override val state = MutableStateFlow<UpdateState>(UpdateState.UpToDate)
         override val checking = MutableStateFlow(false)
+        override val installing = MutableStateFlow(false)
         override val lastCheck = MutableStateFlow<LastCheck?>(null)
         var checks = 0
         var downloads = 0

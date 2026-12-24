@@ -3,6 +3,7 @@ package app.albayt.core.update
 import android.app.Application
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import android.os.Looper
 import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.testing.TestDispatcherProvider
@@ -22,6 +23,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 import java.nio.file.Files
 import java.security.MessageDigest
+import java.time.Duration
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -113,6 +115,32 @@ class AndroidInstallerTest {
             assertEquals(end, ends(dispatchers, status), "status $status")
             sessions.allSessions.toList().forEach { sessions.abandonSession(it.sessionId) }
         }
+    }
+
+    @Test
+    fun a_session_android_ends_without_its_answer_still_ends_the_wait() = runAppTest { dispatchers ->
+        val installer = installer(dispatchers)
+        val end = async { installer.install(release) }
+        testScheduler.runCurrent()
+        val id = sessions.allSessions.single().sessionId
+        // Android ends the session, and its answer never reaches the app.
+        shadowOf(sessions).setSessionFails(id)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertFalse(end.isCompleted, "the answer that says why is given a moment to arrive first")
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3))
+        assertEquals(InstallEnd.Declined, end.await(), "nobody is left looking at an install that is over")
+    }
+
+    @Test
+    fun the_answer_that_says_why_wins_over_the_bare_end_of_the_session() = runAppTest { dispatchers ->
+        val installer = installer(dispatchers)
+        val end = async { installer.install(release) }
+        testScheduler.runCurrent()
+        val id = sessions.allSessions.single().sessionId
+        shadowOf(sessions).setSessionFails(id)
+        shadowOf(Looper.getMainLooper()).idle()
+        answer(PackageInstaller.STATUS_FAILURE_STORAGE)
+        assertEquals(InstallEnd.NoSpace, end.await())
     }
 
     @Test

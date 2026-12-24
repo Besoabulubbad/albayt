@@ -368,7 +368,8 @@ data class LineAction(val label: String, val onClick: () -> Unit)
 /**
  * A line under the main page's head (the board's `.hline`: U1, U2, U5, H1e): a `surface` fill, radius `bar`. An
  * icon, [title] in `label` over [text] in `meta`, and at the end either its one [action] or, while something is on
- * its way, how far it is ([progress], 0 to 1). It never covers anything and never blocks the page.
+ * its way, how far it is ([progress], 0 to 1), or, while something is under way that has no measure ([working]), a
+ * turning ring, which is [still] with reduced motion. It never covers anything and never blocks the page.
  *
  * From large text (150%) the action moves under the words, at the line's end, so the words keep the line's width
  * (design answers, sizes).
@@ -381,6 +382,8 @@ fun HeadLine(
     text: String? = null,
     action: LineAction? = null,
     progress: Float? = null,
+    working: Boolean = false,
+    still: Boolean = false,
 ) {
     val colors = AppTheme.colors
     val under = action != null && LocalDensity.current.fontScale >= TextScales.large
@@ -402,11 +405,12 @@ fun HeadLine(
                 if (text != null) BasicText(text, style = AppTheme.text.meta.copy(color = colors.textMuted))
             }
             when {
+                working -> TurningRing(still = still)
                 action != null && !under -> LineChip(action)
                 progress != null -> LevelBar(progress, Modifier.width(BoardMeasure.lineBar))
             }
         }
-        if (action != null && under) LineChip(action)
+        if (action != null && under && !working) LineChip(action)
     }
 }
 

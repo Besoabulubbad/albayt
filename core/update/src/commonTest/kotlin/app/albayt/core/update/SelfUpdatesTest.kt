@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
@@ -345,6 +346,57 @@ class SelfUpdatesTest {
         assertEquals(InstallStart.Started, updates.install())
         testScheduler.runCurrent()
         assertEquals(listOf(next), installer.installed)
+    }
+
+    @Test
+    fun from_the_press_until_androids_installer_is_done_the_app_says_it_is_installing() = runAppTest {
+        val updates = ready(next)
+        assertFalse(updates.installing.value)
+        updates.install()
+        assertTrue(updates.installing.value, "said at once, before Android has done anything")
+        testScheduler.runCurrent()
+        assertTrue(updates.installing.value, "and for as long as Android's installer has it")
+        // The person closes Android's question.
+        installer.end(InstallEnd.Declined)
+        testScheduler.runCurrent()
+        assertFalse(updates.installing.value)
+        assertEquals(UpdateState.Ready(next, required = false), updates.state.value, "«ثبّت» is back")
+    }
+
+    @Test
+    fun an_install_that_stops_is_no_longer_installing() = runAppTest {
+        val updates = ready(next)
+        updates.install()
+        testScheduler.runCurrent()
+        installer.end(InstallEnd.NoSpace)
+        testScheduler.runCurrent()
+        assertFalse(updates.installing.value)
+    }
+
+    @Test
+    fun a_press_that_cannot_start_is_not_installing() = runAppTest {
+        val waiting = found(next)
+        assertEquals(InstallStart.NotReady, waiting.install())
+        assertFalse(waiting.installing.value, "no checked file is here")
+        val updates = ready(next)
+        installer.allowed = false
+        assertEquals(InstallStart.NeedsPermission, updates.install())
+        assertFalse(updates.installing.value, "Android's leave comes first")
+    }
+
+    @Test
+    fun a_second_press_keeps_saying_it_is_installing_while_the_first_is_taken_back() = runAppTest {
+        val updates = ready(next)
+        updates.install()
+        testScheduler.runCurrent()
+        // From the notification's «ثبّت», while the first question is still open.
+        updates.install()
+        testScheduler.runCurrent()
+        assertEquals(1, installer.takenBack)
+        assertTrue(updates.installing.value, "the first one ending does not end the second")
+        installer.end(InstallEnd.Declined)
+        testScheduler.runCurrent()
+        assertFalse(updates.installing.value)
     }
 
     @Test
