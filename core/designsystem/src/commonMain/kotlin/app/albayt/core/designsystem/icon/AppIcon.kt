@@ -30,6 +30,7 @@ import app.albayt.core.designsystem.resources.ic_clock
 import app.albayt.core.designsystem.resources.ic_copy
 import app.albayt.core.designsystem.resources.ic_download
 import app.albayt.core.designsystem.resources.ic_ellipsis
+import app.albayt.core.designsystem.resources.ic_ellipsis_vertical
 import app.albayt.core.designsystem.resources.ic_external_link
 import app.albayt.core.designsystem.resources.ic_eye
 import app.albayt.core.designsystem.resources.ic_flag
@@ -83,6 +84,7 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     Collapse(Res.drawable.ic_chevron_up),
     Close(Res.drawable.ic_x),
     More(Res.drawable.ic_ellipsis),
+    Menu(Res.drawable.ic_ellipsis_vertical), // the ⋮ of a top bar
     OpenExternal(Res.drawable.ic_external_link, drawnFor = LayoutDirection.Ltr),
 
     // The main page (H1): its places, a locked place, and a person

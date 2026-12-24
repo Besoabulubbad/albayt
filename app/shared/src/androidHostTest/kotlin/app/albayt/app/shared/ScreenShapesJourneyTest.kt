@@ -82,7 +82,7 @@ class ScreenShapesJourneyTest {
 
         tap(QURAN)
         see(FIRST_SURAH)
-        assertInTheColumn(bounds(compose.onNodeWithContentDescription(DOWNLOADS)))
+        assertInTheColumn(bounds(compose.onNodeWithContentDescription(MENU)))
 
         tap(FIRST_SURAH)
         // The reader asks once about its fonts, in a sheet: as wide as a column, in the middle of the whole width.
@@ -99,7 +99,7 @@ class ScreenShapesJourneyTest {
         assertTrue("the reader's bar reaches past the column: $index", index.left < SIDE)
         back()
         see(FIRST_SURAH)
-        assertInTheColumn(bounds(compose.onNodeWithContentDescription(DOWNLOADS)))
+        assertInTheColumn(bounds(compose.onNodeWithContentDescription(MENU)))
     }
 
     private fun assertInTheColumn(box: Rect) =
@@ -134,7 +134,7 @@ class ScreenShapesJourneyTest {
         const val ACCOUNT = "حسابي"
         const val QURAN = "قُرآن"
         const val FIRST_SURAH = "الفاتحة"
-        const val DOWNLOADS = "التنزيلات"
+        const val MENU = "خيارات أخرى"
         const val INDEX = "الفهرس"
         const val WIFI_ONLY = "على Wi-Fi فقط"
         const val SCREEN = 800f

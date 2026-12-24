@@ -1,7 +1,9 @@
 package app.albayt.core.designsystem.tokens
 
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * Sizes the board draws that the token file does not name. The brief (§10) says where a size is read: `measure` in
@@ -60,4 +62,15 @@ internal object BoardMeasure {
     /** `.spin`: the turning ring, and the width of its line (2.5 of the drawing's 24). */
     val ring: Dp = 20.dp
     val ringLine: Dp = 2.dp
+
+    /** `.srow`: a row of the index is at least this tall. `.snum`: the circle its number stands in. */
+    val indexRow: Dp = 64.dp
+    val indexNumber: Dp = 34.dp
+
+    /** `.sname`: a surah's name in a row of the index, and its line as a part of that size. */
+    val indexName: TextUnit = 21.sp
+    const val INDEX_NAME_LINE: Float = 1.5f
+
+    /** `.sk`: how tall a grey block of a loading state is. */
+    val block: Dp = 14.dp
 }

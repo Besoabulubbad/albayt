@@ -22,14 +22,35 @@ import app.albayt.core.quran.SearchTerm
 import app.albayt.core.quran.WordForms
 import app.albayt.core.quran.WordsMatch
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
-/** Where a juz or a hizb starts: its number, first page, and the surah and ayah it opens with. */
-data class IndexPart(val number: Int, val firstPage: Int, val surahName: String, val ayah: Int)
+/**
+ * Where a juz or a hizb starts: its number, first page, and the surah ([surah], by number, and [surahName]) and ayah
+ * it opens with.
+ */
+data class IndexPart(val number: Int, val firstPage: Int, val surah: Int, val surahName: String, val ayah: Int)
 
-/** The القرآن index (design v8 C1): السور، الأجزاء، الأحزاب. */
-data class QuranIndex(val surahs: List<Surah>, val juz: List<IndexPart>, val hizbs: List<IndexPart>)
+/** One line of the index's «سورة» list (the board's Q1): a surah, or the band where a juz starts. */
+sealed interface SurahListEntry {
+    data class Chapter(val surah: Surah) : SurahListEntry
+    data class JuzStart(val juz: IndexPart) : SurahListEntry
+}
+
+/** The قُرآن index (the board's Q1): the surahs, and where each juz and each hizb starts. */
+data class QuranIndex(val surahs: List<Surah>, val juz: List<IndexPart>, val hizbs: List<IndexPart>) {
+
+    /**
+     * The surahs in order with a band where each juz starts (Q1): before the surah a juz opens with, after the surah
+     * a juz starts inside. Put together once, when the index is built, so that opening the screen puts nothing
+     * together.
+     */
+    val surahList: List<SurahListEntry> = surahs.flatMap { surah ->
+        val (opening, inside) = juz.filter { it.surah == surah.number }.partition { it.ayah == 1 }
+        opening.map(SurahListEntry::JuzStart) + SurahListEntry.Chapter(surah) + inside.map(SurahListEntry::JuzStart)
+    }
+}
 
 /** Builds the index from the bundled text and the hizb data, once; a juz is two hizbs. */
 class GetQuranIndex(private val quran: QuranReader, private val content: ContentReader) {
@@ -45,7 +66,7 @@ class GetQuranIndex(private val quran: QuranReader, private val content: Content
         val names = surahs.associate { it.number to it.name }
         val hizbs = content.hizbs().orReturn { return it }.map { hizb ->
             val page = quran.position(hizb.start).orReturn { return it }.page
-            IndexPart(hizb.number, page, names.getValue(hizb.start.surah), hizb.start.ayah)
+            IndexPart(hizb.number, page, hizb.start.surah, names.getValue(hizb.start.surah), hizb.start.ayah)
         }
         val juz = hizbs.filter { it.number % 2 == 1 }.map { it.copy(number = (it.number + 1) / 2) }
         return AppResult.Success(QuranIndex(surahs, juz, hizbs))
@@ -53,12 +74,18 @@ class GetQuranIndex(private val quran: QuranReader, private val content: Content
 }
 
 /**
- * Gets القرآن ready while the reader looks at the first screen: its index, then the search's word index. Opening the
- * tab and typing the first letter then wait for nothing.
+ * Gets القرآن ready while the reader looks at the first screen: its index, the font the index writes the surahs'
+ * names in (when it is on the device), then the search's word index. Opening قُرآن and typing the first letter then
+ * wait for nothing.
  */
-class PrepareQuran(private val index: GetQuranIndex, private val search: SearchQuranText) {
+class PrepareQuran(
+    private val index: GetQuranIndex,
+    private val search: SearchQuranText,
+    private val fonts: MushafFonts,
+) {
     suspend operator fun invoke() {
         index()
+        fonts.surahNames().first()
         search.prepare()
     }
 }

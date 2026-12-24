@@ -10,6 +10,7 @@
 - Version 2 of the proposed cut, the player saying that it is loading, is built (24 December 2026): the engines report when no sound comes, and the next surah's file counts.
 - Version 1, the player bar (Q4, Z10, the one-row form of Z2), is built (24 December 2026). The rows of Q4 and Z10 in part 1 and the player bar's row in part 2 describe the tree before it.
 - Stage 1's cleanup is done (24 December 2026): «مكية / مدنية» is gone from the index's rows and from what the surah band says aloud, the doors line is gone from the ayah's sheet, and 29 icons that no screen uses left `AppIcon`. The rows of Q1 and Q3b in part 1, versions 6 and 15, and the last line of this page describe the tree before it. Open point 5 stays open: the board's K4 still draws the label.
+- Version 6, the index's «سورة» (Q1), is built (24 December 2026): the tabs, the flat row, the band where a juz starts, the grey blocks and the ⋮ menu, in place of the segmented tabs, the card rows, the download button and the card «استمع دون اتصال». The rows of Q1 in part 1, and of the index row, the index tabs, the juz band, the ⋮ menu and the grey blocks in part 2, describe the tree before it. Open points 11, 12 and 17 are settled, and point 9 for «المرجعيات»: [screens.md](screens.md), "The index, سورة", and [design-requests.md](../design-requests.md), "Decided, not asked".
 - The rest is as the agent read it, not yet checked line by line.
 
 **What this rests on**
@@ -96,13 +97,13 @@ Nothing here is decided.
 8. **The way to the index.** `docs/specs/screens.md` ("One history") speaks of «الفهرس» in the reader. Q2's bar has no such control.
 9. **Controls that lead to stage 3.** «دراسة» (Q2), «المرجعيات» (Q1), «ملاحظة» and «ادرس» (Q3b), «الدراسة مباشرة» (Q5). No document says what they do in stage 2. Q8L's lock is defined only for a part the owner closed.
 10. **Keeping without a shelf.** The plan's stage 2 holds Q3c and Q3d; the pages that show bookmarks and collections (Q1c, Q9) are stage 3.
-11. **The ⋮ menu of Q1** is described and not drawn.
-12. **Reading settings from the index.** Q5 is drawn only as a sheet over the reader, and it lives in `feature/mushaf`; `docs/architecture/modules.md` forbids one feature depending on another.
+11. ~~**The ⋮ menu of Q1** is described and not drawn.~~ Settled with version 6: drawn as L4e draws a menu, with what exists.
+12. ~~**Reading settings from the index.** Q5 is drawn only as a sheet over the reader, and it lives in `feature/mushaf`; `docs/architecture/modules.md` forbids one feature depending on another.~~ Settled with version 6: not in the index's menu until the version that builds Q5.
 13. **«استمع حتى» and «مؤقت النوم»** end in arrows; where the choice is made, and how «آية أختارها» is picked, is not drawn.
 14. **«مجموعة جديدة»** "asks for a name" (Q3d caption); the asking is not drawn.
 15. **The player while it loads** is not drawn: `docs/design-requests.md`, round 4, point 4, not sent.
 16. **«الهوامش»** stays if built (answers A.3); its place in Q5's order is not said.
-17. **The surah's name "in the Mushaf font"** (Q1 caption): which font, and what shows before the fonts are on the device, is not said.
+17. ~~**The surah's name "in the Mushaf font"** (Q1 caption): which font, and what shows before the fonts are on the device, is not said.~~ Settled with version 6: the font of the reader's surah band, and the app's own font until it is on the device.
 18. **The quick chips of Q6c** are example data (head of `COPY.md`), with «آية الكرسي» among surahs. No document fixes the list.
 19. **Arriving from a result.** The Q6 caption says the ayah is "selected". Today it is lit with the recited band and no bar shows.
 20. **P outside the page.** Answers, round 3, point 3 asks which width P is divided by (13.95 to 14.06, or ADR 0033's 14.7). `AppTheme.verse` uses 14.7 and the window's width. P inside the 560 column is not said.

@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
@@ -45,7 +46,8 @@ data class SearchFieldLabels(val clear: String, val options: String? = null)
 /**
  * The search field (the board's `.field`): 48 high, a `pill` with a `line` outline and no fill; while it is in use
  * the outline is `accentInk` at 1.5. The search icon leads; what is typed is `text`, the [placeholder] `textMuted`;
- * a clear button appears when there is text, and the options icon when [onOptions] is given.
+ * a clear button appears when there is text, and the options icon when [onOptions] is given. The placeholder keeps
+ * to one line and is cut with an ellipsis where the field is too narrow for it.
  */
 @Composable
 fun SearchField(
@@ -79,7 +81,7 @@ fun SearchField(
     ) {
         Icon(AppIcon.Search, contentDescription = null, tint = colors.textMuted, size = Size.icon)
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (value.isEmpty()) BasicText(placeholder, style = AppTheme.text.field.copy(color = colors.textMuted))
+            if (value.isEmpty()) FieldHint(placeholder)
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
@@ -135,6 +137,18 @@ fun SearchEntry(placeholder: String, onClick: () -> Unit, modifier: Modifier = M
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(AppIcon.Search, contentDescription = null, tint = colors.textMuted, size = Size.icon)
-        BasicText(placeholder, style = AppTheme.text.field.copy(color = colors.textMuted))
+        FieldHint(placeholder, Modifier.weight(1f))
     }
+}
+
+/** A field's hint: in `field` and `textMuted`, on one line, cut with an ellipsis (design answers, "Sizes"). */
+@Composable
+private fun FieldHint(text: String, modifier: Modifier = Modifier) {
+    BasicText(
+        text,
+        style = AppTheme.text.field.copy(color = AppTheme.colors.textMuted),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
 }

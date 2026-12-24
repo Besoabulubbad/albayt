@@ -7,7 +7,7 @@ appId: app.albayt
 - assertVisible: "ذِكر"
 - tapOn: "قُرآن"
 - assertVisible: "الفاتحة"
-- tapOn: "آية، كلمات، سورة، ٢:٢١٩"
+- tapOn: "ابحث ، أو اكتب سورة وآية"
 - inputText: "255"
 - assertVisible: "افتح الصفحة ٢٥٥"
 - tapOn: "افتح الصفحة ٢٥٥"

@@ -230,6 +230,23 @@ Also decided while building, where the package is silent:
 - **«مصادر النص والصوت»** is named on the board and not drawn. It is a list of rows: what the app holds, then whose it is and on what terms, in our words.
 - **A page of the reader for a screen reader** is not written anywhere but in two rules: a verse is read as one block with its reference, and the end mark reads as the ayah's number (DESIGN §9, the quality bar). As built: each ayah is one stop; it says the ayah's name in the words of its sheet, «البقرة ، الآية ٢٥٥», and then the ayah's words; the mark itself is not read again; the band and the basmala are stops in their places; a selected ayah is said to be selected in the phone's own word. No new words were written. **Still open:** what is said of the ayah being recited, which has no words yet, and whether the name comes before the words, as built, or after them, where the mark is printed.
 
+- **The index, سورة (Q1),** where the board is silent or the app differs from it (24 December 2026):
+  - **«المرجعيات» is not drawn yet.** Its page is stage 3's; a tab that leads nowhere is not drawn. The tabs are the ones whose lists exist.
+  - **The ⋮ menu,** which the board describes and does not draw, is drawn as the one menu the board does draw (L4e, a message's): a sheet with one list, a row for each thing, its icon in `textMuted` and its words in `label`. It has no title: L4e's title names the message it acts on, and this menu acts on nothing.
+  - **The menu has one row, «التنزيلات».** The brief gives it two; «إعدادات القراءة» lives in the reader's part of the app, and one part may not reach into another (`docs/architecture/modules.md`), so it joins with the version that builds Q5. A menu of one row is still drawn as a menu.
+  - **What a screen reader says of ⋮:** «خيارات أخرى», the phone's own words for this button. The design has none.
+  - **The surah's name "in the Mushaf font"** is in the font of the reader's surah band, which is already downloaded with the page fonts; no font was added. Until it is on the device the name is in the app's own font, in `title`. The name's line is the board's (21 at 1.5); the calligraphy fills that line, since its names are shapes of several letters over each other and are too small to read at 21.
+  - **A name in calligraphy that is wider than its room** is drawn smaller, whole. It is one shape and cannot wrap, and a name is never cut.
+  - **The names are the data's** («الفاتحة», «آل عمران»), without the vowel marks the board writes on them.
+  - **A band where a juz starts is not a button.** The board draws it as a strip between rows, with no sign that it can be pressed; a juz is opened from its own tab.
+  - **A tab is 48 tall,** where the board's is about 44: a row comes right under it as the list scrolls, and two targets never share their 48.
+  - **The number's circle grows into a pill** when three digits at large text are wider than its 34.
+  - **Grey blocks while it loads:** a band's strip with one block, then rows of a circle, two blocks and a small one, in `surface2`, still, after 400 ms (design answers §24). A name's block takes 0.45 of the row's words and its details' 0.25; the blocks are 14 tall as the board's `.sk`.
+  - **«أعد المحاولة»** is what the index's error says (design answers §24), where the search and the downloads still say «حاول مجددًا» until their versions.
+  - **On a phone on its side** the top bar stays, the field scrolls away with the list and the tabs stop under the top bar. The design says a pinned bar stays and what is between gives way; it does not draw the index that way.
+  - **A field's hint** keeps to one line and is cut with «…», as the size rules say, in the index and in the search.
+  - **Sizes read from the board** (`BoardMeasure`): a row (64), the number's circle (34), the name (21 at 1.5), a grey block (14).
+
 ### Still owed to the designer by engineering
 
 - The five screens of round 1's point 2 (Q6, Q8, Q9, L3a, L4a) from the app itself, as each is built.

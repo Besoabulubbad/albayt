@@ -6,6 +6,7 @@ plugins {
 kotlin {
     sourceSets {
         commonMain.dependencies {
+            api(project(":core:analytics")) // the index counts the tab a person chooses
             api(project(":core:model")) // surahs, ayahs and search results
             api(project(":core:platform")) // DownloadsViewModel takes NetworkInfo; reduced motion for the sheets
             implementation(project(":core:common"))

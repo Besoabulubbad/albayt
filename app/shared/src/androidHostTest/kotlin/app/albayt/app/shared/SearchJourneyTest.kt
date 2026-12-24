@@ -336,7 +336,7 @@ class SearchJourneyTest {
         const val ADVANCED = "بحث متقدم"
         const val NOTHING = "لم نجد آية بهذه الاختيارات"
         const val NOTHING_SIMPLE = "لم نجد شيئًا"
-        const val FIELD = "آية، كلمات، سورة، ٢:٢١٩"
+        const val FIELD = "ابحث ، أو اكتب سورة وآية"
         const val WAIT = 10_000L
         const val SETTLE = 8
         const val STEP = 40L

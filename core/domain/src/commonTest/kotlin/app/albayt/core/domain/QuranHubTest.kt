@@ -114,7 +114,28 @@ class QuranHubTest {
         assertEquals(listOf(1, 2), index.juz.map { it.number })
         assertEquals(listOf(10, 30), index.juz.map { it.firstPage }, "a juz opens where its first hizb does")
         assertEquals("البقرة", index.juz.first().surahName)
+        assertEquals(2, index.juz.first().surah)
         assertEquals(surahs, index.surahs)
+    }
+
+    /** Q1: الجزء ١ opens with الفاتحة, so its band is over it; ٢ and ٣ start inside البقرة, so theirs follow it. */
+    @Test
+    fun the_surah_list_has_a_band_where_each_juz_starts() {
+        val juz = listOf(
+            IndexPart(1, 1, 1, "الفاتحة", 1),
+            IndexPart(2, 22, 2, "البقرة", 142),
+            IndexPart(3, 42, 2, "البقرة", 253),
+        )
+        val list = QuranIndex(surahs, juz, hizbs = emptyList()).surahList
+        assertEquals(
+            listOf("juz 1", "الفاتحة", "البقرة", "juz 2", "juz 3"),
+            list.map { entry ->
+                when (entry) {
+                    is SurahListEntry.JuzStart -> "juz ${entry.juz.number}"
+                    is SurahListEntry.Chapter -> entry.surah.name
+                }
+            },
+        )
     }
 
     @Test

@@ -4,11 +4,8 @@ import app.albayt.core.audio.RecitationPlayer
 import app.albayt.core.audio.download.RecitationDownloadScheduler
 import app.albayt.core.audio.download.RecitationDownloader
 import app.albayt.core.audio.download.RecitationFiles
-import app.albayt.core.data.PreferencesRepository
 import app.albayt.core.model.RecitationDownloads
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 
@@ -45,24 +42,6 @@ interface Downloads {
         val RECITATION_BYTES: Long get() = RecitationFiles.TOTAL_BYTES
 
         fun bytes(surah: Int): Long = RecitationFiles.bytes(surah)
-    }
-}
-
-/**
- * The card in القرآن that says the recitation can be kept on the device (owner, 2026-12-22): only while nothing of it
- * is here or asked for, and never again once it is closed. «التنزيلات» is always reached from the page's title.
- */
-class DownloadsInvitation(downloads: Downloads, private val preferences: PreferencesRepository) {
-
-    val shown: Flow<Boolean> = combine(downloads.recitation, preferences.observe(KEY)) { recitation, closed ->
-        closed == null && recitation.present.isEmpty() && recitation.queue.isEmpty()
-    }.distinctUntilChanged()
-
-    suspend fun close() = preferences.put(KEY, CLOSED)
-
-    private companion object {
-        const val KEY = "downloads.invitation"
-        const val CLOSED = "closed"
     }
 }
 

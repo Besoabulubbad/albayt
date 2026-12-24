@@ -10,6 +10,6 @@ IBM Plex Sans Arabic is the UI font. Digital Khatt V2 is the Quran font for card
 
 ## Icons
 
-`src/commonMain/composeResources/drawable/ic_*.xml`: 49 Lucide icons and the filled `bookmark-check`, converted from `lucide-static` **1.82.0** (npm, 2026-11-27) by `tooling/scripts/lucide_to_vector.py` (stroke 1.75, `design/v10/ICONS.md`). Licence: ISC (`Lucide-ISC.txt`). Re-run the script after a version bump; `AppIcon` lists every icon by meaning.
+`src/commonMain/composeResources/drawable/ic_*.xml`: 50 Lucide icons and the filled `bookmark-check`, converted from `lucide-static` **1.82.0** (npm, 2026-11-27) by `tooling/scripts/lucide_to_vector.py` (stroke 1.75, `design/v10/ICONS.md`). Licence: ISC (`Lucide-ISC.txt`). Re-run the script after a version bump; `AppIcon` lists every icon by meaning.
 
 An icon is bundled while a screen uses it or `design/v10/ICONS.md` lists it. On 2026-12-24, when the files of design v8 left the tree, the 30 that met neither left with them: `bell-ring`, `bookmark-check` as an outline, `circle-check`, `circle-user`, `circle-x`, `compass`, `folder`, `gauge`, `grip-vertical`, `heart`, `image`, `list-start`, `maximize`, `minimize`, `monitor`, `moon`, `pencil`, `quote`, `refresh-cw`, `search-x`, `shield-check`, `sparkles`, `sun-moon`, `sunrise`, `sunset`, `user-round`, `users-round`, `video`, `volume-2`, `wifi-off`. One that is needed again is converted again from the same Lucide version.
