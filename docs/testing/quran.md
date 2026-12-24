@@ -74,13 +74,13 @@ The real reader (`MushafScreen`) draws a real page, read by `ReadMushaf` as the 
 
 **What it has found**
 
-Run for the first time on 24 December 2026, it found faults on real pages. They are listed in `KnownFaults.kt`, page by page and look by look, with what was measured:
+Run for the first time on 24 December 2026, it found three kinds of fault on real pages:
 
-- **A line wider than its page,** so that its last word is squeezed or cut. In the pages' own fonts: 21 pages on the design phone, 25 on the owner's phone class at 130%, 12 on a phone on its side. In Digital Khatt: at 100%, page 2 on four of the five screens and page 1 on three; at large text sizes, up to 96 pages.
-- **Letters that change with the text size in the same room:** every page in Digital Khatt; in the pages' own fonts, the basmala's line and a few of the widest pages by up to a pixel.
-- **Letters made smaller by the bars:** in the pages' own fonts, every page wherever the page is fitted to the height and the bars grow with the text.
+- **A line wider than its page,** so that its last word was squeezed or cut. In the pages' own fonts: 21 pages on the design phone, 25 on the owner's phone class at 130%, 12 on a phone on its side. In Digital Khatt: at 100%, page 2 on four of the five screens and page 1 on three (its sixth line, which is very likely what the owner once saw on a phone whose page fonts had not arrived); at large text sizes, up to 96 pages. **Mended the same day:** the page's lines are now measured at the very size they are drawn in, and the letters made smaller by the least that makes every line fit. A whole run finds no such line on any page, screen, font or text size.
+- **Letters that changed with the text size in the same room:** every page in Digital Khatt; in the pages' own fonts, the basmala's line and a few of the widest pages by up to a pixel. **Mended the same day:** the page's size no longer takes the text size at all. A whole run finds none.
+- **Letters made smaller by the bars:** wherever the page is fitted to the height and the bars above and below it grow with the text. This is a question for the design ([design-requests.md](../design-requests.md), round 4, point 9), and it is what `KnownFaults.kt` still lists, page by page and look by look.
 
-The check passes only while what it finds is exactly what is listed: a fault that is not listed fails it, and so does a listed fault that is gone, so mending one means taking it off the list. None of these has been looked at on a phone yet.
+The check passes only while what it finds is exactly what is listed: a fault that is not listed fails it, and so does a listed fault that is gone, so mending one means taking it off the list. None of this has been looked at on a phone that showed the fault.
 
 **Its teeth**
 

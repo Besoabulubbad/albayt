@@ -64,6 +64,7 @@ import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.VerseSizes
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.SurahNameFont
+import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /** A line of a printed Mushaf page, as the layout gives it. */
@@ -154,7 +155,8 @@ fun PrintedPage(
             onBand = { band -> if (band == null) bands.remove(index) else bands[index] = band },
         )
     }
-    val quran = AppTheme.verse(VerseSizes.searchResult).copy(color = AppTheme.page.ink)
+    // The page never follows the text size: its words are first measured at the size a verse has at 100 %.
+    val quran = AppTheme.verseOnPage(VerseSizes.searchResult).copy(color = AppTheme.page.ink)
     // The page's own font draws its words (glyph codes); the basmala and the bands stay in the bundled fonts, since a
     // page font holds only that page's word glyphs (ADR 0013).
     val base = if (pageFont != null) quran.copy(fontFamily = pageFont) else quran
@@ -174,7 +176,7 @@ fun PrintedPage(
             }
             val fitted = remember(lines, page, frame == null, base, basmalaBase, density, printedLineWidth) {
                 val type = if (frame != null) PageType.Framed else PageType.Plain
-                val measure = PageMeasure(lines, measurer, base, basmalaBase, type)
+                val measure = PageMeasure(lines, measurer, base, basmalaBase, type, density)
                 fit(measure, frame?.lines() ?: page, printedLineWidth, density)
             }
             val content = @Composable {
@@ -295,13 +297,18 @@ private fun PageLine(
 /** The page's area in pixels. */
 internal data class PageArea(val width: Int, val height: Int)
 
-/** Measures the page's lines in its two typefaces: the words' [words] and the basmala's [basmala]. */
+/**
+ * Measures the page's lines in its two typefaces: the words' [words] and the basmala's [basmala]. Sizes are worked out
+ * in pixels and given to the text in the sp that are those pixels in [density]: a size in sp is not multiplied, since
+ * Android does not scale sp in proportion at large text sizes.
+ */
 private class PageMeasure(
     private val lines: List<PrintedLine>,
     private val measurer: TextMeasurer,
     val words: TextStyle,
     val basmala: TextStyle,
     val type: PageType,
+    private val density: Density,
 ) {
     private fun width(words: List<PrintedWord>, style: TextStyle, gap: Float) =
         words.sumOf { measurer.measure(it.drawn, style).size.width } + gap * (words.size - 1)
@@ -309,6 +316,42 @@ private class PageMeasure(
     /** The widest line of words, with [gap] between words. */
     fun widest(gap: Float): Float =
         lines.filterIsInstance<PrintedLine.Words>().maxOfOrNull { width(it.words, words, gap) }?.coerceAtLeast(1f) ?: 1f
+
+    /** The words' style with letters of [size] pixels. */
+    fun sized(size: Float): TextStyle = with(density) { words.copy(fontSize = size.toSp()) }
+
+    /**
+     * How much of its room the page's fullest line of words takes with letters of [size] pixels, as the text engine
+     * measures each word at that very size: over 1 when a line is wider than [width]. A centred line is drawn with
+     * [gap] pixels between its words, which do not shrink with the letters; a full line has what is left over.
+     */
+    private fun fill(size: Float, width: Int, gap: Float): Float {
+        val style = sized(size)
+        return lines.filterIsInstance<PrintedLine.Words>().maxOfOrNull { line ->
+            val gaps = if (line.centered) gap * (line.words.size - 1) else 0f
+            width(line.words, style, gap = 0f) / (width - gaps).coerceAtLeast(1f)
+        } ?: 0f
+    }
+
+    /**
+     * The size in pixels, [wanted] or the nearest under it, at which every line of words fits [width] as it is drawn.
+     *
+     * A line that "fits by arithmetic" may not fit when drawn: a text engine may draw letters in whole pixels, so that
+     * a width measured at one size says little of the width at another. So the lines are measured at the size they
+     * will be drawn in. When they do not fit, the size is made smaller in proportion, which is the least; and where
+     * the engine measures the same at that size too, to just under the whole pixel below.
+     */
+    fun fitting(wanted: Float, width: Int, gap: Float): Float {
+        var size = wanted
+        repeat(TRIES) {
+            val fill = fill(size, width, gap)
+            if (fill <= 1f) return size
+            val less = size / fill
+            if (fill(less, width, gap) <= 1f) return less
+            size = minOf(less, ceil(size) - 1f) - HAIR
+        }
+        return size
+    }
 
     /** The lines that share the page's height: in the frame, the surah's band is its title, not a line. */
     val count: Int = lines.count { type != PageType.Framed || it !is PrintedLine.Band }.coerceAtLeast(1)
@@ -319,7 +362,20 @@ private class PageMeasure(
     fun basmala(page: PageArea, gap: Float): TextStyle {
         val line = lines.filterIsInstance<PrintedLine.Basmala>().firstOrNull() ?: return basmala
         val scale = page.width * type.basmalaShare / width(line.words, basmala, gap).coerceAtLeast(1f)
-        return basmala.copy(fontSize = basmala.fontSize * scale, lineHeight = basmala.lineHeight * scale)
+        return with(density) {
+            basmala.copy(
+                fontSize = (basmala.fontSize.toPx() * scale).toSp(),
+                lineHeight = (basmala.lineHeight.toPx() * scale).toSp(),
+            )
+        }
+    }
+
+    private companion object {
+        /** A page that fits at no size in this many steps is drawn at the last: each is a pixel of letter at most. */
+        const val TRIES = 8
+
+        /** Under a whole pixel by this much is a letter of the pixel below. */
+        const val HAIR = 0.01f
     }
 }
 
@@ -328,21 +384,22 @@ private fun fit(measure: PageMeasure, page: PageArea, printedLineWidth: Float?, 
     if (printedLineWidth != null) {
         printed(measure, page, printedLineWidth, density)
     } else {
-        fitted(measure, page, gap = with(density) { Space.s4.toPx() })
+        // The space a centred line's words are drawn apart, as its row rounds it.
+        fitted(measure, page, gap = with(density) { Space.s4.roundToPx().toFloat() }, density)
     }
 
 /**
  * Digital Khatt: the largest type at which every line of words fits the width ([gap] between words) and all the lines
- * fit the height, for this page.
+ * fit the height, for this page. That is worked out from the words measured at one size, then held to what the lines
+ * measure at the size they are drawn in ([PageMeasure.fitting]).
  */
-private fun fitted(measure: PageMeasure, page: PageArea, gap: Float): Fitted {
+private fun fitted(measure: PageMeasure, page: PageArea, gap: Float, density: Density): Fitted = with(density) {
+    val base = measure.words.fontSize.toPx()
     val height = measure.lineHeight
-    val scale = minOf(page.width / measure.widest(gap), page.height / (height * measure.count))
-    return Fitted(
-        words = measure.words.copy(
-            fontSize = measure.words.fontSize * scale,
-            lineHeight = measure.words.lineHeight * scale,
-        ),
+    val ratio = minOf(page.width / measure.widest(gap), page.height / (height * measure.count))
+    val scale = measure.fitting(base * ratio, page.width, gap) / base
+    Fitted(
+        words = measure.sized(base * scale).copy(lineHeight = (measure.words.lineHeight.toPx() * scale).toSp()),
         basmala = measure.basmala(page, gap),
         lineHeight = height * scale,
     )
@@ -350,16 +407,18 @@ private fun fitted(measure: PageMeasure, page: PageArea, gap: Float): Fitted {
 
 /**
  * The page's own font: one size on every page, at which the printed line ([lineWidth] ems) fills the width. The font's
- * words carry the printed space between them, so none is added.
+ * words carry the printed space between them, so none is added. A page with a line wider than the printed one has
+ * letters smaller by the least at which its lines, measured at that size, fit ([PageMeasure.fitting]).
  */
 private fun printed(measure: PageMeasure, page: PageArea, lineWidth: Float, density: Density): Fitted =
     with(density) {
         val base = measure.words.fontSize.toPx()
-        val size = printedSize(page, lineWidth, measure.widest(gap = 0f) / base, measure.type.leastHeight)
+        val wanted = printedSize(page, lineWidth, widest = lineWidth, measure.type.leastHeight)
+        val size = measure.fitting(wanted, page.width, gap = 0f)
         // A line takes its share of the page's height at most; the marks may reach past it, as they do in print.
         val height = minOf(measure.lineHeight * size / base, page.height.toFloat() / measure.count)
         Fitted(
-            words = measure.words.copy(fontSize = size.toSp(), lineHeight = height.toSp()),
+            words = measure.sized(size).copy(lineHeight = height.toSp()),
             basmala = measure.basmala(page, gap = 0f),
             lineHeight = height,
         )
