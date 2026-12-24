@@ -6,7 +6,7 @@
 
 ## Now
 
-**Version 0.1.6 is the newest early version** (24 December 2026): the update's notification follows the update through its states, and its «حدّث» fetches the file without opening the app. The same day, 0.1.5 gave a screen reader each ayah's own words on the Mushaf page, 0.1.4 brought the reader's player bar in the new look, with × to stop, and 0.1.3 made the player say that it is loading until the sound starts. All four reach whoever turned on «النسخ المبكرة» (حسابي ← الإعدادات). **Version 0.1.2 is the newest for everyone** (24 December 2026); it brought that switch. 0.1.0 and 0.1.1 went out on 23 December. [The page to send](https://github.com/Besoabulubbad/albayt/releases/latest), and the link that always gives the newest file, `https://github.com/Besoabulubbad/albayt/releases/latest/download/albayt.apk`. From here every finished piece reaches people as an update.
+**Version 0.1.7 is the newest early version** (24 December 2026): the app asks once for leave to notify of its updates, and says when an update is done. The same day, 0.1.6 made the update's notification follow the update through its states, with a «حدّث» that fetches the file without opening the app, 0.1.5 gave a screen reader each ayah's own words on the Mushaf page, 0.1.4 brought the reader's player bar in the new look, with × to stop, and 0.1.3 made the player say that it is loading until the sound starts. All five reach whoever turned on «النسخ المبكرة» (حسابي ← الإعدادات). **Version 0.1.2 is the newest for everyone** (24 December 2026); it brought that switch. 0.1.0 and 0.1.1 went out on 23 December. [The page to send](https://github.com/Besoabulubbad/albayt/releases/latest), and the link that always gives the newest file, `https://github.com/Besoabulubbad/albayt/releases/latest/download/albayt.apk`. From here every finished piece reaches people as an update.
 
 **Stage 1b, an app to hand out** ([#187](https://github.com/Besoabulubbad/albayt/issues/187)). Published and updating itself; its open lines below each come as a small version.
 
@@ -17,7 +17,7 @@
 - [x] Two paces of versions (owner, 24 Dec; ADR 0043): the switch «النسخ المبكرة» in الإعدادات and the second, earlier place the app asks; every tried version goes there, and about weekly the newest becomes the newest for everyone. **Version 0.1.2** (#206). Tried on the emulator before anyone was offered it: with the switch off nothing was offered, turned on the version showed at once, turned off with no connection it was taken back, and the update went through to 0.1.2; then the published 0.1.1 found 0.1.2 by itself and updated
 - [x] The trial of a candidate runs by itself, in a minute and a half where it took five to eight by hand (#207)
 - [x] The notification's other states and its «حدّث» (U6): downloading, ready and stopped, in place, fetched by a foreground service the press itself starts (ADR 0044). **Version 0.1.6** (#215). Tried on the emulator with the app closed: found by the background check, downloaded from the notification, installed from its «ثبّت», the no-connection state and «أعد المحاولة» from a killed process. That trial found and fixed a fault the tests could not: the "ready" notification went when its service stopped
-- [ ] Found on the owner's phone with the first update: the app asks for leave to show notifications (none showed), and says when an update is done, since the app stayed closed after the install
+- [x] Found on the owner's phone with the first update: the app asks for leave to show notifications (none showed), and says when an update is done, since the app stayed closed after the install. **Version 0.1.7** (#218). Tried on the emulator: the sheet at the first «حدّث» and Android's question after it; the notification «اكتمل تحديث البيت» after the app was replaced while closed. On the emulator's Android 17 the app reopens after its own update, so that notification will first be seen on the owner's phone
 - [ ] A push when a version is published, so the phone learns of it at once (owner, 23 Dec). With Firebase
 - [x] Publishing: the version taken from the tag, the signing key (in GitHub's secrets, and with the owner), and the release workflow that makes the signed file and the small file beside it, as a candidate that is tried before it becomes the newest ([how](docs/guides/release.md)) (#201)
 - [x] On the emulator, with two builds signed by the real key and a temporary pre-release as the published place: an older version found the newer one, fetched it, checked it and installed it, both as a required update and as an ordinary one; the background check told of it with its notification. On Android 17 the system opened the app again by itself (#201)
@@ -51,12 +51,10 @@
 From 24 December 2026 the work goes out in small versions, each holding one thing to try ([the working rhythm](docs/guides/working-rhythm.md), ADR 0043). The order:
 
 1. **The lines of the Mushaf page that do not fit.** The new check that lays out all 604 pages found lines a hair wider than their page on some pages, a few words cut, and, with the fallback font, the sixth line of page 1 too wide: what the owner once saw on a phone. The check is being brought onto today's code and the faults mended.
-2. **Leave to notify, and "the update is done".** The app asks once; after an install a notification says so and opens the app.
-3. **The Moon page, a page per version** (H4 to H10, the city H4b, the reminders H4c), tonight and the city first; the head of the main page names the month with the first of them. Its engine numbers are being prepared.
-4. **Usage counts** with their switch, then **the push when a version is published.** Both need the app registered with Firebase.
-5. **The rules for sizes** on what is built, then **the old design files leave.**
+2. **The Moon page, a page per version** (H4 to H10, the city H4b, the reminders H4c), tonight and the city first; the head of the main page names the month with the first of them. The engine now gives every number these pages need, each held to published tables, and the pages are mapped with a cut into eight versions and eighteen open questions ([the map](docs/specs/moon-pages-map.md)).
+3. **Usage counts** with their switch, then **the push when a version is published.** Both need the app registered with Firebase.
+4. **The rules for sizes** on what is built, then **the old design files leave.**
 
-Beside these, prepared and in review: what the Moon pages need from the engine, each number held to published tables.
 
 Stage 2, قُرآن, is mapped: every board frame against today's code, what is open, and a proposed cut into fifteen small versions ([the map](docs/specs/stage-2-map.md)). Two of them are out: the player saying that it is loading (0.1.3) and the player bar in the new look (0.1.4).
 
@@ -64,6 +62,8 @@ Stage 2, قُرآن, is mapped: every board frame against today's code, what is 
 
 What a version left for a later one, by the working rhythm's rule (a screen's iPhone screenshots until the weekly check, its layout on a phone on its side until the version after).
 
+- **From the Moon engine (#217):** the in-app page «مصادر النص والصوت» names the star catalogue when the page that draws those stars (H9) is built; `THIRD_PARTY.md` names it already.
+- **The weekly iPhone check has not run since 0.1.3.** The shared code of every module compiles for iPhone after tonight's changes (checked on 24 December); its tests, pictures and the app's build are due.
 - **From 0.1.4:** the iPhone pictures of the new player bar. The old player's iPhone pictures were removed with it; the weekly iPhone check records the new ones.
 
 - Paid with 0.1.3: the iPhone screenshots of الإعدادات with the switch (42 changed, 6 new), and the scripted trial's step for Play Protect's scan, which ran with the 0.1.3 file.
@@ -74,8 +74,8 @@ What a version left for a later one, by the working rhythm's rule (a screen's iP
 | Stage | What | State |
 |---|---|---|
 | 0 | A clean start | Done |
-| 1 | The theme and the main page | The theme, the main page and the icon are in; the Moon page (seven pages), the rules for sizes and the old design files are left |
-| 1b | An app to hand out, with its whole update cycle | Version 0.1.2 is published for everyone and updates itself, with early versions; the notification in all its states is out as 0.1.6. Leave to notify, the push and usage counts each come as a small version |
+| 1 | The theme and the main page | The theme, the main page and the icon are in; the Moon page's engine is ready and its seven pages mapped; the pages themselves, the rules for sizes and the old design files are left |
+| 1b | An app to hand out, with its whole update cycle | Version 0.1.2 is published for everyone and updates itself, with early versions; the notification in all its states, the leave to notify and the word that an update is done are out to early versions (0.1.6, 0.1.7). The push and usage counts are left, and need Firebase |
 | 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Mapped, and begun with the player. The engine, the search and the reader work today in the old look. The player saying that it is loading is built (0.1.3). [The map](docs/specs/stage-2-map.md) lists every screen and a cut into small versions |
 | 3 | «دراسة» and المرجعيات: words and roots, similar verses, notes, bookmarks, collections | Not started. The data behind them is built |
 | 4 | ذِكر and the radio | Not started |
@@ -115,6 +115,10 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 24 Dec 2026 | The scripted trial leaves permissions as a phone has them, so it meets the sheet for leave to notify | #219 |
+| 24 Dec 2026 | **Version 0.1.7 published** to early versions, after its scripted trial | tag `v0.1.7` |
+| 24 Dec 2026 | The app asks once for leave to notify of its updates, and says when an update is done | #218 |
+| 24 Dec 2026 | What the Moon pages need from the engine (paths, a night's moon, the next crescent, the road among the stars, the month), each held to published tables; the map of the Moon pages | #217 |
 | 24 Dec 2026 | **Version 0.1.6 published** to early versions, after its scripted trial | tag `v0.1.6` |
 | 24 Dec 2026 | The update's notification in all its states (U6), with a download that runs with the app closed; ADR 0044 | #215 |
 | 24 Dec 2026 | **Version 0.1.5 published** to early versions, after its scripted trial | tag `v0.1.5` |
