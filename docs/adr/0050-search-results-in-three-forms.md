@@ -47,4 +47,4 @@ The app holds each verse in ordinary spelling with its vowel marks (Tanzil's sim
 
 ## Links
 
-- ADR [0036](0036-design-v10-final.md), [0033](0033-the-1405h-print.md); `docs/specs/search-rules.md`; `docs/testing/search.md`
+- ADR [0036](0036-design-v10-final.md), [0033](0033-one-printing-1405.md); `docs/specs/search-rules.md`; `docs/testing/search.md`
