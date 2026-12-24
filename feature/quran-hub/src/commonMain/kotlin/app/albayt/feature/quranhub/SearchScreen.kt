@@ -114,6 +114,8 @@ fun SearchScreen(
             visible = state.picking != null,
             onDismiss = { onIntent(SearchIntent.ListPlaces(null)) },
             reducedMotion = reducedMotion,
+            // The places are a list that scrolls by itself.
+            scrolls = false,
         ) {
             state.picking?.let { PlaceList(it, state, format, onIntent) }
         }

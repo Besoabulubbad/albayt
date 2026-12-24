@@ -10,14 +10,26 @@ object PageMeta {
     const val REACHES_TOP = "albayt.reachesTop"
 
     /**
-     * The page is one of the always-dark ones, and the strip behind the status bar over it is dark with it. While
-     * such a page fades in over another, that strip fades in with it, so that what the page under it draws there
-     * (the Moon page's moon) goes out evenly with the rest.
+     * The page is one of the always-dark ones. The strip behind the status bar over it is dark with it, and so are
+     * the empty sides of its column on a wide screen. While such a page fades in over another, they fade in with it,
+     * so that what the page under it draws there (the Moon page's moon) goes out evenly with the rest.
      */
     const val NIGHT = "albayt.night"
 
+    /**
+     * The page fills the width of the screen. Every other page keeps the phone layout, in a column in the middle of
+     * a wide screen; the reader is the one exception (design answers, "Sizes").
+     */
+    const val FILLS_WIDTH = "albayt.fillsWidth"
+
     /** The metadata of a page that reaches the top. */
     val reachesTop: Map<String, Any> = mapOf(REACHES_TOP to true)
+
+    /** The metadata of an always-dark page that reaches the top. */
+    val nightReachingTop: Map<String, Any> = mapOf(REACHES_TOP to true, NIGHT to true)
+
+    /** The metadata of a page that fills the width. */
+    val fillsWidth: Map<String, Any> = mapOf(FILLS_WIDTH to true)
 
     /** The metadata of an always-dark page that ends under the status bar. */
     val night: Map<String, Any> = mapOf(NIGHT to true)

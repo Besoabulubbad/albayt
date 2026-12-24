@@ -1,12 +1,8 @@
 package app.albayt.feature.home
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
@@ -19,8 +15,8 @@ import app.albayt.core.analytics.LockedPlace
 import app.albayt.core.designsystem.component.HeadAccount
 import app.albayt.core.designsystem.component.HeadMoon
 import app.albayt.core.designsystem.component.MainHead
-import app.albayt.core.designsystem.component.MainRow
-import app.albayt.core.designsystem.component.MainSquare
+import app.albayt.core.designsystem.component.MainPage
+import app.albayt.core.designsystem.component.MainPlace
 import app.albayt.core.designsystem.component.PlaceMark
 import app.albayt.core.designsystem.component.Toast
 import app.albayt.core.designsystem.icon.AppIcon
@@ -67,7 +63,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The main page, stateless (design v10 H1 and H1c): the head, then قُرآن as the one square, then ذِكر, ضِياء and
- * فُرقان as rows. Each is an icon in a circle and a name; nothing else.
+ * فُرقان as rows. Each is an icon in a circle and a name; nothing else. On a short screen (a phone on its side) the
+ * square stands beside the rows, so the first screen is whole (Z1); the design system's `MainPage` lays it out.
  *
  * - [line] is the one line under the head, when something wants the place; the app's shell decides which.
  * - There are no accounts yet, so the head is the visitor's (H1c). Its chip says «حسابي»: the board's «دخول» comes
@@ -86,39 +83,41 @@ fun HomeScreen(
     val format = remember(language) { AppFormatter(language) }
     val closed = PlaceMark.Locked(stringResource(Res.string.home_locked))
     val openClosed = { place: LockedPlace? -> { onIntent(HomeIntent.OpenClosed(place)) } }
+    val openQuran = { onIntent(HomeIntent.OpenQuran) }
     Box(modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = Space.s16),
-            verticalArrangement = Arrangement.spacedBy(Space.s12),
-        ) {
-            MainHead(
-                title = stringResource(Res.string.home_app_name),
-                moon = state.moon?.let { moon ->
-                    HeadMoon(
-                        lit = moon.litFraction.toFloat(),
-                        waxing = moon.waxing,
-                        label = stringResource(Res.string.home_moon, stringResource(phaseName(moon.phase))),
-                        onClick = { onIntent(HomeIntent.OpenMoon) },
-                        southernSky = moon.southernSky,
-                    )
-                },
-                account = HeadAccount.SignIn(stringResource(Res.string.home_account)) {
-                    onIntent(HomeIntent.OpenAccount)
-                },
-                line = state.moon?.let { headLine(it, format) },
-            )
+        MainPage(
+            head = {
+                MainHead(
+                    title = stringResource(Res.string.home_app_name),
+                    moon = state.moon?.let { moon ->
+                        HeadMoon(
+                            lit = moon.litFraction.toFloat(),
+                            waxing = moon.waxing,
+                            label = stringResource(Res.string.home_moon, stringResource(phaseName(moon.phase))),
+                            onClick = { onIntent(HomeIntent.OpenMoon) },
+                            southernSky = moon.southernSky,
+                        )
+                    },
+                    account = HeadAccount.SignIn(stringResource(Res.string.home_account)) {
+                        onIntent(HomeIntent.OpenAccount)
+                    },
+                    line = state.moon?.let { headLine(it, format) },
+                )
+            },
             // The one line under the head (an update, a role, the word about usage data), when there is one.
-            line()
-            MainSquare(stringResource(Res.string.home_quran), AppIcon.Quran, { onIntent(HomeIntent.OpenQuran) })
-            MainRow(stringResource(Res.string.home_dhikr), AppIcon.OnAir, openClosed(null), mark = closed)
-            MainRow(stringResource(Res.string.home_diyaa), AppIcon.Diyaa, openClosed(LockedPlace.Diyaa), mark = closed)
-            MainRow(
-                stringResource(Res.string.home_furqan),
-                AppIcon.Furqan,
-                openClosed(LockedPlace.Furqan),
-                mark = closed,
-            )
-        }
+            line = line,
+            first = MainPlace(stringResource(Res.string.home_quran), AppIcon.Quran, openQuran),
+            others = listOf(
+                MainPlace(stringResource(Res.string.home_dhikr), AppIcon.OnAir, openClosed(null), closed),
+                MainPlace(stringResource(Res.string.home_diyaa), AppIcon.Diyaa, openClosed(LockedPlace.Diyaa), closed),
+                MainPlace(
+                    stringResource(Res.string.home_furqan),
+                    AppIcon.Furqan,
+                    openClosed(LockedPlace.Furqan),
+                    closed,
+                ),
+            ),
+        )
         if (state.soon) {
             LaunchedEffect(Unit) {
                 delay(SOON_MS)

@@ -212,8 +212,10 @@ private fun ReaderContent(
             visible = state.askMobileData,
             onDismiss = { onIntent(MushafIntent.PostponeMobileData) },
             reducedMotion = reducedMotion,
+            // The two answers stay at the sheet's bottom while its words scroll (the board's Z5).
+            actions = { MobileDataAnswers(onIntent) },
         ) {
-            MobileDataQuestion(format, onIntent)
+            MobileDataQuestion(format)
         }
         // Over the sheet, so the confirmation is seen while the sheet is open.
         Notice(state.notice, onIntent, Modifier.align(Alignment.TopCenter))
@@ -531,7 +533,7 @@ private fun FontsLine(state: MushafUiState, format: AppFormatter) {
 
 /** The one-time question on mobile data (ADR 0013): the size, then «نزّل الآن» or «على Wi-Fi فقط». */
 @Composable
-private fun MobileDataQuestion(format: AppFormatter, onIntent: (MushafIntent) -> Unit) {
+private fun MobileDataQuestion(format: AppFormatter) {
     val megabytes = MushafFonts.TOTAL_BYTES / BYTES_PER_MEGABYTE
     BasicText(
         stringResource(Res.string.reader_fonts_title),
@@ -541,6 +543,10 @@ private fun MobileDataQuestion(format: AppFormatter, onIntent: (MushafIntent) ->
         stringResource(Res.string.reader_fonts_body, format.digits(megabytes)),
         style = AppTheme.text.body.copy(color = AppTheme.colors.textMuted),
     )
+}
+
+@Composable
+private fun MobileDataAnswers(onIntent: (MushafIntent) -> Unit) {
     Button(
         stringResource(Res.string.reader_fonts_now),
         { onIntent(MushafIntent.AnswerMobileData(allow = true)) },

@@ -5,6 +5,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -17,12 +19,14 @@ import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.MarkHead
+import app.albayt.core.designsystem.component.ModalSheet
 import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.SearchField
 import app.albayt.core.designsystem.component.SearchFieldLabels
 import app.albayt.core.designsystem.component.SectionHeader
 import app.albayt.core.designsystem.component.SegmentedControl
+import app.albayt.core.designsystem.component.SheetText
 import app.albayt.core.designsystem.component.StepSlider
 import app.albayt.core.designsystem.component.Switch
 import app.albayt.core.designsystem.component.Toast
@@ -33,6 +37,7 @@ import app.albayt.core.designsystem.component.TurningRing
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.testing.SnapshotCase
+import app.albayt.core.testing.SnapshotScreen
 
 /**
  * The shared components of design v10, each in its states. Sample copy only: screens pass their own strings. Every
@@ -46,9 +51,36 @@ internal val componentSnapshots = listOf(
     SnapshotCase("settingsPieces") { SettingsPiecesSheet() },
     SnapshotCase("bars") { BarsSheet() },
     SnapshotCase("feedback") { FeedbackSheet() },
+    // A sheet on its page (U3's words): on a phone on its side and on a tablet it is 560 wide at most, in the middle,
+    // never taller than nine tenths of the screen; its words scroll and its two answers stay at its bottom (Z5).
+    SnapshotCase("sheetWithAnswers", screen = SnapshotScreen.Page) { SheetWithAnswersSheet() },
 )
 
 private val noop: () -> Unit = {}
+
+/** A page with a sheet open over it: the page's rows under the scrim, the sheet's words, and its two answers. */
+@Composable
+private fun SheetWithAnswersSheet() = Box(Modifier.fillMaxSize()) {
+    Column {
+        TopBar("الإعدادات", back = TopBarBack("رجوع", noop))
+        RowListSheet()
+    }
+    ModalSheet(
+        visible = true,
+        onDismiss = noop,
+        actions = {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.s8), modifier = Modifier.padding(top = Space.s4)) {
+                Button("تابع", noop, Modifier.fillMaxWidth())
+                Button("ليس الآن", noop, Modifier.fillMaxWidth(), ButtonKind.Secondary)
+            }
+        },
+    ) {
+        SheetText(
+            title = "اسمح للبيت بتثبيت التحديث",
+            text = "سيسألك أندرويد مرة واحدة أن تسمح للبيت بتثبيت التطبيقات. نستعمل ذلك لتحديث البيت نفسه فقط.",
+        )
+    }
+}
 
 /** A list of rows as the board draws it (A1, U8): each kind of end a row can have. */
 @Composable

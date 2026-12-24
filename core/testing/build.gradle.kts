@@ -21,6 +21,8 @@ kotlin {
             // ScreenshotSuite: its subclasses inherit the runner, config and compose rule.
             api(libs.robolectric)
             api(libs.robolectric.annotations)
+            // RuntimeEnvironment: a whole-screen variant is drawn on a device of its own size.
+            implementation(libs.robolectric.shadowsFramework)
             api(libs.junit)
             api(libs.compose.uiTestJunit4)
             implementation(libs.roborazzi)

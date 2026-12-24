@@ -36,14 +36,14 @@ import kotlin.time.Duration.Companion.minutes
 /** The Moon page, tonight, and the pages its doors open. */
 fun EntryProviderScope<NavKey>.moonEntries(navigator: Navigator) {
     // Tonight's page reaches the top of the screen, so that its moon is whole while the page fades in or out.
-    entry<MoonKey>(metadata = PageMeta.reachesTop) { MoonRoute(navigator) }
+    entry<MoonKey>(metadata = PageMeta.nightReachingTop) { MoonRoute(navigator) }
     entry<MoonMonthKey>(metadata = PageMeta.night) { MoonMonthRoute(navigator) }
     entry<MoonCrescentKey>(metadata = PageMeta.night) { MoonCrescentRoute(navigator) }
     entry<MoonMomentsKey>(metadata = PageMeta.night) { MoonMomentsRoute(navigator) }
     entry<MoonSunKey>(metadata = PageMeta.night) { MoonSunRoute(navigator) }
     entry<MoonWhyKey>(metadata = PageMeta.night) { MoonWhyRoute(navigator) }
     entry<MoonNowKey>(metadata = PageMeta.night) { MoonNowRoute(navigator) }
-    entry<MoonRemindersKey>(metadata = PageMeta.reachesTop) { MoonRoute(navigator, reminders = true) }
+    entry<MoonRemindersKey>(metadata = PageMeta.nightReachingTop) { MoonRoute(navigator, reminders = true) }
 }
 
 /** The Moon page with its ViewModel and navigation; [MoonScreen] is the stateless part. */

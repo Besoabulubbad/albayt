@@ -1,9 +1,12 @@
 package app.albayt.feature.moon
 
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -14,11 +17,13 @@ import androidx.compose.ui.semantics.semantics
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.ListRow
+import app.albayt.core.designsystem.component.LocalShortScreen
 import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.SearchField
 import app.albayt.core.designsystem.component.SearchFieldLabels
 import app.albayt.core.designsystem.icon.AppIcon
+import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.model.City
@@ -39,15 +44,35 @@ import org.jetbrains.compose.resources.stringResource
  * - While the phone finds its place a ring turns at the row's end. If it cannot, or leave is refused, the row says
  *   «الموقع غير متاح ، اختر مدينتك من القائمة», and the list is still there.
  * - A search that finds nothing says so in one line.
+ * - On a short screen (a phone on its side) nothing is kept in place: the row, the search and the cities scroll
+ *   together under the title, so the cities are not left a sliver (design answers, "Sizes").
  */
 @Composable
 internal fun ColumnScope.CitySheetContent(sheet: CitySheet, onIntent: (MoonIntent) -> Unit, reducedMotion: Boolean) {
-    val colors = AppTheme.colors
     BasicText(
         stringResource(Res.string.moon_cities_title),
-        style = AppTheme.text.subhead.copy(color = colors.text),
+        style = AppTheme.text.subhead.copy(color = AppTheme.colors.text),
         modifier = Modifier.semantics { heading() },
     )
+    if (LocalShortScreen.current) {
+        // A new list starts from its top.
+        Column(
+            modifier = Modifier.weight(1f).verticalScroll(remember(sheet.cities) { ScrollState(0) }),
+            verticalArrangement = Arrangement.spacedBy(Space.s12),
+        ) {
+            Ways(sheet, onIntent, reducedMotion)
+            Cities(sheet, scrolls = false, onIntent)
+        }
+    } else {
+        Ways(sheet, onIntent, reducedMotion)
+        // The list keeps its room whatever it holds, so the sheet does not jump while a name is typed.
+        Box(Modifier.weight(1f)) { Cities(sheet, scrolls = true, onIntent) }
+    }
+}
+
+/** The two ways to a city: the phone's rough place, and a name to search for. */
+@Composable
+private fun Ways(sheet: CitySheet, onIntent: (MoonIntent) -> Unit, reducedMotion: Boolean) {
     RowList(inSheet = true) {
         ListRow(
             title = stringResource(Res.string.moon_cities_location),
@@ -65,28 +90,30 @@ internal fun ColumnScope.CitySheetContent(sheet: CitySheet, onIntent: (MoonInten
         placeholder = stringResource(Res.string.moon_cities_search),
         labels = SearchFieldLabels(clear = stringResource(Res.string.moon_cities_clear)),
     )
-    // The list keeps its room whatever it holds, so the sheet does not jump while a name is typed.
-    Box(Modifier.weight(1f)) {
-        if (sheet.cities.isNotEmpty()) {
-            CityList(sheet.cities, onChoose = { onIntent(MoonIntent.Choose(it)) })
-        } else if (!sheet.searching) {
-            BasicText(
-                stringResource(Res.string.moon_cities_none),
-                style = AppTheme.text.meta.copy(color = colors.textMuted),
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            )
-        }
+}
+
+/** The cities found, or the line that says none was. With [scrolls] the list moves in its own room. */
+@Composable
+private fun Cities(sheet: CitySheet, scrolls: Boolean, onIntent: (MoonIntent) -> Unit) {
+    if (sheet.cities.isNotEmpty()) {
+        CityList(sheet.cities, scrolls, onChoose = { onIntent(MoonIntent.Choose(it)) })
+    } else if (!sheet.searching) {
+        BasicText(
+            stringResource(Res.string.moon_cities_none),
+            style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted),
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
     }
 }
 
 @Composable
-private fun CityList(cities: List<City>, onChoose: (City) -> Unit) {
+private fun CityList(cities: List<City>, scrolls: Boolean, onChoose: (City) -> Unit) {
     val language = LocalAppLanguage.current
     val format = remember(language) { AppFormatter(language) }
     // Two cities of one name are told apart by their region.
     val shared = remember(cities) { cities.groupingBy { it.name }.eachCount().filterValues { it > 1 }.keys }
     // A new list starts from its top.
-    RowList(inSheet = true, scroll = remember(cities) { ScrollState(0) }) {
+    RowList(inSheet = true, scroll = if (scrolls) remember(cities) { ScrollState(0) } else null) {
         cities.forEachIndexed { index, city ->
             if (index > 0) Divider()
             ListRow(

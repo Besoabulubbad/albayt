@@ -8,13 +8,15 @@ import app.albayt.core.domain.MoonToday
 import app.albayt.core.model.HijriMonth
 import app.albayt.core.model.MoonPhaseName
 import app.albayt.core.testing.SnapshotCase
+import app.albayt.core.testing.SnapshotScreen
 
 /**
  * The main page (design v10 H1, as a visitor sees it: H1c) in its states. Light and dark at 100, 130 and 200 %, also
- * at 320 dp.
+ * at 320 dp. The page and the page with a line under its head are also drawn on a phone on its side, where قُرآن
+ * stands beside the rows (Z1), and on a tablet, in the column (Z6).
  */
 internal val homeSnapshots = listOf(
-    SnapshotCase("home", fullMatrix = true) { HomeScreen(HomeUiState(moon), {}) },
+    SnapshotCase("home", fullMatrix = true, screen = SnapshotScreen.Page) { HomeScreen(HomeUiState(moon), {}) },
     SnapshotCase("home_withPlace") {
         HomeScreen(HomeUiState(moon.copy(lunarNight = 25, lunarMonth = HijriMonth.Rajab)), {})
     },
@@ -38,7 +40,7 @@ internal val homeSnapshots = listOf(
         }
     },
     // The line that says counting is on (H1f); the app's shell gives the real one.
-    SnapshotCase("home_usageLine", fullMatrix = true) {
+    SnapshotCase("home_usageLine", fullMatrix = true, screen = SnapshotScreen.Page) {
         HomeScreen(HomeUiState(moon.copy(lunarNight = 15, lunarMonth = HijriMonth.Rajab)), {}) {
             HeadNotice(
                 title = "نعدّ ما يُستخدم في البيت ، لنحسّنه",

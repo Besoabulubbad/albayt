@@ -24,6 +24,7 @@ Built 23 December 2026. The board draws it; these are the decisions on top of th
 - **ذِكر is closed, with a lock,** until its own stage (4), like ضِياء and فُرقان. The board draws it open.
 - **A tap on a closed place** says «قريبًا» in a line of confirmation for four seconds, and goes nowhere.
 - **At 200% text** قُرآن's square lies down as a row like the others, as the board draws it.
+- **On a phone on its side** قُرآن stands beside the three rows, so the first screen is whole (Z1): see "Every shape of screen" below.
 - **A place whose screen is not built yet** says so, with the way back. No place leads to a dead end. (Every place the main page opens today is built.)
 
 **One history**
@@ -48,6 +49,44 @@ Built 24 December 2026, as the board draws it.
 - Where the bar is 420 dp wide or more (a phone on its side, a tablet) the caption sits beside the controls on one row.
 - **× replaces the long press** that used to stop the recitation: nothing in the reader's player exists only as a long press any more (brief, "Removed").
 - The speed's text follows the text size only as far as its target holds it, so a sixth control is never pushed off the bar.
+
+### Every shape of screen: the column, the phone on its side, sheets (Z1, Z5, Z6)
+
+Built 24 December 2026, on what the app has today. The rules are the design's (the answers file, "Sizes"); these are the decisions on top of them. Their numbers are the token file's: `size.columnMaxWidth` and `size.sheetMaxWidth` (560), `size.shortHeightBelow` (480), `share.sheetMaxHeight` (nine tenths).
+
+**The column**
+
+- **Every page but the reader keeps the phone layout, in a column in the middle, at most 560 dp wide.** The sides stay empty. The app's shell does it for every page, in one place, so a new page is in its column without doing anything. On a phone held upright the column is the whole screen and nothing changes.
+- **The reader fills the width,** as before: its page says so to the shell.
+- **The sides show the ground of the page:** the app's own, and the Moon pages' dark under a Moon page, where they come and go with the page.
+- **The dock keeps to the column** under every page (Z6: the bottom bar stays at the bottom of the column). The page of a required update (U4) is in the column too.
+- **No screen is locked to one direction.**
+
+**A short screen: under 480 dp of height**
+
+- **The height that counts is the room a page has:** under the status bar, over the dock and over the keyboard. So a phone upright with its keyboard open is short too, as the design says.
+- **The main page puts قُرآن beside the three rows (Z1):** the square 190 wide at the start, as tall as the rows; the rows 12 from it, sharing the height, 10 apart; 6 under the head. With the head, all of it fits a phone on its side without scrolling. Nothing else is rearranged.
+- **It needs width as well as shortness:** the square stands beside the rows only where the rows keep at least the width a 320 dp phone gives them, which is from 522 dp. A room that is short and narrow (a small split window) keeps the upright layout and scrolls.
+- **At large text the square stays beside the rows** on a short screen, and grows with them; it does not lie down as a row there, since it is no longer a fixed square that a long name could leave.
+- **With a line under the head** (an update, the word about counting) the page is taller than a phone on its side and scrolls.
+- **No other page has a short form of its own yet:** each keeps its layout in the column and scrolls under its top bar. الإعدادات and the Moon pages are pictured that way; the index, the search, the downloads, حسابي, «عن البيت», the sources and «ما نحفظه عنك» are in the column by the same rule and have no picture on a phone on its side yet.
+
+**Sheets**
+
+- **A sheet is never taller than nine tenths of its room,** so the page under it always shows.
+- **What is taller scrolls inside the sheet, and the sheet's main button stays at its bottom (Z5).** This holds for every sheet without its doing anything: the sheet's content scrolls by itself. The sheets with answers keep them in place: before Android's question on installing (U3), before the phone's question on notifications (the update's and the moon's), the question on mobile data (the reader's and the downloads'), and deleting a surah's recitation.
+- **A sheet whose content is a list that scrolls by itself** (the cities, the places of the advanced search) keeps its head in place over the list. **On a short screen the city sheet lets all of it scroll,** the row for the phone's place, the search and the cities together under the title, so the cities are not left a sliver.
+- **A sheet is at most 560 dp wide, in the middle,** over the reader as well. **Its scrim covers the whole width,** the empty sides of the column too, and a tap anywhere on it closes the sheet.
+
+**Checked by**
+
+- Tests that lay the real components out and read where everything is: the main page on five shapes of screen, a sheet's height, width, scrolling and pinned button, a tap on the scrim beside the column; and the real shell on a phone on its side, where the pages keep to the column, a sheet is 560 in the middle and the reader fills the width.
+- Pictures on Android, as the board draws the two shapes: a phone on its side at 800 by 360 (light and dark, at 100, 130 and 200%) and a tablet upright at 800 by 1140 (light and dark). They are drawn for the pages whose layout answers to the shape: the main page (alone, and with a line under its head), الإعدادات, each Moon page, the Moon page's two sheets, and a sheet with two answers.
+
+**Not built yet**
+
+- **A page's top bar does not scroll away on a short screen.** The design lets the top bar of a page with nothing pinned leave with the page and come back on the first pull down. Today every top bar stays, as it does upright.
+- The short forms of the live (Z3, Z4) come with the live. The reader on its side (Z2) is as built before.
 
 ### The app's own update (U1 to U6)
 
