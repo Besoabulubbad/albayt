@@ -50,7 +50,7 @@
 6. The page behind «ملاحظاتي» in Q1c.
 7. The page behind «الكل» beside «علاماتي».
 8. Q1c under the chips «العلامات», «المجموعات» and «الملاحظات».
-9. One collection, opened: its ayahs, the note on each, its menu. **Settled, 24 December 2026:** the owner chose one setting for every list of verses (ADR 0050): a root's places, the similar verses, a collection's ayahs and the notes list draw a verse in the form chosen in الإعدادات; a verse shown by itself stays printed.
+9. One collection, opened: its ayahs, the note on each, its menu.
 10. Renaming and deleting a collection, taking an ayah out of one, deleting a note, each with its question and its words.
 11. A word's row when the word has no root.
 12. Q8 while a recitation plays, on a phone on its side, and at the first and last ayah of the Quran.
@@ -115,7 +115,7 @@ Nothing here is decided.
 
 **How a verse is drawn in a list**
 
-9. **ADR 0050 and this stage's lists.** ADR 0050 lets a "list of search results" be plain text, plain by default, and keeps ADR 0036's printed shape for "a verse quoted on any other screen". ADR 0036 names "study, collections" as printed, and Q8r and Q9r draw them so. No document says which the list of a root's places is. If the tap opens the advanced search set to «الجذر», it is the search's own list and follows «نتائج البحث»; if it is a list of «دراسة», it is "another screen". The same holds for the similar verses, a collection's ayahs and the notes. The owner's reason in ADR 0050, an eye running down many verses to find one, fits a root's list too: `SOURCES.md` pins one root at 1,722 places. The table of sizes has no row for a root's place either.
+9. **ADR 0050 and this stage's lists.** ADR 0050 lets a "list of search results" be plain text, plain by default, and keeps ADR 0036's printed shape for "a verse quoted on any other screen". ADR 0036 names "study, collections" as printed, and Q8r and Q9r draw them so. No document says which the list of a root's places is. If the tap opens the advanced search set to «الجذر», it is the search's own list and follows «نتائج البحث»; if it is a list of «دراسة», it is "another screen". The same holds for the similar verses, a collection's ayahs and the notes. The owner's reason in ADR 0050, an eye running down many verses to find one, fits a root's list too: `SOURCES.md` pins one root at 1,722 places. The table of sizes has no row for a root's place either. **Settled, 24 December 2026:** the owner chose one setting for every list of verses (ADR 0050): a root's places, the similar verses, a collection's ayahs and the notes list draw a verse in the form chosen in الإعدادات; a verse shown by itself stays printed.
 10. **Q8r against its own picture.** The caption says that with the gap of 0.14 "this ayah stays on one line". The picture `board/real/Q8-360-100-L.png` shows it on two.
 
 **Notes**
