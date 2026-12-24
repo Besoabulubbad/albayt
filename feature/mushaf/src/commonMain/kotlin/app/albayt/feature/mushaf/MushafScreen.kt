@@ -311,10 +311,10 @@ private fun Pages(
         }
     }
     // The reader turns to the page of the ayah being recited.
-    val still = LocalReducedMotion.current
+    val lessMotion = LocalReducedMotion.current
     LaunchedEffect(state.follow) {
         val page = state.follow ?: return@LaunchedEffect
-        pager.turnTo(page - 1, still)
+        pager.turnTo(page - 1, lessMotion)
         onIntent(MushafIntent.Followed)
     }
     // Where the selection is on each page, and the pages' area, to place the ayah bar beside it.
