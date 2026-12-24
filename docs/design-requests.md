@@ -110,6 +110,10 @@ H4 and H4b are built (24 December 2026). The board gives one evening in one city
 
 The final package left three choices to the owner. The owner handed them to engineering on 23 December ("you decide"). Each takes the designer's own default.
 
+- **How one page gives way to the next** (24 December 2026). The board is still, and the token file gives times and easings but no motion between pages. The owner chose the shape from a live preview (`docs/specs/screens.md`, "One page gives way to the next"). Decided inside that shape, not asked:
+  - **The step is 16.** How far the arriving page moves into place, and the leaving page out of it on the way back. Enough to say which way the page lies, too little to be a slide. It is a named size inside the design system, beside the sizes read from the board.
+  - **The times are the design's:** `fast` for the page that leaves, `base` for the one that arrives, `slow` in all.
+  - **Back under the finger is even,** over `slow`, with the page before already there underneath. The two-step change cannot follow a finger: for a third of the way there would be no page at all.
 - **Profile pictures are drawn without eyes or mouths.** The set with eyes is not used.
 - **The moon page's sentences** are the designer's drafts, as written in the answers file.
 - **«قد لا تراه العين»** is said when the crescent is under 5° at sunset or stays under 40 minutes, as on the board.
