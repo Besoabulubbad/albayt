@@ -295,6 +295,24 @@ Also decided while building, where the package is silent:
   - **A collection's row says how many ayahs it holds,** in the app's plural («آية واحدة», «آيتان», «٣ آيات», «١٢ آية»); an empty one says «لا آيات».
   - **The ayah bar follows «حجم النص».** Q3 says the bar wraps at large text. On Android the bar's own window took the phone's text size and not the app's; it is now given the app's.
   - **Not drawn in this version:** «ملاحظة» and «ادرس» under «المزيد» (their places are stage 3). «المزيد» keeps the sheet it had, with «نزّل تلاوة …», until then.
+- **«إعدادات القراءة» (Q5),** where the board is silent or the app differs from it (24 December 2026; the stage-2 map's open points 9, 12 and 16):
+  - **«الضغط على آية يفتح» is not drawn.** Its second choice, «الدراسة مباشرة», leads to «دراسة» (stage 3), and a control whose place does not exist is not drawn. A choice of one, «أدوات الآية» alone, is not a choice, so the whole of it waits. It joins on top of the sheet, as the board has it, when «دراسة» exists.
+  - **The rows «استمع حتى» and «مؤقت النوم» are not drawn yet.** The player's part is built apart from the sheet; the rows wait for the place where each choice is made, which the board does not draw (the map's open point 13).
+  - **«الهوامش» stays, right after «لون الصفحة».** The answers say it stays as built if it exists, and that v10 does not draw it. It is the page's other look, so it stands with the page's colour, over the list.
+  - **«أبقِ الشاشة مضيئة» is on until the person turns it off.** No words give its default. The board draws its switch on, and every other control of Q5 is drawn in the state the brief names as its default («كالتطبيق», «نهاية السورة», «متوقف»); «أخفِ الأشرطة وحدها», drawn on beside it, was read the same way. The answers say of the two switches "as on the board".
+  - **When the screen is held.** The board gives the switch and nothing more. It holds only while the reader is the screen in front, the place the switch belongs to: not on the index, not on the search or «التنزيلات» opened over the reader, not while a recitation goes on outside the reader, and not once the app is behind another. The phone's own sleep is the person's setting everywhere else.
+  - **What «لون الصفحة» changes.** The answers: "Only the paper and the ink change", and the page "takes all eight colours of its own light or dark set, whatever the app's theme". Until now the choice turned the whole look of the reader, its sheets too. Now:
+    - With the page: everything drawn in the page's own colours. That is the page, its bands and frame, the line over it and the page bar, the line of the fonts' progress, and the top bar's icons (the board's `.rtop` is on paper).
+    - On the page's side, though they are the app's components: what stands on the paper with no ground of its own (the words and the button of a page that could not be opened, a focus ring), and what is filled with the ink of the ground under it (the ayah bar and the line of confirmation, which are `text` with `bg` words). On a dark page in a light app the last two were black on the dark paper and lost their edge; they are drawn as a dark app draws them. The answers say they "stand out by themselves", which holds only against the ground they were coloured for.
+    - The app's look: every sheet, and the player bar. They have a ground and an outline of their own. A dark page in a light app therefore has a light player bar under it. **Still open:** whether the player bar should take the page's side too.
+  - **Behind the phone's bars in the reader** the ground is the page's paper, as before, now in the page's own colour, and on Android the bars' icons follow the page's side there. **Still owed:** the same on the iPhone, where the app can only turn the side of its whole window, which would turn the app's look with it.
+  - **The line under «التنزيلات»** is drawn once, «الصفحات كلها على جهازك». For the other states it takes the words of the pages' row in «التنزيلات», so one thing reads the same in both places: «يُنزَّل ، ١٢٠ من ٦٠٤», «ينتظر Wi-Fi ، ١٢٠ من ٦٠٤», «ينتظر الاتصال ، ١٢٠ من ٦٠٤». It speaks of the Mushaf's pages only, as the board's example does, and is not drawn until the phone has said how many pages it holds. It does not say the size, which the page itself says.
+  - **The rows have no icon.** Q5 draws none; the built row of «التنزيلات» had one.
+  - **The labels over the two choices** are in `label`, as Q5's `t-label`; they were in `subhead`. Each is a heading for a screen reader.
+  - **A switch is spoken «مفعّل» or «مغلق»,** the words the app's other switches have.
+  - **The reader's question on mobile data takes Q10b's words.** Its last sentence sent the person to «إعدادات القراءة» for a choice that is no longer there. Its look is as it was.
+  - **A switch's row is 68 tall,** the row component's own: a whole 48 target for the switch inside the row's 10 above and below, as in الإعدادات. Q5 draws 48, and 56 with a second line. **Still open,** for every switch row of the app at once.
+  - **The sheet is reached from the reader only.** The brief also puts «إعدادات القراءة» in the index's ⋮ menu; the sheet is in the reader's part of the app, and one part may not reach into another (`docs/architecture/modules.md`).
 - **A page of the reader for a screen reader** is not written anywhere but in two rules: a verse is read as one block with its reference, and the end mark reads as the ayah's number (DESIGN §9, the quality bar). As built: each ayah is one stop; it says the ayah's name in the words of its sheet, «البقرة ، الآية ٢٥٥», and then the ayah's words; the mark itself is not read again; the band and the basmala are stops in their places; a selected ayah is said to be selected in the phone's own word. No new words were written. **Still open:** what is said of the ayah being recited, which has no words yet, and whether the name comes before the words, as built, or after them, where the mark is printed.
 
 - **The index, سورة (Q1),** where the board is silent or the app differs from it (24 December 2026):
@@ -476,7 +494,7 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
     - The page's side margin is `Space.s8`, so the text is larger.
     - The surah name stays inside its cartouche.
     - Words are never clipped, so marks and the basmala's sweep draw in full.
-38. **«إعدادات القراءة» (ADR 0023).** Opened from a gear in the reader's top bar, between search and the index (since the bars of Q2, 24 December 2026: from the ⋮ at the bar's end). It is a sheet with three segmented controls:
+38. **«إعدادات القراءة» (ADR 0023).** Opened from a gear in the reader's top bar, between search and the index (since the bars of Q2, 24 December 2026: from the ⋮ at the bar's end). It is a sheet with three segmented controls (since Q5 was built, 24 December 2026, it is the sheet of "Decided, not asked" above, and «لون الصفحة» changes the page's colours alone):
     - «خط المصحف»: «المطبوع» / «الأرق» / «التجويد». A line under it says what the style is and its size, for example «خط مصحف المدينة كما طُبع ، نحو ١٠٤ م.ب تُنزَّل مرة واحدة».
     - «الهوامش»: «ضيقة» / «عادية».
     - «لون الصفحة»: «كالتطبيق» / «فاتح» / «داكن».
@@ -504,7 +522,7 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
     - **«المزيد»** opens the details. For one ayah: its doors and «اسأل عنها في المجتمع». For several: their title.
     - **Save** saves every selected ayah, or removes them all when they're all saved.
 42. **Tajweed on dark pages (owner, 2026-12-04).** Tajweed in colour on a dark page uses the font's own dark palette (QPC V4's palette 1: white text, lighter rule colours), not the default palette's black text. Decided, no new token: the colours are the font's.
-43. **«تنزيل الخط» in «إعدادات القراءة» (owner, 2026-12-06).** Closing the mobile-data question left no way to download later.
+43. **«تنزيل الخط» in «إعدادات القراءة» (owner, 2026-12-06).** Closing the mobile-data question left no way to download later. (Since Q5 was built, 24 December 2026, all of this is in «التنزيلات», which the sheet's last row opens and the question's last sentence names; the sheet keeps one line of status.)
     - **Status line** under the style:
       - «الصفحات كلها على جهازك»;
       - «يُنزَّل الآن ، ٢٠ من ٦٠٤ صفحة»;

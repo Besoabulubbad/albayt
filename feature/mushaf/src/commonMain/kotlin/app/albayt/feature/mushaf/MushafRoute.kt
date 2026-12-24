@@ -9,6 +9,7 @@ import app.albayt.core.navigation.DownloadsKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.Navigator
 import app.albayt.core.platform.MotionSettings
+import app.albayt.core.platform.ScreenAwake
 import app.albayt.core.platform.ShareSheet
 import app.albayt.core.platform.rememberNotificationPermission
 import app.albayt.core.ui.CollectEffects
@@ -35,6 +36,8 @@ fun MushafRoute(key: MushafKey, navigator: Navigator) {
             is MushafEffect.Copy -> clipboard.setText(AnnotatedString(effect.text))
         }
     }
+    // Nothing is held before the settings are read, and nothing once the reader is not the screen in front.
+    KeepScreenOn(on = state.look?.keepScreenOn == true, awake = koinInject<ScreenAwake>())
     val notifications = rememberNotificationPermission()
     MushafScreen(
         state = state,

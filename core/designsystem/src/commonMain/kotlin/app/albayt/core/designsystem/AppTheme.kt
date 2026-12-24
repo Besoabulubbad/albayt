@@ -59,6 +59,9 @@ val LocalAppDark = staticCompositionLocalOf { false }
  */
 val LocalPageColors = staticCompositionLocalOf { MushafPapers.light }
 
+/** Whether the Mushaf page is on its dark side. Provided by [AppTheme]; read through [AppTheme.darkPage]. */
+val LocalPageDark = staticCompositionLocalOf { false }
+
 /** The family that draws a verse while its page's own font is not on the device (ADR 0036). */
 internal val LocalQuranFamily = staticCompositionLocalOf<FontFamily> {
     error("No Quran font: wrap the content in AppTheme")
@@ -107,12 +110,34 @@ fun AppTheme(
         LocalAppDark provides dark,
         LocalAppTextStyles provides styles,
         LocalPageColors provides if (darkPage) MushafPapers.dark else MushafPapers.light,
+        LocalPageDark provides darkPage,
         LocalQuranFamily provides quran,
         LocalAppLanguage provides language,
         LocalLayoutDirection provides language.direction,
         LocalDensity provides scaled,
         content = content,
     )
+}
+
+/**
+ * What the app's own components draw on the Mushaf page's paper, when «لون الصفحة» set the page apart from the app.
+ * Inside [content] they take the look of the page's side:
+ * - what has no ground of its own, so that it is read on that paper: the words and the button of a page that could
+ *   not be opened, the focus ring of a control of the reader's top bar;
+ * - what is filled with the ink of the ground under it, so that it stands out from that paper: the ayah bar and the
+ *   line of confirmation, which are `text` with `bg` words.
+ *
+ * What has a ground of its own (a sheet over its scrim, the player bar with its fill and its outline) is not on
+ * paper and keeps the app's look.
+ */
+@Composable
+fun OnPaper(content: @Composable () -> Unit) {
+    val dark = AppTheme.darkPage
+    if (dark == AppTheme.dark) {
+        content()
+    } else {
+        AppTheme(mode = if (dark) ThemeMode.Dark else ThemeMode.Light, content = content)
+    }
 }
 
 /** Read the current theme values: `AppTheme.colors.bg`, `AppTheme.text.body`, `AppTheme.page.paper`. */
@@ -132,6 +157,11 @@ object AppTheme {
     val page: MushafPaper
         @Composable @ReadOnlyComposable
         get() = LocalPageColors.current
+
+    /** Whether the Mushaf page is on its dark side, which «لون الصفحة» may set apart from the app's ([dark]). */
+    val darkPage: Boolean
+        @Composable @ReadOnlyComposable
+        get() = LocalPageDark.current
 
     /**
      * The style of a verse drawn outside the Mushaf page: [share] of the page's letter on this phone (the token

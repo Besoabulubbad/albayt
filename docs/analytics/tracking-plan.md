@@ -279,7 +279,8 @@ Kept current with every version that changes it; the dated sections after it say
 
 - **From the app's shell:** `screen_view` for every screen, with its door (`launch`, `back`, `notification`, `dock`, or the screen before it), and the user properties.
 - **The main page:** `locked_tap`. **The Moon:** `moon_city`.
-- **الإعدادات:** `setting_change` for `theme`, `text_size`, `month_start` and `early_versions`. The reader's own settings are not counted until its sheet is rebuilt.
+- **الإعدادات:** `setting_change` for `theme`, `text_size`, `month_start` and `early_versions`.
+- **«إعدادات القراءة»:** `setting_change` for `page_colour`, `keep_screen_on` and `hide_bars`, each time the setting changes; a choice made again sends nothing. `tap_opens` waits for its control, which waits for «دراسة».
 - **The index:** `index_tab`, and `screen_state` when it cannot be read.
 - **Downloads:** `download` with all four results, from wherever a download is asked; `screen_state` for «التنزيلات».
 - **The reader's ayah bar:** `ayah_select`, `ayah_action` (all but `note` and `study`), `bookmark_set`, `collection_create`, `collection_add` (`saved_line`).

@@ -41,6 +41,7 @@ class LandscapeTest {
     private var state by mutableStateOf(
         MushafUiState(
             opening = 50,
+            look = ReadingLook(),
             current = 50,
             pages = (49..52).associateWith { ScreenState.Content(samplePage(it)) },
         ),

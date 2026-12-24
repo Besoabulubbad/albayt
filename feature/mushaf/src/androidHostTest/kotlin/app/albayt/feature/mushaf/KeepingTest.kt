@@ -60,6 +60,7 @@ class KeepingTest {
     private var state by mutableStateOf(
         MushafUiState(
             opening = 50,
+            look = ReadingLook(),
             current = 50,
             pages = mapOf(50 to ScreenState.Content(samplePage(50))),
             selection = AyahSpan(sampleAyah(50), sampleAyah(50)),

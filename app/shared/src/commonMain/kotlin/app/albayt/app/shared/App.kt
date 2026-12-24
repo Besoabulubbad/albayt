@@ -6,31 +6,43 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
 import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.PageColor
 import app.albayt.core.designsystem.ThemeMode
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.Look
+import app.albayt.core.domain.PageTheme
+import app.albayt.core.domain.ReaderSettings
 import org.koin.compose.koinInject
 
 /**
- * The root composable for Android and iOS: the theme, in the look the person chose in الإعدادات (design v10 A3),
- * around the app's shell.
+ * The root composable for Android and iOS: the theme, in the look the person chose in الإعدادات (design v10 A3) and
+ * with the Mushaf page in the colour chosen in «إعدادات القراءة» («لون الصفحة», Q5), around the app's shell.
  *
- * Nothing is drawn before that look is read from the device, so the app never opens in one look and jumps to
- * another. [onReady] is called once it is known; Android keeps its splash until then.
+ * - Nothing is drawn before both are read from the device, so the app never opens in one look and jumps to another,
+ *   and neither does the page. [onReady] is called once they are known; Android keeps its splash until then.
+ * - «لون الصفحة» sets the page's paper and ink alone. The theme carries them, so the reader's page and the ground the
+ *   shell draws behind the phone's bars in the reader are one colour, from one place.
  */
 @Composable
 fun App(modifier: Modifier = Modifier, onReady: () -> Unit = {}) {
     val settings = koinInject<AppSettings>()
     val look by produceState<Look?>(null, settings) { settings.look.collect { value = it } }
+    val reader = koinInject<ReaderSettings>()
+    val page by produceState<PageTheme?>(null, reader) { reader.theme.collect { value = it } }
     val chosen = look ?: return
+    val pageColor = when (page ?: return) {
+        PageTheme.System -> PageColor.AsApp
+        PageTheme.Light -> PageColor.Light
+        PageTheme.Dark -> PageColor.Dark
+    }
     LaunchedEffect(Unit) { onReady() }
     val mode = when (chosen.appearance) {
         Appearance.System -> ThemeMode.System
         Appearance.Light -> ThemeMode.Light
         Appearance.Dark -> ThemeMode.Dark
     }
-    AppTheme(mode = mode, textScale = chosen.textScale) {
+    AppTheme(mode = mode, pageColor = pageColor, textScale = chosen.textScale) {
         AppScaffold(modifier, chosen.appearance)
     }
 }

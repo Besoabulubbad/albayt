@@ -41,10 +41,18 @@ internal class IosScreenReader : ScreenReader {
     }.distinctUntilChanged()
 }
 
+/** The idle timer dims and locks the iPhone; turned off, the screen stays on while the app is in front. */
+internal class IosScreenAwake : ScreenAwake {
+    override fun keep(on: Boolean) {
+        UIApplication.sharedApplication.idleTimerDisabled = on
+    }
+}
+
 actual val platformModule: Module = module {
     single<ShareSheet> { IosShareSheet() }
     single<MotionSettings> { IosMotionSettings() }
     single<ScreenReader> { IosScreenReader() }
+    single<ScreenAwake> { IosScreenAwake() }
     single<LocationProvider> { IosLocationProvider() }
     single<Compass> { IosCompass() }
     // The iPhone app does not remind yet (STATUS.md, "Owed").

@@ -51,6 +51,20 @@ class ContrastTest {
     )
 
     /**
+     * What the app's own components draw straight on the page's paper, in the palette of the page's side (`OnPaper`):
+     * the words and the outlined button of a page that could not be opened, the focus ring of the reader's controls,
+     * and the fill of the ayah bar and of the line of confirmation, which must stand out from the paper under them.
+     * «لون الصفحة» may set the page apart from the app, and these follow the page.
+     */
+    private fun onPaper(p: AppPalette, page: MushafPaper, name: String) = listOf(
+        Pair("$name page: the app's text on paper", p.text, page.paper, NORMAL),
+        Pair("$name page: the app's textMuted on paper", p.textMuted, page.paper, NORMAL),
+        Pair("$name page: the outline of a button on paper", p.line, page.paper, GRAPHIC),
+        Pair("$name page: the focus ring on paper", p.accentInk, page.paper, GRAPHIC),
+        Pair("$name page: the ayah bar and the line of confirmation on paper", p.text, page.paper, GRAPHIC),
+    )
+
+    /**
      * A pressed component is washed with a tenth of the ink on its fill (the board's K1). Its words must still be
      * read on the washed fill: the rule was chosen so that every fill keeps its colour and its contrast.
      */
@@ -82,7 +96,8 @@ class ContrastTest {
             match(LightPalette, "light") + match(DarkPalette, "dark") +
             pressed(LightPalette, "light") + pressed(DarkPalette, "dark") +
             focus(LightPalette, "light") + focus(DarkPalette, "dark") +
-            page(MushafPapers.light, "light") + page(MushafPapers.dark, "dark")
+            page(MushafPapers.light, "light") + page(MushafPapers.dark, "dark") +
+            onPaper(LightPalette, MushafPapers.light, "light") + onPaper(DarkPalette, MushafPapers.dark, "dark")
         val report = all.map { it to ratio(it.text, it.background) }
         val failures = report.filter { (pair, value) -> value < pair.minimum }
         assertTrue(

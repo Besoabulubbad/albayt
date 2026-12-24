@@ -7,6 +7,8 @@ import app.albayt.core.analytics.AyahAction
 import app.albayt.core.analytics.CollectionFrom
 import app.albayt.core.analytics.CountBucket
 import app.albayt.core.analytics.SelectionCount
+import app.albayt.core.analytics.Setting
+import app.albayt.core.analytics.SettingValue
 import app.albayt.core.common.AppResult
 import app.albayt.core.domain.AyahActions
 import app.albayt.core.domain.CollectionNames
@@ -14,6 +16,7 @@ import app.albayt.core.domain.Downloads
 import app.albayt.core.domain.Listening
 import app.albayt.core.domain.MobileData
 import app.albayt.core.domain.MushafOrder
+import app.albayt.core.domain.PageTheme
 import app.albayt.core.domain.ReadMushaf
 import app.albayt.core.domain.ReaderSettings
 import app.albayt.core.model.AyahKey
@@ -40,7 +43,7 @@ import kotlinx.coroutines.launch
  *
  * What is done with the selected ayahs is counted (tracking plan, Q4 and Q6): that an ayah was selected, which action
  * of the bar was used, a bookmark set or taken off, a collection made and an ayah put in one. Never which ayah, which
- * surah, or a collection's name.
+ * surah, or a collection's name. So is a reading setting that changed (Q12): which one, and the choice's code.
  */
 @Suppress("LongParameterList") // where it opens, and one for each thing the reader asks of the app
 class MushafViewModel(
@@ -74,7 +77,7 @@ class MushafViewModel(
         viewModelScope.launch { mushafFonts.surahNames().collect { setState { copy(surahNames = it) } } }
         viewModelScope.launch { listening.state.collect(::played) }
         viewModelScope.launch {
-            combine(settings.margins, settings.theme, settings.hideBars, ::ReadingLook)
+            combine(settings.margins, settings.theme, settings.hideBars, settings.keepScreenOn, ::ReadingLook)
                 .collect { setState { copy(look = it) } }
         }
         viewModelScope.launch { screenReader.on.collect { on -> setState { copy(screenReader = on) } } }
@@ -188,14 +191,40 @@ class MushafViewModel(
         }
     }
 
-    /** A reading setting changed. */
+    /**
+     * A reading setting was chosen in «إعدادات القراءة»: it is kept on the device, and the reader follows what is
+     * kept. One that changed is counted (tracking plan, `setting_change`); a choice made again is no change, and
+     * «الهوامش» is not in the plan.
+     */
     private fun choose(choice: ReadingChoice) {
+        val look = currentState.look ?: return
+        when (choice) {
+            is ReadingChoice.Margins -> Unit
+            is ReadingChoice.Theme -> counted(Setting.PageColour, choice.theme.code(), choice.theme != look.theme)
+            is ReadingChoice.KeepScreenOn ->
+                counted(Setting.KeepScreenOn, onOff(choice.on), choice.on != look.keepScreenOn)
+            is ReadingChoice.HideBars -> counted(Setting.HideBars, onOff(choice.on), choice.on != look.hideBars)
+        }
         viewModelScope.launch {
             when (choice) {
                 is ReadingChoice.Margins -> settings.setMargins(choice.margins)
                 is ReadingChoice.Theme -> settings.setTheme(choice.theme)
+                is ReadingChoice.KeepScreenOn -> settings.setKeepScreenOn(choice.on)
+                is ReadingChoice.HideBars -> settings.setHideBars(choice.on)
             }
         }
+    }
+
+    private fun counted(setting: Setting, value: SettingValue, changed: Boolean) {
+        if (changed) analytics.log(AnalyticsEvent.SettingChange(setting, value))
+    }
+
+    private fun onOff(on: Boolean): SettingValue = if (on) SettingValue.On else SettingValue.Off
+
+    private fun PageTheme.code(): SettingValue = when (this) {
+        PageTheme.System -> SettingValue.App
+        PageTheme.Light -> SettingValue.Light
+        PageTheme.Dark -> SettingValue.Dark
     }
 
     /** On mobile data, with the question never answered, ask once (ADR 0013); on Wi-Fi the download just runs. */

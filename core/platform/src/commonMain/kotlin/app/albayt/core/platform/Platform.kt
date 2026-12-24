@@ -30,6 +30,17 @@ interface ScreenReader {
 }
 
 /**
+ * Keeps the phone's screen from dimming and locking by itself (Android: the window's keep-screen-on flag; iPhone: the
+ * idle timer), for «أبقِ الشاشة مضيئة» in the reading settings (design v10 Q5). Whoever asks holds it only while its
+ * own screen is the one in front, and lets go the moment that screen leaves or the app goes to the background: the
+ * phone's own sleep is the person's setting everywhere else.
+ */
+interface ScreenAwake {
+    /** Hold the screen on, or, with [on] false, let it go as the phone's own settings say. */
+    fun keep(on: Boolean)
+}
+
+/**
  * Whether the connection in use spends mobile data, so the reader is asked about downloading the Mushaf's fonts on
  * it only when that is the case (ADR 0013); false without a connection. Wi-Fi behind a VPN does not. iOS answers
  * false until it is distributed (ADR 0010).

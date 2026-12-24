@@ -31,7 +31,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import app.albayt.core.designsystem.AppTheme
-import app.albayt.core.designsystem.ThemeMode
+import app.albayt.core.designsystem.OnPaper
 import app.albayt.core.designsystem.component.AyahAction
 import app.albayt.core.designsystem.component.AyahBar
 import app.albayt.core.designsystem.component.AyahBarAction
@@ -67,7 +67,6 @@ import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.AyahAbout
 import app.albayt.core.domain.MushafFonts
 import app.albayt.core.domain.PageMargins
-import app.albayt.core.domain.PageTheme
 import app.albayt.core.domain.ReaderPage
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
@@ -138,6 +137,14 @@ import org.jetbrains.compose.resources.stringResource
  * printed pages swiped right to left as in a Mushaf, each under its own line («سورة البقرة» and «الجزء ٢ ، الحزب ٣»),
  * and the page bar with «الصفحة ٢٣» and «من ٦٠٤» at its two ends. The top bar hides by itself and returns on a tap
  * outside the words (docs/specs/screens.md, "The reader's bars hide by themselves").
+ *
+ * - Nothing is drawn until the reading settings are read from the device ([MushafUiState.look]): the page never
+ *   opens in one look and jumps to another.
+ * - The paper and the ink are the theme's page colours (`AppTheme.page`), which the app's root sets from «لون
+ *   الصفحة». What stands on the paper with no ground of its own takes the page's side with it ([OnPaper]): the top
+ *   bar's controls, the words of a page that failed, and the ayah bar and the line of confirmation, which are filled
+ *   with the ink of the ground under them. The sheets and the player bar have a ground of their own and keep the
+ *   app's look.
  */
 @Composable
 fun MushafScreen(
@@ -146,41 +153,22 @@ fun MushafScreen(
     modifier: Modifier = Modifier,
     reducedMotion: Boolean = false,
 ) {
+    val look = state.look ?: return
     val language = LocalAppLanguage.current
     val format = remember(language) { AppFormatter(language) }
-    // «كالتطبيق» keeps the app's theme as it is; «فاتح» and «داكن» override it for the reader alone.
-    when (state.look.theme) {
-        PageTheme.System -> ReaderContent(state, format, onIntent, modifier, reducedMotion)
-        PageTheme.Light -> AppTheme(mode = ThemeMode.Light) {
-            ReaderContent(state, format, onIntent, modifier, reducedMotion)
-        }
-        PageTheme.Dark -> AppTheme(mode = ThemeMode.Dark) {
-            ReaderContent(state, format, onIntent, modifier, reducedMotion)
-        }
-    }
-}
-
-@Composable
-private fun ReaderContent(
-    state: MushafUiState,
-    format: AppFormatter,
-    onIntent: (MushafIntent) -> Unit,
-    modifier: Modifier,
-    reducedMotion: Boolean,
-) {
     Box(modifier.fillMaxSize()) {
-        Reader(state, format, onIntent, reducedMotion)
+        Reader(state, look, format, onIntent, reducedMotion)
+        // What is taller than the sheet's nine tenths of the screen scrolls inside it (large text, a short screen).
         ModalSheet(
             visible = state.settingsOpen,
             onDismiss = { onIntent(MushafIntent.Settings(open = false)) },
             reducedMotion = reducedMotion,
         ) {
             ReadingSettingsSheet(
-                look = state.look,
-                download = FontDownload(state.fontsProgress, state.mobileData),
+                look = look,
+                pages = PagesStatus(state.fontsProgress, state.mobileData),
                 format = format,
                 onChoose = { onIntent(MushafIntent.Choose(it)) },
-                onNetwork = { onIntent(MushafIntent.AnswerMobileData(allow = it)) },
                 onDownloads = { onIntent(MushafIntent.OpenDownloads) },
             )
         }
@@ -220,6 +208,7 @@ private fun ReaderContent(
 @Composable
 private fun Reader(
     state: MushafUiState,
+    look: ReadingLook,
     format: AppFormatter,
     onIntent: (MushafIntent) -> Unit,
     reducedMotion: Boolean,
@@ -227,7 +216,7 @@ private fun Reader(
     val opening = state.opening
     BoxWithConstraints(Modifier.fillMaxSize().background(AppTheme.page.paper)) {
         val wide = maxWidth > maxHeight
-        val margin = pageMargin(wide, state.look.margins)
+        val margin = pageMargin(wide, look.margins)
         BarGround(
             resting = state.barRests,
             onRest = { onIntent(MushafIntent.Rested) },
@@ -249,7 +238,8 @@ private fun Reader(
                     Failed(state.current ?: 1, onIntent)
                 }
             }
-            HidingBar(state.barShown, reducedMotion = reducedMotion) { TopBar(onIntent) }
+            // The bar's controls are on the paper, so their focus ring takes the page's side.
+            HidingBar(state.barShown, reducedMotion = reducedMotion) { OnPaper { TopBar(onIntent) } }
         }
     }
 }
@@ -336,7 +326,8 @@ private fun Pages(
     selectionBounds[pager.currentPage + 1]?.takeIf { barFits && it.overlaps(area) }?.let {
         val underBar = with(LocalDensity.current) { scrolled?.top?.toPx() ?: 0f }
         val free = area.copy(top = area.top + underBar, bottom = area.bottom - lineHeight)
-        SelectionBar(state, it.intersect(area), free, format, onIntent)
+        // The ayah bar is filled with the ink of the ground it floats over, so it takes the page's side.
+        OnPaper { SelectionBar(state, it.intersect(area), free, format, onIntent) }
     }
     HorizontalPager(
         state = pager,
@@ -349,7 +340,8 @@ private fun Pages(
             if (bounds == null) selectionBounds.remove(number) else selectionBounds[number] = bounds
         }
     }
-    ReaderNotice(state, onIntent) { lineHeight = it }
+    // So is the line of confirmation.
+    OnPaper { ReaderNotice(state, onIntent) { lineHeight = it } }
 }
 
 /**
@@ -521,7 +513,8 @@ private fun FontsLine(state: MushafUiState, format: AppFormatter) {
             format.digits(progress.present),
             format.digits(progress.total),
         ),
-        style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted, textAlign = TextAlign.Center),
+        // On the paper, like the page bar over it: the page's quiet colour.
+        style = AppTheme.text.caption.copy(color = AppTheme.page.muted, textAlign = TextAlign.Center),
         modifier = Modifier.fillMaxWidth().padding(bottom = Space.s4),
     )
 }
@@ -676,15 +669,18 @@ private fun place(page: ReaderPage, format: AppFormatter): String = format.parts
     stringResource(Res.string.reader_hizb, format.digits(page.hizb)),
 )
 
+/** A page that could not be opened says so on the paper, in the look of the page's side, so its words are read. */
 @Composable
 private fun Failed(page: Int, onIntent: (MushafIntent) -> Unit) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        EmptyState(
-            title = stringResource(Res.string.reader_error),
-            body = null,
-            action = stringResource(Res.string.reader_retry),
-            onAction = { onIntent(MushafIntent.Retry(page)) },
-        )
+        OnPaper {
+            EmptyState(
+                title = stringResource(Res.string.reader_error),
+                body = null,
+                action = stringResource(Res.string.reader_retry),
+                onAction = { onIntent(MushafIntent.Retry(page)) },
+            )
+        }
     }
 }
 
