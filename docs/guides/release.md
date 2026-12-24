@@ -92,6 +92,10 @@ What the trials showed, to know what to expect:
 - It takes effect with the next published version, since it travels in `latest.json`.
 - It can never be later than the version being published: the build refuses.
 
+## What the version brings
+
+- The tag's message, its first line, is what people read as "what is in this version": on the main page's line, in الإعدادات («في هذا الإصدار») and in the update's notification. Write it in Arabic, for the person using the app, in one plain line.
+
 ## Telling the phones
 
 - After a promotion, `promote.sh` calls the function `announceUpdate` (ADR 0049), which tells the phones that listen: everyone's, or those that take early versions.

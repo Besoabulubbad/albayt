@@ -32,6 +32,11 @@ internal val accountSnapshots = listOf(
     SnapshotCase("settings_available") {
         SettingsScreen(settings(row(UpdateState.Available(release, required = false))), {})
     },
+    // A found version says what it brings, in a row of its own under the update's.
+    SnapshotCase("settings_available_brings", fullMatrix = true) {
+        val brings = release.copy(notes = "نعدّ ما يُستخدم في البيت بأعداد مجهولة لنحسّنه ، وتوقفه متى شئت")
+        SettingsScreen(settings(row(UpdateState.Available(brings, required = false))), {})
+    },
     SnapshotCase("settings_downloading") {
         SettingsScreen(settings(row(UpdateState.Downloading(release, required = false, fraction = 0.4f))), {})
     },

@@ -48,6 +48,7 @@
     <string name="update_retry">أعد المحاولة</string>
 
     <!-- The switch under the update's row (ADR 0043): only in the app that updates itself -->
+    <string name="update_brings">في هذا الإصدار</string>
     <string name="early_versions">النسخ المبكرة</string>
     <string name="early_versions_text">تصلك كل نسخة قبل الجميع ، فتكثر التحديثات.</string>
     <string name="settings_month">بداية الشهر</string>

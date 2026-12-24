@@ -57,6 +57,7 @@ import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.NotificationPermission
 import app.albayt.core.platform.UpdateFailure
@@ -73,7 +74,8 @@ internal class Installing(val now: Boolean, val still: Boolean)
 
 /**
  * The update as one line under the main page's head (design v10 U1, U2, U5): a version is ready, it is on its way,
- * it is here, or it stopped and why. It stays until the person updates, and never blocks the page.
+ * it is here, or it stopped and why. It stays until the person updates, and never blocks the page. While the
+ * version waits for the person («حدّث», «ثبّت»), the line also says what it brings (owner, 24 December 2026).
  *
  * From «ثبّت» until Android's installer is done ([installing]) the line says so, with a turning ring where the
  * button was: the press is answered at once, however long Android takes to show its own screens.
@@ -92,6 +94,7 @@ internal fun UpdateLine(
             text = stringResource(Res.string.shell_update_version, format.version(found.release.version.name)),
             icon = AppIcon.Download,
             action = LineAction(stringResource(Res.string.shell_update_now), onDownload),
+            note = found.release.whatItBrings(),
         )
         is UpdateState.Downloading -> HeadLine(
             title = stringResource(Res.string.shell_update_downloading, format.percent(found.percent())),
@@ -108,6 +111,7 @@ internal fun UpdateLine(
             action = LineAction(stringResource(Res.string.shell_update_install), onInstall),
             working = installing.now,
             still = installing.still,
+            note = found.release.whatItBrings().takeUnless { installing.now },
         )
         is UpdateState.Failed -> HeadLine(
             title = stringResource(Res.string.shell_update_failed),
@@ -117,6 +121,9 @@ internal fun UpdateLine(
         )
     }
 }
+
+/** What the version brings, as its release wrote it; null when it says nothing. */
+private fun AppRelease.whatItBrings(): String? = notes.trim().takeIf { it.isNotEmpty() }
 
 /**
  * An update that is required (design v10 U4): a full page with only the update; nothing else can be opened. While
