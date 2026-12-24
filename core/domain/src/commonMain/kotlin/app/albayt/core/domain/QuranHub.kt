@@ -287,10 +287,18 @@ class SearchQuranText(
 
     /** Recent searches, newest first, on the device only. */
     fun recent(): Flow<List<String>> = history.recent().map { queries ->
-        queries.mapNotNull { query -> query.terms.joinToString(" ") { it.text }.takeIf { it.isNotBlank() } }.distinct()
+        queries.mapNotNull { query -> query.read().takeIf { it.isNotBlank() } }.distinct()
     }
 
+    /** A kept search as the list of recent ones shows it: its words. */
+    private fun SearchQuery.read(): String = terms.joinToString(" ") { it.text }
+
     suspend fun remember(text: String) = history.record(SearchQuery(listOf(SearchTerm(text))))
+
+    /** Forgets one recent search: every kept search that reads as [text], so it does not come back from under it. */
+    suspend fun forget(text: String) {
+        history.recent().first().filter { it.read() == text }.forEach { history.remove(it) }
+    }
 
     suspend fun forget() = history.clear()
 

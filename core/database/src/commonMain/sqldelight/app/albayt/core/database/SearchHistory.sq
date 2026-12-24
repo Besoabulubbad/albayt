@@ -16,5 +16,8 @@ INSERT OR REPLACE INTO search_history (query, searched_at) VALUES (?, ?);
 trimSearches:
 DELETE FROM search_history WHERE query NOT IN (SELECT query FROM search_history ORDER BY searched_at DESC LIMIT ?);
 
+forgetSearch:
+DELETE FROM search_history WHERE query = ?;
+
 clearSearches:
 DELETE FROM search_history;

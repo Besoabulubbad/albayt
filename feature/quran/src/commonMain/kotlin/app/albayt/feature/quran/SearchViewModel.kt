@@ -46,6 +46,7 @@ class SearchViewModel(
             setState { copy(query = intent.text) }
             run(typing = false, remember = true)
         }
+        is SearchIntent.Forget -> launch { search.forget(intent.text) }
         SearchIntent.ForgetRecent -> launch { search.forget() }
         is SearchIntent.ShowLevel -> showLevel(intent.level)
         SearchIntent.More -> more()
@@ -72,6 +73,7 @@ class SearchViewModel(
 
     private fun SearchUiState.cleared() = copy(
         answer = null,
+        placeFacts = null,
         level = null,
         found = null,
         hits = emptyList(),
@@ -118,7 +120,7 @@ class SearchViewModel(
         if (jump != null) return answered(jump, typing)
         when (val found = search.advanced(text, choices, typing)) {
             is AppResult.Success -> showFirst(found.value.hits, typing) {
-                copy(answer = null, level = null, found = found.value, failed = false)
+                copy(answer = null, placeFacts = null, level = null, found = found.value, failed = false)
             }
             is AppResult.Failure -> fail()
         }
@@ -131,11 +133,31 @@ class SearchViewModel(
         is AppResult.Failure -> fail()
     }
 
-    /** Shows what was found, or the one verse a typed place names. */
+    /**
+     * Shows what was found, and what the index knows of the place the text names. A typed ayah is its own one
+     * result: the row that opens it is all the screen draws of it (Q6b), and the advanced search's button counts it.
+     */
     private suspend fun answered(answer: SearchAnswer, typing: Boolean) {
         val verse = (answer.place as? TypedPlace.Verse)?.key.takeIf { answer.level == null }
         val hits = verse?.let { listOf(AyahHit(it, emptyList())) } ?: answer.hits
-        showFirst(hits, typing) { copy(answer = answer, level = answer.level, found = null, failed = false) }
+        val facts = answer.place?.let { factsOf(it) }
+        showFirst(hits, typing) {
+            copy(answer = answer, placeFacts = facts, level = answer.level, found = null, failed = false)
+        }
+    }
+
+    /** Where [place] is, as the index has it. Without the index the row says its place alone. */
+    private suspend fun factsOf(place: TypedPlace): PlaceFacts? {
+        val index = (getIndex() as? AppResult.Success)?.value ?: return null
+        fun surah(number: Int) = index.surahs.firstOrNull { it.number == number }
+        return when (place) {
+            is TypedPlace.Verse -> surah(place.key.surah)?.let { PlaceFacts(ayahs = it.ayahCount) }
+            is TypedPlace.Verses -> surah(place.from.surah)?.let { PlaceFacts(ayahs = it.ayahCount) }
+            is TypedPlace.Chapter -> surah(place.number)?.let { PlaceFacts(page = it.firstPage) }
+            is TypedPlace.Juz -> index.juz.firstPageOf(place.number)?.let { PlaceFacts(page = it) }
+            is TypedPlace.Hizb -> index.hizbs.firstPageOf(place.number)?.let { PlaceFacts(page = it) }
+            is TypedPlace.Page -> null
+        }
     }
 
     private fun showLevel(level: SearchLevel) {

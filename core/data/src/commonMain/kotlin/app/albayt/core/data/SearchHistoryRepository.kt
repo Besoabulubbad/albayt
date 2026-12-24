@@ -26,6 +26,9 @@ interface SearchHistoryRepository {
     fun recent(): Flow<List<SearchQuery>>
 
     suspend fun record(query: SearchQuery)
+
+    /** Takes [query] alone out of the kept searches; the others stay as they were. */
+    suspend fun remove(query: SearchQuery)
     suspend fun clear()
 
     companion object {
@@ -58,6 +61,20 @@ internal class LocalSearchHistoryRepository(
             database.transaction {
                 queries.recordSearch(text, clock.now().toEpochMilliseconds())
                 queries.trimSearches(SearchHistoryRepository.KEPT.toLong())
+            }
+        }
+    }
+
+    /**
+     * A row is found by what it reads as, not by its stored text: a row written in an older form of the same query
+     * would not be matched by its text, and would stay after it was removed.
+     */
+    override suspend fun remove(query: SearchQuery) {
+        withContext(dispatchers.io) {
+            database.transaction {
+                queries.recentSearches(Long.MAX_VALUE).executeAsList()
+                    .filter { row -> decode(row) == query }
+                    .forEach { row -> queries.forgetSearch(row) }
             }
         }
     }

@@ -257,7 +257,7 @@ private fun LevelEnd(level: RowTrailing.Level) {
  * Gives a target the [room] the board draws for it and no more: the rest of its 48 lies over the row's own padding,
  * still inside the row, so a row with a button is as tall as one without (the board's Q10).
  */
-private fun Modifier.takingRoom(room: Dp): Modifier = layout { measurable, _ ->
+internal fun Modifier.takingRoom(room: Dp): Modifier = layout { measurable, _ ->
     val target = measurable.measure(Constraints())
     val side = room.roundToPx()
     layout(side, side) { target.place((side - target.width) / 2, (side - target.height) / 2) }

@@ -10,6 +10,7 @@ import app.albayt.core.domain.PlaceWords
 import app.albayt.core.domain.SearchLevel
 import app.albayt.core.domain.SearchPlace
 import app.albayt.core.domain.SearchQuranText
+import app.albayt.core.domain.TypedPlace
 import app.albayt.core.domain.WordsRule
 import app.albayt.core.model.Ayah
 import app.albayt.core.model.AyahKey
@@ -112,6 +113,9 @@ class SearchViewModelTest {
         override suspend fun record(query: SearchQuery) {
             saved.value = listOf(query) + saved.value
         }
+        override suspend fun remove(query: SearchQuery) {
+            saved.value = saved.value - query
+        }
         override suspend fun clear() {
             saved.value = emptyList()
         }
@@ -157,16 +161,19 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun a_typed_verse_is_shown_and_the_search_key_opens_it() = runAppTest {
+    fun a_typed_ayah_says_which_of_how_many_and_the_search_key_opens_it() = runAppTest {
         val search = Search().apply { reference = Reference.Ayah(AyahKey(1, 2)) }
         val model = viewModel(search)
         model.onIntent(SearchIntent.Type("1:2"))
         testScheduler.advanceUntilIdle()
-        assertEquals(AyahKey(1, 2), model.state.value.quickAyah?.ayah?.key)
+        assertEquals(TypedPlace.Verse(AyahKey(1, 2)), model.state.value.answer?.place)
+        assertEquals(PlaceFacts(ayahs = 7), model.state.value.placeFacts, "«الآية ٢ من ٧»")
+        assertNull(model.state.value.level, "the place is all that was found")
 
         model.onIntent(SearchIntent.ToggleAdvanced)
         testScheduler.advanceUntilIdle()
-        assertEquals(AyahKey(1, 2), model.state.value.quickAyah?.ayah?.key, "in the advanced search too")
+        assertEquals(TypedPlace.Verse(AyahKey(1, 2)), model.state.value.answer?.place, "in the advanced search too")
+        assertEquals(AyahKey(1, 2), model.state.value.hits.single().key, "its button counts the one ayah")
         assertEquals(emptyList(), search.manual)
         model.effects.test {
             model.onIntent(SearchIntent.Submit)
@@ -256,6 +263,55 @@ class SearchViewModelTest {
         testScheduler.advanceUntilIdle()
         assertEquals(choices.copy(place = SearchPlace.WholeQuran), model.state.value.advanced)
         assertEquals(2, model.state.value.hits.size)
+    }
+
+    @Test
+    fun each_typed_place_says_where_it_is_as_the_index_has_it() = runAppTest {
+        val search = Search()
+        val model = viewModel(search)
+        var typings = 0
+        fun typed(reference: Reference): PlaceFacts? {
+            search.reference = reference
+            model.onIntent(SearchIntent.Type("مكان ${++typings}"))
+            testScheduler.advanceUntilIdle()
+            return model.state.value.placeFacts
+        }
+        assertEquals(PlaceFacts(ayahs = 7), typed(Reference.Ayahs(AyahKey(1, 2), AyahKey(1, 3))), "of the surah's 7")
+        assertEquals(PlaceFacts(page = 1), typed(Reference.Surah(1)), "the surah's first page")
+        assertEquals(PlaceFacts(page = 562), typed(Reference.Juz(29)), "where its first hizb opens")
+        assertEquals(PlaceFacts(page = 562), typed(Reference.Hizb(58)))
+        assertNull(typed(Reference.Page(255)), "a page has said its number")
+        assertNull(typed(Reference.Juz(3)), "a place the index does not have says nothing more")
+
+        search.reference = null
+        model.onIntent(SearchIntent.Type("الحمد"))
+        testScheduler.advanceUntilIdle()
+        assertNull(model.state.value.placeFacts, "words are no place")
+    }
+
+    @Test
+    fun one_recent_search_is_forgotten_alone_and_the_clear_button_forgets_the_rest() = runAppTest {
+        val history = History()
+        val model = viewModel(Search(), history)
+        listOf("الحمد", "رب", "العالمين").forEach { text ->
+            model.onIntent(SearchIntent.Type(text))
+            model.onIntent(SearchIntent.Submit)
+            testScheduler.advanceUntilIdle()
+        }
+        assertEquals(listOf("العالمين", "رب", "الحمد"), model.state.value.recent)
+
+        model.onIntent(SearchIntent.Forget("رب"))
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf("العالمين", "الحمد"), model.state.value.recent, "the others keep their order")
+        assertEquals("العالمين", model.state.value.query, "what is in the field is not touched")
+
+        model.onIntent(SearchIntent.Pick("الحمد"))
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf("الحمد", "العالمين"), model.state.value.recent, "picked again, it leads the list")
+
+        model.onIntent(SearchIntent.ForgetRecent)
+        testScheduler.advanceUntilIdle()
+        assertEquals(emptyList(), model.state.value.recent)
     }
 
     @Test

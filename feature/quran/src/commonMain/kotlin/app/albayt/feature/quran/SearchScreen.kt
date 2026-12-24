@@ -14,9 +14,11 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -24,23 +26,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import app.albayt.core.designsystem.component.Card
+import androidx.compose.ui.unit.offset
+import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.ChipChoice
-import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.IconButton
-import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.ModalSheet
+import app.albayt.core.designsystem.component.OpenPlaceRow
+import app.albayt.core.designsystem.component.RecentSearchRow
 import app.albayt.core.designsystem.component.ResultsHeader
-import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.SearchField
 import app.albayt.core.designsystem.component.SearchFieldLabels
-import app.albayt.core.designsystem.component.SectionHeader
+import app.albayt.core.designsystem.component.SearchHead
 import app.albayt.core.designsystem.component.SmartLine
 import app.albayt.core.designsystem.component.StepChips
-import app.albayt.core.designsystem.component.SuggestionRow
+import app.albayt.core.designsystem.component.TextLink
 import app.albayt.core.designsystem.component.VerseCard
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
@@ -55,6 +58,8 @@ import app.albayt.core.ui.pluralString
 import app.albayt.feature.quran.resources.Res
 import app.albayt.feature.quran.resources.quran_retry
 import app.albayt.feature.quran.resources.quran_search_placeholder
+import app.albayt.feature.quran.resources.search_ayah_of
+import app.albayt.feature.quran.resources.search_ayahs_of
 import app.albayt.feature.quran.resources.search_back
 import app.albayt.feature.quran.resources.search_chip_all_words
 import app.albayt.feature.quran.resources.search_chip_as_written
@@ -64,6 +69,7 @@ import app.albayt.feature.quran.resources.search_clear_recent
 import app.albayt.feature.quran.resources.search_did_you_mean
 import app.albayt.feature.quran.resources.search_dropped
 import app.albayt.feature.quran.resources.search_error
+import app.albayt.feature.quran.resources.search_forget_one
 import app.albayt.feature.quran.resources.search_juz
 import app.albayt.feature.quran.resources.search_nothing
 import app.albayt.feature.quran.resources.search_nothing_hint
@@ -73,6 +79,7 @@ import app.albayt.feature.quran.resources.search_open_juz
 import app.albayt.feature.quran.resources.search_open_page
 import app.albayt.feature.quran.resources.search_open_surah
 import app.albayt.feature.quran.resources.search_page
+import app.albayt.feature.quran.resources.search_place_hint
 import app.albayt.feature.quran.resources.search_places
 import app.albayt.feature.quran.resources.search_places_few
 import app.albayt.feature.quran.resources.search_places_many
@@ -89,8 +96,9 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Search, stateless (design v9 Q6, Q7): the field and «بحث متقدم»; before typing, the recent searches; then the place
- * typed («22:21», «بقرة ٤٠»), or the count and full verses with every match highlighted.
+ * Search, stateless (design v9 Q6, Q7; design v10 Q6c and Q6b): the field and «بحث متقدم»; before typing, the recent
+ * searches, each removable; then the row that opens the place typed («22:21», «بقرة ٤٠»), or the count and full
+ * verses with every match highlighted.
  */
 @Composable
 fun SearchScreen(
@@ -201,26 +209,46 @@ private fun Field(state: SearchUiState, focus: FocusRequester, onIntent: (Search
     }
 }
 
+/**
+ * Before typing (Q6c): the recent searches as slim rows under their line. A row searches for its words again; its ×
+ * takes it alone out of the list, and «امسح» takes them all. With none kept, nothing is drawn: the field's own
+ * words invite.
+ */
 private fun LazyListScope.recent(
     state: SearchUiState,
     onIntent: (SearchIntent) -> Unit,
 ) {
     if (state.recent.isEmpty()) return
-    item {
-        SectionHeader(
-            stringResource(Res.string.search_recent),
-            link = stringResource(Res.string.search_clear_recent),
-            onLink = { onIntent(SearchIntent.ForgetRecent) },
-        )
-    }
-    item {
-        Card(Modifier.fillMaxWidth()) {
-            state.recent.forEachIndexed { i, text ->
-                if (i > 0) Divider()
-                SuggestionRow(text, { onIntent(SearchIntent.Pick(text)) }, recent = true)
+    item(key = "recent") {
+        Column(Modifier.toTheSides()) {
+            SearchHead(
+                stringResource(Res.string.search_recent),
+                action = TextLink(stringResource(Res.string.search_clear_recent)) {
+                    onIntent(SearchIntent.ForgetRecent)
+                },
+            )
+            state.recent.forEach { text ->
+                key(text) {
+                    RecentSearchRow(
+                        text = text,
+                        onClick = { onIntent(SearchIntent.Pick(text)) },
+                        removeLabel = stringResource(Res.string.search_forget_one, text),
+                        onRemove = { onIntent(SearchIntent.Forget(text)) },
+                    )
+                }
             }
         }
     }
+}
+
+/**
+ * Lets a flat row reach the screen's sides through the list's own gutter: the board's slim rows and their lines run
+ * from side to side, while the cards of the results keep 16 from the sides until they are flat too.
+ */
+private fun Modifier.toTheSides(): Modifier = layout { measurable, constraints ->
+    val gutter = Space.screenGutter.roundToPx()
+    val wide = measurable.measure(constraints.offset(horizontal = 2 * gutter))
+    layout(wide.width - 2 * gutter, wide.height) { wide.place(-gutter, 0) }
 }
 
 private fun LazyListScope.results(
@@ -230,7 +258,6 @@ private fun LazyListScope.results(
     onIntent: (SearchIntent) -> Unit,
 ) {
     answer.place?.let { place -> item(key = "place") { Place(place, state, format, onIntent) } }
-    state.quickAyah?.let { found -> item(key = "quick") { Result(found, format, onIntent) } }
     if (answer.level == null) {
         if (answer.place == null && !state.searching) item { Nothing() }
         return
@@ -247,7 +274,10 @@ internal fun LazyListScope.found(state: SearchUiState, format: AppFormatter, onI
     }
 }
 
-/** A place typed instead of words: one row that opens it (search-rules §8). */
+/**
+ * A place typed instead of words (search-rules §8; Q6b): one slim row that opens it, with where it is at its end.
+ * While the place is all that was found, the line under it says what can be typed.
+ */
 @Composable
 private fun Place(place: TypedPlace, state: SearchUiState, format: AppFormatter, onIntent: (SearchIntent) -> Unit) {
     val surah = state.answer?.placeSurah.orEmpty()
@@ -262,11 +292,34 @@ private fun Place(place: TypedPlace, state: SearchUiState, format: AppFormatter,
         is TypedPlace.Hizb -> stringResource(Res.string.search_open_hizb, format.digits(place.number))
         is TypedPlace.Chapter -> stringResource(Res.string.search_open_surah, surah)
     }
-    Card(Modifier.fillMaxWidth()) {
-        ListRow(title, icon = AppIcon.MushafAndListening, trailing = RowTrailing.Chevron, onClick = {
-            onIntent(SearchIntent.OpenPlace)
-        })
+    Column(Modifier.toTheSides()) {
+        OpenPlaceRow(title, { onIntent(SearchIntent.OpenPlace) }, meta = placeMeta(place, state.placeFacts, format))
+        if (state.answer?.level == null) {
+            BasicText(
+                stringResource(Res.string.search_place_hint),
+                style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted),
+                modifier = Modifier.padding(horizontal = Space.s20, vertical = Space.s10),
+            )
+        }
     }
+}
+
+/**
+ * Where the place is: «الآية ٥٢ من ٧٨» for an ayah, «الآيات ٢١٩–٢٢٠ من ٢٨٦» for a run of them, and the page a
+ * surah, a juz or a hizb opens at. A page has said its number already.
+ */
+@Composable
+private fun placeMeta(place: TypedPlace, facts: PlaceFacts?, format: AppFormatter): String? = when (place) {
+    is TypedPlace.Verse -> facts?.ayahs?.let { count ->
+        stringResource(Res.string.search_ayah_of, format.digits(place.key.ayah), format.digits(count))
+    }
+    is TypedPlace.Verses -> facts?.ayahs?.let { count ->
+        val run = format.range(place.from.ayah, place.to.ayah)
+        stringResource(Res.string.search_ayahs_of, run, format.digits(count))
+    }
+    is TypedPlace.Chapter, is TypedPlace.Juz, is TypedPlace.Hizb ->
+        facts?.page?.let { stringResource(Res.string.search_page, format.digits(it)) }
+    is TypedPlace.Page -> null
 }
 
 /** The count; how the search was widened, if it was; and for words found as typed, the wider reading beside it. */

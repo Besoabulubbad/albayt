@@ -188,6 +188,33 @@ Built 23 December 2026, as a visitor sees them: accounts come with the live (sta
 - **What a version brings** (owner, 24 December 2026: "can we write what's in the update in the app after it finds there's a newer version?"). The words are the release's own, one line, written when the version is tagged. They show wherever a found version waits for the person: under the update's line on the main page while it says «حدّث» or «ثبّت»; in الإعدادات as a row «في هذا الإصدار» under the update's row; and in the update's notification when it is opened out. A version that says nothing shows nothing more.
 - **The ready update's words** are «الإصدار ١٫١. يُغلق البيت أثناء التثبيت.», not the board's «ويفتح من جديد», until the install is tried on the emulator (requests, round 4, point 1).
 
+### The search before typing, and a typed place (Q6c, Q6b)
+
+Built 24 December 2026, in v10's look. How a text is searched, and which texts are places, is as before ([search-rules.md](search-rules.md), §8); this is what the screen draws before anything is typed and for a place.
+
+- **Before anything is typed** the screen shows the person's recent searches under the line «آخر ما بحثت عنه»: the newest first, twenty at most, as slim rows that run from one side of the screen to the other.
+  - **A tap on a row** searches for its words again, and they lead the list from then on.
+  - **× at a row's end takes that one search out of the list,** at once and without a question. The others keep their order. A screen reader hears «امسح الصبر والصلاة».
+  - **«امسح» at the line's end** takes them all.
+  - **With none kept, nothing is drawn under the field:** no line and no words in their place. The field's own words invite.
+  - They are kept on the phone only.
+- **«افتح سريعًا» and its chips are not drawn.** The board's six are example data, and the app has no list of its own to fill them with: it does not keep what a person reads (brief, §5). See [design-requests.md](../design-requests.md), "Decided, not asked".
+- **«بحث متقدم» stays where it was built,** under the field at its start, before typing as after. The board has it at the end of the screen's first line; it moves there when the results are rebuilt, so it does not change its place between one letter and the next.
+- **A text that is a place** shows one slim row that opens it. The keyboard's search key opens it too, except a surah's name, which may also be a word.
+  - **Its words:** «افتح الرحمن ٥٢», «افتح البقرة ٢١٩–٢٢٠», «افتح سورة الرحمن», «افتح الصفحة ٢٥٥», «افتح الجزء ٢٩», «افتح الحزب ٥٧».
+  - **At its end, where the place is,** as the index has it: an ayah says «الآية ٥٢ من ٧٨»; a run of ayahs, «الآيات ٢١٩–٢٢٠ من ٢٨٦»; a surah, a juz and a hizb say the page they open at, «الصفحة ٥٣١». A page has said its number, and says nothing more. From 150% text this goes under the row's words, in line with them.
+  - **«اكتب سورة وآية لتفتحها مباشرة.»** stands under the row while the place is all the text finds. Over results (a surah's name that is also a word of the Quran) it is not shown.
+  - **The ayah is not drawn under its row,** as the board does not draw it: the row opens its page with the ayah lit. Before v10 a typed ayah was also shown in a card.
+  - **A number alone is a page** (search-rules, §8), where the board's caption says "that page or juz".
+- **Other states.** The recent searches are read from the phone, so there is nothing to wait for and nothing that can fail on the screen; a kept search that can no longer be read is left out. Nothing here needs a connection. If the index cannot be read, a place's row says its words alone.
+- **Shapes.** The page is in the column of 560 like every page and has no short form: it scrolls under its field.
+- **Counted:** nothing yet. `search` is sent once for a finished query, with the door the person came through; the search does not know its door yet, and opening a place is one of four ways a query ends. It is sent when the results are rebuilt.
+
+**Not built yet**
+
+- **The quick chips,** until the app has a true list for them.
+- **«بحث متقدّم» at the end of the first line,** with the board's spelling: with the results (Q6) and the advanced search's own page (Q7).
+
 ### «التنزيلات» (Q10, Q10b)
 
 Built 24 December 2026, in v10's look. What downloads, and how, is as before (ADR 0034); this is the page.

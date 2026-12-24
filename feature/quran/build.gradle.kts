@@ -18,6 +18,12 @@ kotlin {
             implementation(project(":core:quran"))
             implementation(libs.turbine)
         }
+        // The search's rows are tapped as a person taps them, through Compose's test rule.
+        named("androidHostTest").dependencies {
+            implementation(libs.compose.uiTestJunit4)
+            implementation(libs.compose.uiTest)
+            implementation(libs.robolectric.annotations)
+        }
     }
 }
 

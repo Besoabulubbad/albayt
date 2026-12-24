@@ -51,7 +51,12 @@ internal val quranHubSnapshots = listOf(
     SnapshotCase("search_results", fullMatrix = true) { SearchScreen(oneWord, {}) },
     SnapshotCase("search_widened", fullMatrix = true) { SearchScreen(widened, {}) },
     SnapshotCase("search_place_nothing") { SearchScreen(placeOnly, {}) },
-    SnapshotCase("search_quick") { SearchScreen(quick, {}) },
+    SnapshotCase("search_quick", fullMatrix = true) { SearchScreen(quick, {}) },
+    SnapshotCase("search_before_typing", fullMatrix = true) { SearchScreen(SearchUiState(recent = recent), {}) },
+    SnapshotCase("search_open_surah") { SearchScreen(surahNamed, {}) },
+    SnapshotCase("search_open_range") { SearchScreen(opening("٢:٢١٩-٢٢٠", range, "البقرة", ayahs = 286), {}) },
+    SnapshotCase("search_open_page") { SearchScreen(opening("٢٥٥", TypedPlace.Page(255)), {}) },
+    SnapshotCase("search_open_juz") { SearchScreen(opening("جزء ٢٩", TypedPlace.Juz(29), page = 562), {}) },
     SnapshotCase("search_advanced", fullMatrix = true) { SearchScreen(advanced.copy(panelOpen = true), {}) },
     SnapshotCase("search_advanced_results") { SearchScreen(advanced, {}) },
     SnapshotCase("search_advanced_nothing", fullMatrix = true) { SearchScreen(nothingChosen, {}) },
@@ -163,10 +168,48 @@ private val nothingChosen = advanced.copy(
     ),
 )
 
-/** «1:2» typed: the row that opens it, and the verse. */
+/**
+ * «1:2» typed (design v10 Q6b): the row that opens it, with which ayah of how many, and the line under it. The ayah
+ * is the search's one result, and the screen draws its row alone.
+ */
 private val quick = SearchUiState(
     query = "١:٢",
     answer = SearchAnswer(place = TypedPlace.Verse(AyahKey(1, 2)), placeSurah = "الفاتحة"),
+    placeFacts = PlaceFacts(ayahs = 7),
     hits = listOf(AyahHit(AyahKey(1, 2), emptyList())),
     shown = listOf(FoundAyah(fatiha2, "الفاتحة", emptySet(), juz = 1)),
+)
+
+/**
+ * Before typing (design v10 Q6c): the board's three recent searches, and one of ten words, whose row grows.
+ */
+private val recent = listOf(
+    "الصبر والصلاة",
+    "عباد الرحمن",
+    "البقرة ٢٥٥",
+    "الصبر الصلاة الزكاة الصدقة الإنفاق الإحسان البر التقوى الخشوع الذكر",
+)
+
+/**
+ * A surah's name typed: the row that opens the surah, with its page, over what the name finds as a word. A sample of
+ * the layout only: no word of the suite's one sample verse is a surah's name, so the row names the verse's own surah.
+ */
+private val surahNamed = oneWord.copy(
+    answer = oneWord.answer?.copy(place = TypedPlace.Chapter(1)),
+    placeFacts = PlaceFacts(page = 1),
+)
+
+private val range = TypedPlace.Verses(AyahKey(2, 219), AyahKey(2, 220))
+
+/** A place typed that is all there is to show: its row and the line under it. */
+private fun opening(
+    query: String,
+    place: TypedPlace,
+    surah: String? = null,
+    ayahs: Int? = null,
+    page: Int? = null,
+) = SearchUiState(
+    query = query,
+    answer = SearchAnswer(place = place, placeSurah = surah),
+    placeFacts = PlaceFacts(ayahs, page).takeIf { ayahs != null || page != null },
 )
