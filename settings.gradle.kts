@@ -56,7 +56,7 @@ include(":core:testing")
 include(":feature:home")
 include(":feature:moon")
 include(":feature:account")
-include(":feature:quran-hub")
+include(":feature:quran")
 include(":feature:mushaf")
 
 // Tooling

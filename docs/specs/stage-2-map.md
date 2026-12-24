@@ -13,7 +13,7 @@
 - The rest is as the agent read it, not yet checked line by line.
 
 **What this rests on**
-- **Read:** the documents named in the task, the board's captions and styles, `design/v10/COPY.md`, and the code of `feature/quran-hub`, `feature/mushaf`, `core/designsystem`, `core/audio`, `core/domain`, `app/shared`.
+- **Read:** the documents named in the task, the board's captions and styles, `design/v10/COPY.md`, and the code of `feature/quran`, `feature/mushaf`, `core/designsystem`, `core/audio`, `core/domain`, `app/shared`.
 - **Looked at:** the design previews (light) of every frame below, and the committed Android screenshots at light, 100% text, 390 dp. Dark, 130%, 200%, 320 dp and the iPhone screenshots were not looked at, so "matches" holds for that one setting only.
 - **Inferred:** the generated token objects are not in the tree. I take a token as available when `design/v10/tokens.json` names it.
 
@@ -118,7 +118,7 @@ Nothing here is decided.
 ## 4. A proposed cut into versions
 
 Before any of it, as plain changes with nothing to try:
-- **Rename** `:feature:quran-hub` to `:feature:quran` (modules.md says stage 2). Guarded by `ModulesTest`, `NamesTest`, `AppModulesTest`. Do it before parallel work starts.
+- **Renamed, 24 December 2026:** `:feature:quran-hub` is now `:feature:quran`.
 - **Split** `component/Bars.kt` (player, reader bars, surah band) and `component/Search.kt` (index row, search rows), so two people do not meet in one file.
 
 Reading and listening first, then the index, then search, then downloads.
@@ -211,10 +211,10 @@ Reading and listening first, then the index, then search, then downloads.
 
 **In parallel**
 - **Reader and listening:** 1, 2, 3, 4, 5, 8, 9, 15. Files: `feature/mushaf`, `core/audio`, the player and reader files of the design system, `AppScaffold.kt`.
-- **Index and search:** 6, 7, 10, 11, 12, 13. Files: `feature/quran-hub` (index and search), `component/Verse.kt`, `core/quran`'s reader, `core/domain/QuranHub.kt`.
+- **Index and search:** 6, 7, 10, 11, 12, 13. Files: `feature/quran` (index and search), `component/Verse.kt`, `core/quran`'s reader, `core/domain/QuranHub.kt`.
 - **Downloads:** 14, alone, except for a few lines in `MushafScreen.kt`.
 - Inside a track: the engine half of 2 beside 1; the printed verse of 10 beside 6 and 7.
-- **Where the tracks still meet:** `component/Sheet.kt`, `component/Containers.kt`, `component/Chips.kt`, `icon/AppIcon.kt`, `core/navigation/src/commonMain/kotlin/app/albayt/core/navigation/AppNavKey.kt`, the one strings file of `feature/quran-hub`, `NavigationJourneyTest` (one test walks index, search and reader), `smoke.yaml`, `screens.md`, `STATUS.md`.
+- **Where the tracks still meet:** `component/Sheet.kt`, `component/Containers.kt`, `component/Chips.kt`, `icon/AppIcon.kt`, `core/navigation/src/commonMain/kotlin/app/albayt/core/navigation/AppNavKey.kt`, the one strings file of `feature/quran`, `NavigationJourneyTest` (one test walks index, search and reader), `smoke.yaml`, `screens.md`, `STATUS.md`.
 - 4 and 8 meet on the switch «أخفِ الأشرطة وحدها»; 6 and 8 meet on open point 12.
 
 **What the stage's exit asks for and the tree does not have**

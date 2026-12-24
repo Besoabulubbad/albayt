@@ -82,7 +82,7 @@ import app.albayt.feature.home.homeEntries
 import app.albayt.feature.moon.MoonReminderKeeper
 import app.albayt.feature.moon.moonEntries
 import app.albayt.feature.mushaf.mushafEntries
-import app.albayt.feature.quranhub.quranHubEntries
+import app.albayt.feature.quran.quranHubEntries
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject

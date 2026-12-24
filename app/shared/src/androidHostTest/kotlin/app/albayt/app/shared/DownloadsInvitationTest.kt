@@ -14,8 +14,8 @@ import app.albayt.core.audio.download.RecitationDownloader
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.navigation.DownloadsKey
-import app.albayt.feature.quranhub.QuranIndexRoute
-import app.albayt.feature.quranhub.QuranIndexViewModel
+import app.albayt.feature.quran.QuranIndexRoute
+import app.albayt.feature.quran.QuranIndexViewModel
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before

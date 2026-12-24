@@ -27,7 +27,7 @@ import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.domain.PrepareQuran
 import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.navigation.MushafKey
-import app.albayt.feature.quranhub.SearchRoute
+import app.albayt.feature.quran.SearchRoute
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
