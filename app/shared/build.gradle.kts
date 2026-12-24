@@ -63,6 +63,9 @@ kotlin {
             implementation(libs.compose.uiTest)
             implementation(libs.androidx.activity) // the journey through the whole app presses the activity's Back
             implementation(libs.androidx.testExt.junit) // the rule that gives a journey its activity
+            // The reader's journey puts the app behind another and brings it back (the version the constraint below
+            // holds the test stack to).
+            implementation("androidx.test:core:1.7.0")
             implementation(libs.androidx.work.testing) // background work is held, not run, while a journey walks
             implementation(libs.kotlinx.datetime) // the Moon's journey holds the clock in a city's own time
             implementation(project(":core:ui")) // the page check hands the reader its page as a ScreenState

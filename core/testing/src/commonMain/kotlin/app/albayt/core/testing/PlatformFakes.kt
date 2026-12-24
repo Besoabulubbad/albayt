@@ -6,6 +6,7 @@ import app.albayt.core.platform.GeoPoint
 import app.albayt.core.platform.LocationPermission
 import app.albayt.core.platform.LocationProvider
 import app.albayt.core.platform.MotionSettings
+import app.albayt.core.platform.ScreenAwake
 import app.albayt.core.platform.ScreenReader
 import app.albayt.core.platform.ShareSheet
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +25,16 @@ class FakeMotionSettings(override val reduceMotion: Boolean = false) : MotionSet
 /** A screen reader that is on or off as the test says, and can be turned while the screen is open. */
 class FakeScreenReader(on: Boolean = false) : ScreenReader {
     override val on = MutableStateFlow(on)
+}
+
+/** Keeps each asking to hold the screen on or to let it go, in order; [held] is the last of them. */
+class FakeScreenAwake : ScreenAwake {
+    val asked = mutableListOf<Boolean>()
+    val held: Boolean get() = asked.lastOrNull() == true
+
+    override fun keep(on: Boolean) {
+        asked += on
+    }
 }
 
 /** A location provider with a fixed permission and fix (Jerash by default, as in the design mockups). */

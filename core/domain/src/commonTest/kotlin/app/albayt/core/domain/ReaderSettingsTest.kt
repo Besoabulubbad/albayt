@@ -20,6 +20,16 @@ class ReaderSettingsTest {
         assertEquals(PageMargins.Narrow, settings.margins.first())
         assertEquals(PageTheme.System, settings.theme.first())
         assertEquals(true, settings.hideBars.first())
+        assertEquals(true, settings.keepScreenOn.first(), "as Q5 draws its switch")
+    }
+
+    @Test
+    fun the_screen_is_let_go_once_the_person_says_so_and_held_again_when_asked_to() = runTest {
+        settings.setKeepScreenOn(false)
+        assertEquals(false, ReaderSettings(preferences).keepScreenOn.first(), "kept on the device")
+        assertEquals(true, settings.hideBars.first(), "one switch does not turn the other")
+        settings.setKeepScreenOn(true)
+        assertEquals(true, ReaderSettings(preferences).keepScreenOn.first())
     }
 
     @Test
@@ -44,9 +54,11 @@ class ReaderSettingsTest {
         preferences.put("reader.margins", "Wide")
         preferences.put("reader.theme", "Sepia")
         preferences.put("reader.hideBars", "sometimes")
+        preferences.put("reader.keepScreenOn", "dim")
         assertEquals(PageMargins.Narrow, settings.margins.first())
         assertEquals(PageTheme.System, settings.theme.first())
         assertEquals(true, settings.hideBars.first())
+        assertEquals(true, settings.keepScreenOn.first())
     }
 
     /** Preferences in memory. */

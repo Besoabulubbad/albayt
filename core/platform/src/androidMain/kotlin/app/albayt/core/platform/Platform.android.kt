@@ -49,6 +49,8 @@ actual val platformModule: Module = module {
     single<ShareSheet> { AndroidShareSheet(get()) }
     single<MotionSettings> { AndroidMotionSettings(get()) }
     single<ScreenReader> { AndroidScreenReader(get()) }
+    // Made with the app, before its first screen: it learns which screen is in front as each one comes there.
+    single<ScreenAwake>(createdAtStart = true) { AndroidScreenAwake(get()) }
     single<LocationProvider> { AndroidLocationProvider(get()) }
     single<Compass> { AndroidCompass(get()) }
     single<Reminders> { AndroidReminders(get()) }

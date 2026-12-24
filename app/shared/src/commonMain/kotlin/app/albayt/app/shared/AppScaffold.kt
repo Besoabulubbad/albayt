@@ -188,7 +188,7 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
     // The moon's pages are always dark (H4 to H10): the ground behind the system bars, the phone's own bars and the
     // dock under the page are dark with them, whatever look the person chose.
     val night = navigator.top is MoonPageKey && required == null
-    ShellBars(night, appearance)
+    ShellBars(night, reading, appearance)
     val ground = groundOf(reading, night)
     // The shell owns the insets (detekt InsetsOnlyInOwners): every screen keeps clear of the system bars, and ends
     // above the keyboard, so a search's results scroll clear of it. The sides and the bottom are kept clear here;
@@ -291,12 +291,21 @@ private fun UnderTheStatusBar(metadata: Map<String, Any>, content: @Composable (
     }
 }
 
-/** The phone's own bars follow the app's look; over a page that is always dark they take the dark side. */
+/**
+ * The phone's own bars follow the app's look; over a page that is always dark they take the dark side. In the reader
+ * the ground behind them is the Mushaf page's paper, so there their icons follow the page's side, which «لون الصفحة»
+ * may set apart from the app's.
+ */
 @Composable
-private fun ShellBars(night: Boolean, appearance: Appearance) =
-    SystemBars(if (night) Appearance.Dark else appearance, dark = night || AppTheme.dark)
+private fun ShellBars(night: Boolean, reading: Boolean, appearance: Appearance) = SystemBars(
+    appearance = if (night) Appearance.Dark else appearance,
+    dark = night || if (reading) AppTheme.darkPage else AppTheme.dark,
+)
 
-/** The ground behind the system bars: the page's paper under the Mushaf, dark under the Moon page, else the app's. */
+/**
+ * The ground behind the system bars: the page's paper under the Mushaf, in the colour of «لون الصفحة», which the
+ * theme carries; dark under the Moon page; else the app's.
+ */
 @Composable
 private fun groundOf(reading: Boolean, night: Boolean): Color = when {
     reading -> AppTheme.page.paper

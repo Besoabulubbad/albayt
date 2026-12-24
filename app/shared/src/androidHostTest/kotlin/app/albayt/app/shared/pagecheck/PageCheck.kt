@@ -39,6 +39,7 @@ import app.albayt.core.ui.ScreenState
 import app.albayt.feature.mushaf.MushafScreen
 import app.albayt.feature.mushaf.MushafUiState
 import app.albayt.feature.mushaf.MushafViewModel
+import app.albayt.feature.mushaf.ReadingLook
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -194,6 +195,7 @@ internal abstract class PageCheck {
         Drawn(
             state = MushafUiState(
                 opening = page,
+                look = ReadingLook(),
                 current = page,
                 pages = mapOf(page to ScreenState.Content(read)),
                 fonts = fonts,

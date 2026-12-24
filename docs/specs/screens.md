@@ -105,7 +105,7 @@ Built 24 December 2026, as the board draws them. They replace the bar that held 
 - **The paper around the page** is the board's: 6 above the line over the page, the page's first line straight under that line, and 6 under its last line. It was 8 above and below the page.
 - **On a phone on its side (Z2)** the form is as before: the top bar lies over the top of the page, which is scrolled. The line over the page is the head of what is scrolled, under the bar's room, and the page bar follows the last line. Both stand at that form's margin of 32. How the bar leaves is in the next part.
 - **The room left to the page.** The top bar no longer grows with the text, since it holds no words. On a screen where the page is fitted to its height, what the bars and lines take is in "The page check" of [the Quran's testing page](../testing/quran.md).
-- **Not in this version:** the fonts' progress line moving under the top bar (Q10b, with «التنزيلات»); «لون الصفحة» changing paper and ink alone (with «إعدادات القراءة»).
+- **Not in this version:** the fonts' progress line moving under the top bar (Q10b, with «التنزيلات»). «لون الصفحة» changes the page's colours alone since «إعدادات القراءة» was built (below).
 
 **The reader's bars hide by themselves (Q2, Z2)**
 
@@ -134,8 +134,43 @@ Built 24 December 2026, by point B.6 of the design's answers. Where that point i
 - **With a screen reader the bar never hides.** A person who cannot see where the paper is cannot tap it to bring the bar back. The app asks the phone (`ScreenReader` in `core:platform`: TalkBack's touch exploration on Android, VoiceOver on iPhone) and follows the answer while the reader is open: turned on while the bar is hidden, it brings the bar back.
 - **Back leaves the reader in one press,** whether the bar shows or not. A selection or an open sheet still takes Back first, as before.
 - **On a phone on its side (Z2)** the rule is the same. Until this version the bar left while reading down and came back on scrolling up or on a page turn. Now scrolling does neither, and a page turn hides it. The bar lies over the top of the scrolled page: while it is hidden its place is the page's, and the words under it can be tapped.
-- **«أخفِ الأشرطة وحدها»** is kept with the reading settings (`ReaderSettings.hideBars`), on until the person turns it off. Its switch comes with «إعدادات القراءة» (Q5). Off, neither the 4 seconds nor a page turn hides the bar; a tap outside the words still does.
-- **Nothing is counted here.** `setting_change` with `hide_bars` is sent by the switch, when it exists.
+- **«أخفِ الأشرطة وحدها»** is kept with the reading settings (`ReaderSettings.hideBars`), on until the person turns it off. Its switch is in «إعدادات القراءة» (Q5, below). Off, neither the 4 seconds nor a page turn hides the bar; a tap outside the words still does.
+- **Nothing is counted here.** `setting_change` with `hide_bars` is sent by the switch.
+
+**«إعدادات القراءة» (Q5)**
+
+Built 24 December 2026, as the board draws it, without its two listening rows (below). Where the board is silent, what was chosen is in [design-requests.md](../design-requests.md), "Decided, not asked".
+
+- **The reader's ⋮ opens it,** and nothing else does in this version: it is the reader's own sheet, and the index's menu does not hold it.
+- **What it holds, in order:** the title; «لون الصفحة» (كالتطبيق، فاتح، داكن); «الهوامش» (ضيقة، عادية); then one list of three rows: «أبقِ الشاشة مضيئة» with its switch, «أخفِ الأشرطة وحدها» with «بعد ٤ ثوانٍ» and its switch, and «التنزيلات» with one line that says where the Mushaf's pages are, and an arrow.
+  - «الهوامش» is not on the board. It is built, so it stays (design answers, "One printing"), right after «لون الصفحة», with the page's other look.
+  - A switch is its whole row. A screen reader hears the row's name and «مفعّل» or «مغلق»; each label over a choice is a heading, and the chosen part says that it is chosen.
+- **Every change applies at once and is kept on the device** (`ReaderSettings`). Choosing does not close the sheet.
+- **The look is read before the reader draws anything:** its page never opens in one look and jumps to another. The page's colour is read before the app draws at all, with the app's own look.
+- **«لون الصفحة» changes the Mushaf page's own colours, and nothing of the app's look.** «كالتطبيق» is the default: the page is light in a light app and dark in a dark one. «فاتح» and «داكن» give the page its light or dark set whatever the app's look (`mushafPage`, eight colours a side).
+  - **With the page:** its paper and ink, the bands behind a selected and a recited ayah, the surah band, the frame of pages 1 and 2, the line over the page, the page bar, the line of the fonts' progress, and the top bar's icons, which are drawn on the paper.
+  - **On the page's side too,** since they stand on the paper with no ground of their own, or are filled with the ink of the ground under them: the words and the button of a page that could not be opened, the focus ring of the top bar's controls, the ayah bar and the line of confirmation. On a dark page in a light app they look as they do in a dark app.
+  - **The app's look, as everywhere:** every sheet, «إعدادات القراءة» itself included, and the player bar. They have a ground of their own.
+  - **Behind the phone's own bars,** in the reader, the ground is the page's paper in that colour, and the bars' icons are light on a dark page and dark on a light one. Outside the reader both are the app's, as before. On the iPhone the icons do not follow the page yet (below).
+- **«أبقِ الشاشة مضيئة» is on until the person turns it off.** While it is on, the phone does not dim or lock by itself as long as the reader is the screen in front.
+  - It is let go the moment the reader is left (Back, or another page opened over it, such as the search or «التنزيلات»), the moment the app goes to the background, and the moment the switch is turned off. It is held again when the reader comes back to the front.
+  - An open sheet of the reader does not let go: the reader is still the screen in front.
+  - A recitation that goes on outside the reader does not hold the screen.
+  - The app asks the phone through `ScreenAwake` in `core:platform`: the keep-screen-on flag of the app's window on Android, which asks for no permission and which Android drops with the window; the idle timer on the iPhone.
+- **«أخفِ الأشرطة وحدها»** is the switch of what "The reader's bars hide by themselves" describes: on until the person turns it off. Off, neither the 4 seconds nor a page turn hides the top bar; a tap outside the words still does. Turned on again, the bar waits its 4 seconds once the sheet is closed.
+- **«التنزيلات»** closes the sheet and opens that page over the reader; Back returns to the page. Its line says, in the words of the pages' row there: «الصفحات كلها على جهازك»; «يُنزَّل ، ١٢٠ من ٦٠٤»; «ينتظر Wi-Fi ، ١٢٠ من ٦٠٤»; or «ينتظر الاتصال ، ١٢٠ من ٦٠٤». Until the phone has said how many pages it holds, the row has no line. It says nothing of the recitation.
+- **What left the sheet:** «تنزيل الخط» with its line, its size and the choice «Wi-Fi فقط» or «أي شبكة». They are in «التنزيلات», which holds the app's one choice of networks. The reader's one question on mobile data now says so, in the words of Q10b: «نزّل صفحات المصحف», «نحو ٥١ م.ب تُنزَّل مرة واحدة ، لترى الصفحة كما طُبعت. ويمكنك تغيير ذلك من التنزيلات.»
+- **Its size.** The sheet is as tall as what it holds and never more than nine tenths of the screen; on a short screen or at large text its content scrolls inside it (Z5). It has no main button, so nothing is pinned.
+- **Other states.** Everything here is on the phone: nothing loads, nothing needs a connection or an account, and there is no empty form. A choice cannot fail in a way a person could act on.
+- **Counted** (tracking plan, `setting_change`): `page_colour` (`app`, `light`, `dark`), `keep_screen_on` and `hide_bars` (`on`, `off`), once each time the setting changes. A choice made again is no change and sends nothing. «الهوامش» is not in the plan and sends nothing.
+
+**Not built yet**
+
+- **«الضغط على آية يفتح»** (أدوات الآية، الدراسة مباشرة): its second choice is «دراسة» (stage 3), and a choice of one is not a choice. Until then a tap on an ayah opens its tools, and `tap_opens` is not sent.
+- **The rows «استمع حتى» and «مؤقت النوم».** What the player does with them is built ("«استمع حتى» and «مؤقت النوم»: what the player does"); the rows, and the place where each choice is made, are still to come. They stand first in the list, over «أبقِ الشاشة مضيئة», as the board orders them.
+- **The row in the index's ⋮ menu** (the brief gives that menu «إعدادات القراءة» too). The sheet is in the reader's part of the app.
+- **The iPhone's status bar in the reader** keeps the app's side when «لون الصفحة» sets the page apart: its icons can be dark on a dark page. The iPhone gives the app the side of its whole window, not of its bars alone, and turning the window would turn the app's look with it.
+- **The reader's question on mobile data in Q10b's look** (the two buttons as the board draws them), and the line of progress under the top bar: only its words changed here.
 
 ### The index, سورة and الجزء (Q1, Q1b)
 
@@ -151,7 +186,7 @@ Built 24 December 2026, as the board draws it. These are the decisions on top of
 - **A screen reader hears a quarter as** «ربع الحزب ١٩ ، الأنفال ، الآية ٦١ ، الصفحة ١٨٤»: the pie is a drawing, so its words are said in its place («الحزب ١٩», «ربع الحزب ١٩», «نصف الحزب ١٩», «ثلاثة أرباع الحزب ١٩»).
 - **The name is written as the Mushaf writes it,** in the font of the reader's surah band, once that font is on the device; until then it is in the app's own font, on the same line, so nothing moves when the font comes. The font is read once, behind the app's first screen, so the index's first frame already has it. A screen reader is always given the name's letters.
 - **A screen reader hears a row as** «الفاتحة ، ٧ آيات ، الصفحة ١». The number in the circle is not read; the name says which surah it is.
-- **The ⋮ menu** is a sheet with one list, as the board draws a menu (L4e). It holds what exists: «التنزيلات». «إعدادات القراءة» belongs to the reader, which is another part of the app, and joins this menu with the version that builds reading settings (Q5). The download button beside the title and the card «استمع دون اتصال» are gone.
+- **The ⋮ menu** is a sheet with one list, as the board draws a menu (L4e). It holds what exists: «التنزيلات». «إعدادات القراءة» belongs to the reader, which is another part of the app: it is reached from the reader's ⋮ only («إعدادات القراءة», above). The download button beside the title and the card «استمع دون اتصال» are gone.
 - **While the index loads** the screen shows grey blocks in the shape of a band and its rows, but only once the wait has lasted 400 ms: the index is made ready behind the app's first screen, so they are rarely seen. They stand still.
 - **If the index cannot be read** the list says «تعذّر فتح الفهرس.» with «أعد المحاولة». The index comes from the app's own data, so it has no empty form and never speaks of a connection.
 - **On a phone on its side** (under 480 dp of height) the top bar stays; the field leads the list and scrolls away with it; the tabs stop under the top bar. Upright and on a tablet the top bar, the field and the tabs all stay and the list scrolls under them.
@@ -348,7 +383,7 @@ Built 24 December 2026, in v10's look. What downloads, and how, is as before (AD
 **Not built yet**
 
 - **The line of progress under the reader's top bar** (Q10b), and the reader's own sheet in the board's words: they are the reader's, and come with its bars.
-- **The two ways in of the design,** the ⋮ menu of the index and the row in reading settings with its status line: they come with the index and with reading settings. Until then the page is reached as before.
+- ~~**The two ways in of the design,** the ⋮ menu of the index and the row in reading settings with its status line.~~ Both are built: the index's menu, and the row of «إعدادات القراءة» with its line.
 - **Grey blocks while the list is read** (design answers, point 24) come when the component exists.
 
 ### The Moon page, tonight, and the city (H4, H4b)

@@ -1,11 +1,20 @@
 package app.albayt.feature.mushaf
 
+import androidx.compose.runtime.Composable
+import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.PageColor
+import app.albayt.core.designsystem.ThemeMode
+import app.albayt.core.domain.FontsProgress
+import app.albayt.core.domain.PageMargins
+import app.albayt.core.domain.PageTheme
 import app.albayt.core.domain.Passage
 import app.albayt.core.domain.ReaderPage
 import app.albayt.core.model.Ayah
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
+import app.albayt.core.model.PlayScope
+import app.albayt.core.model.PlaybackState
 import app.albayt.core.model.QuranWord
 import app.albayt.core.model.RevelationPlace
 import app.albayt.core.model.Surah
@@ -24,10 +33,15 @@ import kotlin.time.Instant
  * a line with nothing to press; the sheet of collections, with a check on the one that holds the ayah, and before the
  * person has any; and «مجموعة جديدة» asking for its name, with a name typed and with one that is taken. The ayah bar
  * stands over the selected ayah while no sheet is open, saying «محفوظة».
+ *
+ * Then «إعدادات القراءة» (Q5) over the page, as it opens the first time; and «لون الصفحة» setting the page apart
+ * from the app, a dark page in a light app and a light page in a dark one: the page alone, the sheet over it with
+ * every control in its other state and the pages still coming, the player bar over it, and a page that failed to
+ * open. Only what is on the paper takes the page's side.
  */
 internal val mushafSnapshots = listOf(
     SnapshotCase("reader_page", fullMatrix = true) { MushafScreen(reading, {}) },
-    SnapshotCase("reader_error") { MushafScreen(MushafUiState(failed = true), {}) },
+    SnapshotCase("reader_error") { MushafScreen(MushafUiState(failed = true, look = ReadingLook()), {}) },
     // The top bar hidden (design answers, B.6): its room stays, and the page stands where it stood.
     SnapshotCase("reader_bar_hidden") { MushafScreen(reading.copy(barHidden = true), {}) },
     SnapshotCase("reader_saved", fullMatrix = true) { MushafScreen(selected.copy(notice = Notice.Saved), {}) },
@@ -44,7 +58,47 @@ internal val mushafSnapshots = listOf(
     SnapshotCase("reader_collection_name_taken") {
         MushafScreen(selected.copy(collecting = naming(NewName("الصبر", taken = true))), {})
     },
+    SnapshotCase("reader_settings", fullMatrix = true) {
+        MushafScreen(reading.copy(settingsOpen = true, fontsProgress = FontsProgress(604, running = false)), {})
+    },
+    SnapshotCase("reader_page_apart") { PageApart { MushafScreen(reading, {}) } },
+    SnapshotCase("reader_settings_apart") {
+        val page = if (AppTheme.dark) PageTheme.Light else PageTheme.Dark
+        PageApart {
+            MushafScreen(
+                reading.copy(
+                    settingsOpen = true,
+                    look = ReadingLook(PageMargins.Normal, page, hideBars = false, keepScreenOn = false),
+                    fontsProgress = FontsProgress(120, running = true),
+                ),
+                {},
+            )
+        }
+    },
+    SnapshotCase("reader_playing_apart") {
+        val ayah = AyahKey(1, 2)
+        val playing = PlaybackState(PlayScope.FromHere(ayah), ayah, playing = true)
+        PageApart { MushafScreen(reading.copy(highlight = null, playback = playing, playingSurah = surah.name), {}) }
+    },
+    SnapshotCase("reader_saved_apart") { PageApart { MushafScreen(selected.copy(notice = Notice.Saved), {}) } },
+    SnapshotCase("reader_error_apart") {
+        PageApart { MushafScreen(MushafUiState(failed = true, look = ReadingLook()), {}) }
+    },
 )
+
+/**
+ * The Mushaf page on the other side than the app's, as the app's root draws it once «لون الصفحة» says so: a dark page
+ * in a light app, and a light one in a dark app. Everything else of the theme stays.
+ */
+@Composable
+private fun PageApart(content: @Composable () -> Unit) {
+    val dark = AppTheme.dark
+    AppTheme(
+        mode = if (dark) ThemeMode.Dark else ThemeMode.Light,
+        pageColor = if (dark) PageColor.Light else PageColor.Dark,
+        content = content,
+    )
+}
 
 private val words = listOf("ٱلْحَمْدُ", "لِلَّهِ", "رَبِّ", "ٱلْعَٰلَمِينَ", "۝٢")
 
@@ -73,6 +127,7 @@ private val page = ReaderPage(
 
 private val reading = MushafUiState(
     opening = 1,
+    look = ReadingLook(),
     current = 1,
     pages = mapOf(1 to ScreenState.Content(page)),
     highlight = AyahKey(1, 2),

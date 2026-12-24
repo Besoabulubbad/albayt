@@ -51,7 +51,7 @@ data class MushafUiState(
     val fonts: Map<Int, PageFont> = emptyMap(),
     val fontsProgress: FontsProgress? = null,
     val askMobileData: Boolean = false,
-    /** The answer on downloading the fonts over mobile data, shown and changed in «إعدادات القراءة». */
+    /** The app's one choice of networks, made in «التنزيلات»: what a download that is not coming waits for. */
     val mobileData: MobileData = MobileData.NotAsked,
     val surahNames: SurahNameFont? = null,
     val settingsOpen: Boolean = false,
@@ -59,7 +59,11 @@ data class MushafUiState(
     val playback: PlaybackState = PlaybackState(),
     val playingSurah: String? = null,
     val follow: Int? = null,
-    val look: ReadingLook = ReadingLook(),
+    /**
+     * The reading settings as kept on the device; null until they are read. The reader draws nothing before, so a
+     * page never opens in one look and jumps to another.
+     */
+    val look: ReadingLook? = null,
     /** The recitation on the device, for «نزّل تلاوة …» in «المزيد». */
     val recitation: RecitationDownloads = RecitationDownloads(),
     /**
@@ -82,7 +86,7 @@ data class MushafUiState(
     val barShown: Boolean get() = !barHidden || barHeld
 
     /** The bar shows, nothing holds it and it hides by itself: the wait after the last touch runs. */
-    val barRests: Boolean get() = !barHidden && !barHeld && look.hideBars
+    val barRests: Boolean get() = !barHidden && !barHeld && look?.hideBars == true
 
     private val pageThere: Boolean get() = current?.let { pages[it] } is ScreenState.Content
 }
@@ -124,19 +128,23 @@ data class AyahSpan(val from: AyahKey, val to: AyahKey) {
 }
 
 /**
- * The reading settings as chosen (ADR 0023): the margins, the page's theme, and whether the bars hide by themselves
- * («أخفِ الأشرطة وحدها», whose switch comes with «إعدادات القراءة»).
+ * The reading settings as chosen in «إعدادات القراءة» (design v10 Q5; ADR 0023): the page's colour, its margins,
+ * whether the screen stays on while the reader is in front («أبقِ الشاشة مضيئة»), and whether the bars hide by
+ * themselves («أخفِ الأشرطة وحدها»).
  */
 data class ReadingLook(
     val margins: PageMargins = PageMargins.Narrow,
     val theme: PageTheme = PageTheme.System,
     val hideBars: Boolean = true,
+    val keepScreenOn: Boolean = true,
 )
 
-/** One reading setting changed in «إعدادات القراءة». */
+/** One reading setting as chosen in «إعدادات القراءة». Choosing what is chosen already changes nothing. */
 sealed interface ReadingChoice {
     data class Margins(val margins: PageMargins) : ReadingChoice
     data class Theme(val theme: PageTheme) : ReadingChoice
+    data class KeepScreenOn(val on: Boolean) : ReadingChoice
+    data class HideBars(val on: Boolean) : ReadingChoice
 }
 
 /**
@@ -224,8 +232,8 @@ sealed interface MushafIntent : UiIntent {
     data class Choose(val choice: ReadingChoice) : Reading
 
     /**
-     * The question about downloading the Mushaf's fonts on mobile data (ADR 0013) was answered, or the network choice
-     * changed in «إعدادات القراءة».
+     * The reader's one question about downloading the Mushaf's pages on mobile data (ADR 0013) was answered. The
+     * answer is the app's choice of networks, which is changed afterwards in «التنزيلات».
      */
     data class AnswerMobileData(val allow: Boolean) : Reading
 
@@ -246,5 +254,8 @@ sealed interface MushafEffect : UiEffect {
     data class Copy(val text: String) : MushafEffect
 }
 
-/** How far the page fonts are, and on which networks they download («تنزيل الخط»). */
-internal data class FontDownload(val progress: FontsProgress?, val mobileData: MobileData)
+/**
+ * Where the Mushaf's pages are, for the one line under «التنزيلات» in «إعدادات القراءة»: how many are on the device
+ * ([progress], null until it is read), and what the rest waits for when they are not coming ([mobileData]).
+ */
+internal data class PagesStatus(val progress: FontsProgress?, val mobileData: MobileData)

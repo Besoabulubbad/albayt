@@ -1,15 +1,22 @@
 package app.albayt.app.shared
 
 import android.content.Context
+import android.view.WindowManager
 import android.view.accessibility.AccessibilityManager
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.core.view.WindowCompat
+import androidx.lifecycle.Lifecycle
 import androidx.work.testing.WorkManagerTestInitHelper
+import app.albayt.core.domain.PageTheme
 import app.albayt.core.domain.PrepareQuran
+import app.albayt.core.domain.ReaderSettings
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -25,12 +32,17 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
  * The reader as a person uses it, in the real shell over the real Quran with the app's own parts (design answers,
  * B.6): its top bar leaves by itself and comes back on a tap outside the words, the page's own lines stay, Back
  * leaves at once, and with TalkBack on the bar never leaves.
+ *
+ * And «إعدادات القراءة» (Q5) in the same shell: «لون الصفحة» is kept and turns the phone's bars to the page's side in
+ * the reader only, and the screen is held on only while the reader is the screen in front.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
@@ -91,6 +103,104 @@ class ReaderJourneyTest {
         BAR.forEach(::see)
     }
 
+    @Test
+    fun the_page_s_colour_is_kept_and_the_phone_s_bars_follow_the_page_in_the_reader_only() {
+        openTheFirstPage()
+        assertTrue(barsForALightGround(), "a light app, and a page as the app")
+
+        compose.onNodeWithContentDescription(SETTINGS).performClick()
+        tap("داكن")
+        // The ground behind the phone's bars is now the dark paper, so their icons turn light.
+        compose.waitUntil(WAIT) { !barsForALightGround() }
+        val kept = runBlocking { GlobalContext.get().get<ReaderSettings>().theme.first() }
+        assertEquals(PageTheme.Dark, kept, "kept on the device")
+        // The sheet is the app's, not the page's: it is still there, and Back closes it.
+        assertTrue(shows("لون الصفحة"))
+        back()
+        gone("لون الصفحة")
+
+        // Outside the reader nothing of the app's look changed: the bars are the app's again.
+        back()
+        see(FIRST_SURAH)
+        compose.waitUntil(WAIT) { barsForALightGround() }
+        tap(FIRST_SURAH)
+        see(OF_ALL)
+        compose.waitUntil(WAIT) { !barsForALightGround() }
+    }
+
+    @Test
+    fun the_screen_is_held_on_only_while_the_reader_is_in_front_and_its_switch_is_on() {
+        // In the app its parts are made before its first screen. Here the screen came first, so the app is put
+        // behind and brought back: from then on the phone's part knows which screen is in front.
+        toTheBackground()
+        toTheFront()
+        compose.setContent { App() }
+        runBlocking { GlobalContext.get().get<PrepareQuran>()() }
+        see("قُرآن")
+        assertFalse(keepsTheScreenOn(), "on the main page the phone sleeps as it is set to")
+        tap("قُرآن")
+        see(FIRST_SURAH)
+        assertFalse(keepsTheScreenOn(), "and in the index")
+        tap(FIRST_SURAH)
+        tap(WIFI_ONLY)
+        gone(WIFI_ONLY)
+        see(OF_ALL)
+        compose.waitUntil(WAIT) { keepsTheScreenOn() }
+
+        toTheBackground()
+        assertFalse(keepsTheScreenOn(), "the app is no longer in front")
+        toTheFront()
+        compose.waitUntil(WAIT) { keepsTheScreenOn() }
+
+        // Another page opened over the reader lets go, and coming back to the reader holds again.
+        showTheTopBar()
+        compose.onNodeWithContentDescription(SEARCH).performClick()
+        gone(OF_ALL)
+        compose.waitUntil(WAIT) { !keepsTheScreenOn() }
+        back()
+        see(OF_ALL)
+        compose.waitUntil(WAIT) { keepsTheScreenOn() }
+
+        // The switch, in the sheet: off lets go at once, on holds again.
+        showTheTopBar()
+        compose.onNodeWithContentDescription(SETTINGS).performClick()
+        tap(KEEP_ON)
+        compose.waitUntil(WAIT) { !keepsTheScreenOn() }
+        tap(KEEP_ON)
+        compose.waitUntil(WAIT) { keepsTheScreenOn() }
+        back()
+        gone(KEEP_ON)
+
+        // Leaving the reader lets go.
+        back()
+        see(FIRST_SURAH)
+        compose.waitUntil(WAIT) { !keepsTheScreenOn() }
+    }
+
+    /** The top bar may have left by itself meanwhile: a tap on the page bar brings it back. */
+    private fun showTheTopBar() {
+        if (!shows(SETTINGS)) compose.onNodeWithText(OF_ALL).performClick()
+        see(SETTINGS)
+    }
+
+    /** Whether the phone's bars are drawn for a light ground: dark icons. */
+    private fun barsForALightGround(): Boolean {
+        val window = compose.activity.window
+        return WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars
+    }
+
+    private fun keepsTheScreenOn(): Boolean =
+        compose.activity.window.attributes.flags and WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON != 0
+
+    private fun toTheBackground() {
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+    }
+
+    private fun toTheFront() {
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitForIdle()
+    }
+
     /** From the main page to page 1, with the reader's one question on mobile data answered. */
     private fun openTheFirstPage() {
         compose.setContent { App() }
@@ -132,6 +242,9 @@ class ReaderJourneyTest {
         const val WIFI_ONLY = "على Wi-Fi فقط"
         const val PAGE_ONE = "الصفحة ١"
         const val OF_ALL = "من ٦٠٤"
+        const val SETTINGS = "إعدادات القراءة"
+        const val SEARCH = "ابحث"
+        const val KEEP_ON = "أبقِ الشاشة مضيئة"
 
         /** The top bar's three controls, by what a screen reader hears; and the page's own lines. */
         val BAR = listOf("رجوع", "ابحث", "إعدادات القراءة")

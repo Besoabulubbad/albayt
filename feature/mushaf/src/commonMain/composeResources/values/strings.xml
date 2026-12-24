@@ -38,30 +38,33 @@
     <string name="reader_collection_add">أضف</string>
     <string name="reader_notice_copied">نُسخت الآية</string>
     <string name="reader_notice_copied_many">نُسخت الآيات</string>
-    <!-- The exact page fonts (ADR 0013). Copy by docs/guides/copy-and-accessibility.md §3, pending the designer (design-requests §3). -->
+    <!-- The Mushaf's own pages (ADR 0013): the line while a page waits for its font, and the reader's one question on mobile data, in the words of the board's Q10b. The choice it speaks of is in «التنزيلات». -->
     <string name="reader_fonts_progress">يُنزَّل خط المصحف الدقيق ، %1$s من %2$s</string>
-    <string name="reader_fonts_title">نزّل خط المصحف الدقيق</string>
-    <string name="reader_fonts_body">يُعرض كل صفحة بخطها كما في المصحف المطبوع. الحجم نحو %1$s م.ب، يُنزَّل مرة واحدة ويبقى على جهازك. ويمكنك تغيير ذلك من إعدادات القراءة.</string>
+    <string name="reader_fonts_title">نزّل صفحات المصحف</string>
+    <string name="reader_fonts_body">نحو %1$s م.ب تُنزَّل مرة واحدة ، لترى الصفحة كما طُبعت. ويمكنك تغيير ذلك من التنزيلات.</string>
     <string name="reader_fonts_now">نزّل الآن</string>
     <string name="reader_fonts_wifi">على Wi-Fi فقط</string>
-    <!-- «تنزيل الخط» in «إعدادات القراءة» (owner, 2026-12-06; design-requests). -->
-    <string name="reader_fonts_label">تنزيل الخط</string>
-    <string name="reader_fonts_complete">الصفحات كلها على جهازك</string>
-    <string name="reader_fonts_running">يُنزَّل الآن ، %1$s من %2$s صفحة</string>
-    <string name="reader_fonts_waiting">%1$s من %2$s صفحة ، يُكمل حين يعود الاتصال</string>
-    <string name="reader_fonts_waiting_wifi">%1$s من %2$s صفحة ، يُكمل حين تتصل بشبكة Wi-Fi</string>
-    <string name="reader_fonts_size">نحو %1$s م.ب تُنزَّل مرة واحدة</string>
-    <string name="reader_fonts_wifi_only">Wi-Fi فقط</string>
-    <string name="reader_fonts_any_network">أي شبكة</string>
-    <!-- «إعدادات القراءة» (ADR 0023), which is also what the ⋮ of the reader's bar says aloud. Copy by docs/guides/copy-and-accessibility.md §3, decided (design-requests §9, 38). -->
+    <!-- «إعدادات القراءة» (design v10 Q5), which is also what the ⋮ of the reader's bar says aloud. «الهوامش» is not on the board: it stays as built (design answers, "One printing"). -->
     <string name="reader_settings">إعدادات القراءة</string>
-    <string name="reader_margins">الهوامش</string>
-    <string name="reader_margins_narrow">ضيقة</string>
-    <string name="reader_margins_normal">عادية</string>
     <string name="reader_theme">لون الصفحة</string>
     <string name="reader_theme_system">كالتطبيق</string>
     <string name="reader_theme_light">فاتح</string>
     <string name="reader_theme_dark">داكن</string>
+    <string name="reader_margins">الهوامش</string>
+    <string name="reader_margins_narrow">ضيقة</string>
+    <string name="reader_margins_normal">عادية</string>
+    <string name="reader_keep_screen_on">أبقِ الشاشة مضيئة</string>
+    <string name="reader_hide_bars">أخفِ الأشرطة وحدها</string>
+    <!-- The design's wait before the reader's top bar leaves (design answers, B.6) -->
+    <string name="reader_bars_after">بعد ٤ ثوانٍ</string>
+    <!-- What a screen reader hears of a switch -->
+    <string name="reader_switch_on">مفعّل</string>
+    <string name="reader_switch_off">مغلق</string>
+    <!-- Under «التنزيلات»: where the Mushaf's pages are, in the words of their row on that page -->
+    <string name="reader_pages_here">الصفحات كلها على جهازك</string>
+    <string name="reader_pages_coming">يُنزَّل ، %1$s من %2$s</string>
+    <string name="reader_pages_waiting_wifi">ينتظر Wi-Fi ، %1$s من %2$s</string>
+    <string name="reader_pages_waiting_connection">ينتظر الاتصال ، %1$s من %2$s</string>
     <!-- A range of ayahs chosen by two long presses (Quran.com-like; design-requests §9, 39). -->
     <string name="reader_range_title">%1$s %2$s–%3$s</string>
     <string name="reader_range_title_across">%1$s %2$s – %3$s %4$s</string>
@@ -93,7 +96,6 @@
 
     <!-- Downloading the recitation (ADR 0034) -->
     <string name="reader_downloads">التنزيلات</string>
-    <string name="reader_downloads_details">التلاوة وصفحات المصحف دون اتصال</string>
     <string name="reader_recitation_get">نزّل تلاوة %1$s</string>
     <string name="reader_recitation_get_many">نزّل تلاوة السور المحددة</string>
     <string name="reader_recitation_size">%1$s م.ب ، للاستماع دون اتصال</string>

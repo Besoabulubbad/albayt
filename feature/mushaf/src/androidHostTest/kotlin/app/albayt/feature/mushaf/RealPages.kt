@@ -61,6 +61,7 @@ internal class RealPages(context: Context) {
     /** The reader with [number] open, drawn with its own font and page 1's (the basmala's) when they are given. */
     fun open(number: Int): MushafUiState = MushafUiState(
         opening = number,
+        look = ReadingLook(),
         current = number,
         pages = mapOf(number to ScreenState.Content(page(number))),
         fonts = listOf(number, MushafViewModel.BASMALA_PAGE).mapNotNull { drawn -> font(drawn)?.let { drawn to it } }
