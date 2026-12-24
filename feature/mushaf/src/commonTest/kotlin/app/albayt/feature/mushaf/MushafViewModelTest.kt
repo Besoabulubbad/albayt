@@ -152,7 +152,7 @@ class MushafViewModelTest {
         override val network: Flow<MobileData> = fonts.network
         override suspend fun begin() = Unit
         override suspend fun downloadPages() = Unit
-        override suspend fun download(surahs: List<Int>) {
+        override suspend fun download(surahs: List<Int>, all: Boolean) {
             asked += surahs
             recitation.value = RecitationDownloads(queue = surahs)
         }
@@ -334,6 +334,7 @@ class MushafViewModelTest {
         testScheduler.advanceUntilIdle()
         assertEquals(AyahSpan(AyahKey(2, 41), AyahKey(2, 41)), model.state.value.selection)
         assertEquals(AyahKey(2, 41), model.state.value.about?.ayah?.key)
+        assertEquals(listOf("ayah_select{count=one}"), sent.events, "moved, it is still one selection: counted once")
 
         model.onIntent(MushafIntent.TapWord(page = 41, line = 0, word = 0))
         assertNull(model.state.value.selection, "tapping the selected ayah again unselects it (the bar closes)")
@@ -796,8 +797,8 @@ class MushafViewModelTest {
         assertEquals(emptyList(), sent.events, "opening the reader selects nothing")
 
         model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
-        model.onIntent(MushafIntent.LongPressWord(page = 42, line = 0, word = 0))
-        model.onIntent(MushafIntent.LongPressWord(page = 41, line = 0, word = 0)) // the same selection, made shorter
+        // The same selection grown, back to its one ayah, and grown again: `several` is counted once.
+        listOf(42, 40, 41).forEach { model.onIntent(MushafIntent.LongPressWord(page = it, line = 0, word = 0)) }
         testScheduler.advanceUntilIdle()
         assertEquals(listOf("ayah_select{count=one}", "ayah_select{count=several}"), sent.events)
         sent.events.clear()

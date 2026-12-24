@@ -11,7 +11,11 @@ import kotlinx.coroutines.flow.map
  * Usage counts as the person meets them (ADR 0039, design v10 A9 and H1f): the switch «ساعدنا بتحسين البيت», on
  * until they turn it off, and the line on the main page that says counting is on.
  */
-class UsageCounting(private val analytics: Analytics, private val store: UsageStore) {
+class UsageCounting(
+    private val analytics: Analytics,
+    private val store: UsageStore,
+    private val asks: DownloadAsks? = null,
+) {
 
     private var openCounted = false
 
@@ -24,6 +28,8 @@ class UsageCounting(private val analytics: Analytics, private val store: UsageSt
     suspend fun set(on: Boolean) {
         store.setTurnedOff(!on)
         analytics.setConsent(if (on) AnalyticsConsent.Granted else AnalyticsConsent.Denied)
+        // What was kept only in order to count something later goes with the counting.
+        if (!on) asks?.forget()
     }
 
     /**

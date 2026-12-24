@@ -203,7 +203,7 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
             }
             // On the Mushaf page the reader's own player bar takes this slot, so the two never stack (Q4b). Under
             // every other page the dock stays at the bottom of the page's column (Z6).
-            if (!reading) PageColumn { DockTheme(night) { RecitationDock(navigator) } }
+            if (!reading) PageColumn { DockTheme(night) { RecitationDock(navigator, stack, views) } }
         }
     }
     InstallLeaveSheet(
@@ -315,7 +315,7 @@ private fun DockTheme(night: Boolean, content: @Composable () -> Unit) =
  * live take the same slot with their own stages; only one sound plays at a time.
  */
 @Composable
-private fun RecitationDock(navigator: Navigator) {
+private fun RecitationDock(navigator: Navigator, stack: List<NavKey>, views: ScreenViews) {
     val listening = koinInject<Listening>()
     val playback by listening.state.collectAsState()
     val current = playback.current
@@ -338,7 +338,13 @@ private fun RecitationDock(navigator: Navigator) {
         ),
         onPlayPause = listening::playPause,
         onNext = { listening.skip(forward = true) },
-        onOpen = { navigator.goTo(MushafKey(verseKey = current.toString())) },
+        // The reader opened from here is reached through the dock, not from the page under it.
+        onOpen = {
+            views.through(Entry.Dock) {
+                navigator.goTo(MushafKey(verseKey = current.toString()))
+                stack.toList()
+            }
+        },
     )
 }
 

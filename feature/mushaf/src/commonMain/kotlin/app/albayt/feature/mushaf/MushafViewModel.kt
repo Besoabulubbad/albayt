@@ -57,6 +57,9 @@ class MushafViewModel(
 
     private val mushafFonts = downloads.fonts
     private var savedJob: Job? = null
+
+    /** Whether this selection was already counted as more than one ayah. */
+    private var severalCounted = false
     private var collectingJob: Job? = null
     private val fontJobs = mutableMapOf<Int, Job>()
 
@@ -230,7 +233,9 @@ class MushafViewModel(
             val about = (actions.about(key) as? AppResult.Success)?.value
             if (currentState.tapped == key) setState { copy(about = about) }
         }
-        analytics.log(AnalyticsEvent.AyahSelect(SelectionCount.One))
+        // Counted once, when a selection begins. Moving it to another ayah is the same selection: a count for each
+        // ayah touched would be a count of what is read.
+        if (currentState.selection == null) analytics.log(AnalyticsEvent.AyahSelect(SelectionCount.One))
         selectSpan(AyahSpan(key, key))
     }
 
@@ -242,9 +247,12 @@ class MushafViewModel(
             return
         }
         val span = if (MushafOrder.compare(tapped, key) <= 0) AyahSpan(tapped, key) else AyahSpan(key, tapped)
-        // Counted once, when one ayah becomes several; making the range longer or shorter is the same selection.
-        val wasOne = currentState.selection?.let { it.from == it.to } == true
-        if (wasOne && span.from != span.to) analytics.log(AnalyticsEvent.AyahSelect(SelectionCount.Several))
+        // Counted once in a selection, the first time it becomes more than one ayah; making the range longer or
+        // shorter, or back to one and out again, is the same selection.
+        if (!severalCounted && span.from != span.to) {
+            severalCounted = true
+            analytics.log(AnalyticsEvent.AyahSelect(SelectionCount.Several))
+        }
         selectSpan(span)
     }
 
@@ -271,6 +279,7 @@ class MushafViewModel(
     }
 
     private fun close() {
+        severalCounted = false
         savedJob?.cancel()
         collectingJob?.cancel()
         setState {

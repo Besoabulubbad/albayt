@@ -28,6 +28,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 /** «التنزيلات»: what each button asks for, when mobile data is asked about, and what each row says. */
 class DownloadsViewModelTest {
@@ -50,6 +51,7 @@ class DownloadsViewModelTest {
 
     private class Kept(answer: MobileData, present: Map<Int, Long> = emptyMap()) : Downloads {
         val did = mutableListOf<String>()
+        val wholeQuran = mutableListOf<Boolean>()
         override val recitation = MutableStateFlow(RecitationDownloads(present = present))
         override val network = MutableStateFlow(answer)
         override val fonts = object : MushafFonts {
@@ -65,8 +67,9 @@ class DownloadsViewModelTest {
         override suspend fun downloadPages() {
             did += "pages"
         }
-        override suspend fun download(surahs: List<Int>) {
+        override suspend fun download(surahs: List<Int>, all: Boolean) {
             did += "download $surahs"
+            wholeQuran += all
             recitation.value = recitation.value.copy(queue = surahs)
         }
         override suspend fun cancel(surahs: List<Int>) {
@@ -147,7 +150,7 @@ class DownloadsViewModelTest {
     }
 
     @Test
-    fun what_is_asked_for_and_what_is_stopped_are_counted() = runAppTest {
+    fun an_ask_says_whether_it_was_for_the_whole_quran_and_the_page_counts_no_download_itself() = runAppTest {
         val kept = Kept(MobileData.WifiOnly, present = mapOf(2 to 5L))
         val model = model(kept)
         testScheduler.advanceUntilIdle()
@@ -158,24 +161,12 @@ class DownloadsViewModelTest {
         testScheduler.advanceUntilIdle()
         model.onIntent(DownloadsIntent.StopAll)
         testScheduler.advanceUntilIdle()
-        assertEquals(
-            listOf(
-                "download{what=pages, result=started}",
-                "download{what=surah, result=started}",
-                "download{what=surah, result=stopped}",
-                "download{what=all_surahs, result=started}",
-                "download{what=all_surahs, result=stopped}",
-            ),
-            sent.events,
-        )
-
-        // Deleting, the choice of networks and the two questions are not in the plan, and send nothing.
-        model.onIntent(DownloadsIntent.AskDelete(Surah(2, "البقرة", 286, RevelationPlace.Medinan, 87, 2)))
-        model.onIntent(DownloadsIntent.AnswerDelete(delete = true))
-        model.onIntent(DownloadsIntent.ChooseNetwork(mobileData = true))
-        model.onIntent(DownloadsIntent.CloseQuestion)
-        testScheduler.advanceUntilIdle()
-        assertEquals(5, sent.events.size)
+        assertEquals(listOf("pages", "download [1]", "cancel [1]"), kept.did.take(3))
+        assertTrue(kept.did[3].startsWith("download [") && kept.did[4].startsWith("cancel ["))
+        assertEquals(listOf(false, true), kept.wholeQuran, "one surah's ask, then «نزّل كل القرآن»")
+        // A download is counted where it is asked for and where it ends (`DownloadAsks`), so that one asked from the
+        // reader is counted too; the page sends nothing of it.
+        assertEquals(emptyList(), sent.events)
     }
 
     @Test
