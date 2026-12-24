@@ -21,6 +21,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.snapshots.SnapshotStateMap
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -43,7 +44,9 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -58,6 +61,7 @@ import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.VerseSizes
+import app.albayt.core.model.AyahKey
 import app.albayt.core.model.SurahNameFont
 import kotlin.math.roundToInt
 
@@ -68,14 +72,14 @@ sealed interface PrintedLine {
      * ayah the reader tapped (on `selection`); a [centered] line is not justified.
      */
     data class Words(
-        val words: List<String>,
+        val words: List<PrintedWord>,
         val centered: Boolean,
         val highlighted: Set<Int> = emptySet(),
         val selected: Set<Int> = emptySet(),
     ) : PrintedLine
 
-    /** The basmala on its own line, centred and not numbered. */
-    data class Basmala(val words: List<String>) : PrintedLine
+    /** The basmala on its own line, centred and not numbered: its words are of no ayah, and are read out together. */
+    data class Basmala(val words: List<PrintedWord>) : PrintedLine
 
     /**
      * A surah's start, one line tall: [surah]'s name in calligraphy (or [name], «سورة المائدة», as text until that font
@@ -95,9 +99,25 @@ sealed interface PrintedLine {
 data class BandMark(val label: String, val value: String)
 
 /**
+ * A word of a printed page, as it is drawn and as it is read out. [drawn] is what its font is given: the word's code
+ * in the page's own font, or the word itself for Digital Khatt (ADR 0013). [spoken] is the word's own letters from the
+ * verse data: a screen reader is given these, and never [drawn]. An ayah's end mark has none, since its ayah's name
+ * says the number. [ayah] is the ayah the word is of; the basmala's words, of no numbered ayah, have none.
+ */
+data class PrintedWord(val drawn: String, val spoken: String?, val ayah: PrintedAyah? = null)
+
+/**
+ * An ayah of a printed page for a screen reader: one stop, however many lines it crosses. Its [name] is said first
+ * («البقرة ، الآية ٢٥٥»), then its words in order. [key] tells it from the page's other ayahs.
+ */
+data class PrintedAyah(val key: AyahKey, val name: String)
+
+/**
  * A printed Mushaf page (design v8 C2), right to left whatever the interface language (ADR 0014): the lines fill the
  * page from top to bottom, each full line justified edge to edge as in the printed Mushaf, centred lines centred.
- * Words are the text the caller draws them with (the page's own font, or Digital Khatt, ADR 0013).
+ * A word is drawn as its font needs it (its code in the page's own font, or itself in Digital Khatt, ADR 0013), and a
+ * screen reader is given the word's own letters, never what is drawn: each ayah is one stop, named and then read
+ * whole, in the page's order ([PrintedWord], [PrintedAyah]).
  *
  * The page's own font is drawn in one size on every page, as printed: [printedLineWidth] is its full line in ems.
  * Without it (Digital Khatt), the type is the largest at which this page's lines fit.
@@ -157,7 +177,11 @@ fun PrintedPage(
                 fit(measure, frame?.lines() ?: page, printedLineWidth, density)
             }
             val content = @Composable {
-                Box(Modifier.fillMaxWidth().height(with(density) { page.height.toDp() })) {
+                // One group for a screen reader, so the order of its stops is the page's own and ends with the page.
+                Box(
+                    Modifier.fillMaxWidth().height(with(density) { page.height.toDp() })
+                        .semantics { isTraversalGroup = true },
+                ) {
                     PageLines(lines, frame, fitted, surahNames, spaced = printedLineWidth == null, taps)
                 }
             }
@@ -170,7 +194,10 @@ fun PrintedPage(
     }
 }
 
-/** The page's lines, each in an equal share of its height, as the printed page's are; around them, the [frame]. */
+/**
+ * The page's lines, each in an equal share of its height, as the printed page's are; around them, the [frame]; and
+ * over them, drawing nothing, the page's stops for a screen reader.
+ */
 @Composable
 private fun PageLines(
     lines: List<PrintedLine>,
@@ -180,17 +207,39 @@ private fun PageLines(
     spaced: Boolean,
     taps: (line: Int) -> WordTaps,
 ) {
-    if (frame != null) PageFrame(frame, lines.filterIsInstance<PrintedLine.Band>().firstOrNull(), surahNames)
+    if (frame != null) {
+        // The frame has the surah's name in its title.
+        val title = lines.indexOfFirst { it is PrintedLine.Band }
+        PageFrame(frame, lines.getOrNull(title) as? PrintedLine.Band, surahNames, titleOrder = readingOrder(title))
+    }
     val slot = with(LocalDensity.current) { fitted.lineHeight.toDp() }
-    Column(if (frame == null) Modifier.fillMaxSize() else Modifier.placedAt(frame.onPage(frame.text))) {
+    val area = if (frame == null) Modifier.fillMaxSize() else Modifier.placedAt(frame.onPage(frame.text))
+    // Where each line is in that area, and each word along its line: a line's bands and the stops are read from them.
+    val slots = remember { mutableStateMapOf<Int, LineSpan>() }
+    val spans = lines.map { line -> remember(line.words()) { mutableStateMapOf<Int, Pair<Float, Float>>() } }
+    Column(area) {
         lines.forEachIndexed { index, line ->
-            // The frame has the surah's name in its title.
             if (frame != null && line is PrintedLine.Band) return@forEachIndexed
-            Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                PageLine(line, fitted, slot, surahNames, spaced, taps(index))
+            Box(
+                Modifier
+                    .onPlaced { slots[index] = LineSpan(it.positionInParent().y, it.size.height.toFloat()) }
+                    .fillMaxWidth()
+                    .weight(1f),
+                contentAlignment = Alignment.Center,
+            ) {
+                val words = LineWords(taps(index), spans[index])
+                PageLine(line, fitted, slot, surahNames, spaced, words, order = readingOrder(index))
             }
         }
     }
+    PageStops(remember(lines) { pageStops(lines) }, PlacedWords(slots, spans), taps, area)
+}
+
+/** The line's words, if it is a line of words. */
+private fun PrintedLine.words(): List<PrintedWord> = when (this) {
+    is PrintedLine.Words -> words
+    is PrintedLine.Basmala -> words
+    is PrintedLine.Band -> emptyList()
 }
 
 /** The height of a page that fills [width]: the printed page's shape, or the frame's. */
@@ -218,7 +267,7 @@ private fun Modifier.describedAs(spoken: String?) =
 private fun Modifier.onEmptyTap(onTap: (() -> Unit)?) =
     if (onTap != null) pointerInput(onTap) { detectTapGestures { onTap() } } else this
 
-/** One line of the page in its fitted type. */
+/** One line of the page in its fitted type; [order] is a band's place among what a screen reader is given. */
 @Composable
 private fun PageLine(
     line: PrintedLine,
@@ -226,17 +275,18 @@ private fun PageLine(
     slot: Dp,
     surahNames: FontFamily?,
     spaced: Boolean,
-    taps: WordTaps,
+    words: LineWords,
+    order: Float,
 ) {
     when (line) {
-        is PrintedLine.Words -> WordsLine(line, fitted.words, spaced, taps)
+        is PrintedLine.Words -> WordsLine(line, fitted.words, spaced, words)
         is PrintedLine.Basmala -> WordsLine(
             PrintedLine.Words(line.words, centered = true),
             fitted.basmala.copy(color = fitted.words.color),
             spaced,
-            WordTaps(),
+            LineWords(WordTaps(), words.spans),
         )
-        is PrintedLine.Band -> PrintedSurahBand(line, slot, surahNames)
+        is PrintedLine.Band -> PrintedSurahBand(line, slot, surahNames, order)
     }
 }
 
@@ -251,8 +301,8 @@ private class PageMeasure(
     val basmala: TextStyle,
     val type: PageType,
 ) {
-    private fun width(words: List<String>, style: TextStyle, gap: Float) =
-        words.sumOf { measurer.measure(it, style).size.width } + gap * (words.size - 1)
+    private fun width(words: List<PrintedWord>, style: TextStyle, gap: Float) =
+        words.sumOf { measurer.measure(it.drawn, style).size.width } + gap * (words.size - 1)
 
     /** The widest line of words, with [gap] between words. */
     fun widest(gap: Float): Float =
@@ -347,12 +397,15 @@ private fun cover(a: Rect, b: Rect) =
 private class Fitted(val words: TextStyle, val basmala: TextStyle, val lineHeight: Float)
 
 /** What a word does when tapped or long-pressed (the reader selects its ayah, or starts or ends a range). */
-private class WordTaps(
+internal class WordTaps(
     val onTap: ((word: Int) -> Unit)? = null,
     val onLongPress: ((word: Int) -> Unit)? = null,
     /** The line's selected band in root coordinates, or null when nothing on it is selected. */
     val onBand: (Rect?) -> Unit = {},
 )
+
+/** A line's words as the page holds them: their [taps], and where each was placed along the line ([spans]). */
+private class LineWords(val taps: WordTaps, val spans: SnapshotStateMap<Int, Pair<Float, Float>>)
 
 /**
  * A line of words in the page's ink. The [PrintedLine.Words.selected] words stand on one neutral band, from the first
@@ -360,13 +413,18 @@ private class WordTaps(
  * [PrintedLine.Words.highlighted] words (the ayah being recited, or the one arrived at) stand on a band of the accent
  * tint, drawn over it (the board's Q3 and Q4). A centred line's words are [spaced] when their font does not carry the
  * printed space itself.
+ *
+ * The line gives a screen reader nothing itself: what it draws may be a font's codes, and an ayah is read whole, not
+ * line by line. The page's stops ([PageStops]) say its words. So the line clears what is under it, and each word holds
+ * nothing of its own either: whatever reads the tree, however it reads it, finds no code and no word twice.
  */
 @Composable
-private fun WordsLine(line: PrintedLine.Words, style: TextStyle, spaced: Boolean, taps: WordTaps) {
+private fun WordsLine(line: PrintedLine.Words, style: TextStyle, spaced: Boolean, placed: LineWords) {
     val page = AppTheme.page
     val haptics = LocalHapticFeedback.current
+    val taps = placed.taps
     // Each word's start and end on the line, to draw a band behind a run of words.
-    val spans = remember(line.words) { mutableStateMapOf<Int, Pair<Float, Float>>() }
+    val spans = placed.spans
     val band = Modifier.drawBehind {
         listOf(line.selected to page.neutral, line.highlighted to page.recited).forEach { (words, color) ->
             val run = words.mapNotNull { spans[it] }
@@ -394,7 +452,7 @@ private fun WordsLine(line: PrintedLine.Words, style: TextStyle, spaced: Boolean
         )
     }
     Row(
-        modifier = Modifier.fillMaxWidth().then(band).then(reportBand),
+        modifier = Modifier.fillMaxWidth().then(band).then(reportBand).clearAndSetSemantics { },
         horizontalArrangement = when {
             !line.centered -> Arrangement.SpaceBetween
             spaced -> Arrangement.spacedBy(Space.s4, Alignment.CenterHorizontally)
@@ -420,11 +478,13 @@ private fun WordsLine(line: PrintedLine.Words, style: TextStyle, spaced: Boolean
             }
             // Never clipped: marks, and the printed basmala's sweep, reach past the word's box and the line's slot.
             BasicText(
-                word,
+                word.drawn,
                 style = style.copy(color = page.ink),
                 maxLines = 1,
                 overflow = TextOverflow.Visible,
+                // Cleared first, so it takes what the text and the tap would say of themselves; the touch stays.
                 modifier = Modifier
+                    .clearAndSetSemantics { }
                     .onPlaced { spans[index] = it.positionInParent().x to it.positionInParent().x + it.size.width }
                     .then(tap),
             )
@@ -435,10 +495,17 @@ private fun WordsLine(line: PrintedLine.Words, style: TextStyle, spaced: Boolean
 /**
  * The surah band within the page (design v8 §6 SurahBand), drawn as the printed Mushaf frames a surah's start: a double
  * frame in `accent`, the name in calligraphy in a cartouche, and a medallion at each end, all in one line's [height].
- * [names] is the surah-name font; without it the name is drawn as text in the Quran font.
+ * [names] is the surah-name font; without it the name is drawn as text in the Quran font. [order] is its place among
+ * what a screen reader is given on the page.
  */
 @Composable
-private fun PrintedSurahBand(band: PrintedLine.Band, height: Dp, names: FontFamily?, modifier: Modifier = Modifier) {
+private fun PrintedSurahBand(
+    band: PrintedLine.Band,
+    height: Dp,
+    names: FontFamily?,
+    order: Float,
+    modifier: Modifier = Modifier,
+) {
     // The band is part of the page, so it takes the page's colours, not the app's: the frame in the page's ink over
     // the neutral band.
     val page = AppTheme.page
@@ -450,6 +517,7 @@ private fun PrintedSurahBand(band: PrintedLine.Band, height: Dp, names: FontFami
             .clearAndSetSemantics {
                 heading()
                 contentDescription = spoken
+                traversalIndex = order
             }
             .drawBehind { drawBandFrame(page.ink, page.neutral, page.paper) },
         verticalAlignment = Alignment.CenterVertically,
@@ -599,10 +667,18 @@ private fun SurahName(surah: Int, height: Dp, names: FontFamily, share: Float, m
                 color = AppTheme.page.ink,
             )
         }
-        // Two texts, so the space between them is ours: the font has none of its own.
+        // Two texts, so the space between them is ours: the font has none of its own. They are the font's codes, so
+        // they hold nothing for a screen reader: the band, or the frame's title, says the surah's name.
         Row(horizontalArrangement = Arrangement.spacedBy(size * NAME_GAP)) {
             listOf(SurahNameFont.SURAH_WORD, SurahNameFont.glyph(surah)).forEach { part ->
-                BasicText(part, style = style, maxLines = 1, softWrap = false, overflow = TextOverflow.Visible)
+                BasicText(
+                    part,
+                    modifier = Modifier.clearAndSetSemantics { },
+                    style = style,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Visible,
+                )
             }
         }
     }

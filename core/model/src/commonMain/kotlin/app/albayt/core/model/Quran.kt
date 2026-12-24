@@ -104,7 +104,11 @@ class SurahNameFont(val file: String? = null, val bytes: ByteArray? = null) {
     }
 }
 
-/** What to draw for this word in [font]: its glyph code in the page's own font, or its Unicode text. */
+/**
+ * What to draw for this word in [font]: its glyph code in the page's own font, or its Unicode text. Only for drawing:
+ * a code is never what is read, copied or given to a screen reader, which is always [QuranWord.text]. The design
+ * system keeps the two together (`printed`).
+ */
 fun QuranWord.drawnWith(font: PageFont): String = if (font is PageFont.Exact) glyph else text
 
 /** Where a surah was revealed (Tanzil metadata). */

@@ -28,3 +28,11 @@ kotlin {
 compose.resources {
     packageOfResClass = "app.albayt.feature.mushaf.resources"
 }
+
+// The reader's tests over the real Mushaf draw each page with its own font when QPC_WOFF_DIR names a folder of the
+// page fonts (never committed, ADR 0013), and with Digital Khatt otherwise.
+val qpcWoffDir = providers.environmentVariable("QPC_WOFF_DIR").orElse("")
+tasks.withType<Test>().configureEach {
+    inputs.property("qpcWoffDir", qpcWoffDir)
+    environment("QPC_WOFF_DIR", qpcWoffDir.get())
+}

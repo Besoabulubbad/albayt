@@ -98,7 +98,7 @@ fun VerseCard(
     // In the dark theme the band is transparent and the matched words carry the accent instead.
     val banded = colors.searchHighlight.alpha > 0f
     val verse = verseText(ayahs, if (banded) colors.text else colors.accentInk)
-    val spoken = listOfNotNull(ref, details, ayahs.joinToString(" ") { it.words.joinToString(" ") }).joinToString("، ")
+    val spoken = spokenVerse(listOf(ref, details), ayahs.flatMap { it.words })
     val click = if (onClick != null) Modifier.tappable(shape, Role.Button, onClick) else Modifier
     Column(
         modifier = modifier
@@ -135,6 +135,9 @@ fun VerseCard(
  *
  * [bands] are ranges of the text to mark with a band of [band] behind the words, drawn from 30% to 80% of the line
  * as a marker pen would (the board's `.res .hl`).
+ *
+ * The [text] is the words' own letters, which a screen reader is given as they are. Words drawn with a page font's
+ * codes are not text for it: they are drawn from [PrintedWord]s, as [PrintedPage] draws them.
  */
 @Composable
 internal fun QuranText(
@@ -176,6 +179,14 @@ internal fun QuranText(
         )
     }
 }
+
+/**
+ * A verse as it is read out, in one block (DESIGN §9): what names it, then its [words] in order. The words are the
+ * verse's own letters from the verse data, whatever its font is given to draw them. Every component that draws a verse
+ * says it through this, so a verse is read the same way wherever it is.
+ */
+internal fun spokenVerse(names: List<String?>, words: List<String>): String =
+    (names.filterNotNull() + words.joinToString(" ")).joinToString("، ")
 
 /** A verse's text and the ranges of it that matched, neighbours joined so a phrase is one band. */
 private class VerseText(val text: AnnotatedString, val matches: List<IntRange>)

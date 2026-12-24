@@ -60,6 +60,17 @@ From Android 13 an app's notifications are off until the person allows them. The
 
 *Meanwhile:* nothing asks. The line on the main page and the row in الإعدادات carry the update.
 
+#### 7. What a screen reader is told on the Mushaf page
+
+A screen reader is now given the page ayah by ayah: the ayah's name, «البقرة ، الآية ٢٥٥», then its own words (24 December 2026; before, with the page fonts on the device, it was given the fonts' codes). Two things have no words in the design:
+
+- the ayah being recited, or the one a search arrived at: nothing says so to a person who cannot see the lit band;
+- the pause, sajda and quarter marks inside the text: the phone's voice reads them as it finds them, and the verse data is not changed for it.
+
+**Please say** what is said of the recited ayah, and whether those marks are spoken or passed over.
+
+*Meanwhile:* the recited ayah is not announced, and the marks are left to the phone's voice.
+
 ### Decided, not asked
 
 The final package left three choices to the owner. The owner handed them to engineering on 23 December ("you decide"). Each takes the designer's own default.
@@ -80,6 +91,7 @@ Also decided while building, where the package is silent:
 - **«يُحمَّل الصوت»** is what a screen reader hears from the play button while the sound is being fetched. The design has no words for it yet (round 4, point 4); these follow «يُنزَّل التحديث» and «يُحمَّل المصحف المطابق للطبعة».
 - **«النسخ المبكرة»** (ADR 0043) is not on the board. It is a row in the update's list, under the update's row and split from it by the list's line, drawn as the board's switch rows in A3 are: its name in `label`, one line in `meta`, the switch, no icon. Its words: «النسخ المبكرة», and «تصلك كل نسخة قبل الجميع ، فتكثر التحديثات.» A screen reader hears «مفعّل» or «مغلق».
 - **«مصادر النص والصوت»** is named on the board and not drawn. It is a list of rows: what the app holds, then whose it is and on what terms, in our words.
+- **A page of the reader for a screen reader** is not written anywhere but in two rules: a verse is read as one block with its reference, and the end mark reads as the ayah's number (DESIGN §9, the quality bar). As built: each ayah is one stop; it says the ayah's name in the words of its sheet, «البقرة ، الآية ٢٥٥», and then the ayah's words; the mark itself is not read again; the band and the basmala are stops in their places; a selected ayah is said to be selected in the phone's own word. No new words were written. **Still open:** what is said of the ayah being recited, which has no words yet, and whether the name comes before the words, as built, or after them, where the mark is printed.
 
 ### Still owed to the designer by engineering
 
