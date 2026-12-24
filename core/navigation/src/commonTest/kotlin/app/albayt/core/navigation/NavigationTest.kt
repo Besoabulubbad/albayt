@@ -14,7 +14,8 @@ import kotlin.test.assertTrue
 class NavigationTest {
 
     private val samples: List<AppNavKey> = listOf(
-        HomeKey, MoonKey, MoonMonthKey, MoonCrescentKey, MoonMomentsKey, MoonSunKey, MoonWhyKey, MoonNowKey, AccountKey,
+        HomeKey, MoonKey, MoonMonthKey, MoonCrescentKey, MoonMomentsKey, MoonSunKey, MoonWhyKey, MoonNowKey,
+        MoonRemindersKey, AccountKey,
         QuranHubKey,
         MushafKey(), MushafKey(page = 44), MushafKey(verseKey = "16:90"),
         MushafSearchKey(), MushafSearchKey("صبر"), DownloadsKey,
@@ -111,7 +112,10 @@ class NavigationTest {
     }
 
     private companion object {
-        /** Tonight, the month, the next crescent, the notable moments, with the sun, why it changes, where it is. */
-        const val MOON_PAGES = 7
+        /**
+         * Tonight, the month, the next crescent, the notable moments, with the sun, why it changes, where it is,
+         * and tonight with its reminders open.
+         */
+        const val MOON_PAGES = 8
     }
 }

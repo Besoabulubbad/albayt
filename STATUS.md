@@ -40,11 +40,11 @@ The version before it, 0.1.9, brought **the Moon page, tonight, with its city.**
 - [x] The lit-door icon, the splash and the notification icon, on Android and iPhone, from the design's own files (#197)
 - [x] One history with no tab bar, and the one dock, which shows the recitation outside the Mushaf page (#196)
 - [x] The main page: H1 and H1c, as a visitor sees it (#196). The row that is on air (H1b) is drawn and waits for the live; the lines H1d to H1f come with what they tell (stages 1b and 5)
-- [ ] The Moon page, in full: H4 to H10, the city (H4b) and the reminders (H4c). Seven pages since the final package
+- [x] The Moon page, in full: H4 to H10, the city (H4b) and the reminders (H4c). Seven pages since the final package
   - [x] Tonight (H4) and the city (H4b); the head of the main page names the night and the month; the moon has light (#224, version 0.1.9)
   - [x] The month night by night (H5), the next crescent (H6) and the notable moments (H10), with their doors on tonight's page (#226, version 0.2.0)
   - [x] The moon with the sun (H8) and why it changes (H9): the pages with the large drawings, together, with their two doors on tonight's page (#230, version 0.3.0)
-  - [ ] The reminders (H4c) with the bell on tonight's page, the switch on the crescent's and the bell on each moment; and where the moon is now (H7), which needs the phone's compass on both platforms
+  - [x] Where the moon is now (H7), with the phone's compass on both platforms and «دلّني» on tonight's page; and the reminders (H4c) with the bell on tonight's page, the switch on the crescent's, the bell on each moment and the row «القمر» in الإعدادات (#232). On the iPhone the reminders wait for its leave to notify. By the owner's word from his phone the same day, the moon on tonight's page now passes over the top bar when the page is pushed up, where the bar used to cut it
 - [ ] The rules for sizes on what is built: the main page on a phone on its side (Z1), the 560 column, sheets at most nine tenths of the screen; the screenshot sizes gain a phone on its side and the column
 - [ ] The v8 design files leave the tree, with the rules v10 keeps moved to where they are read; and the code of what v10 ended leaves with them (the daily reading's saved progress and its use cases, «مكية» and «مدنية», the doors line in the reader's sheet, icons no screen uses)
 
@@ -62,7 +62,7 @@ The version before it, 0.1.9, brought **the Moon page, tonight, with its city.**
 
 From 24 December 2026 the work goes out in versions, often, each holding what belongs together ([the working rhythm](docs/guides/working-rhythm.md), ADR 0043 as the owner amended it that day: "give me more with each release"). The order:
 
-1. **The Moon pages, a few per release.** Out: tonight and the city (0.1.9); the month, the next crescent and the notable moments (0.2.0); the moon with the sun and why it changes (0.3.0). Next: the reminders (H4c) with their bells and switch, and where the moon is now (H7). The engine gives every number these pages need, each held to published tables ([the map](docs/specs/moon-pages-map.md)).
+1. **The Moon pages are all built.** Out: tonight and the city (0.1.9); the month, the next crescent and the notable moments (0.2.0); the moon with the sun and why it changes (0.3.0). Built and waiting for its version: where the moon is now, and the reminders. By the owner's word of 24 December ("finish the moon then give it to everyone") that version goes to everyone once it passes its trial.
 2. **Usage counts** with their switch, then **the push when a version is published.** Both need the app registered with Firebase.
 3. **The rules for sizes** on what is built, then **the old design files leave.**
 
@@ -76,6 +76,7 @@ What a version left for a later one, by the working rhythm's rule (a screen's iP
 - **The weekly iPhone check has not run since 0.1.3.** The shared code of every module compiles for iPhone after tonight's changes (checked on 24 December); its tests, pictures and the app's build are due.
 - **From 0.1.9 and 0.2.0:** the iPhone pictures of the Moon pages and of the main page with the moon's light (192 new on Android across the two); the Moon pages on a phone on its side; the dock under a Moon page seen on a device while a recitation plays; TalkBack on them; the pages looked at with the real engine far in the north, where a month may have 28 or 31 nights or none.
 - **From 0.3.0:** the iPhone pictures of the two new pages and their drawings (66 new on Android); the two pages on a phone on its side; TalkBack on them, where each row of numbers and each bar is meant to be heard whole; the two pages looked at with the real engine far in the north and south of the equator.
+- **From the last Moon version:** the reminders on the iPhone, which first needs its leave to notify (ADR 0045); a reminder seen arriving on a real phone at its own moment, days after it was set, and after a restart; the compass on a real phone, lying flat and held up, against a known direction; the iPhone compass run at all (it compiles); TalkBack on the ring's words and on the bells.
 - **The picture check lets a small change pass** (half a percent of a picture's pixels, which is more than a changed line of words). Found on 24 December; until it is tightened, every change that could touch a picture is recorded, measured against the kept one and looked at.
 - **From 0.1.4:** the iPhone pictures of the new player bar. The old player's iPhone pictures were removed with it; the weekly iPhone check records the new ones.
 
@@ -132,6 +133,7 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 24 Dec 2026 | Where the moon is now (H7) with the phone's compass, and the moon's reminders (H4c) with the crescent's switch, the moments' bells and the row in الإعدادات; reminders are kept on the phone and set by its alarm clock (ADR 0045). The Moon page is whole | #232 |
 | 24 Dec 2026 | **Version 0.3.0 published** to early versions, after its scripted trial; on the file itself the two pages open from their doors | tag `v0.3.0` |
 | 24 Dec 2026 | **Version 0.2.1 made the newest for everyone,** by the owner's word; the public file names 0.2.1 and its checksum is the tried file's | tag `v0.2.1` |
 | 24 Dec 2026 | The moon with the sun (H8) and why it changes (H9), with their doors on tonight's page: six drawings made from the night's real positions, every number as the board has it; the sources page names the star catalogue | #230 |

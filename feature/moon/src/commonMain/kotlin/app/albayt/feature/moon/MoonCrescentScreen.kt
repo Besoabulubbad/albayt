@@ -17,6 +17,7 @@ import app.albayt.core.designsystem.component.CrescentHorizon
 import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.FactRow
 import app.albayt.core.designsystem.component.HorizonWords
+import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarBack
@@ -30,6 +31,8 @@ import app.albayt.feature.moon.resources.moon_crescent_after
 import app.albayt.feature.moon.resources.moon_crescent_before
 import app.albayt.feature.moon.resources.moon_crescent_hard
 import app.albayt.feature.moon.resources.moon_crescent_of
+import app.albayt.feature.moon.resources.moon_crescent_remind
+import app.albayt.feature.moon.resources.moon_crescent_remind_about
 import app.albayt.feature.moon.resources.moon_crescent_rule
 import app.albayt.feature.moon.resources.moon_degrees
 import app.albayt.feature.moon.resources.moon_door_crescent
@@ -57,7 +60,11 @@ import kotlin.math.roundToInt
  * the page with the reminders (H4c).
  */
 @Composable
-fun MoonCrescentScreen(state: MoonCrescentUiState, onIntent: (MoonPageIntent) -> Unit, modifier: Modifier = Modifier) {
+fun MoonCrescentScreen(
+    state: MoonCrescentUiState,
+    onIntent: (MoonCrescentIntent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     AppTheme(mode = ThemeMode.Dark) {
         val language = LocalAppLanguage.current
         val format = remember(language) { AppFormatter(language) }
@@ -75,15 +82,15 @@ fun MoonCrescentScreen(state: MoonCrescentUiState, onIntent: (MoonPageIntent) ->
                         nightsAway(it.nightsAway, format),
                     )
                 },
-                back = TopBarBack(stringResource(Res.string.moon_back)) { onIntent(MoonPageIntent.Back) },
+                back = TopBarBack(stringResource(Res.string.moon_back)) { onIntent(MoonCrescentIntent.Back) },
             )
-            if (crescent != null) Evening(crescent, format)
+            if (crescent != null) Evening(crescent, format, state.remind) { onIntent(MoonCrescentIntent.Remind(it)) }
         }
     }
 }
 
 @Composable
-private fun Evening(crescent: CrescentAhead, format: AppFormatter) {
+private fun Evening(crescent: CrescentAhead, format: AppFormatter, remind: Boolean?, onRemind: (Boolean) -> Unit) {
     val first = crescent.first
     val zone = crescent.zone
     val degreeWord = stringResource(Res.string.moon_degrees, DIGITS)
@@ -130,6 +137,16 @@ private fun Evening(crescent: CrescentAhead, format: AppFormatter) {
             )
         }
         Seeing(crescent, format)
+        // Its reminder: the same one as «ليلة الهلال» on the sheet «نبّهني». Not drawn where the app cannot remind.
+        if (remind != null) {
+            RowList {
+                ListRow(
+                    title = stringResource(Res.string.moon_crescent_remind),
+                    subtitle = stringResource(Res.string.moon_crescent_remind_about),
+                    trailing = reminderSwitch(remind, onRemind),
+                )
+            }
+        }
     }
 }
 

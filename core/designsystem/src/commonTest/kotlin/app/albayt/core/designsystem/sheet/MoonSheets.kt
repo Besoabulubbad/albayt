@@ -36,6 +36,7 @@ import app.albayt.core.designsystem.component.OrbitWords
 import app.albayt.core.designsystem.component.RoadPart
 import app.albayt.core.designsystem.component.RoadWords
 import app.albayt.core.designsystem.component.RowList
+import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.SkyFromAbove
 import app.albayt.core.designsystem.component.SkyPoint
 import app.albayt.core.designsystem.component.SkyTrack
@@ -223,4 +224,19 @@ private fun MoonCompassSheet() = Column(
         listOf(6f, 55f, 84f).forEach { HeightDial(it, DialWords("٠°", "٩٠°"), Modifier.weight(1f)) }
     }
     FactCard(AppIcon.Here, "القمر الآن في الشرق", line = "ارتفاعه ٥٥° فوق الأفق", action = "دلّني")
+    // A row that can remind of what it tells: its bell on, and off.
+    RowList {
+        ListRow(
+            "القمر قرب المشتري",
+            subtitle = "الأحد ٢٧ ديسمبر ، ٩:٤٩ م",
+            note = "بينهما ٢٫٩°",
+            trailing = RowTrailing.Bell(on = true, onChange = {}, onLabel = "مفعّل", offLabel = "متوقف"),
+        )
+        Divider()
+        ListRow(
+            "أبعد بدر",
+            subtitle = "الأحد ١٨ يوليو ٢٠٢٧",
+            trailing = RowTrailing.Bell(on = false, onChange = {}, onLabel = "مفعّل", offLabel = "متوقف"),
+        )
+    }
 }

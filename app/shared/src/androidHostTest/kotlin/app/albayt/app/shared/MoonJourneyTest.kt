@@ -9,11 +9,16 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.common.AppClock
 import app.albayt.core.domain.CityChoice
+import app.albayt.core.domain.MoonReminderSettings
 import app.albayt.core.domain.PrepareQuran
+import app.albayt.core.platform.Reminder
+import app.albayt.core.platform.ReminderChannel
+import app.albayt.core.platform.Reminders
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
@@ -51,6 +56,20 @@ class MoonJourneyTest {
         override fun now(): Instant = Instant.parse("2026-12-23T18:41:00Z")
     }
 
+    /** What the app last asked the phone to remind of: the phone's alarms are not part of this walk. */
+    private val set = object : Reminders {
+        override val supported = true
+
+        @Volatile var channel: ReminderChannel? = null
+
+        @Volatile var all: List<Reminder> = emptyList()
+
+        override fun replace(channel: ReminderChannel, reminders: List<Reminder>) {
+            this.channel = channel
+            all = reminders
+        }
+    }
+
     @Before
     fun open() {
         val app = RuntimeEnvironment.getApplication()
@@ -59,6 +78,7 @@ class MoonJourneyTest {
                 appModules + module {
                     single<Context> { app }
                     single<AppClock> { evening }
+                    single<Reminders> { set }
                 },
             )
         }
@@ -309,6 +329,98 @@ class MoonJourneyTest {
         see(CHOOSE)
         back()
         see(QURAN)
+    }
+
+    // ---- The reminders
+
+    @Test
+    fun the_three_reminders_say_the_designers_words_with_the_engines_numbers() {
+        chooseAmman()
+        compose.onNode(hasContentDescription("نبّهني")).performClick()
+        see("كلها متوقفة حتى تشغّلها.")
+        assertEquals("nothing is set before something is turned on", emptyList<Reminder>(), set.all)
+
+        tap("ليلة الهلال")
+        waitFor { set.all.count { it.id.startsWith("crescent-") } == 12 }
+        assertEquals("the kind, as the phone's settings list it", "القمر", set.channel?.name)
+        // The board's own reminder of the first night: at the sunset of Friday 8 January, 5:48.
+        val crescent = set.all.first()
+        assertEquals("الليلة ١ من شعبان", crescent.title)
+        assertEquals("يغرب القمر ٦:١٩ م ، بعد الشمس بـ ٣١ دقيقة.", crescent.text)
+        assertEquals("2027-01-08T14:48", crescent.at.toString().take(16))
+
+        tap("البدر")
+        waitFor { set.all.any { it.id.startsWith("full-") } }
+        // Tonight's full moon began at a sunset that has passed: the first to come is the next month's. That moon
+        // is full at midday on Friday 22 January, in the night that begins at Thursday's sunset, 5:59; it rose
+        // before that sunset.
+        val fullMoon = set.all.first { it.id.startsWith("full-") }
+        assertEquals("الليلة بدر", fullMoon.title)
+        assertEquals("أشرق القمر ٤:٤٦ م من الشمال الشرقي.", fullMoon.text)
+        assertEquals("2027-01-21T14:59", fullMoon.at.toString().take(16))
+
+        tap("الخسوف والكسوف")
+        waitFor { set.all.any { it.id.startsWith("eclipse-") } }
+        // The board's eclipse of the sun, an hour before it begins (the engine has it begin at 11:42; the board 11:41).
+        val eclipse = set.all.first { it.id.startsWith("eclipse-") }
+        assertEquals("كسوف الشمس اليوم", eclipse.title)
+        assertEquals("جزئي من عمّان. يبدأ ١١:٤٢ ص ، وذروته ١:٠١ م.", eclipse.text)
+        assertEquals("2027-08-02T07:42", eclipse.at.toString().take(16))
+        assertEquals(set.all.sortedBy { it.at }.map { it.id }.toSet(), set.all.map { it.id }.toSet())
+
+        // Turned off again, its reminders are taken back.
+        tap("البدر")
+        waitFor { set.all.none { it.id.startsWith("full-") } }
+        assertEquals(12, set.all.count { it.id.startsWith("crescent-") })
+    }
+
+    @Test
+    fun the_crescents_switch_and_a_moments_bell_set_their_reminders() {
+        chooseAmman()
+        tap("الهلال القادم")
+        see("هلال شعبان")
+        compose.onNodeWithText("نبّهني ليلة الهلال").performScrollTo().performClick()
+        waitFor { set.all.count { it.id.startsWith("crescent-") } == 12 }
+        assertEquals("الليلة ١ من شعبان", set.all.first().title)
+        back()
+
+        tap("لحظات مميزة")
+        see("ما يُرى من مدينتك ، القادم منها")
+        // The first of the two meetings with Jupiter: its bell sets a reminder that says the row's own words,
+        // at the sunset that begins its night.
+        see("القمر قرب المشتري")
+        compose.onAllNodesWithText("القمر قرب المشتري")[0].performClick()
+        waitFor { set.all.any { it.id.startsWith("moment-") } }
+        val jupiter = set.all.first { it.id.startsWith("moment-") }
+        assertEquals("القمر قرب المشتري", jupiter.title)
+        assertEquals("الأحد ٢٧ ديسمبر ، ٩:٤٩ م ، بينهما ٢٫٩°", jupiter.text)
+        assertEquals("2026-12-27T14:3", jupiter.at.toString().take(15))
+        // Pressed again, the bell is off and its reminder is taken back.
+        compose.onAllNodesWithText("القمر قرب المشتري")[0].performClick()
+        waitFor { set.all.none { it.id.startsWith("moment-") } }
+    }
+
+    @Test
+    fun the_settings_open_the_moons_reminders_over_its_page() {
+        tap("حسابي")
+        tap("الإعدادات")
+        see("التنبيهات")
+        compose.onNodeWithText("القمر").performScrollTo().performClick()
+        see("نبّهني")
+        see("كلها متوقفة حتى تشغّلها.")
+        // No city is chosen yet: the sheet says the reminders come once one is.
+        see("تصلك بعد أن تختار مدينتك.")
+        tap("البدر")
+        waitFor {
+            val settings = GlobalContext.get().get<MoonReminderSettings>()
+            runBlocking { settings.choices.first() }.kinds.isNotEmpty()
+        }
+        assertEquals("nothing can be set without a city", emptyList<Reminder>(), set.all)
+    }
+
+    private fun waitFor(condition: () -> Boolean) = compose.waitUntil(WAIT) {
+        compose.waitForIdle()
+        condition()
     }
 
     private fun chooseAmman() {

@@ -26,7 +26,7 @@ The app uses a feature through its navigation entries and its Koin module; the a
 | Module | Design screens (v10) | State |
 |---|---|---|
 | `:feature:home` | H1, H1b, H1c: the main page | Built: H1 and H1c. The lines under its head come with what they tell |
-| `:feature:moon` | H4 to H10: the Moon page; H4b the city, H4c the reminders | Built: H4 tonight, H4b the city, H5 the month, H6 the next crescent, H8 the moon with the sun, H9 why it changes, H10 notable moments. Left: H7 and the reminders (H4c) with the switch on H6 and the bells on H10 |
+| `:feature:moon` | H4 to H10: the Moon page; H4b the city, H4c the reminders | Built, all of it: H4 tonight, H4b the city, H4c the reminders with the switch on H6 and the bells on H10, H5 the month, H6 the next crescent, H7 where it is now, H8 the moon with the sun, H9 why it changes, H10 notable moments. On the iPhone the reminders wait for its leave to notify |
 | `:feature:quran` | Q1, Q1b: the index. Q6, Q6b, Q6c: search. Q7: advanced search. Q10, Q10b: «التنزيلات» | Exists as `:feature:quran-hub`; renamed in stage 2 |
 | `:feature:mushaf` | Q2, Q3, Q3b to Q3d, Q5: the reader. Q4, Q4b: the player and the dock. Q8: «دراسة» | Exists; «دراسة» in stage 3 |
 | `:feature:shelf` | Q1c, Q9: المرجعيات: bookmarks, notes, collections | Stage 3 |
@@ -44,7 +44,7 @@ The app uses a feature through its navigation entries and its Koin module; the a
 | `:core:designsystem` | The tokens generated from `design/v10/tokens.json`, the components' own measures read from the board, the theme, fonts, icons, every component. The only module that imports Material 3 | `:core:localization`, core-base | On the v10 tokens. The shared pieces follow the board; the pieces only قُرآن uses are redrawn in stage 2 |
 | `:core:ui` | `ScreenState`, the ViewModel base, the scaffold that owns insets, preview and screenshot helpers | `:core:designsystem`, core-base | Exists |
 | `:core:navigation` | Keys, serializers, the navigator interface, deep links | Navigation 3, core-base | One history with the main page at its bottom; a key joins with its screen |
-| `:core:platform` | Location, haptics, share, local notifications, reduced motion, the microphone permission, external apps | core-base | Exists |
+| `:core:platform` | Location, the compass, haptics, share, reminders by the phone's alarm clock (ADR 0045), the leave to notify, reduced motion, the microphone permission, external apps | core-base | Exists |
 | `:core:quran` | The text, normalisation, page layout and glyph data, quote placement, search, roots and forms, related verses | core-base, Compose Resources (the bundled `quran.db`), SQLDelight | Exists |
 | `:core:astronomy` | The moon and the sun, the lunar-night rule, the city list | core-base, Compose Resources | Exists |
 | `:core:audio` | The recitation player, ayah timing, repeat, speed, downloads; the radio's clock and stations | `:core:quran`, core-base | Exists; the radio in stage 4 |

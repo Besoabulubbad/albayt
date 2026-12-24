@@ -61,6 +61,7 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0042](0042-design-v10-final-package.md) | Design v10's final package: round 3, the moon page, sizes, profile pictures, and the theme's measures | accepted | 2026-12-23 |
 | [0043](0043-the-working-rhythm.md) | The working rhythm: checks by change, by version and by week, and two paces of versions | accepted | 2026-12-24 |
 | [0044](0044-the-update-notification-downloads-in-a-foreground-service.md) | «حدّث» on the update's notification downloads in a foreground service | accepted | 2026-12-24 |
+| [0045](0045-reminders-are-kept-on-the-phone-and-set-by-its-alarm.md) | Reminders are kept on the phone and set by its alarm clock | accepted | 2026-12-24 |
 
 ## How these were decided
 

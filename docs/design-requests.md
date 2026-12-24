@@ -118,8 +118,9 @@ Also decided while building, where the package is silent:
 
 - **The moon has light** (owner, 24 December 2026: "don't change its colour, just make it have light"). Wherever the moon is drawn, a soft light of its own lit colour lies around its lit part, outside the disc only: strongest at the moon's edge, gone at half its radius, stronger the more of the moon is lit, none at new moon. The moon's two colours stay as `tokens.json` gives them; the light is the lit colour made faint, not a new colour. On a white ground it can barely show.
 - **The Moon page, tonight (H4) and the city (H4b),** where the board is silent or the app differs from it:
-  - **Not drawn until their pages are built:** the bell and «دلّني». A row that leads nowhere is not shown. (All five doors are drawn from the version that brought H8 and H9.)
+  - **Nothing is left undrawn:** the five doors came with H8 and H9, the bell and «دلّني» with H4c and H7.
   - **Room for the light:** the moon sits 40 under the top bar where the board, which draws no light, has 4, so the light is whole.
+  - **The moon goes over the top bar when the page is pushed up** (owner, 24 December 2026, from his phone: the bar cut the moon flat). It is drawn over the bar and moves with the page; the rest of the page still ends at the bar. Drawn under the bar's words, white letters stood on the cream moon and could not be read at large text, so the moon is on top: it covers the page's name while it passes, and never the arrow or the bell, which are beyond its edge at every width from 320.
   - **The top bar's title** is in `title` as on every page; the board draws «القمر» in the smaller `t-sub`.
   - **Directions** are the eight plain ones, with their degrees: الشمال، الشمال الشرقي، الشرق، الجنوب الشرقي، الجنوب، الجنوب الغربي، الغرب، الشمال الغربي. **Months** are the twelve known names: محرم، صفر، ربيع الأول، ربيع الآخر، جمادى الأولى، جمادى الآخرة، رجب، شعبان، رمضان، شوال، ذو القعدة، ذو الحجة.
   - **Times drop their seconds,** as a clock shows them at that moment. Across the moon pages the board does so in all of its times but one: 7:58:50 is «٧:٥٨ ص», 4:28:45 is «٤:٢٨ ص», 1:01:50 is «١:٠١ م»; only the moon's highest, 12:24:53, is «١٢:٢٥ ص» on the board and «١٢:٢٤ ص» in the app. (Version 0.1.9 rounded to the nearest minute, from H4 alone; 0.2.0 follows the board.)
@@ -135,7 +136,6 @@ Also decided while building, where the package is silent:
   - **The night chosen** in the grid stands on `surface`, like tonight, without tonight's outline. The board draws tonight only.
   - **A night still to come** «تبدأ مع غروب…», where the board's one night «بدأت».
   - **A month has as many nights as the rule gives:** 29 or 30 in most places, and its bar says how many. Far from the equator the rule can give 28 or 31 (the map of the Moon pages, question 1).
-  - **The crescent's reminder and the moments' bells are not drawn** until the reminders are built (H4c).
   - **The crescent to the right of the sunset point** (seen from the south) reads «على يمين مغرب الشمس»; the board has the left only.
   - **A crescent above the limits** has no line about missing it: the line gives the evening after alone.
   - **The evening before** is explained only where the moon set before the sun; where it did not (the conjunction came after that sunset), the rule alone is said.
@@ -163,6 +163,32 @@ Also decided while building, where the package is silent:
   - **Their rows speak whole** to a screen reader: «يشرق من ، القمر ٥٧° ، الشمس ١١٧°», «الليلة ١٥ ، ٦٤ دقيقة».
   - **Sizes read from the board:** a compare column (74), a delay bar (26 wide, 0.65 for each minute).
   - **Where nights cannot be counted** the page of the moon with the sun has nothing to read and its door is not shown; why it changes needs only a city.
+- **Where the moon is now (H7),** where the board is silent:
+  - **The other heights' sentences.** The designer wrote one, at 55°. Ours, by the same pattern: «انظر قرب الأفق.» (under 10°), «ارفع نظرك أقل من نصف المسافة بين الأفق وما فوق رأسك.» (to 40°), «ارفع نظرك نحو نصف المسافة بين الأفق وما فوق رأسك.» (to 50°), the designer's to 75°, and «انظر فوق رأسك تقريبًا.» above.
+  - **«القمر أمامك الآن»** takes the place of «استدر حتى يصير السهم أمامك» when the arrow is within ten degrees of straight up.
+  - **True north** on Android, by the platform's own model of the earth's field at the chosen city, so no new data comes into the app. The iPhone gives true north only when it knows where it is.
+  - **A phone held up** reads where its back faces, since its top then points at the sky.
+  - **The ring moves in whole degrees,** without an animation of its own: the sensor's own readings are smooth enough.
+  - **Below the horizon** the page has the sentence alone, with no ring and no dial.
+  - **«دلّني»** is drawn also while the moon is down: its page then says when and where it rises.
+  - **At large text** the chip goes under the card's words.
+- **The reminders (H4c, the switch of H6, the bells of H10),** where the board is silent or the app differs from it:
+  - **The sheet before the phone's question** takes X1's shape with words for the moon: «ننبّهك في وقته», «نحتاج إذن الإشعارات لنرسل لك التنبيه في وقته.»
+  - **Notifications turned off in the phone:** «الإشعارات متوقفة في إعدادات الهاتف.» with «افتح الإعدادات», in the sheet «نبّهني», while something is on.
+  - **Without a city:** «تصلك بعد أن تختار مدينتك.»
+  - **The night of the full moon** is the night its moment falls in, as the month's page names «البدر», also when that moment is by day.
+  - **A full moon that rises after its sunset** reads «يشرق القمر … من …»; with no moonrise that night, «يكتمل القمر ٤:٢٨ ص.»
+  - **An eclipse of the moon:** «خسوف القمر الليلة», then its kind, when it begins and its peak. The other kinds of an eclipse of the sun say «حلقي من عمّان» and «كلي من عمّان».
+  - **Where the engine and the board differ** the reminder says the engine's: the eclipse of the sun «يبدأ ١١:٤٢ ص» (board «١١:٤١»).
+  - **The switch on H6 is the reminder «ليلة الهلال» itself,** for every month, not for that one evening.
+  - **A moment's bell** says the row's own words. It is said at the sunset that begins the moment's night, or an hour before an eclipse begins. A row whose reminder time has passed has no bell, so tonight's row has none where the board draws one.
+  - **The whole row is the bell's switch,** as a row with a switch is.
+  - **Choosing another city turns the moments' bells off.**
+  - **A year ahead, some minutes late at most, never more than two hours late** (ADR 0045).
+  - **A press on a reminder opens the Moon page.**
+  - **The channel's line in the phone's settings:** «ليلة الهلال ، والبدر ، والخسوف والكسوف ، ولحظات اخترتها».
+  - **In الإعدادات** the group «التنبيهات» has the one row «القمر», with the bell's icon and the line «ليلة الهلال ، والبدر ، والخسوف والكسوف»; the live's switches join it with the live.
+  - **Not on the iPhone yet:** it has no leave to notify, so no bell or switch is drawn there.
 
 - **A required update found in the background** takes U4's title in its notification, «حدّث البيت لتكمل», in place of «تحديث متوفر للبيت». Once it downloads, is ready or stops, the notification says so with U6's own titles, as for any update.
 - **Installing, which the board does not draw:** from «ثبّت» until Android's installer is done, closed or stopped, the update's line, its row and the required update's page read «يُثبَّت التحديث», with the turning ring (`.spin`) where the button was. The words under them stay.

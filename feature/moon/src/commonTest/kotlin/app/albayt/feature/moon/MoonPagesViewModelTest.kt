@@ -2,12 +2,16 @@ package app.albayt.feature.moon
 
 import app.albayt.core.common.AppClock
 import app.albayt.core.data.SkyRepository
+import app.albayt.core.domain.ChosenMoment
 import app.albayt.core.domain.CityChoice
 import app.albayt.core.domain.GetMoonMonth
 import app.albayt.core.domain.GetMoonRoad
 import app.albayt.core.domain.GetMoonWithSun
 import app.albayt.core.domain.GetNextCrescent
 import app.albayt.core.domain.GetNotableMoments
+import app.albayt.core.domain.MomentReminderTime
+import app.albayt.core.domain.MoonReminderKind
+import app.albayt.core.domain.MoonReminderSettings
 import app.albayt.core.domain.NightName
 import app.albayt.core.model.HijriMonth
 import app.albayt.core.model.LunarNight
@@ -22,13 +26,17 @@ import app.albayt.core.model.StarGroup
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import app.cash.turbine.test
+import kotlinx.coroutines.flow.first
 import kotlinx.datetime.TimeZone
+import kotlin.math.floor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
 
 /** The moon's month, its next crescent and its notable moments (design v10 H5, H6, H10) over the board's calendar. */
@@ -42,13 +50,47 @@ class MoonPagesViewModelTest {
     private val sky = object : SkyRepository {
         override fun moon(at: Instant): MoonState = error("unused")
         override fun nextNewMoon(after: Instant): Instant = error("unused")
-        override fun lunarNight(place: Place, at: Instant): LunarNight? = BoardEvening.night
+
+        /** The board's night for any moment of it; for another, the night that began at that evening's sunset. */
+        override fun lunarNight(place: Place, at: Instant): LunarNight? {
+            val began = nightBegan(at)
+            return BoardEvening.night.let { if (began == it.began) it else it.copy(number = 1, began = began) }
+        }
+
         override fun moonPosition(place: Place, at: Instant): SkyPosition = error("unused")
         override fun moonPath(place: Place, at: Instant): SkyPath = BoardSky.moonPath
     }
 
+    /** The test's sun sets at the same moment every evening: the sunset at or before [at]. */
+    private fun nightBegan(at: Instant): Instant {
+        val first = BoardEvening.night.began
+        val days = floor((at - first) / 1.days).toInt()
+        return first + days.days
+    }
+
     private val amman = BoardEvening.amman
-    private val choice = CityChoice(FakePrefs(), FakeCities(amman), clock)
+    private val prefs = FakePrefs()
+    private val choice = CityChoice(prefs, FakeCities(amman), clock)
+    private var reminders = FakeReminders()
+
+    private fun crescentPage(dispatchers: TestDispatcherProvider, calendar: BoardCalendar = BoardCalendar()) =
+        MoonCrescentViewModel(
+            GetNextCrescent(calendar, sky, clock),
+            choice,
+            remindingOver(prefs, reminders),
+            dispatchers,
+        )
+
+    private fun momentsPage(dispatchers: TestDispatcherProvider) = MoonMomentsViewModel(
+        GetNotableMoments(BoardCalendar(), sky, clock),
+        choice,
+        remindingOver(prefs, reminders),
+        MomentReminderTime(sky),
+        dispatchers,
+    )
+
+    /** The sunset that begins the night [moment] falls in, by the test's sky. */
+    private fun nightOf(moment: Instant): Instant = nightBegan(moment)
 
     // ---- The month
 
@@ -140,7 +182,7 @@ class MoonPagesViewModelTest {
     @Test
     fun the_crescent_page_has_the_evening_to_look_and_its_neighbours() = runAppTest { dispatchers ->
         choice.choose(amman)
-        val page = MoonCrescentViewModel(GetNextCrescent(BoardCalendar(), sky, clock), choice, dispatchers)
+        val page = crescentPage(dispatchers)
         assertEquals(MoonCrescentUiState(), page.state.value)
         testScheduler.advanceUntilIdle()
         val crescent = assertNotNull(page.state.value.crescent)
@@ -149,18 +191,45 @@ class MoonPagesViewModelTest {
         assertTrue(crescent.hardToSee)
         assertEquals(BoardMonth.shaban.first, crescent.first)
         page.effects.test {
-            page.onIntent(MoonPageIntent.Back)
+            page.onIntent(MoonCrescentIntent.Back)
             assertEquals(MoonPageEffect.Back, awaitItem())
         }
+    }
+
+    @Test
+    fun the_crescents_switch_is_the_reminder_of_the_first_night() = runAppTest { dispatchers ->
+        choice.choose(amman)
+        val page = crescentPage(dispatchers)
+        testScheduler.advanceUntilIdle()
+        assertEquals(false, page.state.value.remind, "off until turned on")
+        page.onIntent(MoonCrescentIntent.Remind(on = true))
+        testScheduler.advanceUntilIdle()
+        assertEquals(true, page.state.value.remind)
+        // It is the same reminder as «ليلة الهلال» on the sheet «نبّهني».
+        assertEquals(setOf(MoonReminderKind.Crescent), MoonReminderSettings(prefs).choices.first().kinds)
+        page.onIntent(MoonCrescentIntent.Remind(on = false))
+        testScheduler.advanceUntilIdle()
+        assertEquals(false, page.state.value.remind)
+    }
+
+    @Test
+    fun a_build_that_cannot_remind_draws_no_switch_and_no_bells() = runAppTest { dispatchers ->
+        choice.choose(amman)
+        reminders = FakeReminders(supported = false)
+        val crescent = crescentPage(dispatchers)
+        val moments = momentsPage(dispatchers)
+        testScheduler.advanceUntilIdle()
+        assertNull(crescent.state.value.remind)
+        assertEquals(emptyMap(), moments.state.value.bells)
     }
 
     @Test
     fun where_the_first_night_cannot_be_found_the_crescent_page_is_unavailable() = runAppTest { dispatchers ->
         choice.choose(amman)
         val calendar = BoardCalendar(countable = { false })
-        val page = MoonCrescentViewModel(GetNextCrescent(calendar, sky, clock), choice, dispatchers)
+        val page = crescentPage(dispatchers, calendar)
         testScheduler.advanceUntilIdle()
-        assertEquals(MoonCrescentUiState(unavailable = true), page.state.value)
+        assertEquals(MoonCrescentUiState(unavailable = true, remind = false), page.state.value)
     }
 
     // ---- Notable moments
@@ -168,21 +237,68 @@ class MoonPagesViewModelTest {
     @Test
     fun the_moments_page_lists_what_is_ahead_for_the_city() = runAppTest { dispatchers ->
         choice.choose(amman)
-        val page = MoonMomentsViewModel(GetNotableMoments(BoardCalendar(), sky, clock), choice, dispatchers)
+        val page = momentsPage(dispatchers)
         assertEquals(MoonMomentsUiState(), page.state.value)
         testScheduler.advanceUntilIdle()
         val ahead = assertNotNull(page.state.value.moments)
         assertEquals(BoardMonth.moments.moments, ahead.moments, "the eclipse beyond twelve months is listed once")
         assertEquals(amman, ahead.city)
         page.effects.test {
-            page.onIntent(MoonPageIntent.Back)
+            page.onIntent(MoonMomentsIntent.Back)
             assertEquals(MoonPageEffect.Back, awaitItem())
         }
     }
 
     @Test
+    fun a_moment_has_a_bell_while_its_reminder_is_still_ahead() = runAppTest { dispatchers ->
+        choice.choose(amman)
+        val page = momentsPage(dispatchers)
+        testScheduler.advanceUntilIdle()
+        val rows = momentRows(BoardMonth.moments.moments)
+        val bells = page.state.value.bells
+        // Tonight's full moon is said at tonight's sunset, which has passed: it has no bell.
+        assertFalse(rows.first().key in bells, "the winter full moon of the night that has begun")
+        assertEquals(rows.drop(1).map { it.key }.toSet(), bells.keys, "every later row has one")
+        // An eclipse is said an hour before it begins; anything else at the sunset that begins its night.
+        val solar = rows.first { it.moments.first() is NotableMoment.SolarEclipse }
+        val eclipse = solar.moments.first() as NotableMoment.SolarEclipse
+        assertEquals(eclipse.begins - 1.hours, bells[solar.key])
+        val jupiter = rows.first { it.moments.first() is NotableMoment.MoonNearPlanet }
+        assertEquals(nightOf(jupiter.at), bells[jupiter.key])
+    }
+
+    @Test
+    fun a_bell_turned_on_keeps_the_rows_words_for_its_moment() = runAppTest { dispatchers ->
+        choice.choose(amman)
+        val page = momentsPage(dispatchers)
+        testScheduler.advanceUntilIdle()
+        val jupiter = momentRows(
+            BoardMonth.moments.moments,
+        ).first { it.moments.first() is NotableMoment.MoonNearPlanet }
+        assertEquals(emptySet(), page.state.value.rung)
+
+        page.onIntent(MoonMomentsIntent.Bell(jupiter.key, on = true, "القمر قرب المشتري", "الأحد ٢٧ ديسمبر ، ٩:٤٩ م"))
+        testScheduler.advanceUntilIdle()
+        assertEquals(setOf(jupiter.key), page.state.value.rung)
+        val kept = MoonReminderSettings(prefs).choices.first().moments.single()
+        assertEquals(
+            ChosenMoment(jupiter.key, nightOf(jupiter.at), "القمر قرب المشتري", "الأحد ٢٧ ديسمبر ، ٩:٤٩ م"),
+            kept,
+        )
+
+        page.onIntent(MoonMomentsIntent.Bell(jupiter.key, on = false, "", ""))
+        testScheduler.advanceUntilIdle()
+        assertEquals(emptySet(), page.state.value.rung)
+        assertEquals(emptyList(), MoonReminderSettings(prefs).choices.first().moments)
+        // A bell of a row that has none does nothing.
+        page.onIntent(MoonMomentsIntent.Bell("nothing", on = true, "", ""))
+        testScheduler.advanceUntilIdle()
+        assertEquals(emptySet(), page.state.value.rung)
+    }
+
+    @Test
     fun without_a_city_the_moments_page_is_unavailable() = runAppTest { dispatchers ->
-        val page = MoonMomentsViewModel(GetNotableMoments(BoardCalendar(), sky, clock), choice, dispatchers)
+        val page = momentsPage(dispatchers)
         testScheduler.advanceUntilIdle()
         assertEquals(MoonMomentsUiState(unavailable = true), page.state.value)
     }

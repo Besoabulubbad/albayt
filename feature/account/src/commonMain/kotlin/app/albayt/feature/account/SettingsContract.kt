@@ -36,12 +36,14 @@ data class UpdateRow(
 /**
  * الإعدادات (design v10 A3), with what is built: the appearance, the text size and the update. [look] is null only
  * until it is read from the device, and [earlyVersions] is read with it: whether the person takes every tried
- * version before it becomes the newest for everyone (ADR 0043).
+ * version before it becomes the newest for everyone (ADR 0043). [reminders] says whether this build can remind:
+ * where it can, the group «التنبيهات» has the row «القمر», which opens the moon's reminders (H4c).
  */
 data class SettingsUiState(
     val look: Look? = null,
     val update: UpdateRow,
     val earlyVersions: Boolean = false,
+    val reminders: Boolean = false,
 ) : UiState
 
 sealed interface SettingsIntent : UiIntent {
@@ -60,6 +62,9 @@ sealed interface SettingsIntent : UiIntent {
 
     /** «ثبّت». */
     data object Install : SettingsIntent
+
+    /** The row «القمر» under «التنبيهات». */
+    data object OpenMoonReminders : SettingsIntent
 }
 
 sealed interface SettingsEffect : UiEffect {
@@ -70,4 +75,7 @@ sealed interface SettingsEffect : UiEffect {
 
     /** The app's shell fetches the update: the first time, it also asks for leave to notify. */
     data object Download : SettingsEffect
+
+    /** Open the Moon page with its reminders. */
+    data object OpenMoonReminders : SettingsEffect
 }

@@ -54,6 +54,7 @@ import app.albayt.core.domain.PrepareQuran
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.navigation.HomeKey
+import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.MoonPageKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.Navigator
@@ -62,10 +63,12 @@ import app.albayt.core.navigation.appSavedStateConfiguration
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.InstallStart
 import app.albayt.core.platform.MotionSettings
+import app.albayt.core.platform.ReminderOpened
 import app.albayt.core.platform.UpdateState
 import app.albayt.feature.account.UpdateActions
 import app.albayt.feature.account.accountEntries
 import app.albayt.feature.home.homeEntries
+import app.albayt.feature.moon.MoonReminderKeeper
 import app.albayt.feature.moon.moonEntries
 import app.albayt.feature.mushaf.mushafEntries
 import app.albayt.feature.quranhub.quranHubEntries
@@ -123,6 +126,12 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
             updates.installTaken()
             install()
         }
+    }
+    // The moon's reminders are worked out again each time the app opens; a press on one opens the Moon page.
+    MoonReminderKeeper()
+    ReminderOpened { channel ->
+        val onTheMoon = navigator.top is MoonPageKey
+        if (channel == MOON_REMINDERS && !onTheMoon) navigator.goTo(MoonKey)
     }
     LifecycleResumeEffect(updates) {
         val now = clock.now()
@@ -276,3 +285,6 @@ private fun comingSoon(key: NavKey, navigator: Navigator): NavEntry<NavKey> = Na
         )
     }
 }
+
+/** The channel of the moon's reminders, as `feature:moon` names it to the phone. */
+private const val MOON_REMINDERS = "moon"

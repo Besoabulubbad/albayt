@@ -123,12 +123,25 @@ sealed interface RowTrailing {
 
     /** An [IconButton] with its spoken label. */
     data class Action(val icon: AppIcon, val label: String, val onClick: () -> Unit) : RowTrailing
+
+    /**
+     * A bell (the board's rows of H10): the row can remind of what it tells. The whole row is its switch; the bell
+     * is in `text` while it is on and in `textMuted` while it is off.
+     */
+    data class Bell(
+        val on: Boolean,
+        val onChange: (Boolean) -> Unit,
+        val onLabel: String,
+        val offLabel: String,
+    ) : RowTrailing
 }
 
 @Composable
 private fun Modifier.toggles(toggle: RowTrailing.Toggle, shape: Shape): Modifier = this
     .semantics { stateDescription = if (toggle.checked) toggle.onLabel else toggle.offLabel }
     .tappable(shape, Role.Switch, { toggle.onCheckedChange(!toggle.checked) }, ringInside = true)
+
+private fun RowTrailing.Bell.asToggle() = RowTrailing.Toggle(on, onChange, onLabel, offLabel)
 
 /**
  * A list row (the board's `.row`): at least 48 high (56 when [settings]), 10 above and below and 12 at its sides, an
@@ -155,6 +168,7 @@ fun ListRow(
     val click = when {
         // The whole row is the switch, not only its knob.
         trailing is RowTrailing.Toggle -> Modifier.toggles(trailing, shape)
+        trailing is RowTrailing.Bell -> Modifier.toggles(trailing.asToggle(), shape)
         onClick != null -> Modifier.tappable(shape, Role.Button, onClick, ringInside = true)
         else -> Modifier
     }
@@ -204,6 +218,12 @@ private fun RowEnd(trailing: RowTrailing) {
         is RowTrailing.Badge -> Badge(trailing.text)
         is RowTrailing.Toggle -> TouchTarget { SwitchTrack(trailing.checked) }
         is RowTrailing.Action -> IconButton(trailing.icon, trailing.label, trailing.onClick)
+        is RowTrailing.Bell -> Icon(
+            AppIcon.Reminders,
+            contentDescription = null,
+            tint = if (trailing.on) colors.text else colors.textMuted,
+            size = Size.iconMedium,
+        )
     }
 }
 

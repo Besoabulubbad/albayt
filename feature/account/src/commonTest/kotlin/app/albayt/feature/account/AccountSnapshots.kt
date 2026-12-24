@@ -20,6 +20,8 @@ internal val accountSnapshots = listOf(
     SnapshotCase("settings_dark_large") {
         SettingsScreen(settings(row(checked = CheckedAt.Unreachable), Look(Appearance.Dark, 1.5f)), {})
     },
+    // A build that cannot remind (the iPhone app, for now) has no «التنبيهات».
+    SnapshotCase("settings_no_reminders") { SettingsScreen(SettingsUiState(Look(), row(checked = today)), {}) },
     SnapshotCase("settings_before_read") { SettingsScreen(SettingsUiState(update = row()), {}) },
     SnapshotCase("settings_checking") { SettingsScreen(settings(row(checking = true)), {}, reducedMotion = true) },
     SnapshotCase("settings_available") {
@@ -56,4 +58,5 @@ private fun row(
     checked: CheckedAt? = null,
 ) = UpdateRow(running, selfUpdating = true, update, checking, checked)
 
-private fun settings(update: UpdateRow, look: Look = Look()) = SettingsUiState(look, update)
+/** As on a phone that can remind: the group «التنبيهات» is there. */
+private fun settings(update: UpdateRow, look: Look = Look()) = SettingsUiState(look, update, reminders = true)

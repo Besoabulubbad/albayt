@@ -99,11 +99,12 @@ Built 23 December 2026, as a visitor sees them: accounts come with the live (sta
 
 ### The Moon page, tonight, and the city (H4, H4b)
 
-Built 24 December 2026, as the board draws it, with what is written here on top. It is the first of the Moon pages. The month (H5), the next crescent (H6) and the notable moments (H10) followed the same day, then the moon with the sun (H8) and why it changes (H9); each is written under it. Where the moon is now (H7) and the reminders (H4c) are still to come.
+Built 24 December 2026, as the board draws it, with what is written here on top. It is the first of the Moon pages. The month (H5), the next crescent (H6) and the notable moments (H10) followed the same day, then the moon with the sun (H8) and why it changes (H9), then where the moon is now (H7) and the reminders (H4c); each is written under it. With those the Moon page is whole.
 
 - **Always dark,** whatever look the person chose: the page, the phone's own bars over it, and the dock under it.
 - **Every number is computed on the phone** for the chosen city, and read again each minute while the page is on screen, since the moon moves.
 - **The moon** is drawn at its exact lit part, not in steps, and **has light** (owner, 24 December 2026): a soft light of its own colour around its lit part only, stronger the more of it is lit, none at new moon. Its two colours are as the design gives them. South of the equator it is drawn turned round.
+- **The moon passes over the top bar** when the page is pushed up (owner, 24 December 2026: "can't we make it overlay the top bar … literally go over it"). It is not cut by the bar: it rides over it and out of the top of the screen, while everything else on the page still ends at the bar. The back arrow and the bell stand beyond the moon's edge and are never covered; the page's name is, for the moment the moon passes it.
 - **Under it:** the night of the month with the month's known name («الليلة ١٥ من رجب»), then the phase in a word, how much is lit to one decimal, and how far it is to the nearest hundred kilometres («بدر ، مضيء ٩٩٫٧٪ ، يبعد ٣٥٧٬٠٠٠ كم»). The engine's distance is good to about 50 km, so the page does not tell it to the kilometre as the board does.
 - **«القمر الآن»:** its direction in one of eight names and its height («القمر الآن في الشرق», «ارتفاعه ٥٥° فوق الأفق»). Below the horizon: «القمر تحت الأفق الآن», and under it its next rise, «يشرق ٤:٤٩ م من الشمال الشرقي».
 - **The card of three:** when it rises, is highest and sets, each with its direction and degrees or its height. They are those of the passage the moon is on, or of the next one while it is down. From large text (150%) the three lie under each other.
@@ -117,7 +118,8 @@ Built 24 December 2026, as the board draws it, with what is written here on top.
   - «لحظات مميزة», with the nearest of them («بدر الشتاء الليلة ، وأقرب بدر في السنة»).
 
   A door whose page has nothing for the city is not shown. They are read when the page comes on screen, not each minute.
-- **Not yet on the page:** the bell and «دلّني». Each joins with its page: a row that leads nowhere is not shown.
+- **«دلّني»** on the card of where the moon is now opens the page that points at it (H7), also while the moon is below the horizon.
+- **The bell** in the top bar opens the sheet «نبّهني» (H4c). It is not drawn in a build that cannot remind (the iPhone app, for now).
 
 **Without a city**
 
@@ -140,6 +142,39 @@ Built 24 December 2026, as the board draws it, with what is written here on top.
 - A moon that does not come up within two days: «القمر تحت الأفق الآن», «لا يشرق اليوم», and no card of three.
 - Where nights cannot be counted, the doors to the moon with the sun, to the month and to the next crescent are not shown; why it changes and the notable moments still are.
 
+### The moon's reminders (H4c)
+
+Built 24 December 2026, as the board draws it. How they are kept and set is ADR 0045.
+
+- **The sheet «نبّهني»** has three reminders, each off until the person turns it on, and the line «كلها متوقفة حتى تشغّلها.» It opens from the bell on tonight's page, and from الإعدادات, the row «القمر» under «التنبيهات», which opens the Moon page with the sheet over it.
+- **What each sends,** quietly, on the channel «القمر», in the city's own time:
+  - «ليلة الهلال», at the sunset of the first night of each month: «الليلة ١ من شعبان», then «يغرب القمر ٦:١٩ م ، بعد الشمس بـ ٣١ دقيقة.»
+  - «البدر», at the sunset of the night the moon is full in, which is the night the month's page names «البدر»: «الليلة بدر», then «أشرق القمر ٤:٤٩ م من الشمال الشرقي.» A moon still to rise at that sunset «يشرق».
+  - «الخسوف والكسوف», an hour before it begins, only what can be seen from the city: «كسوف الشمس اليوم», then «جزئي من عمّان. يبدأ ١١:٤٢ ص ، وذروته ١:٠١ م.» An eclipse of the moon: «خسوف القمر الليلة», then «جزئي. يبدأ ٦:٤٣ ص ، وذروته ٧:١٣ ص.»
+- **The crescent's page (H6)** ends in the switch «نبّهني ليلة الهلال», «عند غروب ذلك المساء». It is the same reminder as «ليلة الهلال»: turning one turns the other.
+- **Each notable moment (H10)** has a bell at its row's end; the whole row is its switch. Its reminder says the row's own words («القمر قرب المشتري», then «الأحد ٢٧ ديسمبر ، ٩:٤٩ م ، بينهما ٢٫٩°»): an eclipse an hour before it begins, anything else at the sunset that begins its night. A moment whose reminder time has passed (a moment of the night that has begun) has no bell.
+- **A year ahead.** The reminders of the three kinds are worked out for the coming year, again each time the app opens and whenever a choice or the city changes.
+- **Another city** turns the moments' bells off, since their times and words were the first city's; the three kinds stay on and follow the new city.
+- **Without a city** the switches can be turned on, and a line says «تصلك بعد أن تختار مدينتك.»
+- **Leave to notify.** The first time something is turned on while the app may not notify, a small sheet comes before the phone's own question: «ننبّهك في وقته», «نحتاج إذن الإشعارات لنرسل لك التنبيه في وقته.», with «اسمح» and «ليس الآن». «ليس الآن» leaves the reminder off and asks nothing. When something is on and the phone does not let the app notify, the sheet «نبّهني» says «الإشعارات متوقفة في إعدادات الهاتف.» and offers «افتح الإعدادات».
+- **A press on a reminder** opens the app on the Moon page.
+- **Late or missed.** Android may show a reminder some minutes late. One that is more than two hours past its moment (the phone was off) is not shown.
+- **Nothing leaves the phone:** the choices, the city and the reminders are kept on it, and no server knows of them.
+
+### Where the moon is now (H7)
+
+Built 24 December 2026, as the board draws it.
+
+- **The bar** says «أين القمر الآن», with the time in the city and the city's name («٩:٤١ م ، عمّان»).
+- **Which way:** a ring that is a compass. Its top is where the top of the phone points; the ticks and the four names turn against the phone, so «شمال» stays over the real north. A yellow arrow from the middle points at the moon, which stands on the ring there. When the arrow points up, the moon is straight ahead.
+- **Under the ring:** the direction in one of eight names with its degrees («في الشرق ، ٨٧°»), and «استدر حتى يصير السهم أمامك». Within ten degrees of straight ahead it reads «القمر أمامك الآن», and a screen reader says the change.
+- **True north.** On Android the compass is corrected from magnetic north to true north for the city's part of the earth, by Android's own model of the earth's field. On the iPhone it is true north when the phone knows where it is, and magnetic north otherwise.
+- **Held up,** as when looking for the moon, the compass reads where the back of the phone faces; lying flat, where its top points.
+- **How high:** a dial from the horizon to the point overhead, «ارتفاعه ٥٥°», and one sentence without degrees: «انظر قرب الأفق.» under 10°; «ارفع نظرك أقل من نصف المسافة بين الأفق وما فوق رأسك.» to 40°; «… نحو نصف المسافة …» to 50°; «… أكثر من نصف المسافة …» to 75° (the designer's, at 55°); «انظر فوق رأسك تقريبًا.» above.
+- **Below the horizon:** «تحت الأفق الآن», and «يشرق ٤:٤٩ م من الشمال الشرقي»; no ring and no dial.
+- **A phone with no compass** has no ring: the direction is given in words only, as the line at the foot says.
+- The moon's place is read again each minute; the compass is followed for as long as the page is open. It needs no permission, and nothing it reads is kept.
+
 ### The moon's month, night by night (H5)
 
 Built 24 December 2026, as the board draws it.
@@ -154,7 +189,7 @@ Built 24 December 2026, as the board draws it.
 
 ### The next crescent (H6)
 
-Built 24 December 2026, as the board draws it, without its reminder, which comes with the reminders (H4c).
+Built 24 December 2026, as the board draws it; its reminder joined with the reminders (H4c, above).
 
 - **The bar** names the crescent («هلال شعبان») and says which evening and how many nights away, counting tonight («مساء الجمعة ٨ يناير ، بعد ١٦ ليلة»).
 - **The drawing** is the western horizon at sunset, to scale: one degree is the same length up and along. The sun is half down at the point it sets at; the crescent stands at its real height and its real place beside that point, turned the way its lit edge will face. Dashed lines mark every 5°, to 10° at least and as far up as the crescent needs. The crescent is drawn thicker than it is, to be seen at that size. Seen from the south the crescent stands to the right of the sunset point, and the drawing shows it so.
@@ -196,7 +231,7 @@ Built 24 December 2026, as the board draws it. Both drawings are made from tonig
 
 ### The moon's notable moments (H10)
 
-Built 24 December 2026, as the board draws it, without the bell on each row, which comes with the reminders (H4c).
+Built 24 December 2026, as the board draws it; the bell on each row joined with the reminders (H4c, above).
 
 - **What is listed,** in time order: the full moons that have a name («بدر الشتاء», «بدر الحصاد»), each year's closest and farthest full moon, the moon near a planet, and eclipses of the sun and the moon. Only what can be seen from the city.
 - **How far ahead:** the coming twelve months, and always the next eclipse of each kind even when it is later.

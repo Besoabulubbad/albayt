@@ -222,7 +222,7 @@ private val Minutes = Plural(
     other = Res.string.moon_minutes_many,
 )
 
-private val ByMinutes = Plural(
+internal val ByMinutes = Plural(
     zero = Res.string.moon_by_minutes_many,
     one = Res.string.moon_by_minutes_one,
     two = Res.string.moon_by_minutes_two,

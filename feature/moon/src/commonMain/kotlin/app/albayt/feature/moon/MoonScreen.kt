@@ -1,5 +1,6 @@
 package app.albayt.feature.moon
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,9 +25,12 @@ import app.albayt.core.designsystem.component.FactColumns
 import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.ModalSheet
 import app.albayt.core.designsystem.component.MoonHead
+import app.albayt.core.designsystem.component.MoonPageFrame
+import app.albayt.core.designsystem.component.PageMoon
 import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.TopBar
+import app.albayt.core.designsystem.component.TopBarAction
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
@@ -61,6 +65,7 @@ import app.albayt.feature.moon.resources.moon_now_height
 import app.albayt.feature.moon.resources.moon_now_in
 import app.albayt.feature.moon.resources.moon_now_no_rise
 import app.albayt.feature.moon.resources.moon_now_rises
+import app.albayt.feature.moon.resources.moon_remind
 import app.albayt.feature.moon.resources.moon_rises
 import app.albayt.feature.moon.resources.moon_sets
 import app.albayt.feature.moon.resources.moon_title
@@ -87,6 +92,8 @@ fun MoonScreen(
     onIntent: (MoonIntent) -> Unit,
     modifier: Modifier = Modifier,
     reducedMotion: Boolean = false,
+    leave: NotifyLeave = NotifyLeave(),
+    scroll: ScrollState = rememberScrollState(),
 ) {
     AppTheme(mode = ThemeMode.Dark) {
         val language = LocalAppLanguage.current
@@ -95,13 +102,29 @@ fun MoonScreen(
         var last by remember { mutableStateOf(CitySheet()) }
         SideEffect { state.cities?.let { last = it } }
         Box(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
-            Column(Modifier.fillMaxSize()) {
-                TopBar(
-                    title = stringResource(Res.string.moon_title),
-                    back = TopBarBack(stringResource(Res.string.moon_back)) { onIntent(MoonIntent.Back) },
-                )
+            MoonPageFrame(
+                scroll = scroll,
+                moon = state.moon?.let { PageMoon(it.litFraction.toFloat(), it.waxing, it.sky?.southernSky == true) },
+                bar = {
+                    TopBar(
+                        title = stringResource(Res.string.moon_title),
+                        back = TopBarBack(stringResource(Res.string.moon_back)) { onIntent(MoonIntent.Back) },
+                        // The bell opens the reminders; it is not drawn where the app cannot remind.
+                        actions = listOfNotNull(
+                            state.reminding?.let {
+                                TopBarAction(
+                                    icon = AppIcon.Reminders,
+                                    label = stringResource(Res.string.moon_remind),
+                                    onClick = { onIntent(MoonIntent.OpenReminders) },
+                                )
+                            },
+                        ),
+                    )
+                },
+                modifier = Modifier.fillMaxSize(),
+            ) {
                 // Nothing is drawn before the first values: they are computed on the phone, at once.
-                state.moon?.let { Tonight(it, state.doors, format, onIntent) }
+                state.moon?.let { Tonight(it, state.doors, format, scroll, onIntent) }
             }
             ModalSheet(
                 visible = state.cities != null,
@@ -110,19 +133,36 @@ fun MoonScreen(
             ) {
                 CitySheetContent(state.cities ?: last, onIntent, reducedMotion)
             }
+            ModalSheet(
+                visible = state.reminding?.open == true,
+                onDismiss = { onIntent(MoonIntent.CloseReminders) },
+                reducedMotion = reducedMotion,
+            ) {
+                RemindersSheetContent(
+                    kinds = state.reminding?.kinds.orEmpty(),
+                    hasCity = state.moon?.sky != null,
+                    leave = leave,
+                ) { kind, on -> onIntent(MoonIntent.Remind(kind, on)) }
+            }
         }
     }
 }
 
 @Composable
-private fun Tonight(moon: MoonTonight, doors: MoonDoors?, format: AppFormatter, onIntent: (MoonIntent) -> Unit) {
+private fun Tonight(
+    moon: MoonTonight,
+    doors: MoonDoors?,
+    format: AppFormatter,
+    scroll: ScrollState,
+    onIntent: (MoonIntent) -> Unit,
+) {
     val sky = moon.sky
     val night = sky?.night
     val phase = stringResource(phaseName(moon.phase))
     val lit = stringResource(Res.string.moon_lit, format.tenths((moon.litFraction * PER_MILLE).roundToLong()))
     val distance = distance(moon.distanceKm, format)
     val onOpenCities = { onIntent(MoonIntent.OpenCities) }
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = Space.s14)) {
+    Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(bottom = Space.s14)) {
         MoonHead(
             lit = moon.litFraction.toFloat(),
             waxing = moon.waxing,
@@ -138,6 +178,8 @@ private fun Tonight(moon: MoonTonight, doors: MoonDoors?, format: AppFormatter, 
             },
             line = if (night != null) format.parts(phase, lit, distance) else format.parts(lit, distance),
             southernSky = sky?.southernSky == true,
+            // The page's frame draws the moon, so that the bar does not cut it.
+            moonInFrame = true,
         )
         Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
             if (sky == null) {

@@ -25,6 +25,8 @@ actual val platformModule: Module = module {
     single<MotionSettings> { IosMotionSettings() }
     single<LocationProvider> { IosLocationProvider() }
     single<Compass> { IosCompass() }
+    // The iPhone app does not remind yet (STATUS.md, "Owed").
+    single<Reminders> { NoReminders }
     single<NetworkInfo> {
         object : NetworkInfo {
             override fun metered(): Boolean = false

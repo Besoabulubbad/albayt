@@ -7,6 +7,7 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import app.albayt.core.navigation.AboutKey
 import app.albayt.core.navigation.AccountKey
+import app.albayt.core.navigation.MoonRemindersKey
 import app.albayt.core.navigation.Navigator
 import app.albayt.core.navigation.SettingsKey
 import app.albayt.core.navigation.SourcesKey
@@ -48,6 +49,7 @@ fun SettingsRoute(navigator: Navigator, update: UpdateActions, viewModel: Settin
             SettingsEffect.Back -> navigator.back()
             SettingsEffect.Install -> update.install()
             SettingsEffect.Download -> update.download()
+            SettingsEffect.OpenMoonReminders -> navigator.goTo(MoonRemindersKey)
         }
     }
     SettingsScreen(state, viewModel::onIntent, reducedMotion = koinInject<MotionSettings>().reduceMotion)

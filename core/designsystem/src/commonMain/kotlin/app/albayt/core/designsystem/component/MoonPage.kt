@@ -1,16 +1,20 @@
 package app.albayt.core.designsystem.component
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -23,6 +27,49 @@ import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.TextScales
+
+/** The moon a [MoonPageFrame] draws: how much of it is lit, whether it grows, and from which half of the earth. */
+data class PageMoon(val lit: Float, val waxing: Boolean, val southernSky: Boolean = false)
+
+/**
+ * The frame of the moon's own page (owner, 24 December 2026: "can't we make it overlay the top bar … literally go
+ * over it"): the [bar] at the top, the [body] under it, and the page's [moon], which is not cut by the bar. The body
+ * scrolls by [scroll] and keeps the moon's place with a [MoonHead] whose `moonInFrame` is true; the frame draws the
+ * moon there and moves it with the scroll, over everything else. So as the page is pushed up the moon passes whole
+ * over the bar, while every other part of the page still ends at the bar. The moon is in the middle and the bar's
+ * buttons are at its ends, beyond the moon's edge on every width the app supports, so no button is covered; the
+ * title is, for the moment the moon passes it. The moon takes no touches: what is under it is pressed as before.
+ */
+@Composable
+fun MoonPageFrame(
+    scroll: ScrollState,
+    moon: PageMoon?,
+    bar: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    body: @Composable () -> Unit,
+) {
+    val drawn: @Composable () -> Unit = {
+        if (moon != null) MoonPhase(moon.lit, moon.waxing, BoardMeasure.pageMoon, southernSky = moon.southernSky)
+    }
+    Layout(contents = listOf(drawn, bar, body), modifier = modifier) { (moons, bars, bodies), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val barPlaced = bars.map { it.measure(loose) }
+        val barHeight = barPlaced.maxOfOrNull { it.height } ?: 0
+        val under = constraints.copy(minHeight = 0, maxHeight = (constraints.maxHeight - barHeight).coerceAtLeast(0))
+        val bodyPlaced = bodies.map { it.measure(under) }
+        val moonPlaced = moons.map { it.measure(loose) }
+        val room = MoonRoom.roundToPx()
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            barPlaced.forEach { it.place(0, 0) }
+            bodyPlaced.forEach { it.place(0, barHeight) }
+            // Placed last, so drawn over the bar; where it stands follows the scroll without composing again.
+            moonPlaced.forEach { it.place((constraints.maxWidth - it.width) / 2, barHeight + room - scroll.value) }
+        }
+    }
+}
+
+/** The room over the page's moon, which its light reaches into. */
+private val MoonRoom = Space.s40
 
 /**
  * The moon at the head of its page (the board's H4): the moon at its phase, 150 across, with its light; 10 under it
@@ -38,15 +85,21 @@ fun MoonHead(
     modifier: Modifier = Modifier,
     line: String? = null,
     southernSky: Boolean = false,
+    moonInFrame: Boolean = false,
 ) {
     val colors = AppTheme.colors
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = Space.screenGutter, end = Space.screenGutter, top = Space.s40, bottom = Space.s10),
+            .padding(start = Space.screenGutter, end = Space.screenGutter, top = MoonRoom, bottom = Space.s10),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        MoonPhase(lit, waxing, BoardMeasure.pageMoon, southernSky = southernSky)
+        // In a [MoonPageFrame] the frame draws the moon, so that the bar does not cut it; the head keeps its place.
+        if (moonInFrame) {
+            Spacer(Modifier.size(BoardMeasure.pageMoon))
+        } else {
+            MoonPhase(lit, waxing, BoardMeasure.pageMoon, southernSky = southernSky)
+        }
         BasicText(
             title,
             style = AppTheme.text.title.copy(color = colors.text, textAlign = TextAlign.Center),
