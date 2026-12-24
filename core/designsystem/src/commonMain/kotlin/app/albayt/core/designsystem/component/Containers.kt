@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -30,6 +31,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
@@ -101,8 +104,14 @@ sealed interface RowTrailing {
      */
     data class Button(val label: String, val onClick: () -> Unit, val filled: Boolean = false) : RowTrailing
 
-    /** How far something is, 0 to 1, as a bar at the row's end. The row's words say the number. */
-    data class Level(val fraction: Float) : RowTrailing
+    /**
+     * How far something is, 0 to 1, as a bar at the row's end. The row's words say the number. [wide], it is the bar
+     * of a download's row (the board's Q10); with [stop], the way to stop what is coming follows it.
+     */
+    data class Level(val fraction: Float, val wide: Boolean = false, val stop: Action? = null) : RowTrailing
+
+    /** A still check mark in `text` (the board's Q10): what the row tells of is done. The row's words say so. */
+    data object Check : RowTrailing
 
     /** A turning ring: the row is working, and its action is gone until it ends. */
     data class Busy(val still: Boolean = false) : RowTrailing
@@ -121,7 +130,10 @@ sealed interface RowTrailing {
         val offLabel: String,
     ) : RowTrailing
 
-    /** An [IconButton] with its spoken label. */
+    /**
+     * An [IconButton] with its spoken label. Its icon is the size of an icon inside a row (`iconMedium`), and it
+     * takes 36 of the row's room, as the board draws it, inside its whole 48 target.
+     */
     data class Action(val icon: AppIcon, val label: String, val onClick: () -> Unit) : RowTrailing
 
     /**
@@ -212,12 +224,19 @@ private fun RowEnd(trailing: RowTrailing) {
             height = BoardMeasure.rowChip,
             action = true,
         )
-        is RowTrailing.Level -> LevelBar(trailing.fraction, Modifier.width(BoardMeasure.lineBar))
+        is RowTrailing.Level -> LevelEnd(trailing)
+        RowTrailing.Check -> Icon(AppIcon.Done, contentDescription = null, tint = colors.text, size = Size.icon)
         is RowTrailing.Busy -> TurningRing(still = trailing.still)
         is RowTrailing.Value -> BasicText(trailing.text, style = AppTheme.text.meta.copy(color = colors.textMuted))
         is RowTrailing.Badge -> Badge(trailing.text)
         is RowTrailing.Toggle -> TouchTarget { SwitchTrack(trailing.checked) }
-        is RowTrailing.Action -> IconButton(trailing.icon, trailing.label, trailing.onClick)
+        is RowTrailing.Action -> IconButton(
+            icon = trailing.icon,
+            label = trailing.label,
+            onClick = trailing.onClick,
+            modifier = Modifier.takingRoom(BoardMeasure.rowButton),
+            size = Size.iconMedium,
+        )
         is RowTrailing.Bell -> Icon(
             AppIcon.Reminders,
             contentDescription = null,
@@ -225,6 +244,23 @@ private fun RowEnd(trailing: RowTrailing) {
             size = Size.iconMedium,
         )
     }
+}
+
+/** The bar of a row, and after it the way to stop what is coming, when the row has one. */
+@Composable
+private fun LevelEnd(level: RowTrailing.Level) {
+    LevelBar(level.fraction, Modifier.width(if (level.wide) BoardMeasure.rowBar else BoardMeasure.lineBar))
+    if (level.stop != null) RowEnd(level.stop)
+}
+
+/**
+ * Gives a target the [room] the board draws for it and no more: the rest of its 48 lies over the row's own padding,
+ * still inside the row, so a row with a button is as tall as one without (the board's Q10).
+ */
+private fun Modifier.takingRoom(room: Dp): Modifier = layout { measurable, _ ->
+    val target = measurable.measure(Constraints())
+    val side = room.roundToPx()
+    layout(side, side) { target.place((side - target.width) / 2, (side - target.height) / 2) }
 }
 
 /** The `lineSoft` hairline between rows of one card (the board's `.hr`). */
