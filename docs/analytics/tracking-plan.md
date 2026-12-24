@@ -115,6 +115,14 @@ The switch's words say «لا موقع». A country and a region are not a perso
 
 A `search` is sent once, when the person is done with a query: they press the search key, press «اعرض n آية», open a result, or leave the search with words still in the field. Never on a timer, so a word half typed is not counted as a search that failed.
 
+### When an ayah's actions are counted (Q4, Q6)
+
+- `ayah_select` is sent when a selection is made: `one` at the tap that selects an ayah, `several` once, when a long press first makes it more than one. Making a range longer or shorter is the same selection, and clearing it sends nothing.
+- `ayah_action` is sent at each press of an action, on the bar or in the sheet of «المزيد»: `listen`, `copy`, `share`, `bookmark`, and `more` when that sheet opens. `note` and `study` wait for their places.
+- `bookmark_set` is sent once for a press of «علامة», however many ayahs are selected: `yes` when it set the bookmark, `no` when it took it off.
+- `collection_add` is sent once when the selected ayahs are put in a collection, also the one just made; taking them out sends nothing. Its `from` is `saved_line` in the reader; `shelf` waits for the shelf.
+- `collection_create` says how many collections the person has once the new one is made. «العلامات» is not counted among them.
+
 ### Tasks and their success (Useful)
 
 | Task | Starts | Succeeds |
@@ -246,7 +254,7 @@ These hold no phone and no person, so they are not part of the switch:
 - **The Moon's pages have their own names** (`moon_month`, `moon_crescent`, `moon_moments`, `moon_sun`, `moon_why`, `moon_now`). They were designed after v3; without names, which of them is opened could not be read (Q1). They are read under the Moon's one line of the scoreboard, not judged one by one. The reminders' sheet opened from الإعدادات is tonight's page, `moon`, with `from` saying `settings`.
 - **Two settings joined `setting_change`:** `month_start` (`crescent`, `full_moon`) and `early_versions` (`on`, `off`). Both are choices of the app's own, with nothing of the person in them. The people who take early versions are few; their line is left blank below the plan's floor like any other.
 - **Rules 1 and 2 say how an install is deleted,** and what that one request leaves behind. **Rule 12 says how crash reports are kept free of words.** "What Firebase adds by itself" lists what comes with a crash report.
-- **What is sent today:** `screen_view`, `locked_tap`, `moon_city`, `setting_change` and the user properties; from the index (Q1), `index_tab` when a person chooses a tab, and `screen_state` when it cannot be read; from «التنزيلات», `download` with `started` and `stopped` (what the person asks for and stops on that page; `done` and `failed` wait for the downloader to report them, since a download also ends while the page is closed), and `screen_state` for that page. The other events are sent as their screens are built in the new look (stages 2 to 5), and `search_zero` when its separate place exists. Nothing is sent on the iPhone yet. **Nobody signs in yet, so nobody is known to hold a role: until accounts exist the owner's own phone is counted like any other,** unless its switch is off.
+- **What is sent today:** `screen_view`, `locked_tap`, `moon_city`, `setting_change` and the user properties; from the index (Q1), `index_tab` when a person chooses a tab, and `screen_state` when it cannot be read; from «التنزيلات», `download` with `started` and `stopped` (what the person asks for and stops on that page; `done` and `failed` wait for the downloader to report them, since a download also ends while the page is closed), and `screen_state` for that page; from the reader's ayah bar, `ayah_select`, `ayah_action` (all but `note` and `study`), `bookmark_set`, `collection_create` and `collection_add` (`saved_line`). The other events are sent as their screens are built in the new look (stages 2 to 5), and `search_zero` when its separate place exists. Nothing is sent on the iPhone yet. **Nobody signs in yet, so nobody is known to hold a role: until accounts exist the owner's own phone is counted like any other,** unless its switch is off.
 - **Still to be checked before a counting version goes to everyone:** what leaves the phone, read on the network, for any identifier of the device itself.
 
 ## Changes from v2

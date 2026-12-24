@@ -1,24 +1,47 @@
 package app.albayt.feature.mushaf
 
+import app.albayt.core.domain.Passage
 import app.albayt.core.domain.ReaderPage
+import app.albayt.core.model.Ayah
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.QuranWord
 import app.albayt.core.model.RevelationPlace
 import app.albayt.core.model.Surah
+import app.albayt.core.model.VerseCollection
 import app.albayt.core.testing.SnapshotCase
 import app.albayt.core.ui.ScreenState
+import kotlin.time.Instant
 
 /**
  * The reader (design v10 Q2): its bar, then a page opening a surah (its line, band, basmala, lines) with the
  * arrival verse lit, and the page bar; and a page that failed to open. The words are الفاتحة ٢, the sample used
  * across the screenshot suites; the real reader draws the bundled text line by line. Light and dark at 100, 130 and
  * 200 %, also at 320 dp.
+ *
+ * Then keeping an ayah (Q3c, Q3d), over the selected ayah: the line that says it was saved, with «أضف إلى مجموعة»;
+ * a line with nothing to press; the sheet of collections, with a check on the one that holds the ayah, and before the
+ * person has any; and «مجموعة جديدة» asking for its name, with a name typed and with one that is taken. The ayah bar
+ * stands over the selected ayah while no sheet is open, saying «محفوظة».
  */
 internal val mushafSnapshots = listOf(
     SnapshotCase("reader_page", fullMatrix = true) { MushafScreen(reading, {}) },
     SnapshotCase("reader_error") { MushafScreen(MushafUiState(failed = true), {}) },
+    SnapshotCase("reader_saved", fullMatrix = true) { MushafScreen(selected.copy(notice = Notice.Saved), {}) },
+    SnapshotCase("reader_copied") { MushafScreen(selected.copy(notice = Notice.Copied), {}) },
+    SnapshotCase("reader_collections", fullMatrix = true) {
+        MushafScreen(selected.copy(collecting = Collecting(collections, holding = setOf("1"))), {})
+    },
+    SnapshotCase("reader_collections_none") {
+        MushafScreen(selected.copy(collecting = Collecting(collections = emptyList())), {})
+    },
+    SnapshotCase("reader_collection_name", fullMatrix = true) {
+        MushafScreen(selected.copy(collecting = naming(NewName("آيات الدعاء"))), {})
+    },
+    SnapshotCase("reader_collection_name_taken") {
+        MushafScreen(selected.copy(collecting = naming(NewName("الصبر", taken = true))), {})
+    },
 )
 
 private val words = listOf("ٱلْحَمْدُ", "لِلَّهِ", "رَبِّ", "ٱلْعَٰلَمِينَ", "۝٢")
@@ -52,3 +75,24 @@ private val reading = MushafUiState(
     pages = mapOf(1 to ScreenState.Content(page)),
     highlight = AyahKey(1, 2),
 )
+
+/** The second ayah selected, its words read, and saved. */
+private val selected = reading.copy(
+    highlight = null,
+    selection = AyahSpan(AyahKey(1, 2), AyahKey(1, 2)),
+    tapped = AyahKey(1, 2),
+    passage = Passage(
+        from = AyahKey(1, 2),
+        to = AyahKey(1, 2),
+        ayahs = listOf(Ayah(AyahKey(1, 2), 1, line(4, AyahKey(1, 2)).words, "")),
+        names = mapOf(1 to surah.name),
+    ),
+    saved = true,
+)
+
+/** The board's three collections (Q3d); the first holds the selected ayah. */
+private val collections = listOf("الصبر" to 4, "الشكر" to 3, "آيات الدعاء" to 12).mapIndexed { index, (name, verses) ->
+    VerseCollection("${index + 1}", name, isDefault = false, verses, Instant.fromEpochMilliseconds(0))
+}
+
+private fun naming(name: NewName) = Collecting(collections.take(2), holding = setOf("1"), name = name, naming = true)

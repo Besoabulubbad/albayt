@@ -66,11 +66,11 @@ class LandscapeTest {
             selection = AyahSpan(sampleAyah(1), sampleAyah(1)),
         )
         show()
-        assertShown("احفظ", true)
+        assertShown("علامة", true)
         swipe { swipeUp() }
-        assertShown("احفظ", false)
+        assertShown("علامة", false)
         repeat(2) { swipe { swipeDown() } }
-        assertShown("احفظ", true)
+        assertShown("علامة", true)
     }
 
     @Test

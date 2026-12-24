@@ -88,7 +88,7 @@ class SelectionBarTest {
 
     private fun assertBar(shown: Boolean) {
         compose.waitForIdle()
-        compose.onAllNodesWithText("احفظ").assertCountEquals(if (shown) 1 else 0)
+        compose.onAllNodesWithText("علامة").assertCountEquals(if (shown) 1 else 0)
     }
 
     /** The Mushaf opens right to left: the next page comes from the left. */

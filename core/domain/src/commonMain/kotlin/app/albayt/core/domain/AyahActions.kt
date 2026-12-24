@@ -4,9 +4,12 @@ import app.albayt.core.common.AppResult
 import app.albayt.core.data.CollectionsRepository
 import app.albayt.core.model.Ayah
 import app.albayt.core.model.AyahKey
+import app.albayt.core.model.VerseCollection
 import app.albayt.core.quran.QuranReader
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 /** What the ayah sheet shows (design v8 C3): the ayah and its surah's name. */
@@ -19,8 +22,12 @@ data class Passage(val from: AyahKey, val to: AyahKey, val ayahs: List<Ayah>, va
 val MushafOrder: Comparator<AyahKey> = compareBy<AyahKey> { it.surah }.thenBy { it.ayah }
 
 /**
- * The ayah sheet's actions (design v8 C3): what it says about the ayah, and «احفظ», which keeps the ayah in the
- * reader's default collection («المحفوظات», on the device) or takes it out again.
+ * What a person does with the ayahs they chose in the reader (design v10 Q3, Q3c, Q3d): what is said about an ayah,
+ * the words of a range, «علامة», and the person's own collections. All of it is on the device.
+ *
+ * - **«علامة»** keeps an ayah in «العلامات», the collection that is always there, or takes it out again.
+ * - **A collection** is one the person named. An ayah can be in several, and its bookmark is apart from them:
+ *   taking the bookmark off leaves the ayah in its collections, and the other way round.
  */
 class AyahActions(
     private val quran: QuranReader,
@@ -48,18 +55,61 @@ class AyahActions(
         return AppResult.Success(Passage(from, to, ayahs, names))
     }
 
-    /** Whether the ayah is in any collection, live. */
-    fun saved(key: AyahKey): Flow<Boolean> = collections.placesOf(key).map { it.isNotEmpty() }
+    /** Whether the ayah has its bookmark (it is in «العلامات»), live. */
+    fun saved(key: AyahKey): Flow<Boolean> = collections.placesOf(key).map { places -> places.any { it.isDefault } }
 
-    /** Saves the ayah to the default collection, or, when it is already saved, takes it out of every collection. */
+    /**
+     * Sets the ayah's bookmark, or takes it off when it is set; says which it now is. The collections the ayah is in
+     * keep it either way.
+     */
     suspend fun toggleSaved(key: AyahKey): Boolean {
         val places = collections.placesOf(key).first()
-        return if (places.isEmpty()) {
-            collections.setMembership(key, setOf(collections.ensureDefault()))
-            true
-        } else {
-            collections.setMembership(key, emptySet())
-            false
+        val others = places.filterNot { it.isDefault }.mapTo(HashSet()) { it.collectionId }
+        val saving = places.none { it.isDefault }
+        collections.setMembership(key, if (saving) others + collections.ensureDefault() else others)
+        return saving
+    }
+
+    /** The collections the person named, in the order they were made. «العلامات» is not one of them. */
+    fun collections(): Flow<List<VerseCollection>> =
+        collections.collections().map { all -> all.filterNot { it.isDefault } }
+
+    /** The collections that hold every one of [keys], by their ids, live: the checks of «أضف إلى مجموعة». */
+    fun holding(keys: List<AyahKey>): Flow<Set<String>> {
+        if (keys.isEmpty()) return flowOf(emptySet())
+        return combine(keys.map(collections::placesOf)) { each ->
+            each.map { places -> places.filterNot { it.isDefault }.mapTo(HashSet()) { it.collectionId } }
+                .reduce { all, one -> all.apply { retainAll(one) } }
         }
+    }
+
+    /**
+     * Puts every one of [keys] in the collection, or takes them all out of it, and says whether that changed
+     * anything. Nothing else of theirs changes: not the bookmark, not another collection, and an ayah already there
+     * keeps its place and its note.
+     */
+    suspend fun setCollected(keys: List<AyahKey>, collectionId: String, collected: Boolean): Boolean {
+        var changed = false
+        keys.forEach { key ->
+            val now = collections.placesOf(key).first().mapTo(HashSet()) { it.collectionId }
+            if ((collectionId in now) != collected) {
+                collections.setMembership(key, if (collected) now + collectionId else now - collectionId)
+                changed = true
+            }
+        }
+        return changed
+    }
+
+    /**
+     * «مجموعة جديدة»: makes a collection named [name] and puts [keys] in it. It says how many collections the person
+     * now has, or null when the name cannot be used ([CollectionNames]) and nothing was made.
+     */
+    suspend fun newCollection(name: String, keys: List<AyahKey>): Int? {
+        val kept = CollectionNames.kept(name) ?: return null
+        val existing = collections().first()
+        if (existing.any { CollectionNames.same(it.name.orEmpty(), kept) }) return null
+        val id = collections.create(kept)
+        setCollected(keys, id, collected = true)
+        return existing.size + 1
     }
 }

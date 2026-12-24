@@ -91,6 +91,46 @@ Built 24 December 2026, as the board draws it. These are the decisions on top of
 - **At large text** nothing is cut: a name wraps and its row grows, a tab's words wrap inside their part. A name in calligraphy is one shape and cannot wrap: where it is wider than its room it is drawn smaller, whole.
 - **Counted** (the tracking plan): the tab a person chooses, `index_tab`, once per choice; and an index that cannot be read, `screen_state`, once per visit. Nothing about which surah is opened.
 
+**The ayah bar, «علامة» and «أضف إلى مجموعة» (Q3, Q3c, Q3d)**
+
+Built 24 December 2026, as the board draws them. Selecting is as before: a tap selects an ayah, a long press on another extends the selection, a tap on it again or Back clears it.
+
+- **The bar** has, from its start: «استمع», «انسخ», «شارك», «علامة», «المزيد». It replaces the order استمع، احفظ، شارك، انسخ، المزيد and the word «احفظ».
+  - There is no «مجموعة» button on the bar (Q3c says so). The way to the collections is the line that follows «علامة».
+  - «المزيد» still opens the sheet it opened before, with «نزّل تلاوة …». Its tile says «علامة» too. The board's two rows, «ملاحظة» and «ادرس», are not drawn: they join with notes and «دراسة» (stage 3), and the sheet takes the board's look then.
+  - **The bar follows «حجم النص»** like every other word. It is a window of its own, and on Android it used to take the phone's text size only. At large text it wraps to two rows, as Q3 says, and it is never wider than the page less 8 at each side.
+- **«علامة» saves at once** and the button says «محفوظة», with its mark filled. A second tap takes the bookmark off. With several ayahs selected it sets the bookmark on all of them, and says «محفوظة» once they all have it.
+- **A bookmark is apart from the collections.** «علامة» puts the ayah in «العلامات» and nowhere else; taking it off leaves the ayah in every collection it is in. A collection's check does not make an ayah «محفوظة». Ayahs saved by earlier versions are bookmarks.
+- **The line of confirmation is at the foot of the page,** 14 from its sides and 12 over what stands under the page (the page bar, or the player bar while a recitation is under way). It was at the top.
+  - «حُفظت في العلامات.» carries «أضف إلى مجموعة» and stays five seconds. From large text the action goes under the words.
+  - Every other line stays four seconds and has nothing to press: «أُزيلت من العلامات.», «نُسخت الآية», «نُسخت الآيات», and the lines about listening and downloads.
+  - It is on the page, so a sheet covers it: it waits for the sheet to close, and its time starts then. «علامة» and «انسخ» pressed inside «المزيد» close that sheet, so the line is seen.
+  - The saved line is about the selected ayahs: it goes when the selection changes or is cleared, so its action never has nothing to act on.
+  - The ayah bar keeps clear of it: where the bar would stand at the page's foot (a selection that fills the page), it stands over the line.
+  - A tap on the line does not reach the ayah under it, and a screen reader is told the line when it comes.
+- **«أضف إلى مجموعة» (Q3d)** is a sheet over the selected ayahs, which stay lit under it. The ayah bar is hidden while it is open.
+  - It lists the collections the person named, in the order they were made, each with the `layers` icon and how many ayahs it holds («٤ آيات»). «العلامات» is not one of them.
+  - A collection that holds every selected ayah has a still check at its row's end; a screen reader hears that the row is selected. A tap puts the selected ayahs in, or, when it holds them all, takes them out. Nothing else of theirs changes.
+  - The last row is «مجموعة جديدة». Before the person has any collection it is the only row.
+  - The list is taller than its sheet's nine tenths only with many collections; then it scrolls inside the sheet like any other.
+- **«مجموعة جديدة» asks for a name** in a sheet of its own, which takes the list's place. The board says it asks and does not draw it.
+  - The sheet has the head «مجموعة جديدة», one field («اسم المجموعة») that is in use with the keyboard up as soon as it opens, a line under it, and the button «أضف», which stays at the sheet's bottom.
+  - **A name** has at least one character that shows, once the spaces around it are left out, and at most 40 characters. The field takes no more than 40. Several spaces in a row are kept as one.
+  - **No two collections share a name.** While the name typed is one the person already has, the line under the field says «لديك مجموعة بهذا الاسم.» and «أضف» cannot be pressed. Otherwise the line says «حتى ٤٠ حرفًا.»
+  - «أضف», or the keyboard's done key, makes the collection and puts the selected ayahs in it. The list comes back with the new collection in it, checked.
+  - Closing the sheet (Back, or a tap beside it) comes back to the list without making anything. What was typed is still in the field if «مجموعة جديدة» is pressed again, until the list itself is closed.
+  - The sheet stands over the keyboard, as every page of the app ends above it.
+- **Other states.** Everything here is on the phone: there is no loading to wait for, nothing to be offline for and no account. Until the collections are read (at once), the sheet shows its one fixed row.
+- **Counted** (tracking plan, Q4 and Q6): that an ayah was selected (`ayah_select`), which action of the bar was used (`ayah_action`), a bookmark set or taken off (`bookmark_set`), a collection made (`collection_create`) and ayahs put in one (`collection_add`). Never which ayah or surah, and never a collection's name.
+
+**Not built yet**
+
+- **No page lists the bookmarks or the collections** (Q1c, Q9: stage 3). Until then a person sees what is kept only here: the button says «محفوظة», and the sheet shows its checks.
+- **The way to the collections is only the saved line,** as on the board. For an ayah that is already «محفوظة», that means taking the bookmark off and setting it again. The shelf brings the other way.
+- **Renaming, deleting and reordering a collection,** and a note on an ayah in it, come with the shelf.
+- **Nothing in Q3, Q3c or Q3d only opens the shelf or a collection's page,** so no control was left out for that reason. Left out for theirs: «ملاحظة» and «ادرس» (above), and the switch «قراءة ، دراسة» of the top bar.
+- **What is typed for a name does not outlive the app being killed** while the sheet is open: it is kept with the screen's state, as the selection is, and not in what the phone saves for a killed app.
+
 ### Every shape of screen: the column, the phone on its side, sheets (Z1, Z5, Z6)
 
 Built 24 December 2026, on what the app has today. The rules are the design's (the answers file, "Sizes"); these are the decisions on top of them. Their numbers are the token file's: `size.columnMaxWidth` and `size.sheetMaxWidth` (560), `size.shortHeightBelow` (480), `share.sheetMaxHeight` (nine tenths).

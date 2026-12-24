@@ -45,6 +45,8 @@ ICONS = [
     "calendar", "eye", "chevron-right",
     # The index (Q1) and the reader's bar (Q2): the ⋮ that opens what belongs to the screen.
     "ellipsis-vertical",
+    # «أضف إلى مجموعة» (Q3d): a collection.
+    "layers",
 ]
 
 

@@ -1,8 +1,15 @@
 package app.albayt.feature.mushaf
 
 import androidx.lifecycle.viewModelScope
+import app.albayt.core.analytics.Analytics
+import app.albayt.core.analytics.AnalyticsEvent
+import app.albayt.core.analytics.AyahAction
+import app.albayt.core.analytics.CollectionFrom
+import app.albayt.core.analytics.CountBucket
+import app.albayt.core.analytics.SelectionCount
 import app.albayt.core.common.AppResult
 import app.albayt.core.domain.AyahActions
+import app.albayt.core.domain.CollectionNames
 import app.albayt.core.domain.Downloads
 import app.albayt.core.domain.Listening
 import app.albayt.core.domain.MobileData
@@ -13,6 +20,7 @@ import app.albayt.core.model.AyahKey
 import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.PlaybackState
+import app.albayt.core.model.VerseCollection
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.platform.NetworkInfo
@@ -26,7 +34,12 @@ import kotlinx.coroutines.launch
 /**
  * Opens at the key's verse or page, or where the Mushaf reading was left (docs/specs/screens.md §4). Pages load around
  * the one on screen. A page the reader turned to becomes the reading's place; the opening page of a jump does not.
+ *
+ * What is done with the selected ayahs is counted (tracking plan, Q4 and Q6): that an ayah was selected, which action
+ * of the bar was used, a bookmark set or taken off, a collection made and an ayah put in one. Never which ayah, which
+ * surah, or a collection's name.
  */
+@Suppress("LongParameterList") // one for each thing the reader does: read, keep, listen, download, set, count
 class MushafViewModel(
     private val key: MushafKey,
     private val reader: ReadMushaf,
@@ -35,10 +48,12 @@ class MushafViewModel(
     private val settings: ReaderSettings,
     private val listening: Listening,
     private val downloads: Downloads,
+    private val analytics: Analytics,
 ) : ScreenViewModel<MushafUiState, MushafIntent, MushafEffect>(MushafUiState()) {
 
     private val mushafFonts = downloads.fonts
     private var savedJob: Job? = null
+    private var collectingJob: Job? = null
     private val fontJobs = mutableMapOf<Int, Job>()
 
     init {
@@ -66,6 +81,7 @@ class MushafViewModel(
         is MushafIntent.SheetAction -> sheet(intent)
         is MushafIntent.Reading -> reading(intent)
         is MushafIntent.Listen -> listen(intent)
+        is MushafIntent.Collect -> collect(intent)
     }
 
     private fun listen(intent: MushafIntent.Listen) = when (intent) {
@@ -113,17 +129,28 @@ class MushafViewModel(
 
     private fun sheet(intent: MushafIntent.SheetAction) = when (intent) {
         MushafIntent.CloseSheet -> close()
-        is MushafIntent.More -> setState { copy(moreOpen = intent.open) }
+        is MushafIntent.More -> {
+            if (intent.open) used(AyahAction.More)
+            setState { copy(moreOpen = intent.open) }
+        }
         MushafIntent.ToggleSave -> toggleSave()
-        is MushafIntent.Share -> sendEffect(MushafEffect.Share(intent.text))
+        is MushafIntent.Share -> {
+            used(AyahAction.Share)
+            sendEffect(MushafEffect.Share(intent.text))
+        }
         is MushafIntent.Copy -> {
+            used(AyahAction.Copy)
             sendEffect(MushafEffect.Copy(intent.text))
             val many = currentState.selection?.let { it.from != it.to } == true
-            setState { copy(notice = if (many) Notice.CopiedMany else Notice.Copied) }
+            // The line is on the page, under any sheet: «المزيد» closes so that it is seen.
+            setState { copy(notice = if (many) Notice.CopiedMany else Notice.Copied, moreOpen = false) }
         }
         MushafIntent.DownloadRecitation -> downloadRecitation()
         MushafIntent.NoticeShown -> setState { copy(notice = null) }
     }
+
+    /** One of the ayah bar's actions was used (tracking plan, Q4). */
+    private fun used(action: AyahAction) = analytics.log(AnalyticsEvent.AyahActionTap(action))
 
     private fun reading(intent: MushafIntent.Reading) = when (intent) {
         is MushafIntent.Settings -> setState { copy(settingsOpen = intent.open) }
@@ -186,6 +213,7 @@ class MushafViewModel(
             val about = (actions.about(key) as? AppResult.Success)?.value
             if (currentState.tapped == key) setState { copy(about = about) }
         }
+        analytics.log(AnalyticsEvent.AyahSelect(SelectionCount.One))
         selectSpan(AyahSpan(key, key))
     }
 
@@ -196,12 +224,16 @@ class MushafViewModel(
             select(key)
             return
         }
-        selectSpan(if (MushafOrder.compare(tapped, key) <= 0) AyahSpan(tapped, key) else AyahSpan(key, tapped))
+        val span = if (MushafOrder.compare(tapped, key) <= 0) AyahSpan(tapped, key) else AyahSpan(key, tapped)
+        // Counted once, when one ayah becomes several; making the range longer or shorter is the same selection.
+        val wasOne = currentState.selection?.let { it.from == it.to } == true
+        if (wasOne && span.from != span.to) analytics.log(AnalyticsEvent.AyahSelect(SelectionCount.Several))
+        selectSpan(span)
     }
 
-    /** Selects [span]: its ayahs' words for copy and share, and whether they are all saved, live. */
+    /** Selects [span]: its ayahs' words for copy and share, and whether they all have their bookmark, live. */
     private fun selectSpan(span: AyahSpan) {
-        setState { copy(selection = span, passage = null) }
+        setState { copy(selection = span, passage = null, notice = notice.ofThisSelection()) }
         savedJob?.cancel()
         savedJob = viewModelScope.launch {
             val passage = (actions.passage(span.from, span.to) as? AppResult.Success)?.value ?: return@launch
@@ -216,25 +248,137 @@ class MushafViewModel(
     /** One ayah selected: from it onwards. Several: exactly those, then stop. The bar closes. */
     private fun playSelection() {
         val span = currentState.selection ?: return
+        used(AyahAction.Listen)
         close()
         if (span.from == span.to) listening.listenFrom(span.from) else listening.listenRange(span.from, span.to)
     }
 
     private fun close() {
         savedJob?.cancel()
+        collectingJob?.cancel()
         setState {
-            copy(selection = null, tapped = null, about = null, passage = null, saved = false, moreOpen = false)
+            copy(
+                selection = null,
+                tapped = null,
+                about = null,
+                passage = null,
+                saved = false,
+                moreOpen = false,
+                collecting = null,
+                notice = notice.ofThisSelection(),
+            )
         }
     }
 
-    /** Saves every selected ayah, or, when all are saved already, takes them all out. */
+    /**
+     * The line that says the selection was saved offers «أضف إلى مجموعة» for that selection, so it goes when the
+     * selection changes or is cleared; any other line stays its time.
+     */
+    private fun Notice?.ofThisSelection(): Notice? = takeUnless { it == Notice.Saved }
+
+    /** The selected ayahs, once their words are read. */
+    private fun selected(): List<AyahKey>? = currentState.passage?.ayahs?.map { it.key }
+
+    /**
+     * «علامة» (Q3c): every selected ayah gets its bookmark, or, when they all have it already, loses it. The line
+     * says which, on the page: «المزيد» closes so that it is seen.
+     */
     private fun toggleSave() {
-        val keys = currentState.passage?.ayahs?.map { it.key } ?: return
+        val keys = selected() ?: return
         val removing = currentState.saved
+        used(AyahAction.Bookmark)
         viewModelScope.launch {
             keys.forEach { key -> if (actions.saved(key).first() == removing) actions.toggleSaved(key) }
-            setState { copy(notice = if (removing) Notice.Removed else Notice.Saved) }
+            analytics.log(AnalyticsEvent.BookmarkSet(on = !removing))
+            setState { copy(notice = if (removing) Notice.Removed else Notice.Saved, moreOpen = false) }
         }
+    }
+
+    private fun collect(intent: MushafIntent.Collect) = when (intent) {
+        is MushafIntent.Collections -> if (intent.open) openCollections() else closeCollections()
+        is MushafIntent.InCollection -> inCollection(intent.id)
+        is MushafIntent.NameCollection -> setState { copy(collecting = collecting?.copy(naming = intent.asking)) }
+        is MushafIntent.NameTyped -> typed(intent.text)
+        MushafIntent.NameDone -> nameDone()
+    }
+
+    /**
+     * «أضف إلى مجموعة» (Q3d) opens over the selection: the person's collections, and which of them hold every
+     * selected ayah, both live. The line that led here goes.
+     */
+    private fun openCollections() {
+        val keys = selected() ?: return
+        setState { copy(collecting = Collecting(), notice = null, moreOpen = false) }
+        collectingJob?.cancel()
+        collectingJob = viewModelScope.launch {
+            combine(actions.collections(), actions.holding(keys.take(MAX_SAVED_WATCHED)), ::Pair)
+                .collect { (all, holding) ->
+                    setState {
+                        copy(
+                            collecting = collecting?.copy(
+                                collections = all,
+                                holding = holding,
+                                name = collecting.name.among(all),
+                            ),
+                        )
+                    }
+                }
+        }
+    }
+
+    private fun closeCollections() {
+        collectingJob?.cancel()
+        setState { copy(collecting = null) }
+    }
+
+    /** A collection's row: the selected ayahs go into it, or come out of it when it holds them all. */
+    private fun inCollection(id: String) {
+        val keys = selected() ?: return
+        val adding = id !in (currentState.collecting ?: return).holding
+        viewModelScope.launch {
+            val changed = actions.setCollected(keys, id, adding)
+            if (changed && adding) analytics.log(AnalyticsEvent.CollectionAdd(CollectionFrom.SavedLine))
+        }
+    }
+
+    /** The name as the field keeps it: no longer than a name may be, and said to be taken when a collection has it. */
+    private fun typed(text: String) {
+        setState {
+            val name = NewName(CollectionNames.typed(text)).among(collecting?.collections.orEmpty())
+            copy(collecting = collecting?.copy(name = name))
+        }
+    }
+
+    /**
+     * «أضف»: the collection is made and the selected ayahs go into it. The list comes back at once, so a second
+     * press finds nothing to make; the new collection shows in it with its check.
+     */
+    private fun nameDone() {
+        val asked = currentState.collecting ?: return
+        val keys = selected() ?: return
+        if (!asked.naming || !asked.name.usable) return
+        setState { copy(collecting = asked.copy(naming = false)) }
+        viewModelScope.launch {
+            val count = actions.newCollection(asked.name.text, keys)
+            if (count == null) {
+                // The name was taken meanwhile: the asking comes back with what was typed.
+                setState { copy(collecting = this.collecting?.copy(naming = true)) }
+                return@launch
+            }
+            analytics.log(AnalyticsEvent.CollectionCreate(bucket(count)))
+            analytics.log(AnalyticsEvent.CollectionAdd(CollectionFrom.SavedLine))
+            setState { copy(collecting = this.collecting?.copy(name = NewName())) }
+        }
+    }
+
+    private fun NewName.among(collections: List<VerseCollection>): NewName =
+        copy(taken = collections.any { CollectionNames.same(it.name.orEmpty(), text) })
+
+    /** How many collections the person has, as the tracking plan counts them. */
+    private fun bucket(count: Int): CountBucket = when {
+        count <= 1 -> CountBucket.One
+        count <= FEW_COLLECTIONS -> CountBucket.TwoToFive
+        else -> CountBucket.SixOrMore
     }
 
     /** Asks for the selection's surahs, or opens «التنزيلات» when they are here or on their way. */
@@ -299,6 +443,9 @@ class MushafViewModel(
 
         /** Saving watches at most this many ayahs (a long range saves them all, but shows the first ones' state). */
         private const val MAX_SAVED_WATCHED = 50
+
+        /** The tracking plan's middle count of collections ends here: `2-5`. */
+        private const val FEW_COLLECTIONS = 5
     }
 
     private fun parseVerse(text: String): AyahKey? =
