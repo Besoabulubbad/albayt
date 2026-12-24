@@ -1,7 +1,6 @@
 package app.albayt.core.designsystem.component
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -27,7 +26,6 @@ import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
 import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Durations
-import app.albayt.core.designsystem.tokens.Easings
 import app.albayt.core.designsystem.tokens.Elevations
 import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
@@ -66,7 +64,7 @@ internal fun Chip(
     val shape = RoundedCornerShape(Radius.pill)
     val fill by animateColorAsState(
         if (selected) colors.text else Color.Transparent,
-        tween(Durations.fast, easing = Easings.standard),
+        movement(Durations.fast),
     )
     val content = if (selected) colors.bg else colors.text
     val border = Modifier.border(Border.hairline, if (selected) colors.text else colors.line, shape)

@@ -246,6 +246,8 @@ Built 24 December 2026. The owner, that day: "our motion in app was designed bef
 - **The same on Android and the iPhone,** in every place of the app: there is one history (above), so there is one motion.
 - It lives in the design system (`PageChange`), and the shell hands it to the navigation's display. A screen never sets it.
 
+**The other movements, read again the same day.** Sheets, the reader's bars, the turning ring and the on-air dot already took the design's times and stood still with reduced motion. Five did not stand still, and now do: a switch's thumb, a chip filling, the wash of a press, the reader turning by itself to the page being recited, and a scrolled page bringing the recited line into view. The last two also take `motion.slow` in place of the library's own spring. The theme hands the answer down (`LocalReducedMotion`), so a small movement inside a component needs no screen to pass it along.
+
 **Not measured yet:** dropped frames while a page changes, on a phone. The bar is `docs/guides/quality-bar.md`'s ("any screen transition: no dropped frames"); it is measured on the emulator at the version's trial, and on a real phone when one is at hand.
 
 ### Every shape of screen: the column, the phone on its side, sheets (Z1, Z5, Z6)

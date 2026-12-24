@@ -1,5 +1,6 @@
 package app.albayt.app.shared
 
+import app.albayt.core.platform.MotionSettings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -42,7 +43,8 @@ fun App(modifier: Modifier = Modifier, onReady: () -> Unit = {}) {
         Appearance.Light -> ThemeMode.Light
         Appearance.Dark -> ThemeMode.Dark
     }
-    AppTheme(mode = mode, pageColor = pageColor, textScale = chosen.textScale) {
+    val still = koinInject<MotionSettings>().reduceMotion
+    AppTheme(mode = mode, pageColor = pageColor, textScale = chosen.textScale, reducedMotion = still) {
         AppScaffold(modifier, chosen.appearance)
     }
 }

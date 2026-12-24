@@ -1,5 +1,6 @@
 package app.albayt.core.designsystem
 
+import app.albayt.core.designsystem.component.LocalReducedMotion
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -81,6 +82,7 @@ fun AppTheme(
     language: AppLanguage = LocalAppLanguage.current,
     pageColor: PageColor = PageColor.AsApp,
     textScale: Float = TextScales.min,
+    reducedMotion: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val dark = when (mode) {
@@ -115,6 +117,7 @@ fun AppTheme(
         LocalAppLanguage provides language,
         LocalLayoutDirection provides language.direction,
         LocalDensity provides scaled,
+        LocalReducedMotion provides reducedMotion,
         content = content,
     )
 }
