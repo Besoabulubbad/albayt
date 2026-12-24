@@ -10,6 +10,10 @@ How work reaches people: small versions, often, each one checked as far as it ca
 | **Every version** | The same check on the commit that is tagged. The new thing tried on the emulator as a person uses it. Then candidate, trial, promotion ([release.md](release.md)). One line in `STATUS.md` | `tooling/check/change.sh --no-format`, then the release guide |
 | **Every week** | The iPhone tests, screenshots and build. The speed tests when a phone is at hand. What the designer was asked and has not answered | `tooling/check/weekly.sh` |
 
+- **A small fix has a fast lane** (owner, 24 December 2026: "faster, I feel like we are doing too many tests"). A fix of something the owner reported, which changes one place and adds nothing new, runs the tests of what it changed, the linter, the build and the update trial, and goes straight out. The full check and the look-through on the emulator are not repeated for it; they run on the next version that brings something new, which holds the fix too.
+  - **The update trial is never skipped:** a version that cannot update itself cannot be repaired from here.
+  - **Not in the fast lane:** anything new (a screen, a setting, a rule), the search, the Quran's text and pages, the update itself, and anything "What never waits" below names. Those take the whole check.
+  - **Once per change, not three times:** the full check runs once on a change, at its end, and once more on the tagged commit.
 - **The whole-Quran search proofs** keep their own rule: they run with every change to the search, its rules, the Quran's sources or the database build (`-PsearchProof=true`), with 0 problems, before that change is merged.
 - **What the weekly check finds is fixed that week,** before new work. The iPhone app is built from the same code, so it may fall a week behind in being checked, never in being built.
 - A change that touches only iPhone code runs the weekly check before it is merged.
