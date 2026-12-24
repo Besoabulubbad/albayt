@@ -6,8 +6,12 @@
 # them, this file changes with them.
 appId: app.albayt
 ---
+# Permissions are left as the phone has them. Maestro grants every permission when it opens an app unless told
+# otherwise, and then the app never asks for leave to notify: a person's phone grants nothing by itself.
 - launchApp:
     stopApp: false
+    permissions:
+      all: unset
 - tapOn: "حسابي"
 - tapOn: "الإعدادات"
 - runFlow:
