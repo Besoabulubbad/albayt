@@ -20,7 +20,7 @@ import app.albayt.core.ui.UiIntent
 import app.albayt.core.ui.UiState
 
 /**
- * The reader (design v8 C2). [opening] is where it opens (null until known); [pages] holds the pages loaded so far,
+ * The reader (design v10 Q2). [opening] is where it opens (null until known); [pages] holds the pages loaded so far,
  * each with its own state; [highlight] is the verse a jump landed on, shown in `accent` on its page.
  */
 data class MushafUiState(
@@ -91,7 +91,6 @@ sealed interface MushafIntent : UiIntent {
     data class Shown(val page: Int, val turned: Boolean) : MushafIntent
     data class Retry(val page: Int) : MushafIntent
     data object Back : MushafIntent
-    data object OpenIndex : MushafIntent
     data object OpenSearch : MushafIntent
 
     /**
@@ -153,9 +152,6 @@ sealed interface MushafEffect : UiEffect {
 
     /** Open [key] on top of the reader; back returns to the page. */
     data class Open(val key: AppNavKey) : MushafEffect
-
-    /** Go to [key] as the place above the reader: back to it where the reader was opened from it. */
-    data class ReturnTo(val key: AppNavKey) : MushafEffect
     data object OpenDownloads : MushafEffect
     data class Share(val text: String) : MushafEffect
     data class Copy(val text: String) : MushafEffect

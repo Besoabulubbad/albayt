@@ -80,6 +80,13 @@ Run for the first time on 24 December 2026, it found three kinds of fault on rea
 - **Letters that changed with the text size in the same room:** every page in Digital Khatt; in the pages' own fonts, the basmala's line and a few of the widest pages by up to a pixel. **Mended the same day:** the page's size no longer takes the text size at all. A whole run finds none.
 - **Letters made smaller by the bars:** wherever the page is fitted to the height and the bars above and below it grow with the text. This is a question for the design ([design-requests.md](../design-requests.md), round 4, point 9), and it is what `KnownFaults.kt` still lists, page by page and look by look.
 
+**With the bars of Q2** (24 December 2026: the top bar of 60, the line over the page, the page bar), a whole run with the real fonts found the same one kind of fault and nothing else, on other pages:
+
+- **The page's own fonts on the two ordinary phones** (360 by 780, 390 by 844): as before, only at 200% with the player open.
+- **The stand-in font on those phones:** at 130% on more pages than before (282 and 283, from 181 and 238), at 200% on fewer (427 and 436, from 534 and 554). The top bar no longer grows with the text; the two lines do.
+- **The narrowest phone and the 560 column,** where every page is fitted to its height: every page still, by less at 200% (the narrowest phone, the page's own font: 57 pixels become 53; under the old bars 60 became 44).
+- **At 100% the page's lines have 21 dp less height** than under the old bars, measured on pages 3, 50, 300 and 585 on four screens. On the two ordinary phones the letters are the same size as before, in both fonts, and the lines stand closer. On the narrowest phone the letters are 2.5 to 4.6% smaller, and 3.1% in the 560 column.
+
 The check passes only while what it finds is exactly what is listed: a fault that is not listed fails it, and so does a listed fault that is gone, so mending one means taking it off the list. None of this has been looked at on a phone that showed the fault.
 
 **Its teeth**

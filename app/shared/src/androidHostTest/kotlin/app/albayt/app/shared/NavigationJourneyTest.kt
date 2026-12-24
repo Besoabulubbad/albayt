@@ -88,9 +88,10 @@ class NavigationJourneyTest {
         see("بحث متقدم")
         back()
         see("الصفحة ١")
-        // The index is the place above the reader: «الفهرس» goes back to it, and does not open a second one.
-        compose.onNodeWithContentDescription("الفهرس").performClick()
+        // The reader's bar has no way to the index of its own (Q2): Back leaves the reader the way it was entered.
+        back()
         see(FIRST_SURAH)
+        gone("الصفحة ١")
 
         back()
         see(ACCOUNT)

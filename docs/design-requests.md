@@ -84,7 +84,7 @@ U2's line says «أكمل ما تفعل ، ونخبرك حين يجهز.», and 
 
 #### 9. The Mushaf page at large text on a short screen
 
-The page never follows the text size: its letters follow the screen's width only. But the bars above and below it do grow with the text, and on a screen where the page is fitted to its height (the narrowest phone, the 560 column, most phones at 200% with the player open) they leave the page less height, so its letters come out smaller than at 100%: on the narrowest phone, 60 pixels at 100% become 44 at 200%. A person who made their text larger gets a smaller Mushaf.
+The page never follows the text size: its letters follow the screen's width only. But the bars above and below it do grow with the text, and on a screen where the page is fitted to its height (the narrowest phone, the 560 column, most phones at 200% with the player open) they leave the page less height, so its letters come out smaller than at 100%: on the narrowest phone, 57 pixels at 100% become 53 at 200%, and 47 become 40 while the player is open. A person who made their text larger gets a smaller Mushaf. (Measured with the bars of Q2, 24 December 2026. The top bar of Q2 holds no words and no longer grows; under the bars before it, 60 became 44.)
 
 **Please say** which gives way: the bars keep to their 100% size on the reader, or the page keeps its letters and scrolls, or the bars hide by themselves sooner at large text.
 
@@ -208,6 +208,16 @@ Also decided while building, where the package is silent:
 - **حسابي for a visitor** is not drawn. It is A1 without what an account brings: the rows whose pages exist.
 - **The turning ring** turns once in 1.6 seconds, the time of the on-air pulse; with reduced motion it is still.
 - **The speed on the player bar at large text.** The board grows «١٫٢٥×» with the text size, and at 200% on a 320 dp phone it would be wider than its 48 target and push the sixth control off the bar. Its text grows only as far as its target holds it.
+- **The reader's bars (Q2),** where the board is silent or the app differs from it (24 December 2026):
+  - **What the ⋮ is called.** The icons page names it "the ⋮ menu" and gives it no Arabic name. In the reader it opens «إعدادات القراءة» at once (Q5's caption: "From ⋮"), so that is what a screen reader hears.
+  - **The middle of the bar is paper** until «دراسة» exists. The switch is not drawn greyed, locked or with one part.
+  - **The bar is 60 tall,** as the board draws it (8, the circle of 44, 8), where its style gives a least height of 54. Each control is a whole 48 target and the bar's padding is 2 less on every side, so each icon stands where the board has it.
+  - **The line over the page follows the text size,** like the page bar. The board draws the first at a fixed 11 and the second following the text size; the answers file says the app's words follow it, and only the Mushaf page does not.
+  - **Both lines stand at the page's own margin.** The board has one margin of 16 and says the lines are "in line with the verse"; the app also has the narrow margin of «الهوامش» (8), and 32 on a phone on its side, and the lines follow.
+  - **Where the two ends do not fit on one line** (the narrowest phone, the largest text, the wider margin, a juz and a hizb of two digits), the place goes under the surah, still at the line's end. Nothing is cut or broken in its middle.
+  - **Each page carries its own line,** which turns with the page, as the board draws it inside the page. On a phone on its side it is the head of the scrolled page, as Z2 draws it over the first line; the page bar follows the last line, as built.
+  - **The quarter is no longer said** over the page: the board's line has the juz and the hizb.
+  - **The page bar is two stops for a screen reader,** «الصفحة ٢٣» and «من ٦٠٤», as it is drawn.
 - **The words of two things the design does not draw for the update:** the sheet before the phone's question about notifications («نخبرك بتحديثات البيت», with the line above), after X1's own words; and the notification after an install («اكتمل تحديث البيت», «الإصدار … ، اضغط لتفتح البيت.»), after U6's.
 - **«يُحمَّل الصوت»** is what a screen reader hears from the play button while the sound is being fetched. The design has no words for it yet (round 4, point 4); these follow «يُنزَّل التحديث» and «يُحمَّل المصحف المطابق للطبعة».
 - **«ما نحفظه عنك» before accounts exist** (24 December 2026). The board draws the page for a signed-in person. Until sign-in exists the page shows «على هاتفك فقط» and «ما نعدّه» only, and its row in الإعدادات says «ما على هاتفك ، وما نعدّه».
@@ -369,7 +379,7 @@ Found while building the components of DESIGN-SYSTEM §6. **Decided (owner, 2026
     - The page's side margin is `Space.s8`, so the text is larger.
     - The surah name stays inside its cartouche.
     - Words are never clipped, so marks and the basmala's sweep draw in full.
-38. **«إعدادات القراءة» (ADR 0023).** Opened from a gear in the reader's top bar, between search and the index. It is a sheet with three segmented controls:
+38. **«إعدادات القراءة» (ADR 0023).** Opened from a gear in the reader's top bar, between search and the index (since the bars of Q2, 24 December 2026: from the ⋮ at the bar's end). It is a sheet with three segmented controls:
     - «خط المصحف»: «المطبوع» / «الأرق» / «التجويد». A line under it says what the style is and its size, for example «خط مصحف المدينة كما طُبع ، نحو ١٠٤ م.ب تُنزَّل مرة واحدة».
     - «الهوامش»: «ضيقة» / «عادية».
     - «لون الصفحة»: «كالتطبيق» / «فاتح» / «داكن».

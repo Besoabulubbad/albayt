@@ -15,7 +15,6 @@ import app.albayt.core.model.MushafPage
 import app.albayt.core.model.PlaybackState
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
-import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.platform.NetworkInfo
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.ScreenViewModel
@@ -62,7 +61,6 @@ class MushafViewModel(
         is MushafIntent.Shown -> shown(intent.page, intent.turned)
         is MushafIntent.Retry -> load(intent.page, force = true)
         MushafIntent.Back -> sendEffect(MushafEffect.Back)
-        MushafIntent.OpenIndex -> sendEffect(MushafEffect.ReturnTo(QuranHubKey))
         MushafIntent.OpenSearch -> sendEffect(MushafEffect.Open(MushafSearchKey()))
         is MushafIntent.Selecting -> selecting(intent)
         is MushafIntent.SheetAction -> sheet(intent)

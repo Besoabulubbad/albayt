@@ -10,6 +10,8 @@
 - Version 2 of the proposed cut, the player saying that it is loading, is built (24 December 2026): the engines report when no sound comes, and the next surah's file counts.
 - Version 1, the player bar (Q4, Z10, the one-row form of Z2), is built (24 December 2026). The rows of Q4 and Z10 in part 1 and the player bar's row in part 2 describe the tree before it.
 - Stage 1's cleanup is done (24 December 2026): «مكية / مدنية» is gone from the index's rows and from what the surah band says aloud, the doors line is gone from the ayah's sheet, and 29 icons that no screen uses left `AppIcon`. The rows of Q1 and Q3b in part 1, versions 6 and 15, and the last line of this page describe the tree before it. Open point 5 stays open: the board's K4 still draws the label.
+- Version 3, the reader's bars (Q2's look), is built (24 December 2026): the top bar with back, search and ⋮, the line over each page, and the two-ended page bar ([screens.md](screens.md), "The reader's bars"). The rows of Q2 and Z2 in part 1 and the reader's rows in part 2 describe the tree before it. Open point 8 is settled and struck. Of open point 9, the reader's part is settled: the switch «قراءة ، دراسة» is not drawn until «دراسة» exists. The bars around the page changed, so the whole-Mushaf page check ran and its list was written again ([quran.md](../testing/quran.md), "What it has found").
+- Version 4, the bars hiding by themselves, was looked at with version 3 and left for its own change: what it needs is in the pull request of version 3.
 - The rest is as the agent read it, not yet checked line by line.
 
 **What this rests on**
@@ -93,7 +95,7 @@ Nothing here is decided.
 5. **«مدنية» in K4.** The board's "outside the page" block shows it. Brief §0 removes the label everywhere.
 6. **Long press.** The Q3 caption keeps it to extend a selection. Brief §0 removes "every action that existed only as a long press".
 7. **A tap outside the words.** Answers B.6 says it hides or shows the bars. `docs/testing/quran.md` ("Ease of use") says it clears the selection, and the code does.
-8. **The way to the index.** `docs/specs/screens.md` ("One history") speaks of «الفهرس» in the reader. Q2's bar has no such control.
+8. ~~**The way to the index.** `docs/specs/screens.md` ("One history") speaks of «الفهرس» in the reader. Q2's bar has no such control.~~ Settled with version 3: Q2 is followed, and Back leaves the reader the way it was entered.
 9. **Controls that lead to stage 3.** «دراسة» (Q2), «المرجعيات» (Q1), «ملاحظة» and «ادرس» (Q3b), «الدراسة مباشرة» (Q5). No document says what they do in stage 2. Q8L's lock is defined only for a part the owner closed.
 10. **Keeping without a shelf.** The plan's stage 2 holds Q3c and Q3d; the pages that show bookmarks and collections (Q1c, Q9) are stage 3.
 11. **The ⋮ menu of Q1** is described and not drawn.

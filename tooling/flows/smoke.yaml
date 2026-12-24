@@ -13,7 +13,7 @@ appId: app.albayt
 - tapOn: "افتح الصفحة ٢٥٥"
 - assertVisible: "الصفحة ٢٥٥"
 - assertVisible: "من ٦٠٤"
-- assertVisible: "الرعد"
+- assertVisible: "سورة الرعد"
 - back
 - back
 - assertVisible: "الفاتحة"

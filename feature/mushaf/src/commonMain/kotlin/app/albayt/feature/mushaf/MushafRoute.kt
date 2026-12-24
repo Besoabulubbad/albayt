@@ -30,7 +30,6 @@ fun MushafRoute(key: MushafKey, navigator: Navigator) {
         when (effect) {
             MushafEffect.Back -> navigator.back()
             is MushafEffect.Open -> navigator.goTo(effect.key)
-            is MushafEffect.ReturnTo -> navigator.returnTo(effect.key)
             MushafEffect.OpenDownloads -> navigator.goTo(DownloadsKey)
             is MushafEffect.Share -> share.shareText(effect.text)
             is MushafEffect.Copy -> clipboard.setText(AnnotatedString(effect.text))

@@ -43,6 +43,8 @@ ICONS = [
     "target",
     # The moon's other pages (H5, H6, H10): their doors, and the arrows between months.
     "calendar", "eye", "chevron-right",
+    # The reader's bar (Q2): the ⋮ that opens what belongs to the page.
+    "ellipsis-vertical",
 ]
 
 
