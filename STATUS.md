@@ -6,7 +6,7 @@
 
 ## Now
 
-**Version 0.1.4 is the newest early version** (24 December 2026): the reader's player bar in the new look, with × to stop the recitation. 0.1.3, the same day, made the player say that it is loading until the sound starts. Both reach whoever turned on «النسخ المبكرة» (حسابي ← الإعدادات). **Version 0.1.2 is the newest for everyone** (24 December 2026); it brought that switch. 0.1.0 and 0.1.1 went out on 23 December. [The page to send](https://github.com/Besoabulubbad/albayt/releases/latest), and the link that always gives the newest file, `https://github.com/Besoabulubbad/albayt/releases/latest/download/albayt.apk`. From here every finished piece reaches people as an update.
+**Version 0.1.5 is the newest early version** (24 December 2026): a screen reader is given each ayah's own words on the Mushaf page. The same day, 0.1.4 brought the reader's player bar in the new look, with × to stop, and 0.1.3 made the player say that it is loading until the sound starts. All three reach whoever turned on «النسخ المبكرة» (حسابي ← الإعدادات). **Version 0.1.2 is the newest for everyone** (24 December 2026); it brought that switch. 0.1.0 and 0.1.1 went out on 23 December. [The page to send](https://github.com/Besoabulubbad/albayt/releases/latest), and the link that always gives the newest file, `https://github.com/Besoabulubbad/albayt/releases/latest/download/albayt.apk`. From here every finished piece reaches people as an update.
 
 **Stage 1b, an app to hand out** ([#187](https://github.com/Besoabulubbad/albayt/issues/187)). Published and updating itself; its open lines below each come as a small version.
 
@@ -56,7 +56,7 @@ From 24 December 2026 the work goes out in small versions, each holding one thin
 4. **Usage counts** with their switch, then **the push when a version is published.** Both need the app registered with Firebase.
 5. **The rules for sizes** on what is built, then **the old design files leave.**
 
-Beside these, being prepared: a screen reader is given the Quran's words on the printed page, where today it is given the page fonts' codes; and the check that lays out all 604 pages, which the testing page promised and the tree did not have.
+Beside these, being prepared: the check that lays out all 604 pages, which the testing page promised and the tree did not have.
 
 Stage 2, قُرآن, is mapped: every board frame against today's code, what is open, and a proposed cut into fifteen small versions ([the map](docs/specs/stage-2-map.md)). Two of them are out: the player saying that it is loading (0.1.3) and the player bar in the new look (0.1.4).
 
@@ -76,7 +76,7 @@ What a version left for a later one, by the working rhythm's rule (a screen's iP
 | 0 | A clean start | Done |
 | 1 | The theme and the main page | The theme, the main page and the icon are in; the Moon page (seven pages), the rules for sizes and the old design files are left |
 | 1b | An app to hand out, with its whole update cycle | Version 0.1.2 is published and updates itself, with early versions. The notification's other states, leave to notify, the push and usage counts each come as a small version |
-| 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Mapped, and begun with the player. The engine, the search and the reader work today in the old look. Found on 23 Dec, to fix here: with the page fonts on the device, a screen reader is given the fonts' codes instead of the words of the page. The player saying that it is loading is built (0.1.3). [The map](docs/specs/stage-2-map.md) lists every screen and a cut into small versions |
+| 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Mapped, and begun with the player. The engine, the search and the reader work today in the old look. The player saying that it is loading is built (0.1.3). [The map](docs/specs/stage-2-map.md) lists every screen and a cut into small versions |
 | 3 | «دراسة» and المرجعيات: words and roots, similar verses, notes, bookmarks, collections | Not started. The data behind them is built |
 | 4 | ذِكر and the radio | Not started |
 | 5 | The live: accounts and the owner's page, the listener, the reciter, the moderator, verse tracking | Not started. Three short trials come first |
@@ -90,7 +90,7 @@ Later, not in this version: the reciter's desktop console, the daily reading, ض
 **The owner**
 
 - **Turn on «النسخ المبكرة»** on your phone once it is on 0.1.2 (حسابي ← الإعدادات), to be offered every version from here on
-- Send the designer round 4 of the requests, six points ([design-requests.md](docs/design-requests.md))
+- Send the designer round 4 of the requests, seven points ([design-requests.md](docs/design-requests.md))
 - The accounts of the other owners, when the live's service is built
 - Reciters for a test live (stage 5)
 - A domain, before the first store upload, so the application id can be made final
@@ -105,6 +105,7 @@ Later, not in this version: the reciter's desktop console, the daily reading, ض
 - The head's line before a city is chosen
 - The player while it loads
 - The launcher icon's mark inside the safe circle, so a round mask does not touch it
+- What a screen reader is told of the ayah being recited, and of the marks inside the text
 - Later: the desktop console
 
 ## Done
@@ -113,6 +114,8 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 24 Dec 2026 | **Version 0.1.5 published** to early versions, after its scripted trial | tag `v0.1.5` |
+| 24 Dec 2026 | A screen reader is given the page ayah by ayah, in the ayahs' own words; before, with the page fonts on the device, it was given the fonts' codes | #213 |
 | 24 Dec 2026 | **Version 0.1.4 published** to early versions, after its scripted trial | tag `v0.1.4` |
 | 24 Dec 2026 | The reader's player bar as the board draws it (Q4): a caption, six whole controls, × to stop, one row on a phone on its side | #211 |
 | 24 Dec 2026 | **Version 0.1.3 published** to early versions: the published 0.1.2 was offered nothing until «النسخ المبكرة» was turned on, then updated to it | tag `v0.1.3` |
