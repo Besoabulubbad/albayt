@@ -21,6 +21,14 @@
         <receiver
             android:name="app.albayt.core.update.InstallAnswerReceiver"
             android:exported="false" />
+        <!-- Android tells the new version that it has replaced the old one: it then says the update is done. -->
+        <receiver
+            android:name="app.albayt.core.update.UpdatedReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
         <service
             android:name="app.albayt.core.update.UpdateDownloadService"
             android:exported="false"

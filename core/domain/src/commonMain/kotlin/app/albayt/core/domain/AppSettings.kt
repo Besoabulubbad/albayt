@@ -34,6 +34,14 @@ class AppSettings(private val preferences: PreferencesRepository) {
     /** «النسخ المبكرة»: off until the person turns it on. */
     val earlyVersions: Flow<Boolean> = preferences.observe(EARLY_VERSIONS).map { it == ON }
 
+    /**
+     * Whether the app has, by itself, asked for leave to notify of its updates. It asks once, the first time «حدّث»
+     * is pressed; after that the leave is the person's to give in the phone's settings.
+     */
+    val updateLeaveAsked: Flow<Boolean> = preferences.observe(UPDATE_LEAVE_ASKED).map { it == ON }
+
+    suspend fun setUpdateLeaveAsked() = preferences.put(UPDATE_LEAVE_ASKED, ON)
+
     suspend fun setAppearance(appearance: Appearance) = preferences.put(APPEARANCE, appearance.name)
 
     suspend fun setEarlyVersions(on: Boolean) =
@@ -49,6 +57,7 @@ class AppSettings(private val preferences: PreferencesRepository) {
         const val APPEARANCE = "app.appearance"
         const val TEXT_SCALE = "app.textScale"
         const val EARLY_VERSIONS = "app.earlyVersions"
+        const val UPDATE_LEAVE_ASKED = "app.updateLeaveAsked"
         const val ON = "on"
     }
 }

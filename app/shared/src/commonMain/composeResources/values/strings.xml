@@ -24,6 +24,10 @@
     <string name="shell_update_leave_text">سيسألك أندرويد مرة واحدة أن تسمح للبيت بتثبيت التطبيقات. نستعمل ذلك لتحديث البيت نفسه فقط.</string>
     <string name="shell_update_leave_continue">تابع</string>
     <string name="shell_update_later">ليس الآن</string>
+    <!-- Before the phone's question about notifications (X1's sheet, with words for the update) -->
+    <string name="shell_notify_leave_title">نخبرك بتحديثات البيت</string>
+    <string name="shell_notify_leave_text">نحتاج إذن الإشعارات لنخبرك حين يتوفر إصدار جديد ، وحين يكتمل تحديثه.</string>
+    <string name="shell_notify_leave_allow">اسمح</string>
     <string name="shell_update_required_title">حدّث البيت لتكمل</string>
     <string name="shell_update_required_text">هذه النسخة لم تعد تعمل. التحديث يأخذ دقيقة.</string>
     <string name="shell_update_required_caption">الإصدار %1$s ، %2$s م.ب</string>

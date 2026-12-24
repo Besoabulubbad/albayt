@@ -5,6 +5,7 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Intent
+import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
 import org.junit.Before
@@ -40,6 +41,27 @@ class UpdateNotificationsTest {
     private fun show(state: UpdateState.Found): Notification {
         notifications.show(state)
         return shown.allNotifications.single()
+    }
+
+    @Test
+    fun an_update_that_is_done_is_said_in_the_same_place_and_a_tap_opens_the_app() {
+        show(UpdateState.Ready(release, required = false))
+        notifications.done(AppVersion(1001, "0.1.1"))
+        val notification = shown.allNotifications.single()
+        assertEquals("اكتمل تحديث البيت", notification.title())
+        assertEquals("الإصدار ٠٫١٫١ ، اضغط لتفتح البيت.", notification.text())
+        assertEquals(emptyList(), notification.buttons())
+        assertFalse(notification.ongoing())
+        assertNotNull(notification.contentIntent, "a tap opens the app")
+
+        // Not while the person is in the app, and not when they do not allow notifications.
+        notifications.appInFront()
+        notifications.done(AppVersion(1001, "0.1.1"))
+        assertEquals(0, shown.size())
+        notifications.appLeft()
+        shown.setNotificationsEnabled(false)
+        notifications.done(AppVersion(1001, "0.1.1"))
+        assertEquals(0, shown.size())
     }
 
     @Test

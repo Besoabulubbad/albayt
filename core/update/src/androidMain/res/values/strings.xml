@@ -15,6 +15,9 @@
     <!-- What installing does, as the row in الإعدادات says it. The board says «يُغلق البيت ويفتح من جديد»; Android does
          not open the app again on every phone (docs/design-requests.md, round 4, point 1). -->
     <string name="update_ready_text">الإصدار %1$s. يُغلق البيت أثناء التثبيت.</string>
+    <!-- After the install: the app stays closed on some phones, so the new version says it is here -->
+    <string name="update_done_title">اكتمل تحديث البيت</string>
+    <string name="update_done_text">الإصدار %1$s ، اضغط لتفتح البيت.</string>
     <string name="update_install">ثبّت</string>
     <string name="update_failed_title">تعذّر تحديث البيت</string>
     <!-- Why it stopped: the three of U5 -->

@@ -8,11 +8,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import app.albayt.app.shared.resources.Res
+import app.albayt.app.shared.resources.shell_notify_leave_allow
+import app.albayt.app.shared.resources.shell_notify_leave_text
+import app.albayt.app.shared.resources.shell_notify_leave_title
 import app.albayt.app.shared.resources.shell_update_available
 import app.albayt.app.shared.resources.shell_update_bad_file
 import app.albayt.app.shared.resources.shell_update_downloading
@@ -43,11 +50,19 @@ import app.albayt.core.designsystem.component.ModalSheet
 import app.albayt.core.designsystem.component.SheetText
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.domain.AppSettings
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.platform.AppUpdates
+import app.albayt.core.platform.NotificationPermission
 import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
+import app.albayt.core.platform.rememberNotificationPermission
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import org.koin.compose.koinInject
 
 /**
  * The update as one line under the main page's head (design v10 U1, U2, U5): a version is ready, it is on its way,
@@ -149,6 +164,72 @@ internal fun InstallLeaveSheet(visible: Boolean, onContinue: () -> Unit, onLater
         )
         Column(verticalArrangement = Arrangement.spacedBy(Space.s8), modifier = Modifier.padding(top = Space.s4)) {
             Button(stringResource(Res.string.shell_update_leave_continue), onContinue, Modifier.fillMaxWidth())
+            val later = stringResource(Res.string.shell_update_later)
+            Button(later, onLater, Modifier.fillMaxWidth(), ButtonKind.Secondary)
+        }
+    }
+}
+
+/**
+ * «حدّث» as the shell does it, from the main page's line and from الإعدادات: it fetches the update, and the first time
+ * it is pressed while the app may not notify, it asks for that leave, once, with a sheet before the phone's own
+ * question ([NotifyLeaveSheet]; design requests, round 4, point 6). The download never waits for the answer.
+ */
+internal class UpdateFetch(
+    private val updates: AppUpdates,
+    private val settings: AppSettings,
+    private val notifications: NotificationPermission,
+    private val scope: CoroutineScope,
+) {
+    /** Whether the sheet is up. */
+    var asking by mutableStateOf(false)
+        private set
+
+    fun press() {
+        updates.download()
+        if (!updates.supported || notifications.allowed) return
+        scope.launch {
+            if (!settings.updateLeaveAsked.first()) {
+                settings.setUpdateLeaveAsked()
+                asking = true
+            }
+        }
+    }
+
+    /** «اسمح»: the phone's own question. */
+    fun allow() {
+        asking = false
+        notifications.request()
+    }
+
+    /** «ليس الآن»: the app does not ask by itself again. */
+    fun later() {
+        asking = false
+    }
+}
+
+@Composable
+internal fun rememberUpdateFetch(updates: AppUpdates): UpdateFetch {
+    val settings = koinInject<AppSettings>()
+    val notifications = rememberNotificationPermission()
+    val scope = rememberCoroutineScope()
+    return remember(updates, settings, notifications, scope) { UpdateFetch(updates, settings, notifications, scope) }
+}
+
+/**
+ * Before the phone's own question about notifications, once, the first time «حدّث» is pressed in the app (design
+ * requests, round 4, point 6; the sheet is X1's, with words for the update). «اسمح» opens the phone's question;
+ * «ليس الآن» does not, and the app does not ask by itself again.
+ */
+@Composable
+internal fun NotifyLeaveSheet(visible: Boolean, onAllow: () -> Unit, onLater: () -> Unit, reducedMotion: Boolean) {
+    ModalSheet(visible = visible, onDismiss = onLater, reducedMotion = reducedMotion) {
+        SheetText(
+            title = stringResource(Res.string.shell_notify_leave_title),
+            text = stringResource(Res.string.shell_notify_leave_text),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(Space.s8), modifier = Modifier.padding(top = Space.s4)) {
+            Button(stringResource(Res.string.shell_notify_leave_allow), onAllow, Modifier.fillMaxWidth())
             val later = stringResource(Res.string.shell_update_later)
             Button(later, onLater, Modifier.fillMaxWidth(), ButtonKind.Secondary)
         }

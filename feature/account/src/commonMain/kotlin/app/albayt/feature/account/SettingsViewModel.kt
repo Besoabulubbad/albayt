@@ -45,7 +45,7 @@ class SettingsViewModel(
                 // only there is taken back.
                 updates.check()
             }
-            SettingsIntent.Download -> updates.download()
+            SettingsIntent.Download -> sendEffect(SettingsEffect.Download)
             SettingsIntent.Install -> sendEffect(SettingsEffect.Install)
         }
     }

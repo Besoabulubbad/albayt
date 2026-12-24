@@ -58,6 +58,7 @@ import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.InstallStart
 import app.albayt.core.platform.MotionSettings
 import app.albayt.core.platform.UpdateState
+import app.albayt.feature.account.UpdateActions
 import app.albayt.feature.account.accountEntries
 import app.albayt.feature.home.homeEntries
 import app.albayt.feature.mushaf.mushafEntries
@@ -106,6 +107,9 @@ internal fun AppScaffold(modifier: Modifier = Modifier) {
     var askLeave by remember { mutableStateOf(false) }
     var leaveAsked by remember { mutableStateOf(false) }
     val install = { if (updates.install() == InstallStart.NeedsPermission) askLeave = true }
+    // «حدّث» fetches the update, and the first time also asks for leave to notify of its updates.
+    val fetch = rememberUpdateFetch(updates)
+    val download = fetch::press
     // «ثبّت» on the update's notification (U6) opens the app, which then installs as its own «ثبّت» does.
     val installAsked by updates.installAsked.collectAsState()
     LaunchedEffect(installAsked) {
@@ -128,7 +132,7 @@ internal fun AppScaffold(modifier: Modifier = Modifier) {
     }
     val found = update as? UpdateState.Found
     val line: @Composable () -> Unit = {
-        if (found != null) UpdateLine(found, onDownload = updates::download, onInstall = install)
+        if (found != null) UpdateLine(found, onDownload = download, onInstall = install)
     }
 
     val entries = rememberDecoratedNavEntries(
@@ -138,7 +142,7 @@ internal fun AppScaffold(modifier: Modifier = Modifier) {
             rememberViewModelStoreNavEntryDecorator(),
         ),
         entryProvider = entryProvider(fallback = { comingSoon(it, navigator) }) {
-            appEntries(navigator, line, install)
+            appEntries(navigator, line, UpdateActions(download, install))
         },
     )
 
@@ -168,6 +172,12 @@ internal fun AppScaffold(modifier: Modifier = Modifier) {
             updates.openInstallPermission()
         },
         onLater = { askLeave = false },
+        reducedMotion = koinInject<MotionSettings>().reduceMotion,
+    )
+    NotifyLeaveSheet(
+        visible = fetch.asking,
+        onAllow = fetch::allow,
+        onLater = fetch::later,
         reducedMotion = koinInject<MotionSettings>().reduceMotion,
     )
 }
@@ -215,10 +225,10 @@ private val CHECK_GAP = 15.minutes
 private fun EntryProviderScope<NavKey>.appEntries(
     navigator: Navigator,
     line: @Composable () -> Unit,
-    installUpdate: () -> Unit,
+    update: UpdateActions,
 ) {
     homeEntries(navigator, line)
-    accountEntries(navigator, installUpdate)
+    accountEntries(navigator, update)
     quranHubEntries(navigator)
     mushafEntries(navigator)
 }
