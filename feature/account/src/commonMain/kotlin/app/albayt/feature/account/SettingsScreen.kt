@@ -46,6 +46,7 @@ import app.albayt.feature.account.resources.settings_month_crescent
 import app.albayt.feature.account.resources.settings_month_crescent_about
 import app.albayt.feature.account.resources.settings_month_full
 import app.albayt.feature.account.resources.settings_month_full_about
+import app.albayt.feature.account.resources.settings_month_names
 import app.albayt.feature.account.resources.settings_off
 import app.albayt.feature.account.resources.settings_on
 import app.albayt.feature.account.resources.settings_reminders
@@ -159,6 +160,12 @@ private fun MonthCountGroup(count: MonthCount, onIntent: (SettingsIntent) -> Uni
         stringResource(about),
         style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted),
         modifier = Modifier.padding(start = Space.s20, end = Space.s20, top = Space.s8),
+    )
+    // The names are the owner's (24 December 2026): by their order in the year. One line says it is not the calendar.
+    BasicText(
+        stringResource(Res.string.settings_month_names),
+        style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted),
+        modifier = Modifier.padding(start = Space.s20, end = Space.s20, top = Space.s4),
     )
 }
 

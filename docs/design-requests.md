@@ -190,6 +190,7 @@ Also decided while building, where the package is silent:
   - **In الإعدادات** the group «التنبيهات» has the one row «القمر», with the bell's icon and the line «ليلة الهلال ، والبدر ، والخسوف والكسوف»; the live's switches join it with the live.
   - **Not on the iPhone yet:** it has no leave to notify, so no bell or switch is drawn there.
 
+- **The months' names** are the owner's, by their order in the year (ADR 0047), where the board has the Islamic calendar's: «الليلة ١٥ من ذو الحجة» for the board's «من رجب». The month's page ends «واسم الشهر بترتيبه في السنة ، لا بالتقويم الهجري.» in place of the designer's «وقد يختلف يومًا عن التقويم الرسمي.», and الإعدادات says the same in one line; that line is ours.
 - **«بداية الشهر» in الإعدادات** (ADR 0046; the board has no such choice): its place is after the text size and before «التنبيهات»; it is the two-part control the appearance uses, «من الهلال» and «من البدر»; under it one line in `caption` says what night 1 is by the one chosen and that the moon's own times do not change. Counted from the full moon: the month's page names the crescent's night where the crescent is, in the middle; the crescent's page says «الهلال أول مساء يغرب فيه القمر بعد الشمس.»; the crescent's reminder is titled «هلال شعبان الليلة».
 
 - **A required update found in the background** takes U4's title in its notification, «حدّث البيت لتكمل», in place of «تحديث متوفر للبيت». Once it downloads, is ready or stops, the notification says so with U6's own titles, as for any update.

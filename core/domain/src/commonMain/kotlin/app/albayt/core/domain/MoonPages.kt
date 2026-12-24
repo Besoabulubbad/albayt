@@ -48,7 +48,6 @@ data class MoonMonth(
     val earlier: Instant?,
     val later: Instant?,
     val count: MonthCount = MonthCount.Crescent,
-    val commonMonth: Int? = null,
 )
 
 /** Computes a [MoonMonth] on the device. */
@@ -89,7 +88,6 @@ class GetMoonMonth(private val calendar: MoonCalendarRepository, private val clo
             earlier = before.takeIf { calendar.lunarMonth(city.place, it) != null },
             later = after.takeIf { calendar.lunarMonth(city.place, it) != null },
             count = calendar.monthCount(),
-            commonMonth = month.commonMonth,
         )
     }
 

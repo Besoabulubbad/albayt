@@ -113,7 +113,7 @@ class MoonJourneyTest {
         gone("مدينتك")
 
         // The board's H4, number by number.
-        see("الليلة ١٥ من رجب")
+        see("الليلة ١٥ من ذو الحجة")
         see("بدر ، مضيء ٩٩٫٧٪ ، يبعد ٣٥٧٬٠٠٠ كم") // the board gives the distance to the kilometre: ٣٥٦٬٩٧٩
         see("القمر الآن في الشرق")
         see("ارتفاعه ٥٥° فوق الأفق")
@@ -125,23 +125,23 @@ class MoonJourneyTest {
         // The doors, each with the line the board gives it.
         listOf("القمر والشمس", "أشرق قبل غروب الشمس بـ ٤٨ دقيقة").forEach(::see)
         listOf("لماذا يتغيّر", "القمر بين الشمس والنجوم").forEach(::see)
-        listOf("الشهر", "رجب ، ٣٠ ليلة").forEach(::see)
-        listOf("الهلال القادم", "شعبان ، مساء الجمعة ٨ يناير").forEach(::see)
+        listOf("الشهر", "ذو الحجة ، ٣٠ ليلة").forEach(::see)
+        listOf("الهلال القادم", "محرم ، مساء الجمعة ٨ يناير").forEach(::see)
         listOf("لحظات مميزة", "بدر الشتاء الليلة ، وأقرب بدر في السنة").forEach(::see)
         see("غيّر المدينة")
         gone(CHOOSE)
 
         back()
         see(QURAN)
-        see("الليلة ١٥ من رجب")
+        see("الليلة ١٥ من ذو الحجة")
     }
 
     @Test
     fun the_month_is_the_boards_month_night_by_night() {
         chooseAmman()
         tap("الشهر")
-        // H5: رجب, thirty nights, opened on tonight.
-        see("رجب")
+        // H5: ذو الحجة, thirty nights, opened on tonight.
+        see("ذو الحجة")
         see("٣٠ ليلة")
         // The five named nights, as a screen reader hears each: where the board puts them.
         listOf(
@@ -157,15 +157,15 @@ class MoonJourneyTest {
         listOf("يشرق ٤:٤٩ م", "يغرب ٧:٥٨ ص", "مضيء ١٠٠٪").forEach(::see)
         see(
             "العدّ بحساب القمر في عمّان: الليلة ١ أول مساء يغرب فيه القمر بعد الشمس. " +
-                "وقد يختلف يومًا عن التقويم الرسمي.",
+                "واسم الشهر بترتيبه في السنة ، لا بالتقويم الهجري.",
         )
         // The last night: the moon is never up in its dark hours.
         compose.onNode(hasContentDescription("الليلة ٣٠ ، المحاق")).performClick()
         see("لا يُرى القمر هذه الليلة")
         see("تبدأ مع غروب الخميس ٧ يناير ، ٥:٤٧ م")
-        // The arrows: the month after is شعبان, and the month before brings رجب back with tonight chosen.
+        // The arrows: the month after is محرم, and the month before brings ذو الحجة back with tonight chosen.
         compose.onNode(hasContentDescription("الشهر التالي")).performClick()
-        see("شعبان")
+        see("محرم")
         see("الليلة ١ ، الهلال")
         see("تبدأ مع غروب الجمعة ٨ يناير ، ٥:٤٨ م")
         compose.onNode(hasContentDescription("الشهر السابق")).performClick()
@@ -179,7 +179,7 @@ class MoonJourneyTest {
         chooseAmman()
         tap("الهلال القادم")
         // H6.
-        see("هلال شعبان")
+        see("هلال محرم")
         see("مساء الجمعة ٨ يناير ، بعد ١٦ ليلة")
         see("الأفق الغربي عند غروب الشمس ، ٥:٤٨ م")
         listOf("تغرب الشمس", "٥:٤٨ م").forEach(::see)
@@ -218,7 +218,7 @@ class MoonJourneyTest {
         see("يصعد مائلًا عن الأفق ، القمر ٥٤° ، الشمس ٥٥°")
         // The week's delays, bar by bar, tonight's among them.
         see("كل ليلة يتأخر شروقه")
-        see("بالدقائق ، في ليالي رجب ١٣ إلى ١٩")
+        see("بالدقائق ، في ليالي ذو الحجة ١٣ إلى ١٩")
         listOf(13 to 43, 14 to 53, 15 to 64, 16 to 72, 17 to 76, 18 to 74, 19 to 71).forEach { (night, minutes) ->
             see("الليلة ${eastern(night)} ، ${eastern(minutes)} دقيقة")
         }
@@ -311,7 +311,7 @@ class MoonJourneyTest {
         gone("مدينتك")
         see("مكة المكرمة")
         // Mecca's own evening: the same night of the same month, and its own times.
-        see("الليلة ١٥ من رجب")
+        see("الليلة ١٥ من ذو الحجة")
         gone("٤:٤٩ م")
         val kept = runBlocking { GlobalContext.get().get<CityChoice>().city.first() }
         assertEquals("مكة المكرمة", kept?.name)
@@ -345,7 +345,7 @@ class MoonJourneyTest {
         assertEquals("the kind, as the phone's settings list it", "القمر", set.channel?.name)
         // The board's own reminder of the first night: at the sunset of Friday 8 January, 5:48.
         val crescent = set.all.first()
-        assertEquals("الليلة ١ من شعبان", crescent.title)
+        assertEquals("الليلة ١ من محرم", crescent.title)
         assertEquals("يغرب القمر ٦:١٩ م ، بعد الشمس بـ ٣١ دقيقة.", crescent.text)
         assertEquals("2027-01-08T14:48", crescent.at.toString().take(16))
 
@@ -378,10 +378,10 @@ class MoonJourneyTest {
     fun the_crescents_switch_and_a_moments_bell_set_their_reminders() {
         chooseAmman()
         tap("الهلال القادم")
-        see("هلال شعبان")
+        see("هلال محرم")
         compose.onNodeWithText("نبّهني ليلة الهلال").performScrollTo().performClick()
         waitFor { set.all.count { it.id.startsWith("crescent-") } == 12 }
-        assertEquals("الليلة ١ من شعبان", set.all.first().title)
+        assertEquals("الليلة ١ من محرم", set.all.first().title)
         back()
 
         tap("لحظات مميزة")
@@ -425,32 +425,34 @@ class MoonJourneyTest {
     @Test
     fun counting_from_the_full_moon_renumbers_the_nights_and_leaves_the_sky_as_it_is() {
         chooseAmman()
-        see("الليلة ١٥ من رجب")
+        see("الليلة ١٥ من ذو الحجة")
         back()
         see(QURAN)
 
         tap("حسابي")
         tap("الإعدادات")
         see("بداية الشهر")
+        // The names are by their order in the year, and the page says they are not the calendar.
+        see("اسم الشهر بترتيبه في السنة: الشهر الثاني عشر ذو الحجة. وليس هذا التقويم الهجري.")
         val same = "أوقات القمر نفسها لا تتغير ، العدّ وحده يتغير."
         see("الليلة ١ أول مساء يغرب فيه القمر بعد الشمس. $same")
         tap("من البدر")
-        see("الليلة ١ أول ليلة بعد اكتمال القمر ، والشهر باسم الشهر الميلادي الذي يقع أكثره فيه.", substring = true)
+        see("الليلة ١ أول ليلة بعد اكتمال القمر. $same")
         back()
         back()
 
         // The moon was last fullest on 24 November, just after sunset: night 1 began on the evening of the 25th,
-        // and tonight is the twenty-ninth, the last, of a month that is mostly in December.
+        // and tonight is the twenty-ninth, the last, of the month that full moon was in.
         see(QURAN)
-        see("الليلة ٢٩ من ديسمبر")
+        see("الليلة ٢٩ من ذو الحجة")
         openTheMoon()
-        see("الليلة ٢٩ من ديسمبر")
+        see("الليلة ٢٩ من ذو الحجة")
         // The sky is the same: the phase, the rise, the highest, the set.
         see("بدر ، مضيء ٩٩٫٧٪ ، يبعد ٣٥٧٬٠٠٠ كم")
         listOf("٤:٤٩ م", "١٢:٢٤ ص", "٧:٥٨ ص").forEach(::see)
         see("أشرق قبل غروب الشمس بـ ٤٨ دقيقة")
-        see("ديسمبر ، ٢٩ ليلة")
-        see("شعبان ، مساء الجمعة ٨ يناير")
+        see("ذو الحجة ، ٢٩ ليلة")
+        see("محرم ، مساء الجمعة ٨ يناير")
 
         tap("الشهر")
         see("٢٩ ليلة")
@@ -458,12 +460,12 @@ class MoonJourneyTest {
         see("الليلة ٢٩ ، البدر")
         see("الليلة ١٤ ، المحاق")
         see("الليلة ١٥ ، الهلال")
-        see("العدّ من البدر في عمّان: الليلة ١ أول ليلة بعد اكتمال القمر ،", substring = true)
-        see("والشهر باسم الشهر الميلادي الذي يقع أكثره فيه.", substring = true)
+        see("العدّ من البدر في عمّان: الليلة ١ أول ليلة بعد اكتمال القمر.", substring = true)
+        see("واسم الشهر بترتيبه في السنة ، لا بالتقويم الهجري.", substring = true)
         back()
 
         tap("الهلال القادم")
-        see("هلال شعبان")
+        see("هلال محرم")
         see("مساء الجمعة ٨ يناير ، بعد ١٦ ليلة")
         see("الهلال أول مساء يغرب فيه القمر بعد الشمس.", substring = true)
         back()
@@ -472,7 +474,7 @@ class MoonJourneyTest {
         compose.onNode(hasContentDescription("نبّهني")).performClick()
         tap("ليلة الهلال")
         waitFor { set.all.count { it.id.startsWith("crescent-") } == 12 }
-        assertEquals("هلال شعبان الليلة", set.all.first().title)
+        assertEquals("هلال محرم الليلة", set.all.first().title)
         assertEquals("يغرب القمر ٦:١٩ م ، بعد الشمس بـ ٣١ دقيقة.", set.all.first().text)
         back()
         back()
@@ -483,8 +485,8 @@ class MoonJourneyTest {
         tap("من الهلال")
         back()
         back()
-        see("الليلة ١٥ من رجب")
-        waitFor { set.all.firstOrNull()?.title == "الليلة ١ من شعبان" }
+        see("الليلة ١٥ من ذو الحجة")
+        waitFor { set.all.firstOrNull()?.title == "الليلة ١ من محرم" }
     }
 
     private fun waitFor(condition: () -> Boolean) = compose.waitUntil(WAIT) {

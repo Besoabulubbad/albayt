@@ -22,6 +22,8 @@ The app's own engine was run over the 64 full moons from December 2026 to Decemb
 
 ## Decision outcome
 
+> **The naming below was replaced the same day by ADR 0047:** a month, by either count, is named by its order in the year (ذو الحجة for December). The rule for night 1 stands as written here.
+
 The owner, 24 December 2026, with the study in front of him: build it, by the rule as described, with a name and a number. On the name he first said "take the name with you", and then, seeing it on the page: "we need to present the real month name, not the Hijri calendar that keeps changing each year". Asked which, he chose the month of the common calendar that most of the month's nights fall in, and that the app's own count keeps its names.
 
 - **A choice in الإعدادات, «بداية الشهر»:** «من الهلال», the app's own count and the default, or «من البدر».

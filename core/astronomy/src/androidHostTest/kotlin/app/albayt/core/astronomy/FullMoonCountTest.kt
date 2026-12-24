@@ -18,7 +18,7 @@ import kotlin.time.Instant
 
 /**
  * The month counted from the full moon (owner, 24 December 2026): night 1 begins at the first sunset after the
- * moment the moon is fullest, and the month goes by the month of the common calendar most of it falls in. Held on
+ * moment the moon is fullest, and the month is named as every month here, by its order in the year. Held on
  * the board's evening by hand, and as a rule over five years of full moons in seven cities, from the equator to the
  * far north.
  */
@@ -60,23 +60,22 @@ class FullMoonCountTest {
         assertEquals(29, night.number)
         assertEquals("2026-11-25T14:3", night.monthBegan.toString().take(15))
         assertEquals("2026-12-23T14:37", night.began.toString().take(16))
-        // Most of that month's nights are in December, and it goes by that name.
-        assertEquals(DECEMBER, night.commonMonth)
-        // The app's own count has its own names.
-        assertNull(own.lunarNight(amman, Instant.parse("2026-12-23T18:41:00Z"))?.commonMonth)
-        // By the app's own count the same evening is the fifteenth of رجب, as the board has it.
+        // Most of that month is in December, the twelfth month of the year, and it is named by that order.
+        assertEquals(HijriMonth.DhuAlHijjah, night.month)
+        // By the app's own count the same evening is the fifteenth of a month that is also mostly in December: the
+        // same name, and only the beginning differs.
         val byCrescent = assertNotNull(own.lunarNight(amman, Instant.parse("2026-12-23T18:41:00Z")))
-        assertEquals(15 to HijriMonth.Rajab, byCrescent.number to byCrescent.month)
+        assertEquals(15 to HijriMonth.DhuAlHijjah, byCrescent.number to byCrescent.month)
     }
 
     @Test
     fun the_night_after_the_moon_is_fullest_is_night_one_and_carries_that_moons_month() {
         // The moon is fullest before dawn on Thursday 24 December; the sunset of that day begins night 1 of رجب.
         val before = assertNotNull(fromFull.lunarNight(amman, Instant.parse("2026-12-24T12:00:00Z")))
-        assertEquals(29 to DECEMBER, before.number to before.commonMonth)
-        // The month that begins then runs to 22 January: most of it is in January.
+        assertEquals(29 to HijriMonth.DhuAlHijjah, before.number to before.month)
+        // The month that begins then runs to 22 January: mostly in January, the first month.
         val after = assertNotNull(fromFull.lunarNight(amman, Instant.parse("2026-12-24T16:00:00Z")))
-        assertEquals(1 to JANUARY, after.number to after.commonMonth)
+        assertEquals(1 to HijriMonth.Muharram, after.number to after.month)
         assertEquals("2026-12-24T14:3", after.began.toString().take(15))
         assertEquals(after.began, after.monthBegan)
     }
@@ -85,7 +84,7 @@ class FullMoonCountTest {
     fun the_month_runs_from_the_night_after_one_full_moon_to_the_night_of_the_next() {
         val month = assertNotNull(fromFull.lunarMonth(amman, Instant.parse("2026-12-23T18:41:00Z")))
         assertEquals(29, month.nights.size)
-        assertEquals(DECEMBER, month.commonMonth)
+        assertEquals(HijriMonth.DhuAlHijjah, month.month)
         assertEquals((1..29).toList(), month.nights.map { it.number })
         // The next full moon is in its last night; the dark moon and the crescent are in its middle.
         assertEquals(29, month.nightAt(month.fullMoon)?.number)
@@ -117,7 +116,7 @@ class FullMoonCountTest {
         cities.forEach { (name, place) ->
             val observer = place.observer()
             val lengths = mutableSetOf<Int>()
-            val names = mutableListOf<Int>()
+            val names = mutableListOf<HijriMonth>()
             oppositions.dropLast(1).forEach { opposition ->
                 val fullest = FullMoonCount.fullest(opposition.toTime())
                 val first = LunarRule.sunsetAtOrAfter(observer, fullest).toInstant()
@@ -131,19 +130,14 @@ class FullMoonCountTest {
                 val next = assertNotNull(fromFull.lunarNight(place, month.ends + 1.hours))
                 assertEquals(1, next.number, "$name: the night after the last is night 1")
                 assertEquals(month.ends, next.monthBegan)
-                // It goes by the month of the common calendar its middle falls in, by the place's own sun time,
-                // and every one of its nights says the same.
-                val middle = month.nights.first().began + (month.ends - month.nights.first().began) / 2
-                val sunTime = middle + (place.longitude / 15.0).hours
-                val expected = sunTime.toLocalDateTime(TimeZone.UTC).month.ordinal + 1
-                assertEquals(expected, month.commonMonth, "$name $opposition")
-                assertEquals(expected, next.let { fromFull.lunarNight(place, month.ends - 1.hours)?.commonMonth })
-                names += expected
+                // It is named by its order in the year: by the month of the common calendar its middle falls in.
+                assertEquals(byOrderOf(month.nights.first().began, place), month.month, "$name $opposition")
+                names += month.month
             }
-            // Twelve or thirteen such months a year: a name is now and then carried twice in a row, or passed over,
-            // and never more than that.
+            // Twelve or thirteen such months a year: a name is now and then carried twice in a row, or one is
+            // passed over, and never more than that.
             names.zipWithNext().forEach { (one, other) ->
-                assertTrue((other - one + 12) % 12 in 0..2, "$name: $one then $other")
+                assertTrue((other.ordinal - one.ordinal + 12) % 12 in 0..2, "$name: $one then $other")
             }
             assertEquals(setOf(29, 30), lengths, name)
         }
@@ -162,6 +156,30 @@ class FullMoonCountTest {
                 }
             }
         }
+    }
+
+    @Test
+    fun by_the_apps_own_count_too_a_month_is_named_by_its_order_in_the_year() {
+        cities.forEach { (name, place) ->
+            var at = Instant.parse("2026-12-23T18:41:00Z")
+            repeat(26) {
+                val month = own.lunarMonth(place, at) ?: return@forEach
+                assertEquals(byOrderOf(month.nights.first().began, place), month.month, "$name $at")
+                // Every night of it, and the crescent that began it, say the same name.
+                assertEquals(month.month, own.lunarNight(place, month.nights.last().began + 1.hours)?.month, name)
+                at = month.ends + 12.hours
+            }
+        }
+        // December is the twelfth month: ذو الحجة. January the first: محرم. September the ninth: رمضان.
+        assertEquals(HijriMonth.DhuAlHijjah, own.lunarNight(amman, Instant.parse("2026-12-23T18:41:00Z"))?.month)
+        assertEquals(HijriMonth.Muharram, own.lunarNight(amman, Instant.parse("2027-01-20T18:00:00Z"))?.month)
+        assertEquals(HijriMonth.Ramadan, own.lunarNight(amman, Instant.parse("2027-09-15T18:00:00Z"))?.month)
+    }
+
+    /** The name by order of the month that begins at [first]: the calendar month its middle falls in, by sun time. */
+    private fun byOrderOf(first: Instant, place: Place): HijriMonth {
+        val middle = first + (29.530588861 / 2).days + (place.longitude / 15.0).hours
+        return HijriMonth.byOrder(middle.toLocalDateTime(TimeZone.UTC).month.ordinal + 1)
     }
 
     // ---- What the choice does not touch
@@ -198,7 +216,5 @@ class FullMoonCountTest {
 
     private companion object {
         const val FULL = 180.0
-        const val JANUARY = 1
-        const val DECEMBER = 12
     }
 }
