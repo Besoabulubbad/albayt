@@ -3,10 +3,16 @@ package app.albayt.app.shared
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -23,6 +29,7 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavEntry
+import androidx.navigation3.runtime.NavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberDecoratedNavEntries
@@ -45,6 +52,7 @@ import app.albayt.core.designsystem.ThemeMode
 import app.albayt.core.designsystem.component.Dock
 import app.albayt.core.designsystem.component.DockLabels
 import app.albayt.core.designsystem.component.EmptyState
+import app.albayt.core.designsystem.component.LocalRoomAbovePage
 import app.albayt.core.designsystem.tokens.DarkPalette
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.Appearance
@@ -58,6 +66,7 @@ import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.MoonPageKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.Navigator
+import app.albayt.core.navigation.PageMeta
 import app.albayt.core.navigation.StackNavigator
 import app.albayt.core.navigation.appSavedStateConfiguration
 import app.albayt.core.platform.AppUpdates
@@ -158,6 +167,8 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
+            // The top of the screen is kept clear around each page, so that a page may reach it.
+            remember { NavEntryDecorator { entry -> UnderTheStatusBar(entry.metadata) { entry.Content() } } },
         ),
         entryProvider = entryProvider(fallback = { comingSoon(it, navigator) }) {
             appEntries(navigator, line, UpdateActions(download, install))
@@ -174,10 +185,12 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
     ShellBars(night, appearance)
     val ground = groundOf(reading, night)
     // The shell owns the insets (detekt InsetsOnlyInOwners): every screen keeps clear of the system bars, and ends
-    // above the keyboard, so a search's results scroll clear of it.
-    Column(modifier.fillMaxSize().background(ground).safeDrawingPadding()) {
+    // above the keyboard, so a search's results scroll clear of it. The sides and the bottom are kept clear here;
+    // the top is kept clear around each page ([UnderTheStatusBar]), so that a page may reach it.
+    Column(modifier.fillMaxSize().background(ground).windowInsetsPadding(WindowInsets.safeDrawing.only(BelowTheTop))) {
         if (required != null) {
-            RequiredUpdate(required, installing, updates::download, onInstall = install, Modifier.weight(1f))
+            val page = Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
+            RequiredUpdate(required, installing, updates::download, onInstall = install, page)
         } else {
             Box(Modifier.weight(1f)) {
                 NavDisplay(entries = entries, onBack = { navigator.back() })
@@ -202,6 +215,28 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
         onLater = fetch::later,
         reducedMotion = koinInject<MotionSettings>().reduceMotion,
     )
+}
+
+private val BelowTheTop = WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
+
+/**
+ * Keeps a page under the phone's status bar. A page that says it reaches the top ([PageMeta.REACHES_TOP]) is given
+ * the whole height and told how much room the status bar takes ([LocalRoomAbovePage]); it keeps clear of the bar
+ * itself. The Moon page does, so that its moon, which rides over its top bar, is inside the page: a page's drawing
+ * is cut to the page while it fades in or out.
+ */
+@Composable
+private fun UnderTheStatusBar(metadata: Map<String, Any>, content: @Composable () -> Unit) {
+    val top = WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
+    if (metadata[PageMeta.REACHES_TOP] == true) {
+        val room = top.asPaddingValues().calculateTopPadding()
+        CompositionLocalProvider(LocalRoomAbovePage provides room, content = content)
+    } else {
+        // Over an always-dark page the strip behind the status bar is the page's own dark, and comes and goes
+        // with the page.
+        val strip = if (metadata[PageMeta.NIGHT] == true) Modifier.background(DarkPalette.bg) else Modifier
+        Box(Modifier.fillMaxSize().then(strip).windowInsetsPadding(top)) { content() }
+    }
 }
 
 /** The phone's own bars follow the app's look; over a page that is always dark they take the dark side. */

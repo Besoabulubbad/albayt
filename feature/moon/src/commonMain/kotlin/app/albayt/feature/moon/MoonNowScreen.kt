@@ -50,6 +50,7 @@ import app.albayt.feature.moon.resources.moon_where_low
 import app.albayt.feature.moon.resources.moon_where_lower
 import app.albayt.feature.moon.resources.moon_where_middle
 import app.albayt.feature.moon.resources.moon_where_overhead
+import app.albayt.feature.moon.resources.moon_where_rise_arrow
 import app.albayt.feature.moon.resources.moon_where_title
 import app.albayt.feature.moon.resources.moon_where_turn
 import app.albayt.feature.moon.resources.moon_where_under
@@ -64,7 +65,7 @@ import kotlin.math.abs
  *   compass there is no ring, and the words stand alone.
  * - **How high:** a dial from the horizon to the point overhead, the height in degrees, and one sentence that says
  *   it without degrees, since few people can judge them.
- * - **Below the horizon** the page says so, with when and where the moon rises.
+ * - **Below the horizon** the page says so, with when and where the moon rises, and the compass points there.
  *
  * Always dark, like every moon page.
  */
@@ -93,7 +94,7 @@ fun MoonNowScreen(state: MoonNowUiState, onIntent: (MoonNowIntent) -> Unit, modi
                         WhichWay(sky, state, format)
                         HowHigh(sky, format)
                     } else {
-                        Below(sky, format)
+                        Below(sky, state, format)
                     }
                     BasicText(
                         stringResource(Res.string.moon_where_compass),
@@ -119,12 +120,7 @@ private fun WhichWay(sky: MoonOverCity, state: MoonNowUiState, format: AppFormat
             CompassRing(
                 heading = heading,
                 target = sky.now.azimuth.toFloat(),
-                words = CompassWords(
-                    north = stringResource(Res.string.moon_compass_north),
-                    east = stringResource(Res.string.moon_compass_east),
-                    south = stringResource(Res.string.moon_compass_south),
-                    west = stringResource(Res.string.moon_compass_west),
-                ),
+                words = compassWords(),
             )
         }
         BasicText(
@@ -192,20 +188,27 @@ private fun HowHigh(sky: MoonOverCity, format: AppFormatter) {
     }
 }
 
-/** «تحت الأفق الآن», with when and where it rises. */
+/**
+ * «تحت الأفق الآن», with when and where it rises. The compass stays: its arrow points to where the moon will come
+ * up, so a person can turn to that side of the sky and wait for it.
+ */
 @Composable
-private fun Below(sky: MoonOverCity, format: AppFormatter) {
+private fun Below(sky: MoonOverCity, state: MoonNowUiState, format: AppFormatter) {
     val colors = AppTheme.colors
+    val rise = sky.rise
+    val heading = state.heading.takeIf { state.compass && rise != null }
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = Space.screenGutter, vertical = Space.s12),
+        Modifier.fillMaxWidth().padding(horizontal = Space.screenGutter, vertical = Space.s4),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (heading != null && rise != null) {
+            CompassRing(heading = heading, target = rise.azimuth.toFloat(), words = compassWords())
+        }
         BasicText(
             stringResource(Res.string.moon_where_under),
             style = AppTheme.text.title.copy(color = colors.text, textAlign = TextAlign.Center),
-            modifier = Modifier.semantics { heading() },
+            modifier = Modifier.padding(top = Space.s6).semantics { heading() },
         )
-        val rise = sky.rise
         BasicText(
             if (rise != null) {
                 stringResource(
@@ -218,8 +221,22 @@ private fun Below(sky: MoonOverCity, format: AppFormatter) {
             },
             style = AppTheme.text.meta.copy(color = colors.textMuted, textAlign = TextAlign.Center),
         )
+        if (heading != null) {
+            BasicText(
+                stringResource(Res.string.moon_where_rise_arrow),
+                style = AppTheme.text.meta.copy(color = colors.textMuted, textAlign = TextAlign.Center),
+            )
+        }
     }
 }
+
+@Composable
+private fun compassWords() = CompassWords(
+    north = stringResource(Res.string.moon_compass_north),
+    east = stringResource(Res.string.moon_compass_east),
+    south = stringResource(Res.string.moon_compass_south),
+    west = stringResource(Res.string.moon_compass_west),
+)
 
 private const val FULL_TURN = 360f
 private const val QUARTER_TURN = 90.0

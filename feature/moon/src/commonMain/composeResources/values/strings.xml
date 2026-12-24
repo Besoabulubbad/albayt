@@ -285,6 +285,7 @@
     <string name="moon_where_high">ارفع نظرك أكثر من نصف المسافة بين الأفق وما فوق رأسك.</string>
     <string name="moon_where_overhead">انظر فوق رأسك تقريبًا.</string>
     <string name="moon_where_under">تحت الأفق الآن</string>
+    <string name="moon_where_rise_arrow">السهم يشير إلى حيث يشرق.</string>
     <string name="moon_where_compass">السهم يتبع بوصلة هاتفك. إن لم تكن فيه بوصلة ، نكتفي بالاتجاه بالكلمات.</string>
 
     <!-- The reminders (H4c), the crescent's switch (H6) and the moments' bells (H10) -->

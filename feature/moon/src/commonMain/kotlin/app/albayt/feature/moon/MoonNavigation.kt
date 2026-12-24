@@ -17,6 +17,7 @@ import app.albayt.core.navigation.MoonRemindersKey
 import app.albayt.core.navigation.MoonSunKey
 import app.albayt.core.navigation.MoonWhyKey
 import app.albayt.core.navigation.Navigator
+import app.albayt.core.navigation.PageMeta
 import app.albayt.core.platform.LocationPermission
 import app.albayt.core.platform.MotionSettings
 import app.albayt.core.platform.rememberLocationPermissionRequester
@@ -34,14 +35,15 @@ import kotlin.time.Duration.Companion.minutes
 
 /** The Moon page, tonight, and the pages its doors open. */
 fun EntryProviderScope<NavKey>.moonEntries(navigator: Navigator) {
-    entry<MoonKey> { MoonRoute(navigator) }
-    entry<MoonMonthKey> { MoonMonthRoute(navigator) }
-    entry<MoonCrescentKey> { MoonCrescentRoute(navigator) }
-    entry<MoonMomentsKey> { MoonMomentsRoute(navigator) }
-    entry<MoonSunKey> { MoonSunRoute(navigator) }
-    entry<MoonWhyKey> { MoonWhyRoute(navigator) }
-    entry<MoonNowKey> { MoonNowRoute(navigator) }
-    entry<MoonRemindersKey> { MoonRoute(navigator, reminders = true) }
+    // Tonight's page reaches the top of the screen, so that its moon is whole while the page fades in or out.
+    entry<MoonKey>(metadata = PageMeta.reachesTop) { MoonRoute(navigator) }
+    entry<MoonMonthKey>(metadata = PageMeta.night) { MoonMonthRoute(navigator) }
+    entry<MoonCrescentKey>(metadata = PageMeta.night) { MoonCrescentRoute(navigator) }
+    entry<MoonMomentsKey>(metadata = PageMeta.night) { MoonMomentsRoute(navigator) }
+    entry<MoonSunKey>(metadata = PageMeta.night) { MoonSunRoute(navigator) }
+    entry<MoonWhyKey>(metadata = PageMeta.night) { MoonWhyRoute(navigator) }
+    entry<MoonNowKey>(metadata = PageMeta.night) { MoonNowRoute(navigator) }
+    entry<MoonRemindersKey>(metadata = PageMeta.reachesTop) { MoonRoute(navigator, reminders = true) }
 }
 
 /** The Moon page with its ViewModel and navigation; [MoonScreen] is the stateless part. */

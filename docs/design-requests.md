@@ -120,7 +120,7 @@ Also decided while building, where the package is silent:
 - **The Moon page, tonight (H4) and the city (H4b),** where the board is silent or the app differs from it:
   - **Nothing is left undrawn:** the five doors came with H8 and H9, the bell and «دلّني» with H4c and H7.
   - **Room for the light:** the moon sits 40 under the top bar where the board, which draws no light, has 4, so the light is whole.
-  - **The moon goes over the top bar when the page is pushed up** (owner, 24 December 2026, from his phone: the bar cut the moon flat). It is drawn over the bar and moves with the page; the rest of the page still ends at the bar. Drawn under the bar's words, white letters stood on the cream moon and could not be read at large text, so the moon is on top: it covers the page's name while it passes, and never the arrow or the bell, which are beyond its edge at every width from 320.
+  - **The moon goes over the top bar when the page is pushed up** (owner, 24 December 2026, from his phone: the bar cut the moon flat). It is drawn over the bar and moves with the page; the rest of the page still ends at the bar. Drawn under the bar's words, white letters stood on the cream moon and could not be read at large text, so the moon is on top: it covers the page's name while it passes, and never the arrow or the bell, which are beyond its edge at every width from 320. While a page fades in or out its drawing is cut to the page's own edges, which cut the moon at the bar for that moment; so the Moon page now reaches the top of the screen (the shell tells it how much room the status bar takes), and the moon fades with it, whole.
   - **The top bar's title** is in `title` as on every page; the board draws «القمر» in the smaller `t-sub`.
   - **Directions** are the eight plain ones, with their degrees: الشمال، الشمال الشرقي، الشرق، الجنوب الشرقي، الجنوب، الجنوب الغربي، الغرب، الشمال الغربي. **Months** are the twelve known names: محرم، صفر، ربيع الأول، ربيع الآخر، جمادى الأولى، جمادى الآخرة، رجب، شعبان، رمضان، شوال، ذو القعدة، ذو الحجة.
   - **Times drop their seconds,** as a clock shows them at that moment. Across the moon pages the board does so in all of its times but one: 7:58:50 is «٧:٥٨ ص», 4:28:45 is «٤:٢٨ ص», 1:01:50 is «١:٠١ م»; only the moon's highest, 12:24:53, is «١٢:٢٥ ص» on the board and «١٢:٢٤ ص» in the app. (Version 0.1.9 rounded to the nearest minute, from H4 alone; 0.2.0 follows the board.)
@@ -169,7 +169,7 @@ Also decided while building, where the package is silent:
   - **True north** on Android, by the platform's own model of the earth's field at the chosen city, so no new data comes into the app. The iPhone gives true north only when it knows where it is.
   - **A phone held up** reads where its back faces, since its top then points at the sky.
   - **The ring moves in whole degrees,** without an animation of its own: the sensor's own readings are smooth enough.
-  - **Below the horizon** the page has the sentence alone, with no ring and no dial.
+  - **Below the horizon** the compass points to where the moon will rise, with «السهم يشير إلى حيث يشرق.»; there is no dial. (At first the page had the sentence alone, which looked like a broken compass.)
   - **«دلّني»** is drawn also while the moon is down: its page then says when and where it rises.
   - **At large text** the chip goes under the card's words.
 - **The reminders (H4c, the switch of H6, the bells of H10),** where the board is silent or the app differs from it:

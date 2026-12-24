@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
@@ -19,6 +20,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
@@ -27,6 +29,13 @@ import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.TextScales
+
+/**
+ * The room above a page that belongs to the phone's status bar, for a page that reaches the top of the screen
+ * (the app's shell sets it; no page reads the phone's insets itself). Zero for every other page, which the shell
+ * already keeps under that bar.
+ */
+val LocalRoomAbovePage = compositionLocalOf { 0.dp }
 
 /** The moon a [MoonPageFrame] draws: how much of it is lit, whether it grows, and from which half of the earth. */
 data class PageMoon(val lit: Float, val waxing: Boolean, val southernSky: Boolean = false)
@@ -39,6 +48,10 @@ data class PageMoon(val lit: Float, val waxing: Boolean, val southernSky: Boolea
  * over the bar, while every other part of the page still ends at the bar. The moon is in the middle and the bar's
  * buttons are at its ends, beyond the moon's edge on every width the app supports, so no button is covered; the
  * title is, for the moment the moon passes it. The moon takes no touches: what is under it is pressed as before.
+ *
+ * The frame reaches the top of the screen: its bar stands under the status bar ([LocalRoomAbovePage]), and the moon
+ * goes on behind that bar and out of the screen inside the frame's own bounds. So when the page fades out for
+ * another, the moon fades with it, whole, and is not cut where the page used to end.
  */
 @Composable
 fun MoonPageFrame(
@@ -51,19 +64,21 @@ fun MoonPageFrame(
     val drawn: @Composable () -> Unit = {
         if (moon != null) MoonPhase(moon.lit, moon.waxing, BoardMeasure.pageMoon, southernSky = moon.southernSky)
     }
+    val roomAbove = LocalRoomAbovePage.current
     Layout(contents = listOf(drawn, bar, body), modifier = modifier) { (moons, bars, bodies), constraints ->
+        val above = roomAbove.roundToPx()
         val loose = constraints.copy(minWidth = 0, minHeight = 0)
         val barPlaced = bars.map { it.measure(loose) }
-        val barHeight = barPlaced.maxOfOrNull { it.height } ?: 0
-        val under = constraints.copy(minHeight = 0, maxHeight = (constraints.maxHeight - barHeight).coerceAtLeast(0))
+        val barBottom = above + (barPlaced.maxOfOrNull { it.height } ?: 0)
+        val under = constraints.copy(minHeight = 0, maxHeight = (constraints.maxHeight - barBottom).coerceAtLeast(0))
         val bodyPlaced = bodies.map { it.measure(under) }
         val moonPlaced = moons.map { it.measure(loose) }
         val room = MoonRoom.roundToPx()
         layout(constraints.maxWidth, constraints.maxHeight) {
-            barPlaced.forEach { it.place(0, 0) }
-            bodyPlaced.forEach { it.place(0, barHeight) }
+            barPlaced.forEach { it.place(0, above) }
+            bodyPlaced.forEach { it.place(0, barBottom) }
             // Placed last, so drawn over the bar; where it stands follows the scroll without composing again.
-            moonPlaced.forEach { it.place((constraints.maxWidth - it.width) / 2, barHeight + room - scroll.value) }
+            moonPlaced.forEach { it.place((constraints.maxWidth - it.width) / 2, barBottom + room - scroll.value) }
         }
     }
 }

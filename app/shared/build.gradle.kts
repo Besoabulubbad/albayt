@@ -40,7 +40,8 @@ kotlin {
             // initKoin returns Koin's KoinApplication and takes its KoinAppDeclaration.
             api(libs.koin.core)
             implementation(libs.koin.compose) // the shell starts the Mushaf font download (koinInject)
-            implementation(libs.navigation3.runtime)
+            // The shell decorates each page's entry; the dependency check reads that as part of its face.
+            api(libs.navigation3.runtime)
             implementation(libs.navigation3.ui)
             implementation(libs.androidx.lifecycle.viewmodelNavigation3)
             implementation(libs.androidx.savedstate) // the back stack's SavedStateConfiguration
