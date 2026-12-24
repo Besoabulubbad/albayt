@@ -11,12 +11,14 @@ import app.albayt.core.domain.Passage
 import app.albayt.core.domain.ReaderPage
 import app.albayt.core.model.Ayah
 import app.albayt.core.model.AyahKey
+import app.albayt.core.model.ListenUntil
 import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.PlayScope
 import app.albayt.core.model.PlaybackState
 import app.albayt.core.model.QuranWord
 import app.albayt.core.model.RevelationPlace
+import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.Surah
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.testing.SnapshotCase
@@ -34,10 +36,14 @@ import kotlin.time.Instant
  * person has any; and «مجموعة جديدة» asking for its name, with a name typed and with one that is taken. The ayah bar
  * stands over the selected ayah while no sheet is open, saying «محفوظة».
  *
- * Then «إعدادات القراءة» (Q5) over the page, as it opens the first time; and «لون الصفحة» setting the page apart
- * from the app, a dark page in a light app and a light page in a dark one: the page alone, the sheet over it with
- * every control in its other state and the pages still coming, the player bar over it, and a page that failed to
- * open. Only what is on the paper takes the page's side.
+ * Then «إعدادات القراءة» (Q5) over the page, as it opens the first time, and its two listening rows: with the longest
+ * values they can hold (a chosen ayah by its name, a timer that counts), the ends «استمع حتى» offers in the sheet's
+ * place, those ends when the player holds a chosen ayah, and the timer's four choices.
+ *
+ * Then «لون الصفحة» setting the page apart from the app, a dark page in a light app and a light page in a dark one:
+ * the page alone, the sheet over it with every control in its other state and the pages still coming, the player
+ * bar over it, and a page that failed to open. What is on the paper takes the page's side, the player bar too; the
+ * sheet keeps the app's.
  */
 internal val mushafSnapshots = listOf(
     SnapshotCase("reader_page", fullMatrix = true) { MushafScreen(reading, {}) },
@@ -58,8 +64,20 @@ internal val mushafSnapshots = listOf(
     SnapshotCase("reader_collection_name_taken") {
         MushafScreen(selected.copy(collecting = naming(NewName("الصبر", taken = true))), {})
     },
-    SnapshotCase("reader_settings", fullMatrix = true) {
-        MushafScreen(reading.copy(settingsOpen = true, fontsProgress = FontsProgress(604, running = false)), {})
+    SnapshotCase("reader_settings", fullMatrix = true) { MushafScreen(settings, {}) },
+    SnapshotCase("reader_settings_listening", fullMatrix = true) {
+        MushafScreen(settings.copy(listening = ListeningRows(chosenAyah, "آل عمران", SleepTimer.Sixty, 12)), {})
+    },
+    SnapshotCase("reader_listen_until", fullMatrix = true) {
+        MushafScreen(settings.copy(choosing = ListeningRow.Until), {})
+    },
+    SnapshotCase("reader_listen_until_ayah") {
+        val held = ListeningRows(chosenAyah, "آل عمران")
+        MushafScreen(settings.copy(choosing = ListeningRow.Until, listening = held), {})
+    },
+    SnapshotCase("reader_sleep_timer") {
+        val thirty = ListeningRows(sleepTimer = SleepTimer.Thirty)
+        MushafScreen(settings.copy(choosing = ListeningRow.SleepTimer, listening = thirty), {})
     },
     SnapshotCase("reader_page_apart") { PageApart { MushafScreen(reading, {}) } },
     SnapshotCase("reader_settings_apart") {
@@ -69,6 +87,7 @@ internal val mushafSnapshots = listOf(
                 reading.copy(
                     settingsOpen = true,
                     look = ReadingLook(PageMargins.Normal, page, hideBars = false, keepScreenOn = false),
+                    listening = ListeningRows(ListenUntil.HizbEnd, sleepTimer = SleepTimer.Thirty),
                     fontsProgress = FontsProgress(120, running = true),
                 ),
                 {},
@@ -132,6 +151,16 @@ private val reading = MushafUiState(
     pages = mapOf(1 to ScreenState.Content(page)),
     highlight = AyahKey(1, 2),
 )
+
+/** «إعدادات القراءة» as it opens the first time: every page here, nothing chosen for listening. */
+private val settings = reading.copy(
+    settingsOpen = true,
+    fontsProgress = FontsProgress(604, running = false),
+    listening = ListeningRows(),
+)
+
+/** An ayah the player may hold for «استمع حتى», though no screen offers one yet: آل عمران's last. */
+private val chosenAyah = ListenUntil.Ayah(AyahKey(3, 200))
 
 /** The second ayah selected, its words read, and saved. */
 private val selected = reading.copy(
