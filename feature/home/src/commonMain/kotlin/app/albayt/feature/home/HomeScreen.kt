@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import app.albayt.core.analytics.LockedPlace
 import app.albayt.core.designsystem.component.HeadAccount
 import app.albayt.core.designsystem.component.HeadMoon
 import app.albayt.core.designsystem.component.MainHead
@@ -84,7 +85,7 @@ fun HomeScreen(
     val language = LocalAppLanguage.current
     val format = remember(language) { AppFormatter(language) }
     val closed = PlaceMark.Locked(stringResource(Res.string.home_locked))
-    val openClosed = { onIntent(HomeIntent.OpenClosed) }
+    val openClosed = { place: LockedPlace? -> { onIntent(HomeIntent.OpenClosed(place)) } }
     Box(modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = Space.s16),
@@ -109,9 +110,14 @@ fun HomeScreen(
             // The one line under the head (an update, a role, the word about usage data), when there is one.
             line()
             MainSquare(stringResource(Res.string.home_quran), AppIcon.Quran, { onIntent(HomeIntent.OpenQuran) })
-            MainRow(stringResource(Res.string.home_dhikr), AppIcon.OnAir, openClosed, mark = closed)
-            MainRow(stringResource(Res.string.home_diyaa), AppIcon.Diyaa, openClosed, mark = closed)
-            MainRow(stringResource(Res.string.home_furqan), AppIcon.Furqan, openClosed, mark = closed)
+            MainRow(stringResource(Res.string.home_dhikr), AppIcon.OnAir, openClosed(null), mark = closed)
+            MainRow(stringResource(Res.string.home_diyaa), AppIcon.Diyaa, openClosed(LockedPlace.Diyaa), mark = closed)
+            MainRow(
+                stringResource(Res.string.home_furqan),
+                AppIcon.Furqan,
+                openClosed(LockedPlace.Furqan),
+                mark = closed,
+            )
         }
         if (state.soon) {
             LaunchedEffect(Unit) {

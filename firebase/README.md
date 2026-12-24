@@ -37,3 +37,21 @@ npx tsc --noEmit  # type-checks the function
    npx firebase functions:secrets:set QF_CLIENT_ID --project YOUR_PROJECT_ID
    npx firebase functions:secrets:set QF_CLIENT_SECRET --project YOUR_PROJECT_ID
    ```
+
+## Forgetting an install (ADR 0048)
+
+`functions/src/forget.ts` asks Firebase to delete what one install sent to Analytics, when a person turns usage counts off. It is given the install's random number and nothing else, and keeps and logs nothing.
+
+### What the owner does once, before it works
+
+1. **The property's number.** In Google Analytics: Admin, Property details. It is a number of nine or ten digits, and is not a secret.
+2. **Leave to delete.** In Google Analytics: Admin, Property access management, add the function's own account with the role Editor. Its address is shown in the Google Cloud console under Cloud Run, `forgetinstall`, Security (by default `PROJECT_NUMBER-compute@developer.gserviceaccount.com`).
+3. **Deploy,** with the property's number:
+   ```bash
+   cd firebase/functions
+   echo "ANALYTICS_PROPERTY=THE_NUMBER" > .env        # git ignores it
+   npx firebase deploy --only functions:forgetInstall --project quran-community-380a5
+   ```
+4. **Keep the address out of the log** (ADR 0048): in Google Cloud, Logging, Log router, add an exclusion for the requests to `forgetinstall`, so who turned counting off is not kept even for 30 days.
+5. **Proof:** on a phone or the emulator, turn «ساعدنا بتحسين البيت» off; the function's log shows one call answered, with no number in it.
+

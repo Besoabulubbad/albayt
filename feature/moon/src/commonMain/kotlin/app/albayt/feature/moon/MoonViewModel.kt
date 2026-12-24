@@ -154,7 +154,7 @@ class MoonViewModel(
         viewModelScope.launch {
             when (val fix = location.currentApproximate()) {
                 is AppResult.Success -> {
-                    choose(choice.nearest(fix.value.latitude, fix.value.longitude))
+                    choose(choice.nearest(fix.value.latitude, fix.value.longitude), byPlace = true)
                     close()
                 }
                 is AppResult.Failure -> noLocation()
@@ -163,9 +163,9 @@ class MoonViewModel(
     }
 
     /** Keeps [chosen] as the city. The bells of the moments were the city before's, and are turned off with it. */
-    private suspend fun choose(chosen: City) {
+    private suspend fun choose(chosen: City, byPlace: Boolean = false) {
         if (chosen.id != city?.id) reminding.cityChanged()
-        choice.choose(chosen)
+        choice.choose(chosen, byPlace)
     }
 
     private fun noLocation() {

@@ -39,6 +39,7 @@ val domainModule: Module = module {
     factoryOf(::DownloadsInvitation)
     factoryOf(::ReaderSettings)
     factoryOf(::AppSettings)
+    singleOf(::UsageCounting) // counts one opening each time the app starts
     factoryOf(::Listening)
     single<SurahNames> {
         val quran = get<QuranReader>()

@@ -92,6 +92,13 @@ What the trials showed, to know what to expect:
 - It takes effect with the next published version, since it travels in `latest.json`.
 - It can never be later than the version being published: the build refuses.
 
+## The app's Firebase settings
+
+- The file `google-services.json` tells the app which Firebase project is its own. It is not a secret, and it is not in the repository (ADR 0048).
+- It lives in two places: the repository's secrets on GitHub (`GOOGLE_SERVICES_JSON`), and with the owner, beside the signing key. A release fails without it.
+- A trial on the owner's machine needs it at `app/android/google-services.json`, a path git ignores.
+- A build without it works and counts nothing. A developer's build counts nothing either way.
+
 ## The signing key
 
 - Every release is signed with one key. A phone installs an update only if it is signed with the same key as the app it has.

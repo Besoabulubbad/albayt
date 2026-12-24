@@ -1,5 +1,6 @@
 package app.albayt.feature.home
 
+import app.albayt.core.analytics.LockedPlace
 import app.albayt.core.domain.MoonToday
 import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.ui.UiEffect
@@ -20,8 +21,11 @@ sealed interface HomeIntent : UiIntent {
     data object OpenMoon : HomeIntent
     data object OpenAccount : HomeIntent
 
-    /** A tap on a place that is closed for now. */
-    data object OpenClosed : HomeIntent
+    /**
+     * A tap on a place that is closed for now. [place] names it where it is a place people may be waiting for
+     * (ضِياء, فُرقان): how often it is tapped says how much it is wanted.
+     */
+    data class OpenClosed(val place: LockedPlace? = null) : HomeIntent
 
     /** The line «قريبًا» has been shown long enough. */
     data object SoonShown : HomeIntent

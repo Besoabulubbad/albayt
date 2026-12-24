@@ -1,5 +1,6 @@
 package app.albayt.core.domain
 
+import app.albayt.core.analytics.Analytics
 import app.albayt.core.common.AppClock
 import app.albayt.core.data.CityRepository
 import app.albayt.core.data.PreferencesRepository
@@ -15,6 +16,7 @@ import app.albayt.core.model.MoonState
 import app.albayt.core.model.Place
 import app.albayt.core.model.SkyPath
 import app.albayt.core.model.SkyPosition
+import app.albayt.core.testing.RecordingSink
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -194,6 +196,15 @@ class MoonTest {
             north * north + east * east
         }
         override suspend fun byId(id: Long): City? = all.firstOrNull { it.id == id }
+    }
+
+    @Test
+    fun choosing_a_city_counts_only_how_it_was_chosen_never_which() = runTest {
+        val sent = RecordingSink()
+        val choice = CityChoice(Prefs(), Cities(amman, irbid), clock, Analytics(sent))
+        choice.choose(irbid)
+        choice.choose(amman, byPlace = true)
+        assertEquals(listOf("moon_city{how=list}", "moon_city{how=approximate}"), sent.events)
     }
 
     private class Prefs : PreferencesRepository {

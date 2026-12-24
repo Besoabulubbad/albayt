@@ -37,10 +37,12 @@ import app.albayt.feature.account.resources.Res
 import app.albayt.feature.account.resources.account_back
 import app.albayt.feature.account.resources.early_versions
 import app.albayt.feature.account.resources.early_versions_text
+import app.albayt.feature.account.resources.keep_title
 import app.albayt.feature.account.resources.settings_appearance
 import app.albayt.feature.account.resources.settings_appearance_dark
 import app.albayt.feature.account.resources.settings_appearance_light
 import app.albayt.feature.account.resources.settings_appearance_system
+import app.albayt.feature.account.resources.settings_keep_about
 import app.albayt.feature.account.resources.settings_month
 import app.albayt.feature.account.resources.settings_month_crescent
 import app.albayt.feature.account.resources.settings_month_crescent_about
@@ -49,6 +51,7 @@ import app.albayt.feature.account.resources.settings_month_full_about
 import app.albayt.feature.account.resources.settings_month_names
 import app.albayt.feature.account.resources.settings_off
 import app.albayt.feature.account.resources.settings_on
+import app.albayt.feature.account.resources.settings_privacy
 import app.albayt.feature.account.resources.settings_reminders
 import app.albayt.feature.account.resources.settings_reminders_moon
 import app.albayt.feature.account.resources.settings_reminders_moon_about
@@ -85,7 +88,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * الإعدادات (design v10 A3). Of its groups, the ones whose part of the app exists: the appearance, the text size,
- * and, last, the update (U7, U8). The notifications and the privacy group join with what they switch.
+ * the way to «ما نحفظه عنك» under «الخصوصية», and, last, the update (U7, U8). The other notifications, the people
+ * blocked and «احذف حسابي» join with what they switch.
  *
  * - **«النسخ المبكرة»** is a switch under the update's row, in the app that updates itself only (ADR 0043).
  *   It is drawn as the board's switch rows are: its words and the switch, no icon.
@@ -122,6 +126,15 @@ fun SettingsScreen(
                         onClick = { onIntent(SettingsIntent.OpenMoonReminders) },
                     )
                 }
+            }
+            SectionHeader(stringResource(Res.string.settings_privacy), Modifier.sectionSpace())
+            RowList {
+                ListRow(
+                    title = stringResource(Res.string.keep_title),
+                    subtitle = stringResource(Res.string.settings_keep_about),
+                    trailing = RowTrailing.Chevron,
+                    onClick = { onIntent(SettingsIntent.OpenWhatWeKeep) },
+                )
             }
             SectionHeader(stringResource(Res.string.settings_update), Modifier.sectionSpace())
             RowList {

@@ -7,7 +7,12 @@ package app.albayt.core.analytics
  * only a moderator, a reciter or an owner sees have no name here: people who hold a role are never counted.
  */
 enum class ScreenName(val code: String) {
-    Main("main"), Moon("moon"), Index("index"), Search("search"), AdvancedSearch("advanced_search"),
+    Main("main"), Moon("moon"), MoonMonth("moon_month"), MoonCrescent("moon_crescent"),
+    MoonMoments(
+        "moon_moments",
+    ), MoonSun(
+        "moon_sun",
+    ), MoonWhy("moon_why"), MoonNow("moon_now"), Index("index"), Search("search"), AdvancedSearch("advanced_search"),
     Reader("reader"), Study("study"), SimilarVerses("similar_verses"), ReadingSettings("reading_settings"),
     Downloads("downloads"), Collections("collections"), Collection("collection"), Dhikr("dhikr"), Radio("radio"),
     Stations("stations"), RadioSettings("radio_settings"), Live("live"), LivePeople("live_people"),
@@ -141,7 +146,7 @@ enum class Setting(val code: String) {
     KeepScreenOn("keep_screen_on"), HideBars("hide_bars"), Theme("theme"), TextSize("text_size"),
     NotifyLive("notify_live"), NotifyQuestion("notify_question"), NotifyNews("notify_news"),
     RadioStopOnLive("radio_stop_on_live"), RadioDataSaver("radio_data_saver"), RadioAutoplay("radio_autoplay"),
-    RadioLockScreen("radio_lock_screen"),
+    RadioLockScreen("radio_lock_screen"), MonthStart("month_start"), EarlyVersions("early_versions"),
 }
 
 /** The choice made in a setting, as a code. Never a number or a word the person typed. */
@@ -152,6 +157,7 @@ enum class SettingValue(val code: String) {
     SurahEnd("surah_end"), HizbEnd("hizb_end"), QuarterEnd("quarter_end"), ChosenAyah("chosen_ayah"),
     Minutes15("15"), Minutes30("30"), Minutes60("60"),
     Size100("100"), Size115("115"), Size130("130"), Size150("150"), Size175("175"), Size200("200"),
+    Crescent("crescent"), FullMoon("full_moon"),
 }
 
 /** How a city was given for the moon. Never which city (tracking plan, rule 4). */

@@ -54,7 +54,7 @@ The app uses a feature through its navigation entries and its Koin module; the a
 | `:core:database` | SQLDelight schema and migrations: the shelf, settings, downloads, search history | core-base | Exists |
 | `:core:analytics` | The typed events of the tracking plan and the switch that gates them; it knows nothing of Firebase | core-base | Exists |
 | `:core:update` | The handed-out app's own update, the whole cycle: finding a version, the notification, the download, checking the file and its signer, the install, a required update (ADR 0010, ADR 0041). Only the `direct` build contains it; its screens are in `:app:shared`, over the `AppUpdates` contract in `:core:platform` | `:core:platform`, `:core:localization`, core-base | Exists |
-| `:core:firebase` | The one seam over Firebase: usage counts and crash reports behind the switch, and the radio's on-air value | core-base | Stage 1b (usage), stage 4 (the radio) |
+| `:core:firebase` | The one seam over Firebase (ADR 0048): usage counts and crash reports behind the switch, on Android; and, later, the radio's on-air value | `:core:analytics`, core-base | Exists (usage, Android); stage 4 (the radio) |
 | `:core:data` | Repositories (Flow), offline first | `:core:database`, `:core:quran`, `:core:astronomy`, `:core:audio`, `:core:tracking`, `:core:realtime`, `:core:firebase`, core-base | Exists |
 | `:core:domain` | Use cases and business rules | `:core:data` interfaces, the engines' readers, core-base | Exists |
 | `:core:testing` | Fixtures, fakes, screenshot runners, coroutine helpers | test-scoped | Exists |

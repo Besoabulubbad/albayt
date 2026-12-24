@@ -26,3 +26,6 @@ service-account*.json
 *-adminsdk-*.json
 .env
 .env.*
+
+# The app's Firebase settings: put beside the Android app by a release or a trial, never committed
+app/android/google-services.json

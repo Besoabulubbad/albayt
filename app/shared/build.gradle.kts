@@ -24,6 +24,7 @@ kotlin {
             implementation(project(":core:common"))
             implementation(project(":core:platform"))
             implementation(project(":core:analytics"))
+            implementation(project(":core:firebase")) // where usage counts go (ADR 0048)
             implementation(project(":core:quran"))
             api(project(":core:audio")) // the recitation player (ADR 0007, 0024) and its downloads (0034)
             implementation(project(":core:astronomy"))
@@ -53,6 +54,7 @@ kotlin {
             implementation(libs.kotlinx.coroutines.core)
         }
         named("androidHostTest").dependencies {
+            implementation(project(":core:testing")) // RecordingSink: what the app would have sent
             implementation(libs.koin.test)
             implementation(libs.ktor.client.core) // the wiring test names the HTTP client's own types
             // The journeys: the real screens over the real Quran, used as a reader uses them.

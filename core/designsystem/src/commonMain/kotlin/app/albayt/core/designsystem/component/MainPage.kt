@@ -414,6 +414,42 @@ fun HeadLine(
     }
 }
 
+/**
+ * A line under the main page's head that tells something and offers two equal ways on (the board's `.hline.col`,
+ * H1f): [title] in `label`, [text] in `meta`, and under them two outlined buttons of the same width. Neither is the
+ * page's main action, so neither is filled. From large text (150%) the buttons stand one over the other, so their
+ * words are never cut.
+ */
+@Composable
+fun HeadNotice(title: String, text: String, first: LineAction, second: LineAction, modifier: Modifier = Modifier) {
+    val colors = AppTheme.colors
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = Space.s16, end = Space.s16, top = Space.s8)
+            .background(colors.surface, RoundedCornerShape(Radius.bar))
+            .padding(Space.s14),
+        verticalArrangement = Arrangement.spacedBy(Space.s4),
+    ) {
+        BasicText(title, style = AppTheme.text.label.copy(color = colors.text))
+        BasicText(text, style = AppTheme.text.meta.copy(color = colors.textMuted))
+        if (LocalDensity.current.fontScale >= TextScales.large) {
+            Column(
+                Modifier.fillMaxWidth().padding(top = Space.s8),
+                verticalArrangement = Arrangement.spacedBy(Space.s8),
+            ) {
+                Button(first.label, first.onClick, Modifier.fillMaxWidth(), ButtonKind.Secondary)
+                Button(second.label, second.onClick, Modifier.fillMaxWidth(), ButtonKind.Secondary)
+            }
+        } else {
+            Row(Modifier.padding(top = Space.s8), horizontalArrangement = Arrangement.spacedBy(Space.s8)) {
+                Button(first.label, first.onClick, Modifier.weight(1f), ButtonKind.Secondary)
+                Button(second.label, second.onClick, Modifier.weight(1f), ButtonKind.Secondary)
+            }
+        }
+    }
+}
+
 @Composable
 private fun LineChip(action: LineAction) = Chip(action.label, selected = true, onClick = action.onClick, action = true)
 

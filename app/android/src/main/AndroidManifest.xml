@@ -7,15 +7,49 @@
     <!-- The exact Mushaf page fonts are downloaded once (ADR 0013, 0016); mobile data only if the reader allows it. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- The app shows no advertising and shares nothing with any (ADR 0048): what Firebase's libraries ask for on
+         advertising's behalf is taken out, with the question of which store page an install came from. -->
+    <uses-permission
+        android:name="com.google.android.gms.permission.AD_ID"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.ACCESS_ADSERVICES_AD_ID"
+        tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION"
+        tools:node="remove" />
+    <uses-permission
+        android:name="com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE"
+        tools:node="remove" />
 
     <application
         android:name=".AlbaytApplication"
         android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.Bayt.Splash">
+        <!-- Usage counts and crash reports (ADR 0039, ADR 0048). Both are off here and turned on by the app once it
+             has read its own switch, so nothing is collected before that, and nothing at all in a developer's build.
+             Screens are named by the app, never by Firebase; no advertising ID, and nothing for advertising. -->
+        <meta-data
+            android:name="firebase_analytics_collection_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="firebase_crashlytics_collection_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="google_analytics_automatic_screen_reporting_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="google_analytics_adid_collection_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="google_analytics_default_allow_ad_personalization_signals"
+            android:value="false" />
         <!-- Lets the speed tests read how the release build starts and draws (tooling/benchmark). -->
         <profileable
             android:shell="true"

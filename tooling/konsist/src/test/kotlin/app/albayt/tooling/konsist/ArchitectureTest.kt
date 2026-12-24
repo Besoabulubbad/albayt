@@ -79,14 +79,23 @@ class ArchitectureTest {
     }
 
     @Test
-    fun `analytics events are sent only through core analytics`() {
+    fun `analytics events are sent only through core analytics and its Firebase seam`() {
         scope.files
-            .filter { !it.path.contains("/core/analytics/") }
+            .filter { file -> COUNTING_OWNERS.none { file.path.contains(it) } }
             .assertFalse(
-                additionalMessage = "Only the allow-listed wrapper may log events (ADR 0008, tracking plan).",
+                additionalMessage = "Only the wrapper and its Firebase seam touch the counting libraries (ADR 0048).",
             ) { file ->
                 file.imports.any { import -> ANALYTICS_SDKS.any { import.name.startsWith(it) } }
             }
+    }
+
+    @Test
+    fun `only the wrapper and the wiring hold the place events are sent to`() {
+        scope.files
+            .filterNot { file -> SINK_OWNERS.any { file.path.contains(it) } }
+            .assertFalse(
+                additionalMessage = "A screen sends through Analytics, whose events are typed; never through the sink.",
+            ) { file -> file.imports.any { it.name == "app.albayt.core.analytics.AnalyticsSink" } }
     }
 
     @Test
@@ -171,6 +180,8 @@ class ArchitectureTest {
         )
         val MATERIAL_PACKAGES = listOf("androidx.compose.material3", "androidx.compose.material.")
         val FIREBASE_OWNERS = listOf("/core/firebase/", "/core/analytics/", "/app/shared/", "/app/android/")
+        val SINK_OWNERS = listOf("/core/analytics/", "/core/firebase/", "/core/testing/", "/app/shared/")
+        val COUNTING_OWNERS = listOf("/core/analytics/", "/core/firebase/")
         val FIREBASE_PACKAGES = listOf("dev.gitlive.firebase", "com.google.firebase")
         val ANALYTICS_SDKS = listOf(
             "dev.gitlive.firebase.analytics",

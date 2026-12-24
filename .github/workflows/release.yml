@@ -46,6 +46,15 @@ jobs:
           test -n "$KEYSTORE_BASE64" || { echo "::error::The signing key is not in the repository's secrets"; exit 1; }
           echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/albayt.jks"
 
+      # The app's Firebase settings are not in the repository (ADR 0048). A published version always has them:
+      # without them it would count nothing, and report no crash.
+      - name: The app's Firebase settings
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          test -n "$GOOGLE_SERVICES_JSON" || { echo "::error::The app's Firebase settings are not in the repository's secrets"; exit 1; }
+          printf '%s' "$GOOGLE_SERVICES_JSON" > app/android/google-services.json
+
       - name: Build the signed app file and the small file beside it
         env:
           ALBAYT_KEYSTORE: ${{ runner.temp }}/albayt.jks
@@ -59,6 +68,15 @@ jobs:
           ./gradlew :app:android:directReleaseFiles \
             -Palbayt.version="${VERSION_TAG#v}" \
             -Palbayt.releaseNotes="$notes"
+
+      # The app shows no advertising: the file must ask for nothing on advertising's behalf (ADR 0048).
+      - name: Check that the app file asks for no advertising permission
+        run: |
+          aapt2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | tail -1)aapt2"
+          apk="$(ls app/android/build/release/*.apk | head -1)"
+          if "$aapt2" dump permissions "$apk" | grep -E 'AD_ID|ADSERVICES|INSTALL_REFERRER'; then
+            echo "::error::The app file asks for an advertising permission"; exit 1
+          fi
 
       - name: Remove the signing key
         if: always()

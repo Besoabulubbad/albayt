@@ -71,6 +71,9 @@ sealed interface SettingsIntent : UiIntent {
 
     /** The row «القمر» under «التنبيهات». */
     data object OpenMoonReminders : SettingsIntent
+
+    /** The row «ما نحفظه عنك» under «الخصوصية». */
+    data object OpenWhatWeKeep : SettingsIntent
 }
 
 sealed interface SettingsEffect : UiEffect {
@@ -84,4 +87,6 @@ sealed interface SettingsEffect : UiEffect {
 
     /** Open the Moon page with its reminders. */
     data object OpenMoonReminders : SettingsEffect
+
+    data object OpenWhatWeKeep : SettingsEffect
 }

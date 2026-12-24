@@ -12,6 +12,9 @@ enum class AnalyticsConsent { Unknown, Granted, Denied }
 
 /** Where events go: Firebase Analytics once it is set up (plan, stage 1b); nothing before. */
 interface AnalyticsSink {
+    /** False where this build counts nothing at all: then the app does not say that it counts. */
+    val counts: Boolean get() = true
+
     fun log(name: String, params: Map<String, Any>)
     fun setUserProperty(name: String, value: String)
     fun setCollectionEnabled(enabled: Boolean)
@@ -22,6 +25,7 @@ interface AnalyticsSink {
 
 /** Sends nothing. Used until Firebase is set up, and in tests. */
 object NoAnalyticsSink : AnalyticsSink {
+    override val counts: Boolean get() = false
     override fun log(name: String, params: Map<String, Any>) = Unit
     override fun setUserProperty(name: String, value: String) = Unit
     override fun setCollectionEnabled(enabled: Boolean) = Unit
@@ -75,6 +79,9 @@ class Analytics(
 
     private val consentState = MutableStateFlow(initialConsent)
     private val holdsRole = MutableStateFlow(false)
+
+    /** Whether this build counts anything: not a developer's build, nor one without a place to send to. */
+    val counts: Boolean get() = sink.counts
 
     /** The switch's state, for «ما نحفظه عنك». */
     val consent: StateFlow<AnalyticsConsent> = consentState.asStateFlow()

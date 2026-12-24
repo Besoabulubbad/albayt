@@ -15,7 +15,7 @@ class NavigationTest {
 
     private val samples: List<AppNavKey> = listOf(
         HomeKey, MoonKey, MoonMonthKey, MoonCrescentKey, MoonMomentsKey, MoonSunKey, MoonWhyKey, MoonNowKey,
-        MoonRemindersKey, AccountKey,
+        MoonRemindersKey, AccountKey, SettingsKey, AboutKey, SourcesKey, WhatWeKeepKey,
         QuranHubKey,
         MushafKey(), MushafKey(page = 44), MushafKey(verseKey = "16:90"),
         MushafSearchKey(), MushafSearchKey("صبر"), DownloadsKey,

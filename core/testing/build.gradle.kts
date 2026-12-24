@@ -12,6 +12,8 @@ kotlin {
             api(project(":core:common"))
             // Fakes for the platform adapters.
             api(project(":core:platform"))
+            // RecordingSink: what the app would have sent.
+            api(project(":core:analytics"))
             api(libs.kotlinx.coroutines.test)
             api(libs.kotlinx.coroutines.core)
         }

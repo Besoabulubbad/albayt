@@ -1,6 +1,7 @@
 package app.albayt.feature.home
 
 import app.albayt.core.designsystem.component.HeadLine
+import app.albayt.core.designsystem.component.HeadNotice
 import app.albayt.core.designsystem.component.LineAction
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.domain.MoonToday
@@ -22,6 +23,17 @@ internal val homeSnapshots = listOf(
     SnapshotCase("home_withLine") {
         HomeScreen(HomeUiState(moon), {}) {
             HeadLine("تحديث متوفر", AppIcon.Download, text = "الإصدار ١٫١", action = LineAction("حدّث") {})
+        }
+    },
+    // The line that says counting is on (H1f); the app's shell gives the real one.
+    SnapshotCase("home_usageLine", fullMatrix = true) {
+        HomeScreen(HomeUiState(moon.copy(lunarNight = 15, lunarMonth = HijriMonth.Rajab)), {}) {
+            HeadNotice(
+                title = "نعدّ ما يُستخدم في البيت ، لنحسّنه",
+                text = "أعداد مجهولة ، وكلمات بحث لم نجد لها نتيجة. لا اسم ولا مدينة ولا ما تقرأ. وتوقفه متى شئت.",
+                first = LineAction("افتح الإعداد") {},
+                second = LineAction("حسنًا") {},
+            )
         }
     },
     SnapshotCase("home_beforeTheMoon") { HomeScreen(HomeUiState(), {}) },

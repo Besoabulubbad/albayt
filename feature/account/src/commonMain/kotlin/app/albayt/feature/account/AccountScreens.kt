@@ -36,6 +36,7 @@ import app.albayt.feature.account.resources.account_back
 import app.albayt.feature.account.resources.account_settings
 import app.albayt.feature.account.resources.account_settings_about
 import app.albayt.feature.account.resources.account_title
+import app.albayt.feature.account.resources.keep_title
 import app.albayt.feature.account.resources.sources_app_font
 import app.albayt.feature.account.resources.sources_app_font_from
 import app.albayt.feature.account.resources.sources_cities
@@ -98,9 +99,18 @@ fun AccountScreen(onBack: () -> Unit, onSettings: () -> Unit, onAbout: () -> Uni
     }
 }
 
-/** «عن البيت» (design v10 A8): the mark, the name, the [version] in use, one short paragraph, and the sources. */
+/**
+ * «عن البيت» (design v10 A8): the mark, the name, the [version] in use, one short paragraph, the sources, and the
+ * way to «ما نحفظه عنك». «قواعد البيت» joins with the live.
+ */
 @Composable
-fun AboutScreen(version: AppVersion, onBack: () -> Unit, onSources: () -> Unit, modifier: Modifier = Modifier) {
+fun AboutScreen(
+    version: AppVersion,
+    onBack: () -> Unit,
+    onSources: () -> Unit,
+    onWhatWeKeep: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val format = formatter()
     Page(stringResource(Res.string.about_title), onBack, modifier) {
         MarkHead(
@@ -120,6 +130,13 @@ fun AboutScreen(version: AppVersion, onBack: () -> Unit, onSources: () -> Unit, 
                 icon = AppIcon.Quran,
                 trailing = RowTrailing.Chevron,
                 onClick = onSources,
+            )
+            Divider()
+            ListRow(
+                title = stringResource(Res.string.keep_title),
+                icon = AppIcon.Locked,
+                trailing = RowTrailing.Chevron,
+                onClick = onWhatWeKeep,
             )
         }
     }

@@ -15,6 +15,7 @@ kotlin {
         commonTest.dependencies {
             // The ViewModel test runs the real use cases over a fixed sky and a short city list.
             implementation(project(":core:data"))
+            implementation(project(":core:analytics")) // the city's choice may be counted; here it is not
             implementation(libs.turbine)
         }
     }
