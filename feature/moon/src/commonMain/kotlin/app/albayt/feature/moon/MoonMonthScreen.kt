@@ -25,10 +25,12 @@ import app.albayt.core.domain.MoonNight
 import app.albayt.core.domain.NightName
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.model.MonthCount
 import app.albayt.feature.moon.resources.Res
 import app.albayt.feature.moon.resources.moon_back
 import app.albayt.feature.moon.resources.moon_door_month
 import app.albayt.feature.moon.resources.moon_month_count
+import app.albayt.feature.moon.resources.moon_month_count_full
 import app.albayt.feature.moon.resources.moon_month_earlier
 import app.albayt.feature.moon.resources.moon_month_later
 import app.albayt.feature.moon.resources.moon_night_began
@@ -122,7 +124,13 @@ private fun Nights(month: MoonMonth, selected: Int, format: AppFormatter, onInte
             )
         }
         BasicText(
-            stringResource(Res.string.moon_month_count, month.city.name),
+            stringResource(
+                when (month.count) {
+                    MonthCount.Crescent -> Res.string.moon_month_count
+                    MonthCount.FullMoon -> Res.string.moon_month_count_full
+                },
+                month.city.name,
+            ),
             style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted),
             modifier = Modifier.padding(start = Space.s20, end = Space.s20, top = Space.s6),
         )

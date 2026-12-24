@@ -30,6 +30,7 @@ import app.albayt.core.domain.Look
 import app.albayt.core.domain.TextSteps
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.model.MonthCount
 import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
 import app.albayt.feature.account.resources.Res
@@ -40,6 +41,11 @@ import app.albayt.feature.account.resources.settings_appearance
 import app.albayt.feature.account.resources.settings_appearance_dark
 import app.albayt.feature.account.resources.settings_appearance_light
 import app.albayt.feature.account.resources.settings_appearance_system
+import app.albayt.feature.account.resources.settings_month
+import app.albayt.feature.account.resources.settings_month_crescent
+import app.albayt.feature.account.resources.settings_month_crescent_about
+import app.albayt.feature.account.resources.settings_month_full
+import app.albayt.feature.account.resources.settings_month_full_about
 import app.albayt.feature.account.resources.settings_off
 import app.albayt.feature.account.resources.settings_on
 import app.albayt.feature.account.resources.settings_reminders
@@ -103,6 +109,7 @@ fun SettingsScreen(
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.s24)) {
             AppearanceGroup(look, onIntent)
             TextSizeGroup(look, onIntent)
+            MonthCountGroup(state.monthCount, onIntent)
             if (state.reminders) {
                 SectionHeader(stringResource(Res.string.settings_reminders), Modifier.sectionSpace())
                 RowList {
@@ -125,6 +132,34 @@ fun SettingsScreen(
             }
         }
     }
+}
+
+/**
+ * «بداية الشهر» (owner, 24 December 2026): how the nights of the moon's month are counted. Two choices, with one
+ * line that says what night 1 is by the one chosen, and one that says the moon's own times do not change with it.
+ */
+@Composable
+private fun MonthCountGroup(count: MonthCount, onIntent: (SettingsIntent) -> Unit) {
+    SectionHeader(stringResource(Res.string.settings_month), Modifier.sectionSpace())
+    val choices = listOf(
+        MonthCount.Crescent to stringResource(Res.string.settings_month_crescent),
+        MonthCount.FullMoon to stringResource(Res.string.settings_month_full),
+    )
+    SegmentedControl(
+        options = choices.map { it.second },
+        selected = choices.indexOfFirst { it.first == count },
+        onSelect = { onIntent(SettingsIntent.ChooseMonthCount(choices[it].first)) },
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Space.screenGutter),
+    )
+    val about = when (count) {
+        MonthCount.Crescent -> Res.string.settings_month_crescent_about
+        MonthCount.FullMoon -> Res.string.settings_month_full_about
+    }
+    BasicText(
+        stringResource(about),
+        style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted),
+        modifier = Modifier.padding(start = Space.s20, end = Space.s20, top = Space.s8),
+    )
 }
 
 @Composable

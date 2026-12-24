@@ -55,7 +55,7 @@ class HttpReleaseFeedTest {
 
     @Test
     fun what_was_learned_is_remembered_across_starts() = runAppTest { dispatchers ->
-        val folder: File = Files.createTempDirectory("update").toFile()
+        val folder: File = Files.createTempDirectory("update").toFile().goesWithTheTests()
         assertNull(FileUpdateMemory(folder, dispatchers).known())
         FileUpdateMemory(folder, dispatchers).remember(release)
         assertEquals(release, FileUpdateMemory(folder, dispatchers).known())
@@ -68,7 +68,7 @@ class HttpReleaseFeedTest {
 
     @Test
     fun where_a_version_was_heard_of_is_remembered_with_it_and_forgotten_with_it() = runAppTest { dispatchers ->
-        val folder: File = Files.createTempDirectory("update").toFile()
+        val folder: File = Files.createTempDirectory("update").toFile().goesWithTheTests()
         assertEquals(false, FileUpdateMemory(folder, dispatchers).early())
         FileUpdateMemory(folder, dispatchers).remember(release, early = true)
         assertEquals(true, FileUpdateMemory(folder, dispatchers).early())

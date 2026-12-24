@@ -190,6 +190,8 @@ Also decided while building, where the package is silent:
   - **In الإعدادات** the group «التنبيهات» has the one row «القمر», with the bell's icon and the line «ليلة الهلال ، والبدر ، والخسوف والكسوف»; the live's switches join it with the live.
   - **Not on the iPhone yet:** it has no leave to notify, so no bell or switch is drawn there.
 
+- **«بداية الشهر» in الإعدادات** (ADR 0046; the board has no such choice): its place is after the text size and before «التنبيهات»; it is the two-part control the appearance uses, «من الهلال» and «من البدر»; under it one line in `caption` says what night 1 is by the one chosen and that the moon's own times do not change. Counted from the full moon: the month's page names the crescent's night where the crescent is, in the middle; the crescent's page says «الهلال أول مساء يغرب فيه القمر بعد الشمس.»; the crescent's reminder is titled «هلال شعبان الليلة».
+
 - **A required update found in the background** takes U4's title in its notification, «حدّث البيت لتكمل», in place of «تحديث متوفر للبيت». Once it downloads, is ready or stops, the notification says so with U6's own titles, as for any update.
 - **Installing, which the board does not draw:** from «ثبّت» until Android's installer is done, closed or stopped, the update's line, its row and the required update's page read «يُثبَّت التحديث», with the turning ring (`.spin`) where the button was. The words under them stay.
 - **The update's notification, where U6 is silent:**

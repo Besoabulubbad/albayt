@@ -2,6 +2,7 @@ package app.albayt.feature.account
 
 import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.Look
+import app.albayt.core.model.MonthCount
 import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.UpdateFailure
@@ -19,6 +20,10 @@ internal val accountSnapshots = listOf(
     SnapshotCase("settings", fullMatrix = true) { SettingsScreen(settings(row(checked = today)), {}) },
     SnapshotCase("settings_dark_large") {
         SettingsScreen(settings(row(checked = CheckedAt.Unreachable), Look(Appearance.Dark, 1.5f)), {})
+    },
+    // «بداية الشهر» with the count from the full moon chosen.
+    SnapshotCase("settings_month_from_full_moon", fullMatrix = true) {
+        SettingsScreen(settings(row(checked = today)).copy(monthCount = MonthCount.FullMoon), {})
     },
     // A build that cannot remind (the iPhone app, for now) has no «التنبيهات».
     SnapshotCase("settings_no_reminders") { SettingsScreen(SettingsUiState(Look(), row(checked = today)), {}) },

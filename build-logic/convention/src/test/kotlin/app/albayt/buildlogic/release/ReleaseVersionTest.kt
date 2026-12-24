@@ -41,7 +41,10 @@ class ReleaseVersionTest {
 
     @Test
     fun `the small file describes the app file it stands beside`() {
-        val app = File.createTempFile("albayt", ".apk").apply { writeBytes(ByteArray(3) { it.toByte() }) }
+        val app = File.createTempFile("albayt", ".apk").apply {
+            deleteOnExit()
+            writeBytes(ByteArray(3) { it.toByte() })
+        }
         val text = ReleaseFile.write(
             version = ReleaseVersion.parse("0.1.1"),
             url = "https://example.org/v0.1.1/albayt.apk",
@@ -70,7 +73,10 @@ class ReleaseVersionTest {
 
     @Test
     fun `a file that would lock everyone out or be fetched in the clear is refused`() {
-        val app = File.createTempFile("albayt", ".apk").apply { writeBytes(ByteArray(1)) }
+        val app = File.createTempFile("albayt", ".apk").apply {
+            deleteOnExit()
+            writeBytes(ByteArray(1))
+        }
         val version = ReleaseVersion.parse("0.1.1")
         assertFailsWith<IllegalArgumentException> {
             ReleaseFile.write(version, "https://example.org/a.apk", app, "", ReleaseVersion.parse("0.1.2"), 26)

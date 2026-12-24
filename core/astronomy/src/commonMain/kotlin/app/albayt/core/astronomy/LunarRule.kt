@@ -22,6 +22,14 @@ internal object LunarRule {
     fun sunsetBefore(observer: Observer, time: Time): Time =
         searchRiseSet(Body.Sun, observer, Direction.Set, time.addDays(-MINUTE), -REACH_DAYS) ?: throw NoSunset()
 
+    /** The last sunset at or before [time]: the one the night [time] falls in began at. */
+    fun sunsetAtOrBefore(observer: Observer, time: Time): Time =
+        searchRiseSet(Body.Sun, observer, Direction.Set, time, -REACH_DAYS) ?: throw NoSunset()
+
+    /** The first sunset at or after [time]. */
+    fun sunsetAtOrAfter(observer: Observer, time: Time): Time =
+        searchRiseSet(Body.Sun, observer, Direction.Set, time, REACH_DAYS) ?: throw NoSunset()
+
     /** The first sunset after [conjunction] whose evening sees the moon set after the sun. */
     fun firstNight(observer: Observer, conjunction: Time): Time {
         var sunset = searchRiseSet(Body.Sun, observer, Direction.Set, conjunction, REACH_DAYS) ?: throw NoSunset()
@@ -37,12 +45,15 @@ internal object LunarRule {
     fun moonsetNear(observer: Observer, sunset: Time): Time? =
         searchRiseSet(Body.Moon, observer, Direction.Set, sunset.addDays(-QUARTER_DAY), HALF_DAY)
 
-    fun previousNewMoon(before: Time): Time {
-        var found = searchMoonPhase(0.0, before.addDays(-SYNODIC_SEARCH), SYNODIC_SEARCH) ?: throw NoSunset()
-        var next = searchMoonPhase(0.0, found.addDays(1.0), SYNODIC_SEARCH)
+    fun previousNewMoon(before: Time): Time = previousPhase(0.0, before)
+
+    /** The last time at or before [before] the moon's elongation from the sun was [angle] (0 new, 180 full). */
+    fun previousPhase(angle: Double, before: Time): Time {
+        var found = searchMoonPhase(angle, before.addDays(-SYNODIC_SEARCH), SYNODIC_SEARCH) ?: throw NoSunset()
+        var next = searchMoonPhase(angle, found.addDays(1.0), SYNODIC_SEARCH)
         while (next != null && next.ut <= before.ut) {
             found = next
-            next = searchMoonPhase(0.0, found.addDays(1.0), SYNODIC_SEARCH)
+            next = searchMoonPhase(angle, found.addDays(1.0), SYNODIC_SEARCH)
         }
         return found
     }

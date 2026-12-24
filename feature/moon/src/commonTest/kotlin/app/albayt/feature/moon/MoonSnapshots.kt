@@ -7,6 +7,7 @@ import app.albayt.core.model.Country
 import app.albayt.core.model.Culmination
 import app.albayt.core.model.HijriMonth
 import app.albayt.core.model.HorizonEvent
+import app.albayt.core.model.MonthCount
 import app.albayt.core.model.MoonPhaseName
 import app.albayt.core.model.NearStar
 import app.albayt.core.model.Place
@@ -81,9 +82,17 @@ internal val moonSnapshots = listOf(
     SnapshotCase("moonMonth_notSeen") { MoonMonthScreen(MoonMonthUiState(BoardMonth.rajab, selected = 29), {}) },
     SnapshotCase("moonMonth_another") { MoonMonthScreen(MoonMonthUiState(anotherMonth, selected = 0), {}) },
     SnapshotCase("moonMonth_unavailable") { MoonMonthScreen(MoonMonthUiState(unavailable = true), {}) },
+    // Counted from the full moon: the line under the card says so.
+    SnapshotCase("moonMonth_fromFullMoon") {
+        MoonMonthScreen(MoonMonthUiState(BoardMonth.rajab.copy(count = MonthCount.FullMoon), selected = 14), {})
+    },
     // The next crescent (H6): the board's, low and thin; one that is plain to see; one seen from the south.
     SnapshotCase("moonCrescent", fullMatrix = true) {
         MoonCrescentScreen(MoonCrescentUiState(BoardMonth.shaban, remind = true), {})
+    },
+    // Counted from the full moon, the crescent's evening is not night 1, and the last line says what the crescent is.
+    SnapshotCase("moonCrescent_fromFullMoon") {
+        MoonCrescentScreen(MoonCrescentUiState(BoardMonth.shaban.copy(count = MonthCount.FullMoon), remind = false), {})
     },
     SnapshotCase("moonCrescent_remindOff") {
         MoonCrescentScreen(MoonCrescentUiState(BoardMonth.shaban, remind = false), {})

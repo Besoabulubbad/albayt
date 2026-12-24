@@ -10,7 +10,7 @@ import kotlin.test.assertNull
 
 class AndroidPageFontCacheTest {
 
-    private val dir = Files.createTempDirectory("fonts").toFile()
+    private val dir = Files.createTempDirectory("fonts").toFile().goesWithTheTests()
     private val woff = TestFonts.woff(TestFonts.tables(listOf(0xFC41)))
     private val files = AndroidFontFiles(dir.resolve("store/qpc-v1"))
     private val store = testStore(files)

@@ -144,6 +144,8 @@
     <string name="moon_crescent_after">%1$s يبقى %2$s وارتفاعه %3$s.</string>
     <string name="moon_crescent_before">%1$s يغرب القمر قبل الشمس %2$s ، فلا هلال.</string>
     <string name="moon_crescent_rule">الليلة ١ عندنا أول مساء يغرب فيه القمر بعد الشمس.</string>
+    <string name="moon_crescent_rule_full">الهلال أول مساء يغرب فيه القمر بعد الشمس.</string>
+    <string name="moon_month_count_full">العدّ من البدر في %1$s: الليلة ١ أول ليلة بعد اكتمال القمر ، والشهر يحمل اسم شهر بدره.</string>
 
     <!-- Notable moments (H10) -->
     <string name="moon_moments_about">ما يُرى من مدينتك ، القادم منها</string>
@@ -313,6 +315,8 @@
     <string name="moon_remind_channel_about">ليلة الهلال ، والبدر ، والخسوف والكسوف ، ولحظات اخترتها</string>
     <string name="moon_remind_crescent_text">يغرب القمر %1$s ، بعد الشمس %2$s.</string>
     <string name="moon_remind_crescent_plain">أول ليلة من الشهر.</string>
+    <string name="moon_remind_crescent_title_full">هلال %1$s الليلة</string>
+    <string name="moon_remind_crescent_plain_full">أول مساء يغرب فيه القمر بعد الشمس.</string>
     <string name="moon_remind_full_title">الليلة بدر</string>
     <string name="moon_remind_full_rose">أشرق القمر %1$s من %2$s.</string>
     <string name="moon_remind_full_rises">يشرق القمر %1$s من %2$s.</string>

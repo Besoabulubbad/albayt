@@ -12,7 +12,9 @@ class QuranDatabaseBuilderTest {
 
     private val sources = File(System.getProperty("albayt.quranSources"))
     private val db: File by lazy {
-        createTempDirectory("quran").toFile().resolve("quran.db").also { out ->
+        createTempDirectory("quran").toFile()
+            .also { folder -> Runtime.getRuntime().addShutdownHook(Thread { folder.deleteRecursively() }) }
+            .resolve("quran.db").also { out ->
             QuranDatabaseBuilder.build(
                 QuranDatabaseBuilder.Sources(
                     tanzil = sources.resolve("quran-simple.txt"),

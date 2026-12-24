@@ -37,7 +37,7 @@ import kotlin.test.assertTrue
  */
 class PhoneAppFileTest {
 
-    private val folder: File = Files.createTempDirectory("update").toFile()
+    private val folder: File = Files.createTempDirectory("update").toFile().goesWithTheTests()
     private val app = ByteArray(300_000) { (it * 31 % 251).toByte() }
     private val release = release(1001, app)
 

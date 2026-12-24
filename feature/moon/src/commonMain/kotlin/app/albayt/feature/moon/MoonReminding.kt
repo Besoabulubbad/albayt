@@ -3,16 +3,17 @@ package app.albayt.feature.moon
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.domain.ChosenMoment
-import app.albayt.core.domain.CityChoice
 import app.albayt.core.domain.MoonReminder
 import app.albayt.core.domain.MoonReminderChoices
 import app.albayt.core.domain.MoonReminderKind
 import app.albayt.core.domain.MoonReminderPlan
 import app.albayt.core.domain.MoonReminderSettings
+import app.albayt.core.domain.MoonRemindersAsked
 import app.albayt.core.domain.PlanMoonReminders
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.AppLanguage
 import app.albayt.core.localization.pluralCategory
+import app.albayt.core.model.MonthCount
 import app.albayt.core.model.NotableMoment
 import app.albayt.core.model.SolarEclipseKind
 import app.albayt.core.platform.Reminder
@@ -28,7 +29,9 @@ import app.albayt.feature.moon.resources.moon_night
 import app.albayt.feature.moon.resources.moon_remind_channel
 import app.albayt.feature.moon.resources.moon_remind_channel_about
 import app.albayt.feature.moon.resources.moon_remind_crescent_plain
+import app.albayt.feature.moon.resources.moon_remind_crescent_plain_full
 import app.albayt.feature.moon.resources.moon_remind_crescent_text
+import app.albayt.feature.moon.resources.moon_remind_crescent_title_full
 import app.albayt.feature.moon.resources.moon_remind_eclipse_text
 import app.albayt.feature.moon.resources.moon_remind_full_plain
 import app.albayt.feature.moon.resources.moon_remind_full_rises
@@ -40,7 +43,6 @@ import app.albayt.feature.moon.resources.moon_span_hours
 import app.albayt.feature.moon.resources.moon_span_hours_minutes
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getString
 import kotlin.math.roundToInt
@@ -66,12 +68,12 @@ class MoonReminding(private val settings: MoonReminderSettings, private val remi
 
 /**
  * Keeps the phone's alarms in step with what the person asked for. For as long as the app runs, every change of a
- * choice or of the city works the coming year's reminders out again and sets them in the place of the old ones; and
- * since it also does so each time the app opens, the year moves on with the person.
+ * choice, of the city or of the way the month is counted works the coming year's reminders out again and sets them
+ * in the place of the old ones; and since it also does so each time the app opens, the year moves on with the
+ * person.
  */
 class MoonReminderSync(
-    private val settings: MoonReminderSettings,
-    private val choice: CityChoice,
+    private val asked: MoonRemindersAsked,
     private val plan: PlanMoonReminders,
     private val reminders: Reminders,
     private val clock: AppClock,
@@ -81,8 +83,8 @@ class MoonReminderSync(
 
     suspend fun keep() {
         if (!reminders.supported) return
-        settings.prune(clock.now())
-        combine(settings.choices, choice.city) { choices, city -> choices to city }.collectLatest { (choices, city) ->
+        asked.prune(clock.now())
+        asked.changes.collectLatest { (choices, city) ->
             val kinds = if (city != null && choices.kinds.isNotEmpty()) {
                 words.of(withContext(dispatchers.default) { plan(city, choices.kinds) })
             } else {
@@ -119,11 +121,20 @@ internal class MoonReminderWords {
 
     /** «الليلة ١ من شعبان» · «يغرب القمر ٦:١٩ م ، بعد الشمس بـ ٣١ دقيقة.» */
     private suspend fun crescent(reminder: MoonReminder.CrescentNight, plan: MoonReminderPlan): Reminder {
-        val title = getString(Res.string.moon_night, format.digits(1), getString(monthName(reminder.month)))
+        val month = getString(monthName(reminder.month))
+        // Counted from the full moon, the crescent's evening is not night 1: the title then names the crescent.
+        val fromFull = plan.count == MonthCount.FullMoon
+        val title = if (fromFull) {
+            getString(Res.string.moon_remind_crescent_title_full, month)
+        } else {
+            getString(Res.string.moon_night, format.digits(1), month)
+        }
         val moonset = reminder.evening.moonset
         val lag = reminder.evening.lagMinutes
         val text = if (moonset != null && lag != null) {
             getString(Res.string.moon_remind_crescent_text, format.time(moonset.time, plan.zone), bySpan(lag))
+        } else if (fromFull) {
+            getString(Res.string.moon_remind_crescent_plain_full)
         } else {
             getString(Res.string.moon_remind_crescent_plain)
         }

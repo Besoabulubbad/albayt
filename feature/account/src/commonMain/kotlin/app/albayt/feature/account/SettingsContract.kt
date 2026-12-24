@@ -2,6 +2,7 @@ package app.albayt.feature.account
 
 import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.Look
+import app.albayt.core.model.MonthCount
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.UpdateState
 import app.albayt.core.ui.UiEffect
@@ -37,13 +38,15 @@ data class UpdateRow(
  * الإعدادات (design v10 A3), with what is built: the appearance, the text size and the update. [look] is null only
  * until it is read from the device, and [earlyVersions] is read with it: whether the person takes every tried
  * version before it becomes the newest for everyone (ADR 0043). [reminders] says whether this build can remind:
- * where it can, the group «التنبيهات» has the row «القمر», which opens the moon's reminders (H4c).
+ * where it can, the group «التنبيهات» has the row «القمر», which opens the moon's reminders (H4c). [monthCount]
+ * is how the person counts the month: the app's own way, from the crescent, or from the full moon.
  */
 data class SettingsUiState(
     val look: Look? = null,
     val update: UpdateRow,
     val earlyVersions: Boolean = false,
     val reminders: Boolean = false,
+    val monthCount: MonthCount = MonthCount.Crescent,
 ) : UiState
 
 sealed interface SettingsIntent : UiIntent {
@@ -62,6 +65,9 @@ sealed interface SettingsIntent : UiIntent {
 
     /** «ثبّت». */
     data object Install : SettingsIntent
+
+    /** «بداية الشهر»: from the crescent, or from the full moon. */
+    data class ChooseMonthCount(val count: MonthCount) : SettingsIntent
 
     /** The row «القمر» under «التنبيهات». */
     data object OpenMoonReminders : SettingsIntent

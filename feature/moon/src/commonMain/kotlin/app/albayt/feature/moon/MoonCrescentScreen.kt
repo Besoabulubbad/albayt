@@ -25,6 +25,7 @@ import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.CrescentAhead
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.model.MonthCount
 import app.albayt.feature.moon.resources.Res
 import app.albayt.feature.moon.resources.moon_back
 import app.albayt.feature.moon.resources.moon_crescent_after
@@ -34,6 +35,7 @@ import app.albayt.feature.moon.resources.moon_crescent_of
 import app.albayt.feature.moon.resources.moon_crescent_remind
 import app.albayt.feature.moon.resources.moon_crescent_remind_about
 import app.albayt.feature.moon.resources.moon_crescent_rule
+import app.albayt.feature.moon.resources.moon_crescent_rule_full
 import app.albayt.feature.moon.resources.moon_degrees
 import app.albayt.feature.moon.resources.moon_door_crescent
 import app.albayt.feature.moon.resources.moon_fact_height
@@ -188,7 +190,13 @@ private fun Seeing(crescent: CrescentAhead, format: AppFormatter) {
                 byMinutes(abs(lag).roundToInt(), format),
             )
         },
-        stringResource(Res.string.moon_crescent_rule),
+        // Counted from the full moon, this evening is not night 1: the sentence then says what the crescent is.
+        stringResource(
+            when (crescent.count) {
+                MonthCount.Crescent -> Res.string.moon_crescent_rule
+                MonthCount.FullMoon -> Res.string.moon_crescent_rule_full
+            },
+        ),
     ).joinToString(" ")
     BasicText(
         why,
