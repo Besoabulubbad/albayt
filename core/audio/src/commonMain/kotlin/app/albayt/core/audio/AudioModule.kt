@@ -12,7 +12,11 @@ import org.koin.dsl.module
 /** The platform's [AudioEngine], and its storage and scheduler for downloads. */
 internal expect val audioEngineModule: Module
 
-/** Koin module: one [RecitationPlayer] for the app, over the platform engine, and one [RecitationDownloader]. */
+/**
+ * Koin module: one [RecitationPlayer] for the app, over the platform engine, and one [RecitationDownloader]. The
+ * player lives as long as the app, not as long as a screen: it follows the recitation, and counts «مؤقت النوم», while
+ * the app is in the background. The domain gives it the surahs' names, the person's choices and the usage counts.
+ */
 val audioModule: Module = module {
     includes(audioEngineModule)
     single { HttpClient() }
@@ -20,5 +24,15 @@ val audioModule: Module = module {
     single { RecitationStore(get()) }
     single<RecitationSource> { DeviceFirstRecitationSource(get(), get<FunctionRecitationSource>(), get()) }
     single { RecitationDownloader(get(), get<FunctionRecitationSource>(), get(), get(), get()) }
-    single { RecitationPlayer(get(), get(), CoroutineScope(SupervisorJob() + Dispatchers.Main), names = get()) }
+    single {
+        RecitationPlayer(
+            source = get(),
+            engine = get(),
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
+            names = get(),
+            choices = get(),
+            clock = get(),
+            usage = get(),
+        )
+    }
 }

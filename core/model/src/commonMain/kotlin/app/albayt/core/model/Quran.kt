@@ -9,6 +9,9 @@ data class AyahKey(val surah: Int, val ayah: Int) {
 
     override fun toString(): String = "$surah:$ayah"
 
+    /** The Mushaf's order: `a < b` when [a] comes before [b]. */
+    operator fun compareTo(other: AyahKey): Int = compareValuesBy(this, other, AyahKey::surah, AyahKey::ayah)
+
     companion object {
         const val SURAH_COUNT = 114
     }

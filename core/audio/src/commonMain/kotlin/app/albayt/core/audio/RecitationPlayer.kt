@@ -1,11 +1,14 @@
 package app.albayt.core.audio
 
 import app.albayt.core.audio.download.RecitationStore
+import app.albayt.core.common.AppClock
 import app.albayt.core.common.AppResult
 import app.albayt.core.common.DispatcherProvider
+import app.albayt.core.common.SystemAppClock
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.PlayScope
 import app.albayt.core.model.PlaybackState
+import app.albayt.core.model.RecitationEnd
 import app.albayt.core.model.RecitationRepeat
 import app.albayt.core.model.SurahRecitation
 import kotlinx.coroutines.CoroutineScope
@@ -18,6 +21,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
 
 /** Where a recitation comes from: one surah's file and its ayahs' timings (ADR 0007). */
 interface RecitationSource {
@@ -62,32 +69,68 @@ interface AudioEngine {
 }
 
 /**
- * The recitation (design v8 MushafPlay, ADR 0007): plays one ayah («استمع») or from an ayah onwards («من هنا»),
- * following the timings to know the ayah being recited, repeating an ayah or the surah, and moving to the next surah
- * when one ends. Every surah is one file; the engine is asked where it is every [tickMs].
+ * The recitation (design v8 MushafPlay, ADR 0007; design v10 Q4 and Q5): plays one ayah («استمع»), from an ayah
+ * onwards, or exactly the selected ayahs, following the timings to know the ayah being recited, repeating an ayah or
+ * the surah, and moving to the next surah when one ends. Every surah is one file; the engine is asked where it is
+ * every [tickMs], and sooner when an ayah is about to end.
+ *
+ * **Where it stops by itself.** A recitation that runs on from an ayah stops after the last ayah of the person's
+ * «استمع حتى» ([choices]), which may be in a later surah. «مؤقت النوم» stops any recitation at the end of the ayah
+ * being recited once its time, counted on [clock], has run out. Either way [PlaybackState.ended] says why.
+ *
+ * **A recitation, for the timer and the counts,** begins when sound is asked for from silence or in place of another
+ * recitation, and is over when it ends by itself, fails, or the person stops it. Pausing, playing on and skipping
+ * are inside it. [usage] is told of its start and of its end.
  */
+@Suppress(
+    "TooManyFunctions", // one player: its controls, its limits and its timer are one state
+    "LongParameterList", // the sound's three parts, then what the domain answers: names, choices, the clock, counts
+)
 class RecitationPlayer(
     private val source: RecitationSource,
     private val engine: AudioEngine,
     private val scope: CoroutineScope,
     private val tickMs: Long = TICK_MS,
     private val names: SurahNames = SurahNames { null },
+    private val choices: ListeningChoices = ListeningChoices.Default,
+    private val clock: AppClock = SystemAppClock(),
+    private val usage: RecitationUsage = RecitationUsage.None,
 ) {
     private val playback = MutableStateFlow(PlaybackState())
 
     val state: StateFlow<PlaybackState> = playback.asStateFlow()
 
+    private val sleepIn = MutableStateFlow<Duration?>(null)
+
+    /**
+     * The time left on «مؤقت النوم», in whole seconds, or null while no timer runs. At zero the recitation stops
+     * with the ayah being recited.
+     */
+    val sleepLeft: StateFlow<Duration?> = sleepIn.asStateFlow()
+
     private var loaded: SurahRecitation? = null
     private var job: Job? = null
 
-    /** «استمع»: this ayah, then stop (or again and again with the ayah repeated). */
-    fun playAyah(key: AyahKey) = start(PlayScope.Ayah(key))
+    /** The recitation under way, from its start to its end: what the timer and the counts belong to. */
+    private var run: Run? = null
 
-    /** From this ayah onwards, surah after surah. */
-    fun playFrom(key: AyahKey) = start(PlayScope.FromHere(key))
+    /** The last ayah a recitation that runs on recites; null for one ayah and for a selection, which have their own. */
+    private var limit: AyahKey? = null
+
+    /** «استمع حتى» was changed while reciting: the limit is asked for again at the next look. */
+    private var limitChanged = false
+
+    private var sleepAt: Instant? = null
+    private var countdown: Job? = null
+
+    /** «استمع»: this ayah, then stop (or again and again with the ayah repeated). */
+    fun playAyah(key: AyahKey) = begin(PlayScope.Ayah(key))
+
+    /** From this ayah onwards, as far as «استمع حتى» says. */
+    fun playFrom(key: AyahKey) = begin(PlayScope.FromHere(key))
 
     /** Exactly [from] to [to] (in Mushaf order), then stop. */
-    fun playRange(from: AyahKey, to: AyahKey) = start(PlayScope.Range(from, to))
+    fun playRange(from: AyahKey, to: AyahKey) = begin(PlayScope.Range(from, to))
 
     /** Also while the sound is still being fetched: it is then ready, and does not start by itself. */
     fun pause() {
@@ -96,25 +139,28 @@ class RecitationPlayer(
     }
 
     /**
-     * Plays on. When the play had finished («استمع» reached its ayah's end), it starts that ayah again rather than
-     * running on unfollowed into the next one.
+     * Plays on. A recitation that had ended starts again: one ayah or a selection that finished from its start; what
+     * the sleep timer stopped, and what ran on to its «استمع حتى», from the ayah after the last one recited.
      */
     fun resume() {
-        val play = playback.value.scope ?: return
-        if (job?.isActive != true) {
-            // A finished play starts again: the same ayah or range; from where it was, onwards.
-            val at = playback.value.current ?: play.start
-            start(if (play is PlayScope.FromHere) PlayScope.FromHere(at) else play)
-            return
-        }
-        scope.launch { engine.play() }
+        val now = playback.value
+        val play = now.scope ?: return
+        // Ended, or failed: there is nothing under way to play on.
+        if (run == null) return start(onwards(play, now))
         playback.update { it.copy(playing = true) }
+        scope.launch {
+            engine.play()
+            // A timer that ran out while the recitation was paused counts again from this play.
+            if (sleepAt == null) armSleep()
+        }
     }
 
     fun stop() {
         job?.cancel()
+        endRun(RecitationStop.User)
         // The engine is emptied, so the next play loads its surah again.
         loaded = null
+        limit = null
         scope.launch { engine.stop() }
         playback.value = PlaybackState(speed = playback.value.speed, repeat = playback.value.repeat)
     }
@@ -130,42 +176,118 @@ class RecitationPlayer(
     }
 
     /**
-     * The next or previous ayah. Past a surah's last ayah, the next surah's first; before a surah's first ayah, it
-     * stays (the previous surah's last ayah would need its file first).
+     * The next or previous ayah. Past a surah's last ayah, the next surah's first; before a surah's first ayah, and
+     * after the Mushaf's last, it stays (the previous surah's last ayah would need its file first).
      */
     fun skip(forward: Boolean) {
         val surah = loaded
         val current = playback.value.current
         val playing = playback.value.scope
         if (surah == null || current == null || playing == null) return
-        val index = surah.ayahs.indexOfFirst { it.key == current }
-        val target = surah.ayahs.getOrNull(if (forward) index + 1 else index - 1)?.key
-            ?: AyahKey(surah.surah + 1, 1).takeIf { forward && surah.surah < LAST_SURAH }
-            ?: return
+        val target = (if (forward) after(current) else surah.ayahs.getOrNull(surah.indexOf(current) - 1)?.key) ?: return
         start(
             when (playing) {
                 is PlayScope.Ayah -> PlayScope.Ayah(target)
                 is PlayScope.FromHere -> PlayScope.FromHere(target)
                 // Inside the range only: past its end there is nothing to skip to.
-                is PlayScope.Range -> if (before(playing.end, target)) return else PlayScope.Range(target, playing.end)
+                is PlayScope.Range -> if (playing.end < target) return else PlayScope.Range(target, playing.end)
             },
         )
     }
 
+    /**
+     * «استمع حتى» was changed: a recitation that runs on takes the new limit from the ayah being recited. One that
+     * starts later asks for it then.
+     */
+    fun untilChanged() {
+        limitChanged = true
+    }
+
+    /**
+     * «مؤقت النوم» was changed: for a recitation under way the new time counts from now, and «off» ends the count.
+     * One that starts later asks for it then.
+     */
+    fun sleepTimerChanged() {
+        if (run != null) scope.launch { armSleep() }
+    }
+
+    /** A recitation the person asks for takes the place of the one under way. */
+    private fun begin(play: PlayScope) {
+        endRun(RecitationStop.User)
+        start(play)
+    }
+
     private fun start(play: PlayScope) {
         job?.cancel()
+        if (run == null) {
+            run = Run(clock.now())
+            usage.started(selection = play is PlayScope.Range)
+            scope.launch { armSleep() }
+        }
         // The wish to play holds from the tap; that no sound comes yet is said until the engine has it.
-        playback.update { it.copy(scope = play, current = play.start, playing = true, loading = true, failed = false) }
+        playback.update {
+            it.copy(scope = play, current = play.start, playing = true, loading = true, failed = false, ended = null)
+        }
         job = scope.launch {
             val surah = load(play.start.surah) ?: return@launch
             val timing = surah.timing(play.start) ?: return@launch fail()
+            limit = if (play is PlayScope.FromHere) limitAt(play.start, surah) else null
+            limitChanged = false
             engine.setSpeed(playback.value.speed)
             seek(timing.fromMs)
             // Paused while it was being fetched: it stays ready, and waits for the person.
             if (playback.value.playing) engine.play()
             follow(play)
+            if (playback.value.ended != null) watch()
         }
     }
+
+    /**
+     * After an end the engine is silent, and stays loaded. Play asked for from outside the app (the lock screen, the
+     * notification, a headset) is then taken as the app's own play, so that it is followed, has its limit and its
+     * timer, and is counted: sound is never left to run on with nobody following it.
+     */
+    private suspend fun watch() {
+        // The engine's word that it is playing counts only once it has been seen silent after the stop.
+        var silent = false
+        while (scope.isActive) {
+            delay(tickMs)
+            val playing = engine.position().playing
+            if (playing && silent) {
+                engine.pause()
+                return resume()
+            }
+            silent = silent || !playing
+        }
+    }
+
+    /** Where [play] goes on after it ended ([resume]); as it was when it had not ended by itself. */
+    private fun onwards(play: PlayScope, now: PlaybackState): PlayScope {
+        val at = now.current ?: play.start
+        // After the Mushaf's last ayah there is nothing to go on to: that ayah again.
+        val next = after(at) ?: at
+        return when (play) {
+            is PlayScope.Ayah -> play
+            is PlayScope.Range -> if (now.ended == RecitationEnd.SleepTimer) PlayScope.Range(next, play.end) else play
+            is PlayScope.FromHere -> PlayScope.FromHere(if (now.ended == null) at else next)
+        }
+    }
+
+    /** The ayah after [key]: the next in its surah, then the next surah's first; null after the Mushaf's last. */
+    private fun after(key: AyahKey): AyahKey? {
+        val surah = loaded?.takeIf { it.surah == key.surah } ?: return null
+        return surah.ayahs.getOrNull(surah.indexOf(key) + 1)?.key
+            ?: if (surah.surah < LAST_SURAH) AyahKey(surah.surah + 1, 1) else null
+    }
+
+    private fun SurahRecitation.indexOf(key: AyahKey) = ayahs.indexOfFirst { it.key == key }
+
+    /**
+     * The last ayah a recitation that runs on from [from] recites. What cannot be told, or would lie behind, ends
+     * with the surah: it never runs on unasked.
+     */
+    private suspend fun limitAt(from: AyahKey, surah: SurahRecitation): AyahKey =
+        choices.lastAyah(from)?.takeUnless { it < from } ?: surah.ayahs.last().key
 
     /** Loads [number]'s recitation into the engine (once per surah), or marks the play failed. */
     private suspend fun load(number: Int): SurahRecitation? {
@@ -198,31 +320,57 @@ class RecitationPlayer(
     }
 
     private fun fail() {
+        endRun(RecitationStop.Error)
         playback.update { it.copy(loading = false, playing = false, failed = true) }
     }
 
     /** Follows the engine: the ayah being recited, the end of the scope, repeats, and the next surah. */
     private suspend fun follow(play: PlayScope) {
         var surah = loaded ?: return
+        var wait = tickMs
         while (scope.isActive) {
-            delay(tickMs)
+            delay(wait)
+            wait = tickMs
             val at = engine.position()
+            heard(sounding = at.playing && !at.waiting && !at.ended)
+            if (limitChanged) relimit(play, surah)
             if (!at.playing && !at.ended) {
                 playback.update { it.copy(playing = false, loading = false) }
                 continue
             }
             when (val step = step(play, surah, at)) {
                 is Step.Again -> seek(step.fromMs)
-                Step.Done -> {
-                    engine.pause()
-                    playback.update { it.copy(playing = false, loading = false, current = play.start) }
-                    return
-                }
+                is Step.Done -> return finish(step.why, play)
                 Step.SurahEnded -> surah = nextSurah(surah, play) ?: return
-                is Step.Reciting ->
-                    playback.update { it.copy(current = step.key, playing = true, loading = at.waiting) }
+                is Step.Reciting -> wait = reciting(step.key, surah, at)
             }
         }
+    }
+
+    /** [key] is being recited. Answers how long until the next look. */
+    private suspend fun reciting(key: AyahKey, surah: SurahRecitation, at: EnginePosition): Long {
+        playback.update { it.copy(current = key, playing = true, loading = at.waiting) }
+        // A place past the limit was not reached by reciting (the lock screen's bar can move there): it takes the
+        // limit of where it is, as a skip does.
+        if (limit?.let { it < key } == true) limit = limitAt(key, surah)
+        return if (at.waiting) tickMs else untilItEnds(key, surah, at)
+    }
+
+    /** The new «استمع حتى», from the ayah being recited. */
+    private suspend fun relimit(play: PlayScope, surah: SurahRecitation) {
+        limitChanged = false
+        val at = playback.value.current?.takeIf { it.surah == surah.surah } ?: return
+        if (play is PlayScope.FromHere) limit = limitAt(at, surah)
+    }
+
+    /**
+     * How long until the next look: a tick, or less when the ayah being recited ends sooner, so that what follows an
+     * ayah's end (a stop, a repeat) is decided at its last word and not a tick into the next ayah.
+     */
+    private fun untilItEnds(key: AyahKey, surah: SurahRecitation, at: EnginePosition): Long {
+        val end = surah.timing(key)?.toMs ?: return tickMs
+        val left = ((end - at.ms) / playback.value.speed).toLong()
+        return if (left < tickMs) left.coerceAtLeast(SOONEST_LOOK_MS) else tickMs
     }
 
     /** What follows from where the engine is. */
@@ -230,8 +378,8 @@ class RecitationPlayer(
         /** The ayah ended and is repeated: back to its start. */
         data class Again(val fromMs: Long) : Step
 
-        /** «استمع» covers one ayah, and it ended. */
-        data object Done : Step
+        /** The recitation ends here, after an ayah's last word. */
+        data class Done(val why: RecitationEnd) : Step
 
         /** The surah ended: again, the next surah, or the end of the Mushaf. */
         data object SurahEnded : Step
@@ -243,25 +391,57 @@ class RecitationPlayer(
         val reciting = surah.ayahAt(at.ms)
         val previous = playback.value.current?.let(surah::timing) ?: reciting
         val ayahDone = at.ended || at.ms >= previous.toMs
+        val surahDone = at.ended || at.ms >= surah.ayahs.last().toMs
+        val repeated = playback.value.repeat == RecitationRepeat.Ayah
+        // Only ever at an ayah's end. A repeated ayah has no end of its own, so only the timer ends it.
+        val end = when {
+            !ayahDone -> null
+            !repeated && finishes(play, previous.key, surahDone) -> RecitationEnd.Finished
+            asleep() -> RecitationEnd.SleepTimer
+            else -> null
+        }
         return when {
-            ayahDone && playback.value.repeat == RecitationRepeat.Ayah -> Step.Again(previous.fromMs)
-            ayahDone && play is PlayScope.Ayah -> Step.Done
-            ayahDone && play is PlayScope.Range && previous.key == play.end -> Step.Done
-            at.ended || at.ms >= surah.ayahs.last().toMs -> Step.SurahEnded
+            end != null -> Step.Done(end)
+            ayahDone && repeated -> Step.Again(previous.fromMs)
+            surahDone -> Step.SurahEnded
             else -> Step.Reciting(reciting.key)
         }
+    }
+
+    /**
+     * Whether [play] has recited its last ayah once [ended] is over. A repeated surah starts over at its own end,
+     * also when «استمع حتى» is that end: the repeat was asked for on the player, for this recitation.
+     */
+    private fun finishes(play: PlayScope, ended: AyahKey, surahDone: Boolean): Boolean = when (play) {
+        is PlayScope.Ayah -> true
+        is PlayScope.Range -> ended == play.end
+        is PlayScope.FromHere -> ended == limit && !(surahDone && playback.value.repeat == RecitationRepeat.Surah)
+    }
+
+    /** The recitation stops by itself, after an ayah's last word. */
+    private suspend fun finish(why: RecitationEnd, play: PlayScope) {
+        engine.pause()
+        val last = playback.value.current
+        endRun(if (why == RecitationEnd.Finished) RecitationStop.Finished else RecitationStop.SleepTimer)
+        // One ayah or a selection that finished waits at its start, to be heard again; the others where they stopped.
+        val again = why == RecitationEnd.Finished && play !is PlayScope.FromHere
+        playback.update {
+            it.copy(playing = false, loading = false, ended = why, current = if (again) play.start else it.current)
+        }
+        if (why == RecitationEnd.Finished && play is PlayScope.FromHere && last != null) choices.reached(last)
     }
 
     /** At a surah's end: the same surah again (repeat surah), the next one, or nothing after the last. */
     private suspend fun nextSurah(ended: SurahRecitation, play: PlayScope): SurahRecitation? {
         val again = playback.value.repeat == RecitationRepeat.Surah
-        val rangeEnds = play is PlayScope.Range && play.end.surah <= ended.surah
-        if (!again && (ended.surah == LAST_SURAH || rangeEnds)) {
-            engine.pause()
-            playback.update { it.copy(playing = false, loading = false) }
+        val end = if (play is PlayScope.Range) play.end else limit
+        val over = ended.surah == LAST_SURAH || end?.let { it.surah <= ended.surah } == true
+        if (!again && over) {
+            finish(RecitationEnd.Finished, play)
             return null
         }
         // The next surah is another file: until it sounds, the player says it is being fetched.
+        heard(sounding = false)
         if (!again) playback.update { it.copy(loading = true) }
         val next = if (again) ended else load(ended.surah + 1) ?: return null
         val first = next.ayahs.first()
@@ -271,12 +451,86 @@ class RecitationPlayer(
         return next
     }
 
-    /** Whether [a] comes before [b] in the Mushaf. */
-    private fun before(a: AyahKey, b: AyahKey) = a.surah < b.surah || (a.surah == b.surah && a.ayah < b.ayah)
+    // «مؤقت النوم»
+
+    /**
+     * Starts the count for the recitation under way from what the person chose, or ends it when that is «off». The
+     * time is a moment on the clock, not a number of looks: it holds while the app is in the background, and while
+     * the recitation is paused.
+     */
+    private suspend fun armSleep() {
+        val mine = run ?: return
+        val minutes = choices.sleepTimer().minutes
+        // Stopped, or another recitation, while the choice was being read.
+        if (run !== mine) return
+        disarmSleep()
+        if (minutes == 0) return
+        sleepAt = clock.now() + minutes.minutes
+        countdown = scope.launch { countDown() }
+    }
+
+    private fun disarmSleep() {
+        countdown?.cancel()
+        countdown = null
+        sleepAt = null
+        sleepIn.value = null
+    }
+
+    private fun asleep(): Boolean = sleepAt?.let { clock.now() >= it } == true
+
+    /** Says the time left, second by second. The stop itself is decided where the ayah's end is seen ([step]). */
+    private suspend fun countDown() {
+        while (true) {
+            val left = (sleepAt ?: return) - clock.now()
+            if (left > Duration.ZERO) {
+                val seconds = (left.inWholeMilliseconds + MS_PER_SECOND - 1) / MS_PER_SECOND
+                sleepIn.value = seconds.seconds
+                delay(left - (seconds - 1).seconds)
+            } else if (playback.value.playing) {
+                // The ayah being recited is heard to its end.
+                sleepIn.value = Duration.ZERO
+                delay(tickMs)
+            } else {
+                // It ran out over a paused recitation, which is silent already: the count is over.
+                sleepAt = null
+                sleepIn.value = null
+                return
+            }
+        }
+    }
+
+    // The recitation under way, for the counts
+
+    /** [listened] is the time the recitation sounded, by the clock: not while paused, nor while it was fetched. */
+    private class Run(var looked: Instant) {
+        var listened: Duration = Duration.ZERO
+        var sounding = false
+    }
+
+    private fun heard(sounding: Boolean) {
+        val run = run ?: return
+        val now = clock.now()
+        if (run.sounding) run.listened += now - run.looked
+        run.looked = now
+        run.sounding = sounding
+    }
+
+    /** The recitation under way is over: the timer goes with it, and the counts are told once. */
+    private fun endRun(why: RecitationStop) {
+        val ended = run ?: return
+        heard(sounding = false)
+        run = null
+        disarmSleep()
+        usage.stopped(why, ended.listened)
+    }
 
     private companion object {
         const val TICK_MS = 100L
         const val LAST_SURAH = 114
+        const val MS_PER_SECOND = 1_000L
+
+        /** The least time between two looks at the engine when an ayah is about to end. */
+        const val SOONEST_LOOK_MS = 10L
 
         /** How long to wait for a seek to land, and how far from the target counts as landed. */
         const val SETTLE_MAX_MS = 3_000L

@@ -103,7 +103,10 @@ sealed class AnalyticsEvent(
     class ShelfOpenItem(kind: ShelfItemKind) : AnalyticsEvent("shelf_open_item", mapOf("kind" to kind.code))
 
     // Q7: is listening in the Mushaf used, how is it controlled, and does it fail
-    /** A new recitation started from the ayah bar. Resuming one is a [MediaControl]. */
+    /**
+     * A recitation began: from the ayah bar, or by play after one had ended (tracking plan, "When listening is
+     * counted"). Playing on after a pause is a [MediaControl].
+     */
     class AudioPlay(mode: PlayMode) : AnalyticsEvent("audio_play", mapOf("mode" to mode.code))
     class AudioStop(minutes: MinutesBucket, reason: StopReason) :
         AnalyticsEvent("audio_stop", mapOf("minutes_bucket" to minutes.code, "reason" to reason.code))

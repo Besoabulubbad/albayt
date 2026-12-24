@@ -17,7 +17,7 @@ It applies to `feature/mushaf`, `feature/quran`, `core:quran`, `core:audio`, the
 
 | Layer | What it covers | Where | When |
 |---|---|---|---|
-| Unit | The Quran engine, search rules, the domain, `RecitationPlayer` (scope, ranges, repeat, seeks), reading settings, selection rules | `commonTest` of each module | Every PR |
+| Unit | The Quran engine, search rules, the domain, `RecitationPlayer` (scope, ranges, repeat, seeks), where a recitation stops by itself and the sleep timer ([below](#where-a-recitation-stops-by-itself)), reading settings, selection rules | `commonTest` of each module | Every PR |
 | Whole-Quran proofs | Search is exact on all 6,236 ayahs ([search.md](search.md)) | `:core:quran:testAndroidHostTest -PsearchProof=true` | Every search, data or source change (CLAUDE.md) |
 | ViewModel | Every reader interaction: tap, re-tap, long press, play the selection, close, full screen, follow the recitation, open elsewhere; what hides the top bar, what brings it back and what holds it; the bookmark set and taken off, apart from the collections; an ayah put in a collection and taken out; a new collection's name; and what of it is counted | `MushafViewModelTest`, `SearchViewModelTest` | Every PR touching the reader or search |
 | Compose UI | Real taps and long presses on the page and the ayah bar, asserted from the semantics tree: which ayahs are selected, the bar's actions and their order, and that the bar never covers the selection. Keeping: the line of confirmation at the page's foot, its time, and the ayah bar keeping clear of it; the sheet of collections and its checks; the name's field, its done key and its button. The top bar with the test's clock: it leaves 4 seconds after the last touch and on a page turn, a tap outside the words brings it back, its controls are gone for a finger and a screen reader while it is hidden, and the page's own parts stand where they stood | `SelectionBarTest`, `KeepingTest`, `BarHidingTest`, `LandscapeTest` in `feature/mushaf`; `BarHidingTest`, `ReaderInteractionTest` in `core:designsystem` | Every reader UI change |
@@ -99,6 +99,25 @@ The check passes only while what it finds is exactly what is listed: a fault tha
 - **A phone.** The host runs Android's text engine, but not a phone's build of it, its fonts for other scripts, or its screen. A fault that only a phone's engine makes is not caught here; that is what the check on a phone is for.
 - **iPhone.** Its text engine is another one. Nothing here speaks for it.
 - **Other looks:** other densities than 3 pixels a dp, the wider margins of «إعدادات القراءة», and the surahs' names in their calligraphy font (the band draws them as text here).
+
+## Where a recitation stops by itself
+
+«استمع حتى» and «مؤقت النوم» ([screens.md](../specs/screens.md), "«استمع حتى» and «مؤقت النوم»"). Every recitation passes through this, so the tests that held before must hold after: `RecitationPlayerTest` and the play tests of `MushafViewModelTest`.
+
+| What must hold | The test |
+|---|---|
+| A recitation that runs on stops after the last ayah of its limit and says it finished: the surah's end until another is chosen, a limit inside the surah, a limit in the next surah with that surah's sound fetched. The stop is at the ayah's last word and not a look later. One ayah and a selection keep their own end. A limit changed while reciting holds from the ayah being recited. Play after the stop goes on from the next ayah. A skip, or the lock screen's bar, past the limit takes the new place's limit. Play from the lock screen after the stop is followed and limited like the app's own. A repeated surah, the Mushaf's last ayah, and «التالي» on it | `ListenUntilTest` in `core:audio`, with a sound the test moves, and one that runs by itself on the test's clock |
+| The timer stops at the end of the ayah being recited and says why. The time left counts down in seconds. It is a time on the clock, and holds when the clock moves while the app stood still. Skips and pauses do not restart it. One that runs out over a pause ends quietly. It ends a repeated ayah and a selection. A change counts from then, and off ends it | `SleepTimerTest` in `core:audio`, on the test's clock |
+| Each recitation is told once at its start and once at its end, with why, and the time is the time it sounded: not a pause, not the wait for the sound | `RecitationUsageTest` in `core:audio` |
+| **Every ayah of the Mushaf, all 6,236:** the surah's, the hizb's and the quarter's end is an ayah, is not behind the ayah, is in the same part, and the ayah after it begins another part. The ends are worked out from the hizbs' file and judged by the database's own table of quarters, which is another source. There are 114, 60 and 240 of them | `MushafPartsTest` in `core:quran`, on the real data |
+| What is chosen is kept; a kept value that is not a choice counts as never chosen; a part's end across a surah's end; a chosen ayah ahead, behind, reached; an ayah before the one being recited is refused and nothing changes; a change reaches the recitation under way, over the real player | `ListeningSettingsTest` in `core:domain` |
+| What is sent: `audio_play` and `audio_stop` with each reason and the time's range, once each, and nothing once counting is off | `ListeningCountsTest` in `core:domain`, with `RecordingSink` |
+
+**What these do not show.** They move a stand-in for the sound, so they prove what the player decides and when, not what is heard.
+- **The lock screen's own play and bar** are stood in for by moving the stand-in: that Android's notification and a headset's button do reach the player this way is checked on a phone.
+- **Heard on a phone, before a release:** that a stop at a limit and at the timer's end lets the ayah's last word finish and the next ayah's first word not begin, with the screen off; on Android and on the iPhone.
+- **The timer over a long time in the background** on a real phone, screen off, on battery: the count is a time on the clock and the stop is decided where the ayah's end is seen, which needs the app to be running, as it is while its sound plays.
+- **The timings themselves** are the recitation data's (`tooling/recitation-check`): a stop is only as exact as the ayah's end in them.
 
 ## Live checks on the emulator
 
