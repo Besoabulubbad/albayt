@@ -98,7 +98,7 @@ Built 23 December 2026, as a visitor sees them: accounts come with the live (sta
 
 ### The Moon page, tonight, and the city (H4, H4b)
 
-Built 24 December 2026, as the board draws it, with what is written here on top. It is the first of the Moon pages; the others (H5 to H10, the reminders H4c) each come as their own version.
+Built 24 December 2026, as the board draws it, with what is written here on top. It is the first of the Moon pages. The month (H5), the next crescent (H6) and the notable moments (H10) followed the same day, and are written under it; the moon with the sun (H8), why it changes (H9), where it is now (H7) and the reminders (H4c) are still to come.
 
 - **Always dark,** whatever look the person chose: the page, the phone's own bars over it, and the dock under it.
 - **Every number is computed on the phone** for the chosen city, and read again each minute while the page is on screen, since the moon moves.
@@ -106,9 +106,10 @@ Built 24 December 2026, as the board draws it, with what is written here on top.
 - **Under it:** the night of the month with the month's known name («الليلة ١٥ من رجب»), then the phase in a word, how much is lit to one decimal, and how far it is to the nearest hundred kilometres («بدر ، مضيء ٩٩٫٧٪ ، يبعد ٣٥٧٬٠٠٠ كم»). The engine's distance is good to about 50 km, so the page does not tell it to the kilometre as the board does.
 - **«القمر الآن»:** its direction in one of eight names and its height («القمر الآن في الشرق», «ارتفاعه ٥٥° فوق الأفق»). Below the horizon: «القمر تحت الأفق الآن», and under it its next rise, «يشرق ٤:٤٩ م من الشمال الشرقي».
 - **The card of three:** when it rises, is highest and sets, each with its direction and degrees or its height. They are those of the passage the moon is on, or of the next one while it is down. From large text (150%) the three lie under each other.
-- **Times** are told to the nearest minute, in the city's own time, whatever the phone's.
+- **Times** are told as a clock shows them at that moment, their seconds dropped, in the city's own time, whatever the phone's. (The first version rounded to the nearest minute; the board drops the seconds in all but one of its times, and so does the app from 0.2.0.)
 - **The city's row** at the foot names the city, with «غيّر المدينة», and opens the sheet.
-- **Not yet on the page:** the five doors to the other moon pages, the bell and «دلّني». Each joins with its page: a row that leads nowhere is not shown.
+- **The doors** to the moon's other pages, each with one line of what it holds: «الشهر» («رجب ، ٣٠ ليلة»), «الهلال القادم» («شعبان ، مساء الجمعة ٨ يناير») and «لحظات مميزة» with the nearest of them («بدر الشتاء الليلة ، وأقرب بدر في السنة»). A door whose page has nothing for the city is not shown. They are read when the page comes on screen, not each minute.
+- **Not yet on the page:** the doors «القمر والشمس» and «لماذا يتغيّر», the bell and «دلّني». Each joins with its page: a row that leads nowhere is not shown.
 
 **Without a city**
 
@@ -129,6 +130,42 @@ Built 24 December 2026, as the board draws it, with what is written here on top.
 - Where the sun does not set or rise for days, no night can be counted: the title is the phase's name, as without a city.
 - A moon that stays up for days: its rise is «—» and its set is «لا يغرب».
 - A moon that does not come up within two days: «القمر تحت الأفق الآن», «لا يشرق اليوم», and no card of three.
+- Where nights cannot be counted, the doors to the month and to the next crescent are not shown; the notable moments still are.
+
+### The moon's month, night by night (H5)
+
+Built 24 December 2026, as the board draws it.
+
+- **The bar** names the month by its known name, with no year, and how many nights it has. Two arrows go to the month before and the month after; in Arabic the one that points right goes back in time. An arrow towards a month that cannot be counted is drawn quiet and does nothing.
+- **The grid** has every night with its moon at the sunset the night begins at: six in a row, four from large text. Night 1 is at the start. Tonight has the accent outline. The moons are drawn without their light here, which would run into the numbers.
+- **Five nights have a name:** night 1 is «الهلال»; the nights the moon is half lit are «التربيع»; the night it is full is «البدر»; the night of the next conjunction is «المحاق». Each is the night its moment falls in, so they are not always nights 8, 15, 22 and 30.
+- **A tap on a night** fills the card under the grid: «الليلة ١٥ ، البدر»; the evening it begins on («بدأت مع غروب الأربعاء ٢٣ ديسمبر ، ٥:٣٧ م», and «تبدأ» for a night still to come); its moonrise and moonset; how much is lit as it begins, in whole percent.
+- **A night's rise and set** are those of the moon seen in its dark hours. On a night the moon is never up in the dark the card says «لا يُرى القمر هذه الليلة».
+- The page opens on tonight. Another month opens on its first night.
+- **One line under the card** says how the count is made and that it can differ by a day from the official calendar, naming the city.
+
+### The next crescent (H6)
+
+Built 24 December 2026, as the board draws it, without its reminder, which comes with the reminders (H4c).
+
+- **The bar** names the crescent («هلال شعبان») and says which evening and how many nights away, counting tonight («مساء الجمعة ٨ يناير ، بعد ١٦ ليلة»).
+- **The drawing** is the western horizon at sunset, to scale: one degree is the same length up and along. The sun is half down at the point it sets at; the crescent stands at its real height and its real place beside that point, turned the way its lit edge will face. Dashed lines mark every 5°, to 10° at least and as far up as the crescent needs. The crescent is drawn thicker than it is, to be seen at that size. Seen from the south the crescent stands to the right of the sunset point, and the drawing shows it so.
+- **Six facts:** when the sun sets, when the moon sets, how long it stays after the sun, its height at sunset, how far to the left or the right of the sunset point, and how much is lit with its age in hours.
+- **One line about seeing it:** under 5° at sunset, or less than 40 minutes after the sun, it reads «هلال رقيق ومنخفض ، قد لا تراه العين هذا المساء.» (the designer's limits, the owner's to set). The line then gives the evening after: how long the moon stays and how high it is. Above those limits only the evening after is given.
+- **The evening before:** where the moon set before the sun that evening, a line says so and by how many minutes; the rule is said always: «الليلة ١ عندنا أول مساء يغرب فيه القمر بعد الشمس.»
+- The app shows the sky, not a ruling: it never says a month has or has not begun for worship.
+
+### The moon's notable moments (H10)
+
+Built 24 December 2026, as the board draws it, without the bell on each row, which comes with the reminders (H4c).
+
+- **What is listed,** in time order: the full moons that have a name («بدر الشتاء», «بدر الحصاد»), each year's closest and farthest full moon, the moon near a planet, and eclipses of the sun and the moon. Only what can be seen from the city.
+- **How far ahead:** the coming twelve months, and always the next eclipse of each kind even when it is later.
+- **Each month's dark moon and crescent are not listed** (section 2 below listed them, in November). The month's page and the crescent's page tell them now, and the board's list has neither: twenty-four rows a year would bury what is rare.
+- **One full moon with two names is one row:** «بدر الشتاء ، وأقرب بدر في السنة».
+- **A moment in the night now** is said to be «الليلة» («الليلة ، يكتمل ٤:٢٨ ص»). Any other is given by its weekday and date, with its year when it is more than half a year away.
+- **Eclipses** say their kind, the hour of their peak and their span. An eclipse of the sun says how much of the disc is covered, from the city. An eclipse of the moon says «والقمر يغرب» when the moon is within 2° of the horizon and sinking as the partial phase ends, and «والقمر يشرق» when it is that low and climbing as it begins.
+- Distances are told to the nearest hundred kilometres, as on tonight's page.
 
 ## 1. Home
 

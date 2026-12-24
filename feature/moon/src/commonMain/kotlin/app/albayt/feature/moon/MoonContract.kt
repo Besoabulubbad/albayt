@@ -1,7 +1,9 @@
 package app.albayt.feature.moon
 
+import app.albayt.core.domain.MoonDoors
 import app.albayt.core.domain.MoonTonight
 import app.albayt.core.model.City
+import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.ui.UiEffect
 import app.albayt.core.ui.UiIntent
 import app.albayt.core.ui.UiState
@@ -12,8 +14,14 @@ import app.albayt.core.ui.UiState
  * - [moon] is computed on the device, and is null only until that is done: nothing is drawn before it. Its `sky` is
  *   null until a city is chosen; then everything that needs a place is replaced by the one row that opens the sheet.
  * - [cities] is the sheet «مدينتك» while it is open.
+ * - [doors] is what the doors to the moon's other pages say, once it is computed for the city; a door whose page
+ *   has nothing for the city is not shown.
  */
-data class MoonUiState(val moon: MoonTonight? = null, val cities: CitySheet? = null) : UiState
+data class MoonUiState(
+    val moon: MoonTonight? = null,
+    val cities: CitySheet? = null,
+    val doors: MoonDoors? = null,
+) : UiState
 
 /**
  * The city sheet: what is typed, and the cities to choose from. Before anything is typed those are the largest of
@@ -33,9 +41,17 @@ data class CitySheet(
 )
 
 sealed interface MoonIntent : UiIntent {
-    /** The page is on screen, or a minute has passed on it: the moon has moved, so it is read anew. */
+    /** The page is on screen again: everything on it is read anew. */
     data object Shown : MoonIntent
+
+    /** A minute has passed on the page: the moon has moved, so what is said of this moment is read anew. */
+    data object Tick : MoonIntent
     data object Back : MoonIntent
+
+    /** A door to one of the moon's other pages. */
+    data object OpenMonth : MoonIntent
+    data object OpenCrescent : MoonIntent
+    data object OpenMoments : MoonIntent
     data object OpenCities : MoonIntent
     data object CloseCities : MoonIntent
     data class Search(val query: String) : MoonIntent
@@ -50,6 +66,9 @@ sealed interface MoonIntent : UiIntent {
 
 sealed interface MoonEffect : UiEffect {
     data object Back : MoonEffect
+
+    /** Open [key] on top of the page. */
+    data class Open(val key: AppNavKey) : MoonEffect
 
     /** Ask the phone for leave to read the approximate location; the answer comes back as an intent. */
     data object AskLocation : MoonEffect

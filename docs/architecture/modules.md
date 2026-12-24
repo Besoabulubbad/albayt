@@ -26,7 +26,7 @@ The app uses a feature through its navigation entries and its Koin module; the a
 | Module | Design screens (v10) | State |
 |---|---|---|
 | `:feature:home` | H1, H1b, H1c: the main page | Built: H1 and H1c. The lines under its head come with what they tell |
-| `:feature:moon` | H4 to H10: the Moon page; H4b the city, H4c the reminders | Built: H4 tonight and H4b the city. The other pages each come as their own version |
+| `:feature:moon` | H4 to H10: the Moon page; H4b the city, H4c the reminders | Built: H4 tonight, H4b the city, H5 the month, H6 the next crescent, H10 notable moments. Left: H7, H8, H9 and the reminders (H4c) with the switch on H6 and the bells on H10 |
 | `:feature:quran` | Q1, Q1b: the index. Q6, Q6b, Q6c: search. Q7: advanced search. Q10, Q10b: «التنزيلات» | Exists as `:feature:quran-hub`; renamed in stage 2 |
 | `:feature:mushaf` | Q2, Q3, Q3b to Q3d, Q5: the reader. Q4, Q4b: the player and the dock. Q8: «دراسة» | Exists; «دراسة» in stage 3 |
 | `:feature:shelf` | Q1c, Q9: المرجعيات: bookmarks, notes, collections | Stage 3 |

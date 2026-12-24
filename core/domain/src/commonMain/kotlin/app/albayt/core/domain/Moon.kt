@@ -105,7 +105,7 @@ class GetMoonTonight(private val sky: SkyRepository, private val clock: AppClock
         val path = sky.moonPath(city.place, now)
         return MoonOverCity(
             city = city,
-            zone = zoneOf(city),
+            zone = city.zone(clock),
             night = sky.lunarNight(city.place, now),
             // Up when the passage has begun: the path is the next one while the moon is down.
             up = path.points.isNotEmpty() && path.rise.let { it == null || it.time <= now },
@@ -116,14 +116,14 @@ class GetMoonTonight(private val sky: SkyRepository, private val clock: AppClock
         )
     }
 
-    /** The city's own time zone; the phone's where the phone does not know the city's. */
-    private fun zoneOf(city: City): TimeZone = try {
-        TimeZone.of(city.timeZone)
-    } catch (_: IllegalTimeZoneException) {
-        clock.timeZone
-    }
-
     private companion object {
         const val HALF_TURN = 180.0
     }
+}
+
+/** The city's own time zone; the phone's where the phone does not know the city's. */
+internal fun City.zone(clock: AppClock): TimeZone = try {
+    TimeZone.of(timeZone)
+} catch (_: IllegalTimeZoneException) {
+    clock.timeZone
 }

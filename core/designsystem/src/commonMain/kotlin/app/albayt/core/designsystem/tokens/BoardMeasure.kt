@@ -19,6 +19,13 @@ internal object BoardMeasure {
     /** H4: the moon at the head of its own page. */
     val pageMoon: Dp = 150.dp
 
+    /** `.mcell`: a night of the month is at least this tall, and its moon is 30 across. */
+    val monthCell: Dp = 64.dp
+    val monthMoon: Dp = 30.dp
+
+    /** `.row.fct`: a row of one fact on the crescent's page. */
+    val factRow: Dp = 44.dp
+
     /** U2: the most room the bar takes at the end of a line under the main page's head. */
     val lineBar: Dp = 56.dp
 

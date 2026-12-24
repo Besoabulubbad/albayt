@@ -37,10 +37,20 @@ import kotlin.math.sqrt
  * part's shape, reaches half the moon's radius, and is fainter the less of the moon is lit; a new moon has none. It
  * is drawn outside the component's own bounds and takes no room in a layout.
  *
+ * Among many small moons side by side (the nights of a month, H5) the lights would run into each other and into the
+ * numbers under them, so there the moons are drawn without it ([light] false), as the board draws them.
+ *
  * Decorative: the row around it says the phase.
  */
 @Composable
-fun MoonPhase(lit: Float, waxing: Boolean, size: Dp, modifier: Modifier = Modifier, southernSky: Boolean = false) {
+fun MoonPhase(
+    lit: Float,
+    waxing: Boolean,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    southernSky: Boolean = false,
+    light: Boolean = true,
+) {
     val fraction = lit.coerceIn(0f, 1f)
     val litOnRight = waxing != southernSky
     Spacer(
@@ -49,14 +59,14 @@ fun MoonPhase(lit: Float, waxing: Boolean, size: Dp, modifier: Modifier = Modifi
             val centre = Offset(this.size.width / 2, this.size.height / 2)
             val disc = Path().apply { addOval(Rect(centre, radius)) }
             val shape = litShape(centre, radius, fraction, litOnRight)
-            val light = Moonlight(centre, radius, fraction)
+            val glow = Moonlight(centre, radius, fraction)
             onDrawBehind {
-                if (fraction > 0f) {
+                if (light && fraction > 0f) {
                     drawIntoCanvas { canvas ->
                         // The light is gathered on its own layer, then laid down once in the lit colour.
-                        canvas.saveLayer(light.bounds, light.paint)
+                        canvas.saveLayer(glow.bounds, glow.paint)
                         clipPath(disc, ClipOp.Difference) {
-                            light.strokes.forEach { stroke ->
+                            glow.strokes.forEach { stroke ->
                                 drawPath(shape, FixedColors.white, LAYER, stroke, blendMode = BlendMode.Plus)
                             }
                         }
@@ -75,7 +85,7 @@ fun MoonPhase(lit: Float, waxing: Boolean, size: Dp, modifier: Modifier = Modifi
  * terminator, half an ellipse whose width is the limb's times |2 × lit − 1|. Past half lit the terminator bulges
  * into the dark side; before it, into the lit one.
  */
-private fun litShape(centre: Offset, radius: Float, lit: Float, litOnRight: Boolean): Path = Path().apply {
+internal fun litShape(centre: Offset, radius: Float, lit: Float, litOnRight: Boolean): Path = Path().apply {
     if (lit <= 0f) return@apply
     val towardsLit = if (litOnRight) HALF_TURN else -HALF_TURN
     arcTo(Rect(centre, radius), -QUARTER_TURN, towardsLit, forceMoveTo = true)

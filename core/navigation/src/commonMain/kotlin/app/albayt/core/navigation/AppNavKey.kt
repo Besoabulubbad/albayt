@@ -14,8 +14,24 @@ sealed interface AppNavKey : NavKey
 /** The main page (H1): the bottom of the app's one history. */
 @Serializable data object HomeKey : AppNavKey
 
-/** The Moon page (H4). */
-@Serializable data object MoonKey : AppNavKey
+/**
+ * A page of the moon (H4 to H10). They are always dark, whatever look the person chose, and the app's shell makes
+ * the ground behind the phone's own bars, those bars and the dock dark with them: a key that is a moon page says so
+ * by being one of these.
+ */
+sealed interface MoonPageKey : AppNavKey
+
+/** The Moon page, tonight (H4). */
+@Serializable data object MoonKey : MoonPageKey
+
+/** The moon's month, night by night (H5). */
+@Serializable data object MoonMonthKey : MoonPageKey
+
+/** The next crescent (H6). */
+@Serializable data object MoonCrescentKey : MoonPageKey
+
+/** The moon's notable moments (H10). */
+@Serializable data object MoonMomentsKey : MoonPageKey
 
 /** حسابي (A1), also for a visitor. */
 @Serializable data object AccountKey : AppNavKey

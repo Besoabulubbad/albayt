@@ -20,9 +20,11 @@ import app.albayt.core.designsystem.resources.ic_book_open
 import app.albayt.core.designsystem.resources.ic_book_open_text
 import app.albayt.core.designsystem.resources.ic_bookmark
 import app.albayt.core.designsystem.resources.ic_bookmark_check_filled
+import app.albayt.core.designsystem.resources.ic_calendar
 import app.albayt.core.designsystem.resources.ic_check
 import app.albayt.core.designsystem.resources.ic_chevron_down
 import app.albayt.core.designsystem.resources.ic_chevron_left
+import app.albayt.core.designsystem.resources.ic_chevron_right
 import app.albayt.core.designsystem.resources.ic_chevron_up
 import app.albayt.core.designsystem.resources.ic_circle_alert
 import app.albayt.core.designsystem.resources.ic_circle_check
@@ -34,6 +36,7 @@ import app.albayt.core.designsystem.resources.ic_copy
 import app.albayt.core.designsystem.resources.ic_download
 import app.albayt.core.designsystem.resources.ic_ellipsis
 import app.albayt.core.designsystem.resources.ic_external_link
+import app.albayt.core.designsystem.resources.ic_eye
 import app.albayt.core.designsystem.resources.ic_flag
 import app.albayt.core.designsystem.resources.ic_folder
 import app.albayt.core.designsystem.resources.ic_gauge
@@ -173,6 +176,11 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     Direction(Res.drawable.ic_compass),
     Location(Res.drawable.ic_map_pin),
     Here(Res.drawable.ic_target), // where something is now: the moon in the sky (H4)
+    Calendar(Res.drawable.ic_calendar), // the month, night by night (H5)
+    Watch(Res.drawable.ic_eye), // what to look for: the next crescent (H6)
+    Moments(Res.drawable.ic_clock), // moments ahead: the moon's notable ones (H10)
+    Earlier(Res.drawable.ic_chevron_right, drawnFor = LayoutDirection.Rtl), // the month before
+    Later(Res.drawable.ic_chevron_left, drawnFor = LayoutDirection.Rtl), // the month after
 
     // Settings and states
     ThemeLight(Res.drawable.ic_sun),

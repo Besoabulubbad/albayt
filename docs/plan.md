@@ -90,7 +90,7 @@ Found on the owner's phone with the first update (23 December 2026), and planned
 - **After the install the app stayed closed** on the owner's phone (a Samsung), though the emulator's Android 17 opened it again. The person is told that the update is done, with a notification that opens the app.
    - *Exit:* on the emulator, an installed version finds the next one in each of the three ways and updates itself, end to end; a file with a wrong checksum or another signer is refused; a version below the lowest allowed shows only the update, also offline and after a restart; a cut download resumes; nothing is sent once the usage switch is off, and turning it off forgets the phone (tests for each); and once by hand on the owner's phone.
 
-From then on the work goes out in small versions, each holding one thing a person can try (ADR 0043, [the working rhythm](guides/working-rhythm.md)).
+From then on the work goes out in versions, often, each holding what belongs together (ADR 0043 as amended by the owner on 24 December, [the working rhythm](guides/working-rhythm.md)).
 
 - **Two paces of versions** (owner, 24 December 2026; ADR 0043). Every update costs a person a few taps, so not everyone gets every version. A switch in الإعدادات, «النسخ المبكرة», off unless turned on, makes the app ask a second, earlier place. Every tried version goes there; about once a week the newest of them becomes the newest for everyone. Version 0.1.2 brought it (24 December 2026).
 

@@ -98,15 +98,108 @@ class MoonJourneyTest {
         see("القمر الآن في الشرق")
         see("ارتفاعه ٥٥° فوق الأفق")
         listOf("يشرق", "٤:٤٩ م", "الشمال الشرقي ، ٥٧°").forEach(::see)
-        listOf("أعلاه", "١٢:٢٥ ص", "٨٥°").forEach(::see)
-        // The moon sets at 7:58:50, which is ٧:٥٩ to the nearest minute; the board cuts it to ٧:٥٨.
-        listOf("يغرب", "٧:٥٩ ص", "الشمال الغربي ، ٣٠٢°").forEach(::see)
+        // A moment is told as a clock shows it, its seconds dropped. The moon is highest at 12:24:53: the board
+        // says ١٢:٢٥ there, the one time on this page it rounds up.
+        listOf("أعلاه", "١٢:٢٤ ص", "٨٥°").forEach(::see)
+        listOf("يغرب", "٧:٥٨ ص", "الشمال الغربي ، ٣٠٢°").forEach(::see)
+        // The doors, each with the line the board gives it.
+        listOf("الشهر", "رجب ، ٣٠ ليلة").forEach(::see)
+        listOf("الهلال القادم", "شعبان ، مساء الجمعة ٨ يناير").forEach(::see)
+        listOf("لحظات مميزة", "بدر الشتاء الليلة ، وأقرب بدر في السنة").forEach(::see)
         see("غيّر المدينة")
         gone(CHOOSE)
 
         back()
         see(QURAN)
         see("الليلة ١٥ من رجب")
+    }
+
+    @Test
+    fun the_month_is_the_boards_month_night_by_night() {
+        chooseAmman()
+        tap("الشهر")
+        // H5: رجب, thirty nights, opened on tonight.
+        see("رجب")
+        see("٣٠ ليلة")
+        // The five named nights, as a screen reader hears each: where the board puts them.
+        listOf(
+            "الليلة ١ ، الهلال",
+            "الليلة ٨ ، التربيع",
+            "الليلة ١٥ ، البدر",
+            "الليلة ٢٢ ، التربيع",
+            "الليلة ٣٠ ، المحاق",
+        )
+            .forEach(::see)
+        see("الليلة ١٤")
+        see("بدأت مع غروب الأربعاء ٢٣ ديسمبر ، ٥:٣٧ م")
+        listOf("يشرق ٤:٤٩ م", "يغرب ٧:٥٨ ص", "مضيء ١٠٠٪").forEach(::see)
+        see(
+            "العدّ بحساب القمر في عمّان: الليلة ١ أول مساء يغرب فيه القمر بعد الشمس. " +
+                "وقد يختلف يومًا عن التقويم الرسمي.",
+        )
+        // The last night: the moon is never up in its dark hours.
+        compose.onNode(hasContentDescription("الليلة ٣٠ ، المحاق")).performClick()
+        see("لا يُرى القمر هذه الليلة")
+        see("تبدأ مع غروب الخميس ٧ يناير ، ٥:٤٧ م")
+        // The arrows: the month after is شعبان, and the month before brings رجب back with tonight chosen.
+        compose.onNode(hasContentDescription("الشهر التالي")).performClick()
+        see("شعبان")
+        see("الليلة ١ ، الهلال")
+        see("تبدأ مع غروب الجمعة ٨ يناير ، ٥:٤٨ م")
+        compose.onNode(hasContentDescription("الشهر السابق")).performClick()
+        see("الليلة ١٥ ، البدر")
+        back()
+        see("غيّر المدينة")
+    }
+
+    @Test
+    fun the_next_crescent_is_the_boards_evening_fact_by_fact() {
+        chooseAmman()
+        tap("الهلال القادم")
+        // H6.
+        see("هلال شعبان")
+        see("مساء الجمعة ٨ يناير ، بعد ١٦ ليلة")
+        see("الأفق الغربي عند غروب الشمس ، ٥:٤٨ م")
+        listOf("تغرب الشمس", "٥:٤٨ م").forEach(::see)
+        listOf("يغرب القمر", "٦:١٩ م").forEach(::see)
+        listOf("يبقى بعد الشمس", "٣١ دقيقة").forEach(::see)
+        listOf("ارتفاعه عند الغروب", "٤٫٨°").forEach(::see)
+        listOf("على يسار مغرب الشمس", "٥٫٧°").forEach(::see)
+        listOf("مضيء ، وعمره", "٠٫٦٪ ، ١٨ ساعة").forEach(::see)
+        see("هلال رقيق ومنخفض ، قد لا تراه العين هذا المساء. مساء السبت ٩ يناير يبقى ١ س و٢٨ د وارتفاعه ١٥°.")
+        see(
+            "مساء الخميس ٧ يناير يغرب القمر قبل الشمس بـ ٢٦ دقيقة ، فلا هلال. " +
+                "الليلة ١ عندنا أول مساء يغرب فيه القمر بعد الشمس.",
+        )
+        back()
+        see("غيّر المدينة")
+    }
+
+    @Test
+    fun the_notable_moments_are_the_boards_and_the_ones_it_had_no_room_for() {
+        chooseAmman()
+        tap("لحظات مميزة")
+        // H10. The page's own name is on its bar and on the door under it; its line says what the list is.
+        see("ما يُرى من مدينتك ، القادم منها")
+        listOf("بدر الشتاء ، وأقرب بدر في السنة", "الليلة ، يكتمل ٤:٢٨ ص").forEach(::see)
+        // The board gives distances to the kilometre (٣٥٦٬٧٢٩, ٤٠٥٬٩٦٨); the page to the nearest hundred.
+        see("أقرب بدر إلى أقصر نهار ، يبعد ٣٥٦٬٧٠٠ كم")
+        // The engine finds the meeting at 9:49; the board has 9:51.
+        listOf("القمر قرب المشتري", "الأحد ٢٧ ديسمبر ، ٩:٤٩ م", "بينهما ٢٫٩°").forEach(::see)
+        listOf("الأحد ٢٤ يناير ، ١:٢١ ص", "بينهما ١٫٦°").forEach(::see)
+        listOf("أبعد بدر", "الأحد ١٨ يوليو ٢٠٢٧", "يبعد ٤٠٦٬٠٠٠ كم").forEach(::see)
+        listOf("كسوف الشمس", "الاثنين ٢ أغسطس ٢٠٢٧ ، ذروته ١:٠١ م").forEach(::see)
+        // The eclipse begins at 11:42:01 by the engine; the board has 11:41.
+        see("جزئي من عمّان ، يُحجب ٧٨٪ من قرصها ، من ١١:٤٢ ص إلى ٢:١٨ م")
+        listOf("بدر الحصاد", "الخميس ١٦ سبتمبر ٢٠٢٧").forEach(::see)
+        see("أقرب بدر إلى أول الخريف ، يشرق قريبًا من الغروب ليالي متتالية")
+        // More than twelve months ahead, and listed all the same: the next eclipse of the moon.
+        listOf("خسوف القمر", "الأربعاء ١٢ يناير ٢٠٢٨ ، ذروته ٧:١٣ ص").forEach(::see)
+        see("جزئي ، من ٦:٤٣ ص إلى ٧:٤٢ ص ، والقمر يغرب")
+        // What the board had no room for: the closest full moon of the next year, and other meetings.
+        listOf("أقرب بدر", "الجمعة ٢٢ يناير", "القمر قرب عطارد", "القمر قرب الزهرة").forEach(::see)
+        back()
+        see("غيّر المدينة")
     }
 
     @Test
@@ -139,6 +232,13 @@ class MoonJourneyTest {
         see(CHOOSE)
         back()
         see(QURAN)
+    }
+
+    private fun chooseAmman() {
+        openTheMoon()
+        tap(CHOOSE)
+        tap("عمّان")
+        see("غيّر المدينة")
     }
 
     private fun openTheMoon() {

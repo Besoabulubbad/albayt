@@ -58,6 +58,126 @@
     <string name="moon_no_set">لا يغرب</string>
     <string name="moon_no_time">—</string>
 
+    <!-- The doors to the moon's other pages (H4) -->
+    <string name="moon_door_month">الشهر</string>
+    <string name="moon_door_crescent">الهلال القادم</string>
+    <string name="moon_door_moments">لحظات مميزة</string>
+
+    <!-- Counted things: nights, minutes, hours -->
+    <string name="moon_nights_one">ليلة واحدة</string>
+    <string name="moon_nights_two">ليلتان</string>
+    <string name="moon_nights_few">%1$s ليالٍ</string>
+    <string name="moon_nights_many">%1$s ليلة</string>
+    <string name="moon_minutes_one">دقيقة واحدة</string>
+    <string name="moon_minutes_two">دقيقتان</string>
+    <string name="moon_minutes_few">%1$s دقائق</string>
+    <string name="moon_minutes_many">%1$s دقيقة</string>
+    <string name="moon_by_minutes_one">بدقيقة واحدة</string>
+    <string name="moon_by_minutes_two">بدقيقتين</string>
+    <string name="moon_by_minutes_few">بـ %1$s دقائق</string>
+    <string name="moon_by_minutes_many">بـ %1$s دقيقة</string>
+    <string name="moon_hours_one">ساعة واحدة</string>
+    <string name="moon_hours_two">ساعتان</string>
+    <string name="moon_hours_few">%1$s ساعات</string>
+    <string name="moon_hours_many">%1$s ساعة</string>
+    <string name="moon_span_hours_minutes">%1$s س و%2$s د</string>
+    <string name="moon_span_hours">%1$s س</string>
+    <string name="moon_percent">%1$s٪</string>
+
+    <!-- A day of the common calendar: «الأربعاء ٢٣ ديسمبر», with its year when it is far ahead -->
+    <string name="moon_day">%1$s %2$s %3$s</string>
+    <string name="moon_day_year">%1$s %2$s %3$s %4$s</string>
+    <string name="moon_evening">مساء %1$s</string>
+    <string name="moon_weekday_sunday">الأحد</string>
+    <string name="moon_weekday_monday">الاثنين</string>
+    <string name="moon_weekday_tuesday">الثلاثاء</string>
+    <string name="moon_weekday_wednesday">الأربعاء</string>
+    <string name="moon_weekday_thursday">الخميس</string>
+    <string name="moon_weekday_friday">الجمعة</string>
+    <string name="moon_weekday_saturday">السبت</string>
+    <string name="moon_january">يناير</string>
+    <string name="moon_february">فبراير</string>
+    <string name="moon_march">مارس</string>
+    <string name="moon_april">أبريل</string>
+    <string name="moon_may">مايو</string>
+    <string name="moon_june">يونيو</string>
+    <string name="moon_july">يوليو</string>
+    <string name="moon_august">أغسطس</string>
+    <string name="moon_september">سبتمبر</string>
+    <string name="moon_october">أكتوبر</string>
+    <string name="moon_november">نوفمبر</string>
+    <string name="moon_december">ديسمبر</string>
+
+    <!-- The month, night by night (H5) -->
+    <string name="moon_month_earlier">الشهر السابق</string>
+    <string name="moon_month_later">الشهر التالي</string>
+    <string name="moon_night_crescent">الهلال</string>
+    <string name="moon_night_quarter">التربيع</string>
+    <string name="moon_night_full">البدر</string>
+    <string name="moon_night_dark">المحاق</string>
+    <string name="moon_night_number">الليلة %1$s</string>
+    <string name="moon_night_began">بدأت مع غروب %1$s ، %2$s</string>
+    <string name="moon_night_begins">تبدأ مع غروب %1$s ، %2$s</string>
+    <string name="moon_night_rises">يشرق %1$s</string>
+    <string name="moon_night_sets">يغرب %1$s</string>
+    <string name="moon_night_lit">مضيء %1$s</string>
+    <string name="moon_night_unseen">لا يُرى القمر هذه الليلة</string>
+    <string name="moon_month_count">العدّ بحساب القمر في %1$s: الليلة ١ أول مساء يغرب فيه القمر بعد الشمس. وقد يختلف يومًا عن التقويم الرسمي.</string>
+
+    <!-- The next crescent (H6) -->
+    <string name="moon_crescent_of">هلال %1$s</string>
+    <string name="moon_crescent_away_one">بعد ليلة واحدة</string>
+    <string name="moon_crescent_away_two">بعد ليلتين</string>
+    <string name="moon_crescent_away_few">بعد %1$s ليالٍ</string>
+    <string name="moon_crescent_away_many">بعد %1$s ليلة</string>
+    <string name="moon_horizon_title">الأفق الغربي عند غروب الشمس ، %1$s</string>
+    <string name="moon_horizon_sunset">مغرب الشمس ، %1$s</string>
+    <string name="moon_horizon_crescent">الهلال</string>
+    <string name="moon_fact_sunset">تغرب الشمس</string>
+    <string name="moon_fact_moonset">يغرب القمر</string>
+    <string name="moon_fact_stays">يبقى بعد الشمس</string>
+    <string name="moon_fact_height">ارتفاعه عند الغروب</string>
+    <string name="moon_fact_left">على يسار مغرب الشمس</string>
+    <string name="moon_fact_right">على يمين مغرب الشمس</string>
+    <string name="moon_fact_lit_age">مضيء ، وعمره</string>
+    <string name="moon_crescent_hard">هلال رقيق ومنخفض ، قد لا تراه العين هذا المساء.</string>
+    <string name="moon_crescent_after">%1$s يبقى %2$s وارتفاعه %3$s.</string>
+    <string name="moon_crescent_before">%1$s يغرب القمر قبل الشمس %2$s ، فلا هلال.</string>
+    <string name="moon_crescent_rule">الليلة ١ عندنا أول مساء يغرب فيه القمر بعد الشمس.</string>
+
+    <!-- Notable moments (H10) -->
+    <string name="moon_moments_about">ما يُرى من مدينتك ، القادم منها</string>
+    <string name="moon_moment_winter">بدر الشتاء</string>
+    <string name="moon_moment_harvest">بدر الحصاد</string>
+    <string name="moon_moment_closest">أقرب بدر</string>
+    <string name="moon_moment_farthest">أبعد بدر</string>
+    <string name="moon_moment_closest_of_year">أقرب بدر في السنة</string>
+    <string name="moon_moment_farthest_of_year">أبعد بدر في السنة</string>
+    <string name="moon_moment_and">%1$s ، و%2$s</string>
+    <string name="moon_moment_tonight">%1$s الليلة</string>
+    <string name="moon_moment_full_tonight">الليلة ، يكتمل %1$s</string>
+    <string name="moon_moment_tonight_at">الليلة ، %1$s</string>
+    <string name="moon_moment_winter_note">أقرب بدر إلى أقصر نهار</string>
+    <string name="moon_moment_harvest_note">أقرب بدر إلى أول الخريف ، يشرق قريبًا من الغروب ليالي متتالية</string>
+    <string name="moon_moment_near">القمر قرب %1$s</string>
+    <string name="moon_planet_mercury">عطارد</string>
+    <string name="moon_planet_venus">الزهرة</string>
+    <string name="moon_planet_mars">المريخ</string>
+    <string name="moon_planet_jupiter">المشتري</string>
+    <string name="moon_planet_saturn">زحل</string>
+    <string name="moon_moment_between">بينهما %1$s</string>
+    <string name="moon_moment_sun_eclipse">كسوف الشمس</string>
+    <string name="moon_moment_moon_eclipse">خسوف القمر</string>
+    <string name="moon_moment_peak">ذروته %1$s</string>
+    <string name="moon_eclipse_partial">جزئي</string>
+    <string name="moon_eclipse_total">كلي</string>
+    <string name="moon_eclipse_annular">حلقي</string>
+    <string name="moon_eclipse_from_city">%1$s من %2$s</string>
+    <string name="moon_eclipse_covered">يُحجب %1$s من قرصها</string>
+    <string name="moon_eclipse_span">من %1$s إلى %2$s</string>
+    <string name="moon_eclipse_setting">والقمر يغرب</string>
+    <string name="moon_eclipse_rising">والقمر يشرق</string>
+
     <!-- The city -->
     <string name="moon_city_change">غيّر المدينة</string>
     <string name="moon_city_choose">اختر مدينتك لترى الشروق والغروب</string>

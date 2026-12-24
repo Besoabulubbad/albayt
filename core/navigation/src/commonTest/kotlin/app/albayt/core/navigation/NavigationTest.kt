@@ -14,9 +14,18 @@ import kotlin.test.assertTrue
 class NavigationTest {
 
     private val samples: List<AppNavKey> = listOf(
-        HomeKey, MoonKey, AccountKey, QuranHubKey, MushafKey(), MushafKey(page = 44), MushafKey(verseKey = "16:90"),
+        HomeKey, MoonKey, MoonMonthKey, MoonCrescentKey, MoonMomentsKey, AccountKey, QuranHubKey,
+        MushafKey(), MushafKey(page = 44), MushafKey(verseKey = "16:90"),
         MushafSearchKey(), MushafSearchKey("صبر"), DownloadsKey,
     )
+
+    @Test
+    fun every_page_of_the_moon_is_known_as_one_so_the_shell_goes_dark_around_it() {
+        val moon = samples.filter { it::class.simpleName.orEmpty().startsWith("Moon") }
+        assertTrue(moon.size >= MOON_PAGES, "the moon's pages are among the samples")
+        assertTrue(moon.all { it is MoonPageKey }, "a moon page that is not a MoonPageKey has light bars over it")
+        assertFalse(samples.filterNot { it in moon }.any { it is MoonPageKey })
+    }
 
     private val json = Json { serializersModule = appNavSerializersModule }
     private val serializer = PolymorphicSerializer(NavKey::class)
@@ -98,5 +107,10 @@ class NavigationTest {
         assertEquals(listOf<NavKey>(HomeKey, QuranHubKey, MushafKey(page = 562)), keys())
         nav.resetTo(listOf(HomeKey))
         assertEquals(listOf<NavKey>(HomeKey), keys())
+    }
+
+    private companion object {
+        /** Tonight, the month, the next crescent and the notable moments. */
+        const val MOON_PAGES = 4
     }
 }

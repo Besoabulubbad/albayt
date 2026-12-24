@@ -15,6 +15,10 @@ val domainModule: Module = module {
     factoryOf(::GetMoonToday)
     factoryOf(::GetMoonTonight)
     factoryOf(::CityChoice)
+    factoryOf(::GetMoonMonth)
+    factoryOf(::GetNextCrescent)
+    factoryOf(::GetNotableMoments)
+    factoryOf(::GetMoonDoors)
     factoryOf(::GetTilawaToday)
     factory { PickTadhkira(get(), get(), get(), get()) }
     factoryOf(::GetReadingWeek)

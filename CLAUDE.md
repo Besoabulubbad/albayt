@@ -18,7 +18,7 @@ This file is the contract between the codebase and any AI agent (Claude Code, th
 - **At its finest.** The cost of building something is not a reason to do it a lesser way. Choose the design that is right for the person using the app and for the Quran's text, then build all of it: every state, every size, both platforms.
 - **Accuracy and performance are the product.** Each has bars that are numbers, measured before a stage is called done ([docs/testing/README.md](docs/testing/README.md)). A result that cannot be measured is not claimed.
 - **Search is held to the strictest standard.** Its results are proven over the whole Quran, not sampled ([docs/testing/search.md](docs/testing/search.md)).
-- **Small versions, often** (owner, 2026-12-24; ADR 0043). A version holds one thing a person can try in two minutes; bigger work is cut by screen, never by quality. Each kind of check has its rhythm, by change, by version and by week: [docs/guides/working-rhythm.md](docs/guides/working-rhythm.md).
+- **Versions often, each with what belongs together** (owner, 2026-12-24; ADR 0043 as amended that day: "give me more with each release"). A version holds the screens of one place that are ready together; work is cut by screen, never by quality. Each kind of check has its rhythm, by change, by version and by week: [docs/guides/working-rhythm.md](docs/guides/working-rhythm.md).
 
 ## Non-negotiable rules
 

@@ -7,7 +7,10 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
+import app.albayt.core.navigation.MoonCrescentKey
 import app.albayt.core.navigation.MoonKey
+import app.albayt.core.navigation.MoonMomentsKey
+import app.albayt.core.navigation.MoonMonthKey
 import app.albayt.core.navigation.Navigator
 import app.albayt.core.platform.LocationPermission
 import app.albayt.core.platform.MotionSettings
@@ -22,9 +25,12 @@ import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 import kotlin.time.Duration.Companion.minutes
 
-/** The Moon page. */
+/** The Moon page, tonight, and the pages its doors open. */
 fun EntryProviderScope<NavKey>.moonEntries(navigator: Navigator) {
     entry<MoonKey> { MoonRoute(navigator) }
+    entry<MoonMonthKey> { MoonMonthRoute(navigator) }
+    entry<MoonCrescentKey> { MoonCrescentRoute(navigator) }
+    entry<MoonMomentsKey> { MoonMomentsRoute(navigator) }
 }
 
 /** The Moon page with its ViewModel and navigation; [MoonScreen] is the stateless part. */
@@ -40,16 +46,19 @@ fun MoonRoute(navigator: Navigator, viewModel: MoonViewModel = koinViewModel()) 
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             MoonEffect.Back -> navigator.back()
+            is MoonEffect.Open -> navigator.goTo(effect.key)
             MoonEffect.AskLocation -> leave.request()
         }
     }
-    // The moon moves: it is read when the page comes on screen, and again every minute for as long as it stays.
+    // Everything is read when the page comes on screen. The moon moves, so what is said of this moment is read
+    // again every minute for as long as the page stays.
     val scope = rememberCoroutineScope()
     LifecycleResumeEffect(viewModel) {
+        viewModel.onIntent(MoonIntent.Shown)
         val watch = scope.launch {
             while (true) {
-                viewModel.onIntent(MoonIntent.Shown)
                 delay(AGAIN)
+                viewModel.onIntent(MoonIntent.Tick)
             }
         }
         onPauseOrDispose { watch.cancel() }
@@ -57,10 +66,49 @@ fun MoonRoute(navigator: Navigator, viewModel: MoonViewModel = koinViewModel()) 
     MoonScreen(state, viewModel::onIntent, reducedMotion = koinInject<MotionSettings>().reduceMotion)
 }
 
+/** The month night by night with its ViewModel and navigation; [MoonMonthScreen] is the stateless part. */
+@Composable
+fun MoonMonthRoute(navigator: Navigator, viewModel: MoonMonthViewModel = koinViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    CollectEffects(viewModel.effects) { effect ->
+        when (effect) {
+            MoonMonthEffect.Back -> navigator.back()
+        }
+    }
+    MoonMonthScreen(state, viewModel::onIntent)
+}
+
+/** The next crescent with its ViewModel and navigation; [MoonCrescentScreen] is the stateless part. */
+@Composable
+fun MoonCrescentRoute(navigator: Navigator, viewModel: MoonCrescentViewModel = koinViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    CollectEffects(viewModel.effects) { effect ->
+        when (effect) {
+            MoonPageEffect.Back -> navigator.back()
+        }
+    }
+    MoonCrescentScreen(state, viewModel::onIntent)
+}
+
+/** The notable moments with their ViewModel and navigation; [MoonMomentsScreen] is the stateless part. */
+@Composable
+fun MoonMomentsRoute(navigator: Navigator, viewModel: MoonMomentsViewModel = koinViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    CollectEffects(viewModel.effects) { effect ->
+        when (effect) {
+            MoonPageEffect.Back -> navigator.back()
+        }
+    }
+    MoonMomentsScreen(state, viewModel::onIntent)
+}
+
 /** How long what the page says of this moment stands before it is read again. */
 private val AGAIN = 1.minutes
 
-/** Koin module: [MoonViewModel]. */
+/** Koin module: the moon pages' ViewModels. */
 val moonModule: Module = module {
     viewModelOf(::MoonViewModel)
+    viewModelOf(::MoonMonthViewModel)
+    viewModelOf(::MoonCrescentViewModel)
+    viewModelOf(::MoonMomentsViewModel)
 }

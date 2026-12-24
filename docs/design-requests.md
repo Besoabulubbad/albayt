@@ -100,6 +100,7 @@ H4 and H4b are built (24 December 2026). The board gives one evening in one city
 - **A search that finds no city:** «لم نجد مدينة بهذا الاسم».
 - **The approximate location refused or not to be had:** the row's second line becomes «الموقع غير متاح ، اختر مدينتك من القائمة».
 - **The eight phases** in words are the main page's: محاق، هلال، تربيع أول، أحدب متزايد، بدر، أحدب متناقص، تربيع أخير، هلال متناقص. `COPY.md` has «بدر» only.
+- **On the month, the crescent and the moments:** «تبدأ مع غروب…» for a night still to come; «على يمين مغرب الشمس»; «والقمر يشرق»; the planets' names (عطارد، الزهرة، المريخ، المشتري، زحل); «حلقي» and «كلي» for the other kinds of eclipse; and a page that cannot be computed for the city (no night can be counted there), which holds only its bar and the way back, with no words.
 
 **Please say** if any of these should read otherwise.
 
@@ -121,7 +122,7 @@ Also decided while building, where the package is silent:
   - **Room for the light:** the moon sits 40 under the top bar where the board, which draws no light, has 4, so the light is whole.
   - **The top bar's title** is in `title` as on every page; the board draws «القمر» in the smaller `t-sub`.
   - **Directions** are the eight plain ones, with their degrees: الشمال، الشمال الشرقي، الشرق، الجنوب الشرقي، الجنوب، الجنوب الغربي، الغرب، الشمال الغربي. **Months** are the twelve known names: محرم، صفر، ربيع الأول، ربيع الآخر، جمادى الأولى، جمادى الآخرة، رجب، شعبان، رمضان، شوال، ذو القعدة، ذو الحجة.
-  - **Times are told to the nearest minute.** The board does both: its «١٢:٢٥ ص» is 12:24:53 rounded, and its «٧:٥٨ ص» is 7:58:50 cut. The app says «٧:٥٩ ص» for the second. It is the one number of the board's H4 the app shows differently, apart from the distance.
+  - **Times drop their seconds,** as a clock shows them at that moment. Across the moon pages the board does so in all of its times but one: 7:58:50 is «٧:٥٨ ص», 4:28:45 is «٤:٢٨ ص», 1:01:50 is «١:٠١ م»; only the moon's highest, 12:24:53, is «١٢:٢٥ ص» on the board and «١٢:٢٤ ص» in the app. (Version 0.1.9 rounded to the nearest minute, from H4 alone; 0.2.0 follows the board.)
   - **Times are in the city's own time,** whatever the phone's, so a person who chose a city elsewhere reads that city's evening.
   - **The distance is told to the nearest hundred kilometres** («يبعد ٣٥٧٬٠٠٠ كم», where the board has «٣٥٦٬٩٧٩»). The engine's distance is good to about 50 km, and the page does not claim more than is proven.
   - **Which passage the card of three shows:** the one the moon is on; while the moon is down, the next one.
@@ -129,6 +130,20 @@ Also decided while building, where the package is silent:
   - **A country is named as the city list names it** («المملكة العربية السعودية», where the board has «السعودية»), and **two cities of one name** show their region before the country («دمياط ، مصر»).
   - **The sheet keeps one height** while a name is typed, so it does not jump with the number of cities found. No sheet is taller than nine tenths of the screen (`share.sheetMaxHeight`), which the app now holds for every sheet.
   - **The page reads the sky again each minute** while it is on screen.
+- **The month, the next crescent and the notable moments (H5, H6, H10),** where the board is silent or the app differs from it:
+  - **The moons of the month's grid have no light,** as the board draws them: thirty lights side by side would run into each other and into the numbers.
+  - **The night chosen** in the grid stands on `surface`, like tonight, without tonight's outline. The board draws tonight only.
+  - **A night still to come** «تبدأ مع غروب…», where the board's one night «بدأت».
+  - **A month has as many nights as the rule gives:** 29 or 30 in most places, and its bar says how many. Far from the equator the rule can give 28 or 31 (the map of the Moon pages, question 1).
+  - **The crescent's reminder and the moments' bells are not drawn** until the reminders are built (H4c).
+  - **The crescent to the right of the sunset point** (seen from the south) reads «على يمين مغرب الشمس»; the board has the left only.
+  - **A crescent above the limits** has no line about missing it: the line gives the evening after alone.
+  - **The evening before** is explained only where the moon set before the sun; where it did not (the conjunction came after that sunset), the rule alone is said.
+  - **The notable moments do not list each month's dark moon and crescent,** as the board does not; `screens.md` section 2 listed them before those had pages of their own.
+  - **A date says its year when it is more than half a year away.** The board gives «الأحد ٢٤ يناير» without a year and «الأحد ١٨ يوليو ٢٠٢٧» with one.
+  - **«في سماء مظلمة» is not said** beside a meeting with a planet: by the rule every listed meeting is in a dark sky, and the board says it of one and not of the next.
+  - **«والقمر يغرب»** is said of an eclipse of the moon when the moon is within 2° of the horizon and sinking as its partial phase ends (on the board's eclipse it sets four minutes after); «والقمر يشرق» when it is that low and climbing as it begins.
+  - **Where the engine and the board differ,** the app shows the engine's: the meeting with Jupiter at «٩:٤٩ م» (board «٩:٥١»), the eclipse of the sun from «١١:٤٢ ص» (board «١١:٤١»), and the closest full moon of 2027, «الجمعة ٢٢ يناير», which the board's list leaves out.
 
 - **A required update found in the background** takes U4's title in its notification, «حدّث البيت لتكمل», in place of «تحديث متوفر للبيت». Once it downloads, is ready or stops, the notification says so with U6's own titles, as for any update.
 - **The update's notification, where U6 is silent:**

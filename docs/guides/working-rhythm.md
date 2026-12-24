@@ -16,7 +16,7 @@ How work reaches people: small versions, often, each one checked as far as it ca
 
 ## What a version holds
 
-- **One thing a person can try in two minutes:** a screen, a fix, a behaviour.
+- **What belongs together, to try in one sitting** (owner, 24 December 2026: "give me more with each release"): the screens of one place that are ready together, a fix, a behaviour. It was "one thing a person can try in two minutes" for the first nine versions.
 - **Bigger work is cut by screen, never by quality.** The moon page is seven pages; it ships as tonight and the city first, then the month, then the next crescent, and so on.
 - **Each slice is whole:** every state of the screens it touches, Arabic and right to left, large text, both themes, its tests, and its place in the documents.
 

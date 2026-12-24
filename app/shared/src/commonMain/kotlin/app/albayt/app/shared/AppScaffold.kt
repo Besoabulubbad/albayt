@@ -54,7 +54,7 @@ import app.albayt.core.domain.PrepareQuran
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.navigation.HomeKey
-import app.albayt.core.navigation.MoonKey
+import app.albayt.core.navigation.MoonPageKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.Navigator
 import app.albayt.core.navigation.StackNavigator
@@ -156,9 +156,9 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
     // A required update takes the whole app (U4): nothing else can be opened until it is installed.
     val required = found?.takeIf { it.required }
     val reading = navigator.top is MushafKey && required == null
-    // The Moon page is always dark (H4): the ground behind the system bars, the phone's own bars and the dock under
-    // the page are dark with it, whatever look the person chose.
-    val night = navigator.top is MoonKey && required == null
+    // The moon's pages are always dark (H4 to H10): the ground behind the system bars, the phone's own bars and the
+    // dock under the page are dark with them, whatever look the person chose.
+    val night = navigator.top is MoonPageKey && required == null
     ShellBars(night, appearance)
     val ground = groundOf(reading, night)
     // The shell owns the insets (detekt InsetsOnlyInOwners): every screen keeps clear of the system bars, and ends
