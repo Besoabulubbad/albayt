@@ -21,5 +21,19 @@ if $format; then
     ./gradlew detekt --auto-correct --continue --quiet "$@" > /dev/null 2>&1 || true
 fi
 
+built=0
 ./gradlew check buildHealth :app:android:assembleDirectDebug :app:android:assemblePlayDebug \
-    -x iosSimulatorArm64Test --continue --console=plain "$@"
+    -x iosSimulatorArm64Test --continue --console=plain "$@" || built=$?
+
+# Gradle's word is not enough. When every module's tests run together, a test that fails does not fail its own task:
+# the failure is carried to one report at the end. But the task's result is kept and reused, and a reused result
+# carries its failures past that report unseen, so the build says BUILD SUCCESSFUL over a failed test (found on
+# 24 December 2026, with a journey that timed out once on a loaded machine). So the results themselves are read.
+"$(dirname "$0")/failed-tests.sh" --not-iphone || {
+    echo
+    echo "CHECK FAILED: the test results above hold failures, whatever Gradle said."
+    echo "If a failure was a one-off (a wait that timed out on a loaded machine), run that module's tests again for"
+    echo "real, and then this check: ./gradlew :<module>:testAndroidHostTest --rerun"
+    exit 1
+}
+exit "$built"
