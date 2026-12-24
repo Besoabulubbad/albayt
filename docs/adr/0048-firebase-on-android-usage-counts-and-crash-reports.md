@@ -34,9 +34,9 @@ ADR 0039 decided what is counted and that counting is on until the person turns 
 - Good: every promise of ADR 0039 that can be kept in the build is kept there, not by remembering to call something.
 - Good: other developers and the checks on GitHub build without any secret.
 - Bad: the app file grows by Firebase's libraries.
-- Bad: deleting needs a server piece. **Until `forgetInstall` is deployed and has leave to delete in the Analytics property, a phone that turns the switch off stops counting at once but its earlier counts stay** (its number waits on the phone). A version that counts is therefore not sent to everyone before the function is deployed and proven.
+- Bad: deleting needs a server piece, `forgetInstall`. If it cannot be reached, a phone that turns the switch off stops counting at once and its request waits on the phone until it can.
 - Bad: reading the install's number once is an exception to "we never read it". It is written into the plan's rule 2.
-- Bad: the request to delete reaches our function from the phone's address, and Google's log of requests keeps that address and the time for 30 days. ADR 0039 said nothing records who turned counting off; this much does, and the plan says so. Keeping that log out is a setting in Google Cloud, owed with the deployment.
+- The request to delete reaches our function from the phone's address, as any request does. Google's log of requests to the function would keep that address and the time for 30 days; since 24 December 2026 those requests are excluded from the log (`forget-install-requests`, in the project's logging), so nothing records who turned counting off, as ADR 0039 says.
 - Bad: crash reports in the phone's own log lose the error's words in a release build. A developer's build keeps them.
 - Owed: the iPhone side; crash reports seen arriving; `search_zero`'s separate place.
 
@@ -50,7 +50,7 @@ ADR 0039 decided what is counted and that counting is on until the person turns 
 - `TrackingPlanTest`: code and plan agree in both directions.
 - `firebase/functions/test/forget.test.ts`: only an install's number is accepted; the request to Firebase holds it and nothing else.
 - On the built release file: the advertising permissions are absent.
-- Before a version that counts is sent to everyone: events seen arriving in Firebase's debug view, and a deletion request answered by the deployed function.
+- **Seen on 24 December 2026:** the events in the phone's own Firebase log from a release build; a deletion request for a made-up number accepted by Google through the deployed function; and, in the published 0.10.0 on the emulator, the switch turned off sending its request and having it answered. What Firebase needed for it: the Analytics Admin API enabled in the project, and the function's account added to the Analytics property as Editor (the project's own Editor role does not reach the property for an account that is not a person).
 
 ## Links
 
