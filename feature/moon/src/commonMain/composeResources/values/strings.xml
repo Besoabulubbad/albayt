@@ -145,7 +145,7 @@
     <string name="moon_crescent_before">%1$s يغرب القمر قبل الشمس %2$s ، فلا هلال.</string>
     <string name="moon_crescent_rule">الليلة ١ عندنا أول مساء يغرب فيه القمر بعد الشمس.</string>
     <string name="moon_crescent_rule_full">الهلال أول مساء يغرب فيه القمر بعد الشمس.</string>
-    <string name="moon_month_count_full">العدّ من البدر في %1$s: الليلة ١ أول ليلة بعد اكتمال القمر ، والشهر يحمل اسم شهر بدره.</string>
+    <string name="moon_month_count_full">العدّ من البدر في %1$s: الليلة ١ أول ليلة بعد اكتمال القمر ، والشهر باسم الشهر الميلادي الذي يقع أكثره فيه.</string>
 
     <!-- Notable moments (H10) -->
     <string name="moon_moments_about">ما يُرى من مدينتك ، القادم منها</string>

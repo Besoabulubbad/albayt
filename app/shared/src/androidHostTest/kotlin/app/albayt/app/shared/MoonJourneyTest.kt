@@ -435,21 +435,21 @@ class MoonJourneyTest {
         val same = "أوقات القمر نفسها لا تتغير ، العدّ وحده يتغير."
         see("الليلة ١ أول مساء يغرب فيه القمر بعد الشمس. $same")
         tap("من البدر")
-        see("الليلة ١ أول ليلة بعد اكتمال القمر ، والشهر يحمل اسم شهر بدره. $same")
+        see("الليلة ١ أول ليلة بعد اكتمال القمر ، والشهر باسم الشهر الميلادي الذي يقع أكثره فيه.", substring = true)
         back()
         back()
 
         // The moon was last fullest on 24 November, just after sunset: night 1 began on the evening of the 25th,
-        // and tonight is the twenty-ninth, the last, of the month that full moon was in.
+        // and tonight is the twenty-ninth, the last, of a month that is mostly in December.
         see(QURAN)
-        see("الليلة ٢٩ من جمادى الآخرة")
+        see("الليلة ٢٩ من ديسمبر")
         openTheMoon()
-        see("الليلة ٢٩ من جمادى الآخرة")
+        see("الليلة ٢٩ من ديسمبر")
         // The sky is the same: the phase, the rise, the highest, the set.
         see("بدر ، مضيء ٩٩٫٧٪ ، يبعد ٣٥٧٬٠٠٠ كم")
         listOf("٤:٤٩ م", "١٢:٢٤ ص", "٧:٥٨ ص").forEach(::see)
         see("أشرق قبل غروب الشمس بـ ٤٨ دقيقة")
-        see("جمادى الآخرة ، ٢٩ ليلة")
+        see("ديسمبر ، ٢٩ ليلة")
         see("شعبان ، مساء الجمعة ٨ يناير")
 
         tap("الشهر")
@@ -458,7 +458,8 @@ class MoonJourneyTest {
         see("الليلة ٢٩ ، البدر")
         see("الليلة ١٤ ، المحاق")
         see("الليلة ١٥ ، الهلال")
-        see("العدّ من البدر في عمّان: الليلة ١ أول ليلة بعد اكتمال القمر ، والشهر يحمل اسم شهر بدره.")
+        see("العدّ من البدر في عمّان: الليلة ١ أول ليلة بعد اكتمال القمر ،", substring = true)
+        see("والشهر باسم الشهر الميلادي الذي يقع أكثره فيه.", substring = true)
         back()
 
         tap("الهلال القادم")

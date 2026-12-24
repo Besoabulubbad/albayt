@@ -44,6 +44,7 @@ data class MoonToday(
     val nightsToNewMoon: Int,
     val lunarNight: Int?,
     val lunarMonth: HijriMonth? = null,
+    val commonMonth: Int? = null,
     val southernSky: Boolean = false,
 )
 
@@ -65,6 +66,7 @@ class GetMoonToday(private val sky: SkyRepository, private val clock: AppClock) 
             nightsToNewMoon = ceil((next - now) / 1.days).toInt(),
             lunarNight = night?.number,
             lunarMonth = night?.month,
+            commonMonth = night?.commonMonth,
             southernSky = place != null && place.latitude < 0,
         )
     }

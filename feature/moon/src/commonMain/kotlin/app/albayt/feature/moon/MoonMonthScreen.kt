@@ -66,7 +66,7 @@ fun MoonMonthScreen(state: MoonMonthUiState, onIntent: (MoonMonthIntent) -> Unit
         val month = state.month
         Column(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
             TopBar(
-                title = stringResource(month?.let { monthName(it.name) } ?: Res.string.moon_door_month),
+                title = stringResource(month?.let { monthName(it) } ?: Res.string.moon_door_month),
                 subtitle = month?.let { nights(it.nights.size, format) },
                 back = TopBarBack(stringResource(Res.string.moon_back)) { onIntent(MoonMonthIntent.Back) },
                 actions = if (month == null) emptyList() else arrows(month, onIntent),

@@ -5,6 +5,18 @@
 
     <!-- The head: the night of the month with the month's name where the place is known, otherwise the phase's name -->
     <string name="home_night">الليلة %1$s من %2$s</string>
+    <string name="home_month_january">يناير</string>
+    <string name="home_month_february">فبراير</string>
+    <string name="home_month_march">مارس</string>
+    <string name="home_month_april">أبريل</string>
+    <string name="home_month_may">مايو</string>
+    <string name="home_month_june">يونيو</string>
+    <string name="home_month_july">يوليو</string>
+    <string name="home_month_august">أغسطس</string>
+    <string name="home_month_september">سبتمبر</string>
+    <string name="home_month_october">أكتوبر</string>
+    <string name="home_month_november">نوفمبر</string>
+    <string name="home_month_december">ديسمبر</string>
     <string name="home_month_muharram">محرم</string>
     <string name="home_month_safar">صفر</string>
     <string name="home_month_rabi_al_awwal">ربيع الأول</string>

@@ -171,7 +171,7 @@ private fun Tonight(
                 stringResource(
                     Res.string.moon_night,
                     format.digits(night.number),
-                    stringResource(monthName(night.month)),
+                    stringResource(monthName(night)),
                 )
             } else {
                 phase
@@ -299,7 +299,7 @@ private fun Doors(doors: MoonDoors, format: AppFormatter, onIntent: (MoonIntent)
             DoorRow(MoonDoor.WithSun, stringResource(Res.string.moon_door_sun), line, AppIcon.WithSun)
         },
         month?.let {
-            val line = format.parts(stringResource(monthName(it.name)), nights(it.nights.size, format))
+            val line = format.parts(stringResource(monthName(it)), nights(it.nights.size, format))
             DoorRow(MoonDoor.Month, stringResource(Res.string.moon_door_month), line, AppIcon.Calendar)
         },
         crescent?.let {

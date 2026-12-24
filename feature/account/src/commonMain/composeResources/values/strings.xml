@@ -54,7 +54,7 @@
     <string name="settings_month_crescent">من الهلال</string>
     <string name="settings_month_full">من البدر</string>
     <string name="settings_month_crescent_about">الليلة ١ أول مساء يغرب فيه القمر بعد الشمس. أوقات القمر نفسها لا تتغير ، العدّ وحده يتغير.</string>
-    <string name="settings_month_full_about">الليلة ١ أول ليلة بعد اكتمال القمر ، والشهر يحمل اسم شهر بدره. أوقات القمر نفسها لا تتغير ، العدّ وحده يتغير.</string>
+    <string name="settings_month_full_about">الليلة ١ أول ليلة بعد اكتمال القمر ، والشهر باسم الشهر الميلادي الذي يقع أكثره فيه. أوقات القمر نفسها لا تتغير ، العدّ وحده يتغير.</string>
     <string name="settings_reminders">التنبيهات</string>
     <string name="settings_reminders_moon">القمر</string>
     <string name="settings_reminders_moon_about">ليلة الهلال ، والبدر ، والخسوف والكسوف</string>

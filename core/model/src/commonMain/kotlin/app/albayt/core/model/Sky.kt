@@ -68,11 +68,21 @@ enum class MonthCount {
  * «الليلة n» (DESIGN DECISIONS #6). By the app's own count night 1 is the first evening after the conjunction on
  * which the moon sets after the sun at the place; by the count from the full moon ([MonthCount.FullMoon]) it is the
  * first night after the moon is fullest. Each night begins at sunset. [began] is this night's sunset, [monthBegan]
- * night 1's. [conjunction] is the one the month's name comes from: the one this month follows, or, counted from the
- * full moon, the one before that full moon, so that the month carries the name of the month its full moon was in.
+ * night 1's. [conjunction] is the one this month follows, or, counted from the full moon, the one before that full
+ * moon.
+ *
+ * By the app's own count the month is known by its name of the lunar year ([month]). Counted from the full moon it
+ * is named by the month of the common calendar most of its nights fall in, [commonMonth] (1 for January to 12),
+ * which is null by the app's own count (owner, 24 December 2026: "the real month name, not the Hijri calendar").
  */
-data class LunarNight(val number: Int, val began: Instant, val monthBegan: Instant, val conjunction: Instant) {
-    /** The month's known name: «الليلة ١٥ من رجب». */
+data class LunarNight(
+    val number: Int,
+    val began: Instant,
+    val monthBegan: Instant,
+    val conjunction: Instant,
+    val commonMonth: Int? = null,
+) {
+    /** The month's known name by the app's own count: «الليلة ١٥ من رجب». */
     val month: HijriMonth get() = HijriMonth.of(conjunction)
 }
 
@@ -181,7 +191,8 @@ data class MonthNight(
  * follow each other inside the month; and [ends] is the first sunset after [fullMoon].
  *
  * [crescent] is the sunset that begins the night of the crescent: night 1 by the app's own count (and then it may
- * be left null), a night in the middle of the month counted from the full moon.
+ * be left null), a night in the middle of the month counted from the full moon. [commonMonth] is the name such a
+ * month goes by, as in [LunarNight.commonMonth].
  */
 data class LunarMonth(
     val conjunction: Instant,
@@ -192,6 +203,7 @@ data class LunarMonth(
     val fullMoon: Instant,
     val lastQuarter: Instant,
     val crescent: Instant? = null,
+    val commonMonth: Int? = null,
 ) {
     /** The month's known name: «رجب ، ٣٠ ليلة». */
     val month: HijriMonth get() = HijriMonth.of(conjunction)

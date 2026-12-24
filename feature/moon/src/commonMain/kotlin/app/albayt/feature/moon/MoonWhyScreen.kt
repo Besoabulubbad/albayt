@@ -75,7 +75,7 @@ fun MoonWhyScreen(state: MoonWhyUiState, onIntent: (MoonPageIntent) -> Unit, mod
             TopBar(
                 title = stringResource(Res.string.moon_door_why),
                 subtitle = road?.night?.let {
-                    stringResource(Res.string.moon_night, format.digits(it.number), stringResource(monthName(it.month)))
+                    stringResource(Res.string.moon_night, format.digits(it.number), stringResource(monthName(it)))
                 },
                 back = TopBarBack(stringResource(Res.string.moon_back)) { onIntent(MoonPageIntent.Back) },
             )

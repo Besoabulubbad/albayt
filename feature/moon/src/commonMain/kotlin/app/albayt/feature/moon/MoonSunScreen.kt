@@ -114,7 +114,7 @@ fun MoonSunScreen(state: MoonSunUiState, onIntent: (MoonPageIntent) -> Unit, mod
                     stringResource(
                         Res.string.moon_night,
                         format.digits(it.night.number),
-                        stringResource(monthName(it.night.month)),
+                        stringResource(monthName(it.night)),
                     )
                 },
                 back = TopBarBack(stringResource(Res.string.moon_back)) { onIntent(MoonPageIntent.Back) },
@@ -324,16 +324,16 @@ private fun weekCaption(week: RiseWeek, format: AppFormatter): String {
     return if (first.month == last.month && first.conjunction == last.conjunction) {
         stringResource(
             Res.string.moon_delay_week,
-            stringResource(monthName(first.month)),
+            stringResource(monthName(first)),
             format.digits(first.number),
             format.digits(last.number),
         )
     } else {
         stringResource(
             Res.string.moon_delay_week_two,
-            stringResource(monthName(first.month)),
+            stringResource(monthName(first)),
             format.digits(first.number),
-            stringResource(monthName(last.month)),
+            stringResource(monthName(last)),
             format.digits(last.number),
         )
     }

@@ -22,11 +22,12 @@ The app's own engine was run over the 64 full moons from December 2026 to Decemb
 
 ## Decision outcome
 
-The owner, 24 December 2026, with the study in front of him: build it, by the rule as described, and the month shows "name and number, take the name with you".
+The owner, 24 December 2026, with the study in front of him: build it, by the rule as described, with a name and a number. On the name he first said "take the name with you", and then, seeing it on the page: "we need to present the real month name, not the Hijri calendar that keeps changing each year". Asked which, he chose the month of the common calendar that most of the month's nights fall in, and that the app's own count keeps its names.
 
 - **A choice in الإعدادات, «بداية الشهر»:** «من الهلال», the app's own count and the default, or «من البدر».
 - **From the full moon, night 1 begins at the first sunset at or after the moment the moon is fullest,** where fullest is the moment the lit part is greatest. The moon is waning through all of night 1, and the fullest moon is in the month's last night. This holds also in the months where night 1's moon looks fuller than the night before's.
-- **The month carries the name of the month its full moon was in:** after the full moon of رجب it is رجب from night 1, until the full moon of شعبان.
+- **Counted from the full moon, a month goes by the month of the common calendar most of its nights fall in:** «الليلة ٢٩ من ديسمبر» on 23 December 2026 in Amman, for the month that runs from 25 November to 24 December. It is the month its middle falls in, by the place's own sun time. A year has twelve or thirteen such months, so now and then two months in a row carry one name, or a short month of the calendar is passed over; over the 64 months studied a name never moved by more than two.
+- **The app's own count keeps the names of the lunar year** («الليلة ١٥ من رجب»).
 - **Everything that counts nights follows the choice:** the head of the main page, tonight's page, the month with its named nights, the week of moonrises, and the reminders.
 - **Nothing the sky gives changes with it:** the moon's rise, set and place, how much is lit, the moment it is full, the crescent's evening and its facts, the eclipses.
 - **The crescent stays the app's own rule** under either count: the first evening the moon sets after the sun. Counted from the full moon that evening is in the middle of the month, so the crescent's page says «الهلال أول مساء يغرب فيه القمر بعد الشمس.» where it said «الليلة ١ عندنا…», and the crescent's reminder is titled «هلال شعبان الليلة» where it was «الليلة ١ من شعبان».
@@ -39,12 +40,12 @@ This keeps the decision of 23 December as the default, and adds the person's own
 - **Good:** a person who counts from the full moon sees their own count everywhere, with the sky's numbers untouched.
 - **Good:** this count has an answer, and months of 29 or 30 nights, far in the north where the app's own count does not.
 - **To know:** the app still shows the sky, not a ruling. Neither count says a month has begun for worship.
-- **To know:** the same evening has two names by the two counts («الليلة ١٥ من رجب» and «الليلة ٢٩ من جمادى الآخرة» on 23 December 2026 in Amman). Each page that counts says which count it is by, in its one line about the count.
+- **To know:** the same evening has two names by the two counts («الليلة ١٥ من رجب» and «الليلة ٢٩ من ديسمبر» on 23 December 2026 in Amman). Each page that counts says which count it is by, in its one line about the count.
 - **How it is built:** the engine (`core:astronomy`) asks how the person counts each time it counts a night (`MonthCountSource`); `FullMoonCount` holds the rule; `MonthCountStore` (`core:data`) keeps the choice. The crescent's evenings ask for the app's own count by name.
 
 ## Confirmation
 
-- `FullMoonCountTest`: the board's evening by hand; over the 64 full moons at the seven cities, every month begins at the first sunset after the fullest moment, has 29 or 30 nights, ends where the next begins, has its full moon in its last night, and carries the name of the conjunction before its full moon; the fullest moment is a maximum of the lit part, within 40 minutes of the opposition; the crescent, the moon and its path are the same under both counts.
+- `FullMoonCountTest`: the board's evening by hand; over the 64 full moons at the seven cities, every month begins at the first sunset after the fullest moment, has 29 or 30 nights, ends where the next begins, has its full moon in its last night, and goes by the calendar month its middle falls in; the fullest moment is a maximum of the lit part, within 40 minutes of the opposition; the crescent, the moon and its path are the same under both counts.
 - `MoonJourneyTest`: the choice made in الإعدادات over the real engine, each page read by it, and back.
 
 ## Links
