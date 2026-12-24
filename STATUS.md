@@ -6,7 +6,7 @@
 
 ## Now
 
-**Version 0.1.3 is the newest early version** (24 December 2026): the player says that it is loading until the sound starts. It reaches whoever turned on «النسخ المبكرة» (حسابي ← الإعدادات). **Version 0.1.2 is the newest for everyone** (24 December 2026); it brought that switch. 0.1.0 and 0.1.1 went out on 23 December. [The page to send](https://github.com/Besoabulubbad/albayt/releases/latest), and the link that always gives the newest file, `https://github.com/Besoabulubbad/albayt/releases/latest/download/albayt.apk`. From here every finished piece reaches people as an update.
+**Version 0.1.4 is the newest early version** (24 December 2026): the reader's player bar in the new look, with × to stop the recitation. 0.1.3, the same day, made the player say that it is loading until the sound starts. Both reach whoever turned on «النسخ المبكرة» (حسابي ← الإعدادات). **Version 0.1.2 is the newest for everyone** (24 December 2026); it brought that switch. 0.1.0 and 0.1.1 went out on 23 December. [The page to send](https://github.com/Besoabulubbad/albayt/releases/latest), and the link that always gives the newest file, `https://github.com/Besoabulubbad/albayt/releases/latest/download/albayt.apk`. From here every finished piece reaches people as an update.
 
 **Stage 1b, an app to hand out** ([#187](https://github.com/Besoabulubbad/albayt/issues/187)). Published and updating itself; its open lines below each come as a small version.
 
@@ -58,13 +58,13 @@ From 24 December 2026 the work goes out in small versions, each holding one thin
 
 Beside these, being prepared: a screen reader is given the Quran's words on the printed page, where today it is given the page fonts' codes; and the check that lays out all 604 pages, which the testing page promised and the tree did not have.
 
-Stage 2, قُرآن, is mapped: every board frame against today's code, what is open, and a proposed cut into fifteen small versions ([the map](docs/specs/stage-2-map.md)). Its second version, the player saying that it is loading, is out as 0.1.3.
+Stage 2, قُرآن, is mapped: every board frame against today's code, what is open, and a proposed cut into fifteen small versions ([the map](docs/specs/stage-2-map.md)). Two of them are out: the player saying that it is loading (0.1.3) and the player bar in the new look (0.1.4).
 
 ## Owed
 
 What a version left for a later one, by the working rhythm's rule (a screen's iPhone screenshots until the weekly check, its layout on a phone on its side until the version after).
 
-Nothing is owed today.
+- **From 0.1.4:** the iPhone pictures of the new player bar. The old player's iPhone pictures were removed with it; the weekly iPhone check records the new ones.
 
 - Paid with 0.1.3: the iPhone screenshots of الإعدادات with the switch (42 changed, 6 new), and the scripted trial's step for Play Protect's scan, which ran with the 0.1.3 file.
 - The weekly iPhone check was last run on 24 December 2026, on the change that made 0.1.3.
@@ -113,6 +113,8 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 24 Dec 2026 | **Version 0.1.4 published** to early versions, after its scripted trial | tag `v0.1.4` |
+| 24 Dec 2026 | The reader's player bar as the board draws it (Q4): a caption, six whole controls, × to stop, one row on a phone on its side | #211 |
 | 24 Dec 2026 | **Version 0.1.3 published** to early versions: the published 0.1.2 was offered nothing until «النسخ المبكرة» was turned on, then updated to it | tag `v0.1.3` |
 | 24 Dec 2026 | The player says it is loading until the sound starts, in the reader's bar and in the dock; the formatting step of the check now really corrects | #209 |
 | 24 Dec 2026 | The trial of a candidate runs by itself | #207 |
