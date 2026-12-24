@@ -1,6 +1,6 @@
 # `:core:update`
 
-The handed-out app's own update, the whole cycle (ADR 0010, ADR 0041). Only the `direct` build contains this module; a check on every `play` build fails if it does (`check…StoreRules`).
+The handed-out app's own update, the whole cycle (ADR 0010, ADR 0041), with the notification that downloads without the app on screen (ADR 0044). Only the `direct` build contains this module; a check on every `play` build fails if it does (`check…StoreRules`).
 
 Contract and allowed dependencies: [docs/architecture/modules.md](../../docs/architecture/modules.md).
 

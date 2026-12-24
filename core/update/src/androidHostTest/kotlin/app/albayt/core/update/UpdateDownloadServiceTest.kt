@@ -4,7 +4,9 @@ import android.app.Application
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.NotificationManager
 import android.content.pm.ServiceInfo
+import android.os.Looper
 import app.albayt.core.common.AppClock
+import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.InstallStart
@@ -17,6 +19,8 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.engine.mock.respondError
 import io.ktor.http.HttpStatusCode
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.datetime.TimeZone
@@ -116,6 +120,35 @@ class UpdateDownloadServiceTest {
             service.destroy()
             assertEquals("تحديث البيت جاهز", only().title())
         }
+
+    /**
+     * On a phone, Android destroys the service as soon as it has asked to stop, while the work behind it is still
+     * winding up. Found on the emulator (24 December 2026): the notification that said the file was ready went with
+     * the service. This runs on the real main thread, one step at a time, to keep that order.
+     */
+    @Test
+    fun how_it_ended_stays_when_android_destroys_the_service_the_moment_it_stops() {
+        val main = shadowOf(Looper.getMainLooper())
+        val onTheMainThread = object : DispatcherProvider {
+            override val main: CoroutineDispatcher = Dispatchers.Main
+            override val io: CoroutineDispatcher = Dispatchers.Main
+            override val default: CoroutineDispatcher = Dispatchers.Main
+        }
+        val updater = HandUpdater(UpdateState.Available(release, required = false))
+        UpdateParts.current = UpdateParts(updater, notifications, onTheMainThread)
+        val service = press()
+        main.idle()
+        assertEquals("يُنزَّل تحديث البيت", only().title())
+
+        updater.state.value = UpdateState.Ready(release, required = false)
+        var steps = 0
+        while (!shadowOf(service.get()).isStoppedBySelf && steps++ < STEPS_AT_MOST) main.runOneTask()
+        assertTrue(shadowOf(service.get()).isStoppedBySelf, "the service asked to stop")
+        service.destroy()
+        main.idle()
+        assertEquals("تحديث البيت جاهز", only().title(), "what it said stays after the service is gone")
+        assertEquals(listOf("ثبّت"), only().buttons())
+    }
 
     @Test
     fun a_download_that_fails_says_why_and_trying_again_from_the_notification_goes_on() = runAppTest { dispatchers ->
@@ -386,3 +419,6 @@ class UpdateDownloadServiceTest {
         override fun now(): Instant = Instant.parse("2026-12-24T06:41:00Z")
     }
 }
+
+/** Far more steps than the service needs to say how a download ended. */
+private const val STEPS_AT_MOST = 200

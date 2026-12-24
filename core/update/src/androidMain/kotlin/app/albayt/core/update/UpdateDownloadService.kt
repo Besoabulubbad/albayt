@@ -53,6 +53,9 @@ class UpdateDownloadService : Service() {
 
     private var work: Job? = null
 
+    /** Whether the service ended by itself, having said how the download ended or taken its notification away. */
+    private var ended = false
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -60,33 +63,44 @@ class UpdateDownloadService : Service() {
         // Android wants the notification at once, whatever comes next.
         foreground((parts?.notifications ?: UpdateNotifications(this)).starting())
         work?.cancel()
+        ended = false
         if (parts == null) {
             // A build that asks nowhere for updates has nothing to fetch.
             leave()
         } else {
-            work = CoroutineScope(parts.dispatchers.main).launch { fetch(parts.updates, parts.notifications) }
+            work = CoroutineScope(parts.dispatchers.main).launch {
+                // How it ended is acted on only after everything that followed the download has wound up.
+                val end = fetch(parts.updates, parts.notifications)
+                if (end == null) leave() else say(end, parts.notifications)
+            }
         }
         // Not started again by Android if it ends the process: what is here of the file is kept, and «حدّث» goes on.
         return START_NOT_STICKY
     }
 
-    private suspend fun fetch(updates: AppUpdates, notifications: UpdateNotifications) = coroutineScope {
-        // A process that has just started knows nothing yet: asking brings back what was found, and anything newer.
-        if (updates.state.value !is UpdateState.Found) updates.check()
-        updates.download()
-        val progress = launch { progress(updates, notifications) }
-        val (state, front) = combine(updates.state, notifications.inFront, ::Pair)
-            .first { (now, onScreen) -> onScreen || now !is UpdateState.Downloading }
-        progress.cancel()
-        if (front || state !is UpdateState.Found) {
-            // The person is in the app, where its line carries the update on; or nothing is on offer any more.
-            leave()
-        } else {
-            // How it ended takes the place of the progress, and stays after this service is gone.
-            ServiceCompat.stopForeground(this@UpdateDownloadService, ServiceCompat.STOP_FOREGROUND_DETACH)
-            notifications.show(state)
-            stopSelf()
+    /**
+     * Starts the download and follows it. Returns how it ended, for the notification to say; or null when there is
+     * nothing to say: the person is in the app, where its line carries the update on, or nothing is on offer.
+     */
+    private suspend fun fetch(updates: AppUpdates, notifications: UpdateNotifications): UpdateState.Found? =
+        coroutineScope {
+            // A process that has just started knows nothing yet: asking brings back what was found, and anything
+            // newer.
+            if (updates.state.value !is UpdateState.Found) updates.check()
+            updates.download()
+            val progress = launch { progress(updates, notifications) }
+            val (state, front) = combine(updates.state, notifications.inFront, ::Pair)
+                .first { (now, onScreen) -> onScreen || now !is UpdateState.Downloading }
+            progress.cancel()
+            (state as? UpdateState.Found)?.takeUnless { front }
         }
+
+    /** How it ended takes the place of the progress, and stays after this service is gone. */
+    private fun say(end: UpdateState.Found, notifications: UpdateNotifications) {
+        ended = true
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_DETACH)
+        notifications.show(end)
+        stopSelf()
     }
 
     /** Shows how far the download is as it moves, at most once a second: Android drops changes that come faster. */
@@ -117,6 +131,7 @@ class UpdateDownloadService : Service() {
 
     /** The service goes and takes its notification with it. */
     private fun leave() {
+        ended = true
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         UpdateParts.current?.notifications?.clear()
         stopSelf()
@@ -129,8 +144,9 @@ class UpdateDownloadService : Service() {
     override fun onTimeout(startId: Int, fgsType: Int) = leave()
 
     override fun onDestroy() {
-        // Ended from outside while the file was still coming: no notification is left saying that it comes.
-        if (work?.isActive == true) UpdateParts.current?.notifications?.clear()
+        // Ended from outside while the file was still coming: no notification is left saying that it comes. Not when
+        // the service ended by itself: Android destroys it the moment it asks to stop, and what it said must stay.
+        if (!ended && work?.isActive == true) UpdateParts.current?.notifications?.clear()
         work?.cancel()
         super.onDestroy()
     }
