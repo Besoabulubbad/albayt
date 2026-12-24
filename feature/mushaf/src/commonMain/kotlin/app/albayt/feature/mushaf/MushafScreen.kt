@@ -1,5 +1,6 @@
 package app.albayt.feature.mushaf
 
+import app.albayt.core.designsystem.component.LocalReducedMotion
 import app.albayt.core.designsystem.component.turnTo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -310,9 +311,10 @@ private fun Pages(
         }
     }
     // The reader turns to the page of the ayah being recited.
+    val still = LocalReducedMotion.current
     LaunchedEffect(state.follow) {
         val page = state.follow ?: return@LaunchedEffect
-        pager.turnTo(page - 1, reducedMotion)
+        pager.turnTo(page - 1, still)
         onIntent(MushafIntent.Followed)
     }
     // Where the selection is on each page, and the pages' area, to place the ayah bar beside it.
