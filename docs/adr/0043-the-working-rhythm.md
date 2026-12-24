@@ -40,6 +40,7 @@ The first two versions went out on 23 December 2026. The owner then asked how to
 - **A version holds one thing.** Bigger work is cut by screen, and each slice is whole in its states, its sizes of text and its tests.
   - **Amended the same day by the owner,** after the first Moon page went out alone as 0.1.9: "give me more with each release". A version now holds what belongs together, several screens of one place where they are ready together, and is still whole in each of them. Nothing else of this decision changes: the checks, the trial and the two paces stand.
 - **Two paces of versions (amends ADR 0041).** Every tried version goes to those who chose early versions; about once a week the newest of them becomes the newest for everyone. The app gets a switch for it, «النسخ المبكرة», off unless turned on.
+  - **Amended again by the owner on 24 December,** after a day of ten versions: "faster, I feel like we are doing too many tests? or are they all needed on each change?" They are not. A small fix of something he reported takes a fast lane: the tests of what it changed, the linter, the build and the update trial. The full check runs once per change that brings something new and once on the tagged commit, and the update trial stays on every version ([the working rhythm](../guides/working-rhythm.md)).
 
 Option 3 was not taken: the app is built for both platforms together, and a week is the longest a break on the other one should stay unseen.
 
