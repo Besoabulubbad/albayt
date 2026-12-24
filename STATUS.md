@@ -6,12 +6,16 @@
 
 ## Now
 
-**Version 0.8.0 is the newest early version** (24 December 2026). Two things the owner asked for:
+**Version 0.9.0 is the newest early version** (24 December 2026). **The app fits every shape of screen:** on a phone turned on its side the main page shows قُرآن beside its three rows, so the first screen is whole; on wide screens every page keeps the phone's layout in a column in the middle; and a sheet never takes more than nine tenths of the screen, with its buttons staying in place. The files of the earlier designs, and the code of what the final design ended, left with it.
+
+**قُرآن in the new look is being built by three helpers side by side** (owner, 24 December: "work in parallel", "run more agents"): the reader's bars, the index, and «التنزيلات». Each works in its own copy and opens a pull request; nothing lands before it is read.
+
+Before it, **version 0.8.0** (24 December 2026). Two things the owner asked for:
 
 - **A phone is told at once when a version is published** (ADR 0049). When a version is made the newest, a small function of ours, `announceUpdate`, tells the phones that listen; the phone asks for the version itself and shows the update's notification, without the app being opened. The function is live. No key is kept anywhere for it.
 - **The app says what a version brings:** one line, the release's own words, under the update's line on the main page, in الإعدادات («في هذا الإصدار») and in the notification when opened out.
 
-Also live since this version: `forgetInstall`, which deletes what an install sent when its usage switch is turned off. It still needs the Analytics property's number and leave to delete, both the owner's (below); until then a phone's request waits on the phone.
+Also live since this version: `forgetInstall`, which deletes what an install sent when its usage switch is turned off. It has the Analytics property's number, and Google's Analytics Admin API is on in the project (24 December). One thing is left, the owner's (below): Analytics answers "permission denied" until the function's own account is added to the property. Until then a phone's request waits on the phone.
 
 Before it, **version 0.7.0** (24 December 2026): **the app counts how it is used**, as the owner decided on 23 December (ADR 0039), now that he has registered it with Firebase (ADR 0048). On Android only.
 
@@ -93,7 +97,7 @@ The version before it, 0.1.9, brought **the Moon page, tonight, with its city.**
 
 From 24 December 2026 the work goes out in versions, often, each holding what belongs together ([the working rhythm](docs/guides/working-rhythm.md), ADR 0043 as the owner amended it that day: "give me more with each release"). The order:
 
-1. **The rules for sizes** on what is built are in (24 December), and wait for a version. The old design files have left.
+1. **قُرآن in the new look,** piece by piece (the map below).
 
 
 Stage 2, قُرآن, is mapped: every board frame against today's code, what is open, and a proposed cut into fifteen small versions ([the map](docs/specs/stage-2-map.md)). Two of them are out: the player saying that it is loading (0.1.3) and the player bar in the new look (0.1.4).
@@ -102,19 +106,17 @@ Stage 2, قُرآن, is mapped: every board frame against today's code, what is 
 
 What a version left for a later one, by the working rhythm's rule (a screen's iPhone screenshots until the weekly check, its layout on a phone on its side until the version after).
 
-- **The weekly iPhone check has not run since 0.1.3.** The shared code of every module compiles for iPhone after tonight's changes (checked on 24 December); its tests, pictures and the app's build are due.
-- **From 0.1.9 and 0.2.0:** the iPhone pictures of the Moon pages and of the main page with the moon's light (192 new on Android across the two); the dock under a Moon page seen on a device while a recitation plays; TalkBack on them; the pages looked at with the real engine far in the north, where a month may have 28 or 31 nights or none.
-- **From 0.3.0:** the iPhone pictures of the two new pages and their drawings (66 new on Android); TalkBack on them, where each row of numbers and each bar is meant to be heard whole; the two pages looked at with the real engine far in the north and south of the equator.
+- **The iPhone:** nothing is counted there yet, the moon's reminders are not built there, and the two new shapes of screen (on its side, the wide column) are not drawn in its pictures.
+- **From 0.1.9 and 0.2.0:** the dock under a Moon page seen on a device while a recitation plays; TalkBack on the Moon pages; the pages looked at with the real engine far in the north and south of the equator.
+- **From 0.3.0:** TalkBack on the two pages with large drawings, where each row of numbers and each bar is meant to be heard whole.
 - **From the rules for sizes** (24 December, not in a version yet): the app turned on its side on a device, which no check here does, with the status bar, a camera cut-out and the keyboard as a phone has them; a real tablet; a top bar that scrolls away with its page on a short screen and comes back on the first pull down, which is not built; pictures on a phone on its side of the pages that have none yet (the index, the search, the downloads, حسابي, «عن البيت», the sources, «ما نحفظه عنك», the reader's sheets, the dock); the same pictures on the iPhone, where the two shapes are not drawn at all yet, and the 6 new iPhone pictures of the sheet with two answers.
 - **From the last Moon version:** the reminders on the iPhone, which first needs its leave to notify (ADR 0045); a reminder seen arriving on a real phone at its own moment, days after it was set, and after a restart; the compass on a real phone, lying flat and held up, against a known direction; the iPhone compass run at all (it compiles); TalkBack on the ring's words and on the bells.
 - **The picture check lets a small change pass** (half a percent of a picture's pixels, which is more than a changed line of words). Found on 24 December; until it is tightened, every change that could touch a picture is recorded, measured against the kept one and looked at.
 - **From 0.7.0 (usage counts):** `forgetInstall` deployed, given leave to delete in the Analytics property, and a deletion seen answered; the address kept out of its request log; what leaves the phone read on the network, for any identifier of the device; a crash report seen arriving, with no words in it; usage counts on the iPhone; the iPhone pictures of «ما نحفظه عنك» and of the line (42 new on Android); TalkBack on both; `permission_answer` and `screen_state`, which are in the plan and not sent yet; the line a person who holds a role sees, with accounts.
-- **From the cleanup of the old designs:** the iPhone pictures it changed, 48 of them: in `core:designsystem` the ayah's sheet, the index's rows, the reader's bars, the verse in a left-to-right screen, the feedback pieces and the sheet of icons (36), and in `feature:quran` the index with and without its invitation (12). And three places that still name files that left, which that change did not touch: `CLAUDE.md` (its lines on the design, on the three levels and on copy), `.claude/agents/analytics-analyst.md`, and the head of `docs/specs/search-rules.md`, where any edit calls for the search proofs.
-- **From 0.1.4:** the iPhone pictures of the new player bar. The old player's iPhone pictures were removed with it; the weekly iPhone check records the new ones.
 
 - Paid with the rules for sizes: the Moon pages on a phone on its side, owed since 0.1.9, 0.2.0 and 0.3.0. Each of the seven pages and tonight's two sheets is pictured in its column at 800 by 360, at 100, 130 and 200%, and on a tablet at 800 by 1140; the drawings keep the column's width and the pages scroll.
 - Paid with 0.1.3: the iPhone screenshots of الإعدادات with the switch (42 changed, 6 new), and the scripted trial's step for Play Protect's scan, which ran with the 0.1.3 file.
-- The weekly iPhone check was last run on 24 December 2026, on the change that made 0.1.3.
+- **The weekly iPhone check was run on 24 December 2026, on the code of 0.9.0:** the iPhone app builds; 435 tests, and the only failures were the six picture comparisons, whose pictures had fallen behind. They were recorded again and looked at: 132 new and 158 changed outside the Moon, and the Moon pages' 252, new. This pays what was owed since 0.1.4: the player bar, the Moon pages, the main page with the moon's light, الإعدادات, «ما نحفظه عنك», the line that says counting is on, and what the cleanup changed.
 
 ## What is left, stage by stage
 
@@ -137,7 +139,7 @@ Later, not in this version: the reciter's desktop console, the daily reading, ض
 **The owner**
 
 - **Turn on «النسخ المبكرة»** on your phone once it is on 0.1.2 (حسابي ← الإعدادات), to be offered every version from here on
-- **The Analytics property's number, and leave for the function to delete** (asked 24 December): Analytics, Admin, Property details gives the number; Property access management, add `967192099419-compute@developer.gserviceaccount.com` as Editor. Then a counting version can go to everyone.
+- **Leave for the function to delete** (the last step, 24 December): in Google Analytics, Admin, Property access management, add `967192099419-compute@developer.gserviceaccount.com` as Editor. The project's own Editor role does not carry over to the property for an account that is not a person; this was tried. Then a counting version can go to everyone.
 - The key file made on 24 December is not needed any more and can be deleted in the Firebase console (Project settings, Service accounts).
 - **Say when a newer version goes to everyone.** 0.4.1 went on 24 December by your word. 0.6.0 (the months by their order, and the count from the full moon) is on early versions; the command is `tooling/release/promote.sh v0.6.0`. Turning on «النسخ المبكرة» on your own phone brings you every version at once, without sending each to everyone
 - **Try «استخدم موقعي التقريبي» on your phone** (القمر ← اختر مدينتك). The emulator has no network location, so only a refusal and a place that cannot be found were seen on a device; a place that is found is held by tests alone
