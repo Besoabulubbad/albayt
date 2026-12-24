@@ -43,6 +43,7 @@ import kotlin.test.assertTrue
  * «إعدادات القراءة» on the real screen (design v10 Q5; docs/specs/screens.md, «إعدادات القراءة»), with real presses:
  * what the sheet holds and in which order, what it no longer holds, what each control asks for, what a screen reader
  * hears of the switches, the one line under «التنزيلات», and that a sheet taller than its room scrolls inside it.
+ * Its two listening rows are in `ListeningRowsTest`.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // words are measured as a phone measures them
@@ -85,8 +86,8 @@ class ReadingSettingsTest {
         show()
         // The fonts' download and its choice of networks live in «التنزيلات» now.
         listOf("تنزيل الخط", "Wi-Fi فقط", "أي شبكة").forEach { compose.onAllNodesWithText(it).assertCountEquals(0) }
-        // «دراسة» is stage 3, and the two listening rows join with their engine: no control leads nowhere.
-        listOf("الضغط على آية يفتح", "أدوات الآية", "الدراسة مباشرة", "استمع حتى", "مؤقت النوم")
+        // «دراسة» is stage 3: no control leads nowhere. The two listening rows have their own test.
+        listOf("الضغط على آية يفتح", "أدوات الآية", "الدراسة مباشرة")
             .forEach { compose.onAllNodesWithText(it).assertCountEquals(0) }
     }
 
