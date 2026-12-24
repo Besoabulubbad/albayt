@@ -108,6 +108,10 @@
     <string name="keep_phone">على هاتفك فقط</string>
     <string name="keep_phone_shelf">ملاحظاتك ومجموعاتك وعلاماتك</string>
     <string name="keep_phone_search">آخر ما بحثت عنه ، ومدينتك</string>
+    <!-- The word of a new version (ADR 0049); not on the board, decided 24 December 2026 -->
+    <string name="keep_told">ليصلك خبر التحديث</string>
+    <string name="keep_told_number">رقم عشوائي لهذا التثبيت</string>
+    <string name="keep_told_text">عند خدمة الإشعارات ، ليبلغ هاتفك خبر النسخة الجديدة فور نشرها. لا اسم ولا رقم هاتف.</string>
     <string name="keep_counted">ما نعدّه</string>
     <string name="keep_switch">ساعدنا بتحسين البيت</string>
     <string name="keep_switch_on">نعدّ ما يُستخدم في البيت بأعداد مجهولة ، لنحسّنه. يعمل الآن ، وتوقفه من هنا متى شئت.</string>

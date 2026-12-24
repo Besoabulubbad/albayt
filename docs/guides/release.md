@@ -92,6 +92,12 @@ What the trials showed, to know what to expect:
 - It takes effect with the next published version, since it travels in `latest.json`.
 - It can never be later than the version being published: the build refuses.
 
+## Telling the phones
+
+- After a promotion, `promote.sh` calls the function `announceUpdate` (ADR 0049), which tells the phones that listen: everyone's, or those that take early versions.
+- The function reads the published small files itself, so it needs no key and is given nothing it trusts. It waits until the fixed address shows the version, up to two minutes.
+- If it cannot be reached the script says so and goes on: the version is published, and each phone finds it at its own check.
+
 ## The app's Firebase settings
 
 - The file `google-services.json` tells the app which Firebase project is its own. It is not a secret, and it is not in the repository (ADR 0048).

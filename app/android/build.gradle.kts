@@ -110,6 +110,12 @@ dependencies {
     implementation(project(":core:common")) // the notifications' look
     implementation(project(":core:firebase")) // keeps words out of crash reports, from the first moment
     "directImplementation"(project(":core:update")) // only the handed-out app updates itself (ADR 0010)
+    // The word that a version was published (ADR 0049): only the app that updates itself listens for it.
+    "directImplementation"(platform(libs.firebase.bom))
+    "directImplementation"(libs.firebase.messaging)
+    "directImplementation"(libs.firebase.common) // FirebaseApp: is Firebase there at all
+    "directImplementation"(project(":core:domain")) // the switch «النسخ المبكرة»
+    "directImplementation"(libs.kotlinx.coroutines.core)
     implementation(libs.androidx.activity) // enableEdgeToEdge
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.core.splashscreen) // the lit door before the first frame (design v10 I3)

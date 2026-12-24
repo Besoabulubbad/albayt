@@ -4,6 +4,7 @@ import android.app.NotificationManager
 import android.content.Context
 import androidx.work.ListenableWorker
 import androidx.work.testing.TestListenableWorkerBuilder
+import androidx.work.workDataOf
 import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.AppVersion
@@ -35,7 +36,12 @@ class UpdateCheckWorkerTest {
 
     private val notifications = UpdateNotifications(context)
 
-    private fun check(outcome: CheckOutcome, state: UpdateState): ListenableWorker.Result {
+    private fun check(
+        outcome: CheckOutcome,
+        state: UpdateState,
+        told: Int = 0,
+        attempt: Int = 0,
+    ): ListenableWorker.Result {
         val updates = object : AppUpdates {
             override val supported = true
             override val running = AppVersion(1000, "0.1.0")
@@ -52,8 +58,36 @@ class UpdateCheckWorkerTest {
         }
         val worker = TestListenableWorkerBuilder<UpdateCheckWorker>(context)
             .setWorkerFactory(UpdateWorkerFactory(updates, notifications))
+            .setInputData(workDataOf(TOLD_OF to told))
+            .setRunAttemptCount(attempt)
             .build()
         return runBlocking { worker.doWork() }
+    }
+
+    // The word that a version was published (ADR 0049)
+
+    @Test
+    fun told_of_a_version_the_published_file_does_not_show_yet_the_check_looks_again() {
+        // The fixed address still serves the version before: nothing newer is found.
+        assertEquals(ListenableWorker.Result.retry(), check(CheckOutcome.UpToDate, UpdateState.UpToDate, told = 1001))
+        assertEquals(
+            ListenableWorker.Result.retry(),
+            check(CheckOutcome.Found, UpdateState.Available(release, required = false), told = 1002),
+            "an older version was found, not the one it was told of",
+        )
+    }
+
+    @Test
+    fun told_of_a_version_and_finding_it_the_check_is_done_and_the_person_is_told() {
+        val result = check(CheckOutcome.Found, UpdateState.Available(release, required = false), told = 1001)
+        assertEquals(ListenableWorker.Result.success(), result)
+        assertEquals(1, shown.allNotifications.size)
+    }
+
+    @Test
+    fun it_does_not_look_for_ever() {
+        val result = check(CheckOutcome.UpToDate, UpdateState.UpToDate, told = 1001, attempt = 6)
+        assertEquals(ListenableWorker.Result.success(), result)
     }
 
     @Test

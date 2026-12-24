@@ -55,3 +55,14 @@ npx tsc --noEmit  # type-checks the function
 4. **Keep the address out of the log** (ADR 0048): in Google Cloud, Logging, Log router, add an exclusion for the requests to `forgetinstall`, so who turned counting off is not kept even for 30 days.
 5. **Proof:** on a phone or the emulator, turn «ساعدنا بتحسين البيت» off; the function's log shows one call answered, with no number in it.
 
+## Telling phones of a version (ADR 0049)
+
+`functions/src/announce.ts` reads the two small files the releases publish and sends each version's number to the phones that listen for it. It needs nothing set and no key: it sends as the project itself.
+
+```bash
+cd firebase/functions
+npx firebase deploy --only functions:announceUpdate --project quran-community-380a5
+```
+
+`tooling/release/promote.sh` calls it after every promotion.
+

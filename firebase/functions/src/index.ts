@@ -9,6 +9,8 @@
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions/v2";
 import { defineSecret, defineString } from "firebase-functions/params";
+import { initializeApp } from "firebase-admin/app";
+import { getMessaging } from "firebase-admin/messaging";
 import { GoogleAuth } from "google-auth-library";
 import aliJaber from "./timings/ali-jaber.json" with { type: "json" };
 import {
@@ -20,6 +22,7 @@ import {
   TokenCache,
   chapterRecitation,
 } from "./recitation.js";
+import { announce } from "./announce.js";
 import { ForgetError, SCOPE as FORGET_SCOPE, forgetInstall as forget } from "./forget.js";
 
 const clientId = defineSecret("QF_CLIENT_ID");
@@ -85,3 +88,34 @@ export const forgetInstall = onCall({ maxInstances: 2, timeoutSeconds: 30 }, asy
     throw new HttpsError("unavailable", "the deletion could not be asked for");
   }
 });
+
+initializeApp();
+const announceLimiter = new RateLimiter(2, 60_000);
+/** A phone that missed the word finds the version at its own check, so the word is not kept for long. */
+const WORD_LIVES_MS = 12 * 60 * 60 * 1000;
+
+/**
+ * `announceUpdate`: tells phones that a version was published (ADR 0049). Called when a version is made the newest.
+ * It trusts nothing it is given: it reads the published small files itself and sends their numbers, so calling it
+ * out of turn only repeats what phones already know, and they do nothing with that.
+ */
+export const announceUpdate = onCall({ maxInstances: 1, timeoutSeconds: 180 }, async (request) => {
+  if (!announceLimiter.allow("everyone")) throw new HttpsError("resource-exhausted", "too many requests");
+  const expect = (request.data as { expect?: unknown } | undefined)?.expect;
+  const sent = await announce(
+    {
+      fetcher: fetch,
+      wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+      send: async (word) => {
+        await getMessaging().send({
+          topic: word.topic,
+          data: { kind: "update", code: String(word.code) },
+          android: { priority: "high", ttl: WORD_LIVES_MS, collapseKey: "update" },
+        });
+      },
+    },
+    expect,
+  );
+  return { sent };
+});
+

@@ -233,6 +233,8 @@ These hold no phone and no person, so they are not part of the switch:
 
 **In the app's own build (ADR 0048):** Firebase's collection is off in the app's manifest and turned on by the app only after it has read its own switch, so nothing is collected before that; a developer's build, and a build that was not given the app's Firebase settings, collect nothing. Screens are named by the app, never by Firebase. The advertising ID is not collected, everything Firebase asks on advertising's behalf is refused, and the permissions its libraries add for advertising and for the store's install referrer are taken out of the app.
 
+**The word of a new version is not a count** (ADR 0049). The app that updates itself listens for it through Firebase's messaging, which gives the install a random number of its own. It is not under the switch, carries nothing of the person, and is said in «ما نحفظه عنك».
+
 ## Not used
 
 - **Remote settings.** Design v10 has no layout to switch from afar, so Remote Config is not used.
