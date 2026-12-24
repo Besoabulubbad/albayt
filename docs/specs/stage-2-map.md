@@ -10,7 +10,8 @@
 - Version 2 of the proposed cut, the player saying that it is loading, is built (24 December 2026): the engines report when no sound comes, and the next surah's file counts.
 - Version 1, the player bar (Q4, Z10, the one-row form of Z2), is built (24 December 2026). The rows of Q4 and Z10 in part 1 and the player bar's row in part 2 describe the tree before it.
 - Stage 1's cleanup is done (24 December 2026): «مكية / مدنية» is gone from the index's rows and from what the surah band says aloud, the doors line is gone from the ayah's sheet, and 29 icons that no screen uses left `AppIcon`. The rows of Q1 and Q3b in part 1, versions 6 and 15, and the last line of this page describe the tree before it. Open point 5 stays open: the board's K4 still draws the label.
-- Version 6, the index's «سورة» (Q1), is built (24 December 2026): the tabs, the flat row, the band where a juz starts, the grey blocks and the ⋮ menu, in place of the segmented tabs, the card rows, the download button and the card «استمع دون اتصال». The rows of Q1 in part 1, and of the index row, the index tabs, the juz band, the ⋮ menu and the grey blocks in part 2, describe the tree before it. Open points 11, 12 and 17 are settled, and point 9 for «المرجعيات»: [screens.md](screens.md), "The index, سورة", and [design-requests.md](../design-requests.md), "Decided, not asked".
+- Version 6, the index's «سورة» (Q1), is built (24 December 2026): the tabs, the flat row, the band where a juz starts, the grey blocks and the ⋮ menu, in place of the segmented tabs, the card rows, the download button and the card «استمع دون اتصال». The rows of Q1 in part 1, and of the index row, the index tabs, the juz band, the ⋮ menu and the grey blocks in part 2, describe the tree before it. Open points 11, 12 and 17 are settled, and point 9 for «المرجعيات»: [screens.md](screens.md), "The index, سورة and الجزء", and [design-requests.md](../design-requests.md), "Decided, not asked".
+- Version 7, the index's «الجزء» (Q1b), is built (24 December 2026): each juz with its two hizbs in quarters, with the pies, in place of the lists «الأجزاء» and «الأحزاب»; `GetQuranIndex` gives the 240 quarters. The row of Q1b in part 1 and of the quarter row and the pies in part 2 describe the tree before it. Open point 4 is settled: [screens.md](screens.md), "The index, سورة and الجزء".
 - The rest is as the agent read it, not yet checked line by line.
 
 **What this rests on**
@@ -90,7 +91,7 @@ Nothing here is decided.
 1. **Chips in the simple search.** `design/v10/BRIEF-v10.md` §0 "Removed" and the Q6 caption end them. `docs/specs/search-rules.md` §5 ("What the app asks for") says the simple search shows steps 1 and 2 with their counts, and the code does.
 2. **Nothing found as written.** Brief §5 says the search widens by itself and says so in one line. E2's caption and drawing offer choices with counts. Search rules §5 keep the ladder.
 3. **A number alone.** The Q6b caption says "that page or juz". Search rules §8 say a page only.
-4. **Opening words in Q1b** are cut with «…». `CLAUDE.md` and `docs/guides/quality-bar.md` say a verse is never cut.
+4. ~~**Opening words in Q1b** are cut with «…». `CLAUDE.md` and `docs/guides/quality-bar.md` say a verse is never cut.~~ Settled with version 7: the words are not shown; a quarter says where it begins by the surah's name and the ayah's number.
 5. **«مدنية» in K4.** The board's "outside the page" block shows it. Brief §0 removes the label everywhere.
 6. **Long press.** The Q3 caption keeps it to extend a selection. Brief §0 removes "every action that existed only as a long press".
 7. **A tap outside the words.** Answers B.6 says it hides or shows the bars. `docs/testing/quran.md` ("Ease of use") says it clears the selection, and the code does.

@@ -9,11 +9,15 @@
     <string name="quran_menu">خيارات أخرى</string>
     <string name="quran_tab_surahs">سورة</string>
     <string name="quran_tab_juz">الجزء</string>
-    <string name="quran_tab_hizbs">الأحزاب</string>
     <string name="quran_page">الصفحة %1$s</string>
     <string name="quran_juz">الجزء %1$s</string>
     <string name="quran_hizb">الحزب %1$s</string>
-    <string name="quran_starts_at">يبدأ من %1$s</string>
+    <!-- Where a quarter of a hizb begins (Q1b): «الأنفال ، الآية ٤١» -->
+    <string name="quran_begins_at">%1$s ، الآية %2$s</string>
+    <!-- What a screen reader says of a quarter's pie (Q1b), after «الحزب ١٩» for the hizb's own start -->
+    <string name="quran_hizb_quarter">ربع الحزب %1$s</string>
+    <string name="quran_hizb_half">نصف الحزب %1$s</string>
+    <string name="quran_hizb_three_quarters">ثلاثة أرباع الحزب %1$s</string>
     <string name="quran_ayahs_zero">لا آيات</string>
     <string name="quran_ayahs_one">آية واحدة</string>
     <string name="quran_ayahs_two">آيتان</string>

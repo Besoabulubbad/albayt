@@ -6,6 +6,7 @@ import app.albayt.core.common.AppResult
 import app.albayt.core.data.SearchHistoryRepository
 import app.albayt.core.domain.FontsProgress
 import app.albayt.core.domain.GetQuranIndex
+import app.albayt.core.domain.JuzListEntry
 import app.albayt.core.domain.MobileData
 import app.albayt.core.domain.MushafFonts
 import app.albayt.core.domain.SearchQuranText
@@ -152,12 +153,18 @@ class QuranIndexViewModelTest {
     }
 
     @Test
-    fun the_hizbs_tab_has_no_name_in_the_tracking_plan_and_is_not_counted() = runAppTest {
+    fun the_juz_tab_lists_each_juz_with_its_quarters() = runAppTest {
         val model = model()
         testScheduler.advanceUntilIdle()
-        model.onIntent(QuranIndexIntent.SelectTab(IndexTab.Hizbs))
-        assertEquals(IndexTab.Hizbs, model.state.value.tab)
-        assertEquals(emptyList(), sent.events)
+        assertEquals(
+            listOf("juz 1", "الفاتحة 1", "البقرة 75", "juz 2", "البقرة 142", "البقرة 203"),
+            model.state.value.index.dataOrNull?.juzList?.map { entry ->
+                when (entry) {
+                    is JuzListEntry.Band -> "juz ${entry.juz.number}"
+                    is JuzListEntry.Quarter -> "${entry.quarter.surahName} ${entry.quarter.ayah}"
+                }
+            },
+        )
     }
 
     @Test

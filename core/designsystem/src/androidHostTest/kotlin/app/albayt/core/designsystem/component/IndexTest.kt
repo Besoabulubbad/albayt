@@ -144,6 +144,31 @@ class IndexTest {
         )
     }
 
+    @Test
+    @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
+    fun a_quarter_s_row_says_its_pie_in_words_then_where_it_begins_and_its_page() {
+        compose.setContent {
+            AppTheme {
+                QuarterRow(
+                    part = 1,
+                    hizb = "١٩",
+                    partSpoken = "ربع الحزب ١٩",
+                    title = QUARTER,
+                    page = "١٨٤",
+                    pageSpoken = "الصفحة ١٨٤",
+                    onClick = { opened += QUARTER },
+                )
+            }
+        }
+        val row = compose.onNodeWithText(QUARTER).fetchSemanticsNode()
+        assertEquals(
+            listOf("ربع الحزب ١٩", QUARTER, "الصفحة ١٨٤"),
+            row.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text },
+        )
+        compose.onNodeWithText(QUARTER).performClick()
+        assertEquals(listOf(QUARTER), opened)
+    }
+
     /** A node that gives a screen reader a code of the fonts' private block. */
     private val privateUse = SemanticsMatcher("gives a private-use code") { node ->
         val said = node.config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text } +
@@ -155,6 +180,7 @@ class IndexTest {
         const val HEAD = "قُرآن"
         const val FIELD = "ابحث"
         const val NAME = "البقرة"
+        const val QUARTER = "الأنفال ، الآية ٦١"
         val TABS = listOf("سورة", "الجزء")
         val ROWS = (1..60).map { it.toString() }
         const val HAIR = 0.5f

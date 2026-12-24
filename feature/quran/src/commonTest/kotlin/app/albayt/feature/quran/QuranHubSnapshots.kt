@@ -9,6 +9,7 @@ import app.albayt.core.domain.FontsProgress
 import app.albayt.core.domain.FormsRule
 import app.albayt.core.domain.FoundAyah
 import app.albayt.core.domain.IndexPart
+import app.albayt.core.domain.IndexQuarter
 import app.albayt.core.domain.MobileData
 import app.albayt.core.domain.QuranIndex
 import app.albayt.core.domain.SearchAnswer
@@ -37,8 +38,9 @@ internal val quranHubSnapshots = listOf(
     SnapshotCase("quran_index", fullMatrix = true, screen = SnapshotScreen.Page) {
         QuranIndexScreen(QuranIndexUiState(ScreenState.Content(index)), {})
     },
-    SnapshotCase("quran_index_juz") {
-        QuranIndexScreen(QuranIndexUiState(ScreenState.Content(index), IndexTab.Juz), {})
+    // Q1b.
+    SnapshotCase("quran_index_juz", fullMatrix = true) {
+        QuranIndexScreen(QuranIndexUiState(ScreenState.Content(firstJuz), IndexTab.Juz), {})
     },
     SnapshotCase("quran_index_menu") {
         QuranIndexScreen(QuranIndexUiState(ScreenState.Content(index), menu = true), {}, reducedMotion = true)
@@ -81,7 +83,22 @@ private val index = QuranIndex(
         IndexPart(4, 62, 3, "آل عمران", 93),
     ),
     hizbs = listOf(IndexPart(1, 1, 1, "الفاتحة", 1), IndexPart(2, 11, 2, "البقرة", 75)),
+    // The first juz's two hizbs in quarters, as the Mushaf has them.
+    quarters = listOf(
+        IndexQuarter(1, 0, 1, "الفاتحة", 1),
+        IndexQuarter(1, 1, 5, "البقرة", 26),
+        IndexQuarter(1, 2, 7, "البقرة", 44),
+        IndexQuarter(1, 3, 9, "البقرة", 60),
+        IndexQuarter(2, 0, 11, "البقرة", 75),
+        IndexQuarter(2, 1, 14, "البقرة", 92),
+        IndexQuarter(2, 2, 17, "البقرة", 106),
+        IndexQuarter(2, 3, 19, "البقرة", 124),
+        IndexQuarter(3, 0, 22, "البقرة", 142),
+    ),
 )
+
+/** The first juz whole, and the start of the second. */
+private val firstJuz = index.copy(juz = index.juz.take(2))
 
 /** الفاتحة is here, البقرة is coming and الناس waits its turn, with every page of the Mushaf here. */
 private val downloading = DownloadsUiState(

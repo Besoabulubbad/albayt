@@ -20,6 +20,7 @@ import app.albayt.core.designsystem.component.JuzBand
 import app.albayt.core.designsystem.component.JuzBandBlocks
 import app.albayt.core.designsystem.component.MenuItem
 import app.albayt.core.designsystem.component.MenuSheet
+import app.albayt.core.designsystem.component.QuarterRow
 import app.albayt.core.designsystem.component.ResultsHeader
 import app.albayt.core.designsystem.component.SearchField
 import app.albayt.core.designsystem.component.SearchFieldLabels
@@ -40,6 +41,7 @@ internal val searchSnapshots = listOf(
     SnapshotCase("searchResults", fullMatrix = true) { SearchResultsSheet() },
     SnapshotCase("smartLine", fullMatrix = true) { SmartLineSheet() },
     SnapshotCase("quranIndex", fullMatrix = true) { QuranIndexSheet() },
+    SnapshotCase("quranIndexJuz", fullMatrix = true) { QuranIndexJuzSheet() },
     SnapshotCase("quranIndexBlocks") { QuranIndexBlocksSheet() },
     SnapshotCase("menuSheet") { MenuSheetSheet() },
 )
@@ -83,7 +85,7 @@ private fun SmartLineSheet() = Screen {
 @Composable
 private fun QuranIndexSheet() = Column(verticalArrangement = Arrangement.spacedBy(Space.s12)) {
     Column {
-        IndexTabs(listOf("سورة", "الجزء", "الأحزاب"), selected = 0, onSelect = {})
+        IndexTabs(listOf("سورة", "الجزء"), selected = 0, onSelect = {})
         JuzBand("الجزء ١", page = "١", pageSpoken = "الصفحة ١")
         IndexRow("١", "الفاتحة", "٧ آيات", page = "١", pageSpoken = "الصفحة ١", onClick = noop)
         IndexRow("٢", "البقرة", "٢٨٦ آية", page = "٢", pageSpoken = "الصفحة ٢", onClick = noop)
@@ -97,6 +99,31 @@ private fun QuranIndexSheet() = Column(verticalArrangement = Arrangement.spacedB
             SuggestionRow("الحمد", noop, count = "٤٣ آية")
         }
     }
+}
+
+/** Q1b's pieces: a juz's own band, then a hizb in its four quarters, and the start of the next hizb. */
+@Composable
+private fun QuranIndexJuzSheet() = Column {
+    IndexTabs(listOf("سورة", "الجزء"), selected = 1, onSelect = {})
+    JuzBand("الجزء ١٠", page = "١٨٢", pageSpoken = "الصفحة ١٨٢", head = true)
+    listOf(
+        Triple(0, "الأنفال ، الآية ٤١", "١٨٢"),
+        Triple(1, "الأنفال ، الآية ٦١", "١٨٤"),
+        Triple(2, "التوبة ، الآية ١", "١٨٧"),
+        Triple(3, "التوبة ، الآية ١٩", "١٨٩"),
+    ).forEach { (part, start, page) ->
+        QuarterRow(part, hizb = "١٩", partSpoken = "", title = start, page = page, pageSpoken = "", onClick = noop)
+    }
+    QuarterRow(
+        0,
+        hizb = "٢٠",
+        partSpoken = "",
+        title = "التوبة ، الآية ٣٤",
+        page = "١٩٢",
+        pageSpoken = "",
+        onClick = noop,
+    )
+    JuzBand("الجزء ١١", page = "٢٠١", pageSpoken = "الصفحة ٢٠١", head = true)
 }
 
 /** The index while it loads: grey blocks in the shape of a band and of its rows. */

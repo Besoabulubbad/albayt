@@ -53,7 +53,7 @@ class QuranIndexViewModel(
     private fun select(tab: IndexTab) {
         if (tab == currentState.tab) return
         setState { copy(tab = tab) }
-        tab.code?.let { analytics.log(AnalyticsEvent.IndexTab(it)) }
+        analytics.log(AnalyticsEvent.IndexTab(tab.code))
     }
 
     private fun load() {
@@ -81,10 +81,9 @@ class QuranIndexViewModel(
     }
 }
 
-/** The tab's name in the tracking plan; the plan has none for the hizbs' list, so that one is not counted. */
-private val IndexTab.code: IndexTabCode?
+/** The tab's name in the tracking plan. */
+private val IndexTab.code: IndexTabCode
     get() = when (this) {
         IndexTab.Surahs -> IndexTabCode.Surah
         IndexTab.Juz -> IndexTabCode.Juz
-        IndexTab.Hizbs -> null
     }

@@ -245,7 +245,14 @@ Also decided while building, where the package is silent:
   - **«أعد المحاولة»** is what the index's error says (design answers §24), where the search and the downloads still say «حاول مجددًا» until their versions.
   - **On a phone on its side** the top bar stays, the field scrolls away with the list and the tabs stop under the top bar. The design says a pinned bar stays and what is between gives way; it does not draw the index that way.
   - **A field's hint** keeps to one line and is cut with «…», as the size rules say, in the index and in the search.
-  - **Sizes read from the board** (`BoardMeasure`): a row (64), the number's circle (34), the name (21 at 1.5), a grey block (14).
+  - **Sizes read from the board** (`BoardMeasure`): a row (64), the number's circle (34), the name (21 at 1.5), a grey block (14), a quarter's pie (40).
+- **The index, الجزء (Q1b),** where the board is silent or the app differs from it (24 December 2026):
+  - **The opening words are not shown.** The board draws each quarter's first words cut with «…». A verse is never cut (`CLAUDE.md`, the quality bar), so the row says where the quarter begins by the surah's name and the ayah's number, «الأنفال ، الآية ٤١», in the app's font: the board's second line, drawn as the row's one line in `body` and `text`.
+  - **What a screen reader says of a pie:** «الحزب ١٩» where the hizb starts, then «ربع الحزب ١٩», «نصف الحزب ١٩» and «ثلاثة أرباع الحزب ١٩», the Mushaf's own words for these marks. The board draws the pies without words.
+  - **The pies are not mirrored:** they fill clockwise from the top, as the board draws them in an Arabic screen.
+  - **The hizb's number on its pie** follows the text size as far as 130%, like the words of any drawing; the pie itself stays 40.
+  - **A juz's band is not a button here either.** The first row under it, the start of its first hizb, opens the juz's first page.
+  - **A row opens the page its quarter begins on.** The ayah it begins at is not marked on the page.
 
 ### Still owed to the designer by engineering
 

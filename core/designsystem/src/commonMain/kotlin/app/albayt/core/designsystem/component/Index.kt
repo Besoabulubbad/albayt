@@ -40,7 +40,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -59,6 +61,7 @@ import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.designsystem.tokens.TextScales
 import app.albayt.core.model.SurahNameFont
 import kotlinx.coroutines.delay
 import androidx.compose.ui.geometry.Size as Extent
@@ -155,23 +158,32 @@ fun IndexTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit, modifi
  * The band where a juz starts (the board's `.jh`): a `surface` strip over a `lineSoft` hairline, 20 from the sides,
  * with the juz's [title] at the start and its first [page] at the end, both in `chip` and `textMuted`. It is a
  * heading for screen readers, which hear the page as [pageSpoken] («الصفحة ٢٢»).
+ *
+ * Over its own quarters (Q1b, the board's `.jb`) it is the [head] of what follows: taller, its title in `body` and
+ * `text`, its page in `body` and `textMuted`.
  */
 @Composable
-fun JuzBand(title: String, page: String, pageSpoken: String, modifier: Modifier = Modifier) {
+fun JuzBand(
+    title: String,
+    page: String,
+    pageSpoken: String,
+    modifier: Modifier = Modifier,
+    head: Boolean = false,
+) {
     val colors = AppTheme.colors
-    val style = AppTheme.text.chip.copy(color = colors.textMuted)
+    val quiet = (if (head) AppTheme.text.body else AppTheme.text.chip).copy(color = colors.textMuted)
     Row(
         modifier = modifier
             .fillMaxWidth()
             .background(colors.surface)
             .lineUnder(colors.lineSoft, Border.hairline)
-            .padding(horizontal = Space.s20, vertical = Space.s8)
+            .padding(horizontal = Space.s20, vertical = if (head) Space.s12 else Space.s8)
             .semantics(mergeDescendants = true) { heading() },
         horizontalArrangement = Arrangement.spacedBy(Space.s14),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BasicText(title, style = style, modifier = Modifier.weight(1f))
-        BasicText(page, style = style, modifier = Modifier.spokenAs(pageSpoken))
+        BasicText(title, style = if (head) quiet.copy(color = colors.text) else quiet, modifier = Modifier.weight(1f))
+        BasicText(page, style = quiet, modifier = Modifier.spokenAs(pageSpoken))
     }
 }
 
@@ -224,6 +236,78 @@ fun IndexRow(
             style = AppTheme.text.meta.copy(color = colors.textMuted),
             modifier = Modifier.spokenAs(pageSpoken),
         )
+    }
+}
+
+/**
+ * A row of a quarter of a hizb (the board's Q1b): the pie that says which [part] of its hizb begins here, where it
+ * begins ([title], «الأنفال ، الآية ٤١») in `body`, and its first [page] at the end in `meta`.
+ *
+ * The pie is a drawing, so a screen reader is given its words in its place ([partSpoken], «ربع الحزب ١٩»), then
+ * where the quarter begins, then the page as [pageSpoken]. The whole row is one button.
+ */
+@Composable
+fun QuarterRow(
+    part: Int,
+    hizb: String,
+    partSpoken: String,
+    title: String,
+    page: String,
+    pageSpoken: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = AppTheme.colors
+    IndexRowFrame(modifier.tappable(RectangleShape, Role.Button, onClick, ringInside = true)) {
+        HizbPie(part, hizb, Modifier.spokenAs(partSpoken))
+        BasicText(title, style = AppTheme.text.body.copy(color = colors.text), modifier = Modifier.weight(1f))
+        BasicText(
+            page,
+            style = AppTheme.text.meta.copy(color = colors.textMuted),
+            modifier = Modifier.spokenAs(pageSpoken),
+        )
+    }
+}
+
+/**
+ * The pie of a quarter (Q1b; drawn for the app, design/v10/ICONS.md), 40 across. Where a hizb starts ([part] 0) it is
+ * a whole `accent` circle with the [hizb]'s number on it in `label` and `onAccent`. For its quarter, its half and
+ * its three quarters it is an `accentTint` circle with an `accent` outline, filled with `accent` clockwise from the
+ * top as far as the hizb has gone.
+ *
+ * The number is part of a drawing, so it follows the text size as far as 130% (design answers, "Sizes").
+ */
+@Composable
+private fun HizbPie(part: Int, hizb: String, modifier: Modifier = Modifier) {
+    require(part in 0 until QUARTERS) { "A hizb has $QUARTERS quarters, not a part $part" }
+    val colors = AppTheme.colors
+    Box(
+        modifier = modifier.size(BoardMeasure.hizbPie).drawBehind {
+            val line = Border.hairline.toPx()
+            // The circle stands a hairline inside its box, as the board draws it (a radius of 19 in a box of 40).
+            val radius = size.minDimension / 2 - line
+            if (part == 0) {
+                drawCircle(colors.accent, radius)
+            } else {
+                drawCircle(colors.accentTint, radius)
+                drawArc(
+                    color = colors.accent,
+                    startAngle = TOP,
+                    sweepAngle = FULL_TURN / QUARTERS * part,
+                    useCenter = true,
+                    topLeft = Offset(center.x - radius, center.y - radius),
+                    size = Extent(radius + radius, radius + radius),
+                )
+                drawCircle(colors.accent, radius, style = Stroke(line))
+            }
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        if (part == 0) {
+            val held = (TextScales.mid / LocalDensity.current.fontScale).coerceAtMost(1f)
+            val style = AppTheme.text.label
+            BasicText(hizb, style = style.copy(color = colors.onAccent, fontSize = style.fontSize * held), maxLines = 1)
+        }
     }
 }
 
@@ -350,6 +434,11 @@ private fun Modifier.lineUnder(color: Color, width: Dp): Modifier = drawBehind {
 
 /** Gives a screen reader [words] in place of what is drawn. */
 private fun Modifier.spokenAs(words: String): Modifier = clearAndSetSemantics { text = AnnotatedString(words) }
+
+/** A hizb's four quarters, and the angles a pie is drawn with: a whole turn, begun at the top. */
+private const val QUARTERS = 4
+private const val FULL_TURN = 360f
+private const val TOP = -90f
 
 /** Where a name drawn smaller keeps its place: at its start, in the middle of its line. */
 private val StartMiddle = TransformOrigin(pivotFractionX = 0f, pivotFractionY = 0.5f)

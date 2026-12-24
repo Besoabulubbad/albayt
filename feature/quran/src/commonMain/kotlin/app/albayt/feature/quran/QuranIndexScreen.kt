@@ -19,6 +19,7 @@ import app.albayt.core.designsystem.component.JuzBand
 import app.albayt.core.designsystem.component.JuzBandBlocks
 import app.albayt.core.designsystem.component.MenuItem
 import app.albayt.core.designsystem.component.MenuSheet
+import app.albayt.core.designsystem.component.QuarterRow
 import app.albayt.core.designsystem.component.SearchEntry
 import app.albayt.core.designsystem.component.SurahCalligraphy
 import app.albayt.core.designsystem.component.TopBar
@@ -28,6 +29,8 @@ import app.albayt.core.designsystem.component.rememberLoadingBlocksShown
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.rememberSurahNameFontFamily
 import app.albayt.core.domain.IndexPart
+import app.albayt.core.domain.IndexQuarter
+import app.albayt.core.domain.JuzListEntry
 import app.albayt.core.domain.SurahListEntry
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
@@ -44,25 +47,26 @@ import app.albayt.feature.quran.resources.quran_ayahs_other
 import app.albayt.feature.quran.resources.quran_ayahs_two
 import app.albayt.feature.quran.resources.quran_ayahs_zero
 import app.albayt.feature.quran.resources.quran_back
+import app.albayt.feature.quran.resources.quran_begins_at
 import app.albayt.feature.quran.resources.quran_error
 import app.albayt.feature.quran.resources.quran_hizb
+import app.albayt.feature.quran.resources.quran_hizb_half
+import app.albayt.feature.quran.resources.quran_hizb_quarter
+import app.albayt.feature.quran.resources.quran_hizb_three_quarters
 import app.albayt.feature.quran.resources.quran_index_retry
 import app.albayt.feature.quran.resources.quran_juz
 import app.albayt.feature.quran.resources.quran_menu
 import app.albayt.feature.quran.resources.quran_page
 import app.albayt.feature.quran.resources.quran_search_placeholder
-import app.albayt.feature.quran.resources.quran_starts_at
-import app.albayt.feature.quran.resources.quran_tab_hizbs
 import app.albayt.feature.quran.resources.quran_tab_juz
 import app.albayt.feature.quran.resources.quran_tab_surahs
 import app.albayt.feature.quran.resources.quran_title
-import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * قُرآن's index, stateless (the board's Q1): the top bar with its ⋮ menu, the search way in, the tabs, and the list
- * of the chosen tab. A row opens the Mushaf at its first page. While the index loads, grey blocks stand in the shape
- * of the list once the wait has lasted (design answers §24).
+ * قُرآن's index, stateless (the board's Q1 and Q1b): the top bar with its ⋮ menu, the search way in, the tabs, and
+ * the list of the chosen tab. A row opens the Mushaf at its first page. While the index loads, grey blocks stand in
+ * the shape of the list once the wait has lasted (design answers §24).
  */
 @Composable
 fun QuranIndexScreen(
@@ -138,7 +142,6 @@ private fun Tabs(tab: IndexTab, onIntent: (QuranIndexIntent) -> Unit) {
         tabs = listOf(
             stringResource(Res.string.quran_tab_surahs),
             stringResource(Res.string.quran_tab_juz),
-            stringResource(Res.string.quran_tab_hizbs),
         ),
         selected = tab.ordinal,
         onSelect = { onIntent(QuranIndexIntent.SelectTab(IndexTab.entries[it])) },
@@ -161,8 +164,12 @@ private fun LazyListScope.rows(
                     is SurahListEntry.Chapter -> SurahRow(entry.surah, names, format, onIntent)
                 }
             }
-            IndexTab.Juz -> parts(index.data.juz, "j", Res.string.quran_juz, format, onIntent)
-            IndexTab.Hizbs -> parts(index.data.hizbs, "h", Res.string.quran_hizb, format, onIntent)
+            IndexTab.Juz -> items(index.data.juzList, key = { it.key }, contentType = { it.type }) { entry ->
+                when (entry) {
+                    is JuzListEntry.Band -> JuzStartBand(entry.juz, format, head = true)
+                    is JuzListEntry.Quarter -> QuarterOfHizb(entry.quarter, format, onIntent)
+                }
+            }
         }
         ScreenState.Loading -> if (blocks) {
             item(contentType = BAND) { JuzBandBlocks() }
@@ -193,14 +200,53 @@ private val SurahListEntry.type: String
         is SurahListEntry.Chapter -> ROW
     }
 
+private val JuzListEntry.key: String
+    get() = when (this) {
+        is JuzListEntry.Band -> "j${juz.number}"
+        is JuzListEntry.Quarter -> "q${quarter.hizb}.${quarter.part}"
+    }
+
+private val JuzListEntry.type: String
+    get() = when (this) {
+        is JuzListEntry.Band -> BAND
+        is JuzListEntry.Quarter -> ROW
+    }
+
 @Composable
-private fun JuzStartBand(juz: IndexPart, format: AppFormatter) {
+private fun JuzStartBand(juz: IndexPart, format: AppFormatter, head: Boolean = false) {
     JuzBand(
         title = stringResource(Res.string.quran_juz, format.digits(juz.number)),
         page = format.digits(juz.firstPage),
         pageSpoken = stringResource(Res.string.quran_page, format.digits(juz.firstPage)),
+        head = head,
     )
 }
+
+/**
+ * A quarter's row (Q1b). It says where the quarter begins by the surah's name and the ayah's number: the board's
+ * opening words are not shown, since a verse is never cut.
+ */
+@Composable
+private fun QuarterOfHizb(quarter: IndexQuarter, format: AppFormatter, onIntent: (QuranIndexIntent) -> Unit) {
+    val hizb = format.digits(quarter.hizb)
+    QuarterRow(
+        part = quarter.part,
+        hizb = hizb,
+        partSpoken = stringResource(PartsOfHizb[quarter.part], hizb),
+        title = stringResource(Res.string.quran_begins_at, quarter.surahName, format.digits(quarter.ayah)),
+        page = format.digits(quarter.firstPage),
+        pageSpoken = stringResource(Res.string.quran_page, format.digits(quarter.firstPage)),
+        onClick = { onIntent(QuranIndexIntent.OpenPage(quarter.firstPage)) },
+    )
+}
+
+/** What a screen reader hears for each pie: «الحزب ١٩»، «ربع الحزب ١٩»، «نصف الحزب ١٩»، «ثلاثة أرباع الحزب ١٩». */
+private val PartsOfHizb = listOf(
+    Res.string.quran_hizb,
+    Res.string.quran_hizb_quarter,
+    Res.string.quran_hizb_half,
+    Res.string.quran_hizb_three_quarters,
+)
 
 @Composable
 private fun SurahRow(surah: Surah, names: FontFamily?, format: AppFormatter, onIntent: (QuranIndexIntent) -> Unit) {
@@ -212,23 +258,6 @@ private fun SurahRow(surah: Surah, names: FontFamily?, format: AppFormatter, onI
         pageSpoken = stringResource(Res.string.quran_page, format.digits(surah.firstPage)),
         onClick = { onIntent(QuranIndexIntent.OpenPage(surah.firstPage)) },
         calligraphy = names?.let { SurahCalligraphy(surah.number, it) },
-    )
-}
-
-private fun LazyListScope.parts(
-    parts: List<IndexPart>,
-    key: String,
-    title: StringResource,
-    format: AppFormatter,
-    onIntent: (QuranIndexIntent) -> Unit,
-) = items(parts, key = { "$key${it.number}" }, contentType = { ROW }) { part ->
-    IndexRow(
-        number = format.digits(part.number),
-        title = stringResource(title, format.digits(part.number)),
-        details = stringResource(Res.string.quran_starts_at, format.reference(part.surahName, part.ayah)),
-        page = format.digits(part.firstPage),
-        pageSpoken = stringResource(Res.string.quran_page, format.digits(part.firstPage)),
-        onClick = { onIntent(QuranIndexIntent.OpenPage(part.firstPage)) },
     )
 }
 

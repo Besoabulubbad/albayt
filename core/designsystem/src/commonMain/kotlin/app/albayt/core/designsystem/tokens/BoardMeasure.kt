@@ -73,4 +73,7 @@ internal object BoardMeasure {
 
     /** `.sk`: how tall a grey block of a loading state is. */
     val block: Dp = 14.dp
+
+    /** Q1b: the pie that says which quarter of its hizb a row begins. */
+    val hizbPie: Dp = 40.dp
 }
