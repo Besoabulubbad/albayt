@@ -6,7 +6,7 @@
 
 ## Now
 
-**Version 0.1.8 is the newest early version** (24 December 2026): no line of a Mushaf page is wider than its page, and no word is cut. That was a real fault: on a phone 360 dp wide, before the page fonts arrive, the last word of a line of page 1 was cut, which is what the owner once saw; in the printed fonts, lines on 21 pages were a few pixels too wide. **It is recommended for everyone at once, and waits for the owner's word** (see "Waiting on"). The same day, 0.1.7 made the app ask once for leave to notify of its updates and say when an update is done, 0.1.6 made the update's notification follow the update through its states, with a «حدّث» that fetches the file without opening the app, 0.1.5 gave a screen reader each ayah's own words on the Mushaf page, 0.1.4 brought the reader's player bar in the new look, with × to stop, and 0.1.3 made the player say that it is loading until the sound starts. All six reach whoever turned on «النسخ المبكرة» (حسابي ← الإعدادات). **Version 0.1.2 is the newest for everyone** (24 December 2026); it brought that switch. 0.1.0 and 0.1.1 went out on 23 December. [The page to send](https://github.com/Besoabulubbad/albayt/releases/latest), and the link that always gives the newest file, `https://github.com/Besoabulubbad/albayt/releases/latest/download/albayt.apk`. From here every finished piece reaches people as an update.
+**Version 0.1.9 is the newest early version** (24 December 2026): **the Moon page, tonight, with its city.** A tap on the moon in the main page's head opens it: the moon at its exact lit part, the night of the month with the month's name, where the moon is at this moment, and when it rises, is highest and sets, for the city the person chooses from a list kept in the app. The head of the main page then names the night too. By the owner's word the same day, the moon has light around its lit part, and the city list names «فلسطين» and no «إسرائيل». The day's earlier version, 0.1.8, made every line of a Mushaf page fit its page, so no word is cut. That was a real fault: on a phone 360 dp wide, before the page fonts arrive, the last word of a line of page 1 was cut, which is what the owner once saw; in the printed fonts, lines on 21 pages were a few pixels too wide. **It is recommended for everyone at once, and waits for the owner's word** (see "Waiting on"). The same day, 0.1.7 made the app ask once for leave to notify of its updates and say when an update is done, 0.1.6 made the update's notification follow the update through its states, with a «حدّث» that fetches the file without opening the app, 0.1.5 gave a screen reader each ayah's own words on the Mushaf page, 0.1.4 brought the reader's player bar in the new look, with × to stop, and 0.1.3 made the player say that it is loading until the sound starts. All six reach whoever turned on «النسخ المبكرة» (حسابي ← الإعدادات). **Version 0.1.2 is the newest for everyone** (24 December 2026); it brought that switch. 0.1.0 and 0.1.1 went out on 23 December. [The page to send](https://github.com/Besoabulubbad/albayt/releases/latest), and the link that always gives the newest file, `https://github.com/Besoabulubbad/albayt/releases/latest/download/albayt.apk`. From here every finished piece reaches people as an update.
 
 **Stage 1b, an app to hand out** ([#187](https://github.com/Besoabulubbad/albayt/issues/187)). Published and updating itself; its open lines below each come as a small version.
 
@@ -32,7 +32,9 @@
 - [x] The lit-door icon, the splash and the notification icon, on Android and iPhone, from the design's own files (#197)
 - [x] One history with no tab bar, and the one dock, which shows the recitation outside the Mushaf page (#196)
 - [x] The main page: H1 and H1c, as a visitor sees it (#196). The row that is on air (H1b) is drawn and waits for the live; the lines H1d to H1f come with what they tell (stages 1b and 5)
-- [ ] The Moon page, in full: H4 to H10, the city (H4b) and the reminders (H4c). Seven pages since the final package; the head of the main page names the month
+- [ ] The Moon page, in full: H4 to H10, the city (H4b) and the reminders (H4c). Seven pages since the final package
+  - [x] Tonight (H4) and the city (H4b); the head of the main page names the night and the month; the moon has light (#224, version 0.1.9)
+  - [ ] The month night by night (H5), the next crescent (H6), the reminders (H4c), where it is now (H7), with the sun (H8), why it changes (H9), notable moments (H10): one version each
 - [ ] The rules for sizes on what is built: the main page on a phone on its side (Z1), the 560 column, sheets at most nine tenths of the screen; the screenshot sizes gain a phone on its side and the column
 - [ ] The v8 design files leave the tree, with the rules v10 keeps moved to where they are read; and the code of what v10 ended leaves with them (the daily reading's saved progress and its use cases, «مكية» and «مدنية», the doors line in the reader's sheet, icons no screen uses)
 
@@ -50,7 +52,7 @@
 
 From 24 December 2026 the work goes out in small versions, each holding one thing to try ([the working rhythm](docs/guides/working-rhythm.md), ADR 0043). The order:
 
-1. **The Moon page, a page per version** (H4 to H10, the city H4b, the reminders H4c), tonight and the city first; the head of the main page names the month with the first of them. The engine now gives every number these pages need, each held to published tables, and the pages are mapped with a cut into eight versions and eighteen open questions ([the map](docs/specs/moon-pages-map.md)).
+1. **The Moon page, a page per version.** Tonight and the city are out (0.1.9). Next is the month night by night (H5), then the next crescent (H6), the reminders (H4c), where it is now (H7), with the sun (H8), why it changes (H9) and the notable moments (H10); each brings its door onto tonight's page. The engine gives every number these pages need, each held to published tables ([the map](docs/specs/moon-pages-map.md)).
 2. **Usage counts** with their switch, then **the push when a version is published.** Both need the app registered with Firebase.
 3. **The rules for sizes** on what is built, then **the old design files leave.**
 
@@ -63,6 +65,7 @@ What a version left for a later one, by the working rhythm's rule (a screen's iP
 
 - **From the Moon engine (#217):** the in-app page «مصادر النص والصوت» names the star catalogue when the page that draws those stars (H9) is built; `THIRD_PARTY.md` names it already.
 - **The weekly iPhone check has not run since 0.1.3.** The shared code of every module compiles for iPhone after tonight's changes (checked on 24 December); its tests, pictures and the app's build are due.
+- **From 0.1.9:** the iPhone pictures of the Moon page and of the main page with the moon's light (84 new on Android, 66 changed); the Moon page on a phone on its side; the dock under the Moon page seen on a device while a recitation plays; TalkBack on the page.
 - **From 0.1.4:** the iPhone pictures of the new player bar. The old player's iPhone pictures were removed with it; the weekly iPhone check records the new ones.
 
 - Paid with 0.1.3: the iPhone screenshots of الإعدادات with the switch (42 changed, 6 new), and the scripted trial's step for Play Protect's scan, which ran with the 0.1.3 file.
@@ -73,7 +76,7 @@ What a version left for a later one, by the working rhythm's rule (a screen's iP
 | Stage | What | State |
 |---|---|---|
 | 0 | A clean start | Done |
-| 1 | The theme and the main page | The theme, the main page and the icon are in; the Moon page's engine is ready and its seven pages mapped; the pages themselves, the rules for sizes and the old design files are left |
+| 1 | The theme and the main page | The theme, the main page and the icon are in; the Moon page's first version is out (tonight and the city, 0.1.9), its engine is ready and its other pages are mapped; those pages, the rules for sizes and the old design files are left |
 | 1b | An app to hand out, with its whole update cycle | Version 0.1.2 is published for everyone and updates itself, with early versions; the notification in all its states, the leave to notify and the word that an update is done are out to early versions (0.1.6, 0.1.7). The push and usage counts are left, and need Firebase |
 | 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Mapped, and begun with the player. The engine, the search and the reader work today in the old look. The player saying that it is loading is built (0.1.3). [The map](docs/specs/stage-2-map.md) lists every screen and a cut into small versions The page check now guards every page's layout (#221), and the lines it found too wide are mended (#222) |
 | 3 | «دراسة» and المرجعيات: words and roots, similar verses, notes, bookmarks, collections | Not started. The data behind them is built |
@@ -89,8 +92,9 @@ Later, not in this version: the reciter's desktop console, the daily reading, ض
 **The owner**
 
 - **Turn on «النسخ المبكرة»** on your phone once it is on 0.1.2 (حسابي ← الإعدادات), to be offered every version from here on
-- **Say whether 0.1.8 goes to everyone now.** It mends a cut word of a verse, which the working rhythm puts among what never waits; friends are on 0.1.2, which has the fault. It passed its trial. The command is `tooling/release/promote.sh v0.1.8`
-- Send the designer round 4 of the requests, nine points ([design-requests.md](docs/design-requests.md))
+- **Say whether the newest version goes to everyone now.** 0.1.8 mended a cut word of a verse, which the working rhythm puts among what never waits; friends are on 0.1.2, which has the fault. 0.1.9 holds that mend and the Moon page, and passed its trial. The command is `tooling/release/promote.sh v0.1.9`
+- **Try «استخدم موقعي التقريبي» on your phone** (القمر ← اختر مدينتك). The emulator has no network location, so only a refusal and a place that cannot be found were seen on a device; a place that is found is held by tests alone
+- Send the designer round 4 of the requests, ten points ([design-requests.md](docs/design-requests.md))
 - The accounts of the other owners, when the live's service is built
 - Reciters for a test live (stage 5)
 - A domain, before the first store upload, so the application id can be made final
@@ -108,6 +112,7 @@ Later, not in this version: the reciter's desktop console, the daily reading, ض
 - What a screen reader is told of the ayah being recited, and of the marks inside the text
 - Whether the update's notification takes a download up again when the person leaves the app in the middle of it
 - The Mushaf page at large text on a short screen: the bars grow and the page's letters come out smaller
+- The Moon page's words where the design is silent: the moon below the horizon, far in the north, a search that finds nothing, a location that cannot be had
 - Later: the desktop console
 
 ## Done
@@ -116,6 +121,8 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 24 Dec 2026 | **Version 0.1.9 published** to early versions, after its scripted trial; on the file itself the Moon page opens, lists the cities and shows Amman's sky | tag `v0.1.9` |
+| 24 Dec 2026 | The Moon page, tonight (H4) and the city (H4b); the head names the night and the month; the moon has light; the city list names «فلسطين» (owner) | #224 |
 | 24 Dec 2026 | **Version 0.1.8 published** to early versions, after its scripted trial; on the file itself, at the owner's screen size with no page fonts, the line of page 1 shows its last word whole | tag `v0.1.8` |
 | 24 Dec 2026 | No line of a Mushaf page is wider than its page, and no word is cut; the page's letters no longer take the text size | #222 |
 | 24 Dec 2026 | The page check: all 604 pages laid out on the real reader, on five screens, in both fonts, at three text sizes. The testing page promised it and the tree had none | #221 |
