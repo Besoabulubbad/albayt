@@ -27,7 +27,6 @@ import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.IndexPart
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
-import app.albayt.core.model.RevelationPlace
 import app.albayt.core.model.Surah
 import app.albayt.core.ui.Plural
 import app.albayt.core.ui.ScreenState
@@ -47,8 +46,6 @@ import app.albayt.feature.quranhub.resources.quran_back
 import app.albayt.feature.quranhub.resources.quran_error
 import app.albayt.feature.quranhub.resources.quran_hizb
 import app.albayt.feature.quranhub.resources.quran_juz
-import app.albayt.feature.quranhub.resources.quran_meccan
-import app.albayt.feature.quranhub.resources.quran_medinan
 import app.albayt.feature.quranhub.resources.quran_page
 import app.albayt.feature.quranhub.resources.quran_retry
 import app.albayt.feature.quranhub.resources.quran_search_placeholder
@@ -168,14 +165,10 @@ private fun LazyListScope.rows(
 
 @Composable
 private fun SurahRow(surah: Surah, format: AppFormatter, onIntent: (QuranIndexIntent) -> Unit) {
-    val place = stringResource(
-        if (surah.place == RevelationPlace.Meccan) Res.string.quran_meccan else Res.string.quran_medinan,
-    )
     IndexRow(
         number = format.digits(surah.number),
         title = surah.name,
         details = format.parts(
-            place,
             pluralString(Ayahs, surah.ayahCount, format.digits(surah.ayahCount)),
             stringResource(Res.string.quran_page, format.digits(surah.firstPage)),
         ),

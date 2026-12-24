@@ -26,9 +26,7 @@ val domainModule: Module = module {
     factoryOf(::MoonRemindersAsked)
     factoryOf(::PlanMoonReminders)
     factoryOf(::MomentReminderTime)
-    factoryOf(::GetTilawaToday)
     factory { PickTadhkira(get(), get(), get(), get()) }
-    factoryOf(::GetReadingWeek)
     singleOf(::GetQuranIndex) // keeps the index it built
     factoryOf(::SearchQuranText)
     factoryOf(::PrepareQuran)

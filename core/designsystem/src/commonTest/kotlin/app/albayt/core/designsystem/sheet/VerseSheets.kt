@@ -37,7 +37,7 @@ internal val verseSnapshots = listOf(
 private fun VerseInLtrSheet() = CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
     Column(Modifier.padding(Space.screenGutter), verticalArrangement = Arrangement.spacedBy(Space.s16)) {
         VerseCard(ref = "الفاتحة ٢", words = fatiha2, highlighted = setOf(2, 3), marker = "۝٢")
-        SurahBand("الفاتحة", "مكية ، ٧ آيات", basmala = fatiha2)
+        SurahBand("الفاتحة", "٧ آيات", basmala = fatiha2)
     }
 }
 
@@ -69,10 +69,9 @@ private fun VerseCardsSheet() = Column(
 private fun AyahSheetSample() = SheetSurface {
     AyahSheet(
         title = "الفاتحة ، الآية ٢",
-        doors = "في بابين: الحمد ، الربوبية",
         actions = listOf(
             AyahAction(AppIcon.Play, "استمع", noop, primary = true),
-            AyahAction(AppIcon.PlayFromHere, "من هنا", noop),
+            AyahAction(AppIcon.Index, "من هنا", noop),
             AyahAction(AppIcon.Save, "احفظ", noop),
             AyahAction(AppIcon.Share, "شارك", noop),
             AyahAction(AppIcon.Copy, "انسخ", noop),

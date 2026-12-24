@@ -101,6 +101,6 @@ private fun ReaderSheet() = Column(verticalArrangement = Arrangement.spacedBy(Sp
             onIndex = noop,
         )
     }
-    SurahBand("سورة التوبة", "مدنية ، ١٢٩ آية ، ترتيبها في المصحف ٩")
+    SurahBand("سورة التوبة", "١٢٩ آية ، ترتيبها في المصحف ٩")
     PageBar("الصفحة ١٨٧", "من ٦٠٤")
 }

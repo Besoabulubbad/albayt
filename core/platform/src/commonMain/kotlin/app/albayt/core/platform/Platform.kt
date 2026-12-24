@@ -4,15 +4,15 @@ import org.koin.core.module.Module
 
 /**
  * Opens the system share sheet with plain text. The app shares a verse as its full text then its reference, nothing
- * else (docs/specs/screens.md §6; DECISIONS #26).
+ * else (docs/guides/copy-and-accessibility.md §1).
  */
 interface ShareSheet {
     fun shareText(text: String)
 }
 
 /**
- * Whether the user asked the system for less motion (Android: animations off; iOS: Reduce Motion). DESIGN §11: every
- * slide, transform and shared element becomes a cross-fade; highlights show and hide without fading.
+ * Whether the user asked the system for less motion (Android: animations off; iOS: Reduce Motion). Every duration is
+ * then 0 and what pulses or turns is still (docs/guides/copy-and-accessibility.md §5).
  */
 interface MotionSettings {
     val reduceMotion: Boolean

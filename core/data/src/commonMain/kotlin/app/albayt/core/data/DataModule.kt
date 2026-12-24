@@ -10,7 +10,6 @@ val dataModule: Module = module {
     single<ReadingRepository> { LocalReadingRepository(get(), get(), get()) }
     single<SearchHistoryRepository> { LocalSearchHistoryRepository(get(), get(), get()) }
     single<PreferencesRepository> { LocalPreferencesRepository(get(), get()) }
-    single<ReadingTimeRepository> { LocalReadingTimeRepository(get(), get()) }
     // The engine asks this each time it counts a night (core:astronomy's module looks for it).
     single { MonthCountStore(get()) }
     single { UsageStore(get()) }

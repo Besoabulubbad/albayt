@@ -22,7 +22,10 @@ import org.jetbrains.kotlin.psi.KtReferenceExpression
 import org.jetbrains.kotlin.psi.KtStringTemplateExpression
 import org.jetbrains.kotlin.psi.KtValueArgument
 
-/** Base for the البيت rules: one issue per rule, reported with the section of the design it enforces. */
+/** Where the rules of direction, of copy and of the Quran's text among other words are written. */
+private const val GUIDE = "docs/guides/copy-and-accessibility.md"
+
+/** Base for the البيت rules: one issue per rule, reported with the rule of the project it enforces. */
 abstract class AlbaytRule(config: Config, private val description: String) : Rule(config) {
     override val issue: Issue = Issue(javaClass.simpleName, Severity.Style, description, Debt.FIVE_MINS)
 
@@ -32,18 +35,19 @@ abstract class AlbaytRule(config: Config, private val description: String) : Rul
 }
 
 /**
- * DESIGN §0.2, §4, §5: every size, colour and radius comes from `design/tokens.json`. Flags `Color(…)` construction
- * and `.dp` / `.sp` / `.em` on a number literal (`16.dp`). Zero is allowed: it is the absence of a value.
+ * Tokens by name only (CLAUDE.md; ADR 0001): every size, colour and radius comes from `design/v10/tokens.json`. Flags
+ * `Color(…)` construction and `.dp` / `.sp` / `.em` on a number literal (`16.dp`). Zero is allowed: it is the absence
+ * of a value.
  */
 class TokensOnly(config: Config) : AlbaytRule(
     config,
-    "Raw colours, dp and sp literals are not allowed; use the design tokens (DESIGN §0).",
+    "Raw colours, dp and sp literals are not allowed; use the design tokens (CLAUDE.md, tokens by name only).",
 ) {
 
     override fun visitCallExpression(expression: KtCallExpression) {
         super.visitCallExpression(expression)
         if (expression.calleeExpression?.text == "Color") {
-            report(expression, "Raw Color(…): use a colour role from the theme (DESIGN §4).")
+            report(expression, "Raw Color(…): use a colour role from the theme (CLAUDE.md, tokens by name only).")
         }
     }
 
@@ -55,7 +59,7 @@ class TokensOnly(config: Config) : AlbaytRule(
         if (unit in UNITS && receiver.isNumberLiteral() && !isZero) {
             report(
                 expression,
-                "Literal ${expression.text}: use Space, Radius, Size, Border or a text role (DESIGN §0, §2, §5).",
+                "Literal ${expression.text}: use Space, Radius, Size, Border or a text role (CLAUDE.md, tokens).",
             )
         }
     }
@@ -66,25 +70,25 @@ class TokensOnly(config: Config) : AlbaytRule(
 }
 
 /**
- * DESIGN §0.3, §3: text is set only with a role (`AppText.body`, `AppText.quranBody`, …). Flags `TextStyle(…)` and a
- * `fontSize =` argument.
+ * Tokens by name only (CLAUDE.md; ADR 0001): text is set only with a role (`AppText.body`, `AppText.quranBody`, …).
+ * Flags `TextStyle(…)` and a `fontSize =` argument.
  */
 class NoAdHocTextStyle(config: Config) : AlbaytRule(
     config,
-    "Text styles come only from the text roles (DESIGN §3).",
+    "Text styles come only from the text roles (CLAUDE.md, tokens by name only).",
 ) {
 
     override fun visitCallExpression(expression: KtCallExpression) {
         super.visitCallExpression(expression)
         if (expression.calleeExpression?.text == "TextStyle") {
-            report(expression, "Ad-hoc TextStyle(…): use a text role from DESIGN §3.")
+            report(expression, "Ad-hoc TextStyle(…): use a text role of the theme (CLAUDE.md, tokens by name only).")
         }
     }
 
     override fun visitArgument(argument: KtValueArgument) {
         super.visitArgument(argument)
         if (argument.getArgumentName()?.asName?.asString() == "fontSize") {
-            report(argument, "fontSize = …: the size belongs to the text role (DESIGN §3).")
+            report(argument, "fontSize = …: the size belongs to the text role (CLAUDE.md, tokens by name only).")
         }
     }
 }
@@ -116,25 +120,25 @@ class MotionTokensOnly(config: Config) : AlbaytRule(
 }
 
 /**
- * DESIGN §2: the app is right to left; start is right. Flags the absolute (left/right) APIs and manual mirroring with
- * `scaleX = -1f`; directional icons mirror in the design system's icon component.
+ * docs/guides/copy-and-accessibility.md §2: the app is right to left; start is right. Flags the absolute (left/right)
+ * APIs and manual mirroring with `scaleX = -1f`; directional icons mirror in the design system's icon component.
  */
 class StartEndOnly(config: Config) : AlbaytRule(
     config,
-    "Use start/end, never left/right or manual mirroring (DESIGN §2).",
+    "Use start/end, never left/right or manual mirroring ($GUIDE §2).",
 ) {
 
     override fun visitReferenceExpression(expression: KtReferenceExpression) {
         super.visitReferenceExpression(expression)
         val name = (expression as? KtNameReferenceExpression)?.getReferencedName() ?: return
         if (name in ABSOLUTE_APIS) {
-            report(expression, "$name is left/right-absolute: use the start/end equivalent (DESIGN §2).")
+            report(expression, "$name is left/right-absolute: use the start/end equivalent ($GUIDE §2).")
         }
         val parent = expression.parent
         val onDirectionalType = parent is KtDotQualifiedExpression &&
             parent.receiverExpression.text in DIRECTIONAL_RECEIVERS
         if (name in LEFT_RIGHT && onDirectionalType) {
-            report(expression, "${parent.text}: use Start/End so the layout follows right-to-left (DESIGN §2).")
+            report(expression, "${parent.text}: use Start/End so the layout follows right-to-left ($GUIDE §2).")
         }
     }
 
@@ -144,7 +148,7 @@ class StartEndOnly(config: Config) : AlbaytRule(
         if (isScaleX && argument.getArgumentExpression().isNegativeOne()) {
             report(
                 argument,
-                "scaleX = -1f mirrors by hand: mirror directional icons in the icon component (DESIGN §7).",
+                "scaleX = -1f mirrors by hand: mirror directional icons in the icon component ($GUIDE §2).",
             )
         }
     }
@@ -155,7 +159,7 @@ class StartEndOnly(config: Config) : AlbaytRule(
         if (assignsScaleX && expression.right.isNegativeOne()) {
             report(
                 expression,
-                "scaleX = -1f mirrors by hand: mirror directional icons in the icon component (DESIGN §7).",
+                "scaleX = -1f mirrors by hand: mirror directional icons in the icon component ($GUIDE §2).",
             )
         }
     }
@@ -174,10 +178,10 @@ class StartEndOnly(config: Config) : AlbaytRule(
 }
 
 /**
- * DESIGN §8 and `design/COPY.md`: user-facing text comes from string resources, never literals, templates or
+ * docs/guides/copy-and-accessibility.md §3: user-facing text comes from string resources, never literals, templates or
  * concatenation. Flags such a value passed as the text of `Text`, `BasicText` or any `*Text` composable.
  */
-class NoTextLiterals(config: Config) : AlbaytRule(config, "UI text comes from string resources (DESIGN §8).") {
+class NoTextLiterals(config: Config) : AlbaytRule(config, "UI text comes from string resources ($GUIDE §3).") {
 
     override fun visitCallExpression(expression: KtCallExpression) {
         super.visitCallExpression(expression)
@@ -205,12 +209,12 @@ class NoTextLiterals(config: Config) : AlbaytRule(config, "UI text comes from st
 }
 
 /**
- * DESIGN §2: system insets (real safe-area plus the design's offsets) are consumed only by the components that own
+ * System insets (real safe-area plus the design's offsets) are consumed only by the components that own
  * them. Flags inset modifiers and `WindowInsets` anywhere else; the owner files are configured as `allowedFiles`.
  */
 class InsetsOnlyInOwners(config: Config) : AlbaytRule(
     config,
-    "Only the inset-owning components consume system insets (DESIGN §2).",
+    "Only the inset-owning components consume system insets.",
 ) {
 
     private val allowedFiles: List<String> by config(DEFAULT_OWNERS)
@@ -240,13 +244,14 @@ class InsetsOnlyInOwners(config: Config) : AlbaytRule(
 }
 
 /**
- * DESIGN §1 and the README's rules: Quran text is shown only from the verse data, never typed into code. Flags a
- * string literal containing Arabic diacritics (U+064B–U+065F, U+0670) or Quranic annotation marks (U+06D6–U+06ED),
- * which UI copy never needs. Plain Arabic UI words are not flagged; they belong in string resources anyway.
+ * docs/guides/copy-and-accessibility.md §1 and CLAUDE.md: Quran text is shown only from the verse data, never typed
+ * into code. Flags a string literal containing Arabic diacritics (U+064B–U+065F, U+0670) or Quranic annotation marks
+ * (U+06D6–U+06ED), which UI copy never needs. Plain Arabic UI words are not flagged; they belong in string resources
+ * anyway.
  */
 class NoQuranTextInCode(config: Config) : AlbaytRule(
     config,
-    "Quran text comes only from the verse data, never from code (DESIGN §1).",
+    "Quran text comes only from the verse data, never from code ($GUIDE §1).",
 ) {
 
     override fun visitStringTemplateExpression(expression: KtStringTemplateExpression) {
@@ -255,7 +260,7 @@ class NoQuranTextInCode(config: Config) : AlbaytRule(
         if (literal.any { it.isQuranicMark() }) {
             report(
                 expression,
-                "Vowelled Arabic or Quranic marks in code: load the verse from the verse data (DESIGN §1).",
+                "Vowelled Arabic or Quranic marks in code: load the verse from the verse data ($GUIDE §1).",
             )
         }
     }

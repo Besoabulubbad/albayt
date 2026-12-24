@@ -5,7 +5,6 @@ import app.albayt.core.data.ReadingRepository
 import app.albayt.core.model.Ayah
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahPosition
-import app.albayt.core.model.HizbPosition
 import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.MushafPosition
@@ -16,7 +15,6 @@ import app.albayt.core.quran.QuranReader
 import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -54,11 +52,9 @@ class ReaderTest {
         val mushaf = MutableStateFlow<MushafPosition?>(null)
         val opened = mutableListOf<Int>()
         override fun mushafPosition(): Flow<MushafPosition?> = mushaf
-        override fun hizbPosition(): Flow<HizbPosition?> = emptyFlow()
         override suspend fun saveMushafPosition(position: MushafPosition) {
             mushaf.value = position
         }
-        override suspend fun saveHizbPosition(position: HizbPosition) = Unit
         override fun recentPages(): Flow<List<Int>> = flowOf(emptyList())
         override suspend fun pageOpened(page: Int) {
             opened += page

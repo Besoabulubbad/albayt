@@ -4,7 +4,7 @@ This is a production app. A screen is merged only when every item below holds. T
 
 ## Behaviour
 
-- [ ] Matches `design/` at the token level: no invented sizes, colours, text styles or durations (ADR 0001).
+- [ ] Matches `design/v10/` at the token level: no invented sizes, colours, text styles or durations (ADR 0001).
 - [ ] Every state is implemented and has a screenshot: content, loading, empty, error, offline, no-location (where relevant), signed-out (where relevant), and each permission variant (member, reviewer, moderator, admin, owner) where the screen changes with it.
 - [ ] Every action gives visible feedback within 100 ms (press state, then result or progress).
 - [ ] Nothing the user typed is ever lost: drafts survive rotation, process death and leaving the screen.
@@ -14,7 +14,7 @@ This is a production app. A screen is merged only when every item below holds. T
 ## Motion and feel
 
 - [ ] Transitions, sheets, paging and highlights use the motion tokens only.
-- [ ] Reduced motion is honoured (DESIGN §9).
+- [ ] Reduced motion is honoured ([the rules, §5](copy-and-accessibility.md)).
 - [ ] Haptics only where the design lists them.
 - [ ] No layout jump when content loads (reserved space or skeletons).
 
@@ -33,7 +33,7 @@ Measured with Macrobenchmark and baseline profiles on Android; regressions fail 
 
 ## Accessibility
 
-- [ ] TalkBack reads everything in order, in Arabic; icon-only buttons have Arabic labels; ﴿n﴾ reads as «آية n»; highlights are announced (DESIGN §9).
+- [ ] TalkBack reads everything in order, in Arabic; icon-only buttons have Arabic labels; ﴿n﴾ reads as «آية n»; highlights are announced ([the rules, §4](copy-and-accessibility.md)).
 - [ ] Nothing is cut and nothing leaves the screen from 320 dp of width, and at 100%, 130% and 200% text (screenshot tests). From 150% the layout follows the rules for large text: a button beside words goes under them, two buttons side by side stack, a row of chips wraps ([design answers, "Sizes"](../../design/v10/DESIGN-ANSWERS-v10.md)).
 - [ ] The screen keeps to a column of at most 560 dp on a wide screen, and has its short form under 480 dp of height (a phone on its side). The reader is the exception: its page fills the width.
 - [ ] Touch targets ≥ 48 × 48, and two targets never share their 48.

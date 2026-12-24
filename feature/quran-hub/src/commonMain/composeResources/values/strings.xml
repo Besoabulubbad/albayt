@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- القرآن (design v8 C1, C4–C6). Copy follows design/COPY.md and design/SEARCH-ENGINE.md §3. -->
+<!-- القرآن (design v8 C1, C4–C6). Copy follows docs/guides/copy-and-accessibility.md §3; the steps are docs/specs/search-rules.md §5. -->
 <resources>
     <string name="quran_title">قُرآن</string>
     <string name="quran_back">رجوع</string>
@@ -7,8 +7,6 @@
     <string name="quran_tab_surahs">السور</string>
     <string name="quran_tab_juz">الأجزاء</string>
     <string name="quran_tab_hizbs">الأحزاب</string>
-    <string name="quran_meccan">مكية</string>
-    <string name="quran_medinan">مدنية</string>
     <string name="quran_page">الصفحة %1$s</string>
     <string name="quran_juz">الجزء %1$s</string>
     <string name="quran_hizb">الحزب %1$s</string>
@@ -35,7 +33,7 @@
     <string name="search_places_few">%1$s مواضع</string>
     <string name="search_places_many">%1$s موضعًا</string>
     <string name="search_places_other">%1$s موضع</string>
-    <!-- The step reached (SEARCH-ENGINE §3.2) -->
+    <!-- The step reached (docs/specs/search-rules.md §5) -->
     <string name="search_step_all_words">لم نجد العبارة كما كتبتها، فعرضنا الآيات التي فيها الكلمات معًا.</string>
     <string name="search_step_all_forms">لم نجد العبارة كما كتبتها، فعرضنا الآيات التي فيها الكلمات بكل صيغها.</string>
     <string name="search_step_root">لم نجد العبارة كما كتبتها، فعرضنا الآيات التي فيها الكلمات بالجذر.</string>
@@ -57,7 +55,7 @@
     <string name="search_words_juz">جزء الجزء</string>
     <string name="search_words_hizb">حزب الحزب</string>
     <string name="search_words_surah">سورة</string>
-    <!-- Nothing found (SEARCH-ENGINE §3.2) -->
+    <!-- Nothing found (docs/specs/search-rules.md §5) -->
     <string name="search_nothing">لم نجد شيئًا</string>
     <string name="search_nothing_hint">جرّب كلمات أقل، أو تأكّد من الكتابة.</string>
     <string name="search_error">تعذّر البحث الآن.</string>

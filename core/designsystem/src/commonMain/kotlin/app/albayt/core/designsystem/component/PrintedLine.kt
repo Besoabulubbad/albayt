@@ -86,7 +86,7 @@ sealed interface PrintedLine {
     /**
      * A surah's start, one line tall: [surah]'s name in calligraphy (or [name], «سورة المائدة», as text until that font
      * is on the device) between two medallions, [start] («ترتيبها ٥») and [end] («آياتها ١٢٠»). [details] is read
-     * out with the name («مدنية ، ١٢٠ آية ، ترتيبها في المصحف ٥»).
+     * out with the name («١٢٠ آية ، ترتيبها في المصحف ٥»).
      */
     data class Band(
         val surah: Int,
@@ -605,7 +605,7 @@ private fun PrintedSurahBand(
     }
 }
 
-/** The band as read out: «سورة المائدة ، مدنية ، ١٢٠ آية ، …». */
+/** The band as read out: «سورة المائدة ، ١٢٠ آية ، …». */
 internal fun PrintedLine.Band.spoken() = "$name ، $details"
 
 /**

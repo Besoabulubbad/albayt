@@ -56,7 +56,8 @@ data class Ayah(val key: AyahKey, val page: Int, val words: List<QuranWord>, val
 
 /**
  * Words [first]..[last] (1-based, inclusive) of an ayah, counted in the Tanzil text without pause marks or the
- * leading basmala. A quote is a placed range: the app shows the shipped words in it, with its full verse (DESIGN §1).
+ * leading basmala. A quote is a placed range: the app shows the shipped words in it, with its full verse
+ * (docs/guides/copy-and-accessibility.md §1).
  */
 data class WordRange(val key: AyahKey, val first: Int, val last: Int) {
     init {
@@ -126,7 +127,8 @@ data class Surah(
 
 /**
  * Where an ayah sits in the Mushaf's divisions. [quarter] is 1–4 within the [hizb]. [sajda] says the printed Mushaf
- * marks a prostration here; whether it is obligatory is a ruling, not the text, and is not given (DESIGN §1).
+ * marks a prostration here; whether it is obligatory is a ruling, not the text, and is not given
+ * (docs/guides/copy-and-accessibility.md §1).
  */
 data class AyahPosition(
     val key: AyahKey,
@@ -147,9 +149,6 @@ data class SharedPhrase(val here: WordRange, val elsewhere: List<WordRange>) {
 
 /** Where the reader is in the Mushaf (docs/specs/screens.md §4). */
 data class MushafPosition(val page: Int, val ayah: AyahKey)
-
-/** Where the reader is in their hizb; separate from [MushafPosition]. */
-data class HizbPosition(val hizb: Int, val page: Int, val ayah: AyahKey)
 
 /**
  * A word's morphology (QUL, ADR 0012), by its place in the Mushaf's word list ([position], 1-based). Any part may be

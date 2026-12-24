@@ -164,8 +164,8 @@ data class AyahAction(val icon: AppIcon, val label: String, val onClick: () -> U
 
 /**
  * The ayah sheet (design v8 §6, C3; ADR 0018: word tap is off, so this is what tapping an ayah opens). The [title]
- * («البقرة ، الآية ١٥٢») in `subhead`, the [doors] line in `meta` («في بابين: …»), five [actions] in one row (the
- * first, استمع, is the only filled tile), and the [ask] link («اسأل عنها في المجتمع») under a hairline.
+ * («البقرة ، الآية ١٥٢») in `subhead`, five [actions] in one row (the first, استمع, is the only filled tile), and the
+ * [ask] link («اسأل عنها في المجتمع») under a hairline.
  *
  * Tiles are 56 high in the design; the tokens have no 56 for tiles, so `settingsRowMin` (56) is used
  * (docs/design-requests.md §9).
@@ -177,20 +177,16 @@ fun AyahSheet(
     actions: List<AyahAction>,
     ask: AyahAction?,
     modifier: Modifier = Modifier,
-    doors: String? = null,
 ) {
     require(actions.size in 1..ACTIONS) { "The ayah sheet has up to $ACTIONS actions (design v8 §6)" }
     val colors = AppTheme.colors
     // The content only: ModalSheet (or SheetSurface) draws the sheet around it, with its one grab handle.
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s12)) {
-        Column(verticalArrangement = Arrangement.spacedBy(Space.s2)) {
-            BasicText(
-                title,
-                style = AppTheme.text.subhead.copy(color = colors.text),
-                modifier = Modifier.semantics { heading() },
-            )
-            if (doors != null) BasicText(doors, style = AppTheme.text.meta.copy(color = colors.textMuted))
-        }
+        BasicText(
+            title,
+            style = AppTheme.text.subhead.copy(color = colors.text),
+            modifier = Modifier.semantics { heading() },
+        )
         // One row of five when they fit; with large text the tiles wrap to a second row rather than break a word
         // («استمع» never becomes «استم / ع»): each tile is at least as wide as the longest label.
         val measurer = rememberTextMeasurer()

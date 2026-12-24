@@ -39,8 +39,8 @@ data class ChipChoice(val label: String, val selected: Boolean, val onClick: () 
 data class TextLink(val label: String, val onClick: () -> Unit)
 
 /**
- * What smart search did (design v8 §6 SmartLine, SEARCH-ENGINE §3.2): one line on `accentTint` with the bulb icon
- * («لم نجد العبارة كما كتبتها، فعرضنا الآيات التي فيها الكلمتان معًا…»), then the chips for this step and the
+ * What smart search did (design v8 SmartLine; docs/specs/search-rules.md §5): one line on `accentTint` with the bulb
+ * icon («لم نجد العبارة كما كتبتها، فعرضنا الآيات التي فيها الكلمتان معًا…»), then the chips for this step and the
  * narrower one («كل الصيغ ٤٢»، «كما كتبتها ٦») and the link to the next wider step. Never for a plain step-1 result.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -97,7 +97,7 @@ fun ResultsHeader(count: String, modifier: Modifier = Modifier, note: String? = 
 
 /**
  * A row of the Quran index (C1): the number in a `surfaceSunk` circle, the name in `subhead`, the details in `meta`
- * («مكية ، ٧ آيات ، الصفحة ١»), and play on the end side. The same row lists juz and hizb.
+ * («٧ آيات ، الصفحة ١»), and play on the end side. The same row lists juz and hizb.
  */
 @Composable
 fun IndexRow(

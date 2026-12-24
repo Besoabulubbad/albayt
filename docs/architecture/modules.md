@@ -76,11 +76,13 @@ The app uses a feature through its navigation entries and its Koin module; the a
 | `tooling/mushaf-check`, `tooling/recitation-check` | Measuring a page font against its layout; a reciter's timings against the audio |
 | `tooling/tracking-check` | Scoring verse tracking on recorded recitation (stage 5) |
 | `firebase/` | The recitation function (ADR 0007) |
-| `design/` | The design handoff, verbatim: `design/v10/` is the binding one |
-| `docs/` | The plan, the ADRs, the specs, the testing strategy |
+| `design/` | `design/v10/`: the design handoff, verbatim and binding. `design/data/`: the content that came with the earlier designs and is still shipped (the doors, the slider, the hizbs, الضياء), read by the Quran database build |
+| `docs/` | The plan, the ADRs, the specs, the testing strategy, the guides (the quality bar, the rules of copy and accessibility) |
 
 ## Removed
 
 The empty shells of parts that design v10 ended or postponed were removed in stage 0: `:feature:admin`, `:feature:collections`, `:feature:community`, `:feature:diyaa`, `:feature:doors`, `:feature:hizb`, `:feature:live`, `:feature:moon`, `:feature:profile`, `:feature:settings`, `:core:firebase` and `:core:update`. Those in the tables above return with their first code, in the stage named there.
 
-The content engines for the doors and الضياء in `:core:quran` stay: they are proven, and ضِياء returns after this version.
+The content engines for the doors and الضياء in `:core:quran` stay: they are proven, and ضِياء returns after this version. Their content stays where the Quran database build reads it, `design/data`.
+
+The code of what design v10 ended left on 24 December 2026, with the files of the earlier designs: the daily reading's saved place and the time with the Quran (`:core:data`) with their use cases (`:core:domain`), «مكية» and «مدنية» on a surah (`:feature:quran-hub`, `:feature:mushaf`), the doors line in the ayah's sheet (`:feature:mushaf`, `:core:designsystem`), and the icons no screen uses and the design does not list (`:core:designsystem`). `:core:database` keeps the column and the table the first two used, since a table of a person's own data is not changed without a migration; nothing reads or writes them.

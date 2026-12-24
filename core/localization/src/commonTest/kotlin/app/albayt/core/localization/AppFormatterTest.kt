@@ -3,7 +3,7 @@ package app.albayt.core.localization
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The formats DESIGN §2 and §8 name, in Arabic, and their English counterparts (ADR 0014). */
+/** The formats docs/guides/copy-and-accessibility.md §2 names, in Arabic, and their English counterparts (ADR 0014). */
 class AppFormatterTest {
 
     private val ar = AppFormatter(AppLanguage.Arabic)

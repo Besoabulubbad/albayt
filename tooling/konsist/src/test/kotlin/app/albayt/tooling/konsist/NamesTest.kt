@@ -29,9 +29,10 @@ class NamesTest {
         assertTrue(found.isEmpty(), "An earlier name of the app (ADR 0037):\n" + found.joinToString("\n"))
     }
 
+    /** The decisions, the requests to the designer, and the content as it was delivered with the earlier designs. */
     private fun isHistory(path: String) = path.startsWith("docs/adr/") ||
         path == "docs/design-requests.md" ||
-        (path.startsWith("design/") && !path.startsWith("design/v10/"))
+        path.startsWith("design/data/")
 
     private companion object {
         const val MANY_FILES = 500

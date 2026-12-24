@@ -3,8 +3,6 @@ package app.albayt.core.domain
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.AppResult
 import app.albayt.core.data.PreferencesRepository
-import app.albayt.core.data.ReadingRepository
-import app.albayt.core.data.ReadingTimeRepository
 import app.albayt.core.data.SkyRepository
 import app.albayt.core.model.Ayah
 import app.albayt.core.model.AyahKey
@@ -14,12 +12,10 @@ import app.albayt.core.model.Door
 import app.albayt.core.model.DoorEntry
 import app.albayt.core.model.HijriMonth
 import app.albayt.core.model.Hizb
-import app.albayt.core.model.HizbPosition
 import app.albayt.core.model.LunarNight
 import app.albayt.core.model.MoonPhaseName
 import app.albayt.core.model.MoonState
 import app.albayt.core.model.MushafPage
-import app.albayt.core.model.MushafPosition
 import app.albayt.core.model.Place
 import app.albayt.core.model.RevelationPlace
 import app.albayt.core.model.SkyPath
@@ -31,11 +27,7 @@ import app.albayt.core.quran.QuranReader
 import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.random.Random
 import kotlin.test.Test
@@ -106,13 +98,9 @@ class DhikrTest {
         assertTrue(GetMoonToday(Sky(wednesday - 3.days, 40.0), Clock(wednesday))(null).waxing)
     }
 
-    // ---- تلاوة
+    // ---- تذكرة
 
-    private val hizb1 = Hizb(1, 1, AyahKey(1, 1), AyahKey(2, 74), emptyList())
-    private val hizb2 = Hizb(2, 1, AyahKey(2, 75), AyahKey(2, 141), emptyList())
-    private val pages = mapOf(AyahKey(1, 1) to 1, AyahKey(2, 74) to 11, AyahKey(2, 75) to 11, AyahKey(2, 141) to 22)
-
-    private open inner class Quran : QuranReader {
+    private class Quran : QuranReader {
         override suspend fun page(number: Int): AppResult<MushafPage> = error("unused")
         override suspend fun ayah(key: AyahKey) = AppResult.Success(Ayah(key, 1, emptyList(), "نص"))
         override suspend fun surahs() = AppResult.Success(
@@ -122,57 +110,17 @@ class DhikrTest {
                 Surah(13, "الرعد", 43, RevelationPlace.Medinan, 96, 249),
             ),
         )
-        override suspend fun position(key: AyahKey) =
-            AppResult.Success(AyahPosition(key, pages.getValue(key), 1, 1, 1, false))
+        override suspend fun position(key: AyahKey): AppResult<AyahPosition> = error("unused")
     }
 
-    private inner class Content(private val entries: List<DoorEntry> = emptyList()) : ContentReader {
+    private class Content(private val entries: List<DoorEntry> = emptyList()) : ContentReader {
         override suspend fun doors(): AppResult<List<Door>> = AppResult.Success(
             listOf(Door("d", 1, "باب", "كلمة", "", emptyList(), entries, emptyList(), null, true, null)),
         )
         override suspend fun slides(): AppResult<List<Slide>> = error("unused")
-        override suspend fun hizbs() = AppResult.Success(listOf(hizb1, hizb2))
+        override suspend fun hizbs(): AppResult<List<Hizb>> = error("unused")
         override suspend fun diyaa(): AppResult<Diyaa> = error("unused")
     }
-
-    private class Reading(val hizb: MutableStateFlow<HizbPosition?>) : ReadingRepository {
-        override fun mushafPosition(): Flow<MushafPosition?> = emptyFlow()
-        override fun hizbPosition(): Flow<HizbPosition?> = hizb
-        override suspend fun saveMushafPosition(position: MushafPosition) = Unit
-        override suspend fun saveHizbPosition(position: HizbPosition) {
-            hizb.value = position
-        }
-        override fun recentPages(): Flow<List<Int>> = flowOf(emptyList())
-        override suspend fun pageOpened(page: Int) = Unit
-    }
-
-    @Test
-    fun tilawa_starts_at_hizb_one_then_follows_the_reader_and_finishes_only_at_the_last_ayah() = runAppTest {
-        val position = MutableStateFlow<HizbPosition?>(null)
-        val tilawa = GetTilawaToday(Reading(position), Content(), Quran())
-        fun today() = tilawa().map { (it as AppResult.Success).value }
-
-        val fresh = today().first()
-        assertEquals(1, fresh.hizb)
-        assertFalse(fresh.started)
-        assertEquals(0, fresh.pagesRead)
-        assertEquals(11, fresh.pageCount)
-        assertEquals("الفاتحة", fresh.surahName)
-
-        position.value = HizbPosition(2, 14, AyahKey(2, 100))
-        val reading = today().first()
-        assertEquals(2, reading.hizb)
-        assertEquals(3, reading.pagesRead) // pages 11, 12 and 13 are behind
-        assertEquals("البقرة", reading.surahName)
-        assertFalse(reading.finished)
-
-        position.value = HizbPosition(2, 22, AyahKey(2, 141))
-        val done = today().first()
-        assertTrue(done.finished)
-        assertEquals(done.pageCount, done.pagesRead)
-    }
-
-    // ---- تذكرة
 
     private class Preferences : PreferencesRepository {
         val values = MutableStateFlow(mapOf<String, String>())
@@ -216,27 +164,5 @@ class DhikrTest {
         val tadhkira = (pick() as AppResult.Success).value
         assertEquals(listOf(AyahKey(13, 21), AyahKey(13, 22)), tadhkira.verses.map { it.key })
         assertEquals("الرعد", tadhkira.surahName)
-    }
-
-    // ---- وقتك مع القرآن
-
-    private class Time(private val seconds: Map<LocalDate, Long>) : ReadingTimeRepository {
-        val asked = mutableListOf<Pair<LocalDate, LocalDate>>()
-        override fun days(from: LocalDate, to: LocalDate): Flow<Map<LocalDate, Long>> {
-            asked += from to to
-            return flowOf(seconds.filterKeys { it in from..to })
-        }
-        override suspend fun add(day: LocalDate, seconds: Long) = Unit
-    }
-
-    @Test
-    fun the_week_runs_sunday_to_saturday_around_today() = runAppTest {
-        val time = Time(mapOf(LocalDate(2026, 11, 29) to 600L, LocalDate(2026, 12, 2) to 300L))
-        val week = GetReadingWeek(time, Clock(wednesday))().first()
-        assertEquals(LocalDate(2026, 11, 29) to LocalDate(2026, 12, 5), time.asked.single())
-        assertEquals(7, week.days.size)
-        assertEquals(900L, week.totalSeconds)
-        assertEquals(2, week.daysRead)
-        assertEquals(listOf(600L, 0, 0, 300, 0, 0, 0), week.days.map { it.seconds })
     }
 }
