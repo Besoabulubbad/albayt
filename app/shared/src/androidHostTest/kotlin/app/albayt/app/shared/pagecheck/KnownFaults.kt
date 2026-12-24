@@ -1,13 +1,13 @@
 package app.albayt.app.shared.pagecheck
 
 /**
- * The faults the page check found on real pages when it was first run (2026-12-24), and that the layout still has.
+ * What the page check finds on real pages that is known and not yet settled (first run 2026-12-24).
  * They are listed so that the check passes while they are open and nothing joins them unseen: a run fails on any
  * fault that is not here, and on any page here whose fault is gone, so the list never says more than the pages do.
  * A whole run prints the list as it would be written from what it found (`Report`).
  *
- * Every number below was measured by the check on the host's text engine, in pixels at 3 pixels a dp. None of it has
- * been looked at on a phone yet. Each cause given is what reading `PrintedPage` suggests: none is proven by a mend.
+ * Everything below was measured by the check on the host's text engine, at 3 pixels a dp, and has not been looked at
+ * on a phone.
  */
 internal object KnownFaults {
 
@@ -58,234 +58,68 @@ internal object KnownFaults {
     private const val PERCENT = 100f
 
     private val table: Map<Pair<Fault, Look>, Set<Int>> = buildMap {
-        // A line wider than its page, in the printed fonts. On the design screen at 100 %, 147 lines of 21 pages need
-        // up to 13 px more than the page's 1,122 (page 336, line 2): the line's last word has less room than it takes,
-        // and where that word is two glyphs only the first is laid out on its line (9 words: pages 17, 189, 216, 224,
-        // 520, 526). On the owner's phone, 4 pages at 100 % and 25 at 130 %. On its side, 12 pages, by up to 5 px.
-        // None on the two screens where the page is fitted to the height, which leaves room at the sides. Likely
-        // cause: the letters are sized from the page's widest line, measured at one size and drawn at another, and
-        // the text engine draws letters in whole pixels, so the two sizes do not agree; a page whose widest line is at
-        // or over the printed 14.7 ems has no room to spare.
+        // One kind is left, and it is a question for the design, not a mend: at large text the bars above and below
+        // the page grow, the page has less height, and on a screen where the page is fitted to its height the letters
+        // become smaller than they are at 100 %. The page still never follows the text size by itself. The choices are
+        // in docs/design-requests.md.
+        //
+        // Gone since 24 December 2026, on every page, screen, font and text size: a line wider than its page (a word
+        // squeezed or cut), and the page's letters following the text size. The lines are now measured at the size
+        // they are drawn in (`PageMeasure.fitting`), and the page's base size no longer takes the text size.
         known(
             """
-            TooWide Owner Printed 100: 209, 369, 567, 601
-            TooWide Owner Printed 130: 17, 164, 189, 198, 209-210, 216, 224, 273, 291, 323, 345, 369, 423, 446,
-                455, 457, 520-521, 526-527, 567, 585, 597, 601
-            TooWide Owner Printed 200: 164, 198, 209, 323, 345, 369, 455, 457, 521, 527, 567, 601
-            TooWide Owner Printed 100 playing: 209, 369, 567, 601
-            TooWide Owner Printed 130 playing: 17, 164, 189, 198, 209-210, 216, 224, 273, 291, 323, 345, 369,
-                423, 446, 455, 457, 520-521, 526-527, 567, 585, 597, 601
-            TooWide Design Printed 100: 17, 164, 189, 198, 209, 216, 224, 273, 291, 323, 336, 345, 369, 423,
-                446, 520-521, 526, 577, 585, 597
-            TooWide Design Printed 130: 17, 164, 198, 209, 273, 323, 345, 369, 423, 520-521, 577, 585, 597
-            TooWide Design Printed 200: 17, 164, 198, 209, 224, 273, 291, 323, 345, 369, 423, 446, 520-521, 577,
-                585, 597
-            TooWide Design Printed 100 playing: 17, 164, 189, 198, 209, 216, 224, 273, 291, 323, 336, 345, 369,
-                423, 446, 520-521, 526, 577, 585, 597
-            TooWide Design Printed 130 playing: 17, 164, 198, 209, 273, 323, 345, 369, 423, 520-521, 577, 585,
-                597
-            TooWide OnItsSide Printed 100: 6, 140, 189, 193, 216, 520, 526, 535, 575, 586, 597, 601
-            TooWide OnItsSide Printed 130: 6, 140, 189, 193, 216, 520, 526, 535, 575, 586, 597, 601
-            TooWide OnItsSide Printed 200: 6, 140, 216, 586
-            TooWide OnItsSide Printed 100 playing: 6, 140, 189, 193, 216, 520, 526, 535, 575, 586, 597, 601
-            TooWide OnItsSide Printed 130 playing: 6, 140, 189, 193, 216, 520, 526, 535, 575, 586, 597, 601
-            TooWide OnItsSide Printed 200 playing: 6, 140, 216, 586
-            """,
-        )
-
-        // A line wider than its page, in the fallback font. Pages 1 and 2 at every text size: the last word of their
-        // widest line is cut (page 2, line 4, word 7, on the design screen at 100 %: it needs 105 px and has 98, and 9
-        // of its 11 characters are laid out). At 130 and 200 % more pages join them (page 123, line 1, at 200 %: 1,180
-        // px in 1,122). Likely causes: the lines of pages 1 and 2 are centred with a fixed space between words, which
-        // the fit counts as if it shrank with the letters; and the fit multiplies a size in sp, which Android does not
-        // scale in proportion at large text sizes, so the letters come out larger than was fitted.
-        known(
-            """
-            TooWide Narrow Fallback 100: 1-2
-            TooWide Narrow Fallback 130: 2
-            TooWide Narrow Fallback 200: 2
-            TooWide Narrow Fallback 100 playing: 2
-            TooWide Narrow Fallback 130 playing: 2
-            TooWide Narrow Fallback 200 playing: 2
-            TooWide Owner Fallback 100: 1-2
-            TooWide Owner Fallback 130: 1-2, 6-7, 19, 27, 30, 37, 77, 87, 94, 103, 106-107, 117-118, 123, 127,
-                132, 135, 152, 155-156, 189, 211, 221, 239, 251-252, 285, 287, 302-304, 309-310, 350, 352, 355,
-                357, 369, 377, 380, 435, 446, 452-456, 479, 486-487, 499, 501-504, 507-508, 511, 518-519,
-                521-522, 527, 529-530, 532-534, 536-537, 539, 543-544, 550, 552-553, 559-560, 565-567, 569-570,
-                575-577, 583-585, 588, 590, 594-595
-            TooWide Owner Fallback 200: 1-2
-            TooWide Owner Fallback 100 playing: 1-2
-            TooWide Owner Fallback 130 playing: 1-2, 6, 19, 30, 87, 107, 123, 156, 304, 380, 455, 530, 552,
-                565-566, 569-570, 575-577, 585
-            TooWide Owner Fallback 200 playing: 2
-            TooWide Design Fallback 100: 1-2
-            TooWide Design Fallback 130: 1-2, 30, 123, 156, 304, 380, 507, 530, 543, 552, 565-566, 570, 576-577,
-                579, 591, 594
-            TooWide Design Fallback 200: 1-2, 6, 19, 30, 87, 107, 118, 123, 127, 135, 156, 189, 251-252, 304,
-                350, 355, 357, 377, 380, 446, 452-453, 455-456, 487, 499, 501-502, 504, 507, 511, 519, 530, 532,
-                536, 539, 543-544, 550, 552, 565-567, 569-570, 575-579, 584-585, 588, 591, 594-595
-            TooWide Design Fallback 100 playing: 1-2
-            TooWide Design Fallback 130 playing: 1-2, 30, 123, 156, 304, 380, 507, 530, 552, 565-566, 570,
-                576-577, 579, 591, 594
-            TooWide Design Fallback 200 playing: 1-2
-            TooWide Column Fallback 130: 2
-            TooWide Column Fallback 200: 1-2
-            TooWide Column Fallback 130 playing: 2
-            TooWide Column Fallback 200 playing: 1-2
-            TooWide OnItsSide Fallback 100: 2
-            TooWide OnItsSide Fallback 130: 2
-            TooWide OnItsSide Fallback 200: 2
-            TooWide OnItsSide Fallback 100 playing: 2
-            TooWide OnItsSide Fallback 130 playing: 2
-            TooWide OnItsSide Fallback 200 playing: 2
-            """,
-        )
-
-        // Letters that change with the text size in the same room, in the printed fonts: the basmala's line on the 96
-        // pages that have one (up to 16 % smaller at 130 %), and a few of the widest pages by up to a pixel.
-        // Likely cause: the basmala's size, and the size the widest line is measured at, are in sp.
-        known(
-            """
-            FollowsTextSize Narrow Printed 130: 2, 50, 77, 106, 128, 151, 177, 208, 221, 235, 249, 255, 262,
-                267, 282, 293, 305, 312, 322, 332, 342, 350, 359, 367, 377, 385, 396, 404, 411, 415, 418, 428,
-                434, 440, 446, 453, 458, 467, 477, 483, 489, 496, 499, 502, 507, 511, 515, 518, 520, 523, 526,
-                528, 531, 534, 537, 542, 545, 549, 551, 553-554, 556, 558, 560, 562, 564, 566, 568, 570, 572,
-                574-575, 577-578, 580, 582-583, 585-587, 589-604
-            FollowsTextSize Narrow Printed 200: 2, 50, 77, 106, 128, 151, 177, 208, 221, 235, 249, 255, 262,
-                267, 282, 293, 305, 312, 322, 332, 342, 350, 359, 367, 377, 385, 396, 404, 411, 415, 418, 428,
-                434, 440, 446, 453, 458, 467, 477, 483, 489, 496, 499, 502, 507, 511, 515, 518, 520, 523, 526,
-                528, 531, 534, 537, 542, 545, 549, 551, 553-554, 556, 558, 560, 562, 564, 566, 568, 570, 572,
-                574-575, 577-578, 580, 582-583, 585-587, 589-604
-            FollowsTextSize Narrow Printed 130 playing: 2, 50, 77, 106, 128, 151, 177, 208, 221, 235, 249, 255,
-                262, 267, 282, 293, 305, 312, 322, 332, 342, 350, 359, 367, 377, 385, 396, 404, 411, 415, 418,
-                428, 434, 440, 446, 453, 458, 467, 477, 483, 489, 496, 499, 502, 507, 511, 515, 518, 520, 523,
-                526, 528, 531, 534, 537, 542, 545, 549, 551, 553-554, 556, 558, 560, 562, 564, 566, 568, 570,
-                572, 574-575, 577-578, 580, 582-583, 585-587, 589-604
-            FollowsTextSize Narrow Printed 200 playing: 2, 50, 77, 106, 128, 151, 177, 208, 221, 235, 249, 255,
-                262, 267, 282, 293, 305, 312, 322, 332, 342, 350, 359, 367, 377, 385, 396, 404, 411, 415, 418,
-                428, 434, 440, 446, 453, 458, 467, 477, 483, 489, 496, 499, 502, 507, 511, 515, 518, 520, 523,
-                526, 528, 531, 534, 537, 542, 545, 549, 551, 553-554, 556, 558, 560, 562, 564, 566, 568, 570,
-                572, 574-575, 577-578, 580, 582-583, 585-587, 589-604
-            FollowsTextSize Owner Printed 130: 2, 6, 17, 50, 77, 106, 128, 140, 151, 164, 177, 189, 198,
-                208-210, 216, 221, 224, 235, 249, 255, 262, 267, 273, 282, 291, 293, 305, 312, 322-323, 332,
-                336, 342, 345, 350, 359, 367, 369, 377, 385, 396, 404, 411, 415, 418, 423, 428, 434, 440, 446,
-                453-455, 457-458, 467, 477, 483, 489, 496, 499, 502, 507, 511, 515, 518, 520-521, 523, 526-528,
-                531, 534-535, 537, 542, 545, 549, 551, 553-554, 556, 558, 560, 562, 564, 566-568, 570, 572,
-                574-575, 577-578, 580, 582-583, 585-587, 589-604
-            FollowsTextSize Owner Printed 200: 2, 6, 17, 50, 77, 106, 128, 140, 151, 164, 177, 189, 198,
-                208-210, 216, 221, 224, 235, 249, 255, 262, 267, 273, 282, 291, 293, 305, 312, 322-323, 332,
-                336, 342, 345, 350, 359, 367, 369, 377, 385, 396, 404, 411, 415, 418, 423, 428, 434, 440, 446,
-                453-455, 457-458, 467, 477, 483, 489, 496, 499, 502, 507, 511, 515, 518, 520-521, 523, 526-528,
-                531, 534-535, 537, 542, 545, 549, 551, 553-554, 556, 558, 560, 562, 564, 566-568, 570, 572,
-                574-575, 577-578, 580, 582-583, 585-587, 589-604
-            FollowsTextSize Owner Printed 130 playing: 2, 6, 17, 50, 77, 106, 128, 140, 151, 164, 177, 189, 198,
-                208-210, 216, 221, 224, 235, 249, 255, 262, 267, 273, 282, 291, 293, 305, 312, 322-323, 332,
-                336, 342, 345, 350, 359, 367, 369, 377, 385, 396, 404, 411, 415, 418, 423, 428, 434, 440, 446,
-                453-455, 457-458, 467, 477, 483, 489, 496, 499, 502, 507, 511, 515, 518, 520-521, 523, 526-528,
-                531, 534-535, 537, 542, 545, 549, 551, 553-554, 556, 558, 560, 562, 564, 566-568, 570, 572,
-                574-575, 577-578, 580, 582-583, 585-587, 589-604
-            FollowsTextSize Owner Printed 200 playing: 2, 50, 77, 106, 128, 151, 177, 208, 221, 235, 249, 255,
-                262, 267, 282, 293, 305, 312, 322, 332, 342, 350, 359, 367, 377, 385, 396, 404, 411, 415, 418,
-                428, 434, 440, 446, 453, 458, 467, 477, 483, 489, 496, 499, 502, 507, 511, 515, 518, 520, 523,
-                526, 528, 531, 534, 537, 542, 545, 549, 551, 553-554, 556, 558, 560, 562, 564, 566, 568, 570,
-                572, 574-575, 577-578, 580, 582-583, 585-587, 589-604
-            FollowsTextSize Design Printed 130: 2, 17, 50, 77, 106, 128, 151, 177, 189, 208, 210, 216, 221, 224,
-                235, 249, 255, 262, 267, 273, 282, 291, 293, 305, 312, 322, 332, 336, 342, 345, 350, 359, 367,
-                377, 385, 396, 404, 411, 415, 418, 423, 428, 434, 440, 446, 453, 458, 467, 477, 483, 489, 496,
-                499, 502, 507, 511, 515, 518, 520, 523, 526, 528, 531, 534, 537, 542, 545, 549, 551, 553-554,
-                556, 558, 560, 562, 564, 566, 568, 570, 572, 574-575, 577-578, 580, 582-583, 585-587, 589-604
-            FollowsTextSize Design Printed 200: 2, 17, 50, 77, 106, 128, 151, 177, 189, 208, 210, 216, 221, 224,
-                235, 249, 255, 262, 267, 282, 291, 293, 305, 312, 322, 332, 336, 342, 350, 359, 367, 377, 385,
-                396, 404, 411, 415, 418, 428, 434, 440, 446, 453, 458, 467, 477, 483, 489, 496, 499, 502, 507,
-                511, 515, 518, 520, 523, 526, 528, 531, 534, 537, 542, 545, 549, 551, 553-554, 556, 558, 560,
-                562, 564, 566, 568, 570, 572, 574-575, 577-578, 580, 582-583, 585-587, 589-604
-            FollowsTextSize Design Printed 130 playing: 2, 17, 50, 77, 106, 128, 151, 177, 189, 208, 210, 216,
-                221, 224, 235, 249, 255, 262, 267, 273, 282, 291, 293, 305, 312, 322, 332, 336, 342, 345, 350,
-                359, 367, 377, 385, 396, 404, 411, 415, 418, 423, 428, 434, 440, 446, 453, 458, 467, 477, 483,
-                489, 496, 499, 502, 507, 511, 515, 518, 520, 523, 526, 528, 531, 534, 537, 542, 545, 549, 551,
-                553-554, 556, 558, 560, 562, 564, 566, 568, 570, 572, 574-575, 577-578, 580, 582-583, 585-587,
-                589-604
-            FollowsTextSize Design Printed 200 playing: 2, 50, 77, 106, 128, 151, 177, 208, 221, 235, 249, 255,
-                262, 267, 282, 293, 305, 312, 322, 332, 342, 350, 359, 367, 377, 385, 396, 404, 411, 415, 418,
-                428, 434, 440, 446, 453, 458, 467, 477, 483, 489, 496, 499, 502, 507, 511, 515, 518, 520, 523,
-                526, 528, 531, 534, 537, 542, 545, 549, 551, 553-554, 556, 558, 560, 562, 564, 566, 568, 570,
-                572, 574-575, 577-578, 580, 582-583, 585-587, 589-604
-            FollowsTextSize Column Printed 130: 2, 50, 77, 106, 128, 151, 177, 208, 221, 235, 249, 255, 262,
-                267, 282, 293, 305, 312, 322, 332, 342, 350, 359, 367, 377, 385, 396, 404, 411, 415, 418, 428,
-                434, 440, 446, 453, 458, 467, 477, 483, 489, 496, 499, 502, 507, 511, 515, 518, 520, 523, 526,
-                528, 531, 534, 537, 542, 545, 549, 551, 553-554, 556, 558, 560, 562, 564, 566, 568, 570, 572,
-                574-575, 577-578, 580, 582-583, 585-587, 589-604
-            FollowsTextSize Column Printed 200: 2, 50, 77, 106, 128, 151, 177, 208, 221, 235, 249, 255, 262,
-                267, 282, 293, 305, 312, 322, 332, 342, 350, 359, 367, 377, 385, 396, 404, 411, 415, 418, 428,
-                434, 440, 446, 453, 458, 467, 477, 483, 489, 496, 499, 502, 507, 511, 515, 518, 520, 523, 526,
-                528, 531, 534, 537, 542, 545, 549, 551, 553-554, 556, 558, 560, 562, 564, 566, 568, 570, 572,
-                574-575, 577-578, 580, 582-583, 585-587, 589-604
-            FollowsTextSize Column Printed 130 playing: 2, 50, 77, 106, 128, 151, 177, 208, 221, 235, 249, 255,
-                262, 267, 282, 293, 305, 312, 322, 332, 342, 350, 359, 367, 377, 385, 396, 404, 411, 415, 418,
-                428, 434, 440, 446, 453, 458, 467, 477, 483, 489, 496, 499, 502, 507, 511, 515, 518, 520, 523,
-                526, 528, 531, 534, 537, 542, 545, 549, 551, 553-554, 556, 558, 560, 562, 564, 566, 568, 570,
-                572, 574-575, 577-578, 580, 582-583, 585-587, 589-604
-            FollowsTextSize Column Printed 200 playing: 2, 50, 77, 106, 128, 151, 177, 208, 221, 235, 249, 255,
-                262, 267, 282, 293, 305, 312, 322, 332, 342, 350, 359, 367, 377, 385, 396, 404, 411, 415, 418,
-                428, 434, 440, 446, 453, 458, 467, 477, 483, 489, 496, 499, 502, 507, 511, 515, 518, 520, 523,
-                526, 528, 531, 534, 537, 542, 545, 549, 551, 553-554, 556, 558, 560, 562, 564, 566, 568, 570,
-                572, 574-575, 577-578, 580, 582-583, 585-587, 589-604
-            FollowsTextSize OnItsSide Printed 200: 2, 6, 17, 50, 77, 106-107, 128, 140, 151, 164, 177, 189, 193,
-                198, 208-210, 216, 221, 224, 235, 249, 255, 262, 267, 273, 282, 291, 293, 305, 312, 322-323,
-                332, 336, 342, 345, 350, 359, 367, 369, 377, 385, 396, 404, 411, 415, 418, 423, 428, 434, 440,
-                446, 453-455, 457-458, 467, 477, 483, 489, 496, 499, 502, 507, 511, 515, 518, 520-521, 523,
-                526-528, 531, 534-535, 537, 542, 545, 549, 551, 553-554, 556, 558, 560, 562, 564, 566-568, 570,
-                572, 574-575, 577-578, 580, 582-587, 589-604
-            FollowsTextSize OnItsSide Printed 200 playing: 2, 6, 17, 50, 77, 106-107, 128, 140, 151, 164, 177,
-                189, 193, 198, 208-210, 216, 221, 224, 235, 249, 255, 262, 267, 273, 282, 291, 293, 305, 312,
-                322-323, 332, 336, 342, 345, 350, 359, 367, 369, 377, 385, 396, 404, 411, 415, 418, 423, 428,
-                434, 440, 446, 453-455, 457-458, 467, 477, 483, 489, 496, 499, 502, 507, 511, 515, 518, 520-521,
-                523, 526-528, 531, 534-535, 537, 542, 545, 549, 551, 553-554, 556, 558, 560, 562, 564, 566-568,
-                570, 572, 574-575, 577-578, 580, 582-587, 589-604
-            """,
-        )
-
-        // Letters that change with the text size in the same room, in the fallback font: every page, by up to 15 %
-        // (on a phone on its side, at 200 % only). Likely cause: the fit multiplies a size in sp.
-        known(
-            """
-            FollowsTextSize Narrow Fallback 130: 1-604
-            FollowsTextSize Narrow Fallback 200: 1-604
-            FollowsTextSize Narrow Fallback 130 playing: 1-604
-            FollowsTextSize Narrow Fallback 200 playing: 1-604
-            FollowsTextSize Owner Fallback 130: 1-604
-            FollowsTextSize Owner Fallback 200: 1-604
-            FollowsTextSize Owner Fallback 130 playing: 1-604
-            FollowsTextSize Owner Fallback 200 playing: 1-604
-            FollowsTextSize Design Fallback 130: 1-604
-            FollowsTextSize Design Fallback 200: 1-604
-            FollowsTextSize Design Fallback 130 playing: 1-604
-            FollowsTextSize Design Fallback 200 playing: 1-604
-            FollowsTextSize Column Fallback 130: 1-604
-            FollowsTextSize Column Fallback 200: 1-604
-            FollowsTextSize Column Fallback 130 playing: 1-604
-            FollowsTextSize Column Fallback 200 playing: 1-604
-            FollowsTextSize OnItsSide Fallback 200: 1-604
-            FollowsTextSize OnItsSide Fallback 200 playing: 1-604
-            """,
-        )
-
-        // Letters made smaller by the bars, in the printed fonts: where the page is fitted to the height, the bars grow
-        // with the text and leave it less (page 3 on the narrow screen: 59.6 px at 100 %, 44.0 at 200 %). At 100 % in
-        // the same room the letters are as small, so this is the room's doing, not the page's. Whether the page should
-        // keep its letters there is a question for the design.
-        known(
-            """
-            ShrinksWithBars Narrow Printed 130: 3-604
-            ShrinksWithBars Narrow Printed 200: 1-604
-            ShrinksWithBars Narrow Printed 130 playing: 1-604
-            ShrinksWithBars Narrow Printed 200 playing: 1-604
-            ShrinksWithBars Owner Printed 200 playing: 3-604
-            ShrinksWithBars Design Printed 200 playing: 3-604
+            ShrinksWithBars Column Fallback 130: 1-604
+            ShrinksWithBars Column Fallback 200: 1-604
+            ShrinksWithBars Column Fallback 130 playing: 1-604
+            ShrinksWithBars Column Fallback 200 playing: 1-604
             ShrinksWithBars Column Printed 130: 1-604
             ShrinksWithBars Column Printed 200: 1-604
             ShrinksWithBars Column Printed 130 playing: 1-604
             ShrinksWithBars Column Printed 200 playing: 1-604
+            ShrinksWithBars Narrow Fallback 130: 1, 3-604
+            ShrinksWithBars Narrow Fallback 200: 1-604
+            ShrinksWithBars Narrow Fallback 130 playing: 1-604
+            ShrinksWithBars Narrow Fallback 200 playing: 1-604
+            ShrinksWithBars Narrow Printed 130: 3-604
+            ShrinksWithBars Narrow Printed 200: 1-604
+            ShrinksWithBars Narrow Printed 130 playing: 1-604
+            ShrinksWithBars Narrow Printed 200 playing: 1-604
+            ShrinksWithBars Design Fallback 130: 5, 9, 12-16, 18, 23, 25, 28, 31-32, 34, 39-41, 43-46, 48, 60,
+                64, 66-67, 69, 74, 76, 79-84, 88, 93, 95-99, 101, 105, 109-110, 112-115, 120-122, 136-137, 141,
+                144-148, 151, 159-161, 163-164, 167, 170-171, 173, 176-179, 181-183, 185, 188, 190-198, 202,
+                205, 207, 210, 216, 222, 229, 233-235, 240, 243-244, 248, 255, 258-261, 268, 271, 275-277, 279,
+                284, 294-295, 305-306, 320, 322, 325, 329-330, 332, 335, 338-339, 342, 348, 358, 360-361, 363,
+                366, 381-382, 386, 388-390, 396-402, 404, 406, 410, 417-418, 421-422, 424, 438, 445, 462,
+                465-466, 469, 471-476, 480, 485, 494, 498, 509, 547, 555, 557, 561, 600, 602-604
+            ShrinksWithBars Design Fallback 200: 3-5, 7-18, 20-26, 28-29, 31-36, 38-86, 88-117, 119-122,
+                124-126, 128-129, 131-151, 153-155, 157-173, 175-188, 190-250, 253-285, 287-302, 305-349,
+                351-354, 356, 358-366, 368-376, 378-379, 381-445, 448-451, 454, 459-478, 480-498, 500, 503,
+                505-506, 509-518, 520-529, 531-535, 538, 540-543, 545-549, 551, 553-561, 563-564, 571-574,
+                580-583, 586, 589-590, 592-593, 596, 598-604
+            ShrinksWithBars Design Fallback 130 playing: 3-5, 7-18, 20-26, 28-29, 31-36, 38-86, 88-116, 119-122,
+                124-126, 128-129, 131-134, 136-151, 153-155, 157-173, 175-188, 190-250, 253-285, 287-302,
+                305-349, 351-354, 356, 358-366, 368-376, 378-379, 381-433, 435-445, 448-451, 459-478, 480-486,
+                488-498, 500, 505-506, 509-510, 512-518, 520-521, 523-524, 526-529, 531, 533-535, 538, 540-543,
+                545-549, 551, 553-561, 563-564, 571-573, 580-583, 589-590, 592-593, 596, 598-604
+            ShrinksWithBars Design Fallback 200 playing: 1, 3-604
+            ShrinksWithBars Design Printed 200 playing: 3-604
+            ShrinksWithBars Owner Fallback 130: 5, 9, 12-16, 23, 25, 28, 31-32, 34, 39-41, 43-46, 48, 60, 66-67,
+                69, 74, 76, 79-84, 88, 93, 95-99, 101, 105, 109-110, 112-115, 119-122, 126, 136-138, 141,
+                144-148, 151, 159-161, 163-164, 168, 170-171, 173, 177-179, 181-183, 187-188, 190-198, 202, 207,
+                209-210, 216, 220, 222, 225-226, 229, 231-235, 237-238, 240, 243-244, 246, 248, 255, 257-262,
+                264-265, 268-271, 275-279, 281, 284, 288, 292, 294-296, 305-306, 311, 315, 318-320, 322,
+                324-325, 329-332, 335, 337-339, 341-342, 348, 353, 358-361, 363, 365-366, 381-382, 386, 388-390,
+                395-402, 404, 406-408, 410, 414, 417-418, 421-422, 424-426, 428-431, 436, 438, 441-442, 445,
+                450-451, 462, 465-467, 469-476, 478, 480, 482, 484-485, 488, 490, 493-494, 498, 509, 531,
+                540-541, 547-548, 555, 557, 561, 600, 602-604
+            ShrinksWithBars Owner Fallback 200: 3-5, 7-18, 20-26, 28-29, 31-86, 88-117, 119-122, 124-126,
+                128-155, 157-250, 253-285, 287-302, 305-349, 351-354, 356-376, 378-379, 381-452, 454, 456,
+                458-498, 500, 502-506, 508-518, 520-529, 531-535, 537-543, 545-549, 551, 553-561, 563-564,
+                571-574, 580-583, 586-587, 589-590, 592-594, 596, 598-604
+            ShrinksWithBars Owner Fallback 130 playing: 3-5, 7-18, 20-26, 28-29, 31-86, 88-122, 124-151,
+                153-155, 157-454, 456-551, 553-564, 567-568, 571-574, 580-583, 586-590, 592-596, 598-604
+            ShrinksWithBars Owner Fallback 200 playing: 1, 3-604
+            ShrinksWithBars Owner Printed 200 playing: 3-604
             """,
         )
     }

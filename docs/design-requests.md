@@ -82,6 +82,14 @@ U2's line says «أكمل ما تفعل ، ونخبرك حين يجهز.», and 
 
 *Meanwhile:* it does not. Once the app was on screen, nothing more is posted for that version. The download goes on only as long as Android keeps the app alive, and the line says how it ended the next time the app is opened.
 
+#### 9. The Mushaf page at large text on a short screen
+
+The page never follows the text size: its letters follow the screen's width only. But the bars above and below it do grow with the text, and on a screen where the page is fitted to its height (the narrowest phone, the 560 column, most phones at 200% with the player open) they leave the page less height, so its letters come out smaller than at 100%: on the narrowest phone, 60 pixels at 100% become 44 at 200%. A person who made their text larger gets a smaller Mushaf.
+
+**Please say** which gives way: the bars keep to their 100% size on the reader, or the page keeps its letters and scrolls, or the bars hide by themselves sooner at large text.
+
+*Meanwhile:* as built. The page check lists every page and look where it happens (`KnownFaults.kt`).
+
 ### Decided, not asked
 
 The final package left three choices to the owner. The owner handed them to engineering on 23 December ("you decide"). Each takes the designer's own default.

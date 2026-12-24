@@ -14,6 +14,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.albayt.core.designsystem.resources.Res
 import app.albayt.core.designsystem.resources.digital_khatt_v2
@@ -143,8 +144,7 @@ object AppTheme {
     @ReadOnlyComposable
     fun verse(share: Float): TextStyle {
         val density = LocalDensity.current
-        val width = with(density) { LocalWindowInfo.current.containerSize.width.toDp() }
-        val letter = width.value / PRINTED_LINE * share
+        val letter = letter(share)
         // The size is given in sp so that it follows the text size, then held at the most a verse may grow.
         val grow = density.fontScale.coerceAtMost(VerseSizes.maxTextScale) / density.fontScale
         val size = (letter * grow).sp
@@ -154,5 +154,27 @@ object AppTheme {
             lineHeight = size * VerseSizes.lineHeight,
             textDirection = TextDirection.Rtl,
         )
+    }
+
+    /**
+     * [verse]'s style as the Mushaf page takes it before fitting its own letters: the size it has at 100 %, whatever
+     * the person's text size, since the Mushaf page never follows it (design answers, "Sizes"). It is given in the sp
+     * that are that many pixels at this text size, which Android does not scale in proportion.
+     */
+    @Composable
+    @ReadOnlyComposable
+    internal fun verseOnPage(share: Float): TextStyle {
+        val letter = letter(share).dp
+        return with(LocalDensity.current) {
+            verse(share).copy(fontSize = letter.toSp(), lineHeight = (letter * VerseSizes.lineHeight).toSp())
+        }
+    }
+
+    /** [share] of the page's letter on this phone, in dp: the screen's width over the printed line's width in ems. */
+    @Composable
+    @ReadOnlyComposable
+    private fun letter(share: Float): Float {
+        val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+        return width.value / PRINTED_LINE * share
     }
 }
