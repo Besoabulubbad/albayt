@@ -22,7 +22,7 @@ import java.io.File
  * earlier place). Loaded after the app's modules, it takes the place of the build that does not update itself.
  */
 fun updateModule(feed: String, early: String = ""): Module = module {
-    single<AppUpdates> {
+    single {
         val context = get<Context>()
         val dispatchers = get<DispatcherProvider>()
         val folder = File(context.filesDir, FOLDER)
@@ -44,9 +44,11 @@ fun updateModule(feed: String, early: String = ""): Module = module {
             android = Build.VERSION.SDK_INT,
         )
     }
+    // The app's screens know it by its contract; the notification's own buttons need the cycle itself.
+    single<AppUpdates> { get<SelfUpdates>() }
     single { UpdateNotifications(get()) }
     single { UpdateWorkerFactory(get(), get()) } bind WorkerFactory::class
-    single { UpdateSchedule(get(), get()) }
+    single { UpdateSchedule(get(), get(), get(), get()) }
 }
 
 private const val FOLDER = "update"

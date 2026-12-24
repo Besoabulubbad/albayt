@@ -398,6 +398,93 @@ class SelfUpdatesTest {
         assertEquals(UpdateState.Ready(next, required = false), updates.state.value)
     }
 
+    // «ثبّت» on the notification (U6)
+
+    @Test
+    fun install_asked_from_the_notification_is_passed_to_the_apps_screens_once() = runAppTest {
+        val updates = ready(next)
+        assertEquals(false, updates.installAsked.value)
+        updates.askInstall()
+        testScheduler.runCurrent()
+        assertEquals(true, updates.installAsked.value)
+        assertTrue(installer.installed.isEmpty(), "asking installs nothing: the app's screens do, with their sheet")
+
+        updates.installTaken()
+        assertEquals(false, updates.installAsked.value)
+    }
+
+    @Test
+    fun install_asked_in_a_process_that_has_just_started_first_finds_the_file_fetched_before() = runAppTest {
+        memory.remember(next)
+        phone.here = next
+        place.latest = next
+        val updates = updates()
+        assertEquals(UpdateState.UpToDate, updates.state.value, "nothing is known in memory yet")
+        updates.askInstall()
+        testScheduler.runCurrent()
+        assertEquals(UpdateState.Ready(next, required = false), updates.state.value)
+        assertEquals(true, updates.installAsked.value)
+        assertEquals(0, place.asked, "it reads what was known, and asks nowhere")
+
+        // The check that follows finds the same version as known, and takes nothing back.
+        assertEquals(CheckOutcome.Known, updates.check())
+        assertEquals(UpdateState.Ready(next, required = false), updates.state.value)
+        assertEquals(true, updates.installAsked.value)
+    }
+
+    @Test
+    fun install_asked_without_a_checked_file_is_not_passed_on_and_never_waits_for_a_download() = runAppTest {
+        // Known, but its file is not here.
+        memory.remember(next)
+        val updates = updates()
+        updates.askInstall()
+        testScheduler.runCurrent()
+        assertEquals(UpdateState.Available(next, required = false), updates.state.value)
+        assertEquals(false, updates.installAsked.value)
+
+        // A download that ends later does not bring the old request back.
+        updates.download()
+        testScheduler.runCurrent()
+        assertEquals(UpdateState.Ready(next, required = false), updates.state.value)
+        assertEquals(false, updates.installAsked.value)
+    }
+
+    @Test
+    fun install_asked_while_the_file_still_comes_or_after_it_stopped_is_not_passed_on() = runAppTest {
+        val updates = found(next)
+        val hold = phone.holdFetch()
+        updates.download()
+        testScheduler.runCurrent()
+        updates.askInstall()
+        testScheduler.runCurrent()
+        assertEquals(false, updates.installAsked.value)
+
+        hold.complete(Fetched.NoConnection)
+        testScheduler.runCurrent()
+        assertEquals(UpdateState.Failed(next, required = false, UpdateFailure.NoConnection), updates.state.value)
+        updates.askInstall()
+        testScheduler.runCurrent()
+        assertEquals(false, updates.installAsked.value)
+    }
+
+    @Test
+    fun install_asked_while_a_check_reads_what_was_known_reads_it_only_once() = runAppTest {
+        memory.remember(next)
+        phone.here = next
+        val answer = place.hold()
+        val updates = updates()
+        // The app opens from the notification: its first check and the request start together.
+        val asking = async { updates.check() }
+        updates.askInstall()
+        testScheduler.runCurrent()
+        assertEquals(UpdateState.Ready(next, required = false), updates.state.value)
+        assertEquals(true, updates.installAsked.value, "it does not wait for the place to answer")
+        assertEquals(1, memory.read)
+        answer.complete(after)
+        assertEquals(CheckOutcome.Found, asking.await())
+        assertEquals(UpdateState.Available(after, required = false), updates.state.value, "a newer version still wins")
+    }
+
     // A required update
 
     @Test
@@ -492,7 +579,13 @@ class SelfUpdatesTest {
     private class Memory : UpdateMemory {
         private var known: AppRelease? = null
         private var early = false
-        override suspend fun known(): AppRelease? = known
+
+        /** How many times what was known was read. */
+        var read = 0
+        override suspend fun known(): AppRelease? {
+            read++
+            return known
+        }
         override suspend fun early(): Boolean = early
         override suspend fun remember(release: AppRelease, early: Boolean) {
             known = release

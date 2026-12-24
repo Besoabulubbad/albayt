@@ -106,6 +106,14 @@ internal fun AppScaffold(modifier: Modifier = Modifier) {
     var askLeave by remember { mutableStateOf(false) }
     var leaveAsked by remember { mutableStateOf(false) }
     val install = { if (updates.install() == InstallStart.NeedsPermission) askLeave = true }
+    // «ثبّت» on the update's notification (U6) opens the app, which then installs as its own «ثبّت» does.
+    val installAsked by updates.installAsked.collectAsState()
+    LaunchedEffect(installAsked) {
+        if (installAsked) {
+            updates.installTaken()
+            install()
+        }
+    }
     LifecycleResumeEffect(updates) {
         val now = clock.now()
         if (asked.let { it == null || now - it >= CHECK_GAP }) {

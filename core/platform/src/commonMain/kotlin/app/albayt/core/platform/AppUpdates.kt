@@ -126,6 +126,16 @@ interface AppUpdates {
 
     /** «تابع» on the sheet before Android's question (U3): opens the system's screen for it. */
     fun openInstallPermission()
+
+    /**
+     * Whether «ثبّت» was pressed on the update's notification (U6), which opens the app, and the app has not acted on
+     * it yet. The app's screens then install as their own «ثبّت» does, the sheet before Android's question included
+     * (U3), and say so with [installTaken].
+     */
+    val installAsked: StateFlow<Boolean>
+
+    /** The app's screens took what [installAsked] said. */
+    fun installTaken()
 }
 
 /**
@@ -146,4 +156,6 @@ class NoAppUpdates(override val running: AppVersion) : AppUpdates {
     override fun download() = Unit
     override fun install(): InstallStart = InstallStart.NotReady
     override fun openInstallPermission() = Unit
+    override val installAsked: StateFlow<Boolean> = MutableStateFlow(false)
+    override fun installTaken() = Unit
 }
