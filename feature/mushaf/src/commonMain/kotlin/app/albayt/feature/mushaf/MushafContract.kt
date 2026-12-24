@@ -312,3 +312,6 @@ sealed interface MushafEffect : UiEffect {
  * ([progress], null until it is read), and what the rest waits for when they are not coming ([mobileData]).
  */
 internal data class PagesStatus(val progress: FontsProgress?, val mobileData: MobileData)
+
+/** What the list of «إعدادات القراءة» says beside the look: the two listening rows, and where the pages are. */
+internal data class SettingsRows(val listening: ListeningRows?, val pages: PagesStatus)

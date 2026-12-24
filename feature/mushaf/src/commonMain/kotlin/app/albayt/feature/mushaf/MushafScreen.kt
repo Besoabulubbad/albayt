@@ -142,9 +142,9 @@ import org.jetbrains.compose.resources.stringResource
  *   opens in one look and jumps to another.
  * - The paper and the ink are the theme's page colours (`AppTheme.page`), which the app's root sets from «لون
  *   الصفحة». What stands on the paper with no ground of its own takes the page's side with it ([OnPaper]): the top
- *   bar's controls, the words of a page that failed, and the ayah bar and the line of confirmation, which are filled
- *   with the ink of the ground under them. The sheets and the player bar have a ground of their own and keep the
- *   app's look.
+ *   bar's controls, the words of a page that failed, the ayah bar and the line of confirmation, which are filled
+ *   with the ink of the ground under them, and the player bar, which stands in the page's own column over its page
+ *   bar. The sheets come over the scrim and keep the app's look.
  */
 @Composable
 fun MushafScreen(
@@ -158,20 +158,7 @@ fun MushafScreen(
     val format = remember(language) { AppFormatter(language) }
     Box(modifier.fillMaxSize()) {
         Reader(state, look, format, onIntent, reducedMotion)
-        // What is taller than the sheet's nine tenths of the screen scrolls inside it (large text, a short screen).
-        ModalSheet(
-            visible = state.settingsOpen,
-            onDismiss = { onIntent(MushafIntent.Settings(open = false)) },
-            reducedMotion = reducedMotion,
-        ) {
-            ReadingSettingsSheet(
-                look = look,
-                pages = PagesStatus(state.fontsProgress, state.mobileData),
-                format = format,
-                onChoose = { onIntent(MushafIntent.Choose(it)) },
-                onDownloads = { onIntent(MushafIntent.OpenDownloads) },
-            )
-        }
+        SettingsSheets(state, look, format, onIntent, reducedMotion)
         // «المزيد»: the selection's details: one ayah's sheet, or a range's.
         ModalSheet(
             visible = state.moreOpen && state.passage != null,
@@ -197,6 +184,40 @@ fun MushafScreen(
         ) {
             MobileDataQuestion(format)
         }
+    }
+}
+
+/**
+ * «إعدادات القراءة», and the choices of one of its two listening rows, which take its place while they are open:
+ * closing them comes back to it. What is taller than a sheet's nine tenths of the screen scrolls inside it (large
+ * text, a short screen).
+ */
+@Composable
+private fun SettingsSheets(
+    state: MushafUiState,
+    look: ReadingLook,
+    format: AppFormatter,
+    onIntent: (MushafIntent) -> Unit,
+    reducedMotion: Boolean,
+) {
+    val listening = state.listening
+    val choosing = state.choosing.takeIf { state.settingsOpen && listening != null }
+    ModalSheet(
+        visible = state.settingsOpen && choosing == null,
+        onDismiss = { onIntent(MushafIntent.Settings(open = false)) },
+        reducedMotion = reducedMotion,
+    ) {
+        val rows = SettingsRows(listening, PagesStatus(state.fontsProgress, state.mobileData))
+        ReadingSettingsSheet(look, rows, format, onIntent)
+    }
+    // What the sheet showed stays in it while it leaves.
+    val row = lastOf(choosing)
+    ModalSheet(
+        visible = choosing != null,
+        onDismiss = { onIntent(MushafIntent.ListeningChoices(row = null)) },
+        reducedMotion = reducedMotion,
+    ) {
+        if (row != null && listening != null) ListeningChoiceSheet(row, listening, format, onIntent)
     }
 }
 
@@ -231,7 +252,8 @@ private fun Reader(
                         val scrolled = if (wide) ScrolledPage(top = ReaderTopBarHeight, foot = number) else null
                         Pages(state, opening, format, onIntent, PageShape(margin, scrolled))
                     }
-                    if (state.playback.active) Player(state, format, onIntent, reducedMotion)
+                    // The player bar stands on the paper, between the page and its page bar: the page's side too.
+                    if (state.playback.active) OnPaper { Player(state, format, onIntent, reducedMotion) }
                     if (!wide) PageNumber(state.current ?: opening, format, margin)
                     FontsLine(state, format)
                 } else if (state.failed) {
