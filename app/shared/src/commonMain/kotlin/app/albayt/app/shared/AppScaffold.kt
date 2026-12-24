@@ -46,6 +46,7 @@ import app.albayt.app.shared.resources.shell_dock_recitation
 import app.albayt.app.shared.resources.shell_soon_action
 import app.albayt.app.shared.resources.shell_soon_body
 import app.albayt.app.shared.resources.shell_soon_title
+import app.albayt.core.analytics.Entry
 import app.albayt.core.common.AppClock
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.ThemeMode
@@ -96,12 +97,10 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
     val stack = rememberNavBackStack(appSavedStateConfiguration, HomeKey)
     val navigator = remember(stack) { StackNavigator(stack) }
 
-    // A notification's tap opens its page.
-    val entry by AppEntry.path.collectAsState()
-    LaunchedEffect(entry) {
-        entry?.let(navigator::resetTo)
-        AppEntry.reached()
-    }
+    // Each screen is counted as it comes to the front, by its name and the door it was reached through.
+    val views = countedScreens(stack, appearance)
+
+    OpenFromNotifications(navigator, stack, views)
 
     // The exact Mushaf page fonts start downloading on Wi-Fi from the first launch (ADR 0013), and the surahs asked for
     // go on (ADR 0034); the platform carries on in the background. (With first launch this moves to its end.)
@@ -136,12 +135,6 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
             install()
         }
     }
-    // The moon's reminders are worked out again each time the app opens; a press on one opens the Moon page.
-    MoonReminderKeeper()
-    ReminderOpened { channel ->
-        val onTheMoon = navigator.top is MoonPageKey
-        if (channel == MOON_REMINDERS && !onTheMoon) navigator.goTo(MoonKey)
-    }
     LifecycleResumeEffect(updates) {
         val now = clock.now()
         if (asked.let { it == null || now - it >= CHECK_GAP }) {
@@ -158,8 +151,19 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
     // From «ثبّت» until Android's installer is done, the app says so where the button was.
     val handingOver by updates.installing.collectAsState()
     val installing = Installing(handingOver, still = koinInject<MotionSettings>().reduceMotion)
+    // The line that says counting is on (H1f) takes the place under the head when the update does not want it.
+    val usage = usageLine(navigator)
     val line: @Composable () -> Unit = {
-        if (found != null) UpdateLine(found, installing, onDownload = download, onInstall = install)
+        if (found != null) {
+            UpdateLine(
+                found,
+                installing,
+                onDownload = download,
+                onInstall = install,
+            )
+        } else {
+            usage?.invoke()
+        }
     }
 
     val entries = rememberDecoratedNavEntries(
@@ -215,6 +219,34 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
         onLater = fetch::later,
         reducedMotion = koinInject<MotionSettings>().reduceMotion,
     )
+}
+
+/**
+ * A notification's tap opens its page, and the screen it opens is counted as reached that way. The moon's reminders
+ * are worked out again each time the app opens; a press on one opens the Moon page.
+ */
+@Composable
+private fun OpenFromNotifications(navigator: StackNavigator, stack: List<NavKey>, views: ScreenViews) {
+    val entry by AppEntry.path.collectAsState()
+    LaunchedEffect(entry) {
+        entry?.let { path ->
+            views.through(Entry.Notification) {
+                navigator.resetTo(path)
+                stack.toList()
+            }
+        }
+        AppEntry.reached()
+    }
+    MoonReminderKeeper()
+    ReminderOpened { channel ->
+        val onTheMoon = navigator.top is MoonPageKey
+        if (channel == MOON_REMINDERS && !onTheMoon) {
+            views.through(Entry.Notification) {
+                navigator.goTo(MoonKey)
+                stack.toList()
+            }
+        }
+    }
 }
 
 private val BelowTheTop = WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom

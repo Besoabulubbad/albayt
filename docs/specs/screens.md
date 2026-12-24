@@ -91,9 +91,18 @@ Built 23 December 2026, as a visitor sees them: accounts come with the live (sta
   - **حجم الخط:** six steps, 100, 115, 130, 150, 175 and 200%, added on top of the phone's own size; the two together never pass 200%. When the phone is already at 200% the slider stays at its first step and says «حجم الخط في هاتفك كبير بالفعل». The Mushaf page never follows it.
   - **التحديث**, last: the row of U7 with its six states (U8). «افحص الآن» asks at once. A check that cannot reach the place is not a failed update: the row stays «البيت محدَّث» and says «تعذّر الفحص ، لا اتصال الآن.» where the last check was. «ثبّت» installs the same way as the line on the main page, with the sheet before Android's question the first time. A copy that its store updates (the store build, the iPhone app) shows its version only.
   - **«النسخ المبكرة»**, a switch under the update's row, off until turned on (ADR 0043). Its second line says what it costs: «تصلك كل نسخة قبل الجميع ، فتكثر التحديثات.» On, the app also asks the earlier place, where every tried version goes before it becomes the newest for everyone. Either change asks at once: turned on, a version waiting there shows right away; turned off, a version heard of only there is taken back, with its download and its file, also with no connection. A version everyone is offered stays. A copy that its store updates has no such switch.
-  - The notifications and the privacy group join with what they switch.
+  - **الخصوصية:** one row, «ما نحفظه عنك», which opens that page. Its second line is «ما على هاتفك ، وما نعدّه» until accounts exist; the board's «اسمك ، وأسئلتك ، وما نعدّه» returns with them. «المحجوبون» and «احذف حسابي» join with accounts.
+  - The other notifications join with what they switch.
 - **The app opens in the look that was chosen:** nothing is drawn before it is read from the device, and Android keeps its splash until then.
-- **«عن البيت»:** the mark, the name, the version in use, the one paragraph, and «مصادر النص والصوت». «قواعد البيت» and «ما نحفظه عنك» join with the live and with usage counts.
+- **«عن البيت»:** the mark, the name, the version in use, the one paragraph, «مصادر النص والصوت» and «ما نحفظه عنك». «قواعد البيت» joins with the live.
+- **«ما نحفظه عنك» (A9)**, built 24 December 2026 with what exists today:
+  - **«على هاتفك فقط»**, the board's two rows.
+  - **«ما نعدّه»**, the designer's five rows and closing line (answers, round 3). The switch «ساعدنا بتحسين البيت» is on until the person turns it off. Its second line says which it is now: the board's words while on, and «… متوقف الآن ، وتشغّله من هنا متى شئت.» while off.
+  - Turning it off stops the counting at once and forgets what the phone sent before (ADR 0048). Turning it on counts again.
+  - Nothing of the switch is drawn before it is read from the device.
+  - **«عندنا», «لا نحفظه أبدًا» and «احذف حسابي»** speak of an account and of the live, and join with them (stage 5). So does the line a person who holds a role sees in place of the switch.
+  - **A build that counts nothing** (a developer's build, the iPhone app for now) shows no «ما نعدّه»: the page never says the app counts when it does not.
+- **The line that says counting is on (H1f)**, built the same day: the designer's words and two equal buttons under the main page's head. Never the first time the app is opened; from the second time, until one of the two buttons is pressed; then never again. «افتح الإعداد» opens «ما نحفظه عنك»; «حسنًا» closes the line. Neither changes the switch. The update's line comes before it. It is not shown once counting is off, or in a build that counts nothing. From large text (150%) the two buttons stand one over the other.
 - **«مصادر النص والصوت»** lists what the app holds from others, as `THIRD_PARTY.md` does: what it is, whose it is, and on what terms. A name in Latin letters keeps its place in its line.
 - **The ready update's words** are «الإصدار ١٫١. يُغلق البيت أثناء التثبيت.», not the board's «ويفتح من جديد», until the install is tried on the emulator (requests, round 4, point 1).
 

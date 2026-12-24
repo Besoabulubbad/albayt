@@ -13,6 +13,7 @@ val dataModule: Module = module {
     single<ReadingTimeRepository> { LocalReadingTimeRepository(get(), get()) }
     // The engine asks this each time it counts a night (core:astronomy's module looks for it).
     single { MonthCountStore(get()) }
+    single { UsageStore(get()) }
     single<MonthCountSource> { get<MonthCountStore>().let { store -> MonthCountSource { store.current() } } }
     single<SkyRepository> { EngineSkyRepository(get()) }
     single<CityRepository> { BundledCityRepository(get(), get()) }

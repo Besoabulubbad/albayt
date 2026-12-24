@@ -57,6 +57,9 @@ sealed interface MoonPageKey : AppNavKey
 /** «مصادر النص والصوت», from «عن البيت». */
 @Serializable data object SourcesKey : AppNavKey
 
+/** «ما نحفظه عنك» (A9), with the switch of usage counts. */
+@Serializable data object WhatWeKeepKey : AppNavKey
+
 /** قُرآن: the index (Q1). */
 @Serializable data object QuranHubKey : AppNavKey
 

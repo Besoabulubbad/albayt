@@ -6,6 +6,14 @@
 
 ## Now
 
+**Version 0.7.0 is the newest early version** (24 December 2026): **the app counts how it is used**, as the owner decided on 23 December (ADR 0039), now that he has registered it with Firebase (ADR 0048). On Android only.
+
+- **What is counted:** which screens are opened and through which door, a tap on a locked place, how the city was chosen (never which), and which setting was changed. And crashes, without any of an error's words. Nothing of what is read or heard, no name, no city.
+- **People are told:** from the second time the app is opened, a line under the main page's head says counting is on, with «افتح الإعداد» and «حسنًا».
+- **«ما نحفظه عنك»** is a new page, reached from that line, from الإعدادات («الخصوصية») and from «عن البيت», with the switch «ساعدنا بتحسين البيت». Off, the counting stops at once, and the phone forgets.
+- **Nothing for advertising:** the app file asks for no advertising permission, and that is checked on every release.
+- **Not finished, and why 0.7.0 is not for everyone yet:** deleting what a phone sent before needs a small server function, `forgetInstall`. It is written and tested but **not deployed**. Until it is, a phone that turns the switch off stops being counted at once, and its request to delete waits on the phone. Three steps of the owner's are in [firebase/README.md](firebase/README.md).
+
 **Version 0.6.0 is the newest early version** (24 December 2026). Two things, both the owner's: **the moon's months are named by their order in the year** (ADR 0047), so December's month is ذو الحجة every year and tonight reads «الليلة ١٥ من ذو الحجة»; and **the month can be counted from the full moon** (ADR 0046), as a choice in الإعدادات, «بداية الشهر», beside the count from the crescent. The names are the same by either count. The owner chose this naming after being told it does not match the Islamic calendar; the month's page and الإعدادات each say so in one line. It waits for his word to go to everyone. (Early version 0.5.0, an hour before, named the count from the full moon by ديسمبر; 0.6.0 replaces that.)
 
 **Version 0.4.1 is the newest version for everyone** (24 December 2026, sent by the owner's word the same hour): two things the owner saw on his phone with 0.4.0, mended. **The moon blends between pages:** opening another page while the moon was over the top bar cut it at the bar for a moment; it now goes out whole with the page and comes back whole. **«دلّني» keeps its compass while the moon is below the horizon,** pointing to where it will rise; without it the page read as a compass that did not work.
@@ -44,7 +52,7 @@ The version before it, 0.1.9, brought **the Moon page, tonight, with its city.**
 - [x] The first version through the workflow itself: the tag `v0.1.0`, the candidate, its trial on the emulator (found by «افحص الآن», fetched, checked, installed, opened again), its promotion; then installed fresh from the public link
 - [x] The tester's page: how to install the first time. It is the page of every release (#201)
 - [x] The file goes to the owner: **version 0.1.0**
-- [ ] Usage counts, on by default, with their switch and the line that tells people (A8, A9, H1f), and the Firebase side. Nothing is counted yet
+- [x] Usage counts, on by default, with their switch and the line that tells people (A8, A9, H1f), on Android: **version 0.7.0**. Left: the server function that deletes an install's counts is deployed and proven; the iPhone side
 
 **Stage 1, the theme and the main page** ([#177](https://github.com/Besoabulubbad/albayt/issues/177)). The theme and the main page are in; the Moon page, the rules for sizes on what is built, and the cleanup follow stage 1b.
 
@@ -74,7 +82,7 @@ The version before it, 0.1.9, brought **the Moon page, tonight, with its city.**
 
 From 24 December 2026 the work goes out in versions, often, each holding what belongs together ([the working rhythm](docs/guides/working-rhythm.md), ADR 0043 as the owner amended it that day: "give me more with each release"). The order:
 
-1. **Usage counts** with their switch, then **the push when a version is published.** Both need the app registered with Firebase.
+1. **The push when a version is published.** The app is registered with Firebase; the key that lets a release send is with the owner and not yet in GitHub's secrets.
 2. **The rules for sizes** on what is built, then **the old design files leave.**
 
 
@@ -89,6 +97,7 @@ What a version left for a later one, by the working rhythm's rule (a screen's iP
 - **From 0.3.0:** the iPhone pictures of the two new pages and their drawings (66 new on Android); the two pages on a phone on its side; TalkBack on them, where each row of numbers and each bar is meant to be heard whole; the two pages looked at with the real engine far in the north and south of the equator.
 - **From the last Moon version:** the reminders on the iPhone, which first needs its leave to notify (ADR 0045); a reminder seen arriving on a real phone at its own moment, days after it was set, and after a restart; the compass on a real phone, lying flat and held up, against a known direction; the iPhone compass run at all (it compiles); TalkBack on the ring's words and on the bells.
 - **The picture check lets a small change pass** (half a percent of a picture's pixels, which is more than a changed line of words). Found on 24 December; until it is tightened, every change that could touch a picture is recorded, measured against the kept one and looked at.
+- **From 0.7.0 (usage counts):** `forgetInstall` deployed, given leave to delete in the Analytics property, and a deletion seen answered; the address kept out of its request log; what leaves the phone read on the network, for any identifier of the device; a crash report seen arriving, with no words in it; usage counts on the iPhone; the iPhone pictures of «ما نحفظه عنك» and of the line (42 new on Android); TalkBack on both; `permission_answer` and `screen_state`, which are in the plan and not sent yet; the line a person who holds a role sees, with accounts.
 - **From 0.1.4:** the iPhone pictures of the new player bar. The old player's iPhone pictures were removed with it; the weekly iPhone check records the new ones.
 
 - Paid with 0.1.3: the iPhone screenshots of الإعدادات with the switch (42 changed, 6 new), and the scripted trial's step for Play Protect's scan, which ran with the 0.1.3 file.
@@ -100,7 +109,7 @@ What a version left for a later one, by the working rhythm's rule (a screen's iP
 |---|---|---|
 | 0 | A clean start | Done |
 | 1 | The theme and the main page | The theme, the main page, the icon and the whole Moon page are in (0.1.9 to 0.6.0). The rules for sizes and the old design files are left |
-| 1b | An app to hand out, with its whole update cycle | Version 0.4.1 is published for everyone and updates itself; early versions get each version as it is tried (0.6.0 now). The notification in all its states, the leave to notify and the word that an update is done are in. The push and usage counts are left, and need Firebase |
+| 1b | An app to hand out, with its whole update cycle | Version 0.4.1 is published for everyone and updates itself; early versions get each version as it is tried (0.7.0 now). Usage counts are in, on Android (0.7.0); deleting an install's counts waits for its server function to be deployed. The push is left |
 | 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Mapped, and begun with the player. The engine, the search and the reader work today in the old look. The player saying that it is loading is built (0.1.3). [The map](docs/specs/stage-2-map.md) lists every screen and a cut into small versions The page check now guards every page's layout (#221), and the lines it found too wide are mended (#222) |
 | 3 | «دراسة» and المرجعيات: words and roots, similar verses, notes, bookmarks, collections | Not started. The data behind them is built |
 | 4 | ذِكر and the radio | Not started |
@@ -115,6 +124,8 @@ Later, not in this version: the reciter's desktop console, the daily reading, ض
 **The owner**
 
 - **Turn on «النسخ المبكرة»** on your phone once it is on 0.1.2 (حسابي ← الإعدادات), to be offered every version from here on
+- **Deploy `forgetInstall`** (three steps in [firebase/README.md](firebase/README.md)): the Analytics property's number, leave for the function to delete, and the deployment. 0.7.0 does not go to everyone before it.
+- **Put the key for the push where a release can use it.** It was in Downloads and is no longer on this Mac. One command, run by you: `gh secret set FIREBASE_SERVICE_ACCOUNT --repo Besoabulubbad/albayt < the-key-file.json`
 - **Say when a newer version goes to everyone.** 0.4.1 went on 24 December by your word. 0.6.0 (the months by their order, and the count from the full moon) is on early versions; the command is `tooling/release/promote.sh v0.6.0`. Turning on «النسخ المبكرة» on your own phone brings you every version at once, without sending each to everyone
 - **Try «استخدم موقعي التقريبي» on your phone** (القمر ← اختر مدينتك). The emulator has no network location, so only a refusal and a place that cannot be found were seen on a device; a place that is found is held by tests alone
 - Send the designer round 4 of the requests, ten points ([design-requests.md](docs/design-requests.md))

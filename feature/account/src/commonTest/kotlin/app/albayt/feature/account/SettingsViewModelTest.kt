@@ -1,5 +1,6 @@
 package app.albayt.feature.account
 
+import app.albayt.core.analytics.Analytics
 import app.albayt.core.common.AppClock
 import app.albayt.core.data.MonthCountStore
 import app.albayt.core.data.PreferencesRepository
@@ -20,6 +21,7 @@ import app.albayt.core.platform.Reminder
 import app.albayt.core.platform.ReminderChannel
 import app.albayt.core.platform.Reminders
 import app.albayt.core.platform.UpdateState
+import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.runAppTest
 import app.cash.turbine.test
 import kotlinx.coroutines.flow.Flow
@@ -31,6 +33,7 @@ import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 /** الإعدادات over the real settings (kept in memory here) and an updater the test moves by hand. */
@@ -39,6 +42,7 @@ class SettingsViewModelTest {
     private val running = AppVersion(1000, "0.1.0")
     private val release = AppRelease(AppVersion(1001, "0.1.1"), "https://example.org/a.apk", 10, "a".repeat(64), "", 0)
     private val preferences = Prefs()
+    private val sent = RecordingSink()
     private val updates = HandUpdater(running)
 
     // 06:41 in UTC is 09:41 in Amman.
@@ -53,8 +57,50 @@ class SettingsViewModelTest {
             updates,
             clock,
             MonthCountChoice(MonthCountStore(preferences)),
+            Analytics(sent),
             reminders,
         )
+
+    @Test
+    fun a_changed_setting_is_counted_by_its_name_and_the_choice_as_codes() = runAppTest {
+        val viewModel = viewModel()
+        testScheduler.runCurrent()
+        viewModel.onIntent(SettingsIntent.ChooseAppearance(Appearance.Dark))
+        viewModel.onIntent(SettingsIntent.ChooseTextStep(2))
+        viewModel.onIntent(SettingsIntent.ChooseMonthCount(MonthCount.FullMoon))
+        viewModel.onIntent(SettingsIntent.ChooseEarlyVersions(true))
+        testScheduler.runCurrent()
+        assertEquals(
+            listOf(
+                "setting_change{setting=theme, value=dark}",
+                "setting_change{setting=text_size, value=130}",
+                "setting_change{setting=month_start, value=full_moon}",
+                "setting_change{setting=early_versions, value=on}",
+            ),
+            sent.events,
+        )
+    }
+
+    @Test
+    fun a_choice_made_again_is_not_counted_as_a_change() = runAppTest {
+        val viewModel = viewModel()
+        testScheduler.runCurrent()
+        viewModel.onIntent(SettingsIntent.ChooseAppearance(Appearance.System))
+        viewModel.onIntent(SettingsIntent.ChooseTextStep(0))
+        viewModel.onIntent(SettingsIntent.ChooseMonthCount(MonthCount.Crescent))
+        viewModel.onIntent(SettingsIntent.ChooseEarlyVersions(false))
+        testScheduler.runCurrent()
+        assertTrue(sent.events.isEmpty(), sent.events.toString())
+    }
+
+    @Test
+    fun the_row_of_what_we_keep_opens_its_page() = runAppTest {
+        val viewModel = viewModel()
+        viewModel.effects.test {
+            viewModel.onIntent(SettingsIntent.OpenWhatWeKeep)
+            assertEquals(SettingsEffect.OpenWhatWeKeep, awaitItem())
+        }
+    }
 
     @Test
     fun the_month_is_counted_the_apps_own_way_until_the_other_is_chosen_and_the_choice_is_kept() = runAppTest {

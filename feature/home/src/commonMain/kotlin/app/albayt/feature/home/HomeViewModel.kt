@@ -1,6 +1,8 @@
 package app.albayt.feature.home
 
 import androidx.lifecycle.viewModelScope
+import app.albayt.core.analytics.Analytics
+import app.albayt.core.analytics.AnalyticsEvent
 import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.domain.CityChoice
 import app.albayt.core.domain.GetMoonToday
@@ -16,6 +18,7 @@ class HomeViewModel(
     private val getMoon: GetMoonToday,
     private val choice: CityChoice,
     private val dispatchers: DispatcherProvider,
+    private val analytics: Analytics,
 ) : ScreenViewModel<HomeUiState, HomeIntent, HomeEffect>(HomeUiState()) {
 
     /** The chosen city's place, once the device has said whether there is one. */
@@ -38,7 +41,10 @@ class HomeViewModel(
         HomeIntent.OpenQuran -> sendEffect(HomeEffect.Navigate(QuranHubKey))
         HomeIntent.OpenMoon -> sendEffect(HomeEffect.Navigate(MoonKey))
         HomeIntent.OpenAccount -> sendEffect(HomeEffect.Navigate(AccountKey))
-        HomeIntent.OpenClosed -> setState { copy(soon = true) }
+        is HomeIntent.OpenClosed -> {
+            intent.place?.let { analytics.log(AnalyticsEvent.LockedTap(it)) }
+            setState { copy(soon = true) }
+        }
         HomeIntent.SoonShown -> setState { copy(soon = false) }
     }
 

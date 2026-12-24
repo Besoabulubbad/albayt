@@ -34,9 +34,9 @@ Every library and tool, the version we intend to pin, and where it was checked. 
 
 | Library | Version | Notes |
 |---|---|---|
-| GitLive Firebase Kotlin SDK (auth, firestore, messaging, functions, analytics, crashlytics) | 2.8.0 | 3.0.0 at beta. Its supported Firebase Android BoM is checked in Phase 7 |
-| Firebase Android BoM | 35.2.0 | Native SDKs under GitLive on Android |
-| Google Services / Crashlytics Gradle plugins | 4.6.0 / 3.0.8 | |
+| Firebase Android BoM | 35.3.0 | Analytics and Crashlytics, used directly inside `:core:firebase` on Android (ADR 0048) |
+| Google Services / Crashlytics Gradle plugins | 4.6.0 / 3.0.8 | Tried with this project's build tools, 24 December 2026 |
+| Firebase in shared code and on the iPhone | not chosen yet | Decided when the iPhone side is built; GitLive's wrapper (3.0.0) is the candidate |
 | Credential Manager / Google ID | 1.6.0 / 1.2.1 | Google sign-in on Android |
 | Cloud Functions | TypeScript, Node LTS | Versions pinned in `firebase/functions/package.json` |
 

@@ -1,5 +1,8 @@
 package app.albayt.core.domain
 
+import app.albayt.core.analytics.Analytics
+import app.albayt.core.analytics.AnalyticsEvent
+import app.albayt.core.analytics.CityHow
 import app.albayt.core.common.AppClock
 import app.albayt.core.data.CityRepository
 import app.albayt.core.data.PreferencesRepository
@@ -25,11 +28,19 @@ class CityChoice(
     private val preferences: PreferencesRepository,
     private val cities: CityRepository,
     private val clock: AppClock,
+    private val analytics: Analytics? = null,
 ) {
     /** The chosen city; null until one is chosen, or if the list no longer has it. */
     val city: Flow<City?> = preferences.observe(CITY).map { kept -> kept?.toLongOrNull()?.let { cities.byId(it) } }
 
-    suspend fun choose(city: City) = preferences.put(CITY, city.id.toString())
+    /**
+     * Keeps [city]. What is counted is only how it was chosen, from the list or by the phone's approximate place
+     * ([byPlace]); never which city (tracking plan, rule 4).
+     */
+    suspend fun choose(city: City, byPlace: Boolean = false) {
+        preferences.put(CITY, city.id.toString())
+        analytics?.log(AnalyticsEvent.MoonCity(if (byPlace) CityHow.Approximate else CityHow.List))
+    }
 
     /**
      * What is offered before anything is typed: the largest cities of the phone's own time zone, which says roughly

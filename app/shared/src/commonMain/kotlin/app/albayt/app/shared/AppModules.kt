@@ -1,18 +1,19 @@
 package app.albayt.app.shared
 
 import app.albayt.core.analytics.Analytics
-import app.albayt.core.analytics.AnalyticsSink
-import app.albayt.core.analytics.NoAnalyticsSink
+import app.albayt.core.analytics.AnalyticsConsent
 import app.albayt.core.astronomy.astronomyModule
 import app.albayt.core.audio.audioModule
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.DefaultDispatcherProvider
 import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.common.SystemAppClock
+import app.albayt.core.data.UsageStore
 import app.albayt.core.data.dataModule
 import app.albayt.core.database.databaseModule
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.domainModule
+import app.albayt.core.firebase.firebaseModule
 import app.albayt.core.platform.EarlyVersions
 import app.albayt.core.platform.platformModule
 import app.albayt.core.quran.quranModule
@@ -29,14 +30,18 @@ import org.koin.dsl.KoinAppDeclaration
 import org.koin.dsl.module
 
 /**
- * What every layer shares: the clock, the dispatchers, analytics (nothing is sent until Firebase, ADR 0008), and
+ * What every layer shares: the clock, the dispatchers, analytics (which go where `firebaseModule` says), and
  * the switch «النسخ المبكرة» as the app's own update reads it (ADR 0043).
  */
 val appModule: Module = module {
     single<AppClock> { SystemAppClock() }
     single<DispatcherProvider> { DefaultDispatcherProvider() }
-    single<AnalyticsSink> { NoAnalyticsSink }
-    single { Analytics(get()) }
+    // Counting is on until the person turns it off (ADR 0039); what they chose is read before anything is counted.
+    single {
+        val turnedOff = get<UsageStore>().turnedOff()
+        Analytics(get(), if (turnedOff) AnalyticsConsent.Denied else AnalyticsConsent.Unknown)
+    }
+    single { ScreenViews(get()) }
     single<EarlyVersions> {
         val settings = get<AppSettings>()
         EarlyVersions { settings.earlyVersions.first() }
@@ -47,6 +52,7 @@ val appModule: Module = module {
 val appModules: List<Module> = listOf(
     appModule,
     platformModule,
+    firebaseModule,
     quranModule,
     audioModule,
     astronomyModule,

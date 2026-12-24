@@ -1,5 +1,7 @@
 package app.albayt.feature.home
 
+import app.albayt.core.analytics.Analytics
+import app.albayt.core.analytics.LockedPlace
 import app.albayt.core.common.AppClock
 import app.albayt.core.data.CityRepository
 import app.albayt.core.data.PreferencesRepository
@@ -18,6 +20,7 @@ import app.albayt.core.model.SkyPosition
 import app.albayt.core.navigation.AccountKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.QuranHubKey
+import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import app.cash.turbine.test
@@ -70,9 +73,11 @@ class HomeViewModelTest {
     private val sydney = city(2147714, "سيدني", Place(-33.868, 151.207))
     private val prefs = Prefs()
     private val choice = CityChoice(prefs, Cities(amman, sydney), clock)
+    private val sent = RecordingSink()
+    private val analytics = Analytics(sent)
 
     private fun viewModel(dispatchers: TestDispatcherProvider) =
-        HomeViewModel(GetMoonToday(sky, clock), choice, dispatchers)
+        HomeViewModel(GetMoonToday(sky, clock), choice, dispatchers, analytics)
 
     @Test
     fun the_head_shows_the_moon_without_a_place_and_without_a_night() = runAppTest { dispatchers ->
@@ -138,12 +143,22 @@ class HomeViewModelTest {
     fun a_closed_place_says_soon_and_goes_nowhere() = runAppTest { dispatchers ->
         val home = viewModel(dispatchers)
         home.effects.test {
-            home.onIntent(HomeIntent.OpenClosed)
+            home.onIntent(HomeIntent.OpenClosed())
             assertTrue(home.state.value.soon)
             home.onIntent(HomeIntent.SoonShown)
             assertFalse(home.state.value.soon)
             expectNoEvents()
         }
+    }
+
+    @Test
+    fun a_tap_on_a_locked_place_is_counted_by_the_places_name() = runAppTest { dispatchers ->
+        val home = viewModel(dispatchers)
+        home.onIntent(HomeIntent.OpenClosed(LockedPlace.Diyaa))
+        home.onIntent(HomeIntent.OpenClosed(LockedPlace.Furqan))
+        // ذِكر is being built, not locked: a tap on it is not a wish for a locked place.
+        home.onIntent(HomeIntent.OpenClosed())
+        assertEquals(listOf("locked_tap{place=diyaa}", "locked_tap{place=furqan}"), sent.events)
     }
 
     private fun city(id: Long, name: String, place: Place) =

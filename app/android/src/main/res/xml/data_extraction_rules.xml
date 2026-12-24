@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a backup and a move to another phone leave out, from Android 12. The install's number that waits to be
+     forgotten (ADR 0048) stays on the phone it was made on. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="usage.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="usage.xml" />
+    </device-transfer>
+</data-extraction-rules>

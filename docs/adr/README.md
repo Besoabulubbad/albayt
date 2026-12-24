@@ -64,6 +64,7 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0045](0045-reminders-are-kept-on-the-phone-and-set-by-its-alarm.md) | Reminders are kept on the phone and set by its alarm clock | accepted | 2026-12-24 |
 | [0046](0046-the-month-can-be-counted-from-the-full-moon.md) | The month can be counted from the full moon | accepted | 2026-12-24 |
 | [0047](0047-months-are-named-by-their-order-in-the-year.md) | The moon's months are named by their order in the year | accepted | 2026-12-24 |
+| [0048](0048-firebase-on-android-usage-counts-and-crash-reports.md) | Firebase in the Android app: usage counts and crash reports, and how an install is forgotten | accepted | 2026-12-24 |
 
 ## How these were decided
 

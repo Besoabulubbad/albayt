@@ -2,7 +2,7 @@
 
 What «البيت» collects about its use, and how that becomes decisions (ADR [0008](../adr/0008-analytics-and-crash-reporting.md), [0020](../adr/0020-analytics-v7.md), [0039](../adr/0039-usage-data-v10.md)). It exists so the app can be improved from what people do, without waiting for a report or a review. **Every event the app sends is listed here, and each answers a question below. No question, no event.** What Firebase adds by itself is listed too. Owned by the analysis agent (`.claude/agents/analytics-analyst.md`); changed only through a reviewed PR.
 
-- **Status:** v3, 2026-12-23, for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
+- **Status:** v3.1, 2026-12-24 (v3 of 2026-12-23, amended with the first version that counts; "Changes in v3.1" is near the end), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
 
 ## What we want to know
 
@@ -49,9 +49,9 @@ The reading is fixed in advance, so a number leads to an action and not to a deb
 
 Collection is on from the first day, so the numbers speak for nearly everyone. That only stays fair if people know:
 
-- **People are told.** One line on the main page, shown once in the first week, says that anonymous counts of what is used are collected, and opens the switch. Its words and its place are the designer's ([design-requests.md](../design-requests.md)).
+- **People are told.** One line on the main page says that anonymous counts of what is used are collected, and opens the switch. It is not shown the first time the app is opened; from the second time it stays until the person answers it, and never returns. Its words and its place are the designer's ([design-requests.md](../design-requests.md)).
 - **«ما نحفظه عنك» says it plainly,** with the switch beside the words.
-- **Turning it off is one tap,** and it deletes what that phone sent before, so there is nothing of that person left to filter out.
+- **Turning it off is one tap,** and it asks for the counts that phone sent before to be deleted (rule 2). Crash reports already sent are not deleted at once: Firebase removes them with the install's number, and keeps none longer than 90 days.
 - **Every month the review compares** the people counted with the stores' count of active phones. The gap is the people who turned it off.
 
 ## The rhythm
@@ -66,8 +66,8 @@ In the free tier the exported tables are kept for about two months, so each mont
 
 ## Rules for every event
 
-1. **On, until the person turns it off** (owner, 2026-12-23). The switch «ساعدنا بتحسين البيت» (A9, under «ما نحفظه عنك») starts on. It covers usage counts and crash reports together. The app tells people it is on and where to turn it off. Turning it off stops collection at once, drops anything waiting, and asks for what that phone sent before to be deleted. Nothing is sent afterwards, not even that it was turned off.
-2. **No identity.** No user ID, even when signed in. No name, sign-in, account id or advertising ID, and no install id of our own. Firebase gives each install a random number of its own, which is how one phone's events are told from another's; we never read it, store it or join it to an account.
+1. **On, until the person turns it off** (owner, 2026-12-23). The switch «ساعدنا بتحسين البيت» (A9, under «ما نحفظه عنك») starts on. It covers usage counts and crash reports together. The app tells people it is on and where to turn it off. Turning it off stops collection at once, drops anything waiting, counts and crash reports alike, and asks for what that phone sent before to be deleted. Nothing is sent afterwards, not even that it was turned off, except the one deletion request of rule 2. A crash that happens while the switch is off is deleted on the phone and never sent, also if the switch is turned on again.
+2. **No identity.** No user ID, even when signed in. No name, sign-in, account id or advertising ID, and no install id of our own. Firebase gives each install a random number of its own, which is how one phone's events are told from another's; we never join it to an account and never keep it anywhere but on the phone. It is read only when the person turns the switch off, to have that install's counts deleted: the phone sends that number and no other data to our function, which passes it to Firebase and stores and logs nothing of its own (ADR 0048). Until the function answers, the number waits on the phone, outside its backups, and is sent again at each start; once answered it is erased. Like any request, that one reaches the function from the phone's address: the function uses it in memory to limit how often it is asked, and Google's own log of requests to the function keeps the address and the time for its usual 30 days. That log does not hold the number.
 3. **Nothing about what is read or heard.** No surah, ayah, page, juz, hizb, word or root, in any event. How long is sent only as a bucket.
 4. **No place from us.** We never send the city, the coordinates or the time zone. What Firebase itself derives is said below.
 5. **No free text, with one exception.** Chat messages, notes, names, feedback and searches are never sent. The exception is the words of a search that found nothing, under "Searches that find nothing".
@@ -77,15 +77,16 @@ In the free tier the exported tables are kept for about two months, so each mont
 9. **Screen views** are sent by the navigation layer as `screen_view` with the screen's code, never automatically and never with the screen's arguments.
 10. **Measure without nudging.** Nothing here builds streaks, goals or reminders.
 11. **The device for paths, the service for totals.** What the service already knows as a total is read from the service, with no phone behind it, and is not sent again from the phone.
-12. **Crash reports carry no content.** No key, log line or message in a crash report may hold a position in the Quran, a search, a name or a message.
+12. **Crash reports carry no content.** No key, log line or message in a crash report may hold a position in the Quran, a search, a name or a message. The app sets no key and writes no log line for them, and hands a crash on as the kind of error and its place in the code, with the error's own words taken out.
 
 ## What Firebase adds by itself
 
 The app sends only the events of this page. Firebase Analytics adds these on its own while the switch is on, and they are part of what is collected:
 
-- **Its own events:** `first_open`, `session_start`, `user_engagement` (the time a screen stayed open), `app_update`, `os_update`, `app_remove` (Android), `app_clear_data`, and `app_exception` with the crash reports.
+- **Its own events:** `first_open`, `session_start`, `user_engagement` (the time a screen stayed open), `app_update`, `os_update`, `app_remove` (Android), `app_clear_data`, and `app_exception` with the crash reports. On each event it also stamps the screen the app last named, the app's one Android screen class, and its own number for that screen.
 - **The install's random number** (rule 2). Every reach and return figure rests on it.
-- **About the phone:** whether it is a phone or a tablet, its system and that system's main version, the app's version and the phone's language. Firebase's "granular location and device data" is turned off for every region, so the phone's make and model are not kept.
+- **With a crash report:** two more random numbers of the install (Firebase's installation number, and one of Crashlytics' own), the phone's make, model and exact system version, and where in the app's code it stopped. Never the error's words: the app takes them out before the report is made (rule 12). Firebase keeps a crash report 90 days.
+- **About the phone:** whether it is a phone or a tablet, its system and that system's main version, the app's version and the phone's language. Firebase's "granular location and device data" is turned off for every region, so the phone's make and model are not kept with the counts.
 - **A rough place, which we did not ask for:** the country and the region within it, taken from the connection, and how far the phone's clock is from world time. With that setting off the city is not kept. Firebase has no setting that stops the country.
 
 The switch's words say «لا موقع». A country and a region are not a person's place, but they are not nothing, so the words are put to the owner and the designer ([design-requests.md](../design-requests.md), round 2). Counting on our own service, once it is hosted, would keep no place at all.
@@ -145,7 +146,7 @@ The words of a search that found nothing are the clearest sign of what people lo
 
 | Parameter | Events | Values |
 |---|---|---|
-| `screen_name` | `screen_view`, `screen_state` | `main`, `moon`, `index`, `search`, `advanced_search`, `reader`, `study`, `similar_verses`, `reading_settings`, `downloads`, `collections`, `collection`, `dhikr`, `radio`, `stations`, `radio_settings`, `live`, `live_people`, `live_ended`, `account`, `my_questions`, `settings`, `sign_in`, `feedback`, `rules`, `about`, `sources`, `what_we_keep`, `blocked` |
+| `screen_name` | `screen_view`, `screen_state` | `main`, `moon`, `moon_month`, `moon_crescent`, `moon_moments`, `moon_sun`, `moon_why`, `moon_now`, `index`, `search`, `advanced_search`, `reader`, `study`, `similar_verses`, `reading_settings`, `downloads`, `collections`, `collection`, `dhikr`, `radio`, `stations`, `radio_settings`, `live`, `live_people`, `live_ended`, `account`, `my_questions`, `settings`, `sign_in`, `feedback`, `rules`, `about`, `sources`, `what_we_keep`, `blocked` |
 | `from` | `screen_view` | any `screen_name` (the screen that led here), or `launch`, `notification`, `widget`, `shortcut`, `link`, `dock`, `back` |
 | `from` | `search` | `index`, `reader`, `shelf`, `widget`, `shortcut` |
 | `from` | `radio_play` | `dhikr`, `radio`, `dock`, `widget`, `shortcut`, `notification` |
@@ -183,8 +184,8 @@ The words of a search that found nothing are the clearest sign of what people lo
 | `provider` | `sign_in_result` | `google`, `apple` |
 | `how` | `wheel_return` | `tap`, `auto` |
 | `how` | `moon_city` | `approximate`, `list` |
-| `setting` | `setting_change` | `tap_opens`, `page_colour`, `listen_until`, `sleep_timer`, `keep_screen_on`, `hide_bars`, `theme`, `text_size`, `notify_live`, `notify_question`, `notify_news`, `radio_stop_on_live`, `radio_data_saver`, `radio_autoplay`, `radio_lock_screen` |
-| `value` | `setting_change` | `on`, `off`, or the choice's code: `tools`, `study`; `app`, `light`, `dark`, `system`; `surah_end`, `hizb_end`, `quarter_end`, `chosen_ayah`; `15`, `30`, `60`; `100`, `115`, `130`, `150`, `175`, `200` |
+| `setting` | `setting_change` | `tap_opens`, `page_colour`, `listen_until`, `sleep_timer`, `keep_screen_on`, `hide_bars`, `theme`, `text_size`, `notify_live`, `notify_question`, `notify_news`, `radio_stop_on_live`, `radio_data_saver`, `radio_autoplay`, `radio_lock_screen`, `month_start`, `early_versions` |
+| `value` | `setting_change` | `on`, `off`, or the choice's code: `tools`, `study`; `app`, `light`, `dark`, `system`; `surah_end`, `hizb_end`, `quarter_end`, `chosen_ayah`; `15`, `30`, `60`; `100`, `115`, `130`, `150`, `175`, `200`; `crescent`, `full_moon` |
 | `category` | `notification_tap` | `live_now`, `live_reminder`, `question_shown`, `news` |
 | `widget` | `widget_open` | `quran`, `radio`, `moon` |
 | `link` | `widget_open` | `search`, `index`, `juz`, `shelf`, `surah`, `play`, `moon` |
@@ -222,16 +223,29 @@ These hold no phone and no person, so they are not part of the switch:
 - The code and this page say the same thing in both directions, event by event: every event, parameter and value (`TrackingPlanTest`).
 - Nothing is sent once the switch is off, or for a person who holds a role; turning it off forgets that phone (unit tests, and a check of the phone's network before release).
 - No parameter is named after a reading position, a place, a role or another person, and no event uses a name Firebase keeps for itself (unit tests).
-- Every screen a reader, a listener or a member can open has a `screen_name`, or the build fails, so no screen is left unmeasured by accident (a unit test, added with the new navigation in stage 1).
-- Before each release the new events are watched arriving in Firebase's debug view, and the PR says so.
+- Every screen a reader, a listener or a member can open has a `screen_name`, or the app does not compile, so no screen is left unmeasured by accident (`screenName` in the app's shell; `ScreenViewsTest`).
+- Before each release the new events are watched arriving in Firebase's debug view, from a release build (a developer's build counts nothing), and the PR says so.
+- A crash report holds no words of the error (`CrashWordsTest`); a crash kept while the switch was off is deleted, not sent (`FirebaseSinkTest`).
+- Only the wrapper and the wiring hold the place events are sent to; a screen cannot send a name of its own (an architecture test).
+- Names and values fit Firebase's limits (unit tests). The built release file is checked to ask for no advertising permission (the release workflow).
 
 **In Firebase's own settings:** data sharing, Google signals and ads personalisation are off; no advertising ID is collected; granular location and device data are off for every region; data is kept 14 months.
+
+**In the app's own build (ADR 0048):** Firebase's collection is off in the app's manifest and turned on by the app only after it has read its own switch, so nothing is collected before that; a developer's build, and a build that was not given the app's Firebase settings, collect nothing. Screens are named by the app, never by Firebase. The advertising ID is not collected, everything Firebase asks on advertising's behalf is refused, and the permissions its libraries add for advertising and for the store's install referrer are taken out of the app.
 
 ## Not used
 
 - **Remote settings.** Design v10 has no layout to switch from afar, so Remote Config is not used.
 - **The ease question** («كم كان هذا سهلًا؟»). Design v10 asks nothing in a pop-up.
 - **A/B tests.** As before (ADR 0020).
+
+## Changes in v3.1 (24 December 2026, with the first version that counts)
+
+- **The Moon's pages have their own names** (`moon_month`, `moon_crescent`, `moon_moments`, `moon_sun`, `moon_why`, `moon_now`). They were designed after v3; without names, which of them is opened could not be read (Q1). They are read under the Moon's one line of the scoreboard, not judged one by one. The reminders' sheet opened from الإعدادات is tonight's page, `moon`, with `from` saying `settings`.
+- **Two settings joined `setting_change`:** `month_start` (`crescent`, `full_moon`) and `early_versions` (`on`, `off`). Both are choices of the app's own, with nothing of the person in them. The people who take early versions are few; their line is left blank below the plan's floor like any other.
+- **Rules 1 and 2 say how an install is deleted,** and what that one request leaves behind. **Rule 12 says how crash reports are kept free of words.** "What Firebase adds by itself" lists what comes with a crash report.
+- **What is sent today:** `screen_view`, `locked_tap`, `moon_city`, `setting_change` and the user properties. The other events are sent as their screens are built in the new look (stages 2 to 5), and `search_zero` when its separate place exists. Nothing is sent on the iPhone yet. **Nobody signs in yet, so nobody is known to hold a role: until accounts exist the owner's own phone is counted like any other,** unless its switch is off.
+- **Still to be checked before a counting version goes to everyone:** what leaves the phone, read on the network, for any identifier of the device itself.
 
 ## Changes from v2
 

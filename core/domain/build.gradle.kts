@@ -7,6 +7,7 @@ kotlin {
         commonMain.dependencies {
             // Use cases speak the data layer's interfaces (repositories and the Quran engine's readers).
             api(project(":core:data"))
+            api(project(":core:analytics")) // UsageCounting is the switch over Analytics
             api(project(":core:quran")) // the Quran engine's readers (QuranReader, QuranStudy)
             api(project(":core:audio")) // Listening wraps the recitation player (ADR 0024)
             api(project(":core:model"))

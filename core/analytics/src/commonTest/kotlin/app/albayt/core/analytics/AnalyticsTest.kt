@@ -212,6 +212,29 @@ class AnalyticsTest {
         assertEquals(emptySet(), names intersect NEVER_SENT, "tracking plan, rules 2 to 4 and 6")
     }
 
+    @Test
+    fun `every name and value fits what Firebase takes`() {
+        // Firebase: an event's or a parameter's name up to 40, a text value up to 100; a property's name up to 24 and
+        // its value up to 36. Longer ones are dropped or cut without a word.
+        allEvents.filterNot { it.unlinked }.forEach { event ->
+            assertTrue(event.name.length <= EVENT_NAME, event.name)
+            event.params.forEach { (key, value) ->
+                assertTrue(key.length <= EVENT_NAME, "${event.name}.$key")
+                assertTrue(value.toString().length <= TEXT_VALUE, "${event.name}.$key")
+            }
+        }
+        val properties = listOf(
+            UserProperty.Theme(ThemeCode.System),
+            UserProperty.TextScale(TextScaleCode.Largest),
+            UserProperty.SignedIn(false),
+        ) + LockedPlace.entries.map { UserProperty.Open(it, open = true) }
+        properties.forEach { property ->
+            assertTrue(property.key.length <= PROPERTY_NAME, property.key)
+            assertTrue(property.value.length <= PROPERTY_VALUE, property.key)
+        }
+        assertEquals(UserProperty.keys.toSet(), properties.map { it.key }.toSet())
+    }
+
     private companion object {
         const val MAX_VALUE = 40
 
@@ -241,3 +264,8 @@ class AnalyticsTest {
         )
     }
 }
+
+private const val EVENT_NAME = 40
+private const val TEXT_VALUE = 100
+private const val PROPERTY_NAME = 24
+private const val PROPERTY_VALUE = 36

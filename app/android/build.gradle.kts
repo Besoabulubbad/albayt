@@ -2,9 +2,12 @@ import app.albayt.buildlogic.release.ReleaseFilesTask
 import app.albayt.buildlogic.release.ReleaseVersion
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.ResValue
+import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
 
 plugins {
     id("albayt.android.application")
+    alias(libs.plugins.googleServices)
+    alias(libs.plugins.firebaseCrashlytics)
 }
 
 /** Where the releases are published (ADR 0041): the app file and the small file beside it. */
@@ -23,6 +26,14 @@ val release: ReleaseVersion =
  * unsigned and cannot be installed.
  */
 val keystore: String? = providers.environmentVariable("ALBAYT_KEYSTORE").orNull
+
+/**
+ * The app's Firebase settings (`google-services.json`) are not in the repository: the release workflow and a trial
+ * put the file beside this one. Without it the build still works, and that app counts nothing and reports no crash.
+ */
+googleServices {
+    missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN
+}
 
 android {
     namespace = "app.albayt"
@@ -97,6 +108,7 @@ dependencies {
     implementation(project(":app:shared"))
     implementation(project(":core:audio")) // RecitationDownloaderOwner, for the transfer service (ADR 0034)
     implementation(project(":core:common")) // the notifications' look
+    implementation(project(":core:firebase")) // keeps words out of crash reports, from the first moment
     "directImplementation"(project(":core:update")) // only the handed-out app updates itself (ADR 0010)
     implementation(libs.androidx.activity) // enableEdgeToEdge
     implementation(libs.androidx.activity.compose)

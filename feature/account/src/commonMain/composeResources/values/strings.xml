@@ -102,4 +102,25 @@
     <string name="sources_stars">مواقع النجوم اللامعة</string>
     <string name="sources_stars_from">Yale Bright Star Catalogue</string>
     <string name="sources_stars_by">Hoffleit و Warren ، ١٩٩١</string>
+
+    <!-- «ما نحفظه عنك» (design v10 A9; words from design/v10/DESIGN-ANSWERS-v10.md, round 3, point 1) -->
+    <string name="keep_title">ما نحفظه عنك</string>
+    <string name="keep_phone">على هاتفك فقط</string>
+    <string name="keep_phone_shelf">ملاحظاتك ومجموعاتك وعلاماتك</string>
+    <string name="keep_phone_search">آخر ما بحثت عنه ، ومدينتك</string>
+    <string name="keep_counted">ما نعدّه</string>
+    <string name="keep_switch">ساعدنا بتحسين البيت</string>
+    <string name="keep_switch_on">نعدّ ما يُستخدم في البيت بأعداد مجهولة ، لنحسّنه. يعمل الآن ، وتوقفه من هنا متى شئت.</string>
+    <string name="keep_switch_off">نعدّ ما يُستخدم في البيت بأعداد مجهولة ، لنحسّنه. متوقف الآن ، وتشغّله من هنا متى شئت.</string>
+    <string name="keep_screens">الشاشات والأزرار ، وتقارير الأعطال</string>
+    <string name="keep_screens_text">أيّها يُستخدم وكم. لا اسم ولا مدينة ولا ما تقرأ أو تسمع.</string>
+    <string name="keep_search">كلمات بحث لم نجد لها نتيجة</string>
+    <string name="keep_search_text">الكلمات وحدها ، بلا رابط بك أو بهاتفك. تُحذف بعد ستة أشهر.</string>
+    <string name="keep_tool">ما تسجّله أداة العدّ بنفسها</string>
+    <string name="keep_tool_text">رقم عشوائي لهذا التثبيت ، ونوع هاتفك ولغته ، وبلدك ومنطقتك من اتصالك. المدينة متوقفة.</string>
+    <string name="keep_roles">من له دور في البيت</string>
+    <string name="keep_roles_text">المالك والمشرف والقارئ لا يُعدّ استخدامهم.</string>
+    <string name="keep_if_off">إن أوقفته: يتوقف العدّ فورًا ، ونحذف ما عددناه من هاتفك. كلمات البحث لا رابط لها بهاتفك ، فتُحذف وحدها بعد ستة أشهر.</string>
+    <string name="settings_privacy">الخصوصية</string>
+    <string name="settings_keep_about">ما على هاتفك ، وما نعدّه</string>
 </resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What a backup leaves out, up to Android 11. The install's number that waits to be forgotten (ADR 0048) stays on
+     the phone it was made on. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="usage.xml" />
+</full-backup-content>

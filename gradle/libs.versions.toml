@@ -29,6 +29,9 @@ composeUiAndroidx = "1.13.1"
 # 3.21.0 asks core:data and core:quran to declare Robolectric in commonTest with this toolchain; 3.9.0 judges them rightly.
 dependencyAnalysis = "3.9.0"
 detekt = "1.23.8"
+firebaseBom = "35.3.0"
+firebaseCrashlyticsPlugin = "3.0.8"
+googleServices = "4.6.0"
 detektCompose = "0.7.0"
 # The Kotlin compiler detekt 1.23.8 embeds; only the custom rules' tests compile against its PSI directly.
 detektKotlin = "2.0.21"
@@ -105,6 +108,10 @@ navigationevent-compose = { module = "org.jetbrains.androidx.navigationevent:nav
 androidx-savedstate = { module = "androidx.savedstate:savedstate", version.ref = "savedstate" }
 
 # --- DI ---
+firebase-bom = { module = "com.google.firebase:firebase-bom", version.ref = "firebaseBom" }
+firebase-analytics = { module = "com.google.firebase:firebase-analytics" }
+firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }
+firebase-installations = { module = "com.google.firebase:firebase-installations" }
 koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
 koin-compose = { module = "io.insert-koin:koin-compose", version.ref = "koin" }
 koin-composeViewmodel = { module = "io.insert-koin:koin-compose-viewmodel", version.ref = "koin" }
@@ -204,3 +211,5 @@ sqldelight = { id = "app.cash.sqldelight", version.ref = "sqldelight" }
 roborazzi = { id = "io.github.takahirom.roborazzi", version.ref = "roborazzi" }
 dependencyAnalysis = { id = "com.autonomousapps.dependency-analysis", version.ref = "dependencyAnalysis" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
+googleServices = { id = "com.google.gms.google-services", version.ref = "googleServices" }
+firebaseCrashlytics = { id = "com.google.firebase.crashlytics", version.ref = "firebaseCrashlyticsPlugin" }

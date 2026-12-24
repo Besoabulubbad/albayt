@@ -11,6 +11,7 @@ import app.albayt.core.navigation.MoonRemindersKey
 import app.albayt.core.navigation.Navigator
 import app.albayt.core.navigation.SettingsKey
 import app.albayt.core.navigation.SourcesKey
+import app.albayt.core.navigation.WhatWeKeepKey
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.MotionSettings
 import app.albayt.core.ui.CollectEffects
@@ -35,8 +36,10 @@ fun EntryProviderScope<NavKey>.accountEntries(navigator: Navigator, update: Upda
             version = koinInject<AppUpdates>().running,
             onBack = { navigator.back() },
             onSources = { navigator.goTo(SourcesKey) },
+            onWhatWeKeep = { navigator.goTo(WhatWeKeepKey) },
         )
     }
+    entry<WhatWeKeepKey> { WhatWeKeepRoute(navigator) }
     entry<SourcesKey> { SourcesScreen(onBack = { navigator.back() }) }
 }
 
@@ -50,12 +53,26 @@ fun SettingsRoute(navigator: Navigator, update: UpdateActions, viewModel: Settin
             SettingsEffect.Install -> update.install()
             SettingsEffect.Download -> update.download()
             SettingsEffect.OpenMoonReminders -> navigator.goTo(MoonRemindersKey)
+            SettingsEffect.OpenWhatWeKeep -> navigator.goTo(WhatWeKeepKey)
         }
     }
     SettingsScreen(state, viewModel::onIntent, reducedMotion = koinInject<MotionSettings>().reduceMotion)
 }
 
-/** Koin module: [SettingsViewModel]. */
+/** «ما نحفظه عنك» with its ViewModel and navigation; [WhatWeKeepScreen] is the stateless part. */
+@Composable
+fun WhatWeKeepRoute(navigator: Navigator, viewModel: WhatWeKeepViewModel = koinViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    CollectEffects(viewModel.effects) { effect ->
+        when (effect) {
+            WhatWeKeepEffect.Back -> navigator.back()
+        }
+    }
+    WhatWeKeepScreen(state, viewModel::onIntent)
+}
+
+/** Koin module: [SettingsViewModel] and [WhatWeKeepViewModel]. */
 val accountModule: Module = module {
     viewModelOf(::SettingsViewModel)
+    viewModelOf(::WhatWeKeepViewModel)
 }

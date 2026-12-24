@@ -33,6 +33,12 @@
     <string name="shell_update_required_title">حدّث البيت لتكمل</string>
     <string name="shell_update_required_text">هذه النسخة لم تعد تعمل. التحديث يأخذ دقيقة.</string>
     <string name="shell_update_required_caption">الإصدار %1$s ، %2$s م.ب</string>
+    <!-- The line that says counting is on (design v10 H1f; words from DESIGN-ANSWERS-v10.md, round 3, point 1) -->
+    <string name="shell_usage_title">نعدّ ما يُستخدم في البيت ، لنحسّنه</string>
+    <string name="shell_usage_text">أعداد مجهولة ، وكلمات بحث لم نجد لها نتيجة. لا اسم ولا مدينة ولا ما تقرأ. وتوقفه متى شئت.</string>
+    <string name="shell_usage_open">افتح الإعداد</string>
+    <string name="shell_usage_ok">حسنًا</string>
+
     <!-- A place whose screen is still being built -->
     <string name="shell_soon_title">قريبًا</string>
     <string name="shell_soon_body">هذه الصفحة قيد البناء، وتصل في تحديث قريب.</string>
