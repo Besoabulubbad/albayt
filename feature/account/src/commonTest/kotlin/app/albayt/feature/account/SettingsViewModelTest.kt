@@ -99,8 +99,6 @@ class SettingsViewModelTest {
         updates.state.value = UpdateState.Available(release, required = false)
         testScheduler.runCurrent()
         assertEquals(UpdateState.Available(release, required = false), viewModel.state.value.update.update)
-        viewModel.onIntent(SettingsIntent.Download)
-        assertEquals(1, updates.downloads)
     }
 
     @Test
@@ -129,14 +127,17 @@ class SettingsViewModelTest {
     }
 
     @Test
-    fun installing_is_the_shells_to_do_and_back_leaves() = runAppTest {
+    fun fetching_and_installing_are_the_shells_to_do_and_back_leaves() = runAppTest {
         val viewModel = viewModel()
         viewModel.effects.test {
+            viewModel.onIntent(SettingsIntent.Download)
+            assertEquals(SettingsEffect.Download, awaitItem())
             viewModel.onIntent(SettingsIntent.Install)
             assertEquals(SettingsEffect.Install, awaitItem())
             viewModel.onIntent(SettingsIntent.Back)
             assertEquals(SettingsEffect.Back, awaitItem())
         }
+        assertEquals(0, updates.downloads, "the first time, the shell also asks for leave to notify")
         assertEquals(0, updates.installs, "the first time, the sheet before Android's question comes first")
     }
 

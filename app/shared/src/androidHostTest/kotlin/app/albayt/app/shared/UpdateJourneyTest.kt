@@ -1,5 +1,7 @@
 package app.albayt.app.shared
 
+import android.Manifest
+import android.app.NotificationManager
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.hasContentDescription
@@ -31,6 +33,7 @@ import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import kotlin.test.assertEquals
 
@@ -176,6 +179,67 @@ class UpdateJourneyTest {
         tap("النسخ المبكرة")
         until { updater.checks == before + 2 }
         assertEquals(false, runBlocking { early.chosen() })
+    }
+
+    // Leave to notify of updates (design requests, round 4, point 6)
+
+    @Test
+    fun the_first_update_pressed_asks_once_for_leave_to_notify() {
+        notificationsAllowed(false)
+        open(UpdateState.Available(release, required = false))
+        tap("حدّث")
+        assertEquals(1, updater.downloads, "the download does not wait for the answer")
+        see("نخبرك بتحديثات البيت")
+        see("نحتاج إذن الإشعارات لنخبرك حين يتوفر إصدار جديد ، وحين يكتمل تحديثه.")
+        tap("ليس الآن")
+        gone("نخبرك بتحديثات البيت")
+
+        // Pressed again, after a stop: the app does not ask by itself a second time.
+        updater.state.value = UpdateState.Failed(release, required = false, UpdateFailure.NoConnection)
+        tap("أعد المحاولة")
+        until { updater.downloads == 2 }
+        gone("نخبرك بتحديثات البيت")
+    }
+
+    @Test
+    fun allowing_on_the_sheet_opens_the_phones_own_question() {
+        notificationsAllowed(false)
+        open(UpdateState.Available(release, required = false))
+        tap("حدّث")
+        tap("اسمح")
+        gone("نخبرك بتحديثات البيت")
+        until { shadowOf(compose.activity).lastRequestedPermission != null }
+        val asked = shadowOf(compose.activity).lastRequestedPermission.requestedPermissions.toList()
+        assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), asked)
+    }
+
+    @Test
+    fun a_person_who_already_allows_notifications_is_not_asked() {
+        notificationsAllowed(true)
+        open(UpdateState.Available(release, required = false))
+        tap("حدّث")
+        assertEquals(1, updater.downloads)
+        compose.waitForIdle()
+        gone("نخبرك بتحديثات البيت")
+    }
+
+    @Test
+    fun the_settings_row_fetches_through_the_same_way_and_asks_the_same_once() {
+        notificationsAllowed(false)
+        open(UpdateState.Available(release, required = false))
+        tap("حسابي")
+        tap("الإعدادات")
+        see("الإصدار ٠٫١٫١ ، ٨٫٤ م.ب")
+        tap("حدّث")
+        until { updater.downloads == 1 }
+        see("نخبرك بتحديثات البيت")
+        tap("ليس الآن")
+        gone("نخبرك بتحديثات البيت")
+    }
+
+    private fun notificationsAllowed(allowed: Boolean) {
+        val manager = RuntimeEnvironment.getApplication().getSystemService(NotificationManager::class.java)
+        shadowOf(manager).setNotificationsEnabled(allowed)
     }
 
     @Test

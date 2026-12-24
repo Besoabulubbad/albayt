@@ -35,6 +35,19 @@ appId: app.albayt
           timeout: 10000
           optional: true
 - tapOn: "حدّث"
+# The first «حدّث» asks, once, for leave to notify of updates: the app's sheet, then the phone's own question.
+- extendedWaitUntil:
+    visible: "نخبرك بتحديثات البيت"
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible: "نخبرك بتحديثات البيت"
+    commands:
+      - tapOn: "اسمح"
+      - tapOn:
+          text: "سماح"
+          optional: true
 - extendedWaitUntil:
     visible: "ثبّت"
     timeout: 300000

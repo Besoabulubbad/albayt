@@ -55,6 +55,13 @@ class AppSettingsTest {
         assertEquals(false, AppSettings(preferences).earlyVersions.first())
     }
 
+    @Test
+    fun the_leave_to_notify_of_updates_is_asked_for_once_and_that_is_kept() = runTest {
+        assertEquals(false, settings.updateLeaveAsked.first())
+        settings.setUpdateLeaveAsked()
+        assertEquals(true, AppSettings(preferences).updateLeaveAsked.first())
+    }
+
     /** Preferences in memory. */
     private class Prefs : PreferencesRepository {
         private val values = MutableStateFlow<Map<String, String>>(emptyMap())

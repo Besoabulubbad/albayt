@@ -71,11 +71,12 @@ Built 23 December 2026, for the app handed out as a file (ADR 0041); the notific
   - **«ثبّت» opens the app, which installs** as its own «ثبّت» does: the sheet before Android's question the first time (U3), then Android's own question. Nothing is installed from the notification itself.
   - **A tap on the notification itself** opens the app, in every state, as the person left it. That is the main page unless they left the app on another screen. U6 asks for the main page always; that is not built.
   - **It goes when the app comes to the front,** in every state. A download under way goes on, and the line on the main page carries it from there. It also goes when a check finds that nothing newer is left: the app was updated.
-  - **Nothing is shown** while the app is on screen, to a person who does not allow the app's notifications, or once they turned «تحديثات البيت» off. The app does not ask for that leave yet (requests, round 4, point 6).
+  - **Nothing is shown** while the app is on screen, to a person who does not allow the app's notifications, or once they turned «تحديثات البيت» off. The app asks for that leave once, the first time «حدّث» is pressed in the app (below).
   - **A download that is under way when the person leaves the app** is not taken up by the notification: it goes on only as long as Android keeps the app alive, and its end is told by the line the next time the app is opened (requests, round 4, point 8).
   - **If Android ends the app while the file comes,** the notification goes with it. What was fetched is kept, and the next «حدّث» goes on from there.
 - **At large text (from 150%)** the line's button goes under its words, at the line's end.
-- **After the install** Android closes the app; the person opens it again.
+- **After the install** Android closes the app. On some phones it opens again by itself, and on others it stays closed (the owner's Samsung). So the new version says that the update is done, in the update's notification: «اكتمل تحديث البيت», «الإصدار ٠٫١٫٧ ، اضغط لتفتح البيت.»; a tap opens the app. Not shown while the app is on screen, or to a person who does not allow notifications.
+- **Leave to notify** (24 December 2026). From Android 13 an app's notifications are off until the person allows them. The first time «حدّث» is pressed in the app, on the main page's line or in الإعدادات, and that leave is missing, the download starts and a sheet comes up: «نخبرك بتحديثات البيت», «نحتاج إذن الإشعارات لنخبرك حين يتوفر إصدار جديد ، وحين يكتمل تحديثه.», «اسمح» and «ليس الآن». «اسمح» opens the phone's own question. The app asks by itself once: after «ليس الآن», the leave is the person's to give in the phone's settings. The page of a required update does not ask.
 
 ### حسابي, الإعدادات, «عن البيت» and the sources (A1, A3, A8, U7, U8)
 

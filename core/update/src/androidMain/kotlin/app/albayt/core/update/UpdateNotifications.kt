@@ -10,6 +10,7 @@ import androidx.core.app.NotificationCompat
 import app.albayt.core.common.NotificationLookOwner
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.AppLanguage
+import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -68,6 +69,17 @@ internal class UpdateNotifications(private val context: Context) {
     @Synchronized
     fun show(found: UpdateState.Found) {
         if (front.value || !allowed()) manager.cancel(ID) else manager.notify(ID, of(found))
+    }
+
+    /**
+     * The app was updated to [version]: said in the same place, since on some phones the app stays closed after
+     * Android replaces it. A tap opens it. Not said while the app is on screen, where the person sees it.
+     */
+    @Synchronized
+    fun done(version: AppVersion) {
+        val text = context.getString(R.string.update_done_text, format.version(version.name))
+        val notification = resting(R.string.update_done_title, text).build()
+        if (front.value || !allowed()) manager.cancel(ID) else manager.notify(ID, notification)
     }
 
     /** Nothing is on offer any more, or nothing may be said of it. */

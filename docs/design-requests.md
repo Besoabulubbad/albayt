@@ -20,7 +20,7 @@ The update's row and its notification say «الإصدار ١٫١. يُغلق ا
 
 **Please say** what the row and the notification should promise when the app cannot open itself: for example «الإصدار ١٫١. يُغلق البيت أثناء التثبيت ، ثم افتحه.»
 
-*Meanwhile:* the words promise only what happens on every phone: «الإصدار ١٫١. يُغلق البيت أثناء التثبيت.» A notification that says the update is done, and opens the app, is planned (plan, stage 1b).
+*Meanwhile:* the words promise only what happens on every phone: «الإصدار ١٫١. يُغلق البيت أثناء التثبيت.» And since 24 December 2026 the new version says that the update is done, in the update's notification: «اكتمل تحديث البيت», «الإصدار ١٫١ ، اضغط لتفتح البيت.»; a tap opens the app.
 
 #### 2. The required update when its download stops
 
@@ -58,7 +58,7 @@ From Android 13 an app's notifications are off until the person allows them. The
 
 **Please say** when the app asks: for example a switch «تحديثات البيت» in the group «التحديث», or once, after the first update is installed.
 
-*Meanwhile:* nothing asks. The line on the main page and the row in الإعدادات carry the update.
+*Meanwhile, built (24 December 2026):* the app asks once, the first time «حدّث» is pressed in the app and the leave is missing. The download starts at once, and X1's sheet comes up with words for the update: «نخبرك بتحديثات البيت», «نحتاج إذن الإشعارات لنخبرك حين يتوفر إصدار جديد ، وحين يكتمل تحديثه.», «اسمح», «ليس الآن». After «ليس الآن» the app does not ask by itself again. A switch for «تحديثات البيت» in الإعدادات is not built.
 
 #### 7. What a screen reader is told on the Mushaf page
 
@@ -106,6 +106,7 @@ Also decided while building, where the package is silent:
 - **حسابي for a visitor** is not drawn. It is A1 without what an account brings: the rows whose pages exist.
 - **The turning ring** turns once in 1.6 seconds, the time of the on-air pulse; with reduced motion it is still.
 - **The speed on the player bar at large text.** The board grows «١٫٢٥×» with the text size, and at 200% on a 320 dp phone it would be wider than its 48 target and push the sixth control off the bar. Its text grows only as far as its target holds it.
+- **The words of two things the design does not draw for the update:** the sheet before the phone's question about notifications («نخبرك بتحديثات البيت», with the line above), after X1's own words; and the notification after an install («اكتمل تحديث البيت», «الإصدار … ، اضغط لتفتح البيت.»), after U6's.
 - **«يُحمَّل الصوت»** is what a screen reader hears from the play button while the sound is being fetched. The design has no words for it yet (round 4, point 4); these follow «يُنزَّل التحديث» and «يُحمَّل المصحف المطابق للطبعة».
 - **«النسخ المبكرة»** (ADR 0043) is not on the board. It is a row in the update's list, under the update's row and split from it by the list's line, drawn as the board's switch rows in A3 are: its name in `label`, one line in `meta`, the switch, no icon. Its words: «النسخ المبكرة», and «تصلك كل نسخة قبل الجميع ، فتكثر التحديثات.» A screen reader hears «مفعّل» or «مغلق».
 - **«مصادر النص والصوت»** is named on the board and not drawn. It is a list of rows: what the app holds, then whose it is and on what terms, in our words.

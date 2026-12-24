@@ -19,11 +19,8 @@ import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
-/**
- * حسابي and its pages. [installUpdate] is the app's own way to install an update: the shell owns it, since the first
- * time the sheet before Android's question comes first (design v10 U3).
- */
-fun EntryProviderScope<NavKey>.accountEntries(navigator: Navigator, installUpdate: () -> Unit) {
+/** حسابي and its pages. [update] is the shell's way to fetch and to install an update. */
+fun EntryProviderScope<NavKey>.accountEntries(navigator: Navigator, update: UpdateActions) {
     entry<AccountKey> {
         AccountScreen(
             onBack = { navigator.back() },
@@ -31,7 +28,7 @@ fun EntryProviderScope<NavKey>.accountEntries(navigator: Navigator, installUpdat
             onAbout = { navigator.goTo(AboutKey) },
         )
     }
-    entry<SettingsKey> { SettingsRoute(navigator, installUpdate) }
+    entry<SettingsKey> { SettingsRoute(navigator, update) }
     entry<AboutKey> {
         AboutScreen(
             version = koinInject<AppUpdates>().running,
@@ -44,12 +41,13 @@ fun EntryProviderScope<NavKey>.accountEntries(navigator: Navigator, installUpdat
 
 /** الإعدادات with its ViewModel and navigation; [SettingsScreen] is the stateless part. */
 @Composable
-fun SettingsRoute(navigator: Navigator, installUpdate: () -> Unit, viewModel: SettingsViewModel = koinViewModel()) {
+fun SettingsRoute(navigator: Navigator, update: UpdateActions, viewModel: SettingsViewModel = koinViewModel()) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             SettingsEffect.Back -> navigator.back()
-            SettingsEffect.Install -> installUpdate()
+            SettingsEffect.Install -> update.install()
+            SettingsEffect.Download -> update.download()
         }
     }
     SettingsScreen(state, viewModel::onIntent, reducedMotion = koinInject<MotionSettings>().reduceMotion)

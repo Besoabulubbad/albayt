@@ -65,4 +65,7 @@ sealed interface SettingsEffect : UiEffect {
 
     /** The app's shell installs: the first time, the sheet before Android's question comes first (U3). */
     data object Install : SettingsEffect
+
+    /** The app's shell fetches the update: the first time, it also asks for leave to notify. */
+    data object Download : SettingsEffect
 }
