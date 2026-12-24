@@ -12,13 +12,15 @@ import app.albayt.core.ui.ScreenState
 
 /**
  * The reader (design v10 Q2): its bar, then a page opening a surah (its line, band, basmala, lines) with the
- * arrival verse lit, and the page bar; and a page that failed to open. The words are الفاتحة ٢, the sample used
- * across the screenshot suites; the real reader draws the bundled text line by line. Light and dark at 100, 130 and
- * 200 %, also at 320 dp.
+ * arrival verse lit, and the page bar; a page that failed to open; and the page with its top bar hidden. The words
+ * are الفاتحة ٢, the sample used across the screenshot suites; the real reader draws the bundled text line by line.
+ * Light and dark at 100, 130 and 200 %, also at 320 dp.
  */
 internal val mushafSnapshots = listOf(
     SnapshotCase("reader_page", fullMatrix = true) { MushafScreen(reading, {}) },
     SnapshotCase("reader_error") { MushafScreen(MushafUiState(failed = true), {}) },
+    // The top bar hidden (design answers, B.6): its room stays, and the page stands where it stood.
+    SnapshotCase("reader_bar_hidden") { MushafScreen(reading.copy(barHidden = true), {}) },
 )
 
 private val words = listOf("ٱلْحَمْدُ", "لِلَّهِ", "رَبِّ", "ٱلْعَٰلَمِينَ", "۝٢")
