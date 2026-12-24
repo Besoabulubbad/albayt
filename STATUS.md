@@ -6,9 +6,17 @@
 
 ## Now
 
-**Version 0.3.0 is the newest early version** (24 December 2026). It brings **two more Moon pages, the ones with the large drawings.** From tonight's page two new doors open. **«القمر والشمس»** reads the moon against the sun: one line of a day with the hours each is up, the sky from above with the moon's path beside the sun's and the summer sun's, their numbers side by side, and how many minutes later the moon rises each night, this week and in the week of the autumn full moon. **«لماذا يتغيّر»** is for the person who wants to understand: the sun's light, the earth and the moon seen from above at tonight's angle, and the road the two travel among the stars, with the group each is in and the bright star nearest the moon. Every drawing is made from the night's real positions, and at the board's own evening every number on both pages is the board's.
+**Version 0.4.0 is the newest version, for everyone** (24 December 2026), by the owner's word that day: "finish the moon then give it to everyone". **The Moon page is whole.** This version brings:
 
-**Version 0.2.1 is the newest version for everyone,** by the owner's word on 24 December ("send it to everyone"). Friends who were on 0.1.2 are offered it: the mend of the cut word, the Moon pages up to the notable moments, and the fix to «ثبّت».
+- **«دلّني»:** a compass that turns with the phone, its arrow at the moon, and how high to look, in degrees and in words.
+- **«نبّهني»:** three reminders, each off until turned on: the first night of a month, the night of the full moon, an eclipse seen from the city. The crescent's page has its switch, every notable moment has a bell, and الإعدادات has the row «القمر». They are kept on the phone and set by its own alarm clock; nothing is sent anywhere (ADR 0045).
+- **The moon passes over the top bar** when tonight's page is pushed up, where the bar used to cut it (the owner, from his phone).
+
+**Asked for next, by the owner the same day: a second way to count the month,** chosen in الإعدادات. The default stays what the app has (night 1 is the first evening the moon sets after the sun). In the other, the month begins from the full moon: day 1 is the first night in which the moon is already waning, right after its fullest. The owner asked that it be studied first, to know exactly which night that is; the numbers of the sky (rise, set, how much is lit, eclipses) do not change with the count.
+
+The version before, 0.3.0, brought **two more Moon pages, the ones with the large drawings.** From tonight's page two new doors open. **«القمر والشمس»** reads the moon against the sun: one line of a day with the hours each is up, the sky from above with the moon's path beside the sun's and the summer sun's, their numbers side by side, and how many minutes later the moon rises each night, this week and in the week of the autumn full moon. **«لماذا يتغيّر»** is for the person who wants to understand: the sun's light, the earth and the moon seen from above at tonight's angle, and the road the two travel among the stars, with the group each is in and the bright star nearest the moon. Every drawing is made from the night's real positions, and at the board's own evening every number on both pages is the board's.
+
+Before it, 0.2.1 was made the newest for everyone by the owner's word the same day ("send it to everyone"): the mend of the cut word, the Moon pages up to the notable moments, and the fix to «ثبّت».
 
 The version before, 0.2.1, was a fix the owner asked for: **from the press on «ثبّت» the app says «يُثبَّت التحديث»,** with a turning ring where the button was, until Android's installer is done. On his phone the installer took a while to show and the app gave no sign it had heard the press. Measured, the app's own part is a tenth of a second; the wait is Android's, and the app now covers it. The owner then said where the wait is: after his press on Android's own «تحديث», before Android's progress shows. That part is inside Android's installer. Asking Android to skip its own question for an app that updates itself would remove one step; it reverses a decision of ADR 0041, and the owner keeps it for later ("might do it").
 
@@ -62,7 +70,7 @@ The version before it, 0.1.9, brought **the Moon page, tonight, with its city.**
 
 From 24 December 2026 the work goes out in versions, often, each holding what belongs together ([the working rhythm](docs/guides/working-rhythm.md), ADR 0043 as the owner amended it that day: "give me more with each release"). The order:
 
-1. **The Moon pages are all built.** Out: tonight and the city (0.1.9); the month, the next crescent and the notable moments (0.2.0); the moon with the sun and why it changes (0.3.0). Built and waiting for its version: where the moon is now, and the reminders. By the owner's word of 24 December ("finish the moon then give it to everyone") that version goes to everyone once it passes its trial.
+1. **The month counted from the full moon,** as a choice in الإعدادات beside the count the app has (owner, 24 December). First the study he asked for: which night is day 1 when the moon is fullest by day or close to a sunset, over several years and several cities, written up with its numbers; then the option, with every page that counts nights following it.
 2. **Usage counts** with their switch, then **the push when a version is published.** Both need the app registered with Firebase.
 3. **The rules for sizes** on what is built, then **the old design files leave.**
 
@@ -104,7 +112,7 @@ Later, not in this version: the reciter's desktop console, the daily reading, ض
 **The owner**
 
 - **Turn on «النسخ المبكرة»** on your phone once it is on 0.1.2 (حسابي ← الإعدادات), to be offered every version from here on
-- **Say when a newer version goes to everyone.** 0.2.1 went on 24 December by your word. 0.3.0 is on early versions; the command is `tooling/release/promote.sh v0.3.0`
+- **Say when a newer version goes to everyone.** 0.4.0 went on 24 December by your word; a later version waits for your word again
 - **Try «استخدم موقعي التقريبي» on your phone** (القمر ← اختر مدينتك). The emulator has no network location, so only a refusal and a place that cannot be found were seen on a device; a place that is found is held by tests alone
 - Send the designer round 4 of the requests, ten points ([design-requests.md](docs/design-requests.md))
 - The accounts of the other owners, when the live's service is built
@@ -133,6 +141,7 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 24 Dec 2026 | **Version 0.4.0 published and made the newest for everyone,** by the owner's word, after its scripted trial and the smoke flows; on the file itself the compass page opens and Android holds the alarm of a reminder turned on | tag `v0.4.0` |
 | 24 Dec 2026 | Where the moon is now (H7) with the phone's compass, and the moon's reminders (H4c) with the crescent's switch, the moments' bells and the row in الإعدادات; reminders are kept on the phone and set by its alarm clock (ADR 0045). The Moon page is whole | #232 |
 | 24 Dec 2026 | **Version 0.3.0 published** to early versions, after its scripted trial; on the file itself the two pages open from their doors | tag `v0.3.0` |
 | 24 Dec 2026 | **Version 0.2.1 made the newest for everyone,** by the owner's word; the public file names 0.2.1 and its checksum is the tried file's | tag `v0.2.1` |
@@ -192,5 +201,5 @@ Newest first.
 
 - It runs on Android and builds for iPhone in the new look. It opens on the main page, with no tabs; قُرآن is open, and ذِكر, ضِياء and فُرقان are closed. حسابي leads to الإعدادات (the appearance, the text size, the update) and to «عن البيت».
 - Reading the Mushaf, searching it (simple and advanced), listening with the recited ayah lit, changing speed, and downloading surahs all work.
-- Version 0.2.1 is handed out as a file for Android, and updates itself from GitHub; 0.3.0 is offered to whoever turned on «النسخ المبكرة». Nothing is sent anywhere about its use. The iPhone app is built and not handed out.
+- Version 0.4.0 is handed out as a file for Android, and updates itself from GitHub. It has the whole Moon page. Nothing is sent anywhere about its use. The iPhone app is built and not handed out.
 - The checks on GitHub are off until stage 7; every change is checked on the developer's machine before it is merged, and every version is tried on the emulator before it becomes the newest.
