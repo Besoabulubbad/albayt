@@ -4,16 +4,21 @@ import app.albayt.core.common.AppClock
 import app.albayt.core.data.SkyRepository
 import app.albayt.core.domain.CityChoice
 import app.albayt.core.domain.GetMoonMonth
+import app.albayt.core.domain.GetMoonRoad
+import app.albayt.core.domain.GetMoonWithSun
 import app.albayt.core.domain.GetNextCrescent
 import app.albayt.core.domain.GetNotableMoments
 import app.albayt.core.domain.NightName
 import app.albayt.core.model.HijriMonth
 import app.albayt.core.model.LunarNight
+import app.albayt.core.model.MoonPhaseName
 import app.albayt.core.model.MoonState
 import app.albayt.core.model.NotableMoment
 import app.albayt.core.model.Place
+import app.albayt.core.model.RoadStar
 import app.albayt.core.model.SkyPath
 import app.albayt.core.model.SkyPosition
+import app.albayt.core.model.StarGroup
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import app.cash.turbine.test
@@ -39,7 +44,7 @@ class MoonPagesViewModelTest {
         override fun nextNewMoon(after: Instant): Instant = error("unused")
         override fun lunarNight(place: Place, at: Instant): LunarNight? = BoardEvening.night
         override fun moonPosition(place: Place, at: Instant): SkyPosition = error("unused")
-        override fun moonPath(place: Place, at: Instant): SkyPath = error("unused")
+        override fun moonPath(place: Place, at: Instant): SkyPath = BoardSky.moonPath
     }
 
     private val amman = BoardEvening.amman
@@ -180,6 +185,71 @@ class MoonPagesViewModelTest {
         val page = MoonMomentsViewModel(GetNotableMoments(BoardCalendar(), sky, clock), choice, dispatchers)
         testScheduler.advanceUntilIdle()
         assertEquals(MoonMomentsUiState(unavailable = true), page.state.value)
+    }
+
+    // ---- The moon with the sun, and why it changes
+
+    @Test
+    fun the_page_of_the_moon_with_the_sun_has_tonights_rise_the_paths_and_both_weeks() = runAppTest { dispatchers ->
+        choice.choose(amman)
+        val page = MoonSunViewModel(GetMoonWithSun(BoardStars(), sky, BoardCalendar(), clock), choice, dispatchers)
+        assertEquals(MoonSunUiState(), page.state.value)
+        testScheduler.advanceUntilIdle()
+        val sun = assertNotNull(page.state.value.sun)
+        assertEquals(15, sun.night.number)
+        assertEquals(-47.94, sun.tonight?.afterSunsetMinutes, "the moon rose 48 minutes before sunset")
+        assertEquals(23.61, sun.tomorrow?.afterSunsetMinutes, "and tomorrow rises 24 minutes after it")
+        assertTrue(sun.allNight)
+        assertTrue(sun.winterFullMoon)
+        assertEquals(listOf(13, 14, 15, 16, 17, 18, 19), sun.week.nights.map { it.night.number })
+        assertEquals(15, sun.week.tonight)
+        val autumn = assertNotNull(sun.autumnWeek)
+        assertEquals(listOf(14, 15, 16, 17, 18, 19, 20), autumn.nights.map { it.night.number })
+        assertEquals(26.3, autumn.leastDelay)
+        assertEquals(16, autumn.nearestSunset?.night?.number)
+        assertEquals(3, autumn.nightsNearSunset, "three nights in a row within forty minutes of sunset")
+        page.effects.test {
+            page.onIntent(MoonPageIntent.Back)
+            assertEquals(MoonPageEffect.Back, awaitItem())
+        }
+    }
+
+    @Test
+    fun where_nights_cannot_be_counted_the_moon_with_the_sun_is_unavailable() = runAppTest { dispatchers ->
+        choice.choose(amman)
+        val polar = object : SkyRepository by sky {
+            override fun lunarNight(place: Place, at: Instant): LunarNight? = null
+        }
+        val getSun = GetMoonWithSun(BoardStars(countable = false), polar, BoardCalendar(), clock)
+        val page = MoonSunViewModel(getSun, choice, dispatchers)
+        testScheduler.advanceUntilIdle()
+        assertEquals(MoonSunUiState(unavailable = true), page.state.value)
+    }
+
+    @Test
+    fun the_page_of_why_it_changes_has_the_angle_the_road_and_tonights_delay() = runAppTest { dispatchers ->
+        choice.choose(amman)
+        val moon = object : SkyRepository by sky {
+            override fun moon(at: Instant) = MoonState(at, 175.95, MoonPhaseName.Full, 0.9974, 356_980.0)
+        }
+        val page = MoonWhyViewModel(GetMoonRoad(BoardStars(), moon, clock), choice, dispatchers)
+        assertEquals(MoonWhyUiState(), page.state.value)
+        testScheduler.advanceUntilIdle()
+        val road = assertNotNull(page.state.value.road)
+        assertEquals(175.95, road.phaseAngle)
+        assertEquals(MoonPhaseName.Full, road.phase)
+        assertEquals(StarGroup.Taurus, road.road.moon.stretch)
+        assertEquals(RoadStar.Elnath, road.road.nearestStar.star)
+        assertEquals(63.64, road.delayMinutes, "tonight the moon rises an hour and four minutes later")
+    }
+
+    @Test
+    fun without_a_city_the_two_pages_are_unavailable() = runAppTest { dispatchers ->
+        val sunPage = MoonSunViewModel(GetMoonWithSun(BoardStars(), sky, BoardCalendar(), clock), choice, dispatchers)
+        val whyPage = MoonWhyViewModel(GetMoonRoad(BoardStars(), sky, clock), choice, dispatchers)
+        testScheduler.advanceUntilIdle()
+        assertEquals(MoonSunUiState(unavailable = true), sunPage.state.value)
+        assertEquals(MoonWhyUiState(unavailable = true), whyPage.state.value)
     }
 
     // ---- The rows of the moments

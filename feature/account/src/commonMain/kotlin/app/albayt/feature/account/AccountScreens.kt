@@ -55,6 +55,9 @@ import app.albayt.feature.account.resources.sources_sky
 import app.albayt.feature.account.resources.sources_sky_by
 import app.albayt.feature.account.resources.sources_sky_from
 import app.albayt.feature.account.resources.sources_sky_terms
+import app.albayt.feature.account.resources.sources_stars
+import app.albayt.feature.account.resources.sources_stars_by
+import app.albayt.feature.account.resources.sources_stars_from
 import app.albayt.feature.account.resources.sources_text
 import app.albayt.feature.account.resources.sources_text_from
 import app.albayt.feature.account.resources.sources_text_link
@@ -145,6 +148,7 @@ private val sources = listOf(
         listOf(Res.string.sources_sky_from, Res.string.sources_sky_by, Res.string.sources_sky_terms),
     ),
     Source(Res.string.sources_cities, listOf(Res.string.sources_cities_from, Res.string.sources_cities_terms)),
+    Source(Res.string.sources_stars, listOf(Res.string.sources_stars_from, Res.string.sources_stars_by)),
 )
 
 /**

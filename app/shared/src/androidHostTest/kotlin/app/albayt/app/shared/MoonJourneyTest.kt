@@ -103,6 +103,8 @@ class MoonJourneyTest {
         listOf("أعلاه", "١٢:٢٤ ص", "٨٥°").forEach(::see)
         listOf("يغرب", "٧:٥٨ ص", "الشمال الغربي ، ٣٠٢°").forEach(::see)
         // The doors, each with the line the board gives it.
+        listOf("القمر والشمس", "أشرق قبل غروب الشمس بـ ٤٨ دقيقة").forEach(::see)
+        listOf("لماذا يتغيّر", "القمر بين الشمس والنجوم").forEach(::see)
         listOf("الشهر", "رجب ، ٣٠ ليلة").forEach(::see)
         listOf("الهلال القادم", "شعبان ، مساء الجمعة ٨ يناير").forEach(::see)
         listOf("لحظات مميزة", "بدر الشتاء الليلة ، وأقرب بدر في السنة").forEach(::see)
@@ -171,6 +173,65 @@ class MoonJourneyTest {
             "مساء الخميس ٧ يناير يغرب القمر قبل الشمس بـ ٢٦ دقيقة ، فلا هلال. " +
                 "الليلة ١ عندنا أول مساء يغرب فيه القمر بعد الشمس.",
         )
+        back()
+        see("غيّر المدينة")
+    }
+
+    @Test
+    fun the_moon_with_the_sun_is_the_boards_evening_sentence_by_sentence() {
+        chooseAmman()
+        tap("القمر والشمس")
+        // H8.
+        see("متى يظهر كلٌّ منهما")
+        see("أشرق القمر قبل غروب الشمس بـ ٤٨ دقيقة ، ويبقى الليل كله. ليلة الغد يشرق بعد الغروب بـ ٢٤ دقيقة.")
+        see("من أين يأتيان وإلى أين")
+        see("السماء من فوق: الدائرة هي الأفق ، ووسطها ما فوق رأسك.")
+        // Tonight is the winter full moon's night, and it passes 85° high over Amman: the designer's sentence.
+        see(
+            "بدر الشتاء يمشي في طريق شمس الصيف: يشرق من الشمال الشرقي ويمرّ فوق رأسك. " +
+                "وشمس اليوم تبقى منخفضة في الجنوب.",
+        )
+        // The numbers side by side as the board has them, each row said whole.
+        see("يشرق من ، القمر ٥٧° ، الشمس ١١٧°")
+        see("أعلى ارتفاع ، القمر ٨٥° ، الشمس ٣٥°")
+        see("يغرب في ، القمر ٣٠٢° ، الشمس ٢٤٣°")
+        see("يصعد مائلًا عن الأفق ، القمر ٥٤° ، الشمس ٥٥°")
+        // The week's delays, bar by bar, tonight's among them.
+        see("كل ليلة يتأخر شروقه")
+        see("بالدقائق ، في ليالي رجب ١٣ إلى ١٩")
+        listOf(13 to 43, 14 to 53, 15 to 64, 16 to 72, 17 to 76, 18 to 74, 19 to 71).forEach { (night, minutes) ->
+            see("الليلة ${eastern(night)} ، ${eastern(minutes)} دقيقة")
+        }
+        // The week of the autumn full moon, around the evening of its date.
+        see("في أسبوع بدر الحصاد ، سبتمبر ٢٠٢٧")
+        listOf(14 to 27, 15 to 26, 16 to 26, 17 to 28, 18 to 30, 19 to 35, 20 to 40).forEach { (night, minutes) ->
+            see("الليلة ${eastern(night)} ، ${eastern(minutes)} دقيقة")
+        }
+        see(
+            "في الخريف يتأخر ٢٦ دقيقة فقط ، فيشرق القمر قريبًا من غروب الشمس ٣ ليالٍ متتالية. " +
+                "مساء الخميس ١٦ سبتمبر ٢٠٢٧ يشرق ٦:٤٣ م ، بعد الغروب بدقيقتين.",
+        )
+        back()
+        see("غيّر المدينة")
+    }
+
+    @Test
+    fun why_it_changes_is_drawn_from_the_boards_evening() {
+        chooseAmman()
+        tap("لماذا يتغيّر")
+        // H9.
+        see("كما يُرى من فوق")
+        see("نصف القمر مضيء دائمًا ، وهو الذي يواجه الشمس. الليلة القمر مقابل الشمس ، فنرى نصفه المضيء كله.")
+        see("طريقه بين النجوم")
+        see(
+            "القمر الليلة في الثور ، قرب نجم قرن الثور (٦°). والشمس في القوس. " +
+                "كلما ابتعد القمر عن الشمس على هذا الطريق رأينا منه أكثر.",
+        )
+        listOf("يقطع القمر كل يوم", "١٣° نحو الشرق").forEach(::see)
+        listOf("فيتأخر شروقه كل ليلة", "١ س و٤ د الليلة").forEach(::see)
+        listOf("ويعود إلى الشمس كل", "٢٩ أو ٣٠ ليلة").forEach(::see)
+        listOf("والشمس تقطع الطريق في", "سنة").forEach(::see)
+        see("النقط نجوم لامعة قرب الطريق. الأسماء كما يعرفها الناس ، والحدود حدود السماء المتفق عليها.")
         back()
         see("غيّر المدينة")
     }
@@ -265,6 +326,9 @@ class MoonJourneyTest {
     private fun gone(text: String) {
         compose.waitUntil(WAIT) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }
     }
+
+    /** A number in the digits the app writes. */
+    private fun eastern(number: Int): String = number.toString().map { '٠' + (it - '0') }.joinToString("")
 
     private fun back() {
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }

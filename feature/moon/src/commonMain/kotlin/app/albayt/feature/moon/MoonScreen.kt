@@ -35,6 +35,7 @@ import app.albayt.core.domain.MoonOverCity
 import app.albayt.core.domain.MoonTonight
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.model.NightRise
 import app.albayt.feature.moon.resources.Res
 import app.albayt.feature.moon.resources.moon_back
 import app.albayt.feature.moon.resources.moon_city_change
@@ -42,6 +43,13 @@ import app.albayt.feature.moon.resources.moon_city_choose
 import app.albayt.feature.moon.resources.moon_door_crescent
 import app.albayt.feature.moon.resources.moon_door_moments
 import app.albayt.feature.moon.resources.moon_door_month
+import app.albayt.feature.moon.resources.moon_door_rises_after
+import app.albayt.feature.moon.resources.moon_door_rises_before
+import app.albayt.feature.moon.resources.moon_door_rose_after
+import app.albayt.feature.moon.resources.moon_door_rose_before
+import app.albayt.feature.moon.resources.moon_door_sun
+import app.albayt.feature.moon.resources.moon_door_why
+import app.albayt.feature.moon.resources.moon_door_why_line
 import app.albayt.feature.moon.resources.moon_highest
 import app.albayt.feature.moon.resources.moon_lit
 import app.albayt.feature.moon.resources.moon_night
@@ -56,7 +64,9 @@ import app.albayt.feature.moon.resources.moon_rises
 import app.albayt.feature.moon.resources.moon_sets
 import app.albayt.feature.moon.resources.moon_title
 import org.jetbrains.compose.resources.stringResource
+import kotlin.math.abs
 import kotlin.math.roundToLong
+import kotlin.time.Instant
 
 /**
  * The Moon page, tonight, stateless (design v10 H4): the moon at its exact phase with the night of the month, the
@@ -217,54 +227,76 @@ private fun Passage(sky: MoonOverCity, format: AppFormatter) {
     )
 }
 
+/** One door on tonight's page: where it leads, its name, the line of what it holds, and its icon. */
+private class DoorRow(val door: MoonDoor, val title: String, val line: String?, val icon: AppIcon)
+
 /**
- * The doors to the moon's other pages, each with one line of what it holds: «الشهر» with the month and its length,
- * «الهلال القادم» with its month and its evening, «لحظات مميزة» with the nearest of them. A door whose page has
- * nothing for the city is not drawn.
+ * The doors to the moon's other pages, in the board's order, each with one line of what it holds: «القمر والشمس»
+ * with tonight's moonrise against the sunset, «الشهر» with the month and its length, «الهلال القادم» with its month
+ * and its evening, «لماذا يتغيّر», and «لحظات مميزة» with the nearest of them. A door whose page has nothing for
+ * the city is not drawn.
  */
 @Composable
 private fun Doors(doors: MoonDoors, format: AppFormatter, onIntent: (MoonIntent) -> Unit) {
     val month = doors.month
     val crescent = doors.crescent
     val moments = doors.moments
-    if (month == null && crescent == null && moments == null) return
+    val rows = listOfNotNull(
+        // The moon is read against the sun wherever nights can be counted.
+        month?.let {
+            val line = doors.rise?.let { rise -> riseLine(rise, it.asOf, format) }
+            DoorRow(MoonDoor.WithSun, stringResource(Res.string.moon_door_sun), line, AppIcon.WithSun)
+        },
+        month?.let {
+            val line = format.parts(stringResource(monthName(it.name)), nights(it.nights.size, format))
+            DoorRow(MoonDoor.Month, stringResource(Res.string.moon_door_month), line, AppIcon.Calendar)
+        },
+        crescent?.let {
+            val line = format.parts(
+                stringResource(monthName(it.month)),
+                evening(it.first.sunset.time, it.zone, format, it.asOf),
+            )
+            DoorRow(MoonDoor.Crescent, stringResource(Res.string.moon_door_crescent), line, AppIcon.Watch)
+        },
+        DoorRow(
+            MoonDoor.Why,
+            stringResource(Res.string.moon_door_why),
+            stringResource(Res.string.moon_door_why_line),
+            AppIcon.Why,
+        ),
+        moments?.let {
+            val line = momentRows(it.moments).firstOrNull()?.let { row -> momentTitle(row, it, onDoor = true) }
+            DoorRow(MoonDoor.Moments, stringResource(Res.string.moon_door_moments), line, AppIcon.Moments)
+        },
+    )
     RowList {
-        var drawn = false
-        if (month != null) {
-            drawn = true
+        rows.forEachIndexed { index, row ->
+            if (index > 0) Divider()
             ListRow(
-                title = stringResource(Res.string.moon_door_month),
-                subtitle = format.parts(stringResource(monthName(month.name)), nights(month.nights.size, format)),
-                icon = AppIcon.Calendar,
+                title = row.title,
+                subtitle = row.line,
+                icon = row.icon,
                 trailing = RowTrailing.Chevron,
-                onClick = { onIntent(MoonIntent.OpenMonth) },
-            )
-        }
-        if (crescent != null) {
-            if (drawn) Divider()
-            drawn = true
-            ListRow(
-                title = stringResource(Res.string.moon_door_crescent),
-                subtitle = format.parts(
-                    stringResource(monthName(crescent.month)),
-                    evening(crescent.first.sunset.time, crescent.zone, format, crescent.asOf),
-                ),
-                icon = AppIcon.Watch,
-                trailing = RowTrailing.Chevron,
-                onClick = { onIntent(MoonIntent.OpenCrescent) },
-            )
-        }
-        if (moments != null) {
-            if (drawn) Divider()
-            ListRow(
-                title = stringResource(Res.string.moon_door_moments),
-                subtitle = momentRows(moments.moments).firstOrNull()?.let { momentTitle(it, moments, onDoor = true) },
-                icon = AppIcon.Moments,
-                trailing = RowTrailing.Chevron,
-                onClick = { onIntent(MoonIntent.OpenMoments) },
+                onClick = { onIntent(MoonIntent.Open(row.door)) },
             )
         }
     }
+}
+
+/** «أشرق قبل غروب الشمس بـ ٤٨ دقيقة»; a moon still to rise «يشرق». Null on a night with no moonrise to tell. */
+@Composable
+private fun riseLine(rise: NightRise, asOf: Instant, format: AppFormatter): String? {
+    val after = rise.afterSunsetMinutes ?: return null
+    val risen = rise.rise?.let { it.time <= asOf } ?: return null
+    return stringResource(
+        when {
+            after < 0 && risen -> Res.string.moon_door_rose_before
+            after < 0 -> Res.string.moon_door_rises_before
+            risen -> Res.string.moon_door_rose_after
+            else -> Res.string.moon_door_rises_after
+        },
+        bySpan(abs(after), format),
+    )
 }
 
 private const val PER_MILLE = 1000

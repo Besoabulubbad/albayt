@@ -11,6 +11,8 @@ import app.albayt.core.navigation.MoonCrescentKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.MoonMomentsKey
 import app.albayt.core.navigation.MoonMonthKey
+import app.albayt.core.navigation.MoonSunKey
+import app.albayt.core.navigation.MoonWhyKey
 import app.albayt.core.navigation.Navigator
 import app.albayt.core.platform.LocationPermission
 import app.albayt.core.platform.MotionSettings
@@ -31,6 +33,8 @@ fun EntryProviderScope<NavKey>.moonEntries(navigator: Navigator) {
     entry<MoonMonthKey> { MoonMonthRoute(navigator) }
     entry<MoonCrescentKey> { MoonCrescentRoute(navigator) }
     entry<MoonMomentsKey> { MoonMomentsRoute(navigator) }
+    entry<MoonSunKey> { MoonSunRoute(navigator) }
+    entry<MoonWhyKey> { MoonWhyRoute(navigator) }
 }
 
 /** The Moon page with its ViewModel and navigation; [MoonScreen] is the stateless part. */
@@ -102,6 +106,30 @@ fun MoonMomentsRoute(navigator: Navigator, viewModel: MoonMomentsViewModel = koi
     MoonMomentsScreen(state, viewModel::onIntent)
 }
 
+/** The moon with the sun, with its ViewModel and navigation; [MoonSunScreen] is the stateless part. */
+@Composable
+fun MoonSunRoute(navigator: Navigator, viewModel: MoonSunViewModel = koinViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    CollectEffects(viewModel.effects) { effect ->
+        when (effect) {
+            MoonPageEffect.Back -> navigator.back()
+        }
+    }
+    MoonSunScreen(state, viewModel::onIntent)
+}
+
+/** Why the moon changes, with its ViewModel and navigation; [MoonWhyScreen] is the stateless part. */
+@Composable
+fun MoonWhyRoute(navigator: Navigator, viewModel: MoonWhyViewModel = koinViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    CollectEffects(viewModel.effects) { effect ->
+        when (effect) {
+            MoonPageEffect.Back -> navigator.back()
+        }
+    }
+    MoonWhyScreen(state, viewModel::onIntent)
+}
+
 /** How long what the page says of this moment stands before it is read again. */
 private val AGAIN = 1.minutes
 
@@ -111,4 +139,6 @@ val moonModule: Module = module {
     viewModelOf(::MoonMonthViewModel)
     viewModelOf(::MoonCrescentViewModel)
     viewModelOf(::MoonMomentsViewModel)
+    viewModelOf(::MoonSunViewModel)
+    viewModelOf(::MoonWhyViewModel)
 }

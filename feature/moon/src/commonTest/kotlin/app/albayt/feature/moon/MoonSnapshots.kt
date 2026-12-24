@@ -1,12 +1,17 @@
 package app.albayt.feature.moon
 
+import app.albayt.core.domain.RiseWeek
 import app.albayt.core.model.Country
 import app.albayt.core.model.Culmination
 import app.albayt.core.model.HijriMonth
 import app.albayt.core.model.HorizonEvent
 import app.albayt.core.model.MoonPhaseName
+import app.albayt.core.model.NearStar
 import app.albayt.core.model.Place
+import app.albayt.core.model.RoadPosition
+import app.albayt.core.model.RoadStar
 import app.albayt.core.model.SkyPosition
+import app.albayt.core.model.StarGroup
 import app.albayt.core.testing.SnapshotCase
 import kotlinx.datetime.TimeZone
 import kotlin.time.Duration.Companion.days
@@ -56,6 +61,11 @@ internal val moonSnapshots = listOf(
     SnapshotCase("moonCrescent", fullMatrix = true) { MoonCrescentScreen(MoonCrescentUiState(BoardMonth.shaban), {}) },
     SnapshotCase("moonCrescent_plain") { MoonCrescentScreen(MoonCrescentUiState(plainCrescent), {}) },
     SnapshotCase("moonCrescent_south") { MoonCrescentScreen(MoonCrescentUiState(southernCrescent), {}) },
+    // The moon with the sun (H8) and why it changes (H9): the board's evening.
+    SnapshotCase("moonSun", fullMatrix = true) { MoonSunScreen(MoonSunUiState(BoardSky.withSun), {}) },
+    SnapshotCase("moonSun_otherNight") { MoonSunScreen(MoonSunUiState(crescentNight), {}) },
+    SnapshotCase("moonWhy", fullMatrix = true) { MoonWhyScreen(MoonWhyUiState(BoardSky.road), {}) },
+    SnapshotCase("moonWhy_crescent") { MoonWhyScreen(MoonWhyUiState(crescentRoad), {}) },
     // Notable moments (H10).
     SnapshotCase("moonMoments", fullMatrix = true) { MoonMomentsScreen(MoonMomentsUiState(BoardMonth.moments), {}) },
     SnapshotCase("moon_cities_noLocation") {
@@ -183,4 +193,27 @@ private val southernCrescent = BoardMonth.shaban.copy(
     city = sydney,
     zone = TimeZone.of("Australia/Sydney"),
     first = BoardMonth.shaban.first.copy(azimuthFromSunset = 6.3, altitude = 7.2, lagMinutes = 44.0, tilt = 226.0),
+)
+
+/**
+ * A night that is not the winter full moon's: the moon rises after sunset and does not stay all night, the general
+ * sentence is said under the sky, and tonight is not among the week's bars drawn in the accent.
+ */
+private val crescentNight = BoardSky.withSun.copy(
+    winterFullMoon = false,
+    allNight = false,
+    tonight = BoardSky.week[4],
+    tomorrow = BoardSky.week[5],
+    week = RiseWeek(BoardSky.week, tonight = 17),
+)
+
+/** A young moon near the sun: the orbit's moon stands by the sunward side, and the bracket on the road is short. */
+private val crescentRoad = BoardSky.road.copy(
+    phase = MoonPhaseName.WaxingCrescent,
+    phaseAngle = 38.0,
+    road = BoardSky.road.road.copy(
+        moon = RoadPosition(309.9, -3.2, StarGroup.Capricornus, StarGroup.Capricornus),
+        nearestStar = NearStar(RoadStar.Antares, 58.2),
+    ),
+    delayMinutes = 52.0,
 )

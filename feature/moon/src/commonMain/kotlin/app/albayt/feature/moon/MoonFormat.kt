@@ -11,6 +11,7 @@ import app.albayt.feature.moon.resources.moon_by_minutes_few
 import app.albayt.feature.moon.resources.moon_by_minutes_many
 import app.albayt.feature.moon.resources.moon_by_minutes_one
 import app.albayt.feature.moon.resources.moon_by_minutes_two
+import app.albayt.feature.moon.resources.moon_by_span
 import app.albayt.feature.moon.resources.moon_crescent_away_few
 import app.albayt.feature.moon.resources.moon_crescent_away_many
 import app.albayt.feature.moon.resources.moon_crescent_away_one
@@ -153,6 +154,20 @@ internal fun span(minutes: Double, format: AppFormatter): String {
         else -> stringResource(Res.string.moon_span_hours_minutes, format.digits(hours), format.digits(rest))
     }
 }
+
+/** «بـ ٤٨ دقيقة» under an hour, «بـ ١ س و٢٨ د» from an hour on, after a verb. */
+@Composable
+internal fun bySpan(minutes: Double, format: AppFormatter): String {
+    val whole = minutes.roundToInt()
+    return if (whole < MINUTES_IN_HOUR) {
+        byMinutes(whole.coerceAtLeast(1), format)
+    } else {
+        stringResource(Res.string.moon_by_span, span(minutes, format))
+    }
+}
+
+/** The month of the common calendar at [index] of the year, from 0. */
+internal fun monthOfYear(index: Int) = Months[index]
 
 private val Weekdays = listOf(
     Res.string.moon_weekday_monday,

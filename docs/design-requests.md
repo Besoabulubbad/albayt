@@ -118,7 +118,7 @@ Also decided while building, where the package is silent:
 
 - **The moon has light** (owner, 24 December 2026: "don't change its colour, just make it have light"). Wherever the moon is drawn, a soft light of its own lit colour lies around its lit part, outside the disc only: strongest at the moon's edge, gone at half its radius, stronger the more of the moon is lit, none at new moon. The moon's two colours stay as `tokens.json` gives them; the light is the lit colour made faint, not a new colour. On a white ground it can barely show.
 - **The Moon page, tonight (H4) and the city (H4b),** where the board is silent or the app differs from it:
-  - **Not drawn until their pages are built:** the five doors, the bell and «دلّني». A row that leads nowhere is not shown.
+  - **Not drawn until their pages are built:** the bell and «دلّني». A row that leads nowhere is not shown. (All five doors are drawn from the version that brought H8 and H9.)
   - **Room for the light:** the moon sits 40 under the top bar where the board, which draws no light, has 4, so the light is whole.
   - **The top bar's title** is in `title` as on every page; the board draws «القمر» in the smaller `t-sub`.
   - **Directions** are the eight plain ones, with their degrees: الشمال، الشمال الشرقي، الشرق، الجنوب الشرقي، الجنوب، الجنوب الغربي، الغرب، الشمال الغربي. **Months** are the twelve known names: محرم، صفر، ربيع الأول، ربيع الآخر، جمادى الأولى، جمادى الآخرة، رجب، شعبان، رمضان، شوال، ذو القعدة، ذو الحجة.
@@ -144,6 +144,25 @@ Also decided while building, where the package is silent:
   - **«في سماء مظلمة» is not said** beside a meeting with a planet: by the rule every listed meeting is in a dark sky, and the board says it of one and not of the next.
   - **«والقمر يغرب»** is said of an eclipse of the moon when the moon is within 2° of the horizon and sinking as its partial phase ends (on the board's eclipse it sets four minutes after); «والقمر يشرق» when it is that low and climbing as it begins.
   - **Where the engine and the board differ,** the app shows the engine's: the meeting with Jupiter at «٩:٤٩ م» (board «٩:٥١»), the eclipse of the sun from «١١:٤٢ ص» (board «١١:٤١»), and the closest full moon of 2027, «الجمعة ٢٢ يناير», which the board's list leaves out.
+- **The moon with the sun and why it changes (H8, H9),** where the board is silent or the app differs from it:
+  - **The door's line on tonight's page** at any phase: «أشرق» or «يشرق», «قبل غروب الشمس» or «بعد غروب الشمس», and the span, in hours and minutes from an hour on. A night with no moonrise has no line.
+  - **The day's line** runs from the noon of the day tonight's sunset falls on to the noon after.
+  - **By day the page is still the last night's:** its moon's path is the passage the moon was on as that night began (or the next after it), not the one to come. Found on the emulator in the afternoon, where the rows gave the coming night's moon under the past night's name.
+  - **«ويبقى الليل كله»** is said when the moon is up from the sunset to the sunrise after.
+  - **The winter sentence** names northern directions and a moon overhead, so it is said only north of the equator and with the moon at 75° or more; elsewhere the general sentence is said on that night too.
+  - **The week of bars** is the two nights before tonight, tonight, and the four after, as the board's 13 to 19 around 15. **The autumn week** is drawn around the evening of the full moon's date (11 at night there), which gives the board's nights 14 to 20 and its numbers.
+  - **"Near sunset"** is within 40 minutes of it, before or after: the same forty minutes that make a crescent's stay short. The nights counted are the longest run of such nights in the week. Under two, the run is not said.
+  - **A week that crosses two months** names both: «بالدقائق ، من ليلة ٢٨ من رجب إلى ليلة ٤ من شعبان».
+  - **A night with no moonrise** has «—» over an empty bar. What a body does not do that day is «—» in the rows.
+  - **A gibbous moon,** which the designer's four sentences do not cover: «الليلة القمر بين جنب الشمس ومقابلتها ، فنرى أكثر وجهه المضيء.»
+  - **The moon's group** is the stretch of the road it is over, by its place along the road. On about one night in ten the moon is in a neighbour of that group or in none of the thirteen; the strip and the sentence then still name the stretch.
+  - **The nine stars' names:** الثريا، الدبران، قرن الثور، الهنعة، رأس التوأم المقدم، رأس التوأم المؤخر، قلب الأسد، السماك الأعزل، قلب العقرب. Each is said after «نجم» but الثريا, which is a cluster. The board names «قرن الثور» only.
+  - **«١٣°»** is the moon's mean way in a day and does not change with the night; the row beside it, the delay, is tonight's own.
+  - **The names on the strip** go alternately over and under it; a name with no room beside the one before it goes a line further out. The sun's and the moon's words are moved apart when the two are close.
+  - **The drawings' words** follow the text size up to 130%, since a drawing has no more room than its width; the sentences under them follow it all the way. The two drawings that are lines of words (the day's line, the strip) grow taller with their words.
+  - **Their rows speak whole** to a screen reader: «يشرق من ، القمر ٥٧° ، الشمس ١١٧°», «الليلة ١٥ ، ٦٤ دقيقة».
+  - **Sizes read from the board:** a compare column (74), a delay bar (26 wide, 0.65 for each minute).
+  - **Where nights cannot be counted** the page of the moon with the sun has nothing to read and its door is not shown; why it changes needs only a city.
 
 - **A required update found in the background** takes U4's title in its notification, «حدّث البيت لتكمل», in place of «تحديث متوفر للبيت». Once it downloads, is ready or stops, the notification says so with U6's own titles, as for any update.
 - **Installing, which the board does not draw:** from «ثبّت» until Android's installer is done, closed or stopped, the update's line, its row and the required update's page read «يُثبَّت التحديث», with the turning ring (`.spin`) where the button was. The words under them stay.

@@ -90,4 +90,7 @@
     <string name="sources_cities">قائمة المدن</string>
     <string name="sources_cities_from">GeoNames</string>
     <string name="sources_cities_terms">رخصة CC BY 4.0</string>
+    <string name="sources_stars">مواقع النجوم اللامعة</string>
+    <string name="sources_stars_from">Yale Bright Star Catalogue</string>
+    <string name="sources_stars_by">Hoffleit و Warren ، ١٩٩١</string>
 </resources>
