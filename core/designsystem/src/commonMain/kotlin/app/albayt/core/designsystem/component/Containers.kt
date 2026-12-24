@@ -132,8 +132,9 @@ private fun Modifier.toggles(toggle: RowTrailing.Toggle, shape: Shape): Modifier
 
 /**
  * A list row (the board's `.row`): at least 48 high (56 when [settings]), 10 above and below and 12 at its sides, an
- * optional leading icon in `textMuted`, the title in `label`, an optional subtitle in `meta`, and a [trailing]
- * part. Rows inside one list are split by `lineSoft` (the caller's [Divider]).
+ * optional leading icon in `textMuted`, the title in `label`, an optional subtitle in `meta`, an optional [note]
+ * under it in `caption` (the third line of a notable moment, H10), and a [trailing] part. Rows inside one list are
+ * split by `lineSoft` (the caller's [Divider]).
  *
  * From large text (150%) a row's button goes under its words, at the row's end (design answers, sizes).
  */
@@ -145,6 +146,7 @@ fun ListRow(
     icon: AppIcon? = null,
     trailing: RowTrailing = RowTrailing.None,
     settings: Boolean = false,
+    note: String? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
@@ -174,6 +176,7 @@ fun ListRow(
             Column(Modifier.weight(1f)) {
                 BasicText(title, style = AppTheme.text.label.copy(color = colors.text))
                 if (subtitle != null) BasicText(subtitle, style = AppTheme.text.meta.copy(color = colors.textMuted))
+                if (note != null) BasicText(note, style = AppTheme.text.caption.copy(color = colors.textMuted))
             }
             if (!under) RowEnd(trailing)
         }

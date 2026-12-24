@@ -1,0 +1,208 @@
+package app.albayt.feature.moon
+
+import app.albayt.core.common.AppClock
+import app.albayt.core.data.SkyRepository
+import app.albayt.core.domain.CityChoice
+import app.albayt.core.domain.GetMoonMonth
+import app.albayt.core.domain.GetNextCrescent
+import app.albayt.core.domain.GetNotableMoments
+import app.albayt.core.domain.NightName
+import app.albayt.core.model.HijriMonth
+import app.albayt.core.model.LunarNight
+import app.albayt.core.model.MoonState
+import app.albayt.core.model.NotableMoment
+import app.albayt.core.model.Place
+import app.albayt.core.model.SkyPath
+import app.albayt.core.model.SkyPosition
+import app.albayt.core.testing.TestDispatcherProvider
+import app.albayt.core.testing.runAppTest
+import app.cash.turbine.test
+import kotlinx.datetime.TimeZone
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+
+/** The moon's month, its next crescent and its notable moments (design v10 H5, H6, H10) over the board's calendar. */
+class MoonPagesViewModelTest {
+
+    private val clock = object : AppClock {
+        override val timeZone: TimeZone = BoardEvening.zone
+        override fun now(): Instant = BoardEvening.at
+    }
+
+    private val sky = object : SkyRepository {
+        override fun moon(at: Instant): MoonState = error("unused")
+        override fun nextNewMoon(after: Instant): Instant = error("unused")
+        override fun lunarNight(place: Place, at: Instant): LunarNight? = BoardEvening.night
+        override fun moonPosition(place: Place, at: Instant): SkyPosition = error("unused")
+        override fun moonPath(place: Place, at: Instant): SkyPath = error("unused")
+    }
+
+    private val amman = BoardEvening.amman
+    private val choice = CityChoice(FakePrefs(), FakeCities(amman), clock)
+
+    // ---- The month
+
+    private fun month(dispatchers: TestDispatcherProvider, calendar: BoardCalendar = BoardCalendar()) =
+        MoonMonthViewModel(GetMoonMonth(calendar, clock), choice, dispatchers)
+
+    @Test
+    fun the_month_opens_on_tonight_with_every_night_of_it() = runAppTest { dispatchers ->
+        choice.choose(amman)
+        val page = month(dispatchers)
+        assertEquals(MoonMonthUiState(), page.state.value, "nothing is shown before the month is computed")
+        testScheduler.advanceUntilIdle()
+        val shown = assertNotNull(page.state.value.month)
+        assertEquals(HijriMonth.Rajab, shown.name)
+        assertEquals(30, shown.nights.size)
+        assertEquals(15, shown.tonight)
+        assertEquals(14, page.state.value.selected, "the card opens on tonight, the fifteenth night")
+        assertEquals(NightName.Full, shown.nights[page.state.value.selected].name)
+        assertFalse(page.state.value.unavailable)
+    }
+
+    @Test
+    fun a_tap_on_a_night_shows_that_night() = runAppTest { dispatchers ->
+        choice.choose(amman)
+        val page = month(dispatchers)
+        testScheduler.advanceUntilIdle()
+        page.onIntent(MoonMonthIntent.Select(29))
+        assertEquals(29, page.state.value.selected)
+        assertFalse(page.state.value.month!!.nights[29].moon.seen, "the last night's moon is never up in the dark")
+        // A place outside the month is the nearest night of it.
+        page.onIntent(MoonMonthIntent.Select(99))
+        assertEquals(29, page.state.value.selected)
+    }
+
+    @Test
+    fun the_arrows_go_to_the_month_before_and_after_and_open_on_its_first_night() = runAppTest { dispatchers ->
+        choice.choose(amman)
+        val page = month(dispatchers)
+        testScheduler.advanceUntilIdle()
+        val rajab = assertNotNull(page.state.value.month)
+        page.onIntent(MoonMonthIntent.Later)
+        testScheduler.advanceUntilIdle()
+        val later = assertNotNull(page.state.value.month)
+        assertTrue(later.nights.first().night.began > rajab.nights.last().night.began)
+        assertNull(later.tonight, "no night of another month is tonight")
+        assertEquals(0, page.state.value.selected)
+        page.onIntent(MoonMonthIntent.Earlier)
+        testScheduler.advanceUntilIdle()
+        assertEquals(15, page.state.value.month?.tonight, "back in the month now, tonight is marked again")
+        assertEquals(14, page.state.value.selected)
+    }
+
+    @Test
+    fun an_arrow_towards_a_month_that_cannot_be_counted_does_nothing() = runAppTest { dispatchers ->
+        // Far in the north: the month after falls in days without a sunset.
+        val ends = Instant.parse("2027-01-08T14:48:12Z")
+        choice.choose(amman)
+        val page = month(dispatchers, BoardCalendar(countable = { it < ends }))
+        testScheduler.advanceUntilIdle()
+        val rajab = assertNotNull(page.state.value.month)
+        assertNull(rajab.later)
+        page.onIntent(MoonMonthIntent.Later)
+        testScheduler.advanceUntilIdle()
+        assertEquals(rajab, page.state.value.month)
+    }
+
+    @Test
+    fun without_a_city_or_a_count_the_month_is_unavailable() = runAppTest { dispatchers ->
+        val nowhere = month(dispatchers)
+        testScheduler.advanceUntilIdle()
+        assertEquals(MoonMonthUiState(unavailable = true), nowhere.state.value)
+        choice.choose(amman)
+        val polar = month(dispatchers, BoardCalendar(countable = { false }))
+        testScheduler.advanceUntilIdle()
+        assertEquals(MoonMonthUiState(unavailable = true), polar.state.value)
+    }
+
+    @Test
+    fun back_leaves_the_month() = runAppTest { dispatchers ->
+        val page = month(dispatchers)
+        page.effects.test {
+            page.onIntent(MoonMonthIntent.Back)
+            assertEquals(MoonMonthEffect.Back, awaitItem())
+        }
+    }
+
+    // ---- The next crescent
+
+    @Test
+    fun the_crescent_page_has_the_evening_to_look_and_its_neighbours() = runAppTest { dispatchers ->
+        choice.choose(amman)
+        val page = MoonCrescentViewModel(GetNextCrescent(BoardCalendar(), sky, clock), choice, dispatchers)
+        assertEquals(MoonCrescentUiState(), page.state.value)
+        testScheduler.advanceUntilIdle()
+        val crescent = assertNotNull(page.state.value.crescent)
+        assertEquals(HijriMonth.Shaban, crescent.month)
+        assertEquals(16, crescent.nightsAway)
+        assertTrue(crescent.hardToSee)
+        assertEquals(BoardMonth.shaban.first, crescent.first)
+        page.effects.test {
+            page.onIntent(MoonPageIntent.Back)
+            assertEquals(MoonPageEffect.Back, awaitItem())
+        }
+    }
+
+    @Test
+    fun where_the_first_night_cannot_be_found_the_crescent_page_is_unavailable() = runAppTest { dispatchers ->
+        choice.choose(amman)
+        val calendar = BoardCalendar(countable = { false })
+        val page = MoonCrescentViewModel(GetNextCrescent(calendar, sky, clock), choice, dispatchers)
+        testScheduler.advanceUntilIdle()
+        assertEquals(MoonCrescentUiState(unavailable = true), page.state.value)
+    }
+
+    // ---- Notable moments
+
+    @Test
+    fun the_moments_page_lists_what_is_ahead_for_the_city() = runAppTest { dispatchers ->
+        choice.choose(amman)
+        val page = MoonMomentsViewModel(GetNotableMoments(BoardCalendar(), sky, clock), choice, dispatchers)
+        assertEquals(MoonMomentsUiState(), page.state.value)
+        testScheduler.advanceUntilIdle()
+        val ahead = assertNotNull(page.state.value.moments)
+        assertEquals(BoardMonth.moments.moments, ahead.moments, "the eclipse beyond twelve months is listed once")
+        assertEquals(amman, ahead.city)
+        page.effects.test {
+            page.onIntent(MoonPageIntent.Back)
+            assertEquals(MoonPageEffect.Back, awaitItem())
+        }
+    }
+
+    @Test
+    fun without_a_city_the_moments_page_is_unavailable() = runAppTest { dispatchers ->
+        val page = MoonMomentsViewModel(GetNotableMoments(BoardCalendar(), sky, clock), choice, dispatchers)
+        testScheduler.advanceUntilIdle()
+        assertEquals(MoonMomentsUiState(unavailable = true), page.state.value)
+    }
+
+    // ---- The rows of the moments
+
+    @Test
+    fun the_names_of_one_full_moon_are_one_row_with_the_seasons_name_first() {
+        val rows = momentRows(BoardMonth.moments.moments)
+        val first = rows.first()
+        assertEquals(2, first.moments.size)
+        assertTrue(first.moments[0] is NotableMoment.WinterFullMoon, "«بدر الشتاء» is said before «أقرب بدر»")
+        assertTrue(first.moments[1] is NotableMoment.FullMoonDistance)
+        // Every other moment is a row of its own, in time order.
+        assertEquals(BoardMonth.moments.moments.size - 1, rows.size)
+        assertEquals(rows.map { it.at }.sorted(), rows.map { it.at })
+        assertTrue(rows.drop(1).all { it.moments.size == 1 })
+    }
+
+    @Test
+    fun a_moment_in_the_night_now_is_tonight_and_no_other_is() {
+        val ahead = BoardMonth.moments
+        val rows = momentRows(ahead.moments)
+        assertTrue(ahead.isTonight(rows[0]), "the full moon of 4:28 in the morning falls in tonight")
+        assertFalse(ahead.isTonight(rows[1]))
+        assertFalse(ahead.copy(tonight = null).isTonight(rows[0]), "where nights cannot be counted nothing is tonight")
+    }
+}

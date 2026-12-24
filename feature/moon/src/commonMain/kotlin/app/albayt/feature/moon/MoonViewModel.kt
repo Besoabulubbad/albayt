@@ -4,8 +4,12 @@ import androidx.lifecycle.viewModelScope
 import app.albayt.core.common.AppResult
 import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.domain.CityChoice
+import app.albayt.core.domain.GetMoonDoors
 import app.albayt.core.domain.GetMoonTonight
 import app.albayt.core.model.City
+import app.albayt.core.navigation.MoonCrescentKey
+import app.albayt.core.navigation.MoonMomentsKey
+import app.albayt.core.navigation.MoonMonthKey
 import app.albayt.core.platform.LocationPermission
 import app.albayt.core.platform.LocationProvider
 import app.albayt.core.ui.ScreenViewModel
@@ -15,6 +19,7 @@ import kotlinx.coroutines.withContext
 
 class MoonViewModel(
     private val getMoon: GetMoonTonight,
+    private val getDoors: GetMoonDoors,
     private val choice: CityChoice,
     private val location: LocationProvider,
     private val dispatchers: DispatcherProvider,
@@ -24,6 +29,7 @@ class MoonViewModel(
     private var city: City? = null
     private var cityRead = false
     private var reading: Job? = null
+    private var readingDoors: Job? = null
     private var searching: Job? = null
 
     init {
@@ -32,24 +38,28 @@ class MoonViewModel(
                 city = chosen
                 cityRead = true
                 read()
+                readDoors()
             }
         }
     }
 
     override fun handle(intent: MoonIntent) {
         when (intent) {
-            // Before the city is read there is nothing to read the moon for; it is read as soon as it is.
-            MoonIntent.Shown -> if (cityRead) read()
+            MoonIntent.Shown -> {
+                read()
+                readDoors()
+            }
+            MoonIntent.Tick -> read()
             MoonIntent.Back -> sendEffect(MoonEffect.Back)
+            MoonIntent.OpenMonth -> sendEffect(MoonEffect.Open(MoonMonthKey))
+            MoonIntent.OpenCrescent -> sendEffect(MoonEffect.Open(MoonCrescentKey))
+            MoonIntent.OpenMoments -> sendEffect(MoonEffect.Open(MoonMomentsKey))
             MoonIntent.OpenCities -> {
                 setState { copy(cities = CitySheet()) }
                 find("")
             }
             MoonIntent.CloseCities -> close()
-            is MoonIntent.Search -> if (currentState.cities != null) {
-                setState { copy(cities = cities?.copy(query = intent.query, searching = true)) }
-                find(intent.query)
-            }
+            is MoonIntent.Search -> search(intent.query)
             is MoonIntent.Choose -> viewModelScope.launch {
                 choice.choose(intent.city)
                 close()
@@ -59,14 +69,38 @@ class MoonViewModel(
         }
     }
 
-    /** Everything is computed on the phone, off the main thread; a newer reading takes the place of an older one. */
+    /**
+     * Everything is computed on the phone, off the main thread; a newer reading takes the place of an older one.
+     * Before the city is read there is nothing to read the moon for: it is read as soon as it is.
+     */
     private fun read() {
+        if (!cityRead) return
         reading?.cancel()
         reading = viewModelScope.launch {
             val chosen = city
             val moon = withContext(dispatchers.default) { getMoon(chosen) }
             setState { copy(moon = moon) }
         }
+    }
+
+    /**
+     * What the doors say: the month, the next crescent and the nearest moment. They change by the night, not by the
+     * minute, so they are read when the page comes on screen and when the city changes.
+     */
+    private fun readDoors() {
+        if (!cityRead) return
+        readingDoors?.cancel()
+        readingDoors = viewModelScope.launch {
+            val doors = city?.let { withContext(dispatchers.default) { getDoors(it) } }
+            setState { copy(doors = doors) }
+        }
+    }
+
+    /** What is typed shows at once; its cities follow. Typing with no sheet open is nothing. */
+    private fun search(query: String) {
+        if (currentState.cities == null) return
+        setState { copy(cities = cities?.copy(query = query, searching = true)) }
+        find(query)
     }
 
     /** The cities for [query]: what is offered before typing, or what the whole list has for it. */

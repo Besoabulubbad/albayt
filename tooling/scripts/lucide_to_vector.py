@@ -42,6 +42,8 @@ ICONS = [
     "lock", "user",
     # The moon page (H4): where the moon is now.
     "target",
+    # The moon's other pages (H5, H6, H10): their doors, and the arrows between months.
+    "calendar", "eye", "chevron-right",
 ]
 
 

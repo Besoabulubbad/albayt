@@ -1,28 +1,27 @@
 package app.albayt.feature.moon
 
 import app.albayt.core.common.AppClock
-import app.albayt.core.data.CityRepository
-import app.albayt.core.data.PreferencesRepository
 import app.albayt.core.data.SkyRepository
 import app.albayt.core.domain.CityChoice
 import app.albayt.core.domain.GetMoonTonight
-import app.albayt.core.model.City
 import app.albayt.core.model.Country
+import app.albayt.core.model.HijriMonth
 import app.albayt.core.model.LunarNight
 import app.albayt.core.model.MoonPhaseName
 import app.albayt.core.model.MoonState
+import app.albayt.core.model.NotableMoment
 import app.albayt.core.model.Place
 import app.albayt.core.model.SkyPath
 import app.albayt.core.model.SkyPosition
+import app.albayt.core.navigation.MoonCrescentKey
+import app.albayt.core.navigation.MoonMomentsKey
+import app.albayt.core.navigation.MoonMonthKey
 import app.albayt.core.platform.GeoPoint
 import app.albayt.core.platform.LocationPermission
 import app.albayt.core.testing.FakeLocationProvider
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import app.cash.turbine.test
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -74,13 +73,14 @@ class MoonViewModelTest {
     private val arabia = Country("SA", "المملكة العربية السعودية", "Saudi Arabia")
     private val mecca = city(104515, "مكة المكرمة", arabia, Place(21.427, 39.826), "Asia/Riyadh")
 
-    private val prefs = Prefs()
-    private val cities = Cities(amman, mecca, irbid, jerash)
+    private val prefs = FakePrefs()
+    private val cities = FakeCities(amman, mecca, irbid, jerash)
     private val choice = CityChoice(prefs, cities, clock)
     private val location = FakeLocationProvider()
+    private var calendar = BoardCalendar()
 
     private fun viewModel(dispatchers: TestDispatcherProvider) =
-        MoonViewModel(GetMoonTonight(sky, clock), choice, location, dispatchers)
+        MoonViewModel(GetMoonTonight(sky, clock), doorsOver(calendar, sky, clock), choice, location, dispatchers)
 
     // ---- Tonight
 
@@ -129,6 +129,67 @@ class MoonViewModelTest {
         moon.onIntent(MoonIntent.Shown)
         testScheduler.advanceUntilIdle()
         assertEquals(67.2, moon.state.value.moon?.sky?.now?.altitude, "an hour on, the moon stands higher")
+    }
+
+    @Test
+    fun a_minute_on_the_page_reads_the_moon_again_and_leaves_the_doors() = runAppTest { dispatchers ->
+        choice.choose(amman)
+        val moon = viewModel(dispatchers)
+        testScheduler.advanceUntilIdle()
+        val doors = assertNotNull(moon.state.value.doors)
+        now += 1.hours
+        moon.onIntent(MoonIntent.Tick)
+        testScheduler.advanceUntilIdle()
+        assertEquals(67.2, moon.state.value.moon?.sky?.now?.altitude)
+        assertTrue(doors === moon.state.value.doors, "the doors change by the night, not by the minute")
+    }
+
+    // ---- The doors
+
+    @Test
+    fun without_a_city_there_are_no_doors() = runAppTest { dispatchers ->
+        val moon = viewModel(dispatchers)
+        testScheduler.advanceUntilIdle()
+        assertNull(moon.state.value.doors)
+    }
+
+    @Test
+    fun with_a_city_the_doors_say_the_month_the_next_crescent_and_the_nearest_moment() = runAppTest { dispatchers ->
+        choice.choose(amman)
+        val moon = viewModel(dispatchers)
+        testScheduler.advanceUntilIdle()
+        val doors = assertNotNull(moon.state.value.doors)
+        assertEquals(amman.id, doors.cityId)
+        assertEquals(HijriMonth.Rajab, doors.month?.name)
+        assertEquals(30, doors.month?.nights?.size)
+        assertEquals(HijriMonth.Shaban, doors.crescent?.month)
+        assertEquals(16, doors.crescent?.nightsAway)
+        assertTrue(doors.moments?.moments?.first() is NotableMoment.FullMoonDistance)
+    }
+
+    @Test
+    fun where_the_month_cannot_be_counted_its_door_and_the_crescents_are_gone() = runAppTest { dispatchers ->
+        calendar = BoardCalendar(countable = { false })
+        choice.choose(amman)
+        val moon = viewModel(dispatchers)
+        testScheduler.advanceUntilIdle()
+        val doors = assertNotNull(moon.state.value.doors)
+        assertNull(doors.month)
+        assertNull(doors.crescent)
+        assertNotNull(doors.moments, "the moments need no count of nights")
+    }
+
+    @Test
+    fun each_door_opens_its_page_on_top_of_this_one() = runAppTest { dispatchers ->
+        val moon = viewModel(dispatchers)
+        moon.effects.test {
+            moon.onIntent(MoonIntent.OpenMonth)
+            assertEquals(MoonEffect.Open(MoonMonthKey), awaitItem())
+            moon.onIntent(MoonIntent.OpenCrescent)
+            assertEquals(MoonEffect.Open(MoonCrescentKey), awaitItem())
+            moon.onIntent(MoonIntent.OpenMoments)
+            assertEquals(MoonEffect.Open(MoonMomentsKey), awaitItem())
+        }
     }
 
     @Test
@@ -295,35 +356,5 @@ class MoonViewModelTest {
         assertFalse(moon.state.value.cities?.noLocation == true, "trying again takes the words back")
         testScheduler.advanceUntilIdle()
         assertEquals(jerash, moon.state.value.moon?.sky?.city)
-    }
-
-    // ---- Fakes
-
-    /** The list in the order given, which stands for largest first. */
-    private class Cities(private vararg val all: City) : CityRepository {
-        override suspend fun search(query: String, limit: Int): List<City> = all.filter { query in it.name }.take(limit)
-
-        override suspend fun largest(timeZone: String?, limit: Int): List<City> =
-            all.filter { it.timeZone == timeZone }.ifEmpty { all.toList() }.take(limit)
-
-        override suspend fun nearest(latitude: Double, longitude: Double): City = all.minBy {
-            val north = it.place.latitude - latitude
-            val east = it.place.longitude - longitude
-            north * north + east * east
-        }
-
-        override suspend fun byId(id: Long): City? = all.firstOrNull { it.id == id }
-    }
-
-    private class Prefs : PreferencesRepository {
-        private val values = MutableStateFlow(emptyMap<String, String>())
-        fun kept(): Map<String, String> = values.value
-        override fun observe(key: String): Flow<String?> = values.map { it[key] }
-        override suspend fun put(key: String, value: String) {
-            values.value += key to value
-        }
-        override suspend fun remove(key: String) {
-            values.value -= key
-        }
     }
 }

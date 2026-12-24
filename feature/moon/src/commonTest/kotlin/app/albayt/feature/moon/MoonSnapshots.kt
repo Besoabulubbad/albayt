@@ -2,12 +2,14 @@ package app.albayt.feature.moon
 
 import app.albayt.core.model.Country
 import app.albayt.core.model.Culmination
+import app.albayt.core.model.HijriMonth
 import app.albayt.core.model.HorizonEvent
 import app.albayt.core.model.MoonPhaseName
 import app.albayt.core.model.Place
 import app.albayt.core.model.SkyPosition
 import app.albayt.core.testing.SnapshotCase
 import kotlinx.datetime.TimeZone
+import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
 /**
@@ -17,7 +19,11 @@ import kotlin.time.Instant
  * `moon` is the board's own evening, to be read against the board: Amman, 23 December 2026.
  */
 internal val moonSnapshots = listOf(
-    SnapshotCase("moon", fullMatrix = true) { MoonScreen(MoonUiState(BoardEvening.tonight), {}) },
+    SnapshotCase("moon", fullMatrix = true) {
+        MoonScreen(MoonUiState(BoardEvening.tonight, doors = BoardMonth.doors), {})
+    },
+    // The doors are still on their way, or the city has nothing for any of them.
+    SnapshotCase("moon_noDoors") { MoonScreen(MoonUiState(BoardEvening.tonight), {}) },
     SnapshotCase("moon_noCity") { MoonScreen(MoonUiState(BoardEvening.moon), {}) },
     SnapshotCase("moon_down") { MoonScreen(MoonUiState(morning), {}) },
     SnapshotCase("moon_crescentInTheSouth") { MoonScreen(MoonUiState(crescentOverSydney), {}) },
@@ -37,6 +43,21 @@ internal val moonSnapshots = listOf(
         val sheet = CitySheet(cities = offered, searching = false, locating = true)
         MoonScreen(MoonUiState(BoardEvening.moon, sheet), {}, reducedMotion = true)
     },
+    // The month (H5): tonight ringed and chosen; another night chosen; the night the moon is not seen; another month.
+    SnapshotCase(
+        "moonMonth",
+        fullMatrix = true,
+    ) { MoonMonthScreen(MoonMonthUiState(BoardMonth.rajab, selected = 14), {}) },
+    SnapshotCase("moonMonth_anotherNight") { MoonMonthScreen(MoonMonthUiState(BoardMonth.rajab, selected = 19), {}) },
+    SnapshotCase("moonMonth_notSeen") { MoonMonthScreen(MoonMonthUiState(BoardMonth.rajab, selected = 29), {}) },
+    SnapshotCase("moonMonth_another") { MoonMonthScreen(MoonMonthUiState(anotherMonth, selected = 0), {}) },
+    SnapshotCase("moonMonth_unavailable") { MoonMonthScreen(MoonMonthUiState(unavailable = true), {}) },
+    // The next crescent (H6): the board's, low and thin; one that is plain to see; one seen from the south.
+    SnapshotCase("moonCrescent", fullMatrix = true) { MoonCrescentScreen(MoonCrescentUiState(BoardMonth.shaban), {}) },
+    SnapshotCase("moonCrescent_plain") { MoonCrescentScreen(MoonCrescentUiState(plainCrescent), {}) },
+    SnapshotCase("moonCrescent_south") { MoonCrescentScreen(MoonCrescentUiState(southernCrescent), {}) },
+    // Notable moments (H10).
+    SnapshotCase("moonMoments", fullMatrix = true) { MoonMomentsScreen(MoonMomentsUiState(BoardMonth.moments), {}) },
     SnapshotCase("moon_cities_noLocation") {
         MoonScreen(
             MoonUiState(BoardEvening.moon, CitySheet(cities = offered, searching = false, noLocation = true)),
@@ -129,4 +150,37 @@ private val found = listOf(
     city(101, "الزرقاء", egypt, Place(31.21, 31.64), "Africa/Cairo").copy(region = "دمياط"),
     city(102, "الزرقاء", syria, Place(35.1, 36.7), "Asia/Damascus").copy(region = "حماة"),
     city(103, "Zarqa Springs", unitedStates, Place(40.0, -90.0), "America/Chicago").copy(hasArabicName = false),
+)
+
+/** The month after, reached by its arrow: no night of it is tonight, and none comes after it that can be counted. */
+private val anotherMonth = BoardMonth.rajab.copy(
+    name = HijriMonth.Shaban,
+    nights = BoardMonth.nights.take(29).map {
+        it.copy(
+            night = it.night.copy(began = it.night.began + 30.days),
+            moon = it.moon.copy(began = it.moon.began + 30.days),
+        )
+    },
+    tonight = null,
+    later = null,
+)
+
+/** A crescent high and long after the sun: nothing is said about missing it. */
+private val plainCrescent = BoardMonth.shaban.copy(
+    month = HijriMonth.Ramadan,
+    nightsAway = 2,
+    first = BoardMonth.shaban.first.copy(
+        lagMinutes = 68.0,
+        altitude = 12.6,
+        azimuthFromSunset = -8.4,
+        litFraction = 0.021,
+    ),
+    before = BoardMonth.shaban.before.copy(lagMinutes = 14.0, ageHours = -3.0),
+)
+
+/** Seen from the south, the crescent stands to the right of the sunset point and leans the other way. */
+private val southernCrescent = BoardMonth.shaban.copy(
+    city = sydney,
+    zone = TimeZone.of("Australia/Sydney"),
+    first = BoardMonth.shaban.first.copy(azimuthFromSunset = 6.3, altitude = 7.2, lagMinutes = 44.0, tilt = 226.0),
 )

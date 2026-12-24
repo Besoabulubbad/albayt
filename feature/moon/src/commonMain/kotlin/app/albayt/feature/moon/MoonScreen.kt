@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.ThemeMode
+import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.Fact
 import app.albayt.core.designsystem.component.FactCard
 import app.albayt.core.designsystem.component.FactColumns
@@ -29,6 +30,7 @@ import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.domain.MoonDoors
 import app.albayt.core.domain.MoonOverCity
 import app.albayt.core.domain.MoonTonight
 import app.albayt.core.localization.AppFormatter
@@ -37,8 +39,9 @@ import app.albayt.feature.moon.resources.Res
 import app.albayt.feature.moon.resources.moon_back
 import app.albayt.feature.moon.resources.moon_city_change
 import app.albayt.feature.moon.resources.moon_city_choose
-import app.albayt.feature.moon.resources.moon_degrees
-import app.albayt.feature.moon.resources.moon_distance
+import app.albayt.feature.moon.resources.moon_door_crescent
+import app.albayt.feature.moon.resources.moon_door_moments
+import app.albayt.feature.moon.resources.moon_door_month
 import app.albayt.feature.moon.resources.moon_highest
 import app.albayt.feature.moon.resources.moon_lit
 import app.albayt.feature.moon.resources.moon_night
@@ -52,13 +55,8 @@ import app.albayt.feature.moon.resources.moon_now_rises
 import app.albayt.feature.moon.resources.moon_rises
 import app.albayt.feature.moon.resources.moon_sets
 import app.albayt.feature.moon.resources.moon_title
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
-import kotlin.math.roundToInt
 import kotlin.math.roundToLong
-import kotlin.time.Duration.Companion.seconds
-import kotlin.time.Instant
 
 /**
  * The Moon page, tonight, stateless (design v10 H4): the moon at its exact phase with the night of the month, the
@@ -68,8 +66,9 @@ import kotlin.time.Instant
  * - **Always dark,** whatever the app's look.
  * - **Without a city** everything that needs a place, the night of the month included, is replaced by the one row
  *   «اختر مدينتك لترى الشروق والغروب».
- * - The doors to the other moon pages, the bell and «دلّني» join the page as those pages are built: a row that leads
- *   nowhere is not shown.
+ * - **The doors** to the moon's other pages: the month, the next crescent and the notable moments, each with one
+ *   line of what it holds. The doors to the pages not built yet, the bell and «دلّني» join as those are built: a row
+ *   that leads nowhere is not shown.
  */
 @Composable
 fun MoonScreen(
@@ -91,7 +90,7 @@ fun MoonScreen(
                     back = TopBarBack(stringResource(Res.string.moon_back)) { onIntent(MoonIntent.Back) },
                 )
                 // Nothing is drawn before the first values: they are computed on the phone, at once.
-                state.moon?.let { Tonight(it, format, onOpenCities = { onIntent(MoonIntent.OpenCities) }) }
+                state.moon?.let { Tonight(it, state.doors, format, onIntent) }
             }
             ModalSheet(
                 visible = state.cities != null,
@@ -105,16 +104,13 @@ fun MoonScreen(
 }
 
 @Composable
-private fun Tonight(moon: MoonTonight, format: AppFormatter, onOpenCities: () -> Unit) {
+private fun Tonight(moon: MoonTonight, doors: MoonDoors?, format: AppFormatter, onIntent: (MoonIntent) -> Unit) {
     val sky = moon.sky
     val night = sky?.night
     val phase = stringResource(phaseName(moon.phase))
     val lit = stringResource(Res.string.moon_lit, format.tenths((moon.litFraction * PER_MILLE).roundToLong()))
-    // The distance is good to about 50 km, so it is told to the nearest hundred.
-    val distance = stringResource(
-        Res.string.moon_distance,
-        format.number((moon.distanceKm / HUNDRED_KM).roundToLong() * HUNDRED_KM),
-    )
+    val distance = distance(moon.distanceKm, format)
+    val onOpenCities = { onIntent(MoonIntent.OpenCities) }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = Space.s14)) {
         MoonHead(
             lit = moon.litFraction.toFloat(),
@@ -145,6 +141,8 @@ private fun Tonight(moon: MoonTonight, format: AppFormatter, onOpenCities: () ->
             } else {
                 Now(sky, format)
                 Passage(sky, format)
+                // The doors are for the city the page shows; while another's are on their way, none is drawn.
+                doors?.takeIf { it.cityId == sky.city.id }?.let { Doors(it, format, onIntent) }
                 RowList {
                     ListRow(
                         title = sky.city.name,
@@ -219,23 +217,54 @@ private fun Passage(sky: MoonOverCity, format: AppFormatter) {
     )
 }
 
-/** «الشمال الشرقي ، ٥٧°»: a direction in one of eight names, with its degrees from north. */
+/**
+ * The doors to the moon's other pages, each with one line of what it holds: «الشهر» with the month and its length,
+ * «الهلال القادم» with its month and its evening, «لحظات مميزة» with the nearest of them. A door whose page has
+ * nothing for the city is not drawn.
+ */
 @Composable
-private fun towards(azimuth: Double, format: AppFormatter): String =
-    format.parts(stringResource(directionName(azimuth)), degrees(azimuth, format))
-
-/** Whole degrees: «٥٧°». A full turn is the north again. */
-@Composable
-private fun degrees(value: Double, format: AppFormatter): String =
-    stringResource(Res.string.moon_degrees, format.digits(value.roundToInt().mod(FULL_TURN)))
-
-/** A moment as the city's own clock shows it, to the nearest minute: «٤:٤٩ م». */
-private fun AppFormatter.time(at: Instant, zone: TimeZone): String {
-    val local = (at + HALF_MINUTE).toLocalDateTime(zone)
-    return clock(local.hour, local.minute)
+private fun Doors(doors: MoonDoors, format: AppFormatter, onIntent: (MoonIntent) -> Unit) {
+    val month = doors.month
+    val crescent = doors.crescent
+    val moments = doors.moments
+    if (month == null && crescent == null && moments == null) return
+    RowList {
+        var drawn = false
+        if (month != null) {
+            drawn = true
+            ListRow(
+                title = stringResource(Res.string.moon_door_month),
+                subtitle = format.parts(stringResource(monthName(month.name)), nights(month.nights.size, format)),
+                icon = AppIcon.Calendar,
+                trailing = RowTrailing.Chevron,
+                onClick = { onIntent(MoonIntent.OpenMonth) },
+            )
+        }
+        if (crescent != null) {
+            if (drawn) Divider()
+            drawn = true
+            ListRow(
+                title = stringResource(Res.string.moon_door_crescent),
+                subtitle = format.parts(
+                    stringResource(monthName(crescent.month)),
+                    evening(crescent.first.sunset.time, crescent.zone, format, crescent.asOf),
+                ),
+                icon = AppIcon.Watch,
+                trailing = RowTrailing.Chevron,
+                onClick = { onIntent(MoonIntent.OpenCrescent) },
+            )
+        }
+        if (moments != null) {
+            if (drawn) Divider()
+            ListRow(
+                title = stringResource(Res.string.moon_door_moments),
+                subtitle = momentRows(moments.moments).firstOrNull()?.let { momentTitle(it, moments, onDoor = true) },
+                icon = AppIcon.Moments,
+                trailing = RowTrailing.Chevron,
+                onClick = { onIntent(MoonIntent.OpenMoments) },
+            )
+        }
+    }
 }
 
 private const val PER_MILLE = 1000
-private const val HUNDRED_KM = 100L
-private const val FULL_TURN = 360
-private val HALF_MINUTE = 30.seconds

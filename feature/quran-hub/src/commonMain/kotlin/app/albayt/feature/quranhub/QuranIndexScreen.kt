@@ -113,9 +113,11 @@ private fun Head(onIntent: (QuranIndexIntent) -> Unit) {
         title = stringResource(Res.string.quran_title),
         back = TopBarBack(stringResource(Res.string.quran_back)) { onIntent(QuranIndexIntent.Back) },
         actions = listOf(
-            TopBarAction(AppIcon.Download, stringResource(Res.string.downloads_title)) {
-                onIntent(QuranIndexIntent.OpenDownloads)
-            },
+            TopBarAction(
+                icon = AppIcon.Download,
+                label = stringResource(Res.string.downloads_title),
+                onClick = { onIntent(QuranIndexIntent.OpenDownloads) },
+            ),
         ),
     )
 }

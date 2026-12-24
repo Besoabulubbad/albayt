@@ -10,7 +10,8 @@ class AppIconTest {
     @Test
     fun `exactly_the_directional_icons_mirror_and_each_is_drawn_for_one_direction`() {
         assertEquals(
-            setOf(AppIcon.Back, AppIcon.Forward),
+            // The arrows between the moon's months point the way time runs in Arabic: right is earlier.
+            setOf(AppIcon.Back, AppIcon.Forward, AppIcon.Earlier, AppIcon.Later),
             AppIcon.entries.filter { it.drawnFor == LayoutDirection.Rtl }.toSet(),
         )
         assertEquals(
@@ -37,6 +38,8 @@ class AppIconTest {
         assertEquals(
             setOf(
                 setOf(AppIcon.Diyaa, AppIcon.ThemeLight), // sun
+                setOf(AppIcon.Forward, AppIcon.Later), // chevron-left: opens the next place, and the month after
+                setOf(AppIcon.Moments, AppIcon.Pending), // clock: a time, and the moon's notable moments
             ),
             shared,
         )

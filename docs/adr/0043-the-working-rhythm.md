@@ -38,6 +38,7 @@ The first two versions went out on 23 December 2026. The owner then asked how to
 - **Every week** the iPhone tests, screenshots and build run (`tooling/check/weekly.sh`), and what they find is fixed before new work.
 - **The search proofs keep their rule:** with every change to what they cover, before it is merged. The two that ran on every check return to the proof run.
 - **A version holds one thing.** Bigger work is cut by screen, and each slice is whole in its states, its sizes of text and its tests.
+  - **Amended the same day by the owner,** after the first Moon page went out alone as 0.1.9: "give me more with each release". A version now holds what belongs together, several screens of one place where they are ready together, and is still whole in each of them. Nothing else of this decision changes: the checks, the trial and the two paces stand.
 - **Two paces of versions (amends ADR 0041).** Every tried version goes to those who chose early versions; about once a week the newest of them becomes the newest for everyone. The app gets a switch for it, «النسخ المبكرة», off unless turned on.
 
 Option 3 was not taken: the app is built for both platforms together, and a week is the longest a break on the other one should stay unseen.
