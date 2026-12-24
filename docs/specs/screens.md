@@ -72,7 +72,7 @@ Built 23 December 2026, for the app handed out as a file (ADR 0041); the notific
   - **A tap on the notification itself** opens the app, in every state, as the person left it. That is the main page unless they left the app on another screen. U6 asks for the main page always; that is not built.
   - **It goes when the app comes to the front,** in every state. A download under way goes on, and the line on the main page carries it from there. It also goes when a check finds that nothing newer is left: the app was updated.
   - **Nothing is shown** while the app is on screen, to a person who does not allow the app's notifications, or once they turned «تحديثات البيت» off. The app does not ask for that leave yet (requests, round 4, point 6).
-  - **A download that is under way when the person leaves the app** is not taken up by the notification: it goes on only as long as Android keeps the app alive, and its end is told by the line the next time the app is opened (requests, round 4, point 7).
+  - **A download that is under way when the person leaves the app** is not taken up by the notification: it goes on only as long as Android keeps the app alive, and its end is told by the line the next time the app is opened (requests, round 4, point 8).
   - **If Android ends the app while the file comes,** the notification goes with it. What was fetched is kept, and the next «حدّث» goes on from there.
 - **At large text (from 150%)** the line's button goes under its words, at the line's end.
 - **After the install** Android closes the app; the person opens it again.
