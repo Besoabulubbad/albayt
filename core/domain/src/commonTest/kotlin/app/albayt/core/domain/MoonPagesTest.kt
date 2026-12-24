@@ -86,7 +86,6 @@ class MoonPagesTest {
             crescent = firstSunset + 14.days,
             firstQuarter = firstSunset + 21.days + 2.hours,
             fullMoon = firstSunset + 29.days + 11.hours,
-            commonMonth = 12,
         )
         val calendar = object : MoonCalendarRepository by Calendar() {
             override fun monthCount() = MonthCount.FullMoon
@@ -94,7 +93,7 @@ class MoonPagesTest {
         }
         val month = assertNotNull(GetMoonMonth(calendar, clock)(amman))
         assertEquals(MonthCount.FullMoon, month.count)
-        assertEquals(12, month.commonMonth, "it goes by the common calendar's month")
+        assertEquals(HijriMonth.Rajab, month.name, "the same name as by the app's own count")
         assertEquals(
             mapOf(
                 7 to NightName.LastQuarter,
@@ -108,7 +107,6 @@ class MoonPagesTest {
         // The app's own count says so too, and names night 1 the crescent's.
         val own = assertNotNull(GetMoonMonth(Calendar(), clock)(amman))
         assertEquals(MonthCount.Crescent, own.count)
-        assertNull(own.commonMonth)
         assertEquals(NightName.Crescent, own.nights.first().name)
     }
 

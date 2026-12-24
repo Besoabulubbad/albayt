@@ -36,28 +36,16 @@ import app.albayt.feature.home.resources.home_dhikr
 import app.albayt.feature.home.resources.home_diyaa
 import app.albayt.feature.home.resources.home_furqan
 import app.albayt.feature.home.resources.home_locked
-import app.albayt.feature.home.resources.home_month_april
-import app.albayt.feature.home.resources.home_month_august
-import app.albayt.feature.home.resources.home_month_december
 import app.albayt.feature.home.resources.home_month_dhu_al_hijjah
 import app.albayt.feature.home.resources.home_month_dhu_al_qadah
-import app.albayt.feature.home.resources.home_month_february
-import app.albayt.feature.home.resources.home_month_january
-import app.albayt.feature.home.resources.home_month_july
 import app.albayt.feature.home.resources.home_month_jumada_al_akhira
 import app.albayt.feature.home.resources.home_month_jumada_al_ula
-import app.albayt.feature.home.resources.home_month_june
-import app.albayt.feature.home.resources.home_month_march
-import app.albayt.feature.home.resources.home_month_may
 import app.albayt.feature.home.resources.home_month_muharram
-import app.albayt.feature.home.resources.home_month_november
-import app.albayt.feature.home.resources.home_month_october
 import app.albayt.feature.home.resources.home_month_rabi_al_awwal
 import app.albayt.feature.home.resources.home_month_rabi_al_thani
 import app.albayt.feature.home.resources.home_month_rajab
 import app.albayt.feature.home.resources.home_month_ramadan
 import app.albayt.feature.home.resources.home_month_safar
-import app.albayt.feature.home.resources.home_month_september
 import app.albayt.feature.home.resources.home_month_shaban
 import app.albayt.feature.home.resources.home_month_shawwal
 import app.albayt.feature.home.resources.home_moon
@@ -150,31 +138,14 @@ fun HomeScreen(
 private fun headLine(moon: MoonToday, format: AppFormatter): String {
     val night = moon.lunarNight
     val month = moon.lunarMonth
-    // Counted from the full moon the month goes by the common calendar's name; by the app's own, the lunar year's.
-    val name = moon.commonMonth?.let { COMMON_MONTHS[it - 1] } ?: month?.let { monthName(it) }
-    return if (night != null && name != null) {
-        stringResource(Res.string.home_night, format.digits(night), stringResource(name))
+    return if (night != null && month != null) {
+        stringResource(Res.string.home_night, format.digits(night), stringResource(monthName(month)))
     } else {
         stringResource(phaseName(moon.phase))
     }
 }
 
 /** The month by its known name, with no year: the words the Moon page uses. */
-private val COMMON_MONTHS = listOf(
-    Res.string.home_month_january,
-    Res.string.home_month_february,
-    Res.string.home_month_march,
-    Res.string.home_month_april,
-    Res.string.home_month_may,
-    Res.string.home_month_june,
-    Res.string.home_month_july,
-    Res.string.home_month_august,
-    Res.string.home_month_september,
-    Res.string.home_month_october,
-    Res.string.home_month_november,
-    Res.string.home_month_december,
-)
-
 private fun monthName(month: HijriMonth): StringResource = when (month) {
     HijriMonth.Muharram -> Res.string.home_month_muharram
     HijriMonth.Safar -> Res.string.home_month_safar

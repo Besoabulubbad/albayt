@@ -143,17 +143,27 @@ Built 24 December 2026, as the board draws it, with what is written here on top.
 - A moon that does not come up within two days: «القمر تحت الأفق الآن», «لا يشرق اليوم», and no card of three.
 - Where nights cannot be counted, the doors to the moon with the sun, to the month and to the next crescent are not shown; why it changes and the notable moments still are.
 
+### How a month is named
+
+By the owner's word of 24 December 2026 (ADR 0047), which replaces the board's month names.
+
+- **The twelve Arabic names go by their order in the year:** محرم is January's, رمضان September's, ذو الحجة December's, every year.
+- **A month of the moon takes the name of the calendar month most of its nights fall in,** whichever way the month is counted. So 23 December 2026 in Amman is «الليلة ١٥ من ذو الحجة», where the board, by the Islamic calendar, has «من رجب».
+- **This is not the Islamic calendar,** whose months move through the seasons, and the app says so: the month's page ends «واسم الشهر بترتيبه في السنة ، لا بالتقويم الهجري.», and الإعدادات has «اسم الشهر بترتيبه في السنة: الشهر الثاني عشر ذو الحجة. وليس هذا التقويم الهجري.»
+- **Now and then** two months in a row carry one name, or a name is passed over, since a year has twelve or thirteen months of the moon.
+- Wherever this page still writes رجب or شعبان for the board's evening, the app now shows ذو الحجة and محرم.
+
 ### How the month is counted («بداية الشهر», in الإعدادات)
 
 Built 24 December 2026 (ADR 0046), at the owner's word. The board has no such choice.
 
 - **Two ways,** chosen in الإعدادات under «بداية الشهر»: «من الهلال», the app's own and the default, or «من البدر».
 - **«من الهلال»:** night 1 is the first evening the moon sets after the sun. The line under the choice says so.
-- **«من البدر»:** night 1 begins at the first sunset after the moment the moon is fullest, so the moon wanes through all of night 1 and the fullest moon is in the month's last night. The month goes by the month of the common calendar most of its nights fall in («الليلة ٢٩ من ديسمبر»), not by a name of the lunar year. The line says «الليلة ١ أول ليلة بعد اكتمال القمر ، والشهر باسم الشهر الميلادي الذي يقع أكثره فيه.»
+- **«من البدر»:** night 1 begins at the first sunset after the moment the moon is fullest, so the moon wanes through all of night 1 and the fullest moon is in the month's last night. The month is named as every month is here, by its order in the year. The line says «الليلة ١ أول ليلة بعد اكتمال القمر.»
 - **Either way the line ends** «أوقات القمر نفسها لا تتغير ، العدّ وحده يتغير.»
-- **What follows the choice:** the night and the month's name in the head of the main page and on tonight's page; the month's page (its nights, its length, which night is named for the crescent, the quarters, the full moon and the dark moon, and its line about the count: «العدّ من البدر في عمّان: الليلة ١ أول ليلة بعد اكتمال القمر ، والشهر باسم الشهر الميلادي الذي يقع أكثره فيه.»); the numbers under the week of moonrises; and the reminders.
+- **What follows the choice:** the night and the month's name in the head of the main page and on tonight's page; the month's page (its nights, its length, which night is named for the crescent, the quarters, the full moon and the dark moon, and its line about the count: «العدّ من البدر في عمّان: الليلة ١ أول ليلة بعد اكتمال القمر. واسم الشهر بترتيبه في السنة ، لا بالتقويم الهجري.»); the numbers under the week of moonrises; and the reminders.
 - **What does not:** every time, place and percentage of the sky; the crescent's page, whose evening is the same and whose last line then reads «الهلال أول مساء يغرب فيه القمر بعد الشمس.»; the notable moments.
-- **The crescent's reminder** is titled «هلال شعبان الليلة» when the month is counted from the full moon, since that evening is then not night 1.
+- **The crescent's reminder** is titled «هلال محرم الليلة» when the month is counted from the full moon, since that evening is then not night 1.
 - **A month from the full moon has 29 or 30 nights** wherever the sun sets every day, also far in the north.
 
 ### The moon's reminders (H4c)

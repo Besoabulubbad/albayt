@@ -132,13 +132,8 @@ internal fun starName(star: RoadStar): StringResource = when (star) {
     RoadStar.Antares -> Res.string.moon_star_antares
 }
 
-/**
- * The name the month of [night] goes by: its name of the lunar year by the app's own count, the month of the common
- * calendar most of it falls in when it is counted from the full moon.
- */
-internal fun monthName(night: LunarNight): StringResource =
-    night.commonMonth?.let { monthOfYear(it - 1) } ?: monthName(night.month)
+/** The name the month of [night] goes by; the same name by either way of counting the month. */
+internal fun monthName(night: LunarNight): StringResource = monthName(night.month)
 
-/** The name [month] goes by, as [monthName] of a night. */
-internal fun monthName(month: MoonMonth): StringResource =
-    month.commonMonth?.let { monthOfYear(it - 1) } ?: monthName(month.name)
+/** The name [month] goes by. */
+internal fun monthName(month: MoonMonth): StringResource = monthName(month.name)

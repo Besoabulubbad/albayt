@@ -9,8 +9,6 @@ import io.github.cosinekitty.astronomy.Body
 import io.github.cosinekitty.astronomy.Observer
 import io.github.cosinekitty.astronomy.Time
 import io.github.cosinekitty.astronomy.illumination
-import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toLocalDateTime
 import kotlin.math.roundToInt
 
 /** Says which way of counting the month the person chose; the app's own until they choose the other. */
@@ -28,9 +26,8 @@ fun interface MonthCountSource {
  * moment the moon is opposite the sun along the sun's road, which is what calendars print as the full moon; the two
  * are not the same moment because the moon is seldom exactly on that road.
  *
- * The month is named by the month of the common calendar most of its nights fall in (owner, the same day: "the
- * real month name, not the Hijri calendar that keeps changing each year"). A year has twelve or thirteen such
- * months, so now and then two months in a row carry one name, or a short month of the calendar is passed over.
+ * The month is named as every month of the moon is here, by its order in the year ([MonthNames]): the same naming
+ * as the app's own count, and only the beginning differs (owner, the same day).
  */
 internal object FullMoonCount {
 
@@ -64,14 +61,14 @@ internal object FullMoonCount {
             began = sunset.toInstant(),
             monthBegan = first.toInstant(),
             conjunction = LunarRule.previousNewMoon(full).toInstant(),
-            commonMonth = mostlyIn(observer, first, endOf(observer, first)),
+            named = MonthNames.of(observer, first),
         )
     }
 
     /** Every night of the month [night] is in, from the night after one full moon to the night of the next. */
     fun month(observer: Observer, night: LunarNight, moon: (Time) -> MoonState): LunarMonth {
         val first = night.monthBegan.toTime()
-        val nextFull = nextFullest(first)
+        val nextFull = fullest(LunarRule.nextPhase(FULL, first.addDays(1.0)))
         val ends = LunarRule.sunsetAtOrAfter(observer, nextFull)
         val nights = mutableListOf<MonthNight>()
         var began = first
@@ -92,23 +89,8 @@ internal object FullMoonCount {
             fullMoon = nextFull.toInstant(),
             lastQuarter = LunarRule.nextPhase(LAST_QUARTER, first.addDays(-1.0)).toInstant(),
             crescent = crescent?.toInstant(),
-            commonMonth = mostlyIn(observer, first, ends),
+            named = night.month,
         )
-    }
-
-    /** The moment the moon is next fullest after the month that began at [first] did. */
-    private fun nextFullest(first: Time): Time = fullest(LunarRule.nextPhase(FULL, first.addDays(1.0)))
-
-    /** The sunset that ends the month that began at [first]: the first one after its full moon. */
-    private fun endOf(observer: Observer, first: Time): Time = LunarRule.sunsetAtOrAfter(observer, nextFullest(first))
-
-    /**
-     * The month of the common calendar (1 to 12) most of a month's nights fall in: the one its middle falls in, by
-     * the place's own sun time, which needs no time zone.
-     */
-    private fun mostlyIn(observer: Observer, first: Time, ends: Time): Int {
-        val middle = (first.ut + ends.ut) / 2 + observer.longitude / FULL_TURN
-        return Time(middle).toInstant().toLocalDateTime(TimeZone.UTC).month.ordinal + 1
     }
 
     private const val NEW = 0.0
@@ -116,9 +98,6 @@ internal object FullMoonCount {
     private const val FULL = 180.0
     private const val LAST_QUARTER = 270.0
     private const val MINUTE = 1.0 / 1440
-
-    /** A whole turn of the earth, in degrees of longitude: a day of sun time. */
-    private const val FULL_TURN = 360.0
 
     /** Two hours on either side of the opposition, in days: four times the most the two moments are apart. */
     private const val SEARCH_DAYS = 2.0 / 24

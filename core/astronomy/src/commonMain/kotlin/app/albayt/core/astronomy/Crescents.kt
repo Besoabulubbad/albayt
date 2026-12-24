@@ -27,6 +27,8 @@ internal object Crescents {
             before = evening(observer, LunarRule.sunsetBefore(observer, first), conjunction),
             first = evening(observer, first, conjunction),
             after = evening(observer, LunarRule.sunsetAfter(observer, first), conjunction),
+            // The month this crescent begins, named as the app names months: by its order in the year.
+            named = MonthNames.of(observer, first),
         )
     }
 

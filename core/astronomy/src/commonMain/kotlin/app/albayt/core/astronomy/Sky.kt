@@ -207,7 +207,13 @@ class EngineSky(private val count: MonthCountSource = MonthCountSource { MonthCo
             began = next
             next = LunarRule.sunsetAfter(observer, began)
         }
-        LunarNight(number, began.toInstant(), first.toInstant(), conjunction.toInstant())
+        LunarNight(
+            number,
+            began.toInstant(),
+            first.toInstant(),
+            conjunction.toInstant(),
+            MonthNames.of(observer, first),
+        )
     } catch (_: LunarRule.NoSunset) {
         null
     }
@@ -264,6 +270,7 @@ class EngineSky(private val count: MonthCountSource = MonthCountSource { MonthCo
                 fullMoon = LunarRule.nextPhase(FULL, conjunction).toInstant(),
                 lastQuarter = LunarRule.nextPhase(LAST_QUARTER, conjunction).toInstant(),
                 crescent = night.monthBegan,
+                named = night.month,
             )
         } catch (_: LunarRule.NoSunset) {
             null

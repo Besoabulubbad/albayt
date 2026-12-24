@@ -59,8 +59,14 @@ class HijriMonthReferenceTest {
         assertTrue(wrong.isEmpty(), wrong.take(SHOWN).joinToString())
     }
 
+    /**
+     * The month of the Islamic calendar a night is in is still known, from the conjunction its month follows, and
+     * is the published one at every place. It is no longer the name the app shows: by the owner's word of 24
+     * December 2026 a month is named by its order in the year (`FullMoonCountTest`), and a night and its month
+     * agree on that name.
+     */
     @Test
-    fun a_night_and_its_month_carry_the_name_at_every_place() {
+    fun a_nights_conjunction_gives_the_published_month_at_every_place() {
         val wrong = mutableListOf<String>()
         var checked = 0
         (Reference.SITES - "TROMSO").forEach { (name, place) ->
@@ -69,8 +75,13 @@ class HijriMonthReferenceTest {
                 val month = checkNotNull(sky.lunarMonth(place, at))
                 val middle = month.nights[14].began + 6.hours
                 val night = checkNotNull(sky.lunarNight(place, middle))
-                val expected = ummAlQura(middle)
-                if (month.month.ordinal + 1 != expected || night.month != month.month) wrong += "$name $middle"
+                val published = ummAlQura(middle)
+                // The same conjunction found twice can differ by a hair, so the two are compared by the month
+                // each gives, not by their moments.
+                val ofNight = HijriMonth.of(night.conjunction)
+                val ofMonth = HijriMonth.of(month.conjunction)
+                if (ofNight.ordinal + 1 != published || ofMonth != ofNight) wrong += "$name $middle"
+                if (night.month != month.month) wrong += "$name $middle: the night and its month disagree"
                 checked++
                 at = month.ends + 12.hours
             }
