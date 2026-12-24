@@ -6,9 +6,19 @@
 
 ## Now
 
-**Version 0.9.0 is the newest early version** (24 December 2026). **The app fits every shape of screen:** on a phone turned on its side the main page shows قُرآن beside its three rows, so the first screen is whole; on wide screens every page keeps the phone's layout in a column in the middle; and a sheet never takes more than nine tenths of the screen, with its buttons staying in place. The files of the earlier designs, and the code of what the final design ended, left with it.
+**Version 0.10.0 is the newest early version** (24 December 2026): **قُرآن begins to take its final look.** Three pieces, built side by side and each read before it landed:
 
-**قُرآن in the new look is being built by three helpers side by side** (owner, 24 December: "work in parallel", "run more agents"): the reader's bars, the index, and «التنزيلات». Each works in its own copy and opens a pull request; nothing lands before it is read.
+- **The index** (Q1, Q1b): two tabs, سورة and الجزء. Flat rows with the surah's name in the Mushaf's own lettering, a band where each juz begins, and each juz with its two hizbs in quarters, drawn as small pies. The ⋮ opens «التنزيلات».
+- **The reader's bars** (Q2): back, search and ⋮ at the top; the surah, the juz and the hizb over the page; the page's number under it. The page keeps its letters' size on ordinary phones.
+- **«التنزيلات»** (Q10, Q10b): the pages and the recitation in the board's rows, every state drawn, and the question on mobile data in the board's words.
+
+With them, the picture check became exact on the Mac that records the pictures: no changed line of words passes unseen any more.
+
+Six of the stage's fifteen pieces are out (the player's two, and these: the index's two, the reader's bars, the downloads). Three more are being built now: the search before anything is typed, the reader's top bar hiding by itself, and «علامة» with «أضف إلى مجموعة».
+
+Before it, **version 0.9.0** (24 December 2026). **The app fits every shape of screen:** on a phone turned on its side the main page shows قُرآن beside its three rows, so the first screen is whole; on wide screens every page keeps the phone's layout in a column in the middle; and a sheet never takes more than nine tenths of the screen, with its buttons staying in place. The files of the earlier designs, and the code of what the final design ended, left with it.
+
+**قُرآن in the new look is built by helpers side by side** (owner, 24 December: "work in parallel", "run more agents"). Each works in its own copy and opens a pull request; nothing lands before it is read, its pictures looked at, and its whole check run again on top of what landed before it.
 
 Before it, **version 0.8.0** (24 December 2026). Two things the owner asked for:
 
@@ -111,7 +121,7 @@ What a version left for a later one, by the working rhythm's rule (a screen's iP
 - **From 0.3.0:** TalkBack on the two pages with large drawings, where each row of numbers and each bar is meant to be heard whole.
 - **From the rules for sizes** (24 December, not in a version yet): the app turned on its side on a device, which no check here does, with the status bar, a camera cut-out and the keyboard as a phone has them; a real tablet; a top bar that scrolls away with its page on a short screen and comes back on the first pull down, which is not built; pictures on a phone on its side of the pages that have none yet (the index, the search, the downloads, حسابي, «عن البيت», the sources, «ما نحفظه عنك», the reader's sheets, the dock); the same pictures on the iPhone, where the two shapes are not drawn at all yet, and the 6 new iPhone pictures of the sheet with two answers.
 - **From the last Moon version:** the reminders on the iPhone, which first needs its leave to notify (ADR 0045); a reminder seen arriving on a real phone at its own moment, days after it was set, and after a restart; the compass on a real phone, lying flat and held up, against a known direction; the iPhone compass run at all (it compiles); TalkBack on the ring's words and on the bells.
-- **The picture check lets a small change pass** (half a percent of a picture's pixels, which is more than a changed line of words). Found on 24 December; until it is tightened, every change that could touch a picture is recorded, measured against the kept one and looked at.
+- **The picture check is exact on the recording Mac since 0.10.0;** on any other machine, and for the iPhone's pictures, it still lets half a percent pass. Before that: **the picture check let a small change pass** (half a percent of a picture's pixels, which is more than a changed line of words). Found on 24 December; until it is tightened, every change that could touch a picture is recorded, measured against the kept one and looked at.
 - **From 0.7.0 (usage counts):** `forgetInstall` deployed, given leave to delete in the Analytics property, and a deletion seen answered; the address kept out of its request log; what leaves the phone read on the network, for any identifier of the device; a crash report seen arriving, with no words in it; usage counts on the iPhone; the iPhone pictures of «ما نحفظه عنك» and of the line (42 new on Android); TalkBack on both; `permission_answer` and `screen_state`, which are in the plan and not sent yet; the line a person who holds a role sees, with accounts.
 
 - Paid with the rules for sizes: the Moon pages on a phone on its side, owed since 0.1.9, 0.2.0 and 0.3.0. Each of the seven pages and tonight's two sheets is pictured in its column at 800 by 360, at 100, 130 and 200%, and on a tablet at 800 by 1140; the drawings keep the column's width and the pages scroll.
@@ -125,7 +135,7 @@ What a version left for a later one, by the working rhythm's rule (a screen's iP
 | 0 | A clean start | Done |
 | 1 | The theme and the main page | The theme, the main page, the icon, the whole Moon page (0.1.9 to 0.6.0) and the rules for sizes are in. The old design files and the code of what v10 ended have left |
 | 1b | An app to hand out, with its whole update cycle | Done but for one step of the owner's: version 0.4.1 is published for everyone; early versions get each version as it is tried (0.8.0 now), are told of it at once, and say what it brings. Usage counts are in, on Android; deleting an install's counts waits for the Analytics number and leave |
-| 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Mapped, and begun with the player. The engine, the search and the reader work today in the old look. The player saying that it is loading is built (0.1.3). [The map](docs/specs/stage-2-map.md) lists every screen and a cut into small versions The page check now guards every page's layout (#221), and the lines it found too wide are mended (#222) |
+| 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Six of fifteen pieces are out (0.1.3, 0.1.4, 0.10.0): the player's two, the index's two, the reader's bars, «التنزيلات». Three are being built. Left after them: reading settings and its two listening rows, the search's results in the printed shape, nothing found, the advanced search on its own page, «المزيد». [The map](docs/specs/stage-2-map.md) |
 | 3 | «دراسة» and المرجعيات: words and roots, similar verses, notes, bookmarks, collections | Not started. The data behind them is built |
 | 4 | ذِكر and the radio | Not started |
 | 5 | The live: accounts and the owner's page, the listener, the reciter, the moderator, verse tracking | Not started. Three short trials come first |
