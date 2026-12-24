@@ -2,6 +2,7 @@ package app.albayt.core.update
 
 import android.app.Application
 import android.content.Context
+import androidx.work.WorkManager
 import androidx.work.WorkerFactory
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.common.AppClock
@@ -64,6 +65,31 @@ class UpdateModuleTest {
             koin.get<UpdateSchedule>().start()
             assertSame(updates, UpdateParts.current?.updates, "«حدّث» on the notification finds the same one")
             assertSame(koin.get<UpdateNotifications>(), UpdateParts.current?.notifications)
+        } finally {
+            app.close()
+        }
+    }
+
+    @Test
+    fun the_word_that_a_version_is_published_asks_for_it_at_once_and_nothing_else_does() {
+        WorkManagerTestInitHelper.initializeTestWorkManager(context)
+        val app = koinApplication { modules(shared, updateModule("https://example.org/latest.json")) }
+        try {
+            val schedule = app.koin.get<UpdateSchedule>()
+            val running = app.koin.get<AppUpdates>().running.code
+            fun asked() = WorkManager.getInstance(context).getWorkInfosForUniqueWork("update-check-told").get().size
+
+            schedule.told(mapOf("kind" to "news", "code" to "${running + 1}"))
+            schedule.told(mapOf("kind" to "update", "code" to "seven"))
+            schedule.told(mapOf("kind" to "update"))
+            schedule.told(mapOf("kind" to "update", "code" to "$running"))
+            assertEquals(0, asked(), "not the word of a version, or of one the app already is")
+
+            schedule.told(mapOf("kind" to "update", "code" to "${running + 1}"))
+            assertEquals(1, asked())
+            // Told again of the same version: still one check, not two.
+            schedule.told(mapOf("kind" to "update", "code" to "${running + 1}"))
+            assertEquals(1, asked())
         } finally {
             app.close()
         }

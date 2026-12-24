@@ -36,6 +36,9 @@ import app.albayt.feature.account.resources.keep_switch
 import app.albayt.feature.account.resources.keep_switch_off
 import app.albayt.feature.account.resources.keep_switch_on
 import app.albayt.feature.account.resources.keep_title
+import app.albayt.feature.account.resources.keep_told
+import app.albayt.feature.account.resources.keep_told_number
+import app.albayt.feature.account.resources.keep_told_text
 import app.albayt.feature.account.resources.keep_tool
 import app.albayt.feature.account.resources.keep_tool_text
 import app.albayt.feature.account.resources.settings_off
@@ -59,6 +62,8 @@ private val counted: List<Pair<StringResource, StringResource>> = listOf(
  * - **The switch** «ساعدنا بتحسين البيت» is on until the person turns it off. Its words say which it is now.
  * - Nothing of the switch is drawn before it is read from the device, so it is never seen changing sides.
  * - **A build that counts nothing** shows no «ما نعدّه»: the page never says the app counts when it does not.
+ * - **«ليصلك خبر التحديث»** is shown in the app that is told at once of a new version (ADR 0049): the one thing
+ *   that needs is said, a random number for the install.
  */
 @Composable
 fun WhatWeKeepScreen(state: WhatWeKeepUiState, onIntent: (WhatWeKeepIntent) -> Unit, modifier: Modifier = Modifier) {
@@ -73,6 +78,15 @@ fun WhatWeKeepScreen(state: WhatWeKeepUiState, onIntent: (WhatWeKeepIntent) -> U
                 ListRow(title = stringResource(Res.string.keep_phone_shelf))
                 Divider()
                 ListRow(title = stringResource(Res.string.keep_phone_search))
+            }
+            if (state.told) {
+                SectionHeader(stringResource(Res.string.keep_told), Modifier.sectionSpace())
+                RowList {
+                    ListRow(
+                        title = stringResource(Res.string.keep_told_number),
+                        subtitle = stringResource(Res.string.keep_told_text),
+                    )
+                }
             }
             val counting = state.counting
             if (state.counts && counting != null) Counted(counting, onIntent)

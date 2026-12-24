@@ -4,6 +4,9 @@ import app.albayt.core.analytics.Analytics
 import app.albayt.core.data.PreferencesRepository
 import app.albayt.core.data.UsageStore
 import app.albayt.core.domain.UsageCounting
+import app.albayt.core.platform.AppUpdates
+import app.albayt.core.platform.AppVersion
+import app.albayt.core.platform.NoAppUpdates
 import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.runAppTest
 import app.cash.turbine.test
@@ -36,8 +39,18 @@ class WhatWeKeepViewModelTest {
     private val sent = RecordingSink()
     private val prefs = Prefs()
 
-    private fun viewModel(sink: RecordingSink = sent) =
-        WhatWeKeepViewModel(UsageCounting(Analytics(sink), UsageStore(prefs)))
+    private fun viewModel(sink: RecordingSink = sent, updates: AppUpdates = NoAppUpdates(AppVersion(1000, "1.0"))) =
+        WhatWeKeepViewModel(UsageCounting(Analytics(sink), UsageStore(prefs)), updates)
+
+    @Test
+    fun only_the_app_that_updates_itself_and_has_firebase_says_it_is_told_of_new_versions() = runAppTest {
+        val selfUpdating = object : AppUpdates by NoAppUpdates(AppVersion(1000, "1.0")) {
+            override val supported = true
+        }
+        assertFalse(viewModel().state.value.told, "the store's copy is updated by its store")
+        assertTrue(viewModel(updates = selfUpdating).state.value.told)
+        assertFalse(viewModel(RecordingSink(counts = false), selfUpdating).state.value.told, "no Firebase, no word")
+    }
 
     @Test
     fun the_switch_is_not_drawn_before_it_is_read_and_then_stands_on() = runAppTest {

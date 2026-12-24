@@ -10,5 +10,5 @@ internal object Flavor {
     fun modules(context: Context): List<Module> = emptyList()
 
     @Suppress("UnusedParameter")
-    fun started(koin: Koin) = Unit
+    fun started(context: Context, koin: Koin) = Unit
 }

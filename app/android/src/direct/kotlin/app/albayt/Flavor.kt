@@ -19,8 +19,10 @@ internal object Flavor {
         return if (feed.isBlank()) emptyList() else listOf(updateModule(feed, early))
     }
 
-    /** The check in the background, about twice a day. */
-    fun started(koin: Koin) {
-        koin.getOrNull<UpdateSchedule>()?.start()
+    /** The check in the background, about twice a day, and the word that a version was published. */
+    fun started(context: Context, koin: Koin) {
+        val schedule = koin.getOrNull<UpdateSchedule>() ?: return
+        schedule.start()
+        UpdatePush.follow(context, koin)
     }
 }

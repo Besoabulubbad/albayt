@@ -98,6 +98,8 @@ dependencyAnalysis {
                 // The analyser looks at the debug build only and asks for `directDebugImplementation`; every
                 // `direct` build updates itself (ADR 0010).
                 exclude(":core:update")
+                // The word that a version was published is the handed-out app's too (ADR 0049).
+                exclude(":core:domain", "com.google.firebase:firebase-messaging", "com.google.firebase:firebase-common")
             }
         }
     }

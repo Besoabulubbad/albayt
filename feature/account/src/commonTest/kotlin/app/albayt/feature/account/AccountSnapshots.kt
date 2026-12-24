@@ -51,6 +51,10 @@ internal val accountSnapshots = listOf(
     SnapshotCase("about", fullMatrix = true) { AboutScreen(running, {}, {}, {}) },
     // «ما نحفظه عنك» (A9) with what exists today: the switch on, as it starts, and off.
     SnapshotCase("what_we_keep", fullMatrix = true) { WhatWeKeepScreen(WhatWeKeepUiState(counts = true, true), {}) },
+    // In the app that updates itself: it is told at once of a new version, and says what that needs.
+    SnapshotCase("what_we_keep_told", fullMatrix = true) {
+        WhatWeKeepScreen(WhatWeKeepUiState(counts = true, counting = true, told = true), {})
+    },
     SnapshotCase("what_we_keep_off") { WhatWeKeepScreen(WhatWeKeepUiState(counts = true, false), {}) },
     // Before the switch is read, and in a build that counts nothing: the page says nothing of counting.
     SnapshotCase("what_we_keep_before_read") { WhatWeKeepScreen(WhatWeKeepUiState(counts = true), {}) },

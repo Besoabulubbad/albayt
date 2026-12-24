@@ -34,6 +34,7 @@ kotlin {
         named("androidHostTest").dependencies {
             implementation(libs.ktor.client.mock)
             implementation(libs.androidx.work.testing) // the background check, run by hand
+            implementation(libs.guava) // WorkManager answers a question about its work with a ListenableFuture
             implementation(libs.robolectric)
             implementation(libs.robolectric.annotations)
             implementation(libs.robolectric.shadowsFramework)

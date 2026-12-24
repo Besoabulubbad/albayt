@@ -2,15 +2,19 @@ package app.albayt.core.update
 
 import android.app.Application
 import android.content.Context
+import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.ExistingWorkPolicy
 import androidx.work.ListenableWorker
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.CheckOutcome
@@ -21,6 +25,10 @@ import java.util.concurrent.TimeUnit
  * The check in the background, about twice a day (ADR 0041): it asks for the small file, and when that brings a
  * version the app did not know, it tells the person with the update's notification. It fetches nothing else: the
  * app file comes when the person presses «حدّث», there or in the app.
+ *
+ * It also runs at once when the phone is told that a version was published (ADR 0049). The word may arrive a
+ * minute or two before the published file's fixed address shows that version, so while the check finds less than
+ * it was told of, it is asked again, a few times.
  */
 internal class UpdateCheckWorker(
     context: Context,
@@ -29,7 +37,14 @@ internal class UpdateCheckWorker(
     private val notifications: UpdateNotifications,
 ) : CoroutineWorker(context, parameters) {
 
-    override suspend fun doWork(): Result = when (updates.check()) {
+    override suspend fun doWork(): Result {
+        val outcome = checked()
+        val told = inputData.getInt(TOLD_OF, 0)
+        val known = (updates.state.value as? UpdateState.Found)?.release?.version?.code ?: updates.running.code
+        return if (outcome == Result.success() && known < told && runAttemptCount < TRIES) Result.retry() else outcome
+    }
+
+    private suspend fun checked(): Result = when (updates.check()) {
         CheckOutcome.Unreachable -> Result.retry()
         // Told once: a version the app already knew of, from here or from a check while it was open, is not new.
         CheckOutcome.Known -> Result.success()
@@ -44,6 +59,12 @@ internal class UpdateCheckWorker(
         }
     }
 }
+
+/** The version the phone was told of, when the check runs because it was told. */
+internal const val TOLD_OF = "told"
+
+/** How many times a check that was told of a version looks again for it. */
+private const val TRIES = 6
 
 /** Builds [UpdateCheckWorker] with the app's own updater. */
 class UpdateWorkerFactory internal constructor(
@@ -87,8 +108,31 @@ class UpdateSchedule internal constructor(
             ?.registerActivityLifecycleCallbacks(AppScreens(notifications, updates::askInstall))
     }
 
+    /**
+     * A message reached the phone (ADR 0049). When it is the word that a version is published, with the version's
+     * number, that version is asked for now, not at the next check. Any other message is left alone, and so is the
+     * word of a version the app already is or already knows.
+     */
+    fun told(message: Map<String, String>) {
+        val told = message[CODE]?.toIntOrNull()?.takeIf { message[KIND] == UPDATE } ?: return
+        val known = (updates.state.value as? UpdateState.Found)?.release?.version?.code ?: updates.running.code
+        if (told <= known) return
+        val connected = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+        val check = OneTimeWorkRequestBuilder<UpdateCheckWorker>()
+            .setConstraints(connected)
+            .setInputData(workDataOf(TOLD_OF to told))
+            .setBackoffCriteria(BackoffPolicy.LINEAR, WAIT_SECONDS, TimeUnit.SECONDS)
+            .build()
+        WorkManager.getInstance(context).enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, check)
+    }
+
     private companion object {
         const val NAME = "update-check"
+        const val NOW = "update-check-told"
         const val EVERY_HOURS = 12L
+        const val WAIT_SECONDS = 30L
+        const val KIND = "kind"
+        const val UPDATE = "update"
+        const val CODE = "code"
     }
 }

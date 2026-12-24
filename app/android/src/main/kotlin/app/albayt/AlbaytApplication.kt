@@ -27,7 +27,7 @@ class AlbaytApplication :
         super.onCreate()
         keepWordsOutOfCrashReports(this)
         val koin = initKoin(extra = Flavor.modules(this)) { androidContext(this@AlbaytApplication) }.koin
-        Flavor.started(koin)
+        Flavor.started(this, koin)
     }
 
     override val workManagerConfiguration: Configuration

@@ -46,7 +46,7 @@ The version before it, 0.1.9, brought **the Moon page, tonight, with its city.**
 - [x] The trial of a candidate runs by itself, in a minute and a half where it took five to eight by hand (#207)
 - [x] The notification's other states and its «حدّث» (U6): downloading, ready and stopped, in place, fetched by a foreground service the press itself starts (ADR 0044). **Version 0.1.6** (#215). Tried on the emulator with the app closed: found by the background check, downloaded from the notification, installed from its «ثبّت», the no-connection state and «أعد المحاولة» from a killed process. That trial found and fixed a fault the tests could not: the "ready" notification went when its service stopped
 - [x] Found on the owner's phone with the first update: the app asks for leave to show notifications (none showed), and says when an update is done, since the app stayed closed after the install. **Version 0.1.7** (#218). Tried on the emulator: the sheet at the first «حدّث» and Android's question after it; the notification «اكتمل تحديث البيت» after the app was replaced while closed. On the emulator's Android 17 the app reopens after its own update, so that notification will first be seen on the owner's phone
-- [ ] A push when a version is published, so the phone learns of it at once (owner, 23 Dec). With Firebase
+- [ ] A push when a version is published, so the phone learns of it at once (owner, 23 Dec; ADR 0049). Built, phone and server, with its tests; left: the function deployed, and a message seen arriving on the emulator
 - [x] Publishing: the version taken from the tag, the signing key (in GitHub's secrets, and with the owner), and the release workflow that makes the signed file and the small file beside it, as a candidate that is tried before it becomes the newest ([how](docs/guides/release.md)) (#201)
 - [x] On the emulator, with two builds signed by the real key and a temporary pre-release as the published place: an older version found the newer one, fetched it, checked it and installed it, both as a required update and as an ordinary one; the background check told of it with its notification. On Android 17 the system opened the app again by itself (#201)
 - [x] The first version through the workflow itself: the tag `v0.1.0`, the candidate, its trial on the emulator (found by «افحص الآن», fetched, checked, installed, opened again), its promotion; then installed fresh from the public link
@@ -82,7 +82,7 @@ The version before it, 0.1.9, brought **the Moon page, tonight, with its city.**
 
 From 24 December 2026 the work goes out in versions, often, each holding what belongs together ([the working rhythm](docs/guides/working-rhythm.md), ADR 0043 as the owner amended it that day: "give me more with each release"). The order:
 
-1. **The push when a version is published.** The app is registered with Firebase; the key that lets a release send is with the owner and not yet in GitHub's secrets.
+1. **The word that a version is published** (ADR 0049) is built, phone and server, and waits for its function to be deployed. No key is needed for it.
 2. **The rules for sizes** on what is built, then **the old design files leave.**
 
 
@@ -125,7 +125,7 @@ Later, not in this version: the reciter's desktop console, the daily reading, ض
 
 - **Turn on «النسخ المبكرة»** on your phone once it is on 0.1.2 (حسابي ← الإعدادات), to be offered every version from here on
 - **Deploy `forgetInstall`** (three steps in [firebase/README.md](firebase/README.md)): the Analytics property's number, leave for the function to delete, and the deployment. 0.7.0 does not go to everyone before it.
-- **Put the key for the push where a release can use it.** It was in Downloads and is no longer on this Mac. One command, run by you: `gh secret set FIREBASE_SERVICE_ACCOUNT --repo Besoabulubbad/albayt < the-key-file.json`
+- **Say that the two functions may be deployed** (`announceUpdate`, which tells phones of a version, and `forgetInstall`). This Mac is signed in to Firebase, so it is one word from you. The key file made on 24 December is not needed and can be deleted in the Firebase console.
 - **Say when a newer version goes to everyone.** 0.4.1 went on 24 December by your word. 0.6.0 (the months by their order, and the count from the full moon) is on early versions; the command is `tooling/release/promote.sh v0.6.0`. Turning on «النسخ المبكرة» on your own phone brings you every version at once, without sending each to everyone
 - **Try «استخدم موقعي التقريبي» on your phone** (القمر ← اختر مدينتك). The emulator has no network location, so only a refusal and a place that cannot be found were seen on a device; a place that is found is held by tests alone
 - Send the designer round 4 of the requests, ten points ([design-requests.md](docs/design-requests.md))
