@@ -46,7 +46,7 @@ class PageReadingTest {
     private val second = PrintedAyah(AyahKey(5, 2), "المائدة ، الآية ٢")
     private val third = PrintedAyah(AyahKey(5, 3), "المائدة ، الآية ٣")
     private val mark = BandMark("ترتيبها", "٥")
-    private val band = PrintedLine.Band(surah = 5, name = "سورة المائدة", details = "مدنية", start = mark, end = mark)
+    private val band = PrintedLine.Band(surah = 5, name = "سورة المائدة", details = "١٢٠ آية", start = mark, end = mark)
 
     /**
      * A band, the basmala, then three ayahs: the first within a line, the second from that line to the third line, the
@@ -74,7 +74,7 @@ class PageReadingTest {
     }
 
     private val read = listOf(
-        "سورة المائدة ، مدنية",
+        "سورة المائدة ، ١٢٠ آية",
         "كلمة 1 كلمة 2",
         "المائدة ، الآية ١، كلمة 3",
         "المائدة ، الآية ٢، كلمة 5 كلمة 6 كلمة 7",
@@ -174,7 +174,7 @@ class PageReadingTest {
             AppTheme {
                 Column {
                     VerseCard("المائدة ٣", words, highlighted = setOf(1), marker = "۝٣", details = "الصفحة ١٠٧")
-                    SurahBand("المائدة", "مدنية", basmala = words.take(2))
+                    SurahBand("المائدة", "١٢٠ آية", basmala = words.take(2))
                 }
             }
         }

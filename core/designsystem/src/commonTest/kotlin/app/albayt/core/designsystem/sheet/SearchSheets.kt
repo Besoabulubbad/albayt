@@ -77,11 +77,11 @@ private fun QuranIndexSheet() = Column(verticalArrangement = Arrangement.spacedB
     Screen {
         SegmentedControl(listOf("السور", "الأجزاء", "الأحزاب"), selected = 0, onSelect = {})
         Card {
-            IndexRow("١", "الفاتحة", "مكية ، ٧ آيات ، الصفحة ١", noop, play = play)
+            IndexRow("١", "الفاتحة", "٧ آيات ، الصفحة ١", noop, play = play)
             Divider()
-            IndexRow("٢", "البقرة", "مدنية ، ٢٨٦ آية ، الصفحة ٢", noop, play = play)
+            IndexRow("٢", "البقرة", "٢٨٦ آية ، الصفحة ٢", noop, play = play)
             Divider()
-            IndexRow("١١٤", "الناس", "مكية ، ٦ آيات ، الصفحة ٦٠٤", noop, play = play)
+            IndexRow("١١٤", "الناس", "٦ آيات ، الصفحة ٦٠٤", noop, play = play)
         }
         Card {
             SuggestionRow("الصبر والصلاة", noop, count = "آيتان", recent = true)

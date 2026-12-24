@@ -8,7 +8,7 @@ import io.github.cosinekitty.astronomy.searchMoonPhase
 import io.github.cosinekitty.astronomy.searchRiseSet
 
 /**
- * The steps of the lunar-night rule (DESIGN DECISIONS #6): a night begins at sunset, and night 1 is the first evening
+ * The steps of the lunar-night rule (ADR 0046, «من الهلال»): a night begins at sunset, and night 1 is the first evening
  * after the conjunction on which the moon sets after the sun at the place.
  */
 internal object LunarRule {

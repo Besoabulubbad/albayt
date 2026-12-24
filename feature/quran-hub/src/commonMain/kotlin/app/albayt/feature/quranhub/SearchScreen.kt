@@ -331,8 +331,8 @@ private fun simpleChips(
 }
 
 /**
- * The line on `accentTint`: the step it widened to, or «هل تقصد: …؟» (SEARCH-ENGINE §3.2). [oneWord] has no «words
- * together» to explain: the letters attached to it are what the chips say.
+ * The line on `accentTint`: the step it widened to, or «هل تقصد: …؟» (docs/specs/search-rules.md §5). [oneWord] has no
+ * «words together» to explain: the letters attached to it are what the chips say.
  */
 @Composable
 private fun explanationLine(answer: SearchAnswer, level: SearchLevel, oneWord: Boolean): String? = when {

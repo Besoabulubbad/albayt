@@ -11,8 +11,6 @@
     <string name="reader_page">الصفحة %1$s</string>
     <string name="reader_of">من %1$s</string>
     <string name="reader_surah">سورة %1$s</string>
-    <string name="reader_meccan">مكية</string>
-    <string name="reader_medinan">مدنية</string>
     <!-- The surah band's medallions (like the printed Mushaf's frame): the label over the number. -->
     <string name="reader_band_order">ترتيبها</string>
     <string name="reader_band_ayahs">آياتها</string>
@@ -29,16 +27,13 @@
     <string name="reader_saved">محفوظة</string>
     <string name="reader_share">شارك</string>
     <string name="reader_copy">انسخ</string>
-    <string name="reader_doors_one">في باب: %1$s</string>
-    <string name="reader_doors_two">في بابين: %1$s</string>
-    <string name="reader_doors_more">في أبواب: %1$s</string>
     <!-- Shared and copied with the verse, after it -->
     <string name="reader_share_ref">سورة %1$s ، الآية %2$s</string>
     <string name="reader_notice_saved">حُفظت في المحفوظات</string>
     <string name="reader_notice_removed">أُزيلت من المحفوظات</string>
     <string name="reader_notice_copied">نُسخت الآية</string>
     <string name="reader_notice_copied_many">نُسخت الآيات</string>
-    <!-- The exact page fonts (ADR 0013). Copy per design/COPY.md, pending the designer (design-requests §3). -->
+    <!-- The exact page fonts (ADR 0013). Copy by docs/guides/copy-and-accessibility.md §3, pending the designer (design-requests §3). -->
     <string name="reader_fonts_progress">يُنزَّل خط المصحف الدقيق ، %1$s من %2$s</string>
     <string name="reader_fonts_title">نزّل خط المصحف الدقيق</string>
     <string name="reader_fonts_body">يُعرض كل صفحة بخطها كما في المصحف المطبوع. الحجم نحو %1$s م.ب، يُنزَّل مرة واحدة ويبقى على جهازك. ويمكنك تغيير ذلك من إعدادات القراءة.</string>
@@ -53,7 +48,7 @@
     <string name="reader_fonts_size">نحو %1$s م.ب تُنزَّل مرة واحدة</string>
     <string name="reader_fonts_wifi_only">Wi-Fi فقط</string>
     <string name="reader_fonts_any_network">أي شبكة</string>
-    <!-- «إعدادات القراءة» (ADR 0023). Copy per design/COPY.md, decided (design-requests §9, 38). -->
+    <!-- «إعدادات القراءة» (ADR 0023). Copy by docs/guides/copy-and-accessibility.md §3, decided (design-requests §9, 38). -->
     <string name="reader_settings">إعدادات القراءة</string>
     <string name="reader_margins">الهوامش</string>
     <string name="reader_margins_narrow">ضيقة</string>

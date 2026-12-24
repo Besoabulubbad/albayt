@@ -1,8 +1,8 @@
 # Screen walkthrough: what we agreed per screen
 
-> **Design v10 (ADR 0036) replaces the screens these decisions were written for.** What still stands: the Moon's rules (§2), the reader's places, and anything about the Quran's text. The home of v8, «تذكرة», the hizb, the community and the admin suite are ended or postponed; their sections stay as history until each v10 screen is built and its decisions are written here.
+> **Design v10 (ADR 0036) replaces the screens these decisions were written for.** What still stands: the Moon's rules (§2), the reader's places, and anything about the Quran's text. The home of v8, «تذكرة», the hizb, the community and the admin suite are ended or postponed; their sections stay as history until each v10 screen is built and its decisions are written here. The code of what ended left on 24 December 2026: the hizb reading's own place and the time with the Quran (neither was ever written by a handed-out version), «مكية» and «مدنية», and the doors line in the ayah's sheet.
 
-The owner and Claude go through every screen to agree what it shows, where its data comes from, its states, and where each action leads. `design/SCREENS.md` and `design/DESIGN.md` remain the visual source of truth; this page records the decisions on top of them. Open design questions go to [design-requests.md](../design-requests.md).
+The owner and Claude go through every screen to agree what it shows, where its data comes from, its states, and where each action leads. The design, `design/v10/`, is the visual source of truth; this page records the decisions on top of it. Open design questions go to [design-requests.md](../design-requests.md).
 
 > **Design v8 (2026-12-02, ADR 0022)** replaces v7 as the UI; the v7 note below still holds where v8 does not change it.
 >
@@ -10,7 +10,7 @@ The owner and Claude go through every screen to agree what it shows, where its d
 
 ## Design v10: the screens as built
 
-Each v10 screen's decisions are written here when it is built. The sections after this one are the history of earlier designs.
+Each v10 screen's decisions are written here when it is built. The sections after this one are the history of earlier designs. They cite the design files of their time (`design/SCREENS.md`, `DESIGN §n`, `DECISIONS #n`), which left the tree on 24 December 2026; what each name means now is in [the rules of copy and accessibility](../guides/copy-and-accessibility.md), §6.
 
 ### The main page (H1, H1c) and the app's one history
 

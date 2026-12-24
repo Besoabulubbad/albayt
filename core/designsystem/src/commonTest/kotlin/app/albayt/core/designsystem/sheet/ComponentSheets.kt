@@ -228,6 +228,6 @@ private fun FeedbackSheet() = Column(
         body = "احفظ آية لتجدها هنا متى شئت.",
         action = "افتح المصحف",
         onAction = noop,
-        icon = AppIcon.Collections,
+        icon = AppIcon.Save,
     )
 }

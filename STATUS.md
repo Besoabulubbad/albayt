@@ -61,7 +61,7 @@ The version before it, 0.1.9, brought **the Moon page, tonight, with its city.**
 - [x] The file goes to the owner: **version 0.1.0**
 - [x] Usage counts, on by default, with their switch and the line that tells people (A8, A9, H1f), on Android: **version 0.7.0**. Left: the server function that deletes an install's counts is deployed and proven; the iPhone side
 
-**Stage 1, the theme and the main page** ([#177](https://github.com/Besoabulubbad/albayt/issues/177)). The theme, the main page, the Moon page and the rules for sizes on what is built are in; the cleanup is left.
+**Stage 1, the theme and the main page** ([#177](https://github.com/Besoabulubbad/albayt/issues/177)). The theme, the main page, the Moon page, the rules for sizes on what is built and the cleanup are in.
 
 - [x] The v10 colours, type, spacing, motion and shadows, read from `design/v10/tokens.json`, in both themes; the shared components redrawn to the board; every screenshot re-recorded and looked at (#195)
 - [x] The lit-door icon, the splash and the notification icon, on Android and iPhone, from the design's own files (#197)
@@ -73,7 +73,11 @@ The version before it, 0.1.9, brought **the Moon page, tonight, with its city.**
   - [x] The moon with the sun (H8) and why it changes (H9): the pages with the large drawings, together, with their two doors on tonight's page (#230, version 0.3.0)
   - [x] Where the moon is now (H7), with the phone's compass on both platforms and «دلّني» on tonight's page; and the reminders (H4c) with the bell on tonight's page, the switch on the crescent's, the bell on each moment and the row «القمر» in الإعدادات (#232). On the iPhone the reminders wait for its leave to notify. By the owner's word from his phone the same day, the moon on tonight's page now passes over the top bar when the page is pushed up, where the bar used to cut it
 - [x] The rules for sizes on what is built: the main page on a phone on its side (Z1), the 560 column for every page but the reader, sheets at most nine tenths of the screen and 560 wide with their main button kept at the bottom (Z5); the pictures gain a phone on its side (800 by 360) and a tablet (800 by 1140), 110 new on Android, none of the kept ones changed ([what was decided](docs/specs/screens.md)). Left: a top bar that scrolls away on a short screen, and what "Owed" lists
-- [ ] The v8 design files leave the tree, with the rules v10 keeps moved to where they are read; and the code of what v10 ended leaves with them (the daily reading's saved progress and its use cases, «مكية» and «مدنية», the doors line in the reader's sheet, icons no screen uses)
+- [x] The v8 design files leave the tree, with the rules v10 keeps moved to where they are read; and the code of what v10 ended leaves with them (the daily reading's saved progress and its use cases, «مكية» and «مدنية», the doors line in the reader's sheet, icons no screen uses)
+  - The files of every design before v10 are gone (495 files, about 53 MB); the rules v10 keeps from them are [the rules of copy and accessibility](docs/guides/copy-and-accessibility.md), which also says what each old name means now
+  - `design/data` stays: it is the content the app still ships (the doors, the slider, the hizbs, الضياء), and the Quran database build reads it there. Moving it changes that build, so it waits for a change that runs the search proofs
+  - The reader's own database keeps the column and the table the daily reading used; no handed-out version ever wrote to them
+  - 84 Android pictures changed and were looked at: the index's rows and the surah band without the label, the ayah's sheet without the doors line, the sheet of icons
 
 **Stage 0, a clean start** ([#176](https://github.com/Besoabulubbad/albayt/issues/176)) is done.
 
@@ -89,7 +93,7 @@ The version before it, 0.1.9, brought **the Moon page, tonight, with its city.**
 
 From 24 December 2026 the work goes out in versions, often, each holding what belongs together ([the working rhythm](docs/guides/working-rhythm.md), ADR 0043 as the owner amended it that day: "give me more with each release"). The order:
 
-1. **The rules for sizes** on what is built are in (24 December), and wait for a version. **The old design files leave** next, on their own branch.
+1. **The rules for sizes** on what is built are in (24 December), and wait for a version. The old design files have left.
 
 
 Stage 2, قُرآن, is mapped: every board frame against today's code, what is open, and a proposed cut into fifteen small versions ([the map](docs/specs/stage-2-map.md)). Two of them are out: the player saying that it is loading (0.1.3) and the player bar in the new look (0.1.4).
@@ -105,6 +109,7 @@ What a version left for a later one, by the working rhythm's rule (a screen's iP
 - **From the last Moon version:** the reminders on the iPhone, which first needs its leave to notify (ADR 0045); a reminder seen arriving on a real phone at its own moment, days after it was set, and after a restart; the compass on a real phone, lying flat and held up, against a known direction; the iPhone compass run at all (it compiles); TalkBack on the ring's words and on the bells.
 - **The picture check lets a small change pass** (half a percent of a picture's pixels, which is more than a changed line of words). Found on 24 December; until it is tightened, every change that could touch a picture is recorded, measured against the kept one and looked at.
 - **From 0.7.0 (usage counts):** `forgetInstall` deployed, given leave to delete in the Analytics property, and a deletion seen answered; the address kept out of its request log; what leaves the phone read on the network, for any identifier of the device; a crash report seen arriving, with no words in it; usage counts on the iPhone; the iPhone pictures of «ما نحفظه عنك» and of the line (42 new on Android); TalkBack on both; `permission_answer` and `screen_state`, which are in the plan and not sent yet; the line a person who holds a role sees, with accounts.
+- **From the cleanup of the old designs:** the iPhone pictures it changed, 48 of them: in `core:designsystem` the ayah's sheet, the index's rows, the reader's bars, the verse in a left-to-right screen, the feedback pieces and the sheet of icons (36), and in `feature:quran-hub` the index with and without its invitation (12). And three places that still name files that left, which that change did not touch: `CLAUDE.md` (its lines on the design, on the three levels and on copy), `.claude/agents/analytics-analyst.md`, and the head of `docs/specs/search-rules.md`, where any edit calls for the search proofs.
 - **From 0.1.4:** the iPhone pictures of the new player bar. The old player's iPhone pictures were removed with it; the weekly iPhone check records the new ones.
 
 - Paid with the rules for sizes: the Moon pages on a phone on its side, owed since 0.1.9, 0.2.0 and 0.3.0. Each of the seven pages and tonight's two sheets is pictured in its column at 800 by 360, at 100, 130 and 200%, and on a tablet at 800 by 1140; the drawings keep the column's width and the pages scroll.
@@ -116,7 +121,7 @@ What a version left for a later one, by the working rhythm's rule (a screen's iP
 | Stage | What | State |
 |---|---|---|
 | 0 | A clean start | Done |
-| 1 | The theme and the main page | The theme, the main page, the icon, the whole Moon page (0.1.9 to 0.6.0) and the rules for sizes are in. The old design files are left |
+| 1 | The theme and the main page | The theme, the main page, the icon, the whole Moon page (0.1.9 to 0.6.0) and the rules for sizes are in. The old design files and the code of what v10 ended have left |
 | 1b | An app to hand out, with its whole update cycle | Done but for one step of the owner's: version 0.4.1 is published for everyone; early versions get each version as it is tried (0.8.0 now), are told of it at once, and say what it brings. Usage counts are in, on Android; deleting an install's counts waits for the Analytics number and leave |
 | 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Mapped, and begun with the player. The engine, the search and the reader work today in the old look. The player saying that it is loading is built (0.1.3). [The map](docs/specs/stage-2-map.md) lists every screen and a cut into small versions The page check now guards every page's layout (#221), and the lines it found too wide are mended (#222) |
 | 3 | «دراسة» and المرجعيات: words and roots, similar verses, notes, bookmarks, collections | Not started. The data behind them is built |

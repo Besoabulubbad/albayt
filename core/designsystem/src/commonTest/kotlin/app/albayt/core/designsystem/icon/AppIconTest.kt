@@ -4,7 +4,10 @@ import androidx.compose.ui.unit.LayoutDirection
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** Directional icons mirror in the other direction; media icons, search, volume and repeat never do (ICONS.md). */
+/**
+ * Directional icons mirror in the other direction; media icons, search and repeat never do
+ * (docs/guides/copy-and-accessibility.md §2).
+ */
 class AppIconTest {
 
     @Test
@@ -15,7 +18,7 @@ class AppIconTest {
             AppIcon.entries.filter { it.drawnFor == LayoutDirection.Rtl }.toSet(),
         )
         assertEquals(
-            setOf(AppIcon.OpenExternal, AppIcon.PlayFromHere, AppIcon.Send, AppIcon.SignOut),
+            setOf(AppIcon.OpenExternal, AppIcon.Send, AppIcon.SignOut),
             AppIcon.entries.filter { it.drawnFor == LayoutDirection.Ltr }.toSet(),
         )
         val never = setOf(
@@ -26,7 +29,6 @@ class AppIconTest {
             AppIcon.Repeat,
             AppIcon.RepeatOne,
             AppIcon.Search,
-            AppIcon.ListenToWord,
         )
         assertEquals(emptySet(), never.filter { it.drawnFor != null }.toSet())
     }

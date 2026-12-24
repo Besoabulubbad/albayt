@@ -2,8 +2,8 @@
 """
 Converts Lucide SVG icons into Android VectorDrawable XML for Compose Multiplatform resources.
 
-Why: DESIGN §7 specifies Lucide at 24/20 with a 1.75 stroke. Compose Multiplatform renders Android XML vectors on every
-platform but not SVG, so the bundled icons are XML. Only the icons in ICONS are converted; the Kotlin `AppIcon` set mirrors
+Why: the design draws its icons from Lucide with a 1.75 stroke (design/v10/ICONS.md). Compose Multiplatform renders
+Android XML vectors on every platform but not SVG, so the bundled icons are XML. Only the icons in ICONS are converted; the Kotlin `AppIcon` set mirrors
 this list and mirrors directional icons in right-to-left layouts (the XML carries no autoMirrored flag).
 
 Usage:
@@ -22,22 +22,21 @@ from pathlib import Path
 STROKE_WIDTH = "1.75"
 SVG_NS = "{http://www.w3.org/2000/svg}"
 
-# Icons that also ship a filled variant (`ic_<name>_filled`): only the saved state (DESIGN §7).
+# Icons drawn filled (`ic_<name>_filled`), and only so: the saved state.
 FILLED = ["bookmark-check"]
 
-# Lucide name → drawable name (ic_<name> with underscores). One icon per meaning; DESIGN §7 plus the v5 screens.
+# Lucide name → drawable name (ic_<name> with underscores). One icon per meaning: an icon is here while a screen
+# uses it or design/v10/ICONS.md lists it, and `AppIcon` names the same set.
 ICONS = [
-    "chevron-left", "chevron-down", "chevron-up", "x", "search", "settings", "bell", "user-round",
-    "book-open", "scale", "book-open-text", "users-round", "bookmark", "bookmark-check", "list",
-    "play", "pause", "list-start", "share-2", "copy", "volume-2", "skip-forward", "skip-back", "repeat-1", "mic",
-    "radio", "quote", "message-circle-question", "lightbulb", "sunrise", "sunset", "compass", "external-link",
-    "download", "wifi-off", "check", "circle-check", "clock", "flag", "heart", "message-circle",
-    "grip-vertical", "pencil", "trash-2", "plus", "minus", "maximize", "minimize", "moon", "sun", "monitor", "map-pin",
-    "refresh-cw", "circle-alert", "info", "log-out", "timer", "gauge", "sparkles", "circle-x", "send", "image",
-    "search-x",
-    # Design v8 (ICONS.md): back, the settings tab, search options, repeat states, rows, community, settings.
-    "arrow-right", "circle-user", "sliders-horizontal", "repeat", "folder", "bell-ring", "video", "shield-check",
-    "ellipsis", "sun-moon",
+    "chevron-left", "chevron-down", "chevron-up", "x", "search", "settings", "bell",
+    "book-open", "scale", "book-open-text", "bookmark", "list",
+    "play", "pause", "share-2", "copy", "skip-forward", "skip-back", "repeat-1", "mic",
+    "radio", "message-circle-question", "lightbulb", "external-link",
+    "download", "check", "clock", "flag", "message-circle",
+    "trash-2", "plus", "minus", "sun", "map-pin",
+    "circle-alert", "info", "log-out", "timer", "send",
+    # Design v8: back, search options, repeat, the menu of more.
+    "arrow-right", "sliders-horizontal", "repeat", "ellipsis",
     # Design v10 (design/v10/ICONS.md): a locked place, a person.
     "lock", "user",
     # The moon page (H4): where the moon is now.

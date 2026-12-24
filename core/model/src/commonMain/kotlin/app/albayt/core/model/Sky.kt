@@ -65,7 +65,7 @@ enum class MonthCount {
 }
 
 /**
- * «الليلة n» (DESIGN DECISIONS #6). By the app's own count night 1 is the first evening after the conjunction on
+ * «الليلة n» (ADR 0046). By the app's own count night 1 is the first evening after the conjunction on
  * which the moon sets after the sun at the place; by the count from the full moon ([MonthCount.FullMoon]) it is the
  * first night after the moon is fullest. Each night begins at sunset. [began] is this night's sunset, [monthBegan]
  * night 1's. [conjunction] is the one this month follows, or, counted from the full moon, the one before that full

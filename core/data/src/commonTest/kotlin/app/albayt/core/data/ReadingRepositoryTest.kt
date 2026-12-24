@@ -2,7 +2,6 @@ package app.albayt.core.data
 
 import app.albayt.core.common.AppClock
 import app.albayt.core.model.AyahKey
-import app.albayt.core.model.HizbPosition
 import app.albayt.core.model.MushafPosition
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
@@ -21,22 +20,27 @@ class ReadingRepositoryTest : PlatformTest() {
         override fun now(): Instant = Instant.fromEpochMilliseconds(++millis)
     }
 
-    private val repository by lazy {
-        LocalReadingRepository(inMemoryUserDatabase(), Ticking(), TestDispatcherProvider())
-    }
+    private val database by lazy { inMemoryUserDatabase() }
+    private val repository by lazy { LocalReadingRepository(database, Ticking(), TestDispatcherProvider()) }
 
     @Test
-    fun the_mushaf_and_the_hizb_keep_separate_positions() = runAppTest {
+    fun the_mushaf_keeps_its_last_place() = runAppTest {
         assertNull(repository.mushafPosition().first())
-        assertNull(repository.hizbPosition().first())
         repository.saveMushafPosition(MushafPosition(42, AyahKey(2, 255)))
-        assertNull(repository.hizbPosition().first()) // opening one never moves the other
-        repository.saveHizbPosition(HizbPosition(5, 43, AyahKey(2, 260)))
         assertEquals(MushafPosition(42, AyahKey(2, 255)), repository.mushafPosition().first())
-        assertEquals(HizbPosition(5, 43, AyahKey(2, 260)), repository.hizbPosition().first())
         repository.saveMushafPosition(MushafPosition(50, AyahKey(3, 1)))
         assertEquals(MushafPosition(50, AyahKey(3, 1)), repository.mushafPosition().first())
-        assertEquals(43, repository.hizbPosition().first()?.page)
+    }
+
+    /** The table still has room for the daily reading's place, which design v10 ended: it is not the Mushaf's. */
+    @Test
+    fun a_row_of_the_daily_reading_is_left_alone_and_never_read_as_the_mushafs() = runAppTest {
+        database.readingQueries.savePosition("hizb", 5, 43, 2, 260, 1)
+        assertNull(repository.mushafPosition().first())
+        repository.saveMushafPosition(MushafPosition(42, AyahKey(2, 255)))
+        assertEquals(MushafPosition(42, AyahKey(2, 255)), repository.mushafPosition().first())
+        val kept = database.readingQueries.position("hizb").executeAsOne()
+        assertEquals(listOf(5L, 43L, 2L, 260L), listOf(kept.hizb, kept.page, kept.surah, kept.ayah))
     }
 
     @Test
@@ -49,6 +53,6 @@ class ReadingRepositoryTest : PlatformTest() {
     @Test
     fun impossible_places_are_refused() = runAppTest {
         assertFailsWith<IllegalArgumentException> { repository.pageOpened(605) }
-        assertFailsWith<IllegalArgumentException> { repository.saveHizbPosition(HizbPosition(61, 1, AyahKey(1, 1))) }
+        assertFailsWith<IllegalArgumentException> { repository.saveMushafPosition(MushafPosition(0, AyahKey(1, 1))) }
     }
 }

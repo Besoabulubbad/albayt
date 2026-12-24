@@ -76,7 +76,6 @@ import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.RecitationRepeat
-import app.albayt.core.model.RevelationPlace
 import app.albayt.core.ui.Plural
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.pluralString
@@ -91,9 +90,6 @@ import app.albayt.feature.mushaf.resources.reader_back
 import app.albayt.feature.mushaf.resources.reader_band_ayahs
 import app.albayt.feature.mushaf.resources.reader_band_order
 import app.albayt.feature.mushaf.resources.reader_copy
-import app.albayt.feature.mushaf.resources.reader_doors_more
-import app.albayt.feature.mushaf.resources.reader_doors_one
-import app.albayt.feature.mushaf.resources.reader_doors_two
 import app.albayt.feature.mushaf.resources.reader_error
 import app.albayt.feature.mushaf.resources.reader_fonts_body
 import app.albayt.feature.mushaf.resources.reader_fonts_now
@@ -106,8 +102,6 @@ import app.albayt.feature.mushaf.resources.reader_juz
 import app.albayt.feature.mushaf.resources.reader_listen
 import app.albayt.feature.mushaf.resources.reader_listening_unavailable
 import app.albayt.feature.mushaf.resources.reader_loading
-import app.albayt.feature.mushaf.resources.reader_meccan
-import app.albayt.feature.mushaf.resources.reader_medinan
 import app.albayt.feature.mushaf.resources.reader_more
 import app.albayt.feature.mushaf.resources.reader_next
 import app.albayt.feature.mushaf.resources.reader_notice_copied
@@ -199,7 +193,7 @@ private fun ReaderContent(
                 onDownloads = { onIntent(MushafIntent.OpenDownloads) },
             )
         }
-        // «المزيد»: the selection's details: one ayah's doors and «اسأل عنها في المجتمع», or a range's title.
+        // «المزيد»: the selection's details: one ayah's sheet, or a range's.
         ModalSheet(
             visible = state.moreOpen && state.passage != null,
             onDismiss = { onIntent(MushafIntent.More(open = false)) },
@@ -438,13 +432,6 @@ private fun lines(
                     ),
                     name = stringResource(Res.string.reader_surah, surah.name),
                     details = format.parts(
-                        stringResource(
-                            if (surah.place == RevelationPlace.Meccan) {
-                                Res.string.reader_meccan
-                            } else {
-                                Res.string.reader_medinan
-                            },
-                        ),
                         pluralString(Ayahs, surah.ayahCount, format.digits(surah.ayahCount)),
                         stringResource(Res.string.reader_order, format.digits(surah.number)),
                     ),
@@ -476,10 +463,7 @@ private fun spokenAyahs(page: ReaderPage, format: AppFormatter): Map<AyahKey, Pr
     }
 }
 
-/**
- * The ayah sheet (design v8 C3): «البقرة ، الآية ٢٥٥», the doors it is in, احفظ / شارك / انسخ, and «اسأل عنها في
- * المجتمع». «استمع» and «من هنا» join with the audio player (Phase 8), «استمع» as the filled one.
- */
+/** The ayah sheet (design v8 C3): «البقرة ، الآية ٢٥٥», then احفظ / شارك / انسخ. */
 @Composable
 private fun Sheet(about: AyahAbout, saved: Boolean, format: AppFormatter, onIntent: (MushafIntent) -> Unit) {
     val key = about.ayah.key
@@ -497,17 +481,7 @@ private fun Sheet(about: AyahAbout, saved: Boolean, format: AppFormatter, onInte
             AyahAction(AppIcon.Copy, stringResource(Res.string.reader_copy), { onIntent(MushafIntent.Copy(text)) }),
         ),
         ask = null,
-        doors = doorsLine(about.doors, format),
     )
-}
-
-/** «في باب: الصبر»، «في بابين: الصبر ، الشكر»، «في أبواب: …»; nothing when it is in none. */
-@Composable
-private fun doorsLine(doors: List<String>, format: AppFormatter): String? = when (doors.size) {
-    0 -> null
-    1 -> stringResource(Res.string.reader_doors_one, doors.single())
-    2 -> stringResource(Res.string.reader_doors_two, format.parts(doors))
-    else -> stringResource(Res.string.reader_doors_more, format.parts(doors))
 }
 
 /** The confirmation after an action, for four seconds (design v8 §6 Toast). */
