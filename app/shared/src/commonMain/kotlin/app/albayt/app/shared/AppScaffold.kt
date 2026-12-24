@@ -54,6 +54,7 @@ import app.albayt.core.designsystem.component.Dock
 import app.albayt.core.designsystem.component.DockLabels
 import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.LocalRoomAbovePage
+import app.albayt.core.designsystem.component.PageColumn
 import app.albayt.core.designsystem.tokens.DarkPalette
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.Appearance
@@ -171,8 +172,9 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
         entryDecorators = listOf(
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
-            // The top of the screen is kept clear around each page, so that a page may reach it.
-            remember { NavEntryDecorator { entry -> UnderTheStatusBar(entry.metadata) { entry.Content() } } },
+            // Each page is put in its column, and the top of the screen is kept clear around it, so that a page may
+            // reach it.
+            remember { NavEntryDecorator { entry -> InItsPlace(entry.metadata) { entry.Content() } } },
         ),
         entryProvider = entryProvider(fallback = { comingSoon(it, navigator) }) {
             appEntries(navigator, line, UpdateActions(download, install))
@@ -194,13 +196,14 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
     Column(modifier.fillMaxSize().background(ground).windowInsetsPadding(WindowInsets.safeDrawing.only(BelowTheTop))) {
         if (required != null) {
             val page = Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
-            RequiredUpdate(required, installing, updates::download, onInstall = install, page)
+            PageColumn(page) { RequiredUpdate(required, installing, updates::download, onInstall = install) }
         } else {
             Box(Modifier.weight(1f)) {
                 NavDisplay(entries = entries, onBack = { navigator.back() })
             }
-            // On the Mushaf page the reader's own player bar takes this slot, so the two never stack (Q4b).
-            if (!reading) DockTheme(night) { RecitationDock(navigator) }
+            // On the Mushaf page the reader's own player bar takes this slot, so the two never stack (Q4b). Under
+            // every other page the dock stays at the bottom of the page's column (Z6).
+            if (!reading) PageColumn { DockTheme(night) { RecitationDock(navigator) } }
         }
     }
     InstallLeaveSheet(
@@ -252,6 +255,26 @@ private fun OpenFromNotifications(navigator: StackNavigator, stack: List<NavKey>
 private val BelowTheTop = WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom
 
 /**
+ * Puts a page where it belongs on the screen (design answers, "Sizes"; the board's Z1 and Z6): every page keeps the
+ * phone layout, in a column in the middle of at most 560, and the sides stay empty; the reader says it fills the
+ * width ([PageMeta.FILLS_WIDTH]) and is given all of it. A sheet a page opens is as wide as the column at most, and
+ * its scrim covers the sides too (the design system's `ModalSheet`).
+ *
+ * Over an always-dark page ([PageMeta.NIGHT]) the sides and the strip behind the status bar are the page's own dark,
+ * and come and go with the page.
+ */
+@Composable
+private fun InItsPlace(metadata: Map<String, Any>, content: @Composable () -> Unit) {
+    if (metadata[PageMeta.FILLS_WIDTH] == true) {
+        UnderTheStatusBar(metadata, content)
+    } else {
+        PageColumn(Modifier.fillMaxSize(), night = metadata[PageMeta.NIGHT] == true) {
+            UnderTheStatusBar(metadata, content)
+        }
+    }
+}
+
+/**
  * Keeps a page under the phone's status bar. A page that says it reaches the top ([PageMeta.REACHES_TOP]) is given
  * the whole height and told how much room the status bar takes ([LocalRoomAbovePage]); it keeps clear of the bar
  * itself. The Moon page does, so that its moon, which rides over its top bar, is inside the page: a page's drawing
@@ -264,10 +287,7 @@ private fun UnderTheStatusBar(metadata: Map<String, Any>, content: @Composable (
         val room = top.asPaddingValues().calculateTopPadding()
         CompositionLocalProvider(LocalRoomAbovePage provides room, content = content)
     } else {
-        // Over an always-dark page the strip behind the status bar is the page's own dark, and comes and goes
-        // with the page.
-        val strip = if (metadata[PageMeta.NIGHT] == true) Modifier.background(DarkPalette.bg) else Modifier
-        Box(Modifier.fillMaxSize().then(strip).windowInsetsPadding(top)) { content() }
+        Box(Modifier.fillMaxSize().windowInsetsPadding(top)) { content() }
     }
 }
 

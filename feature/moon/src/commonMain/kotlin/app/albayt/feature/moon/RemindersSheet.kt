@@ -164,20 +164,30 @@ fun rememberReminderLeave(): ReminderLeave {
 @Composable
 fun ReminderLeaveSheet(leave: ReminderLeave, reducedMotion: Boolean) {
     AppTheme(mode = ThemeMode.Dark) {
-        ModalSheet(visible = leave.asking, onDismiss = leave::later, reducedMotion = reducedMotion) {
+        ModalSheet(
+            visible = leave.asking,
+            onDismiss = leave::later,
+            reducedMotion = reducedMotion,
+            // The two answers stay at the sheet's bottom while its words scroll (the board's Z5).
+            actions = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(Space.s8),
+                    modifier = Modifier.padding(top = Space.s4),
+                ) {
+                    Button(stringResource(Res.string.moon_remind_allow), leave::allow, Modifier.fillMaxWidth())
+                    Button(
+                        stringResource(Res.string.moon_remind_later),
+                        leave::later,
+                        Modifier.fillMaxWidth(),
+                        ButtonKind.Secondary,
+                    )
+                }
+            },
+        ) {
             SheetText(
                 title = stringResource(Res.string.moon_remind_leave_title),
                 text = stringResource(Res.string.moon_remind_leave_text),
             )
-            Column(verticalArrangement = Arrangement.spacedBy(Space.s8), modifier = Modifier.padding(top = Space.s4)) {
-                Button(stringResource(Res.string.moon_remind_allow), leave::allow, Modifier.fillMaxWidth())
-                Button(
-                    stringResource(Res.string.moon_remind_later),
-                    leave::later,
-                    Modifier.fillMaxWidth(),
-                    ButtonKind.Secondary,
-                )
-            }
         }
     }
 }

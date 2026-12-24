@@ -16,6 +16,7 @@ import app.albayt.core.model.RoadStar
 import app.albayt.core.model.SkyPosition
 import app.albayt.core.model.StarGroup
 import app.albayt.core.testing.SnapshotCase
+import app.albayt.core.testing.SnapshotScreen
 import kotlinx.datetime.TimeZone
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
@@ -25,9 +26,12 @@ import kotlin.time.Instant
  * the light and the dark pictures are the same page. At 100, 130 and 200 %, also at 320 dp.
  *
  * `moon` is the board's own evening, to be read against the board: Amman, 23 December 2026.
+ *
+ * Each page in its default state, and tonight's two sheets, are also drawn on a phone on its side and on a tablet
+ * (design answers, "Sizes"): the page in its column with dark sides, a sheet no taller than nine tenths of the screen.
  */
 internal val moonSnapshots = listOf(
-    SnapshotCase("moon", fullMatrix = true) {
+    SnapshotCase("moon", fullMatrix = true, screen = SnapshotScreen.NightPage) {
         MoonScreen(MoonUiState(BoardEvening.tonight, doors = BoardMonth.doors, reminding = RemindingState()), {})
     },
     // The page pushed up: the moon passes whole over the bar; the cards still end at the bar.
@@ -40,7 +44,9 @@ internal val moonSnapshots = listOf(
         )
     },
     // The sheet «نبّهني» (H4c), as the board draws it: the first reminder on.
-    SnapshotCase("moon_reminders", fullMatrix = true) { MoonScreen(reminders(MoonReminderKind.Crescent), {}) },
+    SnapshotCase("moon_reminders", fullMatrix = true, screen = SnapshotScreen.NightPage) {
+        MoonScreen(reminders(MoonReminderKind.Crescent), {})
+    },
     // Something is on and the phone does not let the app notify: the sheet says so and offers its settings.
     SnapshotCase("moon_reminders_blocked") {
         MoonScreen(
@@ -60,7 +66,7 @@ internal val moonSnapshots = listOf(
     SnapshotCase("moon_neverSets") { MoonScreen(MoonUiState(neverSets), {}) },
     SnapshotCase("moon_doesNotRise") { MoonScreen(MoonUiState(doesNotRise), {}) },
     SnapshotCase("moon_beforeTheMoon") { MoonScreen(MoonUiState(), {}) },
-    SnapshotCase("moon_cities", fullMatrix = true) {
+    SnapshotCase("moon_cities", fullMatrix = true, screen = SnapshotScreen.NightPage) {
         MoonScreen(MoonUiState(BoardEvening.moon, CitySheet(cities = offered, searching = false)), {})
     },
     SnapshotCase("moon_cities_search") {
@@ -74,10 +80,9 @@ internal val moonSnapshots = listOf(
         MoonScreen(MoonUiState(BoardEvening.moon, sheet), {}, reducedMotion = true)
     },
     // The month (H5): tonight ringed and chosen; another night chosen; the night the moon is not seen; another month.
-    SnapshotCase(
-        "moonMonth",
-        fullMatrix = true,
-    ) { MoonMonthScreen(MoonMonthUiState(BoardMonth.rajab, selected = 14), {}) },
+    SnapshotCase("moonMonth", fullMatrix = true, screen = SnapshotScreen.NightPage) {
+        MoonMonthScreen(MoonMonthUiState(BoardMonth.rajab, selected = 14), {})
+    },
     SnapshotCase("moonMonth_anotherNight") { MoonMonthScreen(MoonMonthUiState(BoardMonth.rajab, selected = 19), {}) },
     SnapshotCase("moonMonth_notSeen") { MoonMonthScreen(MoonMonthUiState(BoardMonth.rajab, selected = 29), {}) },
     SnapshotCase("moonMonth_another") { MoonMonthScreen(MoonMonthUiState(anotherMonth, selected = 0), {}) },
@@ -87,7 +92,7 @@ internal val moonSnapshots = listOf(
         MoonMonthScreen(MoonMonthUiState(BoardMonth.rajab.copy(count = MonthCount.FullMoon), selected = 14), {})
     },
     // The next crescent (H6): the board's, low and thin; one that is plain to see; one seen from the south.
-    SnapshotCase("moonCrescent", fullMatrix = true) {
+    SnapshotCase("moonCrescent", fullMatrix = true, screen = SnapshotScreen.NightPage) {
         MoonCrescentScreen(MoonCrescentUiState(BoardMonth.shaban, remind = true), {})
     },
     // Counted from the full moon, the crescent's evening is not night 1, and the last line says what the crescent is.
@@ -100,12 +105,18 @@ internal val moonSnapshots = listOf(
     SnapshotCase("moonCrescent_plain") { MoonCrescentScreen(MoonCrescentUiState(plainCrescent), {}) },
     SnapshotCase("moonCrescent_south") { MoonCrescentScreen(MoonCrescentUiState(southernCrescent), {}) },
     // The moon with the sun (H8) and why it changes (H9): the board's evening.
-    SnapshotCase("moonSun", fullMatrix = true) { MoonSunScreen(MoonSunUiState(BoardSky.withSun), {}) },
+    SnapshotCase("moonSun", fullMatrix = true, screen = SnapshotScreen.NightPage) {
+        MoonSunScreen(MoonSunUiState(BoardSky.withSun), {})
+    },
     SnapshotCase("moonSun_otherNight") { MoonSunScreen(MoonSunUiState(crescentNight), {}) },
-    SnapshotCase("moonWhy", fullMatrix = true) { MoonWhyScreen(MoonWhyUiState(BoardSky.road), {}) },
+    SnapshotCase("moonWhy", fullMatrix = true, screen = SnapshotScreen.NightPage) {
+        MoonWhyScreen(MoonWhyUiState(BoardSky.road), {})
+    },
     SnapshotCase("moonWhy_crescent") { MoonWhyScreen(MoonWhyUiState(crescentRoad), {}) },
     // Where it is now (H7): the board's frame, the phone facing north.
-    SnapshotCase("moonNow", fullMatrix = true) { MoonNowScreen(nowOver(heading = 0f), {}) },
+    SnapshotCase("moonNow", fullMatrix = true, screen = SnapshotScreen.NightPage) {
+        MoonNowScreen(nowOver(heading = 0f), {})
+    },
     // The phone turned to the north-east: the ring has turned against it, and the arrow leans to the right.
     SnapshotCase("moonNow_turned") { MoonNowScreen(nowOver(heading = 40f), {}) },
     SnapshotCase("moonNow_ahead") { MoonNowScreen(nowOver(heading = 85f), {}) },
@@ -118,7 +129,9 @@ internal val moonSnapshots = listOf(
     SnapshotCase("moonNow_below_noCompass") { MoonNowScreen(nowOver(heading = null, up = false), {}) },
     // Notable moments (H10).
     // Every row but tonight's can still be reminded of; the bell of the first meeting with Jupiter is on.
-    SnapshotCase("moonMoments", fullMatrix = true) { MoonMomentsScreen(momentsWithBells, {}) },
+    SnapshotCase("moonMoments", fullMatrix = true, screen = SnapshotScreen.NightPage) {
+        MoonMomentsScreen(momentsWithBells, {})
+    },
     // A build that cannot remind draws no bell.
     SnapshotCase("moonMoments_noBells") { MoonMomentsScreen(MoonMomentsUiState(BoardMonth.moments), {}) },
     SnapshotCase("moon_cities_noLocation") {

@@ -8,6 +8,7 @@ import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
 import app.albayt.core.testing.SnapshotCase
+import app.albayt.core.testing.SnapshotScreen
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
@@ -17,7 +18,10 @@ import kotlinx.datetime.LocalTime
  */
 internal val accountSnapshots = listOf(
     SnapshotCase("account", fullMatrix = true) { AccountScreen({}, {}, {}) },
-    SnapshotCase("settings", fullMatrix = true) { SettingsScreen(settings(row(checked = today)), {}) },
+    // Also on a phone on its side and on a tablet: a page with nothing pinned keeps to its column and scrolls.
+    SnapshotCase("settings", fullMatrix = true, screen = SnapshotScreen.Page) {
+        SettingsScreen(settings(row(checked = today)), {})
+    },
     SnapshotCase("settings_dark_large") {
         SettingsScreen(settings(row(checked = CheckedAt.Unreachable), Look(Appearance.Dark, 1.5f)), {})
     },

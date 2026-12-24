@@ -13,8 +13,10 @@ import com.github.takahirom.roborazzi.RoborazziOptions
 import com.github.takahirom.roborazzi.captureRoboImage
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.ParameterizedRobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -38,14 +40,27 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [ScreenshotSuite.SDK], qualifiers = ScreenshotSuite.DEVICE)
 abstract class ScreenshotSuite(private val case: SnapshotCase, private val variant: PreviewVariant) {
 
-    @get:Rule
+    /**
+     * A variant that is a whole screen is drawn on a device of that size. It is set before the next rule opens the
+     * window; every other variant keeps the class's device, so its pictures are what they were.
+     */
+    @get:Rule(order = 0)
+    val device: ExternalResource = object : ExternalResource() {
+        override fun before() {
+            val height = variant.heightDp ?: return
+            val turn = if (variant.widthDp > height) "land" else "port"
+            RuntimeEnvironment.setQualifiers("w${variant.widthDp}dp-h${height}dp-$turn-$DENSITY")
+        }
+    }
+
+    @get:Rule(order = 1)
     val composeRule = createComposeRule()
 
     @Test
     fun screenshot() {
         composeRule.setContent {
             Box(Modifier.testTag(SNAPSHOT_TAG)) {
-                AppPreview(variant) { case.content() }
+                AppPreview(variant, night = case.screen == SnapshotScreen.NightPage) { case.content() }
             }
         }
         composeRule.onNodeWithTag(SNAPSHOT_TAG).captureRoboImage(
@@ -56,7 +71,8 @@ abstract class ScreenshotSuite(private val case: SnapshotCase, private val varia
 
     companion object {
         const val SDK = 36
-        const val DEVICE = "w390dp-h844dp-xxhdpi"
+        private const val DENSITY = "xxhdpi"
+        const val DEVICE = "w390dp-h844dp-$DENSITY"
         private const val SNAPSHOT_TAG = "albayt-snapshot"
 
         /**
@@ -71,10 +87,14 @@ abstract class ScreenshotSuite(private val case: SnapshotCase, private val varia
 
         private const val CHANGE_THRESHOLD = 0.005f
 
-        /** Every case in `PreviewVariants.Standard`; cases marked `fullMatrix` in all of `PreviewVariants.Matrix`. */
+        /**
+         * Every case in `PreviewVariants.Standard`; cases marked `fullMatrix` in all of `PreviewVariants.Matrix`; a
+         * case that is a whole `screen` also in `PreviewVariants.Screens`.
+         */
         fun screenshotParameters(cases: List<SnapshotCase>): List<Array<Any>> = cases.flatMap { case ->
             val variants = if (case.fullMatrix) PreviewVariants.Matrix else PreviewVariants.Standard
-            variants.map { arrayOf<Any>(case, it) }
+            val screens = if (case.screen != null) PreviewVariants.Screens else emptyList()
+            (variants + screens).map { arrayOf<Any>(case, it) }
         }
     }
 }

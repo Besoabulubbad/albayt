@@ -35,7 +35,8 @@ Measured with Macrobenchmark and baseline profiles on Android; regressions fail 
 
 - [ ] TalkBack reads everything in order, in Arabic; icon-only buttons have Arabic labels; ﴿n﴾ reads as «آية n»; highlights are announced (DESIGN §9).
 - [ ] Nothing is cut and nothing leaves the screen from 320 dp of width, and at 100%, 130% and 200% text (screenshot tests). From 150% the layout follows the rules for large text: a button beside words goes under them, two buttons side by side stack, a row of chips wraps ([design answers, "Sizes"](../../design/v10/DESIGN-ANSWERS-v10.md)).
-- [ ] The screen keeps to a column of at most 560 dp on a wide screen, and has its short form under 480 dp of height (a phone on its side). The reader is the exception: its page fills the width.
+- [ ] The screen keeps to a column of at most 560 dp on a wide screen, and has its short form under 480 dp of height (a phone on its side). The reader is the exception: its page fills the width. The shell gives every page its column; a page whose layout answers to the shape of the screen has its pictures on a phone on its side and on a tablet too (`SnapshotCase(screen = …)`).
+- [ ] A sheet is never taller than nine tenths of the screen and never wider than 560 dp: what is taller scrolls inside it, and its main button, given to the sheet as its `actions`, stays at its bottom.
 - [ ] Touch targets ≥ 48 × 48, and two targets never share their 48.
 - [ ] Contrast checked by the token contrast test in both themes.
 

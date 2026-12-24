@@ -130,6 +130,8 @@ fun MoonScreen(
                 visible = state.cities != null,
                 onDismiss = { onIntent(MoonIntent.CloseCities) },
                 reducedMotion = reducedMotion,
+                // The cities scroll in their own room, under the search.
+                scrolls = false,
             ) {
                 CitySheetContent(state.cities ?: last, onIntent, reducedMotion)
             }

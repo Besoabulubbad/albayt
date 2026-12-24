@@ -10,17 +10,23 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -152,6 +158,73 @@ sealed interface PlaceMark {
     data class OnAir(val label: String) : PlaceMark
 }
 
+/** A place on the main page: its name, its icon, what a tap does, and what it shows at its end. */
+data class MainPlace(
+    val name: String,
+    val icon: AppIcon,
+    val onClick: () -> Unit,
+    val mark: PlaceMark = PlaceMark.None,
+)
+
+/**
+ * The main page's layout (the board's H1; Z1 on a short screen): the [head], the one [line] under it when something
+ * wants the place, then [first] (قُرآن) as the one square over the [others] as rows. It scrolls when it is taller
+ * than its room.
+ *
+ * On a short screen (under `size.shortHeightBelow` of height, a phone on its side) the square stands beside the
+ * rows, so the first screen is whole; nothing else is rearranged (design answers, "Sizes"). That needs width too:
+ * the rows beside the square are never narrower than a phone of `size.minWidth` is wide, so a short and narrow room
+ * (a small split window) keeps the upright layout and scrolls (docs/design-requests.md, "Decided, not asked").
+ */
+@Composable
+fun MainPage(
+    head: @Composable () -> Unit,
+    first: MainPlace,
+    others: List<MainPlace>,
+    modifier: Modifier = Modifier,
+    line: @Composable () -> Unit = {},
+) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val beside = besideTheRows(maxWidth, maxHeight)
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = Space.s16),
+            // Z1 leaves 6 under the head where H1 leaves 12.
+            verticalArrangement = Arrangement.spacedBy(if (beside) Space.s6 else Space.s12),
+        ) {
+            head()
+            line()
+            if (beside) {
+                PlacesSideBySide(first, others)
+            } else {
+                MainSquare(first.name, first.icon, first.onClick)
+                others.forEach { MainRow(it.name, it.icon, it.onClick, mark = it.mark) }
+            }
+        }
+    }
+}
+
+/** Whether a room of [width] by [height] puts the square beside the rows (the board's Z1). */
+internal fun besideTheRows(width: Dp, height: Dp): Boolean =
+    height < Size.shortHeightBelow && width >= Size.minWidth + Space.s12 + BoardMeasure.mainSquareBeside
+
+/**
+ * Z1: the square at the start, as tall as the rows beside it, 12 from them; the rows share the height, 10 apart.
+ * The square keeps its shape at every text size here, since it grows with the rows.
+ */
+@Composable
+private fun PlacesSideBySide(first: MainPlace, others: List<MainPlace>) {
+    Row(
+        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = Space.s16),
+        horizontalArrangement = Arrangement.spacedBy(Space.s12),
+    ) {
+        val beside = Modifier.width(BoardMeasure.mainSquareBeside).fillMaxHeight()
+        PlaceSquare(first.name, first.icon, first.onClick, beside)
+        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(Space.s10)) {
+            others.forEach { PlaceRow(it.name, it.icon, it.onClick, Modifier.weight(1f), it.mark) }
+        }
+    }
+}
+
 /**
  * قُرآن on the main page (the board's `.hsq`): one centred square, 164 wide, `surface` with a `lineSoft` outline,
  * radius `mainSquare`; its icon in a circle over its name in `title`. At 200% text it lies down as a row like the
@@ -163,21 +236,26 @@ fun MainSquare(name: String, icon: AppIcon, onClick: () -> Unit, modifier: Modif
         MainRow(name, icon, onClick, modifier)
         return
     }
+    Box(modifier.fillMaxWidth().padding(top = Space.s8, bottom = Space.s6), contentAlignment = Alignment.Center) {
+        PlaceSquare(name, icon, onClick, Modifier.size(Measure.mainSquare))
+    }
+}
+
+/** The square itself, at the size its caller gives it. */
+@Composable
+private fun PlaceSquare(name: String, icon: AppIcon, onClick: () -> Unit, modifier: Modifier) {
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(Radius.mainSquare)
-    Box(modifier.fillMaxWidth().padding(top = Space.s8, bottom = Space.s6), contentAlignment = Alignment.Center) {
-        Column(
-            modifier = Modifier
-                .size(Measure.mainSquare)
-                .background(colors.surface, shape)
-                .border(Border.hairline, colors.lineSoft, shape)
-                .tappable(shape, Role.Button, onClick),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Space.s12, Alignment.CenterVertically),
-        ) {
-            PlaceIcon(icon)
-            BasicText(name, style = AppTheme.text.title.copy(color = colors.text, textAlign = TextAlign.Center))
-        }
+    Column(
+        modifier = modifier
+            .background(colors.surface, shape)
+            .border(Border.hairline, colors.lineSoft, shape)
+            .tappable(shape, Role.Button, onClick),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(Space.s12, Alignment.CenterVertically),
+    ) {
+        PlaceIcon(icon)
+        BasicText(name, style = AppTheme.text.title.copy(color = colors.text, textAlign = TextAlign.Center))
     }
 }
 
@@ -193,7 +271,11 @@ fun MainRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     mark: PlaceMark = PlaceMark.None,
-) {
+) = PlaceRow(name, icon, onClick, modifier.fillMaxWidth().padding(horizontal = Space.s16), mark)
+
+/** The row itself, without the screen's sides around it. */
+@Composable
+private fun PlaceRow(name: String, icon: AppIcon, onClick: () -> Unit, modifier: Modifier, mark: PlaceMark) {
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(Radius.mainRow)
     val onAir = mark is PlaceMark.OnAir
@@ -205,7 +287,6 @@ fun MainRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = Space.s16)
             .heightIn(min = Measure.mainRow)
             .background(colors.surface, shape)
             .border(

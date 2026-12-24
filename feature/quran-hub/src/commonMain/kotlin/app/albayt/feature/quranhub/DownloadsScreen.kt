@@ -108,19 +108,22 @@ fun DownloadsScreen(
                 recitation(state, format, onIntent, onNotify)
             }
         }
+        // A question's two answers stay at the sheet's bottom while its words scroll (the board's Z5).
         ModalSheet(
             visible = state.deleting != null,
             onDismiss = { onIntent(DownloadsIntent.AnswerDelete(delete = false)) },
             reducedMotion = reducedMotion,
+            actions = { if (state.deleting != null) DeleteAnswers(onIntent) },
         ) {
-            state.deleting?.let { DeleteQuestion(it, state.recitation.present[it.number] ?: 0, format, onIntent) }
+            state.deleting?.let { DeleteQuestion(it, state.recitation.present[it.number] ?: 0, format) }
         }
         ModalSheet(
             visible = state.question != null,
             onDismiss = { onIntent(DownloadsIntent.AnswerNetwork(now = false)) },
             reducedMotion = reducedMotion,
+            actions = { if (state.question != null) MobileDataAnswers(onIntent) },
         ) {
-            state.question?.let { MobileDataQuestion(it, format, onIntent) }
+            state.question?.let { MobileDataQuestion(it, format) }
         }
     }
 }
@@ -321,11 +324,15 @@ private fun SurahRow(
 }
 
 @Composable
-private fun DeleteQuestion(surah: Surah, bytes: Long, format: AppFormatter, onIntent: (DownloadsIntent) -> Unit) {
+private fun DeleteQuestion(surah: Surah, bytes: Long, format: AppFormatter) {
     Question(
         title = stringResource(Res.string.downloads_delete_title, surah.name),
         body = stringResource(Res.string.downloads_delete_body, size(bytes, format)),
     )
+}
+
+@Composable
+private fun DeleteAnswers(onIntent: (DownloadsIntent) -> Unit) {
     Button(
         stringResource(Res.string.downloads_delete),
         { onIntent(DownloadsIntent.AnswerDelete(delete = true)) },
@@ -341,15 +348,15 @@ private fun DeleteQuestion(surah: Surah, bytes: Long, format: AppFormatter, onIn
 }
 
 @Composable
-private fun MobileDataQuestion(
-    question: NetworkQuestion,
-    format: AppFormatter,
-    onIntent: (DownloadsIntent) -> Unit,
-) {
+private fun MobileDataQuestion(question: NetworkQuestion, format: AppFormatter) {
     Question(
         title = stringResource(Res.string.downloads_question_title),
         body = stringResource(Res.string.downloads_question_body, size(question.bytes, format)),
     )
+}
+
+@Composable
+private fun MobileDataAnswers(onIntent: (DownloadsIntent) -> Unit) {
     Button(
         stringResource(Res.string.downloads_question_now),
         { onIntent(DownloadsIntent.AnswerNetwork(now = true)) },

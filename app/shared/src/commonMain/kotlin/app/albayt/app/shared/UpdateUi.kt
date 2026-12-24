@@ -194,16 +194,18 @@ private fun InstallingNow(still: Boolean) = Column(
  */
 @Composable
 internal fun InstallLeaveSheet(visible: Boolean, onContinue: () -> Unit, onLater: () -> Unit, reducedMotion: Boolean) {
-    ModalSheet(visible = visible, onDismiss = onLater, reducedMotion = reducedMotion) {
+    ModalSheet(
+        visible = visible,
+        onDismiss = onLater,
+        reducedMotion = reducedMotion,
+        actions = {
+            TwoAnswers(stringResource(Res.string.shell_update_leave_continue), onContinue, onLater)
+        },
+    ) {
         SheetText(
             title = stringResource(Res.string.shell_update_leave_title),
             text = stringResource(Res.string.shell_update_leave_text),
         )
-        Column(verticalArrangement = Arrangement.spacedBy(Space.s8), modifier = Modifier.padding(top = Space.s4)) {
-            Button(stringResource(Res.string.shell_update_leave_continue), onContinue, Modifier.fillMaxWidth())
-            val later = stringResource(Res.string.shell_update_later)
-            Button(later, onLater, Modifier.fillMaxWidth(), ButtonKind.Secondary)
-        }
     }
 }
 
@@ -260,16 +262,28 @@ internal fun rememberUpdateFetch(updates: AppUpdates): UpdateFetch {
  */
 @Composable
 internal fun NotifyLeaveSheet(visible: Boolean, onAllow: () -> Unit, onLater: () -> Unit, reducedMotion: Boolean) {
-    ModalSheet(visible = visible, onDismiss = onLater, reducedMotion = reducedMotion) {
+    ModalSheet(
+        visible = visible,
+        onDismiss = onLater,
+        reducedMotion = reducedMotion,
+        actions = { TwoAnswers(stringResource(Res.string.shell_notify_leave_allow), onAllow, onLater) },
+    ) {
         SheetText(
             title = stringResource(Res.string.shell_notify_leave_title),
             text = stringResource(Res.string.shell_notify_leave_text),
         )
-        Column(verticalArrangement = Arrangement.spacedBy(Space.s8), modifier = Modifier.padding(top = Space.s4)) {
-            Button(stringResource(Res.string.shell_notify_leave_allow), onAllow, Modifier.fillMaxWidth())
-            val later = stringResource(Res.string.shell_update_later)
-            Button(later, onLater, Modifier.fillMaxWidth(), ButtonKind.Secondary)
-        }
+    }
+}
+
+/**
+ * The two answers of a sheet that asks before the phone asks: the one that goes on, filled, over «ليس الآن». They
+ * stay at the sheet's bottom while its words scroll (the board's Z5).
+ */
+@Composable
+private fun TwoAnswers(yes: String, onYes: () -> Unit, onLater: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.s8), modifier = Modifier.padding(top = Space.s4)) {
+        Button(yes, onYes, Modifier.fillMaxWidth())
+        Button(stringResource(Res.string.shell_update_later), onLater, Modifier.fillMaxWidth(), ButtonKind.Secondary)
     }
 }
 
