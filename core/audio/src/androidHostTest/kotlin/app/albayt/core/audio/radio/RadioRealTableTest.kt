@@ -1,11 +1,5 @@
 package app.albayt.core.audio.radio
 
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonArray
-import kotlinx.serialization.json.jsonObject
-import kotlinx.serialization.json.jsonPrimitive
-import kotlinx.serialization.json.long
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -23,17 +17,7 @@ import kotlin.test.assertEquals
 class RadioRealTableTest {
 
     /** Every surah's ayahs as (from, to) in milliseconds, in the surahs' order. */
-    private val timings: List<List<Pair<Long, Long>>> = run {
-        val file = generateSequence(File("").absoluteFile) { it.parentFile }
-            .map { File(it, "firebase/functions/src/timings/ali-jaber.json") }
-            .first { it.exists() }
-        val surahs = Json.parseToJsonElement(file.readText()).jsonObject
-        (1..surahs.size).map { surah ->
-            surahs.getValue("$surah").jsonObject.getValue("ayahs").jsonArray.map { ayah ->
-                ayah.jsonArray[0].jsonPrimitive.long to ayah.jsonArray[1].jsonPrimitive.long
-            }
-        }
-    }
+    private val timings: List<List<Pair<Long, Long>>> = reciterTimings()
 
     private val untilLastAyahsEnd: List<Long> = timings.map { ayahs -> ayahs.last().second }
     private val fromFirstAyahsStart: List<Long> = timings.map { ayahs -> ayahs.last().second - ayahs.first().first }

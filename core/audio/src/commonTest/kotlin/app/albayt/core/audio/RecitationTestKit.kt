@@ -8,6 +8,7 @@ import app.albayt.core.model.AyahTiming
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.SurahRecitation
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -16,13 +17,17 @@ import kotlinx.datetime.TimeZone
 import kotlin.time.Duration
 import kotlin.time.Instant
 
-/** Each surah has three ayahs of ten seconds: 0–10 s, 10–20 s, 20–30 s. Or [ayahs] of [ayahMs] each. */
+/**
+ * Each surah has three ayahs of ten seconds: 0–10 s, 10–20 s, 20–30 s. Or [ayahs] of [ayahMs] each. While it is
+ * [failing] it answers with [error], which is the lack of a connection unless said.
+ */
 internal class Source(
-    private val failing: Boolean = false,
+    var failing: Boolean = false,
     private val ayahMs: Long = TEN_S,
     private val ayahs: Int = 3,
 ) : RecitationSource {
     val asked = mutableListOf<Int>()
+    var error: AppError = AppError.Offline
 
     /** A slow connection: while it is set, an answer waits until it is let go. */
     var held: CompletableDeferred<Unit>? = null
@@ -30,7 +35,7 @@ internal class Source(
     override suspend fun surah(surah: Int): AppResult<SurahRecitation> {
         asked += surah
         held?.await()
-        if (failing) return AppResult.Failure(AppError.Offline)
+        if (failing) return AppResult.Failure(error)
         val timings = (1..ayahs).map { AyahTiming(AyahKey(surah, it), (it - 1) * ayahMs, it * ayahMs) }
         return AppResult.Success(SurahRecitation(surah, "https://audio/$surah.mp3", timings))
     }
@@ -85,14 +90,30 @@ internal class Engine(private val lengthMs: Long = THIRTY_S) : AudioEngine {
 
     private fun run() {
         val now = time?.invoke() ?: return
-        if (playing) ms += now - seen
+        if (playing && !stalled) ms += now - seen
         seen = now
     }
+
+    /** How long a file takes to open. */
+    var openMs = 0L
+
+    /** The sound has stopped to fetch more: the engine says it waits, and its place stands still. */
+    var stalled = false
+
+    /** Where each seek was asked to go, in order. */
+    val seeks = mutableListOf<Long>()
+
+    /** A seek lands this far before where it was asked to go. */
+    var seekShortMs = 0L
+
+    /** How many times the engine was emptied. */
+    var stops = 0
 
     /** The wish is to play and no sound comes: the engine is still fetching. */
     var waiting = false
     var speed = 1f
     override suspend fun load(url: String, title: String) {
+        if (openMs > 0) delay(openMs)
         loaded = url
         loads++
         ms = 0
@@ -107,7 +128,9 @@ internal class Engine(private val lengthMs: Long = THIRTY_S) : AudioEngine {
     }
     override suspend fun seekTo(ms: Long) {
         run()
-        if (lag == 0) this.ms = ms else pendingSeek = ms.also { reads = 0 }
+        seeks += ms
+        val lands = ms - seekShortMs
+        if (lag == 0) this.ms = lands else pendingSeek = lands.also { reads = 0 }
     }
     override suspend fun setSpeed(speed: Float) {
         this.speed = speed
@@ -115,10 +138,12 @@ internal class Engine(private val lengthMs: Long = THIRTY_S) : AudioEngine {
     override suspend fun position(): EnginePosition {
         run()
         pendingSeek?.let { target -> if (++reads > lag) ms = target.also { pendingSeek = null } }
-        return EnginePosition(ms, playing, ended = ms >= lengthMs, waiting = playing && waiting)
+        return EnginePosition(ms, playing, ended = ms >= lengthMs, waiting = playing && (waiting || stalled))
     }
     override suspend fun stop() {
+        run()
         playing = false
+        stops++
     }
 }
 
