@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.analytics.AnalyticsSink
+import app.albayt.core.analytics.Entry
 import app.albayt.core.audio.AudioEngine
 import app.albayt.core.audio.EnginePosition
 import app.albayt.core.audio.RecitationSource
@@ -304,8 +305,13 @@ class DockJourneyTest {
         pages.forEach { key ->
             val place = place(key)
             place.way.forEach(::press)
-            place.opened?.let { AppEntry.open(listOf(it)) }
+            place.opened?.let { AppEntry.open(listOf(it), Entry.Link) }
             see(place.landmark)
+            if (place.opened != null) {
+                // A page asked for from outside is counted through the door its ask named, and no other.
+                val reached = sent.events.last { it.startsWith("screen_view") }
+                assertTrue(reached.endsWith("from=link}"), "the page of $key was counted as $reached")
+            }
             assertEquals(place.dock, dockShows(), "the dock on the page of $key")
             if (key is MushafKey) {
                 assertTrue(shows(CLOSE), "the reader has its own player bar, with its close")
@@ -409,7 +415,7 @@ class DockJourneyTest {
             this.ms = ms
         }
         override suspend fun setSpeed(speed: Float) = Unit
-        override suspend fun position() = EnginePosition(ms, playing, ended = false)
+        override suspend fun position() = EnginePosition(ms, playing, sounding = playing, ended = false)
         override suspend fun stop() {
             playing = false
             stops++

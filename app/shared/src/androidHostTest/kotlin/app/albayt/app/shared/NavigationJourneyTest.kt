@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.work.testing.WorkManagerTestInitHelper
+import app.albayt.core.analytics.Entry
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.PrepareQuran
@@ -152,7 +153,7 @@ class NavigationJourneyTest {
         gone(DHIKR_PAGE)
 
         // The page itself is built. No control opens it yet, so it is opened over the main page as a link would.
-        AppEntry.open(listOf(DhikrKey))
+        AppEntry.open(listOf(DhikrKey), Entry.Link)
         see(DHIKR_PAGE)
         listOf("تلاوة اليوم", "القرآن", "علي جابر").forEach(::see)
         gone(QURAN)

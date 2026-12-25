@@ -28,6 +28,22 @@ import kotlin.coroutines.resumeWithException
  * Plays through a [MediaController] connected to [PlaybackService], so the recitation keeps playing with the screen
  * off or the app in the background, with media controls on the lock screen and in the notification (ADR 0024).
  * Media3 is used on the main thread.
+ *
+ * **What it says of itself** ([position]), in Media3's own words (`Player`, 1.11):
+ *
+ * | | `playWhenReady` | state | `isPlaying` | what is said |
+ * |---|---|---|---|---|
+ * | sound is heard | true | ready | true | playing, sounding |
+ * | fetching, to play | true | buffering | false | playing, waiting |
+ * | paused, by the person or by Media3 | false | any | false | not playing |
+ * | silenced for a time (a call) | true | ready | false | playing, not sounding |
+ * | gave up on the file | true | idle, with `playerError` | false | playing, failed |
+ *
+ * - `isPlaying` is true only when the state is ready, the wish is to play and playback is not suppressed. A call, or
+ *   another app that takes the sound for a time, suppresses it and leaves `playWhenReady` true: Media3 plays on by
+ *   itself when the sound is given back. An app that takes the sound for good makes Media3 set `playWhenReady`
+ *   false, which is a pause; so does a headset pulled out ([PlaybackService]).
+ * - An error leaves the player idle with the wish kept; `playerError` can be read until a file is prepared again.
  */
 internal class Media3Engine(private val context: Context) : AudioEngine {
 
@@ -64,9 +80,10 @@ internal class Media3Engine(private val context: Context) : AudioEngine {
         player.prepare()
         // A seek sent while the file is still opening is lost (the files begin with a large cover image): wait until
         // it is ready and seekable.
+        // Nor is it waited for once Media3 has given up on the file: the player is told it failed at its next look.
         var waited = 0L
         fun open() = player.playbackState == Player.STATE_READY && player.isCurrentMediaItemSeekable
-        while (waited < OPEN_MAX_MS && !open()) {
+        while (waited < OPEN_MAX_MS && !open() && player.playerError == null) {
             delay(OPEN_POLL_MS)
             waited += OPEN_POLL_MS
         }
@@ -80,17 +97,7 @@ internal class Media3Engine(private val context: Context) : AudioEngine {
 
     override suspend fun setSpeed(speed: Float) = onMain { controller().setPlaybackSpeed(speed) }
 
-    override suspend fun position(): EnginePosition = onMain {
-        val player = controller()
-        EnginePosition(
-            ms = player.currentPosition,
-            // The wish to play: true while buffering after a seek, so the controls do not flicker to "paused".
-            playing = player.playWhenReady,
-            ended = player.playbackState == Player.STATE_ENDED,
-            // Media3's own word for "playing is wished and the data is not here yet".
-            waiting = player.playWhenReady && player.playbackState == Player.STATE_BUFFERING,
-        )
-    }
+    override suspend fun position(): EnginePosition = onMain { controller().enginePosition() }
 
     override suspend fun stop() = onMain { controller?.stop() ?: Unit }
 
@@ -101,6 +108,21 @@ internal class Media3Engine(private val context: Context) : AudioEngine {
         const val OPEN_POLL_MS = 50L
     }
 }
+
+/** What a Media3 player says of itself, in the app's words: the table on [Media3Engine]. */
+internal fun Player.enginePosition() = EnginePosition(
+    ms = currentPosition,
+    // The wish to play: true while buffering after a seek, so the controls do not flicker to "paused". Media3 keeps
+    // it through a call's silence and after an error, so it is never what is counted as listening.
+    playing = playWhenReady,
+    // Media3's own word that its place is moving on: ready, wished, and not suppressed by the phone.
+    sounding = isPlaying,
+    ended = playbackState == Player.STATE_ENDED,
+    // Media3's own word for "playing is wished and the data is not here yet".
+    waiting = playWhenReady && playbackState == Player.STATE_BUFFERING,
+    // An error leaves Media3 idle, with the error to be read until a file is prepared again.
+    failed = playerError != null,
+)
 
 internal actual val audioEngineModule: Module = module {
     single<AudioEngine> { Media3Engine(get()) }

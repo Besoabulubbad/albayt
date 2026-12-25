@@ -240,16 +240,17 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
 }
 
 /**
- * A notification's tap opens its page, and the screen it opens is counted as reached that way. The moon's reminders
- * are worked out again each time the app opens; a press on one opens the Moon page.
+ * A page asked for from outside opens, and is counted as reached through the door its ask names ([AppEntry]): today
+ * a notification's tap. The moon's reminders are worked out again each time the app opens; a press on one opens the
+ * Moon page.
  */
 @Composable
 private fun OpenFromNotifications(navigator: StackNavigator, stack: List<NavKey>, views: ScreenViews) {
-    val entry by AppEntry.path.collectAsState()
-    LaunchedEffect(entry) {
-        entry?.let { path ->
-            views.through(Entry.Notification) {
-                navigator.resetTo(path)
+    val asked by AppEntry.ask.collectAsState()
+    LaunchedEffect(asked) {
+        asked?.let { ask ->
+            views.through(ask.door) {
+                navigator.resetTo(ask.path)
                 stack.toList()
             }
         }

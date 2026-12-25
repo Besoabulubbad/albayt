@@ -148,6 +148,7 @@ class CollectionViewModelTest {
         idle()
         assertEquals(emptyList(), model.order)
         assertEquals("الصبر", model.open.name)
+        assertEquals(listOf(EMPTY), sent.events, "the page now shows its empty words: counted as what it shows")
     }
 
     @Test
@@ -159,6 +160,15 @@ class CollectionViewModelTest {
         assertEquals(emptyList(), model.order)
         model.onIntent(CollectionIntent.OpenMushaf)
         assertEquals(CollectionEffect.Navigate(MushafKey()), model.effects.first())
+        assertEquals(listOf(EMPTY), sent.events, "an empty collection is a dead end, and its button is not counted")
+
+        // Renamed while empty, it is shown again: the same visit says it once.
+        model.onIntent(CollectionIntent.Rename(asking = true))
+        model.onIntent(CollectionIntent.NameTyped("آيات الدعاء"))
+        model.onIntent(CollectionIntent.NameDone)
+        idle()
+        assertEquals("آيات الدعاء", model.open.name)
+        assertEquals(listOf(EMPTY), sent.events)
     }
 
     @Test
@@ -246,5 +256,9 @@ class CollectionViewModelTest {
         val model = viewModel(collection(sabr))
         model.onIntent(CollectionIntent.Back)
         assertEquals(CollectionEffect.Back, model.effects.first())
+    }
+
+    private companion object {
+        const val EMPTY = "screen_state{screen_name=collection, state=empty}"
     }
 }

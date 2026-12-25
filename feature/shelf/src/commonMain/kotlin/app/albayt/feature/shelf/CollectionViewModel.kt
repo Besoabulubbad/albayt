@@ -31,8 +31,8 @@ import kotlinx.coroutines.launch
  * - A collection that is no longer there (it was deleted, here or before the app was killed) closes its page.
  * - Taking an ayah out and deleting the collection each ask first. Neither takes a bookmark off.
  *
- * Counted (tracking plan, Q13): a collection that cannot be read, once in a visit (`screen_state`). Nothing about a
- * collection's name, its ayahs, or what is done with them.
+ * Counted (tracking plan, Q13): a collection that cannot be read, and one that shows with no ayah in it, each once
+ * in a visit (`screen_state`). Nothing about a collection's name, its ayahs, or what is done with them.
  */
 class CollectionViewModel(
     private val id: String,
@@ -50,7 +50,9 @@ class CollectionViewModel(
     private val firstFonts = mutableMapOf<Int, CompletableDeferred<PageFont>>()
 
     private var closed = false
-    private var deadEndCounted = false
+
+    /** The dead ends this visit has said already: each is said once, however often it is met again. */
+    private val deadEnds = mutableSetOf<ScreenStateCode>()
 
     init {
         viewModelScope.launch {
@@ -100,7 +102,7 @@ class CollectionViewModel(
                     is AppResult.Success -> show(result.value)
                     is AppResult.Failure -> {
                         setState { copy(collection = ScreenState.fromError(result.error)) }
-                        countDeadEnd()
+                        countDeadEnd(ScreenStateCode.Error)
                     }
                 }
             }
@@ -115,6 +117,8 @@ class CollectionViewModel(
         }
         if (currentState.form == TextForm.Printed) follow(collection)
         setState { copy(collection = ScreenState.Content(collection)) }
+        // With no ayah the page shows its empty words and «افتح المصحف»: a dead end, whoever emptied it.
+        if (collection.verses.isEmpty()) countDeadEnd(ScreenStateCode.Empty)
     }
 
     /**
@@ -171,11 +175,12 @@ class CollectionViewModel(
         }
     }
 
-    /** A collection that cannot be read is a dead end, counted once in a visit however often it is tried again. */
-    private fun countDeadEnd() {
-        if (deadEndCounted) return
-        deadEndCounted = true
-        analytics.log(AnalyticsEvent.ScreenState(ScreenName.Collection, ScreenStateCode.Error))
+    /**
+     * A collection that cannot be read, and one with no ayah in it, are dead ends: each is counted once in a visit,
+     * however often it is tried again or shown again.
+     */
+    private fun countDeadEnd(state: ScreenStateCode) {
+        if (deadEnds.add(state)) analytics.log(AnalyticsEvent.ScreenState(ScreenName.Collection, state))
     }
 
     private fun launch(block: suspend () -> Unit) {

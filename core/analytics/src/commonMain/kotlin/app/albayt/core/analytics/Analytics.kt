@@ -49,6 +49,12 @@ object NoUnlinkedSink : UnlinkedSink {
 sealed class UserProperty(val key: String, val value: String) {
     class Theme(mode: ThemeCode) : UserProperty(THEME, mode.code)
     class TextScale(scale: TextScaleCode) : UserProperty(TEXT_SCALE, scale.code)
+
+    /**
+     * The form of Quran text outside the page that the person has now (ADR 0050). The event of its change says when
+     * it was changed; this says what it is, also for a person who never changed it.
+     */
+    class TextForm(form: TextFormCode) : UserProperty(TEXT_FORM, form.code)
     class SignedIn(signedIn: Boolean) : UserProperty(SIGNED_IN, yesNo(signedIn))
 
     /** Whether a part that can be closed is open on this phone (ADR 0040): its use is read among those who have it. */
@@ -57,11 +63,13 @@ sealed class UserProperty(val key: String, val value: String) {
     companion object {
         private const val THEME = "theme"
         private const val TEXT_SCALE = "text_scale"
+        private const val TEXT_FORM = "text_form"
         private const val SIGNED_IN = "signed_in"
         private const val OPEN = "open_"
 
         /** Every property's name, for the test that reads the plan. */
-        val keys: List<String> = listOf(THEME, TEXT_SCALE, SIGNED_IN) + LockedPlace.entries.map { OPEN + it.code }
+        val keys: List<String> =
+            listOf(THEME, TEXT_SCALE, TEXT_FORM, SIGNED_IN) + LockedPlace.entries.map { OPEN + it.code }
     }
 }
 

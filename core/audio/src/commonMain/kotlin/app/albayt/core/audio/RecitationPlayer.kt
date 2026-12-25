@@ -48,11 +48,36 @@ internal class DeviceFirstRecitationSource(
 }
 
 /**
- * Where the engine is in the loaded file. [playing] is the wish to play (it stays true while buffering after a seek);
- * [ended] when the file has run out; [waiting] when the wish is to play and no sound comes, because the engine is
- * still fetching what it needs.
+ * Where the engine is in the loaded file, and what it is doing there. The wish to play and the sound are two things,
+ * and an engine says both:
+ *
+ * - [playing] is the **wish** to play: true from play until pause, whoever paused (the person, the app, or the phone
+ *   when it takes the sound away for good). It stays true while no sound comes: while the engine fetches what it
+ *   needs, while a call or another app silences it for a time, and after the engine gave up on the file. The
+ *   controls follow it, so the button is the pause for as long as the wish is to play.
+ * - [sounding] is the engine's own word that sound is heard now, its place moving on. Only this is counted as
+ *   listening. It is never true without the wish.
+ * - [ended] when the file has run out.
+ * - [waiting] when the wish is to play and no sound comes because the engine is still fetching what it needs.
+ * - [failed] when the engine gave up on the file: it could not be fetched, or could not be played. Nothing sounds
+ *   until a file is loaded again.
+ *
+ * | | [playing] | [sounding] | [waiting] | [failed] |
+ * |---|---|---|---|---|
+ * | sound is heard | true | true | false | false |
+ * | fetching, to play | true | false | true | false |
+ * | paused | false | false | false | false |
+ * | silenced for a time by a call or another app | as the platform keeps it | false | false | false |
+ * | gave up on the file | as the platform keeps it | false | false | true |
  */
-data class EnginePosition(val ms: Long, val playing: Boolean, val ended: Boolean, val waiting: Boolean = false)
+data class EnginePosition(
+    val ms: Long,
+    val playing: Boolean,
+    val sounding: Boolean,
+    val ended: Boolean,
+    val waiting: Boolean = false,
+    val failed: Boolean = false,
+)
 
 /**
  * The platform's audio player: Media3 behind a media session on Android (background playback and media controls,
@@ -81,7 +106,16 @@ interface AudioEngine {
  *
  * **A recitation, for the timer and the counts,** begins when sound is asked for from silence or in place of another
  * recitation, and is over when it ends by itself, fails, or the person stops it. Pausing, playing on and skipping
- * are inside it. [usage] is told of its start and of its end.
+ * are inside it. [usage] is told of its start and of its end, and of the time it sounded: the time the engine said
+ * sound was heard ([EnginePosition.sounding]), not the time the wish was to play.
+ *
+ * **A sound that fails.** It fails when its surah cannot be had from the source, and when the engine gives up on the
+ * file, at its opening or in the middle of it ([EnginePosition.failed]). Either way the recitation is over, once,
+ * with [PlaybackState.failed]; the wish to play ends with it, and nothing is tried again until the person asks.
+ *
+ * **A sound the phone silences.** A call, or another app's sound, can silence the engine while the wish to play
+ * stands. The recitation is then still under way and nothing here ends or pauses it: what happens to the sound is
+ * the platform's (on Android, Media3's handling of audio focus), and the player follows what the engine says.
  *
  * **One sound.** The player takes [sound] when a recitation is asked for, which stops the radio if that is what
  * plays; and when the radio is asked for, the recitation is stopped: cleared, as when the person stops it, with the
@@ -267,7 +301,7 @@ class RecitationPlayer(
             seek(timing.fromMs)
             // Paused while it was being fetched: it stays ready, and waits for the person.
             if (playback.value.playing) engine.play()
-            follow(play)
+            follow(play, surah)
             if (playback.value.ended != null) watch()
         }
     }
@@ -319,9 +353,12 @@ class RecitationPlayer(
     private suspend fun limitAt(from: AyahKey, surah: SurahRecitation): AyahKey =
         choices.lastAyah(from)?.takeUnless { it < from } ?: surah.ayahs.last().key
 
-    /** Loads [number]'s recitation into the engine (once per surah), or marks the play failed. */
+    /**
+     * Loads [number]'s recitation into the engine (once per surah), or marks the play failed. A file the engine gave
+     * up on is not taken as loaded: it is fetched anew.
+     */
     private suspend fun load(number: Int): SurahRecitation? {
-        loaded?.takeIf { it.surah == number }?.let { return it }
+        loaded?.takeIf { it.surah == number && !engine.position().failed }?.let { return it }
         return when (val result = source.surah(number)) {
             is AppResult.Success -> result.value.also {
                 engine.load(it.audioUrl, title = names.of(it.surah) ?: "${it.surah}")
@@ -354,15 +391,28 @@ class RecitationPlayer(
         playback.update { it.copy(loading = false, playing = false, failed = true) }
     }
 
+    /**
+     * The engine gave up on the file. The recitation is over and says that it failed, as one whose surah could not
+     * be had. The engine's wish to play ends with it, so nothing sounds by itself later, and its file is no longer
+     * taken as loaded: the next play the person asks for fetches it anew. Nothing is tried again from here.
+     */
+    private suspend fun broke() {
+        loaded = null
+        engine.pause()
+        fail()
+    }
+
     /** Follows the engine: the ayah being recited, the end of the scope, repeats, and the next surah. */
-    private suspend fun follow(play: PlayScope) {
-        var surah = loaded ?: return
+    private suspend fun follow(play: PlayScope, first: SurahRecitation) {
+        var surah = first
         var wait = tickMs
         while (scope.isActive) {
             delay(wait)
             wait = tickMs
             val at = engine.position()
-            heard(sounding = at.playing && !at.waiting && !at.ended)
+            if (at.failed) return broke()
+            // Only what the engine says is heard: not the wish to play, which outlasts a call's silence.
+            heard(sounding = at.sounding)
             if (limitChanged) relimit(play, surah)
             if (!at.playing && !at.ended) {
                 playback.update { it.copy(playing = false, loading = false) }
@@ -531,7 +581,10 @@ class RecitationPlayer(
 
     // The recitation under way, for the counts
 
-    /** [listened] is the time the recitation sounded, by the clock: not while paused, nor while it was fetched. */
+    /**
+     * [listened] is the time the recitation sounded, by the clock: not while paused, nor while it was fetched, nor
+     * while the phone had silenced it.
+     */
     private class Run(var looked: Instant) {
         var listened: Duration = Duration.ZERO
         var sounding = false

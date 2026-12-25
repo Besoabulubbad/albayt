@@ -21,6 +21,15 @@ enum class ScreenName(val code: String) {
     WhatWeKeep("what_we_keep"), Blocked("blocked"),
 }
 
+/**
+ * A part of a screen that can be a dead end of its own and is not a screen: it is named in `screen_state` only, never
+ * as a screen that was opened and never as a door (tracking plan, "Parameter values"). The shelf is the third tab
+ * of the index.
+ */
+enum class ScreenPart(val code: String) {
+    Shelf("shelf"),
+}
+
 /** How a screen was reached when it was not opened from the screen before it. */
 enum class Entry(val code: String) {
     Launch("launch"), Notification("notification"), Widget("widget"), Shortcut("shortcut"), Link("link"),
@@ -177,3 +186,6 @@ enum class ShortcutCode(val code: String) { Search("search"), Index("index"), Ra
 /** The values of the user properties: coded, like every other value. */
 enum class ThemeCode(val code: String) { Light("light"), Dark("dark"), System("system") }
 enum class TextScaleCode(val code: String) { Normal("normal"), Large("large"), Largest("largest") }
+
+/** The form of Quran text outside the Mushaf's page (ADR 0050), as it stands now: the codes of the setting's values. */
+enum class TextFormCode(val code: String) { Printed("printed"), WithMarks("with_marks"), Plain("plain") }

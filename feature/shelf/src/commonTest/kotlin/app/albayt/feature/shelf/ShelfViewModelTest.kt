@@ -53,7 +53,7 @@ class ShelfViewModelTest {
         model.onIntent(ShelfIntent.OpenMushaf)
         // A key that names no page and no verse: the reader opens where the reading was left, or on its first page.
         assertEquals(ShelfEffect.Navigate(MushafKey()), model.effects.first())
-        assertEquals(emptyList(), sent.events)
+        assertEquals(listOf(EMPTY), sent.events, "the empty shelf is a dead end, and its button is not counted")
     }
 
     @Test
@@ -96,6 +96,7 @@ class ShelfViewModelTest {
         actions.toggleSaved(sabr)
         idle()
         assertEquals(ScreenState.Empty, model.state.value.shelf, "the last bookmark taken off: the empty shelf again")
+        assertEquals(listOf(EMPTY), sent.events, "empty twice in one visit is said once")
     }
 
     @Test
@@ -166,10 +167,21 @@ class ShelfViewModelTest {
         quran.broken = true
         val model = viewModel()
         assertIs<ScreenState.Error>(model.state.value.shelf)
+        model.onIntent(ShelfIntent.Retry)
+        idle()
+        assertIs<ScreenState.Error>(model.state.value.shelf)
+        assertEquals(listOf(ERROR), sent.events, "once in a visit, however often it is tried again")
         quran.broken = false
         model.onIntent(ShelfIntent.Retry)
         idle()
         assertEquals(listOf(sabr), model.shown.bookmarks.map { it.first })
+        assertEquals(listOf(ERROR), sent.events, "a shelf with something on it is no dead end")
+
+        // The same visit can meet the other dead end too: each is said once.
+        actions.toggleSaved(sabr)
+        idle()
+        assertEquals(ScreenState.Empty, model.state.value.shelf)
+        assertEquals(listOf(ERROR, EMPTY), sent.events)
     }
 
     @Test
@@ -178,9 +190,22 @@ class ShelfViewModelTest {
         collections.broken = true
         val model = viewModel()
         assertIs<ScreenState.Error>(model.state.value.shelf)
+        assertEquals(listOf(ERROR), sent.events)
         collections.broken = false
         model.onIntent(ShelfIntent.Retry)
         idle()
         assertTrue(model.shown.bookmarks.isNotEmpty())
+    }
+
+    @Test
+    fun a_new_visit_of_the_shelf_says_its_dead_end_again() = runAppTest {
+        viewModel()
+        viewModel()
+        assertEquals(listOf(EMPTY, EMPTY), sent.events, "the index closed and opened again is another visit")
+    }
+
+    private companion object {
+        const val EMPTY = "screen_state{screen_name=shelf, state=empty}"
+        const val ERROR = "screen_state{screen_name=shelf, state=error}"
     }
 }

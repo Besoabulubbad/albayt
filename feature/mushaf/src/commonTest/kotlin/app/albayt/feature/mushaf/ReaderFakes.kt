@@ -164,10 +164,11 @@ internal class Recitations(private val failing: Boolean = false) : RecitationSou
     }
 }
 
-/** An engine that stays where it is put. */
+/** An engine that stays where it is put. While it is [broken] it says it gave up on its file. */
 internal class Engine : AudioEngine {
     var ms = 0L
     var playing = false
+    var broken = false
     override suspend fun load(url: String, title: String) = Unit
     override suspend fun play() {
         playing = true
@@ -179,7 +180,8 @@ internal class Engine : AudioEngine {
         this.ms = ms
     }
     override suspend fun setSpeed(speed: Float) = Unit
-    override suspend fun position() = EnginePosition(ms, playing, ended = false)
+    override suspend fun position() =
+        EnginePosition(ms, playing, sounding = playing && !broken, ended = false, failed = broken)
     override suspend fun stop() {
         playing = false
     }

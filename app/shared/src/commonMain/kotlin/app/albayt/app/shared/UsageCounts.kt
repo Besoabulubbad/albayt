@@ -18,13 +18,16 @@ import app.albayt.core.analytics.AnalyticsEvent
 import app.albayt.core.analytics.Entry
 import app.albayt.core.analytics.LockedPlace
 import app.albayt.core.analytics.ScreenName
+import app.albayt.core.analytics.TextFormCode
 import app.albayt.core.analytics.TextScaleCode
 import app.albayt.core.analytics.ThemeCode
 import app.albayt.core.analytics.UserProperty
+import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.HeadNotice
 import app.albayt.core.designsystem.component.LineAction
 import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.UsageCounting
+import app.albayt.core.model.TextForm
 import app.albayt.core.navigation.AboutKey
 import app.albayt.core.navigation.AccountKey
 import app.albayt.core.navigation.AppNavKey
@@ -120,25 +123,41 @@ internal class ScreenViews(private val analytics: Analytics) {
 }
 
 /**
- * What is known of the app's look for the counts (tracking plan, "User properties"): the theme chosen and whether
- * the text is large, as codes. Nobody signs in yet and no closed part is open, and the properties say so.
+ * What is known of the app's look for the counts (tracking plan, "User properties"): the theme chosen, whether the
+ * text is large, and the form of Quran text outside the page, as codes. Nobody signs in yet and no closed part is
+ * open, and the properties say so. They are said when the app starts and whenever one of them changes; nothing is
+ * said for a person who holds a role, or while the switch is off (`Analytics.setUserProperty`).
  */
 @Composable
 internal fun UsageProperties(analytics: Analytics, appearance: Appearance) {
     val scale = LocalDensity.current.fontScale
+    // The theme carries the form, as it carries the text's size: read where they are in force.
+    val form = AppTheme.textForm
     // Said again when counting is turned on again: turning it off forgot them with everything else.
     val switch by analytics.consent.collectAsState()
-    LaunchedEffect(analytics, appearance, scale, switch) {
-        val theme = when (appearance) {
-            Appearance.System -> ThemeCode.System
-            Appearance.Light -> ThemeCode.Light
-            Appearance.Dark -> ThemeCode.Dark
-        }
-        analytics.setUserProperty(UserProperty.Theme(theme))
-        analytics.setUserProperty(UserProperty.TextScale(textScaleCode(scale)))
-        analytics.setUserProperty(UserProperty.SignedIn(false))
-        LockedPlace.entries.forEach { analytics.setUserProperty(UserProperty.Open(it, open = false)) }
+    LaunchedEffect(analytics, appearance, scale, form, switch) {
+        usageProperties(appearance, scale, form).forEach(analytics::setUserProperty)
     }
+}
+
+/** The plan's user properties as they stand: every one of them, each time, in the plan's order. */
+internal fun usageProperties(appearance: Appearance, scale: Float, form: TextForm): List<UserProperty> {
+    val theme = when (appearance) {
+        Appearance.System -> ThemeCode.System
+        Appearance.Light -> ThemeCode.Light
+        Appearance.Dark -> ThemeCode.Dark
+    }
+    val text = when (form) {
+        TextForm.Printed -> TextFormCode.Printed
+        TextForm.Marked -> TextFormCode.WithMarks
+        TextForm.Bare -> TextFormCode.Plain
+    }
+    return listOf(
+        UserProperty.Theme(theme),
+        UserProperty.TextScale(textScaleCode(scale)),
+        UserProperty.TextForm(text),
+        UserProperty.SignedIn(false),
+    ) + LockedPlace.entries.map { UserProperty.Open(it, open = false) }
 }
 
 /** The text's size in use, the phone's own times the app's: large from 130%, largest from 175%. */

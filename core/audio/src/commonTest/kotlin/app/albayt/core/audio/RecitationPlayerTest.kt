@@ -9,6 +9,8 @@ import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** The recitation as it is played: one ayah, onwards, a selection, repeats, skips, and what is said while it loads. */
@@ -190,6 +192,87 @@ class RecitationPlayerTest {
         assertTrue(player.state.value.failed)
         assertEquals(false, player.state.value.playing)
         assertEquals(false, player.state.value.loading, "it is not shown as still coming")
+    }
+
+    @Test
+    fun a_sound_the_engine_gives_up_on_in_its_middle_says_it_failed_and_the_ring_goes() = runAppTest {
+        val engine = Engine()
+        val player = player(Source(), engine, Choices { AyahKey(3, 3) })
+        player.playFrom(AyahKey(2, 1))
+        runCurrent()
+        at(engine, 11_000)
+        assertEquals(AyahKey(2, 2), player.state.value.current)
+
+        // It stops to fetch more, and what it fetches never comes: the engine gives up, keeping the wish to play.
+        engine.stalled = true
+        at(engine, 11_000)
+        assertTrue(player.state.value.loading, "while it fetches, the ring turns")
+        engine.broken = true
+        at(engine, 11_000)
+        val failed = player.state.value
+        assertTrue(failed.failed, "it says so, as a recitation that cannot be fetched does")
+        assertFalse(failed.playing, "the button is no longer the pause")
+        assertFalse(failed.loading, "and the ring goes")
+        assertNull(failed.ended, "it did not end by itself")
+        assertEquals(AyahKey(2, 2), failed.current, "where it was")
+        assertFalse(engine.playing, "the engine is not left wishing to play a file it gave up on")
+
+        // It does not come back by itself, however long it is left.
+        advanceTimeBy(600_000)
+        assertTrue(player.state.value.failed)
+        assertEquals(1, engine.loads)
+
+        // Play, pressed by the person, goes on from that ayah with the file fetched anew.
+        engine.stalled = false
+        player.resume()
+        runCurrent()
+        assertEquals(2, engine.loads)
+        assertEquals(TEN_S, engine.ms, "from the ayah it failed in")
+        assertFalse(player.state.value.failed)
+        assertTrue(player.state.value.playing)
+    }
+
+    @Test
+    fun a_file_the_engine_gave_up_on_while_it_rested_is_fetched_anew_by_the_next_play() = runAppTest {
+        val engine = Engine()
+        val player = player(Source(), engine)
+        player.playAyah(AyahKey(2, 2))
+        runCurrent()
+        at(engine, TWENTY_S)
+        assertFalse(engine.playing, "the ayah ended, and the file stays in the engine")
+
+        engine.broken = true
+        player.resume()
+        runCurrent()
+        assertEquals(2, engine.loads, "the same surah, loaded again")
+        assertFalse(player.state.value.failed)
+        at(engine, 15_000)
+        assertTrue(player.state.value.playing)
+        assertEquals(AyahKey(2, 2), player.state.value.current)
+    }
+
+    @Test
+    fun while_a_call_silences_the_sound_the_recitation_stays_as_it_was_and_goes_on_after_it() = runAppTest {
+        val engine = Engine().apply { time = { testScheduler.currentTime } }
+        val player = player(Source(), engine, Choices { AyahKey(2, 3) })
+        player.playFrom(AyahKey(2, 1))
+        runCurrent()
+        advanceTimeBy(5_000)
+
+        engine.silenced = true
+        advanceTimeBy(60_000)
+        val during = player.state.value
+        assertTrue(during.playing, "the wish to play stands: the button is the pause, as before the call")
+        assertFalse(during.loading, "nothing is being fetched, so no ring")
+        assertFalse(during.failed)
+        assertNull(during.ended)
+        assertEquals(AyahKey(2, 1), during.current, "the ayah it was silenced in")
+
+        // What the engine does when the call is over is the platform's: here it sounds again, and is followed.
+        engine.silenced = false
+        advanceTimeBy(7_000)
+        assertEquals(AyahKey(2, 2), player.state.value.current)
+        assertTrue(player.state.value.playing)
     }
 
     // Loading: from the tap until the first sound (owner, 2026-12-23)

@@ -2,7 +2,7 @@
 
 What «البيت» collects about its use, and how that becomes decisions (ADR [0008](../adr/0008-analytics-and-crash-reporting.md), [0020](../adr/0020-analytics-v7.md), [0039](../adr/0039-usage-data-v10.md)). It exists so the app can be improved from what people do, without waiting for a report or a review. **Every event the app sends is listed here, and each answers a question below. No question, no event.** What Firebase adds by itself is listed too. Owned by the analysis agent (`.claude/agents/analytics-analyst.md`); changed only through a reviewed PR.
 
-- **Status:** v3.6, 2026-12-25 (v3 of 2026-12-23; amended three times on 24 December, with the first version that counts, with the first pages of قُرآن's final look, and with the recitation's limit and timer, and three times on 25 December, with one sound, with the player's close and with the shelf: "Changes in v3.1" to "Changes in v3.6" near the end), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
+- **Status:** v3.7, 2026-12-25 (v3 of 2026-12-23, amended seven times: "Changes in v3.1" to "Changes in v3.7"), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
 
 ## What we want to know
 
@@ -113,9 +113,9 @@ The switch's words say «لا موقع». A country and a region are not a perso
 
 ### When a search is counted (Q3)
 
-A `search` is sent once for a query, when the person is done with it: they press the search key, press «اعرض n آية», open a result, empty the field after its results were shown, or leave the search with words still in the field. Never on a timer and never per letter. The same words with the same choices are not counted again while the search stays open: opening a second result sends `search_open_result` alone. Going to the reader through a result and coming back is not leaving; nor is the app going out of sight. A query replaced letter by letter is not counted, so the share that succeed is an upper bound.
-- `kind`, `step` and `results_bucket` are what the screen showed at that moment. `kind` is `advanced` while the choices are on, `reference` when the words were a place, `surah` when they named a surah, and `text` otherwise. A typed place counts as `1-10`.
-- `from` is the door the search was opened through, the same for every query of that visit: `index` or `reader` today. It is given by the page that opens the search.
+A `search` is sent once for a query, when the person is done with it: they press the search key, press «اعرض n آية», open a result, empty the field after its results were shown, or leave the search with words still in the field. Never on a timer and never per letter. The same words with the same choices are not counted again while the search stays open: opening a second result sends `search_open_result` alone. Going to the reader through a result and coming back is not leaving; nor is the app going out of sight. A query replaced letter by letter is not counted, so the share that succeed is neither bound: replaced queries are missing from the starts, and a verse read in its row without being opened is missing from the successes.
+- `kind`, `step` and `results_bucket` are what the screen showed at that moment. `kind` is `advanced` while the choices are on, `reference` when the words were a place, `surah` when they named a surah, and `text` otherwise. A typed place counts as `1-10`. Only a `text` search carries `step`.
+- `from` is the door the search was opened through, the same for every query of that visit: `index` or `reader` today. It is given by the page that opens the search. A search that no page gave a door sends nothing, neither `search` nor `search_open_result`: a result opened is never counted without its search.
 - `search_open_result` `rank` is the row's place in the list on screen; a typed place's row is `1`. A place opened by the search key is counted like a tap on its row.
 - A search that could not be run is not a `search`: it is the search's `screen_state` `error`.
 - `search_option` is sent with an advanced `search`, once for each choice that was set, not at each press in the panel.
@@ -131,7 +131,7 @@ A `search` is sent once for a query, when the person is done with it: they press
 - `bookmark_set` is sent once for a press of «علامة», however many ayahs are selected: `yes` when it set the bookmark, `no` when it took it off.
 - `collection_add` is sent once when the selected ayahs are put in a collection, also the one just made; taking them out sends nothing. Its `from` is `saved_line` in the reader; `shelf` waits for a way to put an ayah in a collection from the shelf, which the shelf does not have: a collection made there starts empty and sends `collection_create` alone.
 - `collection_create` says how many collections the person has once the new one is made, in the reader or on the shelf. «العلامات» is not counted among them.
-- `shelf_open_item` is sent when a row of the shelf is opened: `bookmark` for a bookmark's row, which opens the Mushaf at its ayah, `collection` for a collection's card, which opens that collection. `note` waits for notes. An ayah opened from inside a collection sends nothing: it is the reader's `screen_view`, with `from` `collection`.
+- `shelf_open_item` is sent when a row of the shelf is opened: `bookmark` for a bookmark's row, which opens the Mushaf at its ayah, `collection` for a collection's card, which opens that collection. `note` waits for notes. An ayah opened from inside a collection sends nothing: it is the reader's `screen_view`, with `from` `collection`. `shelf_open_item` `collection` and `screen_view` `collection` are the same count today, since a card is the only way to a collection's page, and are never summed.
 - `shelf_filter` waits for the shelf's chips, which are not drawn.
 - Nothing is sent when a collection is renamed or deleted, or when an ayah is moved in one or taken out of one: the plan has no event for them (the map of stage 3, point 29).
 
@@ -147,15 +147,25 @@ A `search` is sent once for a query, when the person is done with it: they press
 
 - A recitation, for the counts, begins when sound is asked for from silence or in place of another recitation, and is over when it ends by itself, fails, or the person stops it. Pausing, playing on, «التالي» and «السابق» are inside it.
 - `audio_play` is sent once when it begins: `ayah` when it is one ayah or runs on from one, `selection` when it is several selected ayahs. Play pressed after a recitation has ended begins another.
-- `audio_stop` is sent once when it is over. Its `reason` is `finished` when it reached its own end (its ayah, its selection, or «استمع حتى»), `sleep_timer` when the timer stopped it, `user` when the person stopped it or started another recitation in its place, `other_sound` when another sound began and the recitation gave way to it, `error` when its sound could not be fetched. Closing a player that had already ended sends nothing.
-- `minutes_bucket` is the time the recitation sounded, by the clock: not the time it was paused, and not the wait for the sound.
+- `audio_stop` is sent once when it is over. Its `reason` is `finished` when it reached its own end (its ayah, its selection, or «استمع حتى»), `sleep_timer` when the timer stopped it, `user` when the person stopped it or started another recitation in its place, `other_sound` when another sound began and the recitation gave way to it, `error` when its sound could not be had: its surah could not be fetched, or the phone's player gave up on the file, at its opening or in its middle. An `error` is sent once and nothing is tried again by itself; play pressed after it begins another recitation. Closing a player that had already ended or failed sends nothing.
+- `minutes_bucket` is the time the recitation sounded, by the clock: not the time it was paused, not the wait for the sound, and not the time a call or another app had silenced it. It is counted from the player's own word that sound is heard, never from the wish to play, which outlasts both a silence and a failure. An `error`'s minutes are those that sounded before it failed.
+- A call, or another app that takes the sound, ends no recitation and sends nothing: the recitation is still under way, silent, and its time stands still. What the sound does then is the phone's: on Android it plays on by itself after a call, and stands paused when another app took the sound for good.
+- A recitation still under way when the app is closed, by the person or by the phone, sends no `audio_stop`. Listen's success is read over `audio_play`; the plays with no stop are counted as not succeeded, and their number is the gap between the two.
 - `other_sound` is given when the radio is started over a recitation: playing, paused or loading. One that had already ended sent its `audio_stop` then, and sends nothing more. The player's side is built; no page can start the radio yet, so no phone sends it until one can.
 - Both are sent by the player's own side of the app, so a recitation is counted the same whichever screen or control starts or stops it. Nothing of what was recited is in either.
 
 ### The index's tabs (Q2)
 
 - `index_tab` is sent when a person chooses another tab. The tab the index opens on sends nothing: `juz` and `shelf` are read against the index's `screen_view`, not against `surah`.
-- The shelf is a tab of the index, not a screen of its own: opening it is `index_tab` `shelf`, and the time on it is the index's. `collections` waits for the page that lists the collections as rows (Q9's list); `collection` is one collection opened.
+- The shelf is a tab of the index, not a screen of its own: opening it is `index_tab` `shelf`, and the time on it is the index's. `collections` waits for the page that lists the collections as rows (the board's Q9); `collection` is one collection opened.
+- The shelf's dead ends are its own all the same (Q13): `screen_state` with `shelf` as its `screen_name`, `error` when the shelf cannot be read and `empty` when nothing is kept on it. `shelf` is a `screen_name` for `screen_state` only: it is never a `screen_view` and never a `from`. A collection's page says `collection` `error` when it cannot be read, and `collection` `empty` when it shows with no ayah in it, whoever emptied it.
+- Each of these is said once in a visit, so one visit can say both. A visit of the shelf lasts from the first time its tab is chosen until the index is closed: choosing another tab and coming back, or opening a bookmark or a collection and coming back, is the same visit, as going to the reader through a result is for the search. A visit of a collection lasts from its page being opened until it is closed; an ayah opened from it, and back, is the same visit.
+
+### Where a setting starts (Q12)
+
+- `setting_change` is sent when a setting changes, never for the value a person starts with. The starts are: `page_colour` `app`, `keep_screen_on` `on`, `hide_bars` `on`, `listen_until` `surah_end`, `sleep_timer` `off`, `text_form` `printed`. A phone with no `setting_change` for a setting is at its start, or changed it before the tables begin: the events cannot tell the two apart.
+- A setting's events say how often it is changed and to what; they do not say where it stands now, since the exported tables are kept for about two months. Where that is wanted the setting is also a user property: `theme`, and `text_form`, which is set with the others each time the app starts and whenever it changes ("User properties").
+- `listen_until` `chosen_ayah`, when the way to pick an ayah is built: a chosen ayah goes back to `surah_end` by itself, with no event, once a recitation reaches it or starts past it. So `chosen_ayah` is read as uses, never as a state.
 
 ### Tasks and their success (Useful)
 
@@ -170,6 +180,8 @@ A `search` is sent once for a query, when the person is done with it: they press
 | Sign in | `sign_in_prompt` | `sign_in_result` `done` |
 
 «دراسة» and المرجعيات have no task to finish; they are read by reach and return alone.
+
+Listen: a recitation replaced by another ends as `user`. A person who listens ayah by ayah, starting each before the one before it has ended, reads as `user`, `0-1` each time, so for that habit Listen's success is a lower bound.
 
 ## Searches that find nothing
 
@@ -188,7 +200,8 @@ The words of a search that found nothing are the clearest sign of what people lo
 
 | Parameter | Events | Values |
 |---|---|---|
-| `screen_name` | `screen_view`, `screen_state` | `main`, `moon`, `moon_month`, `moon_crescent`, `moon_moments`, `moon_sun`, `moon_why`, `moon_now`, `index`, `search`, `advanced_search`, `reader`, `study`, `similar_verses`, `reading_settings`, `downloads`, `collections`, `collection`, `dhikr`, `radio`, `stations`, `radio_settings`, `live`, `live_people`, `live_ended`, `account`, `my_questions`, `settings`, `sign_in`, `feedback`, `rules`, `about`, `sources`, `what_we_keep`, `blocked` |
+| `screen_name` | `screen_view` | `main`, `moon`, `moon_month`, `moon_crescent`, `moon_moments`, `moon_sun`, `moon_why`, `moon_now`, `index`, `search`, `advanced_search`, `reader`, `study`, `similar_verses`, `reading_settings`, `downloads`, `collections`, `collection`, `dhikr`, `radio`, `stations`, `radio_settings`, `live`, `live_people`, `live_ended`, `account`, `my_questions`, `settings`, `sign_in`, `feedback`, `rules`, `about`, `sources`, `what_we_keep`, `blocked` |
+| `screen_name` | `screen_state` | any `screen_name` of the row above, or `shelf` |
 | `from` | `screen_view` | any `screen_name` (the screen that led here), or `launch`, `notification`, `widget`, `shortcut`, `link`, `dock`, `back` |
 | `from` | `search` | `index`, `reader`, `shelf`, `widget`, `shortcut` |
 | `from` | `radio_play` | `dhikr`, `radio`, `dock`, `widget`, `shortcut`, `notification` |
@@ -240,12 +253,15 @@ The words of a search that found nothing are the clearest sign of what people lo
 
 The screens only a moderator, a reciter or an owner sees have no `screen_name`: nothing is sent from them (rule 6).
 
+`shelf` is the index's third tab and not a screen: it names the tab's own dead ends in `screen_state`, and is never a `screen_view` nor a `from` ("The index's tabs").
+
 ## User properties
 
 | Property | Values | Why |
 |---|---|---|
 | `theme` | light, dark, system | Which theme the screenshots must serve first |
 | `text_scale` | normal, large, largest | How many people read at large text |
+| `text_form` | printed, with_marks, plain | Which form of Quran text outside the page people have (ADR 0050): whether the printed shape is the right one to start with, and whether each form is held by enough people to go on drawing it |
 | `signed_in` | yes, no | Reading a feature's reach among people who can use it |
 | `open_diyaa` | yes, no | Whether ضِياء is open on this phone (ADR 0040) |
 | `open_furqan` | yes, no | Whether فُرقان is open on this phone |
@@ -287,12 +303,12 @@ These hold no phone and no person, so they are not part of the switch:
 
 Kept current with every version that changes it; the dated sections after it say what changed and when.
 
-- **From the app's shell:** `screen_view` for every screen, with its door (`launch`, `back`, `notification`, `dock`, or the screen before it), and the user properties.
+- **From the app's shell:** `screen_view` for every screen, with its door (`launch`, `back`, `notification`, `dock`, or the screen before it), and the user properties. ذِكر has its name and no door yet; no phone sends `dhikr`.
 - **The main page:** `locked_tap`. **The Moon:** `moon_city`.
 - **الإعدادات:** `setting_change` for `theme`, `text_size`, `text_form`, `month_start` and `early_versions`.
 - **«إعدادات القراءة»:** `setting_change` for `page_colour`, `keep_screen_on`, `hide_bars`, `listen_until` (`surah_end`, `hizb_end`, `quarter_end`) and `sleep_timer` (`off`, `15`, `30`, `60`), each time the setting changes; a choice made again sends nothing, and neither does a timer's time chosen again to start it over. `chosen_ayah` waits for the way to pick an ayah. `tap_opens` waits for its control, which waits for «دراسة».
 - **The index:** `index_tab` (`surah`, `juz`, `shelf`), and `screen_state` when it cannot be read.
-- **The shelf:** `shelf_open_item` (`bookmark`, `collection`) and `collection_create` from its tab; `screen_view` of `collection`, and its `screen_state` `error` when a collection cannot be read. A shelf that cannot be read sends nothing: it is a tab, and `screen_state` names screens.
+- **The shelf:** `shelf_open_item` (`bookmark`, `collection`) and `collection_create` from its tab; `screen_view` of `collection`; `screen_state` of `shelf` and of `collection`, each with `error` and `empty`, each once in a visit.
 - **Downloads:** `download` with all four results, from wherever a download is asked; `screen_state` for «التنزيلات».
 - **The search:** `search`, `search_open_result` and `search_option`, as "When a search is counted" says, and `screen_state` when a search cannot be run.
 - **The reader's ayah bar:** `ayah_select`, `ayah_action` (all but `note` and `study`), `bookmark_set`, `collection_create`, `collection_add` (`saved_line`).
@@ -300,37 +316,66 @@ Kept current with every version that changes it; the dated sections after it say
 - **Not yet:** the player's `media_control` and `audio_error`, the radio's and the live's come as their screens are built in the new look; `permission_answer` is owed where a leave is asked; `search_zero` waits for its separate place. Nothing is sent on the iPhone.
 - **Nobody signs in yet, so nobody is known to hold a role: until accounts exist the owner's own phone is counted like any other,** unless its switch is off.
 
+## Changes in v3.7 (25 December 2026, after the analysis agent's review of v3.3 to v3.6)
+
+Does what that review asked, item by item. The last bullet lists what the review did not word; only that is not yet read by the analysis agent.
+
+- **Only sound is counted as listening.** `minutes_bucket` was counted from the wish to play. On Android that wish outlasts a call's silence and a failure of the file, so silent time was counted, with no end, and a file that failed became a success after a minute. It is now counted from the player's own word that sound is heard (Media3's `isPlaying`; on the iPhone, AVPlayer's `timeControlStatus`).
+- **A file the phone's player gives up on is an `error`.** It ended nothing before. The recitation is now over, once, with the minutes that sounded before it, and the screen says «الاستماع غير متاح بعد», as for a surah that cannot be fetched. Nothing is tried again by itself.
+- **Both hold from the first app version after 0.12.0.** In 0.11.0 and 0.12.0 `minutes_bucket` may hold silent time, and `error` means only a surah that could not be fetched.
+- **A start can have no end.** "When listening is counted" says that a recitation still under way when the app is closed sends no `audio_stop`, and how Listen is then read. v3.5 names the app version its sentence holds from.
+- **A result opened is never counted without its search.** A search that no page gave a door sent `search_open_result` alone; it now sends nothing. Every page that opens the search gives it a door today; only a search restored from a history that an older version kept has none.
+- **What the search's success is, and is not:** neither bound, where the plan said an upper bound. Only a `text` search carries `step`.
+- **`text_form` is also a user property,** with the same three codes, set as `theme` is: each time the app starts and whenever it changes, never for a person who holds a role and never while the switch is off. The event stays for the moment of change. Its reading is now the share of counted people at each form, from the property; "the share whose last change was to each form" could not be read once the exported tables, kept about two months, had lost the change.
+- **"Where a setting starts" is new:** the start of each setting of «إعدادات القراءة» and of `text_form`, and why `chosen_ayah` will be read as uses.
+- **The shelf's dead ends are counted.** `shelf` joined `screen_name`, for `screen_state` only, with `error` and `empty`; a collection's page says `empty` beside `error`. This reverses the last bullet of v3.6.
+- **Renaming, deleting, moving and taking out stay uncounted,** by decision: no question asks for them. `shelf_open_item` `collection` and `screen_view` `collection` are one count and are never summed.
+- **A page asked for from outside names its door.** The shell counted every such page as `notification`. Only the downloads' notification opens a page that way today, so nothing sent so far was wrong; a widget, a shortcut or a link cannot inherit that door.
+- **v3.2 and v3.3 are put right.** `text_form` had been written into v3.2, under a line that says the section was read, and #266, #267 and #272 had changed the plan with no entry. The bullet is out of v3.2; v3.3 has its true title and a bullet for each; "No event and no value was added" is struck from it.
+- **The marks come off v3.3 to v3.6,** which the review read.
+- **Not done:** ending a paused recitation's count when its app is swiped away. The service that holds the sound is made by Android and has no way to the app's player. It would need one, as the downloads' notification has its way to the downloader, and a phone to show that the count is written before Android ends the app. "A start can have no end" stays the truth.
+- **Not yet read by the analysis agent,** because the review did not word them:
+  - what a visit of the shelf is, and that each dead end is said once in it, so one visit can say both;
+  - that a collection the person emptied is `empty` like one opened empty;
+  - that an `error`'s minutes are those that sounded before it failed, and that play after an `error` begins another recitation;
+  - how the minutes and the errors of 0.11.0 and 0.12.0 are read beside those of later versions;
+  - what a call does to a recitation: on Android the sound is silenced and plays on by itself afterwards, by Media3's own handling of the phone's sound; on the iPhone a call pauses it, and whether it plays on by itself afterwards is not known yet. Read in Media3's and Apple's documents, not yet watched on a phone.
+
 ## Changes in v3.6 (25 December 2026, with the shelf)
 
-Written with the shelf's first pages; not yet read by the analysis agent.
+Read by the analysis agent on 25 December 2026 (its review of v3.3 to v3.6); what that review asked is in v3.7.
 
 - **The shelf sends what the plan had waiting for it:** `index_tab` `shelf`, `shelf_open_item` with `bookmark` and `collection`, `collection_create` from the shelf, and the screen `collection`. No event, no value and no screen name was added.
-- **What still waits, and why:** `shelf_filter` (no chips are drawn: only «الكل» is on the board, and no document says what the others show); `shelf_open_item` `note` and `note_save` (notes); `collection_add` `shelf` (the shelf has no way to put an ayah in a collection); the screen `collections` (Q9's list of collections as rows is not built: on the shelf they are cards).
-- **Not counted, for want of an event:** renaming and deleting a collection, moving an ayah in one, taking one out. Whether they should be is the analysis agent's to say.
-- **A shelf that cannot be read is not a `screen_state`.** The shelf is a tab of the index, and `index` `error` means the index itself could not be read. A collection that cannot be read is `collection` `error`, once in a visit.
+- **What still waits, and why:** `shelf_filter` (no chips are drawn: only «الكل» is on the board, and no document says what the others show); `shelf_open_item` `note` and `note_save` (notes); `collection_add` `shelf` (the shelf has no way to put an ayah in a collection); the screen `collections` (the board's Q9, the list of collections as rows, is not built: on the shelf they are cards).
+- **Not counted, for want of an event:** renaming and deleting a collection, moving an ayah in one, taking one out. They are not counted: no question asks for them.
+- **A shelf that cannot be read is not a `screen_state`.** The shelf is a tab of the index, and `index` `error` means the index itself could not be read. A collection that cannot be read is `collection` `error`, once in a visit. *Reversed in v3.7: the shelf has its own name for its dead ends.*
 
 ## Changes in v3.5 (25 December 2026, with the player's close, ADR 0051)
 
-Written with the player's change; not yet read by the analysis agent.
+Read by the analysis agent on 25 December 2026 (its review of v3.3 to v3.6); what that review asked is in v3.7.
 
 - **No event, no parameter and no value was added or taken away.** What changed is where two of them can come from.
-- **A recitation can be ended from the dock.** The dock has close at its end, where it had the next ayah. It ends the recitation as the close of the reader's player bar does: one `audio_stop` with the reason `user`, sent by the player's own side, so it is counted the same from either place. Before, a recitation could be paused outside the reader and not ended; one left paused sent no `audio_stop` at all. When `audio_stop` is read against `audio_play` (Q7), more recitations have their end from this version on, and that is the control, not a change in how people listen.
+- **A recitation can be ended from the dock.** The dock has close at its end, where it had the next ayah. It ends the recitation as the close of the reader's player bar does: one `audio_stop` with the reason `user`, sent by the player's own side, so it is counted the same from either place. Before, a recitation could be paused outside the reader and not ended; one left paused sent no `audio_stop` at all. When `audio_stop` is read against `audio_play` (Q7), more recitations have their end from app version 0.12.0; 0.11.0, the only earlier version that counted listening, is set aside when the two are read together. That is the control, not a change in how people listen.
 - **The dock is on fewer pages:** the main page and قُرآن's pages, and no longer the Moon's, حسابي, الإعدادات and the pages under them. A `screen_view` of `reader` with `from` `dock` can come only from where the dock is.
 - The dock's next ayah was never counted (`media_control` is not sent yet), so nothing is lost with it.
 
 ## Changes in v3.4 (25 December 2026, with one sound)
 
-Written with the players' change; not yet read by the analysis agent.
+Read by the analysis agent on 25 December 2026 (its review of v3.3 to v3.6); what that review asked is in v3.7.
 
 - **`other_sound` has its meaning for `audio_stop`:** a recitation that gave way to the radio. It was in the plan's values and nothing could give it. It is not also counted as `user`: one `audio_stop` for one recitation, as before.
 - No event and no value was added. Nothing is sent for the radio: `radio_play` and `radio_stop` wait for a page that can start it. When they are sent, a radio that gives way to a recitation will have the same reason, `other_sound`, on `radio_stop`.
 
-## Changes in v3.3 (24 December 2026, with the recitation's limit and its timer)
+## Changes in v3.3 (24 December 2026, with listening, the search and the reading settings)
 
-Written with the player's change; not yet read by the analysis agent.
+Read by the analysis agent on 25 December 2026 (its review of v3.3 to v3.6); what that review asked is in v3.7. Its title and its last four bullets were written then: three pull requests of that day had changed the plan and left no entry here.
 
 - **Listening is counted.** `audio_play` and `audio_stop` were in the plan and nothing sent them. They are now sent from the player's side, once each for a recitation. "When listening is counted" is new, and says what a recitation is, what each reason means and what the minutes measure.
-- No event and no value was added. `sleep_timer` became a reason the app can give, and `finished` one that a recitation running on from an ayah can have: before, there was no timer, and such a recitation had no end of its own.
+- `sleep_timer` became a reason the app can give, and `finished` one that a recitation running on from an ayah can have: before, there was no timer, and such a recitation had no end of its own.
+- **The search is counted** (#267). `search`, `search_open_result` and `search_option` were in the plan and nothing sent them. "When a search is counted" is new.
+- **`text_form` joined `setting_change`,** with its three values `printed`, `with_marks` and `plain` (#267; ADR 0050). It answers whether the printed shape is the right form to start with for verses in lists and for surah names, and whether each text form is chosen by enough people to go on drawing it. It is sent when the choice changes, never for the form a person starts with.
+- **`page_colour`, `keep_screen_on` and `hide_bars` are sent** (#266), from «إعدادات القراءة». They were in the plan's values.
+- **`listen_until` and `sleep_timer` are sent** (#272), from the two listening rows of the same sheet. They were in the plan's values; `chosen_ayah` waits for the way to pick an ayah.
 
 ## Changes in v3.2 (24 December 2026, with the first pages of قُرآن's final look)
 
@@ -340,7 +385,6 @@ Read by the analysis agent on main that day, after the index, «التنزيلا
 - **A download is counted where it is asked and where it ends,** not on one page: an ask from the reader was not counted, `stopped` did not carry the `what` of what it stopped, and `done` and `failed` were never sent. "When a download is counted" is new.
 - **The dock is a door.** The reader opened from the dock was recorded as reached from the page under it.
 - **"What is sent today" has its own place,** above; a dated section is no longer rewritten.
-- **`text_form` joined `setting_change`** (`printed`, `with_marks`, `plain`; ADR 0050). It answers whether the printed shape is the right form to start with for verses in lists and for surah names, and whether each text form is chosen by enough people to go on drawing it. It is sent when the choice changes, never for the form a person starts with. Read as: of the people active in a month, the share whose last change was to each form.
 
 ## Changes in v3.1 (24 December 2026, with the first version that counts)
 
