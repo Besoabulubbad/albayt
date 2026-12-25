@@ -4,6 +4,7 @@ import app.albayt.core.common.AppClock
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.CollectedVerse
 import app.albayt.core.model.CollectionPlace
+import app.albayt.core.model.KeptVerse
 import app.albayt.core.model.WordRange
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
@@ -117,10 +118,47 @@ class CollectionsRepositoryTest : PlatformTest() {
     }
 
     @Test
+    fun a_verse_s_moment_is_when_it_was_last_put_in_and_the_last_put_comes_first() = runAppTest {
+        val saved = repository.ensureDefault()
+        clock.millis = 2_000
+        repository.setMembership(kursi, setOf(saved))
+        clock.millis = 3_000
+        repository.setMembership(nur, setOf(saved))
+        assertEquals(
+            listOf(KeptVerse(nur, at(3_000)), KeptVerse(kursi, at(2_000))),
+            repository.kept(saved).first(),
+        )
+        // Taken out, it is gone; put in again, its moment is the new one. Moving a verse does not change its moment.
+        repository.setMembership(kursi, emptySet())
+        assertEquals(listOf(nur), repository.kept(saved).first().map { it.key })
+        clock.millis = 9_000
+        repository.setMembership(kursi, setOf(saved))
+        clock.millis = 10_000
+        repository.move(saved, nur, 1)
+        assertEquals(
+            listOf(KeptVerse(kursi, at(9_000)), KeptVerse(nur, at(3_000))),
+            repository.kept(saved).first(),
+        )
+    }
+
+    @Test
+    fun deleting_a_collection_leaves_the_bookmark_of_its_verses() = runAppTest {
+        val saved = repository.ensureDefault()
+        val study = repository.create("دراسة")
+        repository.setMembership(kursi, setOf(saved, study))
+        repository.delete(study)
+        assertEquals(listOf(CollectionPlace(saved, null, true, null)), repository.placesOf(kursi).first())
+        assertEquals(listOf(kursi), repository.kept(saved).first().map { it.key })
+        assertEquals(emptyList(), repository.verses(study).first())
+    }
+
+    @Test
     fun last_change_follows_the_verses() = runAppTest {
         val study = repository.create("دراسة")
         clock.millis = 5_000
         repository.setMembership(kursi, setOf(study))
         assertEquals(Instant.fromEpochMilliseconds(5_000), repository.collections().first().single().changedAt)
     }
+
+    private fun at(millis: Long) = Instant.fromEpochMilliseconds(millis)
 }

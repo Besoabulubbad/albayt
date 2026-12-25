@@ -28,6 +28,7 @@ import app.albayt.core.domain.UsageCounting
 import app.albayt.core.navigation.AboutKey
 import app.albayt.core.navigation.AccountKey
 import app.albayt.core.navigation.AppNavKey
+import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.DownloadsKey
 import app.albayt.core.navigation.HomeKey
 import app.albayt.core.navigation.MoonCrescentKey
@@ -75,6 +76,7 @@ internal fun screenName(key: AppNavKey): ScreenName = when (key) {
     is MushafKey -> ScreenName.Reader
     is MushafSearchKey -> ScreenName.Search
     DownloadsKey -> ScreenName.Downloads
+    is CollectionKey -> ScreenName.Collection
 }
 
 /**

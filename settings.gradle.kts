@@ -58,6 +58,7 @@ include(":feature:moon")
 include(":feature:account")
 include(":feature:quran")
 include(":feature:mushaf")
+include(":feature:shelf")
 
 // Tooling
 include(":tooling:konsist")

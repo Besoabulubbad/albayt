@@ -8,8 +8,11 @@ import app.albayt.core.ui.UiEffect
 import app.albayt.core.ui.UiIntent
 import app.albayt.core.ui.UiState
 
-/** Which list the index shows (the board's Q1 and Q1b). «المرجعيات» joins with its page, in stage 3. */
-enum class IndexTab { Surahs, Juz }
+/**
+ * Which list the index shows (the board's Q1, Q1b and Q1c). [Shelf] is «المرجعيات»: its list is another feature's,
+ * handed to the index's screen ([IndexShelf]).
+ */
+enum class IndexTab { Surahs, Juz, Shelf }
 
 /**
  * قُرآن's index (the board's Q1): the search way in, the tabs, and the list of the chosen [tab]. [surahNames] is the

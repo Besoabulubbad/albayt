@@ -87,4 +87,5 @@ private val IndexTab.code: IndexTabCode
     get() = when (this) {
         IndexTab.Surahs -> IndexTabCode.Surah
         IndexTab.Juz -> IndexTabCode.Juz
+        IndexTab.Shelf -> IndexTabCode.Shelf
     }

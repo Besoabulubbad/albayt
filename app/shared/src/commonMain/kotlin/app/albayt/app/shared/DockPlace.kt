@@ -3,6 +3,7 @@ package app.albayt.app.shared
 import app.albayt.core.navigation.AboutKey
 import app.albayt.core.navigation.AccountKey
 import app.albayt.core.navigation.AppNavKey
+import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.DownloadsKey
 import app.albayt.core.navigation.HomeKey
 import app.albayt.core.navigation.MoonCrescentKey
@@ -37,10 +38,11 @@ import app.albayt.core.navigation.WhatWeKeepKey
 internal fun dockShowsOn(key: AppNavKey): Boolean = when (key) {
     // The main page.
     HomeKey -> true
-    // قُرآن: the index, the search and «التنزيلات».
+    // قُرآن: the index (the shelf is its third tab), the search, «التنزيلات», and a collection's own page.
     QuranHubKey -> true
     is MushafSearchKey -> true
     DownloadsKey -> true
+    is CollectionKey -> true
     // The reader has its own player bar in that slot, so the two never stack (Q4b).
     is MushafKey -> false
     // The Moon's pages.

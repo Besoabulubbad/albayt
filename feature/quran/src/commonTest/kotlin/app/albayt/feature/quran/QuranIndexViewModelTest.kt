@@ -155,6 +155,16 @@ class QuranIndexViewModelTest {
     }
 
     @Test
+    fun the_shelf_s_tab_is_chosen_and_counted_like_the_others() = runAppTest {
+        val model = model()
+        testScheduler.advanceUntilIdle()
+        model.onIntent(QuranIndexIntent.SelectTab(IndexTab.Shelf))
+        assertEquals(IndexTab.Shelf, model.state.value.tab)
+        model.onIntent(QuranIndexIntent.SelectTab(IndexTab.Shelf))
+        assertEquals(listOf("index_tab{tab=shelf}"), sent.events)
+    }
+
+    @Test
     fun the_juz_tab_lists_each_juz_with_its_quarters() = runAppTest {
         val model = model()
         testScheduler.advanceUntilIdle()

@@ -6,12 +6,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -120,39 +119,93 @@ private fun IndexField(field: @Composable () -> Unit) {
 /**
  * The index's tabs (the board's `.qtabs`): equal parts over a `lineSoft` hairline, their words in `field` and
  * `textMuted`. The chosen one is in `button` and `text`, with a line of `border.tab` in `text` under it. Each is at
- * least 48 high to touch, and at large text its words wrap inside their part.
+ * least 48 high to touch, and all are as tall as the tallest.
+ *
+ * Where a tab's word is wider than its equal part (three tabs at large text on a narrow phone), that tab takes the
+ * room its word needs and the others share the rest, as the board's own layout does: a word is never broken in two.
+ * Only when the words of all the tabs together are wider than the screen do they wrap inside their parts.
  */
 @Composable
 fun IndexTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
-    Row(
-        modifier
+    Layout(
+        content = {
+            tabs.forEachIndexed { index, tab ->
+                val chosen = index == selected
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = Size.tapTarget)
+                        .semantics { this.selected = chosen }
+                        .tappable(RoundedCornerShape(Radius.inner), Role.Tab, { onSelect(index) })
+                        .then(if (chosen) Modifier.lineUnder(colors.text, Border.tab) else Modifier)
+                        .padding(horizontal = Space.s4, vertical = Space.s10),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    val style = if (chosen) AppTheme.text.button else AppTheme.text.field
+                    val color = if (chosen) colors.text else colors.textMuted
+                    BasicText(tab, style = style.copy(color = color, textAlign = TextAlign.Center))
+                }
+            }
+        },
+        modifier = modifier
             .fillMaxWidth()
-            .height(IntrinsicSize.Min)
             // The tabs stop over the rows on a short screen, so they have a ground of their own.
             .background(colors.bg)
             .lineUnder(colors.lineSoft, Border.hairline)
             .selectableGroup(),
-    ) {
-        tabs.forEachIndexed { index, tab ->
-            val chosen = index == selected
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .heightIn(min = Size.tapTarget)
-                    .semantics { this.selected = chosen }
-                    .tappable(RoundedCornerShape(Radius.inner), Role.Tab, { onSelect(index) })
-                    .then(if (chosen) Modifier.lineUnder(colors.text, Border.tab) else Modifier)
-                    .padding(horizontal = Space.s4, vertical = Space.s10),
-                contentAlignment = Alignment.Center,
-            ) {
-                val style = if (chosen) AppTheme.text.button else AppTheme.text.field
-                val color = if (chosen) colors.text else colors.textMuted
-                BasicText(tab, style = style.copy(color = color, textAlign = TextAlign.Center))
+    ) { measurables, constraints ->
+        val width = constraints.maxWidth
+        // What each tab needs to say its words on one line, its own sides included.
+        val parts = tabParts(measurables.map { it.maxIntrinsicWidth(constraints.maxHeight) }, width)
+        val height = measurables.indices.maxOf { measurables[it].minIntrinsicHeight(parts[it]) }
+        val placed = measurables.mapIndexed { i, tab -> tab.measure(Constraints.fixed(parts[i], height)) }
+        layout(width, height) {
+            var from = 0
+            placed.forEach { tab ->
+                tab.placeRelative(from, 0)
+                from += tab.width
             }
         }
     }
+}
+
+/**
+ * How [width] is shared among tabs that each need [needs] for their words on one line.
+ *
+ * - Equal parts, where every tab's words fit an equal part.
+ * - Otherwise a tab whose words are wider than an equal part takes what they need, and the others share what is
+ *   left equally.
+ * - Where the words do not fit the width at all, each takes its share of it by how much it needs.
+ *
+ * The parts always add up to [width].
+ */
+internal fun tabParts(needs: List<Int>, width: Int): List<Int> {
+    if (needs.isEmpty()) return emptyList()
+    val parts = IntArray(needs.size)
+    if (needs.sum() > width) {
+        var given = 0
+        needs.forEachIndexed { i, need ->
+            parts[i] = if (i == needs.lastIndex) width - given else width * need / needs.sum()
+            given += parts[i]
+        }
+        return parts.toList()
+    }
+    var room = width
+    val open = needs.indices.toMutableList()
+    // Giving one tab its room makes the equal share of the others smaller, so it is looked at again until it holds.
+    do {
+        val wide = open.filter { needs[it] > room / open.size }
+        wide.forEach { tab ->
+            parts[tab] = needs[tab]
+            room -= needs[tab]
+        }
+        open.removeAll(wide)
+    } while (wide.isNotEmpty() && open.isNotEmpty())
+    // What does not divide evenly goes to the first of them, a pixel each.
+    open.forEachIndexed { n, tab -> parts[tab] = room / open.size + if (n < room % open.size) 1 else 0 }
+    // Tabs that each took what they needed may leave some room: the last takes it, so the line reaches the side.
+    if (open.isEmpty()) parts[parts.lastIndex] += room
+    return parts.toList()
 }
 
 /**

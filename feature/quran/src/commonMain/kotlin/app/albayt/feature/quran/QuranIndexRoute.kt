@@ -9,9 +9,16 @@ import app.albayt.core.ui.CollectEffects
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 
-/** قُرآن's index with its ViewModel and navigation; [QuranIndexScreen] is the stateless part. */
+/**
+ * قُرآن's index with its ViewModel and navigation; [QuranIndexScreen] is the stateless part. [shelf] is the list of
+ * «المرجعيات», the third tab, which the app's shell hands in ([IndexShelf]).
+ */
 @Composable
-fun QuranIndexRoute(navigator: Navigator, viewModel: QuranIndexViewModel = koinViewModel()) {
+fun QuranIndexRoute(
+    navigator: Navigator,
+    shelf: @Composable () -> IndexShelf,
+    viewModel: QuranIndexViewModel = koinViewModel(),
+) {
     val motion = koinInject<MotionSettings>()
     val state by viewModel.state.collectAsStateWithLifecycle()
     CollectEffects(viewModel.effects) { effect ->
@@ -20,5 +27,10 @@ fun QuranIndexRoute(navigator: Navigator, viewModel: QuranIndexViewModel = koinV
             is QuranIndexEffect.Navigate -> navigator.goTo(effect.key)
         }
     }
-    QuranIndexScreen(state = state, onIntent = viewModel::onIntent, reducedMotion = motion.reduceMotion)
+    QuranIndexScreen(
+        state = state,
+        onIntent = viewModel::onIntent,
+        reducedMotion = motion.reduceMotion,
+        shelf = shelf,
+    )
 }

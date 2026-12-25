@@ -6,6 +6,7 @@ import app.albayt.core.database.UserDatabase
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.CollectedVerse
 import app.albayt.core.model.CollectionPlace
+import app.albayt.core.model.KeptVerse
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.model.WordRange
 import app.cash.sqldelight.coroutines.asFlow
@@ -21,12 +22,16 @@ import kotlin.uuid.Uuid
  * The reader's collections (ADR 0012, S1), kept on the device. The default «محفوظاتي» always exists and cannot be
  * renamed or deleted; a verse can be in several collections, once in each.
  */
+@Suppress("TooManyFunctions") // one person's kept ayahs: read four ways, and one function for each thing done to them
 interface CollectionsRepository {
     /** Every collection, «محفوظاتي» first, then in the order they were made. */
     fun collections(): Flow<List<VerseCollection>>
 
     /** A collection's verses in the reader's order. */
     fun verses(collectionId: String): Flow<List<CollectedVerse>>
+
+    /** A collection's verses with the moment each was put in it, the last put first. */
+    fun kept(collectionId: String): Flow<List<KeptVerse>>
 
     /**
      * The collections holding [key] with the note in each, «محفوظاتي» first: the ayah study panel, and the add-to
@@ -84,6 +89,13 @@ internal class LocalCollectionsRepository(
                 val last = row.last_word
                 val quote = if (first != null && last != null) WordRange(key, first.toInt(), last.toInt()) else null
                 CollectedVerse(key, quote, row.note)
+            }
+        }
+
+    override fun kept(collectionId: String): Flow<List<KeptVerse>> =
+        queries.keptTimes(collectionId).asFlow().mapToList(dispatchers.io).map { rows ->
+            rows.map { row ->
+                KeptVerse(AyahKey(row.surah.toInt(), row.ayah.toInt()), Instant.fromEpochMilliseconds(row.added_at))
             }
         }
 

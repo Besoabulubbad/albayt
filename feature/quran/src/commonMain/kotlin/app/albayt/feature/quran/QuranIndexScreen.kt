@@ -59,14 +59,18 @@ import app.albayt.feature.quran.resources.quran_menu
 import app.albayt.feature.quran.resources.quran_page
 import app.albayt.feature.quran.resources.quran_search_placeholder
 import app.albayt.feature.quran.resources.quran_tab_juz
+import app.albayt.feature.quran.resources.quran_tab_shelf
 import app.albayt.feature.quran.resources.quran_tab_surahs
 import app.albayt.feature.quran.resources.quran_title
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * قُرآن's index, stateless (the board's Q1 and Q1b): the top bar with its ⋮ menu, the search way in, the tabs, and
- * the list of the chosen tab. A row opens the Mushaf at its first page. While the index loads, grey blocks stand in
- * the shape of the list once the wait has lasted (design answers §24).
+ * قُرآن's index, stateless (the board's Q1, Q1b and Q1c): the top bar with its ⋮ menu, the search way in, the tabs,
+ * and the list of the chosen tab. A row opens the Mushaf at its first page. While the index loads, grey blocks stand
+ * in the shape of the list once the wait has lasted (design answers §24).
+ *
+ * The third tab, «المرجعيات», shows [shelf], the list of the feature that owns the shelf ([IndexShelf]). It is asked
+ * for only while that tab is the chosen one.
  */
 @Composable
 fun QuranIndexScreen(
@@ -74,9 +78,10 @@ fun QuranIndexScreen(
     onIntent: (QuranIndexIntent) -> Unit,
     modifier: Modifier = Modifier,
     reducedMotion: Boolean = false,
+    shelf: @Composable () -> IndexShelf = NoShelf,
 ) {
     val blocks = rememberLoadingBlocksShown(state.index is ScreenState.Loading)
-    QuranIndexContent(state, blocks, onIntent, modifier, reducedMotion)
+    QuranIndexContent(state, blocks, onIntent, modifier, reducedMotion, shelf)
 }
 
 /** The index with its loading [blocks] shown or not: the wait before them is [QuranIndexScreen]'s. */
@@ -87,12 +92,16 @@ internal fun QuranIndexContent(
     onIntent: (QuranIndexIntent) -> Unit,
     modifier: Modifier = Modifier,
     reducedMotion: Boolean = false,
+    shelf: @Composable () -> IndexShelf = NoShelf,
 ) {
     val language = LocalAppLanguage.current
     val format = remember(language) { AppFormatter(language) }
     val names = rememberSurahNameFontFamily(state.surahNames)
     // Each tab's list keeps the place it was scrolled to.
     val lists = IndexTab.entries.map { tab -> key(tab) { rememberLazyListState() } }
+    // «المرجعيات» is another feature's list: it is made, read and drawn only while its tab is the chosen one, so the
+    // index opens as it did before it had this tab.
+    val shelved = if (state.tab == IndexTab.Shelf) shelf() else null
     Box(modifier.fillMaxSize()) {
         IndexPage(
             head = { Head(onIntent) },
@@ -104,7 +113,7 @@ internal fun QuranIndexContent(
             tabs = { Tabs(state.tab, onIntent) },
             listState = lists[state.tab.ordinal],
         ) {
-            rows(state, blocks, names, format, onIntent)
+            if (shelved != null) shelved.rows(this) else rows(state, blocks, names, format, onIntent)
         }
         MenuSheet(
             visible = state.menu,
@@ -116,6 +125,8 @@ internal fun QuranIndexContent(
             onDismiss = { onIntent(QuranIndexIntent.CloseMenu) },
             reducedMotion = reducedMotion,
         )
+        // What the shelf opens (the sheet that asks a new collection's name) stands over all of the index.
+        shelved?.over?.invoke()
     }
 }
 
@@ -135,13 +146,14 @@ private fun Head(onIntent: (QuranIndexIntent) -> Unit) {
     )
 }
 
-/** The tabs whose lists exist, in the order of [IndexTab]. */
+/** The tabs, in the order of [IndexTab]: «سورة», «الجزء», «المرجعيات». */
 @Composable
 private fun Tabs(tab: IndexTab, onIntent: (QuranIndexIntent) -> Unit) {
     IndexTabs(
         tabs = listOf(
             stringResource(Res.string.quran_tab_surahs),
             stringResource(Res.string.quran_tab_juz),
+            stringResource(Res.string.quran_tab_shelf),
         ),
         selected = tab.ordinal,
         onSelect = { onIntent(QuranIndexIntent.SelectTab(IndexTab.entries[it])) },
@@ -170,6 +182,8 @@ private fun LazyListScope.rows(
                     is JuzListEntry.Quarter -> QuarterOfHizb(entry.quarter, format, onIntent)
                 }
             }
+            // The shelf's own rows stand in the list in place of these ([QuranIndexContent]).
+            IndexTab.Shelf -> Unit
         }
         ScreenState.Loading -> if (blocks) {
             item(contentType = BAND) { JuzBandBlocks() }

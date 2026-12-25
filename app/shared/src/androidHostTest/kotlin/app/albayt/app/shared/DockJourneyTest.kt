@@ -17,6 +17,7 @@ import app.albayt.core.audio.EnginePosition
 import app.albayt.core.audio.RecitationSource
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.AppResult
+import app.albayt.core.domain.AyahActions
 import app.albayt.core.domain.Listening
 import app.albayt.core.domain.PrepareQuran
 import app.albayt.core.model.AyahKey
@@ -25,6 +26,7 @@ import app.albayt.core.model.SurahRecitation
 import app.albayt.core.navigation.AboutKey
 import app.albayt.core.navigation.AccountKey
 import app.albayt.core.navigation.AppNavKey
+import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.DownloadsKey
 import app.albayt.core.navigation.HomeKey
 import app.albayt.core.navigation.MoonCrescentKey
@@ -138,6 +140,8 @@ class DockJourneyTest {
 
     @Test
     fun the_dock_is_on_the_main_page_and_on_every_page_of_the_quran_and_the_reader_keeps_its_own_bar() {
+        // A collection's page is one of قُرآن's: one is made, as «أضف إلى مجموعة» makes it, so that its card is there.
+        runBlocking { GlobalContext.get().get<AyahActions>().newCollection(COLLECTION, listOf(AyahKey(1, 2))) }
         startARecitation()
         walk(Walk.Quran)
     }
@@ -239,6 +243,10 @@ class DockJourneyTest {
         QuranHubKey -> quran(FIRST_SURAH, dock = true, QURAN)
         is MushafSearchKey -> quran("بحث متقدم", dock = true, QURAN, "ابحث ، أو اكتب سورة وآية")
         DownloadsKey -> quran("صفحات المصحف", dock = true, QURAN, "خيارات أخرى", "التنزيلات")
+        // A collection opened from the shelf, which is the index's third tab. Its own page comes next: until then
+        // its place says so, as every place not built yet does.
+        is CollectionKey ->
+            quran("هذه الصفحة قيد البناء، وتصل في تحديث قريب.", dock = true, QURAN, "المرجعيات", COLLECTION)
         is MushafKey -> quran(OF_ALL, dock = false, QURAN, FIRST_SURAH)
         MoonKey -> moon("غيّر المدينة", MOON)
         MoonMonthKey -> moon("الليلة ١٥ ، البدر", MOON, "الشهر")
@@ -405,6 +413,9 @@ class DockJourneyTest {
         const val SETTINGS = "الإعدادات"
         const val FIRST_SURAH = "الفاتحة"
 
+        /** The collection the walk of قُرآن opens: its name, as its card says it. */
+        const val COLLECTION = "آيات الحمد"
+
         /** The ayah that is recited, as the page names it to a screen reader and as the dock names it. */
         const val AYAH = "الفاتحة ، الآية ٢"
 
@@ -431,7 +442,8 @@ class DockJourneyTest {
         /**
          * Every key the app has, one of each: the keys registered for saving and restoring, which a Konsist test
          * holds to every key in `core:navigation`. A key that is one place is itself; one that is opened with
-         * something (a page, a search) is taken as it is with nothing given.
+         * something (a page, a search) is taken as it is with nothing given; a collection's key cannot be without
+         * its collection, and is taken with none named, since the walk reaches the page through its card.
          */
         @OptIn(ExperimentalSerializationApi::class)
         fun everyKey(): List<AppNavKey> {
@@ -445,7 +457,12 @@ class DockJourneyTest {
                     ) {
                         val type = actualClass.java
                         val only = type.declaredFields.firstOrNull { it.name == "INSTANCE" }
-                        keys += (only?.get(null) ?: type.getDeclaredConstructor().newInstance()) as AppNavKey
+                        val made = when {
+                            only != null -> only.get(null)
+                            type == CollectionKey::class.java -> CollectionKey(id = "")
+                            else -> type.getDeclaredConstructor().newInstance()
+                        }
+                        keys += made as AppNavKey
                     }
 
                     override fun <T : Any> contextual(
