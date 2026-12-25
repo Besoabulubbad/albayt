@@ -6,7 +6,17 @@
 
 ## Now
 
-**Version 0.12.0 is the newest early version** (25 December 2026). The shelf, and three things the owner asked for on 24 December, built while he slept:
+**Version 0.12.1 is the newest early version** (25 December 2026): three mends, found the morning after 0.12.0 by reading and by the weekly check, none by a person using the app.
+
+- **A recitation whose sound fails now ends and says so.** On Android the app took the player's wish to play for sound: when a file failed mid-surah, or a call silenced it, the app still believed it was reciting. Found by the analysis agent while reading how listening is counted (the silent time was being counted as listening, and a failure was never an error). Now only sound is sound: a file the player gives up on ends the recitation with the reader's own line «الاستماع غير متاح بعد», and silent time is not counted. A call still silences the recitation and Media3 plays on after it, as before.
+- **«قريبًا» goes with the page it was said on.** A tap on a closed place, then leaving the main page within four seconds, brought the line back for its whole time on return.
+- **The usage counts' plan is v3.7,** read whole by its reviewer: no privacy fault in the night's events; a search's opened result is no longer sent without its search; the shelf's dead ends (cannot be read, empty) are counted; the form of Quran text is also a property, so its share can be read after the tables' two months.
+
+Also in it, not reachable yet: **the ذِكر page's frame** (stage 4), with «تلاوة اليوم» and the radio's card, both saying «قريبًا». The main page's row stays closed until the radio can play.
+
+**Owed from it:** a call, music from another app and a connection cut mid-surah, each watched on a real phone (`docs/testing/quran.md`); the iPhone engine was compiled with the same meaning and not heard.
+
+Before it, **version 0.12.0** (25 December 2026). The shelf, and three things the owner asked for on 24 December, built while he slept:
 
 - **The shelf, «المرجعيات»** (Q1c, E1, and one collection of Q9): the index's third tab. The person's collections as cards, with «جديدة»; their bookmarks, newest first, each with its page and its day, and ayahs marked together shown as one row; the empty shelf with «افتح المصحف». A collection opens on its own page: its ayahs in the form the person chose for verses in lists, each with a menu to move it up or down or take it out, and the page's menu to rename or delete the collection. Deleting a collection never removes a bookmark. Not in it yet: notes, dragging, the chips, and a way in from حسابي. Decided by engineering that night, all logged under "Decided, not asked".
 

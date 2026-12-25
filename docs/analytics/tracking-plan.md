@@ -322,7 +322,7 @@ Does what that review asked, item by item. The last bullet lists what the review
 
 - **Only sound is counted as listening.** `minutes_bucket` was counted from the wish to play. On Android that wish outlasts a call's silence and a failure of the file, so silent time was counted, with no end, and a file that failed became a success after a minute. It is now counted from the player's own word that sound is heard (Media3's `isPlaying`; on the iPhone, AVPlayer's `timeControlStatus`).
 - **A file the phone's player gives up on is an `error`.** It ended nothing before. The recitation is now over, once, with the minutes that sounded before it, and the screen says «الاستماع غير متاح بعد», as for a surah that cannot be fetched. Nothing is tried again by itself.
-- **Both hold from the first app version after 0.12.0.** In 0.11.0 and 0.12.0 `minutes_bucket` may hold silent time, and `error` means only a surah that could not be fetched.
+- **Both hold from app version 0.12.1.** In 0.11.0 and 0.12.0 `minutes_bucket` may hold silent time, and `error` means only a surah that could not be fetched.
 - **A start can have no end.** "When listening is counted" says that a recitation still under way when the app is closed sends no `audio_stop`, and how Listen is then read. v3.5 names the app version its sentence holds from.
 - **A result opened is never counted without its search.** A search that no page gave a door sent `search_open_result` alone; it now sends nothing. Every page that opens the search gives it a door today; only a search restored from a history that an older version kept has none.
 - **What the search's success is, and is not:** neither bound, where the plan said an upper bound. Only a `text` search carries `step`.
