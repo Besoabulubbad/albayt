@@ -24,7 +24,7 @@
 | The page | A word that overlaps, a line outside the page, a page unlike the printed one | All 604 pages laid out by the real reader on five screens at three text sizes, with and without the player, in the pages' own fonts and the fallback; the faults it has found stay listed until mended; screenshots | [quran.md](quran.md#the-page-check) |
 | Search | A missed ayah, one that does not belong, or a wrong highlight | Two builders compared over the whole Quran, with 0 problems | [search.md](search.md) |
 | Listening | The lit ayah drifting from the voice | Timings checked against the audio itself | `tooling/recitation-check` |
-| The radio | Two people hearing different moments | The position is a function of the clock, tested by property and with two players | `core:audio` tests |
+| The radio | Two people hearing different moments | A station's place is arithmetic over three things it is given: its table of lengths, the moment its loop began, and a moment in time. That arithmetic is tested by property over many made-up tables and moments, and over the reciter's real timings. Where the loop's start and the moment come from is still open (ADR 0038 says a value in Firebase, and its ADR is owed; [the map of stage 4](../specs/stage-4-map.md), points 1 to 5 and 9), and so is which length a surah has on air (points 7 and 8). Nothing plays a station yet, so two players are not yet tried against each other | `core:audio` tests (`RadioScheduleTest`, `RadioRealTableTest`) |
 | Verse tracking | Listeners shown an ayah the reciter is not reading | Six layers, from a word-by-word proof to rehearsals | [verse-tracking.md](verse-tracking.md) |
 | The live's rules | A voice heard during the recitation; a role taken without being given | Rules tested for every sequence, then attacked from outside | [live.md](live.md) |
 | Privacy | A recording, a kept message, a name beside a question, usage data sent after the person turned it off or about what they read | Checks on the service, the logs and the network | [live.md](live.md), [verse-tracking.md](verse-tracking.md) |
@@ -43,7 +43,7 @@ Three rhythms (ADR 0043, [the working rhythm](../guides/working-rhythm.md)): eve
 
 | Layer | What it covers | When |
 |---|---|---|
-| Unit and property | Rules with no screen and no network: the engines, the live's rules, tracking rules, the radio's clock | Every change |
+| Unit and property | Rules with no screen and no network: the engines, the live's rules, tracking rules, the radio's schedule | Every change |
 | Whole-Quran proofs | Search, word alignment, page layout | Every change to what they cover |
 | ViewModel | Every interaction of a screen | Every change |
 | Compose UI | Real taps on real components, read from the semantics tree | Every UI change |

@@ -4,7 +4,11 @@
 
 **How to use it.** It is a working paper, not a decision. The plan, the ADRs, [screens.md](screens.md) and [design-requests.md](../design-requests.md) win wherever they differ from it. Each open point in part 3 is settled in its own document, in the version that needs it, and is struck here when it is. When stage 4 ends, this page is deleted.
 
-**Checked by engineering so far:** nothing yet. All of it is as the agent read it.
+**Checked by engineering so far:**
+
+- Version 1 of the proposed cut, the schedule as plain code, is built (24 December 2026): `RadioSchedule` in `core/audio`, with its tests (`RadioScheduleTest`, over made-up tables and moments; `RadioRealTableTest`, over the reciter's timings). The table of lengths and the moment a loop began are given to it; it chooses neither, so open points 7 and 8 stay open. Counted again for point 7: the last ayah's end of the 114 surahs adds up to 91,497,314 ms, which is 25 hours, 24 minutes and 57.314 seconds; without what comes before each first ayah (point 8) it is 90,600,888 ms, 25 hours, 10 minutes and 0.888 seconds. Open point 6 is settled and struck. The last part of this page, "Any test of the radio", describes the tree before it.
+
+All the rest is as the agent read it.
 
 **What this rests on**
 - **Read:** the plan, `STATUS.md`, the ADR index and ADRs 0005, 0007, 0024, 0025, 0031, 0034, 0036, 0038, 0048 and 0049, `docs/architecture/modules.md`, `THIRD_PARTY.md`, `docs/analytics/tracking-plan.md`, `docs/testing/README.md`, `docs/research/recitation-timings.md`, the sections of `screens.md` and `design-requests.md` that name the dock, the radio or ذِكر; the board's frames, captions and styles; `design/v10/COPY.md`, `BRIEF-v10.md`, `DESIGN-ANSWERS-v10.md`, `ICONS.md`, `tokens.json`; and the code of `core/audio`, `core/firebase`, `firebase/functions`, `app/shared` (the shell and its dock), `feature/home`, and the parts of `core/designsystem`, `core/domain`, `core/model`, `core/platform`, `core/analytics` and `core/navigation` that the radio touches.
@@ -94,7 +98,7 @@ Nothing here is decided.
 
 5. **What the server's own log keeps.** A request for "what is on air" from a phone's address, at a time, says that this address was listening then. ADR 0048 took the requests to `forgetInstall` out of Google's log for that reason (`firebase/README.md`, "Forgetting an install", item 4). I found no such exclusion for `recitation`, whose request carries the surah's number, and none is written for a radio function. `CLAUDE.md` says "Nothing about what is read"; the tracking plan's rule 3 says "Nothing about what is read or heard" and speaks of events. Whether a server's log falls under that promise is not said. The same question holds for the audio file itself, which the phone fetches from Quran Foundation's host.
 
-6. **The testing page still describes the clock rule.** `docs/testing/README.md`, "The critical parts", says of the radio: "The position is a function of the clock, tested by property and with two players", in "`core:audio` tests". ADR 0038 says a value in Firebase. The plan's exit says "two phones with their clocks set apart play the same moment", which a function of the phone's own clock cannot pass.
+6. ~~**The testing page still describes the clock rule.** `docs/testing/README.md`, "The critical parts", says of the radio: "The position is a function of the clock, tested by property and with two players", in "`core:audio` tests". ADR 0038 says a value in Firebase. The plan's exit says "two phones with their clocks set apart play the same moment", which a function of the phone's own clock cannot pass.~~ Settled with version 1: the page now says what is tested (the schedule's arithmetic, for a start and a moment it is given) and that where the two come from is still open.
 
 **How a phone joins the moment**
 
