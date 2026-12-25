@@ -38,6 +38,8 @@ class KeptSchemaTest {
         // Version 1 as v0.9.0 and v0.10.0 made it, generated from v0.9.0's sources: the same tables, with one
         // comment inside reading_position reworded. SQLite keeps a table's comments, so both forms are on phones.
         "as-v0.9.0-made-it/1.db" to "7f35f4141aff02729bf2106d211e4dd5ac19ab0b2bdb34d31ead5edeac389ca5",
+        // Version 2 (25 December 2026): version 1 and the table of notes, `note`, which migration 1 adds.
+        "2.db" to "e2083d8561950fcd2ce409a620a5398607b4783190b5f1435399ed02c8a672bc",
     )
 
     @Test
@@ -89,6 +91,21 @@ class KeptSchemaTest {
         assertEquals(2, forms.size)
         assertEquals(structureOf(forms[0].file), structureOf(forms[1].file))
         assertNotEquals(forms[0].sha256, forms[1].sha256)
+    }
+
+    @Test
+    fun the_table_of_notes_has_one_form_whether_a_phone_was_updated_or_began_with_it() {
+        // SQLite keeps a table's own words in the file. The migration and Notes.sq make the table with the same
+        // words, so no second form of this schema is on phones (as happened to version 1 with a comment).
+        val words = "SELECT sql FROM sqlite_master WHERE name = 'note'"
+        val fresh = madeToday().read { db -> db.rawQuery(words, null).use { it.moveToFirst(); it.getString(0) } }
+        assertTrue("CREATE TABLE note" in fresh, fresh)
+        keptSchemas().filter { it.version == 1 }.forEach { kept ->
+            val file = aPhoneAt(kept)
+            openedByTheApp()
+            val migrated = file.read { db -> db.rawQuery(words, null).use { it.moveToFirst(); it.getString(0) } }
+            assertEquals(fresh, migrated, "A phone updated from $kept made the table of notes in other words.")
+        }
     }
 
     @Test

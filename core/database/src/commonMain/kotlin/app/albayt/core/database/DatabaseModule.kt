@@ -1,11 +1,26 @@
 package app.albayt.core.database
 
+import app.cash.sqldelight.db.SqlDriver
 import org.koin.core.module.Module
+import org.koin.core.scope.Scope
 
-/** Koin module: the [UserDatabase] on the platform's SQLite driver. */
+/** Koin module: the [UserDatabase] on the platform's SQLite driver, and the [Erasing] that goes with it. */
 expect val databaseModule: Module
 
 internal const val USER_DATABASE = "user.db"
+
+/** The person's database as it is opened once for the app: its tables, and the driver they are read through. */
+internal class OpenedUserDatabase(driver: SqlDriver) {
+    val database: UserDatabase = UserDatabase(driver)
+    val erasing: Erasing = SqliteErasing(driver)
+}
+
+/** What both platforms give: the one opened database, its tables and its erasing. [open] makes the driver. */
+internal fun Module.userDatabase(open: Scope.() -> SqlDriver) {
+    single { OpenedUserDatabase(open()) }
+    single { get<OpenedUserDatabase>().database }
+    single { get<OpenedUserDatabase>().erasing }
+}
 
 /**
  * The database on the phone was made by a newer version of the app than this one: a newer version was installed and
