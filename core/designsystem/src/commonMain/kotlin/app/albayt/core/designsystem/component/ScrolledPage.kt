@@ -42,11 +42,12 @@ internal fun PageScroll(page: ScrolledPage, viewport: Int, focus: LineSpan?, con
     val top = with(LocalDensity.current) { page.top.toPx() }
     // How far the page's first line is under the free space: the height of its head.
     var head by remember { mutableIntStateOf(0) }
+    val still = LocalReducedMotion.current
     LaunchedEffect(focus, viewport) {
         if (focus == null) return@LaunchedEffect
         val line = head + focus.top
         val seen = line >= state.value && top + line + focus.height <= state.value + viewport
-        if (!seen) state.animateScrollTo((line - focus.height * LINE_ABOVE).roundToInt().coerceAtLeast(0))
+        if (!seen) state.bringTo((line - focus.height * LINE_ABOVE).roundToInt().coerceAtLeast(0), still)
     }
     Column(Modifier.fillMaxSize().verticalScroll(state)) {
         Spacer(Modifier.height(page.top))

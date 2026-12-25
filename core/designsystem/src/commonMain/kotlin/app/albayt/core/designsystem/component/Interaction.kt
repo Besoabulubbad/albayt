@@ -1,7 +1,6 @@
 package app.albayt.core.designsystem.component
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -26,7 +25,6 @@ import androidx.compose.ui.semantics.Role
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Durations
-import app.albayt.core.designsystem.tokens.Easings
 import app.albayt.core.designsystem.tokens.Shares
 import app.albayt.core.designsystem.tokens.Size
 
@@ -54,7 +52,7 @@ internal fun Modifier.tappable(
     val focused by interaction.collectIsFocusedAsState()
     val wash by animateColorAsState(
         targetValue = if (pressed) ink.copy(alpha = Shares.pressedWash) else Color.Transparent,
-        animationSpec = tween(Durations.fast, easing = Easings.standard),
+        animationSpec = movement(Durations.fast),
     )
     val ring = if (focused) Modifier.focusRing(shape, AppTheme.colors.accentInk, ringInside) else Modifier
     return this

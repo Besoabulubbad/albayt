@@ -12,6 +12,13 @@ import androidx.compose.ui.unit.sp
  * never sizes one.
  */
 internal object BoardMeasure {
+    /**
+     * How far a page moves as it arrives or leaves ([app.albayt.core.designsystem.component.PageChange]). The board
+     * is still and names no distance; this one is ours (docs/design-requests.md, "Decided, not asked"): enough to
+     * say which way the page lies, too little to be a slide.
+     */
+    val pageStep: Dp = 16.dp
+
     /** `.plt`: the least height of the caption line of the player bar. */
     val playerCaption: Dp = 18.dp
 

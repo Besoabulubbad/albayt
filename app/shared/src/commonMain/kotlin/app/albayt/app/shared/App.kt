@@ -13,6 +13,7 @@ import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.Look
 import app.albayt.core.domain.PageTheme
 import app.albayt.core.domain.ReaderSettings
+import app.albayt.core.platform.MotionSettings
 import org.koin.compose.koinInject
 
 /**
@@ -44,7 +45,13 @@ fun App(modifier: Modifier = Modifier, onReady: () -> Unit = {}) {
         Appearance.Light -> ThemeMode.Light
         Appearance.Dark -> ThemeMode.Dark
     }
-    AppTheme(mode = mode, pageColor = pageColor, textScale = chosen.textScale, textForm = chosen.textForm) {
+    AppTheme(
+        mode = mode,
+        pageColor = pageColor,
+        textScale = chosen.textScale,
+        textForm = chosen.textForm,
+        reducedMotion = koinInject<MotionSettings>().reduceMotion,
+    ) {
         AppScaffold(modifier, chosen.appearance)
     }
 }

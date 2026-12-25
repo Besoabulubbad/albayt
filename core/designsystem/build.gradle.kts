@@ -13,6 +13,7 @@ kotlin {
             api(project(":core:localization"))
             // Generated Motion.kt exposes CubicBezierEasing; the palette and roles use runtime's @Immutable.
             api(libs.compose.animationCore)
+            api(libs.compose.animation) // PageChange hands the navigation display its ContentTransform
             // The bundled fonts (Font(Res.font.…)).
             implementation(libs.compose.components.resources)
             implementation(libs.navigationevent.compose) // Back closes an open sheet first

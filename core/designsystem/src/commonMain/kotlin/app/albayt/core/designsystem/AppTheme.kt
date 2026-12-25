@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.albayt.core.designsystem.component.LocalColumnSides
+import app.albayt.core.designsystem.component.LocalReducedMotion
 import app.albayt.core.designsystem.resources.Res
 import app.albayt.core.designsystem.resources.digital_khatt_v2
 import app.albayt.core.designsystem.resources.ibm_plex_sans_arabic_medium
@@ -93,6 +94,7 @@ fun AppTheme(
     pageColor: PageColor = PageColor.AsApp,
     textScale: Float = TextScales.min,
     textForm: TextForm = TextForm.Printed,
+    reducedMotion: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val dark = when (mode) {
@@ -128,6 +130,7 @@ fun AppTheme(
         LocalAppLanguage provides language,
         LocalLayoutDirection provides language.direction,
         LocalDensity provides scaled,
+        LocalReducedMotion provides reducedMotion,
         content = content,
     )
 }
