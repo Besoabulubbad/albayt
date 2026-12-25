@@ -544,24 +544,21 @@ class RadioListeningTest {
     }
 
     @Test
-    fun until_the_clock_is_corrected_no_ayah_is_said_though_the_radio_plays() = runAppTest {
-        var corrected = false
-        val player = radio(runningEngine(), longSurahs(), Source(ayahs = 400), timeKnown = { corrected })
+    fun the_ayah_that_is_heard_is_said_whether_or_not_a_server_corrected_the_clock() = runAppTest {
+        // The player is given no word about the clock at all: what a phone sounds is known from the sound's own
+        // place. On the owner's phone, whose surahs' answers were already kept, no server was asked after the app
+        // started, and the page lit nothing (26 December 2026).
+        val player = radio(runningEngine(), longSurahs(), Source(ayahs = 400))
         val lit = lit(player)
         player.start(ID)
+        pass(SECOND)
+        assertEquals(AyahKey(1, 1), lit.ayah)
         pass(TEN_S)
-        assertEquals(RadioState.Playing(ID, first), player.state.value, "it plays, on the phone's own clock")
-        assertNull(lit.ayah, "what this phone plays is not known to be what is on air")
-        assertEquals(1, lit.said, "and nothing was said meanwhile")
-
-        // An answer of the server corrects the clock: from the next look the ayah is said.
-        corrected = true
-        pass(TICK)
         assertEquals(AyahKey(1, 2), lit.ayah)
     }
 
     @Test
-    fun a_phone_left_off_the_air_says_no_ayah_until_it_is_on_the_air_again() = runAppTest {
+    fun a_phone_left_off_the_air_still_says_the_ayah_it_sounds() = runAppTest {
         val engine = runningEngine()
         val player = radio(engine, station(40, 40, 40), Source(ayahs = 4))
         val lit = lit(player)
@@ -577,7 +574,7 @@ class RadioListeningTest {
         engine.stalled = false
         pass(5 * SECOND)
         assertEquals(RadioState.Playing(ID, first), player.state.value, "it is heard, five seconds behind the air")
-        assertNull(lit.ayah, "another moment than the air's: no ayah is said to be on air")
+        assertEquals(1, lit.ayah?.surah, "it sounds another moment than the air's, and says the ayah it sounds")
 
         // At the surah's end it joins the air anyway, in the next surah.
         engine.seekShortMs = 0

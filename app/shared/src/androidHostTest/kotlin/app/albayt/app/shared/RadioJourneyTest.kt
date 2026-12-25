@@ -225,8 +225,7 @@ class RadioJourneyTest {
      * «افتح السورة التي تُتلى»: the Mushaf opens at the ayah on air, in البقرة's eighth or ninth ayah, which is on
      * the third page; the surah's own beginning is on the second. The radio plays on: the reader started no
      * recitation by being opened. The slot of its player bar holds the radio's dock, the page's one control of the
-     * radio. This phone's clock was never corrected, so the page lights no ayah: not a guessed one, and not the
-     * one it opened at either.
+     * radio. This phone's clock was never corrected, and the page still lights the ayah this phone sounds.
      */
     private fun theMushafOpensAtTheAyahOnAirAndTheRadioPlaysOn() {
         tap(OPEN_SURAH)
@@ -242,8 +241,10 @@ class RadioJourneyTest {
         assertFalse(shows(CLOSE_PLAYER), "the reader has no player bar for the radio")
         wait { radioDockShows() }
         assertEquals(1, compose.onAllNodes(hasContentDescription(STOP)).fetchSemanticsNodes().size, "one stop")
-        assertNull(runBlocking { radio.ayahOnAir.first() }, "the clock was never corrected: no ayah is said")
-        assertNull(litBand(), "and none is lit on the page")
+        // This phone's clock was never corrected by a server. The ayah it sounds is lit all the same: it is what the
+        // person hears (0.14.0 lit nothing here, which is what the owner saw on his phone on 26 December 2026).
+        wait { runBlocking { radio.ayahOnAir.first() } != null }
+        wait { litBand() != null }
         assertEquals(1, counted.count { it == "radio_open_surah{}" })
     }
 

@@ -96,11 +96,9 @@ Built 26 December 2026 (stage 4 of [its map](../stage-4-map.md), point 20; the o
   - **It is under every page of the Mushaf,** whichever way the reader was opened: from «افتح السورة التي تُتلى», from the index, from a search.
 - **The ayah on air is lit as a recited ayah is lit:** the same band, behind the ayah's own words in their printed shape, placed by the ayah's words on the page like every lit ayah.
   - **Which ayah.** The one this phone's sound is in, read against the timings the surah's file came with, the same ones a recitation follows. What is recited before a surah's first ayah is lit as its first ayah, as on a recitation.
-  - **Only while that is the ayah on air.** This phone's sound is kept within 2 seconds of the air ([listening](listening.md), "Staying on the air"), so the light changes with what is heard, and never more than 2 seconds from the air's own change.
-- **Nothing is lit while the ayah on air is not known. An ayah is never guessed.** The dock still shows, since the radio plays. That is:
+  - **It is what this phone sounds** (changed in 0.14.1, 26 December 2026). The light follows the sound the person hears, whatever the clock says and however far this phone is from the air: a phone knows exactly which ayah it is sounding. In 0.14.0 the light also waited for the clock to be corrected by a server and for the phone to be within 2 seconds of the air; on the owner's phone, where the surahs' answers were already kept and no server was asked after the app started, nothing was ever lit.
+- **Nothing is lit while no sound is heard. An ayah is never guessed.** The dock still shows, since the radio is on. That is:
   - **while the sound is on its way:** from the tap to the first sound, whenever it stops to fetch more, and in the gap between two surahs;
-  - **while this phone is off the air:** more than 2 seconds from it, after the one try to bring it back did not hold (a connection too slow to keep the present). It lights again at the surah's end, where it joins the air;
-  - **until the radio's clock has been corrected** by an answer of the `recitation` function (ADR [0052](../../adr/0052-the-radio-place-is-worked-out-from-a-schedule-and-the-clock.md), "Whose clock"). On the phone's own clock, which may be wrong, what this phone plays is not known to be what is on air. **So a phone that holds every surah it plays and has had no answer since the app started lights nothing,** though the radio plays: the first surah it fetches over the internet, for the radio or for a recitation, corrects the clock, and the ayah is lit from the next look.
 - **While the radio plays, the verse the page was opened at is not lit either.** A still ayah beside a sound that moves reads as the ayah being heard; «افتح السورة التي تُتلى» opens the page at the ayah the air was in at the tap, which with no timings is the surah's first. With no sound under way it is lit again, as after a recitation.
 - **The page turns with the air by the rule it follows a recitation with.** There is one rule, for both:
   - The reader turns to the page of the ayah that is heard only while it is on the page of the ayah heard before it: it is following along.
@@ -118,7 +116,6 @@ Built 26 December 2026 (stage 4 of [its map](../stage-4-map.md), point 20; the o
 
 **Not built yet**
 
-- **Lighting the ayah on a phone whose clock was never corrected** (every surah downloaded, no answer of the server since the app started). It needs a time that does not come from fetching a surah; ADR 0052 leaves that phone on its own clock.
 - **The words of a tap on the lit ayah.** It is an ayah like any other: a tap selects it, and «استمع» on it starts a recitation.
 - **Outside the app:** nothing of the ayah on air is in the notification or on the lock screen.
 
