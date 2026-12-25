@@ -6,7 +6,17 @@
 
 ## Now
 
-**Version 0.11.0 is the newest early version** (25 December 2026), built through the night of 24 December while the owner slept ("you decide what to do ... I wake tomorrow with results"). It is the largest so far. What a person sees:
+**Version 0.12.0 is the newest early version** (25 December 2026). Three things the owner asked for on 24 December, built while he slept:
+
+- **The player** (ADR 0051; his words: "player design is not the best, with the x button. Also I can't stop player outside quran. Also player must not go with you outside quran too much I feel"). The reader's bar has five controls around play, and close sits small in its corner. The small player outside the reader has close in place of the next ayah. It shows on the main page and inside قُرآن only; on the Moon pages, حسابي and الإعدادات the sound goes on without it. **The cost:** the reader's bar is 98 dp tall on a phone where it was 75, since close has a whole target of its own; on the smallest phones the page's letters are about 6% smaller while a recitation plays. The shape is engineering's, and his to turn back.
+- **A page arrives lighter** ("this app must be very wise for performance and feel"). What each page costs when it arrives is now measured on the developer's machine, frame by frame, and three faults were removed: a downloaded font was read from its file again on every arrival; the reader composed three pages in one frame where one is seen; a reader's page was laid out twice, first in the stand-in font. Whether a phone still drops a frame is not known: it needs a phone.
+- **A sheet's dimming reaches behind the status bar,** on every page.
+
+Under the hood: **the radio's player** (stage 4): it joins a station where the air is, follows it from surah to surah and around the loop, and **only one sound plays at a time**. Nothing in the app starts the radio yet.
+
+**Being built:** the shelf, «المرجعيات», as the index's third tab, with one collection's page.
+
+Before it, **version 0.11.0** (25 December 2026, early morning), built through the night of 24 December while the owner slept ("you decide what to do ... I wake tomorrow with results"). It is the largest so far. What a person sees:
 
 - **The search's results, easier to read** (ADR 0050): flat rows from side to side, the count said once, one short line under each verse saying where it is. **One setting in الإعدادات, «عرض الآيات وأسماء السور»,** chooses how a verse in a list and a surah's name in the index are drawn: «رسم المصحف» (where it starts, the owner's choice of that evening), «نص مشكول», or «نص بلا تشكيل». Proven over the whole Quran: the form without marks hides marks and nothing else, and the search itself is unchanged (the whole-Quran proofs, 0 problems).
 - **The search before anything is typed** (Q6c, Q6b): the recent searches, and a typed place («٢:٢٥٥», a surah's name) opens at once.
@@ -24,8 +34,6 @@ What a person does not see:
 - **Stage 3 and stage 4 are mapped** ([study and the shelf](docs/specs/stage-3-map.md), [ذِكر and the radio](docs/specs/stage-4-map.md)).
 
 **Decided by engineering that night, for the owner to turn back if he wishes:** the player closes from a small control in its corner, the dock outside the reader can be closed, and the dock shows only on the main page and inside قُرآن (ADR 0051; built on 25 December, after this version: the bar is 98 dp tall on a phone where it was 75, since close has a whole target of its own). A surah's name is drawn in the Mushaf's lettering where it stands by itself, as in the index, and stays in ordinary letters inside a line of words (ADR 0050).
-
-**Built since 0.11.0, for the next version:** the player's close and the dock's place (above); the radio's player, which joins a station where the air is and follows it from surah to surah, and the rule that one sound plays at a time (nothing in the app starts the radio yet). **Being built:** the shelf, «المرجعيات», with one collection's page; and what a page costs when it arrives.
 
 **Measured for this version, on the emulator, with the published build and nothing else running:** going from the main page into قُرآن and back, twenty times, twice: 13.7% and 13.9% of frames slower than a frame (about three a change), median 19 ms, 99th percentile 44 and 40 ms. Scrolling the index: 3.1%, median 17 ms. So the bar "no dropped frames while a page changes" is not met on the emulator; nothing is known for a phone. It is being worked on.
 
