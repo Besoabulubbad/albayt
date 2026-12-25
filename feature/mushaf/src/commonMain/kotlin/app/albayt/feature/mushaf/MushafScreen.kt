@@ -43,6 +43,7 @@ import app.albayt.core.designsystem.component.Button
 import app.albayt.core.designsystem.component.ButtonKind
 import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.HidingBar
+import app.albayt.core.designsystem.component.LocalReducedMotion
 import app.albayt.core.designsystem.component.ModalSheet
 import app.albayt.core.designsystem.component.PageBar
 import app.albayt.core.designsystem.component.PageHeadLine
@@ -58,6 +59,7 @@ import app.albayt.core.designsystem.component.ReaderTopBarHeight
 import app.albayt.core.designsystem.component.ReaderTopBarLabels
 import app.albayt.core.designsystem.component.RepeatMode
 import app.albayt.core.designsystem.component.ScrolledPage
+import app.albayt.core.designsystem.component.turnTo
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.printed
 import app.albayt.core.designsystem.printedLineWidth
@@ -331,9 +333,10 @@ private fun Pages(
         }
     }
     // The reader turns to the page of the ayah being recited.
+    val lessMotion = LocalReducedMotion.current
     LaunchedEffect(state.follow) {
         val page = state.follow ?: return@LaunchedEffect
-        pager.animateScrollToPage(page - 1)
+        pager.turnTo(page - 1, lessMotion)
         onIntent(MushafIntent.Followed)
     }
     // Where the selection is on each page, and the pages' area, to place the ayah bar beside it.

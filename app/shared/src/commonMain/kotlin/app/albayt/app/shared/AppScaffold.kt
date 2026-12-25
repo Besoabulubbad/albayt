@@ -55,6 +55,7 @@ import app.albayt.core.designsystem.component.DockLabels
 import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.LocalRoomAbovePage
 import app.albayt.core.designsystem.component.PageColumn
+import app.albayt.core.designsystem.component.rememberPageChange
 import app.albayt.core.designsystem.tokens.DarkPalette
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.Appearance
@@ -199,7 +200,15 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
             PageColumn(page) { RequiredUpdate(required, installing, updates::download, onInstall = install) }
         } else {
             Box(Modifier.weight(1f)) {
-                NavDisplay(entries = entries, onBack = { navigator.back() })
+                // One page gives way to the next in the design's own time, the same on both phones (PageChange).
+                val change = rememberPageChange(koinInject<MotionSettings>().reduceMotion)
+                NavDisplay(
+                    entries = entries,
+                    onBack = { navigator.back() },
+                    transitionSpec = { change.forward() },
+                    popTransitionSpec = { change.back() },
+                    predictivePopTransitionSpec = { change.backByHand() },
+                )
             }
             // On the Mushaf page the reader's own player bar takes this slot, so the two never stack (Q4b). Under
             // every other page the dock stays at the bottom of the page's column (Z6).

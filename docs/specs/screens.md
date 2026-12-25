@@ -254,6 +254,23 @@ Built 24 December 2026, as the board draws them. Selecting is as before: a tap s
 - **Nothing in Q3, Q3c or Q3d only opens the shelf or a collection's page,** so no control was left out for that reason. Left out for theirs: «ملاحظة» and «ادرس» (above), and the switch «قراءة ، دراسة» of the top bar.
 - **What is typed for a name does not outlive the app being killed** while the sheet is open: it is kept with the screen's state, as the selection is, and not in what the phone saves for a killed app.
 
+### One page gives way to the next
+
+Built 24 December 2026. The owner, that day: "our motion in app was designed before the shape of the [app's] idea. I think we need to reset it, I don't like exit screen motion, does not feel that it blends. This app must be very wise for performance and feel." He was shown what the app did and three other ways, side by side, and took the first: "all cool for the new motion implement it."
+
+- **What it was.** The app had never set this motion. It was the navigation library's own: on Android both pages faded through each other for 700 ms, so that two half-clear pages were seen at once; on the iPhone the same step was a 500 ms slide. Neither used the design's times, and neither stood still for a person who turned motion off.
+- **Going in:** the page that leaves fades out first, in `motion.fast` with the `leaving` easing. The page that arrives then fades in over `motion.base` with the `standard` easing, moving a short step into its place. The two are never seen through each other. The whole change takes `motion.slow`, the design's time for "a page sliding".
+- **Coming back** is the same, turned round: the page on top fades out with the same short step, and the page before fades in, still.
+- **Which way.** A deeper page lies towards the end of the line: to the left in Arabic. It comes from there and goes back there.
+- **Back under the finger** (Android's back gesture, the iPhone's swipe from the edge): the page before is there at once, underneath, and the page on top goes evenly as the finger moves, over `motion.slow`. A person sees where they are going and can change their mind.
+- **Reduced motion:** the page changes at once. Nothing fades and nothing moves.
+- **The same on Android and the iPhone,** in every place of the app: there is one history (above), so there is one motion.
+- It lives in the design system (`PageChange`), and the shell hands it to the navigation's display. A screen never sets it.
+
+**The other movements, read again the same day.** Sheets, the reader's bars, the turning ring and the on-air dot already took the design's times and stood still with reduced motion. Five did not stand still, and now do: a switch's thumb, a chip filling, the wash of a press, the reader turning by itself to the page being recited, and a scrolled page bringing the recited line into view. The last two also take `motion.slow` in place of the library's own spring. The theme hands the answer down (`LocalReducedMotion`), so a small movement inside a component needs no screen to pass it along.
+
+**Not measured yet:** dropped frames while a page changes, on a phone. The bar is `docs/guides/quality-bar.md`'s ("any screen transition: no dropped frames"); it is measured on the emulator at the version's trial, and on a real phone when one is at hand.
+
 ### Every shape of screen: the column, the phone on its side, sheets (Z1, Z5, Z6)
 
 Built 24 December 2026, on what the app has today. The rules are the design's (the answers file, "Sizes"); these are the decisions on top of them. Their numbers are the token file's: `size.columnMaxWidth` and `size.sheetMaxWidth` (560), `size.shortHeightBelow` (480), `share.sheetMaxHeight` (nine tenths).
@@ -444,7 +461,7 @@ Built 24 December 2026, as the board draws it, with what is written here on top.
 - **Every number is computed on the phone** for the chosen city, and read again each minute while the page is on screen, since the moon moves.
 - **The moon** is drawn at its exact lit part, not in steps, and **has light** (owner, 24 December 2026): a soft light of its own colour around its lit part only, stronger the more of it is lit, none at new moon. Its two colours are as the design gives them. South of the equator it is drawn turned round.
 - **The moon passes over the top bar** when the page is pushed up (owner, 24 December 2026: "can't we make it overlay the top bar … literally go over it"). It is not cut by the bar: it rides over it and out of the top of the screen, while everything else on the page still ends at the bar. The back arrow and the bell stand beyond the moon's edge and are never covered; the page's name is, for the moment the moon passes it.
-- **Opening another page while the moon is over the bar** (owner, 24 December 2026: "animate this thing and make it blend in"): the moon goes out whole and evenly with the page as the next one comes in, and comes back whole on the way back. For that the Moon page reaches the top of the screen, behind the status bar, and each of the other moon pages brings the dark strip behind the status bar with it.
+- **Opening another page while the moon is over the bar** (owner, 24 December 2026: "animate this thing and make it blend in"): the moon goes out whole and evenly with its page, before the next one comes in, and comes back whole on the way back ("One page gives way to the next", above). For that the Moon page reaches the top of the screen, behind the status bar, and each of the other moon pages brings the dark strip behind the status bar with it.
 - **Under it:** the night of the month with the month's known name («الليلة ١٥ من رجب»), then the phase in a word, how much is lit to one decimal, and how far it is to the nearest hundred kilometres («بدر ، مضيء ٩٩٫٧٪ ، يبعد ٣٥٧٬٠٠٠ كم»). The engine's distance is good to about 50 km, so the page does not tell it to the kilometre as the board does.
 - **«القمر الآن»:** its direction in one of eight names and its height («القمر الآن في الشرق», «ارتفاعه ٥٥° فوق الأفق»). Below the horizon: «القمر تحت الأفق الآن», and under it its next rise, «يشرق ٤:٤٩ م من الشمال الشرقي».
 - **The card of three:** when it rises, is highest and sets, each with its direction and degrees or its height. They are those of the passage the moon is on, or of the next one while it is down. From large text (150%) the three lie under each other.

@@ -2,7 +2,6 @@ package app.albayt.core.designsystem.component
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -23,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Durations
-import app.albayt.core.designsystem.tokens.Easings
 import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
 
@@ -57,13 +55,13 @@ fun Switch(
 @Composable
 internal fun SwitchTrack(checked: Boolean) {
     val colors = AppTheme.colors
-    val motion = tween<Color>(Durations.fast, easing = Easings.standard)
+    val motion = movement<Color>(Durations.fast)
     val track by animateColorAsState(if (checked) colors.accent else colors.lineSoft, motion)
     val outline by animateColorAsState(if (checked) colors.accent else colors.line, motion)
     val inset = (Measure.switchHeight - Measure.switchThumb) / 2
     val offset by animateDpAsState(
         if (checked) Measure.switchWidth - Measure.switchThumb - inset - inset else 0.dp,
-        tween(Durations.fast, easing = Easings.standard),
+        movement(Durations.fast),
     )
     Box(
         modifier = Modifier
