@@ -83,7 +83,10 @@ import app.albayt.feature.home.homeEntries
 import app.albayt.feature.moon.MoonReminderKeeper
 import app.albayt.feature.moon.moonEntries
 import app.albayt.feature.mushaf.mushafEntries
+import app.albayt.feature.quran.IndexShelf
 import app.albayt.feature.quran.quranHubEntries
+import app.albayt.feature.shelf.shelfEntries
+import app.albayt.feature.shelf.shelfList
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
@@ -385,8 +388,14 @@ private fun EntryProviderScope<NavKey>.appEntries(
     homeEntries(navigator, line)
     moonEntries(navigator)
     accountEntries(navigator, update)
-    quranHubEntries(navigator)
+    // «المرجعيات» is the shelf's list inside the index's screen: two features that may not know each other, so
+    // the shell, which sees both, hands one to the other. The index asks for it only once its tab is chosen.
+    quranHubEntries(navigator) {
+        val shelf = shelfList(navigator)
+        IndexShelf(rows = shelf.rows, over = shelf.sheets)
+    }
     mushafEntries(navigator)
+    shelfEntries(navigator)
 }
 
 /** A place whose screen is still being built: says so and offers the way back. */

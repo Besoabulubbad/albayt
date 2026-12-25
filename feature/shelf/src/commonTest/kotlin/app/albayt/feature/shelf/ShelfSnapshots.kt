@@ -1,0 +1,154 @@
+package app.albayt.feature.shelf
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import app.albayt.core.common.AppError
+import app.albayt.core.designsystem.component.IndexPage
+import app.albayt.core.designsystem.component.IndexTabs
+import app.albayt.core.designsystem.component.SearchEntry
+import app.albayt.core.designsystem.component.TopBar
+import app.albayt.core.designsystem.component.TopBarAction
+import app.albayt.core.designsystem.component.TopBarBack
+import app.albayt.core.designsystem.icon.AppIcon
+import app.albayt.core.domain.OpenCollection
+import app.albayt.core.model.AyahKey
+import app.albayt.core.model.TextForm
+import app.albayt.core.model.VerseCollection
+import app.albayt.core.testing.SnapshotCase
+import app.albayt.core.testing.SnapshotScreen
+import app.albayt.core.ui.ScreenState
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlin.time.Instant
+
+/**
+ * «المرجعيات» in its states (design v10 Q1c, E1) and one collection opened (Q9, in the three forms of ADR 0050).
+ *
+ * The shelf is the index's third tab, and the index is another feature's screen, so here its list stands in the
+ * design system's own index page under a head, a field and tabs written for the picture: what the pictures are
+ * about is everything under the tabs. The two together, as the app draws them, are walked by `ShelfJourneyTest` in
+ * `:app:shared`. Light and dark at 100, 130 and 200 %, also at 320 dp; the whole shelf and a collection also on a
+ * phone on its side and on a tablet.
+ */
+internal val shelfSnapshots = listOf(
+    // Q1c, with what is built of it: the collections as cards and the bookmarks, one of them a run kept together.
+    SnapshotCase("shelf", fullMatrix = true, screen = SnapshotScreen.Page) { InTheIndex(ShelfUiState(shown(kept))) },
+    // E1: nothing kept yet.
+    SnapshotCase("shelf_empty", fullMatrix = true, screen = SnapshotScreen.Page) {
+        InTheIndex(ShelfUiState(ScreenState.Empty))
+    },
+    // One part empty while the other is not; an odd number of collections, one with a name that wraps.
+    SnapshotCase("shelf_no_bookmarks", fullMatrix = true) {
+        InTheIndex(ShelfUiState(shown(kept.copy(collections = three, bookmarks = emptyList()))))
+    },
+    SnapshotCase("shelf_no_collections", fullMatrix = true) {
+        InTheIndex(ShelfUiState(shown(kept.copy(collections = emptyList()))))
+    },
+    // The wait of 400 ms before the blocks is the list's own; the picture is of the blocks once they show.
+    SnapshotCase("shelf_loading") { InTheIndex(ShelfUiState(), blocks = true) },
+    SnapshotCase("shelf_error", fullMatrix = true) {
+        InTheIndex(ShelfUiState(ScreenState.Error(AppError.Unexpected())))
+    },
+    // «جديدة» asks for a name: before anything is typed, and a name another collection has.
+    SnapshotCase("shelf_new_collection", fullMatrix = true) {
+        InTheIndex(ShelfUiState(shown(kept), naming = TypedName()))
+    },
+    SnapshotCase("shelf_new_collection_taken") {
+        InTheIndex(ShelfUiState(shown(kept), naming = TypedName("آيات الصبر", taken = true)))
+    },
+
+    // Q9's one collection, in the form the app starts with (the printed shape, here in Digital Khatt), and in the
+    // two text forms.
+    SnapshotCase("collection", fullMatrix = true, screen = SnapshotScreen.Page) { CollectionScreen(open, {}) },
+    SnapshotCase("collection_marked", fullMatrix = true) {
+        CollectionScreen(open.copy(form = TextForm.Marked), {})
+    },
+    SnapshotCase("collection_bare", fullMatrix = true) { CollectionScreen(open.copy(form = TextForm.Bare), {}) },
+    SnapshotCase("collection_empty", fullMatrix = true, screen = SnapshotScreen.Page) {
+        CollectionScreen(CollectionUiState(ScreenState.Content(sabr.copy(verses = emptyList()))), {})
+    },
+    SnapshotCase("collection_loading") { CollectionContent(CollectionUiState(), blocks = true, onIntent = {}) },
+    SnapshotCase("collection_error", fullMatrix = true) {
+        CollectionScreen(CollectionUiState(ScreenState.Error(AppError.Unexpected())), {})
+    },
+    // What opens over it: the page's menu, an ayah's menu (the middle one: it can go both ways), the renaming, and
+    // the two questions.
+    SnapshotCase("collection_menu", fullMatrix = true) {
+        CollectionScreen(open.copy(menu = true), {}, reducedMotion = true)
+    },
+    SnapshotCase("collection_verse_menu", fullMatrix = true) {
+        CollectionScreen(open.copy(verseMenu = AyahKey(1, 5)), {}, reducedMotion = true)
+    },
+    SnapshotCase("collection_verse_menu_first") {
+        CollectionScreen(open.copy(verseMenu = AyahKey(1, 2)), {}, reducedMotion = true)
+    },
+    SnapshotCase("collection_rename", fullMatrix = true) {
+        CollectionScreen(open.copy(renaming = TypedName("آيات الصبر")), {}, reducedMotion = true)
+    },
+    SnapshotCase("collection_rename_taken") {
+        CollectionScreen(open.copy(renaming = TypedName("الدعاء في القرآن", taken = true)), {}, reducedMotion = true)
+    },
+    SnapshotCase("collection_delete", fullMatrix = true) {
+        CollectionScreen(open.copy(deleting = true), {}, reducedMotion = true)
+    },
+    SnapshotCase("collection_remove", fullMatrix = true) {
+        CollectionScreen(open.copy(removing = AyahKey(1, 5)), {}, reducedMotion = true)
+    },
+)
+
+private val changed = Instant.fromEpochMilliseconds(0)
+
+private val two = listOf(
+    VerseCollection("c1", "آيات الصبر", isDefault = false, verseCount = 12, changedAt = changed),
+    VerseCollection("c2", "الدعاء في القرآن", isDefault = false, verseCount = 8, changedAt = changed),
+)
+
+/** An odd number, so the last card stands alone; its name is long enough to wrap. */
+private val three = two + VerseCollection("c3", "ما جاء في القرآن عن الشكر والحمد", false, 1, changed)
+
+/** The board's two collections and two bookmarks (Q1c), then a bookmark of each other kind of day. */
+private val kept = ShelfShown(
+    collections = two,
+    bookmarks = listOf(
+        ShelfBookmark(AyahKey(2, 153), AyahKey(2, 153), "البقرة", 23, KeptDay.Today),
+        ShelfBookmark(AyahKey(67, 1), AyahKey(67, 5), "الملك", 562, KeptDay.Weekday(DayOfWeek.FRIDAY)),
+        ShelfBookmark(AyahKey(2, 255), AyahKey(2, 255), "البقرة", 42, KeptDay.Yesterday),
+        ShelfBookmark(AyahKey(24, 35), AyahKey(24, 35), "النور", 354, KeptDay.Date(LocalDate(2026, 10, 3), false)),
+        ShelfBookmark(AyahKey(112, 1), AyahKey(112, 4), "الإخلاص", 604, KeptDay.Date(LocalDate(2025, 12, 23), true)),
+    ),
+)
+
+private fun shown(shown: ShelfShown): ScreenState<ShelfShown> = ScreenState.Content(shown)
+
+private val sabr = OpenCollection("c1", "آيات الصبر", ShelfSamples.verses, otherNames = listOf("الدعاء في القرآن"))
+
+private val open = CollectionUiState(ScreenState.Content(sabr))
+
+/**
+ * The shelf's list where the app shows it: under the index's head, field and tabs, «المرجعيات» chosen. The three are
+ * the design system's own pieces with the index's words written here for the picture.
+ */
+@Composable
+private fun InTheIndex(state: ShelfUiState, blocks: Boolean = false) {
+    val shelf = shelfList(state, blocks, onIntent = {}, reducedMotion = true)
+    Box(Modifier.fillMaxSize()) {
+        IndexPage(
+            head = {
+                TopBar(
+                    title = "قُرآن",
+                    back = TopBarBack("رجوع") {},
+                    actions = listOf(TopBarAction(AppIcon.Menu, "خيارات أخرى", {})),
+                )
+            },
+            field = { SearchEntry("ابحث ، أو اكتب سورة وآية", {}) },
+            tabs = { IndexTabs(listOf("سورة", "الجزء", "المرجعيات"), selected = 2, onSelect = {}) },
+            listState = rememberLazyListState(),
+        ) {
+            shelf.rows(this)
+        }
+        shelf.sheets()
+    }
+}

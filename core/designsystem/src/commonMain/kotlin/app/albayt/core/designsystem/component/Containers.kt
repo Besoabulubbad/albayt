@@ -273,8 +273,8 @@ fun Divider(modifier: Modifier = Modifier) {
 
 /**
  * A section header (the board's `.sec`): 20 from the screen's sides, the title in `subhead` on the start side; on
- * the end side an optional link («الكل») or a [value] in `label` («١٣٠٪»). The title is a heading for screen
- * readers.
+ * the end side an optional link («الكل»), with [linkIcon] before its word where the board draws one (the plus of
+ * «جديدة», Q1c), or a [value] in `label` («١٣٠٪»). The title is a heading for screen readers.
  */
 @Composable
 fun SectionHeader(
@@ -283,6 +283,7 @@ fun SectionHeader(
     link: String? = null,
     onLink: (() -> Unit)? = null,
     value: String? = null,
+    linkIcon: AppIcon? = null,
 ) {
     Row(
         modifier = modifier.fillMaxWidth().padding(horizontal = Space.s20),
@@ -293,7 +294,7 @@ fun SectionHeader(
             style = AppTheme.text.subhead.copy(color = AppTheme.colors.text),
             modifier = Modifier.weight(1f).semantics { heading() },
         )
-        if (link != null && onLink != null) Button(link, onLink, kind = ButtonKind.Text)
+        if (link != null && onLink != null) Button(link, onLink, kind = ButtonKind.Text, icon = linkIcon)
         if (value != null) BasicText(value, style = AppTheme.text.label.copy(color = AppTheme.colors.textMuted))
     }
 }

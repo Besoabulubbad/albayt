@@ -60,6 +60,12 @@ SELECT surah, ayah, first_word, last_word, note, position FROM collection_verse
 WHERE collection_id = ? AND deleted = 0
 ORDER BY position;
 
+-- When each of a collection's verses was put in it, the last put first: the shelf's bookmarks and their days.
+keptTimes:
+SELECT surah, ayah, added_at FROM collection_verse
+WHERE collection_id = ? AND deleted = 0
+ORDER BY added_at DESC, surah, ayah;
+
 membership:
 SELECT collection_id FROM collection_verse WHERE surah = ? AND ayah = ? AND deleted = 0;
 

@@ -38,6 +38,7 @@ kotlin {
             implementation(project(":feature:account"))
             implementation(project(":feature:quran"))
             implementation(project(":feature:mushaf"))
+            implementation(project(":feature:shelf"))
             // initKoin returns Koin's KoinApplication and takes its KoinAppDeclaration.
             api(libs.koin.core)
             implementation(libs.koin.compose) // the shell starts the Mushaf font download (koinInject)

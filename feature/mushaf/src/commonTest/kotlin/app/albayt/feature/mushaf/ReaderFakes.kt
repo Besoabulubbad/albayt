@@ -18,6 +18,7 @@ import app.albayt.core.model.AyahPosition
 import app.albayt.core.model.AyahTiming
 import app.albayt.core.model.CollectedVerse
 import app.albayt.core.model.CollectionPlace
+import app.albayt.core.model.KeptVerse
 import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.MushafPosition
@@ -81,6 +82,7 @@ internal class Collections : CollectionsRepository {
         }
     }
     override fun verses(collectionId: String): Flow<List<CollectedVerse>> = emptyFlow()
+    override fun kept(collectionId: String): Flow<List<KeptVerse>> = emptyFlow()
     override fun placesOf(key: AyahKey): Flow<List<CollectionPlace>> = combine(named, members) { named, all ->
         val names = named.toMap()
         all[key].orEmpty().map { CollectionPlace(it, names[it], isDefault = it == "default", note = null) }

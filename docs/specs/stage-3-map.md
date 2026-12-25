@@ -121,7 +121,7 @@ Nothing here is decided.
 **Notes**
 
 11. **Where a note belongs.** Q3b: «ملاحظة», "a note on the ayah". Q1c: «٧ ملاحظات على ٥ آيات». Q9 and brief §5: collections "with a note on each". The storage keeps one note for an ayah in a collection (`collection_verse.note`); `setNote` needs the ayah to be in that collection, and an ayah taken out and put back comes back without it (`CollectionsRepositoryTest`, `removing_and_adding_again_puts_the_verse_last_without_its_old_note`). No document says whether a note is the ayah's or the collection's, whether an ayah can have several, or what becomes of a note when its ayah leaves a collection or the collection is deleted. `screens.md` rules that a bookmark is apart from the collections, so a note kept in «العلامات» would set a bookmark.
-12. **A note or a bookmark on several ayahs.** Q3b keeps «ملاحظة» for a selection of several. Q1c draws one bookmark row for «الملك ١ إلى ٥». The storage is ayah by ayah: `MushafViewModel` calls `AyahActions.toggleSaved` for each, and nothing remembers that they were kept together. And the words differ: COPY.md writes «١ إلى ٥»; the guide §2 and `AppFormatter.range` write an en dash with no spaces.
+12. ~~**A note or a bookmark on several ayahs.**~~ Q3b keeps «ملاحظة» for a selection of several. Q1c draws one bookmark row for «الملك ١ إلى ٥». The storage is ayah by ayah: `MushafViewModel` calls `AyahActions.toggleSaved` for each, and nothing remembers that they were kept together. And the words differ: COPY.md writes «١ إلى ٥»; the guide §2 and `AppFormatter.range` write an en dash with no spaces. **Settled, 25 December 2026** (owner's hand to engineering; `design-requests.md`, "Decided, not asked"; `screens.md`, "«المرجعيات»"): for a bookmark. Storage stays ayah by ayah; neighbouring ayahs of one surah kept within two seconds of each other are shown as one row, in COPY.md's words (`BookmarkRuns`, `BookmarkRunsTest`). A note on several ayahs is still open, with notes.
 13. **Writing a note** is not drawn: a sheet or a page, its limit, whether it is kept as typed or by a button. The quality bar asks that "nothing the user typed is ever lost: drafts survive rotation, process death and leaving the screen".
 14. **Deleting, renaming, taking out, sharing.** None is drawn and COPY.md has no words for them. ADR 0012 (S1) promised sharing a collection as plain text; the guide says a verse is shared as the verse and its reference "and nothing else". No v10 document speaks of sharing or exporting a collection or a note.
 15. **A deleted note stays in the file.** `removeVerse` and `deleteVersesOf` set `deleted = 1` and leave the row with its note; the head of `Collections.sq` says the flag is there "so Phase 7 can sync". No document says when such rows are cleared, or that v10 still plans a sync: `screens.md` §9 (history) describes one, `overview.md` and A9 say the shelf is on the phone. Version 1 of the cut left this as it is and tests it: after an update and after a killed process, a row marked deleted stays hidden and stays in the file (`KeptDataTest`). The point itself is still open.
@@ -129,11 +129,11 @@ Nothing here is decided.
 
 **Bookmarks, collections, the shelf**
 
-17. **Two drawings of the collections, and what E1 is empty of.** Q1c draws them as cards under «مجموعاتي للدراسة»; Q9 draws them as rows under «مجموعاتي». Nothing drawn on Q1c leads to Q9. E1 has Q9's bar, but its words speak of the whole shelf and answers D.24 call it "an empty المرجعيات". Where «افتح المصحف» opens is not said (brief §5: قُرآن "does not track reading").
-18. **The chips.** Only «الكل» is drawn. What the other three show, and whether «الكل» beside «علاماتي» is a page or the chip «العلامات», is not said.
-19. **Order and dates.** Q1c and Q9 show a day beside a bookmark and a collection. No document gives the order of bookmarks (newest first, or the Mushaf's), or says whether Q9's handle moves ayahs, collections or both (`move` moves an ayah inside a collection).
-20. **Icons.** `ICONS.md` gives `layers` for "مجموعة, collections", and Q3d is built with it. Q1c and Q9 draw a folder. `ICONS.md` lists no folder, no six dots, and no icon for the row «الآيات المتشابهة», and leaves Q9 out of `plus`.
-21. **Which module holds the tab.** `modules.md` gives Q1c and Q9 to `:feature:shelf` and forbids one feature depending on another. Q1c is a tab inside the index's screen, which is `:feature:quran`'s. A1's «مرجعياتي» opens "the same shelf" from `:feature:account`. No document says how one screen holds another feature's list, or what the shelf is when it is opened from حسابي with no index around it.
+17. ~~**Two drawings of the collections, and what E1 is empty of.**~~ Q1c draws them as cards under «مجموعاتي للدراسة»; Q9 draws them as rows under «مجموعاتي». Nothing drawn on Q1c leads to Q9. E1 has Q9's bar, but its words speak of the whole shelf and answers D.24 call it "an empty المرجعيات". Where «افتح المصحف» opens is not said (brief §5: قُرآن "does not track reading"). **Settled, 25 December 2026** (owner's hand to engineering; `design-requests.md`, "Decided, not asked"; `screens.md`, "«المرجعيات»"): on the tab the collections are Q1c's cards, and a card opens that collection's page; Q9's list of rows waits for a way to it. E1 is the tab with nothing kept; «افتح المصحف» opens the reader where the reading was left, or on page 1.
+18. ~~**The chips.**~~ Only «الكل» is drawn. What the other three show, and whether «الكل» beside «علاماتي» is a page or the chip «العلامات», is not said. **Settled, 25 December 2026** (owner's hand to engineering; `design-requests.md`, "Decided, not asked"; `screens.md`, "«المرجعيات»"): no chips, and no «الكل» beside «علاماتي», until there is a true set of filters.
+19. ~~**Order and dates.**~~ Q1c and Q9 show a day beside a bookmark and a collection. No document gives the order of bookmarks (newest first, or the Mushaf's), or says whether Q9's handle moves ayahs, collections or both (`move` moves an ayah inside a collection). **Settled, 25 December 2026** (owner's hand to engineering; `design-requests.md`, "Decided, not asked"; `screens.md`, "«المرجعيات»"): bookmarks the last kept first, each with its day; collections the last made first; inside a collection the person's own order, changed one place at a time from a row's ⋮.
+20. ~~**Icons.**~~ `ICONS.md` gives `layers` for "مجموعة, collections", and Q3d is built with it. Q1c and Q9 draw a folder. `ICONS.md` lists no folder, no six dots, and no icon for the row «الآيات المتشابهة», and leaves Q9 out of `plus`. **Settled, 25 December 2026** (owner's hand to engineering; `design-requests.md`, "Decided, not asked"; `screens.md`, "«المرجعيات»"): a collection keeps `layers`; no handle and no pulling, a ⋮ menu moves. The icon of «الآيات المتشابهة» is still open, with its row.
+21. ~~**Which module holds the tab.**~~ `modules.md` gives Q1c and Q9 to `:feature:shelf` and forbids one feature depending on another. Q1c is a tab inside the index's screen, which is `:feature:quran`'s. A1's «مرجعياتي» opens "the same shelf" from `:feature:account`. No document says how one screen holds another feature's list, or what the shelf is when it is opened from حسابي with no index around it. **Settled, 25 December 2026** (owner's hand to engineering; `design-requests.md`, "Decided, not asked"; `screens.md`, "«المرجعيات»"): `:feature:shelf` gives its list as rows, and the app's shell hands them to the index's screen, which keeps the third tab for them (`modules.md`). From حسابي it will be the same list as a page of its own, when that row exists.
 
 **«دراسة» as a place**
 
@@ -164,7 +164,7 @@ Nothing here is decided.
 ## 4. A proposed cut into versions
 
 Before any of it, as plain changes with nothing to try:
-- **Make `:feature:shelf`** with its first code, and its line in `modules.md` (open point 21 says what it holds).
+- ~~**Make `:feature:shelf`** with its first code, and its line in `modules.md` (open point 21 says what it holds).~~ Made with version 3.
 - **Split** `feature/mushaf/MushafScreen.kt` (699 lines): the sheet of «المزيد» into its own file, so the notes' row and «ادرس» do not meet there.
 
 Four pieces of stage 2 are needed here and are not out: the printed verse outside the page (its version 10), reading settings (8), the advanced search on its own page (13) and «المزيد» (15).
@@ -186,17 +186,18 @@ The kept data first, then the shelf, then notes, then «دراسة», then the l
 - Could break: nothing a person sees. Guards: new tests, closed and open, the kept answer after a restart; `AnalyticsTest`.
 - Search: no.
 
-**3. «المرجعيات»: the tab, the bookmarks, the collections, the empty shelf** (Q1c in part, E1)
-- Needs first: the card in a grid, a list of bookmarks with their days, the words of a day. Open points 12, 17, 18, 19, 20, 21.
+**3. «المرجعيات»: the tab, the bookmarks, the collections, the empty shelf** (Q1c in part, E1). **Built, 25 December 2026** (`screens.md`, "«المرجعيات»").
+- ~~Needs first: the card in a grid, a list of bookmarks with their days, the words of a day. Open points 12, 17, 18, 19, 20, 21.~~ Done: `CollectionCard` and `CollectionCardLine`, `CollectionsRepository.kept`, `KeptDay`; the six points are settled above. Also «جديدة», which makes an empty collection.
+- Left for later: the chips, the rows of «ادرس», «الكل» beside «علاماتي», the page from حسابي, and the iPhone's pictures (no iPhone run that night).
 - Replaces: nothing; the index gains its third tab. Drawn without the rows whose places do not exist yet («الآيات المتشابهة», «ملاحظاتي»), and with «البحث المتقدّم» only once Q7 has a page.
 - Could break: the index's first frame, the place each tab keeps. Guards: `QuranIndexViewModelTest`, `NavigationJourneyTest`, `ScreenViewsTest`, `CollectionsRepositoryTest`, the index's screenshots.
 - Search: no.
 
-**4. «مجموعاتي» and one collection** (Q9, Q9r)
-- Needs first: the collection's row, the verse's card with its handle, the printed verse outside the page. Open points 9, 14, 17, 19.
+**4. «مجموعاتي» and one collection** (Q9, Q9r). **Built in part, 25 December 2026:** one collection opened, with moving, taking out, renaming and deleting. Q9's list of the collections as rows is not built (point 17).
+- ~~Needs first: the collection's row, the verse's card with its handle, the printed verse outside the page. Open points 9, 14, 17, 19.~~ A collection's ayah is a row of the list of verses (`ResultRow`, ADR 0050) with a ⋮, at Q9r's 0.85 P in the printed form. Of point 14, renaming, deleting and taking out have their questions and words; sharing a collection is still open.
 - Replaces: nothing. Uses `rename`, `delete`, `move` and `verses` for the first time.
 - Could break: a bookmark when a collection is deleted (they are apart: `screens.md`). Guards: `CollectionsRepositoryTest`, `CollectionNamesTest`, `KeepingTest`.
-- **Search: only if it is the change that makes `core/quran`'s reader give each word its page;** then the proofs run, as stage 2's version 10 says.
+- **Search: only if it is the change that makes `core/quran`'s reader give each word its page;** then the proofs run, as stage 2's version 10 says. It was not: the reader gives an ayah with its page, which is what the row needs, and nothing of the search or of `core/quran` changed.
 
 **5. Notes** (Q3b's «ملاحظة», the writing, «ملاحظاتي» in Q1c, the note on a collection's ayah)
 - Needs first: version 1; a field of several lines; the `pen-line` icon. Open points 4, 11, 12, 13, 14, 15, 16.

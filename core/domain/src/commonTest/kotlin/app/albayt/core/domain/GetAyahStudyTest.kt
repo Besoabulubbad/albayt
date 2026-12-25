@@ -9,6 +9,7 @@ import app.albayt.core.model.AyahPosition
 import app.albayt.core.model.CollectedVerse
 import app.albayt.core.model.CollectionPlace
 import app.albayt.core.model.DoorMention
+import app.albayt.core.model.KeptVerse
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.RevelationPlace
 import app.albayt.core.model.RootUsage
@@ -64,6 +65,7 @@ class GetAyahStudyTest {
     private class FakeCollections(val places: MutableStateFlow<List<CollectionPlace>>) : CollectionsRepository {
         override fun collections(): Flow<List<VerseCollection>> = flowOf(emptyList())
         override fun verses(collectionId: String): Flow<List<CollectedVerse>> = flowOf(emptyList())
+        override fun kept(collectionId: String): Flow<List<KeptVerse>> = flowOf(emptyList())
         override fun placesOf(key: AyahKey): Flow<List<CollectionPlace>> = places
         override suspend fun ensureDefault() = "saved"
         override suspend fun create(name: String) = "new"

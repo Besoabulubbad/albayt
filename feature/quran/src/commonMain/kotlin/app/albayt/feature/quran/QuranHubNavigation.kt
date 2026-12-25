@@ -1,5 +1,6 @@
 package app.albayt.feature.quran
 
+import androidx.compose.runtime.Composable
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import app.albayt.core.domain.PlaceWords
@@ -13,9 +14,12 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
-/** القرآن's destinations: the index (the tab's root), search and the downloads. */
-fun EntryProviderScope<NavKey>.quranHubEntries(navigator: Navigator) {
-    entry<QuranHubKey> { QuranIndexRoute(navigator) }
+/**
+ * القرآن's destinations: the index (the tab's root), search and the downloads. [shelf] is the list of the index's
+ * third tab, «المرجعيات», which is another feature's ([IndexShelf]).
+ */
+fun EntryProviderScope<NavKey>.quranHubEntries(navigator: Navigator, shelf: @Composable () -> IndexShelf) {
+    entry<QuranHubKey> { QuranIndexRoute(navigator, shelf) }
     entry<MushafSearchKey> { key -> SearchRoute(key.query, navigator, key.from) }
     entry<DownloadsKey> { DownloadsRoute(navigator) }
 }

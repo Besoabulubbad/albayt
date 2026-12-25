@@ -40,8 +40,9 @@ import kotlin.math.ceil
 
 /**
  * A verse in its printed shape outside the Mushaf page (the board's Q6r; design answers, round 3, point 3), at the
- * size of a search result. Each word is one drawing from its page's own font ([family]), taken by its place in the
- * verse. The words flow from the right and wrap, and are never justified and never cut.
+ * size of a search result unless [share] gives another of the design's sizes (a part of the page's letter). Each
+ * word is one drawing from its page's own font ([family]), taken by its place in the verse. The words flow from the
+ * right and wrap, and are never justified and never cut.
  *
  * - **Between two words:** 0.14 of the letter (`verseSize.wordGap`); the fonts' own space is for a justified page.
  * - **A line:** 1.9 of the letter (`verseSize.lineHeight`).
@@ -63,6 +64,7 @@ internal fun PrintedVerse(
     page: Int,
     family: FontFamily?,
     modifier: Modifier = Modifier,
+    share: Float = VerseSizes.searchResult,
 ) {
     val colors = AppTheme.colors
     // In the dark theme the band is transparent and the matched words carry the accent instead.
@@ -72,7 +74,7 @@ internal fun PrintedVerse(
         litInk = if (banded) colors.text else colors.accentInk,
         band = colors.searchHighlight.takeIf { banded },
     )
-    val base = AppTheme.verse(VerseSizes.searchResult)
+    val base = AppTheme.verse(share)
     val scale = if (family != null && page <= MushafPage.FRAMED) VerseSizes.page1Scale else 1f
     val style = if (family != null) base.copy(fontFamily = family, fontSize = base.fontSize * scale) else base
     val drawn = remember(words, family != null) { words.map { if (family != null) it.glyph else it.text } }

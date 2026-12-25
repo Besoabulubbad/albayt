@@ -21,15 +21,17 @@ Every Gradle module of the final version (design v10, [ADR 0036](../adr/0036-des
 
 All features share one contract: they may depend on `:core:ui`, `:core:designsystem`, `:core:localization`, `:core:navigation`, `:core:domain`, `:core:platform`, `:core:analytics` and core-base; **never** on a data, engine or network module directly, or on another feature. Each feature holds its routes, screens, ViewModels and strings.
 
+**One feature's list inside another's screen.** Where a screen of one feature shows a part that another feature owns, the screen keeps a place for it and takes that part as a parameter; the feature that owns the part gives it as something a screen can hold; and `:app:shared`, which sees both, hands one to the other. Neither feature learns of the other. The first is «المرجعيات», the third tab of قُرآن's index: `:feature:quran`'s index takes the tab's lines (`IndexShelf`), `:feature:shelf` gives them (`shelfList`), and the shell joins them where it lists the entries. The screen asks for the part only when it is to be shown, so a part that is not on screen costs it nothing.
+
 The app uses a feature through its navigation entries and its Koin module; the app's journey tests also open a feature's routes and ViewModels directly, so those stay public. The dependency check is strict in every module, so a feature declares what it uses and nothing else: the convention gives it only what every feature uses in the same way, and `:core:common`, `:core:platform`, `:core:analytics` and the like are declared by the feature that calls them, as `api` when one of its public classes shows them.
 
 | Module | Design screens (v10) | State |
 |---|---|---|
 | `:feature:home` | H1, H1b, H1c: the main page | Built: H1 and H1c. The lines under its head come with what they tell |
 | `:feature:moon` | H4 to H10: the Moon page; H4b the city, H4c the reminders | Built, all of it: H4 tonight, H4b the city, H4c the reminders with the switch on H6 and the bells on H10, H5 the month, H6 the next crescent, H7 where it is now, H8 the moon with the sun, H9 why it changes, H10 notable moments. On the iPhone the reminders wait for its leave to notify |
-| `:feature:quran` | Q1, Q1b: the index. Q6, Q6b, Q6c: search. Q7: advanced search. Q10, Q10b: «التنزيلات» | Exists (named `:feature:quran-hub` until 24 December 2026) |
+| `:feature:quran` | Q1, Q1b: the index, with the place of its third tab (Q1c). Q6, Q6b, Q6c: search. Q7: advanced search. Q10, Q10b: «التنزيلات» | Exists (named `:feature:quran-hub` until 24 December 2026) |
 | `:feature:mushaf` | Q2, Q3, Q3b to Q3d, Q5: the reader. Q4, Q4b: the player and the dock. Q8: «دراسة» | Exists; «دراسة» in stage 3 |
-| `:feature:shelf` | Q1c, Q9: المرجعيات: bookmarks, notes, collections | Stage 3 |
+| `:feature:shelf` | Q1c, Q9, E1: المرجعيات: bookmarks, notes, collections | Exists: the bookmarks and the collections as the index's third tab, the empty shelf, and one collection opened. Notes, and the shelf as a page of its own from حسابي, come with their pieces |
 | `:feature:dhikr` | W2, W2b to W2e, S0: the ذِكر page. R1, R2, R3: the radio | Stage 4 |
 | `:feature:live` | L, M and S screens: the listener, the moderator, the reciter on the phone | Stage 5 |
 | `:feature:account` | A1 to A9: حسابي, أسئلتي, settings, sign-in, «رأيك» and «الآراء», «قواعد البيت», «عن البيت», «ما نحفظه عنك» with the usage switch, the owner's page (ADR 0040) | Built: حسابي as a visitor sees it, الإعدادات (appearance, text size, the update's row), «عن البيت», the sources. Usage counts' pages next; the account in stage 5 |

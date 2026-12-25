@@ -1,0 +1,119 @@
+package app.albayt.feature.shelf
+
+import androidx.lifecycle.viewModelScope
+import app.albayt.core.analytics.Analytics
+import app.albayt.core.analytics.AnalyticsEvent
+import app.albayt.core.analytics.CountBucket
+import app.albayt.core.analytics.ShelfItemKind
+import app.albayt.core.common.AppClock
+import app.albayt.core.common.AppResult
+import app.albayt.core.domain.CollectionNames
+import app.albayt.core.domain.Shelf
+import app.albayt.core.domain.ShelfContent
+import app.albayt.core.model.VerseCollection
+import app.albayt.core.navigation.CollectionKey
+import app.albayt.core.navigation.MushafKey
+import app.albayt.core.ui.ScreenState
+import app.albayt.core.ui.ScreenViewModel
+import app.albayt.core.ui.dataOrNull
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+
+/**
+ * «المرجعيات» (design v10 Q1c, E1): the person's bookmarks and collections, read from the device and followed as
+ * they change. It is made when the index's third tab is first chosen, never before, so the index opens as it did.
+ *
+ * Counted (tracking plan, Q6): a bookmark or a collection opened from here (`shelf_open_item`), and a collection
+ * made here (`collection_create`). Never which ayah or surah, and never a collection's name.
+ */
+class ShelfViewModel(
+    private val shelf: Shelf,
+    private val clock: AppClock,
+    private val analytics: Analytics,
+) : ScreenViewModel<ShelfUiState, ShelfIntent, ShelfEffect>(ShelfUiState()) {
+
+    private var reading: Job? = null
+
+    init {
+        read()
+    }
+
+    override fun handle(intent: ShelfIntent) = when (intent) {
+        is ShelfIntent.OpenBookmark -> {
+            analytics.log(AnalyticsEvent.ShelfOpenItem(ShelfItemKind.Bookmark))
+            sendEffect(ShelfEffect.Navigate(MushafKey(verseKey = intent.first.toString())))
+        }
+        is ShelfIntent.OpenCollection -> {
+            analytics.log(AnalyticsEvent.ShelfOpenItem(ShelfItemKind.Collection))
+            sendEffect(ShelfEffect.Navigate(CollectionKey(intent.id)))
+        }
+        ShelfIntent.OpenMushaf -> sendEffect(ShelfEffect.Navigate(MushafKey()))
+        is ShelfIntent.NewCollection -> setState { copy(naming = if (intent.asking) naming ?: TypedName() else null) }
+        is ShelfIntent.NameTyped -> typed(intent.text)
+        ShelfIntent.NameDone -> nameDone()
+        ShelfIntent.Retry -> read()
+    }
+
+    /** Reads the shelf and follows it. A shelf that could not be read is read anew by «أعد المحاولة». */
+    private fun read() {
+        reading?.cancel()
+        setState { copy(shelf = ScreenState.Loading) }
+        reading = viewModelScope.launch {
+            shelf.content().collect { result ->
+                val shown = when (result) {
+                    is AppResult.Success -> ScreenState.fromData(result.value.shown()) { result.value.isEmpty }
+                    is AppResult.Failure -> ScreenState.fromError(result.error)
+                }
+                setState { copy(shelf = shown) }
+            }
+        }
+    }
+
+    /** Each bookmark with its day, as it is said now on the phone's own clock. */
+    private fun ShelfContent.shown(): ShelfShown {
+        val now = clock.now()
+        return ShelfShown(
+            collections = collections,
+            bookmarks = bookmarks.map { row ->
+                val day = KeptDay.of(row.run.keptAt, now, clock.timeZone)
+                ShelfBookmark(row.run.first, row.run.last, row.surahName, row.page, day)
+            },
+        )
+    }
+
+    /** The name as the field keeps it: no longer than a name may be, and said to be taken when a collection has it. */
+    private fun typed(text: String) {
+        setState {
+            if (naming == null) return@setState this
+            val name = CollectionNames.typed(text)
+            copy(naming = TypedName(name, taken = collections().any { CollectionNames.same(it.name.orEmpty(), name) }))
+        }
+    }
+
+    /** «أضف»: the collection is made, empty, and its card comes first. A name taken meanwhile keeps the sheet. */
+    private fun nameDone() {
+        val name = currentState.naming?.takeIf { it.usable } ?: return
+        viewModelScope.launch {
+            val count = shelf.create(name.text)
+            if (count == null) {
+                setState { copy(naming = naming?.copy(taken = true)) }
+            } else {
+                analytics.log(AnalyticsEvent.CollectionCreate(bucket(count)))
+                setState { copy(naming = null) }
+            }
+        }
+    }
+
+    private fun ShelfUiState.collections(): List<VerseCollection> = this.shelf.dataOrNull?.collections.orEmpty()
+
+    /** How many collections the person has, as the tracking plan counts them. */
+    private fun bucket(count: Int): CountBucket = when {
+        count <= 1 -> CountBucket.One
+        count <= FEW_COLLECTIONS -> CountBucket.TwoToFive
+        else -> CountBucket.SixOrMore
+    }
+
+    private companion object {
+        const val FEW_COLLECTIONS = 5
+    }
+}

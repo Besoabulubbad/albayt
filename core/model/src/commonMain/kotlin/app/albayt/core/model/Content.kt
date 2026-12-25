@@ -98,3 +98,6 @@ data class VerseCollection(
 
 /** A verse in a collection, in the reader's order: the whole verse, or the [quote] saved from a door. */
 data class CollectedVerse(val key: AyahKey, val quote: WordRange?, val note: String?)
+
+/** A verse of a collection and the moment it was put there ([keptAt]): what the shelf says of a bookmark's day. */
+data class KeptVerse(val key: AyahKey, val keptAt: Instant)

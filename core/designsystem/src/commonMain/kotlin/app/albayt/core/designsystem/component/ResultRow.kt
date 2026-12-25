@@ -1,6 +1,7 @@
 package app.albayt.core.designsystem.component
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
@@ -9,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.RectangleShape
@@ -23,8 +25,12 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.toSize
 import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.loadedPageFontFamily
+import app.albayt.core.designsystem.tokens.BoardMeasure
+import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.designsystem.tokens.VerseSizes
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.QuranWord
 import kotlinx.coroutines.Dispatchers
@@ -51,6 +57,17 @@ sealed interface ResultVerse {
 }
 
 /**
+ * The list of verses a [ResultRow] stands in. It sets the size of the printed shape, which the design gives for
+ * each (design answers, "Sizes": the table of verse sizes): a result of the search at 0.75 of the page's letter
+ * (`verseSize.searchResult`), an ayah of a collection at 0.85 (`verseSize.collection`, the board's Q9r). The two
+ * text forms are the app's own text and are the same size in every list.
+ */
+enum class VerseList(internal val share: Float) {
+    Search(VerseSizes.searchResult),
+    Collection(VerseSizes.collection),
+}
+
+/**
  * A result of the search (the board's `.sr` in Q6; owner, 24 December 2026): a flat row from one side of the screen
  * to the other, with `lineSoft` under it and no card. The whole [verse], however long, then one short line in `meta`
  * that says where it is ([place]: «السورة ٢ ، البقرة ١٥٣ ، الصفحة ٢٣»). 16 from the sides, 6 above and 8 under.
@@ -60,6 +77,11 @@ sealed interface ResultVerse {
  *
  * A screen reader is given the row as one block: [place], then [spoken], which is the verse's own words with their
  * marks whatever is drawn, and never a page font's codes.
+ *
+ * It is also a verse of any other list of verses, with nothing lit (ADR 0050: one form for them all); [list] says
+ * which, for the size of the printed shape. Such a row may have a [menu]: ⋮ at the end of the line that says where
+ * the verse is, in `textMuted`, 36 of the line's room inside its own whole 48 target. It is a button of its own,
+ * heard as the menu's label, and a tap on it does not open the verse.
  */
 @Composable
 fun ResultRow(
@@ -69,6 +91,8 @@ fun ResultRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     fonts: PageFontFamilies? = null,
+    menu: TextLink? = null,
+    list: VerseList = VerseList.Search,
 ) {
     val colors = AppTheme.colors
     val said = spokenVerse(listOf(place), listOf(spoken))
@@ -87,13 +111,25 @@ fun ResultRow(
                 lit = verse.lit,
                 page = verse.page,
                 family = (verse.font as? PageFont.Exact)?.let { fonts?.family(it) },
+                share = list.share,
             )
         }
-        BasicText(
-            place,
-            style = AppTheme.text.meta.copy(color = colors.textMuted),
-            modifier = Modifier.padding(top = Space.s2),
-        )
+        val where = AppTheme.text.meta.copy(color = colors.textMuted)
+        if (menu == null) {
+            BasicText(place, style = where, modifier = Modifier.padding(top = Space.s2))
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BasicText(place, style = where, modifier = Modifier.weight(1f).padding(top = Space.s2))
+                IconButton(
+                    icon = AppIcon.Menu,
+                    label = menu.label,
+                    onClick = menu.onClick,
+                    modifier = Modifier.takingRoom(BoardMeasure.rowButton),
+                    tint = colors.textMuted,
+                    size = Size.iconMedium,
+                )
+            }
+        }
     }
 }
 

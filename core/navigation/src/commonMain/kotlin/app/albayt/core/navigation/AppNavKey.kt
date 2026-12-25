@@ -80,3 +80,9 @@ enum class SearchDoor { Index, Reader }
 
 /** «التنزيلات» (Q10): the recitation and the Mushaf's pages on the device. */
 @Serializable data object DownloadsKey : AppNavKey
+
+/**
+ * One of the person's collections, opened from the shelf (Q9): its ayahs in the person's own order. [id] is the
+ * collection's own, as the device keeps it; a collection that has since been deleted closes its page.
+ */
+@Serializable data class CollectionKey(val id: String) : AppNavKey

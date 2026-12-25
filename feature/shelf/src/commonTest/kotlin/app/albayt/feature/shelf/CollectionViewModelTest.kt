@@ -1,0 +1,250 @@
+package app.albayt.feature.shelf
+
+import app.albayt.core.analytics.Analytics
+import app.albayt.core.domain.AppSettings
+import app.albayt.core.domain.AyahActions
+import app.albayt.core.domain.OpenCollection
+import app.albayt.core.domain.Shelf
+import app.albayt.core.domain.VerseListLook
+import app.albayt.core.model.AyahKey
+import app.albayt.core.model.PageFont
+import app.albayt.core.model.TextForm
+import app.albayt.core.navigation.MushafKey
+import app.albayt.core.testing.RecordingSink
+import app.albayt.core.testing.runAppTest
+import app.albayt.core.ui.ScreenState
+import app.albayt.core.ui.dataOrNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.TestScope
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+
+/** One collection opened (design v10 Q9) over the real use cases, collections kept in memory and a small Quran. */
+class CollectionViewModelTest {
+
+    private val collections = ShelfCollections(Instant.parse("2026-12-25T12:00:00Z"))
+    private val quran = ShelfQuran()
+    private val actions = AyahActions(quran, collections)
+    private val settings = AppSettings(ShelfPrefs())
+    private val fonts = ShelfFonts()
+    private val sent = RecordingSink()
+
+    private val sabr = AyahKey(2, 153)
+    private val kursi = AyahKey(2, 255)
+    private val mulk = AyahKey(67, 1)
+
+    /** «الصبر» holding [keys] in this order, and beside it «الدعاء», empty. */
+    private suspend fun collection(vararg keys: AyahKey): String {
+        actions.newCollection("الصبر", keys.toList())
+        actions.newCollection("الدعاء", emptyList())
+        return actions.collections().first().first().id
+    }
+
+    private fun TestScope.viewModel(id: String): CollectionViewModel {
+        val shelf = Shelf(quran, collections, actions)
+        val model = CollectionViewModel(id, shelf, VerseListLook(settings, fonts), Analytics(sent))
+        testScheduler.advanceUntilIdle()
+        return model
+    }
+
+    private fun TestScope.idle() = testScheduler.advanceUntilIdle()
+
+    private val CollectionViewModel.open: OpenCollection get() = assertNotNull(state.value.collection.dataOrNull)
+    private val CollectionViewModel.order: List<AyahKey> get() = open.verses.map { it.ayah.key }
+
+    @Test
+    fun it_opens_with_its_name_and_its_ayahs_in_the_person_s_order() = runAppTest {
+        val model = viewModel(collection(kursi, sabr))
+        assertEquals("الصبر", model.open.name)
+        assertEquals(listOf(kursi, sabr), model.order, "the order they were put in, not the Mushaf's")
+        assertEquals(listOf("الدعاء"), model.open.otherNames)
+        assertEquals(emptyList(), sent.events, "opening a collection sends nothing of its own")
+    }
+
+    @Test
+    fun an_ayah_is_in_the_printed_shape_with_its_page_s_font_in_hand_before_it_shows() = runAppTest {
+        val model = viewModel(collection(sabr, kursi))
+        assertEquals(TextForm.Printed, model.state.value.form)
+        assertEquals(mapOf(153 to PageFont.Fallback, 255 to PageFont.Fallback), model.state.value.fonts)
+        assertEquals(listOf(153, 255), fonts.asked, "each page's font is followed once")
+        val arrived = fonts.arrive(255)
+        idle()
+        assertSame(arrived, model.state.value.fonts[255], "a font that arrives later takes the fallback's place")
+    }
+
+    @Test
+    fun the_form_chosen_in_the_settings_is_the_form_here_and_a_text_form_asks_for_no_font() = runAppTest {
+        settings.setTextForm(TextForm.Bare)
+        val model = viewModel(collection(sabr))
+        assertEquals(TextForm.Bare, model.state.value.form)
+        assertEquals(emptyList(), fonts.asked)
+        settings.setTextForm(TextForm.Printed)
+        idle()
+        assertEquals(TextForm.Printed, model.state.value.form, "a page that is open changes its form at once")
+        assertEquals(listOf(153), fonts.asked)
+    }
+
+    @Test
+    fun an_ayah_opens_the_mushaf_at_itself() = runAppTest {
+        val model = viewModel(collection(sabr))
+        model.onIntent(CollectionIntent.OpenAyah(sabr))
+        assertEquals(CollectionEffect.Navigate(MushafKey(verseKey = "2:153")), model.effects.first())
+        assertEquals(emptyList(), sent.events, "which ayah is opened is never counted")
+    }
+
+    @Test
+    fun an_ayah_moves_one_place_from_its_menu_and_the_menu_closes() = runAppTest {
+        val model = viewModel(collection(sabr, kursi, mulk))
+        model.onIntent(CollectionIntent.VerseMenu(mulk))
+        assertEquals(mulk, model.state.value.verseMenu)
+        model.onIntent(CollectionIntent.Move(mulk, down = false))
+        assertNull(model.state.value.verseMenu)
+        idle()
+        assertEquals(listOf(sabr, mulk, kursi), model.order)
+        model.onIntent(CollectionIntent.Move(sabr, down = true))
+        idle()
+        assertEquals(listOf(mulk, sabr, kursi), model.order)
+        model.onIntent(CollectionIntent.VerseMenu(sabr))
+        model.onIntent(CollectionIntent.VerseMenu(null))
+        assertNull(model.state.value.verseMenu, "left without choosing")
+        assertEquals(listOf(mulk, sabr, kursi), model.order)
+    }
+
+    @Test
+    fun taking_an_ayah_out_asks_first_and_leaves_its_bookmark() = runAppTest {
+        actions.toggleSaved(sabr)
+        val model = viewModel(collection(sabr, kursi))
+        model.onIntent(CollectionIntent.VerseMenu(sabr))
+        model.onIntent(CollectionIntent.AskRemove(sabr))
+        assertNull(model.state.value.verseMenu, "the question takes the menu's place")
+        assertEquals(sabr, model.state.value.removing)
+        idle()
+        assertEquals(listOf(sabr, kursi), model.order, "nothing is taken out before the answer")
+
+        model.onIntent(CollectionIntent.AnswerRemove(remove = false))
+        idle()
+        assertNull(model.state.value.removing)
+        assertEquals(listOf(sabr, kursi), model.order, "«أبقِها» keeps it")
+
+        model.onIntent(CollectionIntent.AskRemove(sabr))
+        model.onIntent(CollectionIntent.AnswerRemove(remove = true))
+        idle()
+        assertEquals(listOf(kursi), model.order)
+        assertTrue(actions.saved(sabr).first(), "its bookmark stays")
+    }
+
+    @Test
+    fun the_last_ayah_taken_out_leaves_an_empty_collection_open() = runAppTest {
+        val model = viewModel(collection(sabr))
+        model.onIntent(CollectionIntent.AskRemove(sabr))
+        model.onIntent(CollectionIntent.AnswerRemove(remove = true))
+        idle()
+        assertEquals(emptyList(), model.order)
+        assertEquals("الصبر", model.open.name)
+    }
+
+    @Test
+    fun a_collection_made_with_no_ayah_opens_empty_and_its_button_opens_the_mushaf() = runAppTest {
+        collection()
+        val empty = actions.collections().first().last().id
+        val model = viewModel(empty)
+        assertEquals("الدعاء", model.open.name)
+        assertEquals(emptyList(), model.order)
+        model.onIntent(CollectionIntent.OpenMushaf)
+        assertEquals(CollectionEffect.Navigate(MushafKey()), model.effects.first())
+    }
+
+    @Test
+    fun renaming_starts_from_the_name_it_has_and_keeps_the_name_typed() = runAppTest {
+        val model = viewModel(collection(sabr))
+        model.onIntent(CollectionIntent.Menu(open = true))
+        model.onIntent(CollectionIntent.Rename(asking = true))
+        assertFalse(model.state.value.menu, "the sheet takes the menu's place")
+        assertEquals(TypedName("الصبر"), model.state.value.renaming)
+        model.onIntent(CollectionIntent.NameTyped("آيات  الصبر "))
+        model.onIntent(CollectionIntent.NameDone)
+        idle()
+        assertNull(model.state.value.renaming, "the sheet closes")
+        assertEquals("آيات الصبر", model.open.name)
+        assertEquals(emptyList(), sent.events, "a name is never counted")
+    }
+
+    @Test
+    fun a_name_another_collection_has_is_refused_and_its_own_name_is_not() = runAppTest {
+        val model = viewModel(collection(sabr))
+        model.onIntent(CollectionIntent.Rename(asking = true))
+        model.onIntent(CollectionIntent.NameTyped("الدعاء"))
+        assertEquals(true, model.state.value.renaming?.taken)
+        model.onIntent(CollectionIntent.NameDone)
+        idle()
+        assertNotNull(model.state.value.renaming, "the sheet stays")
+        assertEquals("الصبر", model.open.name)
+
+        model.onIntent(CollectionIntent.NameTyped("الصبر"))
+        assertEquals(false, model.state.value.renaming?.taken, "the name it has is no one else's")
+        model.onIntent(CollectionIntent.NameTyped("م".repeat(60)))
+        assertEquals(40, model.state.value.renaming?.text?.length)
+        model.onIntent(CollectionIntent.Rename(asking = false))
+        assertNull(model.state.value.renaming)
+        assertEquals("الصبر", model.open.name, "leaving the sheet renames nothing")
+    }
+
+    @Test
+    fun deleting_asks_first_closes_the_page_and_leaves_the_bookmarks() = runAppTest {
+        actions.toggleSaved(sabr)
+        val id = collection(sabr, kursi)
+        val model = viewModel(id)
+        model.onIntent(CollectionIntent.Menu(open = true))
+        model.onIntent(CollectionIntent.AskDelete)
+        assertFalse(model.state.value.menu)
+        assertTrue(model.state.value.deleting)
+        model.onIntent(CollectionIntent.AnswerDelete(delete = false))
+        idle()
+        assertFalse(model.state.value.deleting)
+        assertEquals(listOf(sabr, kursi), model.order, "«أبقِها» keeps it")
+
+        model.onIntent(CollectionIntent.AskDelete)
+        model.onIntent(CollectionIntent.AnswerDelete(delete = true))
+        idle()
+        assertEquals(CollectionEffect.Back, model.effects.first(), "its page closes")
+        assertEquals(listOf("الدعاء"), actions.collections().first().map { it.name })
+        assertTrue(actions.saved(sabr).first(), "the bookmark of its ayah stays")
+    }
+
+    @Test
+    fun a_collection_that_is_no_longer_there_closes_its_page() = runAppTest {
+        val model = viewModel("a collection deleted before the app was killed")
+        assertEquals(CollectionEffect.Back, model.effects.first())
+        assertEquals(ScreenState.Loading, model.state.value.collection, "nothing of it is drawn")
+    }
+
+    @Test
+    fun a_collection_that_cannot_be_read_says_so_once_and_is_read_again_when_asked() = runAppTest {
+        val id = collection(sabr)
+        quran.broken = true
+        val model = viewModel(id)
+        assertIs<ScreenState.Error>(model.state.value.collection)
+        model.onIntent(CollectionIntent.Retry)
+        idle()
+        assertIs<ScreenState.Error>(model.state.value.collection)
+        assertEquals(listOf("screen_state{screen_name=collection, state=error}"), sent.events, "once in a visit")
+        quran.broken = false
+        model.onIntent(CollectionIntent.Retry)
+        idle()
+        assertEquals(listOf(sabr), model.order)
+    }
+
+    @Test
+    fun back_leaves_the_page() = runAppTest {
+        val model = viewModel(collection(sabr))
+        model.onIntent(CollectionIntent.Back)
+        assertEquals(CollectionEffect.Back, model.effects.first())
+    }
+}

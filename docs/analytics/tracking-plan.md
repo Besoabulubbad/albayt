@@ -2,7 +2,7 @@
 
 What «البيت» collects about its use, and how that becomes decisions (ADR [0008](../adr/0008-analytics-and-crash-reporting.md), [0020](../adr/0020-analytics-v7.md), [0039](../adr/0039-usage-data-v10.md)). It exists so the app can be improved from what people do, without waiting for a report or a review. **Every event the app sends is listed here, and each answers a question below. No question, no event.** What Firebase adds by itself is listed too. Owned by the analysis agent (`.claude/agents/analytics-analyst.md`); changed only through a reviewed PR.
 
-- **Status:** v3.5, 2026-12-25 (v3 of 2026-12-23; amended three times on 24 December, with the first version that counts, with the first pages of قُرآن's final look, and with the recitation's limit and timer, and twice on 25 December, with one sound and with the player's close: "Changes in v3.1" to "Changes in v3.5" near the end), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
+- **Status:** v3.6, 2026-12-25 (v3 of 2026-12-23; amended three times on 24 December, with the first version that counts, with the first pages of قُرآن's final look, and with the recitation's limit and timer, and three times on 25 December, with one sound, with the player's close and with the shelf: "Changes in v3.1" to "Changes in v3.6" near the end), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
 
 ## What we want to know
 
@@ -126,11 +126,14 @@ A `search` is sent once for a query, when the person is done with it: they press
 - `ayah_select` is sent once for a selection. A selection begins with the tap or long press that selects an ayah while none is selected, and lasts until it is cleared. `one` is sent when it begins; `several` once, the first time a long press makes it more than one. Moving it to another ayah, or making a range longer or shorter, is the same selection and sends nothing; nor does clearing it. So `one` counts selections, and `several` the part of them that became a range.
 - «نزّل تلاوة …» in the sheet of «المزيد» is a `download` (`surah`, `started`), not an `ayah_action`.
 - `more` alone is not the task's success: "Act on an ayah" succeeds with any `ayah_action` but `more`.
-- Until the shelf gives another way to the collections, an ayah that is already «محفوظة» reaches «أضف إلى مجموعة» only by taking its bookmark off and setting it again. Until then `bookmark_set` `no` is not read as people removing bookmarks.
+- An ayah that is already «محفوظة» reaches «أضف إلى مجموعة» only by taking its bookmark off and setting it again: the shelf opens a collection, but does not put an ayah in one. Until there is another way, `bookmark_set` `no` is not read as people removing bookmarks.
 - `ayah_action` is sent at each press of an action, on the bar or in the sheet of «المزيد»: `listen`, `copy`, `share`, `bookmark`, and `more` when that sheet opens. `note` and `study` wait for their places.
 - `bookmark_set` is sent once for a press of «علامة», however many ayahs are selected: `yes` when it set the bookmark, `no` when it took it off.
-- `collection_add` is sent once when the selected ayahs are put in a collection, also the one just made; taking them out sends nothing. Its `from` is `saved_line` in the reader; `shelf` waits for the shelf.
-- `collection_create` says how many collections the person has once the new one is made. «العلامات» is not counted among them.
+- `collection_add` is sent once when the selected ayahs are put in a collection, also the one just made; taking them out sends nothing. Its `from` is `saved_line` in the reader; `shelf` waits for a way to put an ayah in a collection from the shelf, which the shelf does not have: a collection made there starts empty and sends `collection_create` alone.
+- `collection_create` says how many collections the person has once the new one is made, in the reader or on the shelf. «العلامات» is not counted among them.
+- `shelf_open_item` is sent when a row of the shelf is opened: `bookmark` for a bookmark's row, which opens the Mushaf at its ayah, `collection` for a collection's card, which opens that collection. `note` waits for notes. An ayah opened from inside a collection sends nothing: it is the reader's `screen_view`, with `from` `collection`.
+- `shelf_filter` waits for the shelf's chips, which are not drawn.
+- Nothing is sent when a collection is renamed or deleted, or when an ayah is moved in one or taken out of one: the plan has no event for them (the map of stage 3, point 29).
 
 ### When a download is counted (Q7)
 
@@ -151,7 +154,8 @@ A `search` is sent once for a query, when the person is done with it: they press
 
 ### The index's tabs (Q2)
 
-- `index_tab` is sent when a person chooses another tab. The tab the index opens on sends nothing: `juz` is read against the index's `screen_view`, not against `surah`. `shelf` waits for its tab.
+- `index_tab` is sent when a person chooses another tab. The tab the index opens on sends nothing: `juz` and `shelf` are read against the index's `screen_view`, not against `surah`.
+- The shelf is a tab of the index, not a screen of its own: opening it is `index_tab` `shelf`, and the time on it is the index's. `collections` waits for the page that lists the collections as rows (Q9's list); `collection` is one collection opened.
 
 ### Tasks and their success (Useful)
 
@@ -287,13 +291,23 @@ Kept current with every version that changes it; the dated sections after it say
 - **The main page:** `locked_tap`. **The Moon:** `moon_city`.
 - **الإعدادات:** `setting_change` for `theme`, `text_size`, `text_form`, `month_start` and `early_versions`.
 - **«إعدادات القراءة»:** `setting_change` for `page_colour`, `keep_screen_on`, `hide_bars`, `listen_until` (`surah_end`, `hizb_end`, `quarter_end`) and `sleep_timer` (`off`, `15`, `30`, `60`), each time the setting changes; a choice made again sends nothing, and neither does a timer's time chosen again to start it over. `chosen_ayah` waits for the way to pick an ayah. `tap_opens` waits for its control, which waits for «دراسة».
-- **The index:** `index_tab`, and `screen_state` when it cannot be read.
+- **The index:** `index_tab` (`surah`, `juz`, `shelf`), and `screen_state` when it cannot be read.
+- **The shelf:** `shelf_open_item` (`bookmark`, `collection`) and `collection_create` from its tab; `screen_view` of `collection`, and its `screen_state` `error` when a collection cannot be read. A shelf that cannot be read sends nothing: it is a tab, and `screen_state` names screens.
 - **Downloads:** `download` with all four results, from wherever a download is asked; `screen_state` for «التنزيلات».
 - **The search:** `search`, `search_open_result` and `search_option`, as "When a search is counted" says, and `screen_state` when a search cannot be run.
 - **The reader's ayah bar:** `ayah_select`, `ayah_action` (all but `note` and `study`), `bookmark_set`, `collection_create`, `collection_add` (`saved_line`).
 - **The recitation:** `audio_play` and `audio_stop`, with every reason but `other_sound`, which is built and waits for a page that can start the radio.
 - **Not yet:** the player's `media_control` and `audio_error`, the radio's and the live's come as their screens are built in the new look; `permission_answer` is owed where a leave is asked; `search_zero` waits for its separate place. Nothing is sent on the iPhone.
 - **Nobody signs in yet, so nobody is known to hold a role: until accounts exist the owner's own phone is counted like any other,** unless its switch is off.
+
+## Changes in v3.6 (25 December 2026, with the shelf)
+
+Written with the shelf's first pages; not yet read by the analysis agent.
+
+- **The shelf sends what the plan had waiting for it:** `index_tab` `shelf`, `shelf_open_item` with `bookmark` and `collection`, `collection_create` from the shelf, and the screen `collection`. No event, no value and no screen name was added.
+- **What still waits, and why:** `shelf_filter` (no chips are drawn: only «الكل» is on the board, and no document says what the others show); `shelf_open_item` `note` and `note_save` (notes); `collection_add` `shelf` (the shelf has no way to put an ayah in a collection); the screen `collections` (Q9's list of collections as rows is not built: on the shelf they are cards).
+- **Not counted, for want of an event:** renaming and deleting a collection, moving an ayah in one, taking one out. Whether they should be is the analysis agent's to say.
+- **A shelf that cannot be read is not a `screen_state`.** The shelf is a tab of the index, and `index` `error` means the index itself could not be read. A collection that cannot be read is `collection` `error`, once in a visit.
 
 ## Changes in v3.5 (25 December 2026, with the player's close, ADR 0051)
 

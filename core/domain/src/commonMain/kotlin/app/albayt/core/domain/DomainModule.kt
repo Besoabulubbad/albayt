@@ -35,6 +35,7 @@ val domainModule: Module = module {
     factoryOf(::PrepareQuran)
     factoryOf(::ReadMushaf)
     factoryOf(::AyahActions)
+    factoryOf(::Shelf)
     factoryOf(::DownloadedMushafFonts) bind MushafFonts::class
     factoryOf(::DownloadedVerseFonts) bind VerseFonts::class
     factoryOf(::DownloadAsks)

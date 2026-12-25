@@ -39,7 +39,7 @@ Changed 25 December 2026 (ADR [0051](../adr/0051-the-player-closes-from-its-corn
 
 - **It has play or pause, the words, and close at its end.** The words are the ayah being recited with the reciter under it; a tap on them opens the Mushaf at that ayah. The next ayah is no longer here: it is one tap away, in the reader, with every other control.
 - **Close stops the recitation, and the dock goes,** whether the recitation was playing or paused. It is the same act as the close of the reader's player bar, and is counted the same: one `audio_stop` with the reason `user`. Its drawing is small and quiet (the × at 16, in `textMuted`), its target a whole 48, and a screen reader hears «أغلق المشغّل».
-- **It shows on the main page and on every page of قُرآن:** the index, the search, «التنزيلات», and the study pages and the shelf when they come. On the Mushaf page the reader's own player bar takes that slot, so the two never stack.
+- **It shows on the main page and on every page of قُرآن:** the index with the shelf as its third tab, the search, «التنزيلات», a collection's own page, and the study pages when they come. On the Mushaf page the reader's own player bar takes that slot, so the two never stack.
 - **It shows nowhere else:** not on the Moon's pages, حسابي, الإعدادات, «ما نحفظه عنك», «عن البيت», the sources, or the page of a required update. **The sound goes on there.** The nearest control is then one Back away, on the main page; on Android the phone's notification and lock screen hold play, pause and stop as well. This is the part the owner was unsure of, and the first thing to look at if he turns it back.
 - **One function says where it shows** (`dockShowsOn` in `app/shared`), with a line for every page of the app: a page added without one does not compile. Turning the decision back is a change to that function alone.
 - It shows while a recitation is under way, playing or paused, and takes the app's look.
@@ -263,7 +263,7 @@ Built 24 December 2026, as the board draws it. These are the decisions on top of
 
 - **قُرآن opens here.** The top bar has back, «قُرآن» and ⋮. Under it are the search field, the tabs, and the list of the chosen tab.
 - **The field is a way in, not a field:** a tap opens the search with the keyboard up. Its words are the search's own, «ابحث ، أو اكتب سورة وآية», on one line, cut with «…» where the screen is too narrow for them.
-- **The tabs are the ones whose lists exist.** «المرجعيات» is not drawn until its page is built, in stage 3: no tab leads nowhere. The chosen tab has the line under it; a screen reader hears which one is chosen. Each list keeps the place it was scrolled to while another one shows.
+- **The tabs are the ones whose lists exist:** «سورة», «الجزء», and since 25 December 2026 «المرجعيات» ("«المرجعيات»" below). The chosen tab has the line under it; a screen reader hears which one is chosen. Each list keeps the place it was scrolled to while another one shows.
 - **«سورة»** lists the 114 surahs in order, with a band where each juz starts: over the surah a juz opens with, and after the surah a juz starts inside (so «الجزء ٢» and «الجزء ٣» follow البقرة). A band says the juz and its first page. It is a heading, not a button: a juz is opened from its own tab, by the first row under its band.
 - **A row** has the surah's number in a circle, its name, its number of ayahs, and its first page at the end. The whole row is one button and opens the Mushaf at that page. There is no «مكية» or «مدنية», no arrow and no play button.
 - **«الجزء»** lists the thirty juz, each under its own band (the juz and its first page), with its two hizbs in quarters: eight rows. A row has a pie, where the quarter begins, and its first page; it opens the Mushaf at that page. Where a hizb starts the pie is a whole circle with the hizb's number; then a quarter, a half and three quarters, filled clockwise from the top. The lists «الأجزاء» and «الأحزاب» of the old index are this one list.
@@ -277,6 +277,59 @@ Built 24 December 2026, as the board draws it. These are the decisions on top of
 - **On a phone on its side** (under 480 dp of height) the top bar stays; the field leads the list and scrolls away with it; the tabs stop under the top bar. Upright and on a tablet the top bar, the field and the tabs all stay and the list scrolls under them.
 - **At large text** nothing is cut: a name wraps and its row grows, a tab's words wrap inside their part. A name in calligraphy is one shape and cannot wrap: where it is wider than its room it is drawn smaller, whole.
 - **Counted** (the tracking plan): the tab a person chooses, `index_tab`, once per choice; and an index that cannot be read, `screen_state`, once per visit. Nothing about which surah is opened.
+
+**«المرجعيات»: the shelf's tab, and one collection opened (Q1c, Q9, E1)**
+
+Built 25 December 2026 (stage 3, versions 3 and 4 of [its map](stage-3-map.md)). The board draws the tab (Q1c) and the empty shelf (E1); it draws no page for one collection, so that page is ours. Notes are not here yet. These are the decisions on top of the board; the ones the documents left open are logged in [design-requests.md](../design-requests.md), "Decided, not asked".
+
+- **The shelf is the index's third tab,** «المرجعيات». Its list is `:feature:shelf`'s and the index is `:feature:quran`'s; a feature never depends on another, so the app's shell hands the shelf's list to the index ([modules.md](../architecture/modules.md)).
+  - **Nothing of the shelf is made, read or drawn until its tab is chosen,** so the index opens exactly as it did. Once chosen, it is followed live: a bookmark set in the reader is on the shelf when the person comes back.
+  - The index's head, field and tabs stay the index's. On a phone on its side the shelf's lines scroll under the tabs like the other two lists.
+- **What it lists, in this order:**
+  1. **«مجموعاتي للدراسة»,** with «جديدة» and its plus at the heading's end. The collections the person named are cards, two to a line: the collection's icon, its name, how many ayahs it holds («١٢ آية»). The last made comes first. «العلامات» is not one of them.
+  2. **«علاماتي»,** the bookmarks, as one list: a bookmark icon, the reference, «الصفحة ٢٣ ، اليوم», an arrow. The last kept comes first.
+- **A card opens that collection's page. A bookmark's row opens the Mushaf at its ayah,** lit, as a result of the search does.
+- **Ayahs kept together are one row.** A bookmark is kept ayah by ayah, and nothing remembers that five were kept with one press. So it is read from what is kept: ayahs are one row, «الملك ١ إلى ٥» as the board writes it, when they follow each other in one surah with none missing and were all kept within two seconds of each other, which is what selecting several and pressing «علامة» does.
+  - Ayahs kept one by one, some time apart, are a row each, also when they follow each other.
+  - A run does not go past its surah's end: the ayahs of the next surah are a row of their own.
+  - A bookmark taken off in the middle of a run leaves two rows.
+  - The row opens at its first ayah, says the page of its first ayah, and the day its last ayah was kept.
+- **A bookmark's day** is «اليوم», «أمس», then the weekday alone for two to six days ago («الجمعة»), then the day and its month («٣ أكتوبر»), with the year once that is more than half a year ago («٢٣ ديسمبر ٢٠٢٥»). A day is the calendar's, on the phone's own clock. A card says no day: Q1c draws none on a card.
+- **What is on the board and not drawn,** each because its place does not exist yet (a control whose place does not exist is not drawn):
+  - **The chips** «الكل», «العلامات», «المجموعات», «الملاحظات». Only «الكل» is drawn as chosen and no document says what the others show; nothing is drawn until there is a true set of filters.
+  - **The rows of «ادرس»:** «البحث المتقدّم» (it has no page of its own yet), «الآيات المتشابهة» and «ملاحظاتي».
+  - **«الكل» beside «علاماتي».** The tab lists every bookmark itself.
+  - **The count of notes on a card** («٣ ملاحظات»).
+  - **Q9's list of the collections as rows, under the head «مجموعاتي»,** with its line «على هذا الجهاز ، بلا تسجيل دخول.»: nothing on Q1c leads to it. It waits for a way to it; the cards are the collections until then.
+- **The empty shelf (E1)** is the tab's content while there is no bookmark and no collection: «لا شيء هنا بعد», «علّم آية ، فتجدها هنا.» (the board's sentence without its words about a note, until notes are built) and «افتح المصحف», which opens the Mushaf where the reading was left, or on its first page. The board's words speak of a note before notes can be written; they are the designer's, kept as they are (put to the owner in the PR).
+- **One part empty while the other is not** keeps its heading, with one line under it in place of its list: «اجمع آيات تدرسها في مجموعة ، فتجدها هنا.» under «مجموعاتي للدراسة», whose «جديدة» is the way; «علّم آية في المصحف ، فتجدها هنا.» under «علاماتي».
+- **«جديدة» asks for a name** in the same sheet as «مجموعة جديدة» in the reader, with the same rules ("The ayah bar, «علامة» and «أضف إلى مجموعة»" below): «اسم المجموعة», at most 40 characters, no two collections with one name, «أضف». The collection is made empty and its card comes first. Leaving the sheet makes nothing.
+- **One collection opened** is a page of its own, over the index; Back returns to the shelf.
+  - **The top bar** has back, the collection's name with how many ayahs it holds under it, and ⋮.
+  - **Its ayahs are a list of verses** (ADR 0050): each whole, never cut, in the form chosen in الإعدادات, «عرض الآيات وأسماء السور», with one line under it that says where it is, «السورة ١ ، الفاتحة ٢ ، الصفحة ١», drawn as a result of the search is drawn, with nothing lit. In «رسم المصحف» the verse is at 0.85 of the page's letter, the size the design gives a collection's ayah (Q9r), where a result of the search is at 0.75. They keep the person's own order. A tap opens the Mushaf at the ayah.
+  - **The ⋮ at the end of an ayah's line** opens its menu: «حرّك لأعلى» unless it is the first, «حرّك لأسفل» unless it is the last, and «أزل من المجموعة». A move is one place. There is no pulling a row by a handle: the design's icons have no handle, and a menu works the same for a finger and a screen reader.
+  - **The page's ⋮** has «أعد التسمية» and «احذف المجموعة». Both menus are words alone: the design's icons have none for renaming, so no row of these menus has one.
+  - **«أعد التسمية»** opens the name's sheet with the name it has, and «احفظ». The rules are a new name's; the collection's own name is not "taken".
+  - **«احذف المجموعة» asks first,** in a sheet: «حذف «آيات الصبر»», «تُحذف هذه المجموعة من جهازك ولا تعود. علاماتك تبقى كما هي.», «احذف» over «أبقِها». Deleted, its page closes and the shelf is there without it.
+  - **«أزل من المجموعة» asks first:** «إزالة الفاتحة ٥ من المجموعة», «تخرج الآية من هذه المجموعة وحدها. علامتها ومجموعاتها الأخرى تبقى كما هي.», «أزل» over «أبقِها».
+  - **Neither takes a bookmark off:** a bookmark and a collection are apart.
+  - **A collection with no ayah** says «لا شيء هنا بعد», «أضف إليها آيات من المصحف ، فتجدها هنا.» and «افتح المصحف». It is still a collection: its ⋮ is there.
+  - **A collection that is no longer there** (deleted, then the page restored after the app was killed) closes its page.
+- **Other states.** Everything here is on the phone, so nothing speaks of a connection or an account.
+  - **While the shelf or a collection is read,** grey blocks in the shape of what is coming, only once the wait has lasted 400 ms. They are rarely seen.
+  - **If the shelf cannot be read** the tab says «تعذّر فتح المرجعيات.» with «أعد المحاولة»; a collection, «تعذّر فتح المجموعة.».
+- **Shapes.** In the column of 560 like every page. From large text (150%) the cards stand one over the other; a long name wraps and its card grows. A collection's name in the top bar is one line, cut with «…» where it is too long for it, as every top bar's title is; the name is whole in the question that deletes it and in the sheet that renames it.
+- **A screen reader** hears a bookmark as «البقرة ١٥٣ ، الصفحة ٢٣ ، اليوم» and a card as its name and its count, each one button; an ayah of a collection as where it is and then the verse's own words with their marks, whichever form is drawn; its ⋮ as «خيارات الفاتحة ٢», a button of its own; the page's ⋮ as «خيارات المجموعة».
+- **The dock** shows under the shelf and under a collection's page: they are قُرآن's pages (ADR 0051).
+- **Counted** (tracking plan, Q2, Q6, Q13): the tab chosen (`index_tab` `shelf`), a bookmark or a collection opened from the shelf (`shelf_open_item`), a collection made there (`collection_create`), the collection's page as a screen (`collection`), and a collection that cannot be read (`screen_state`, once in a visit). Never which ayah or surah, and never a collection's name. Renaming, deleting, moving and taking out are not counted: the plan has no event for them.
+
+**Not built yet, for the shelf**
+
+- **Notes:** on an ayah, on an ayah in a collection, their row on the shelf and their count on a card.
+- **The page behind «حسابي»'s «مرجعياتي»** (A1, stage 5): the same list as a page of its own with a top bar. The row is not on حسابي yet, so the page has no way to it and is not made.
+- **Putting an ayah in a collection from the shelf.** A collection is filled from the reader, by «أضف إلى مجموعة».
+- **A bar that is a number:** how long the shelf and a collection take to show was not measured (the map of stage 3, point 32).
+- **A run of bookmarks is read from their times.** Five ayahs kept one by one within two seconds would also be one row; no finger is that fast, and nothing is lost if one were.
 
 **The ayah bar, «علامة» and «أضف إلى مجموعة» (Q3, Q3c, Q3d)**
 
@@ -312,9 +365,8 @@ Built 24 December 2026, as the board draws them. Selecting is as before: a tap s
 
 **Not built yet**
 
-- **No page lists the bookmarks or the collections** (Q1c, Q9: stage 3). Until then a person sees what is kept only here: the button says «محفوظة», and the sheet shows its checks.
-- **The way to the collections is only the saved line,** as on the board. For an ayah that is already «محفوظة», that means taking the bookmark off and setting it again. The shelf brings the other way.
-- **Renaming, deleting and reordering a collection,** and a note on an ayah in it, come with the shelf.
+- **The way to put an ayah in a collection is only the saved line,** as on the board. For an ayah that is already «محفوظة», that means taking the bookmark off and setting it again. (The shelf lists the bookmarks and the collections, and renames, deletes and reorders a collection, since 25 December 2026: "«المرجعيات»" above. It does not put an ayah in one.)
+- **A note on an ayah in a collection** comes with notes.
 - **Nothing in Q3, Q3c or Q3d only opens the shelf or a collection's page,** so no control was left out for that reason. Left out for theirs: «ملاحظة» and «ادرس» (above), and the switch «قراءة ، دراسة» of the top bar.
 - **What is typed for a name does not outlive the app being killed** while the sheet is open: it is kept with the screen's state, as the selection is, and not in what the phone saves for a killed app.
 
