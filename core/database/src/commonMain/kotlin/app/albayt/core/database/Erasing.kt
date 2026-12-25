@@ -6,19 +6,27 @@ import app.cash.sqldelight.db.SqlDriver
 /**
  * What makes words a person removed leave the database's files, and not only its tables (docs/testing/README.md,
  * "Changing what the app keeps"; the stage-3 map, point 15). SQLite, left to itself, takes a deleted row out of its
- * table and leaves the row's bytes where they were, in the page's unused room or on a page set free, until something
- * else is written over them; and where it keeps a log of recent writes beside the file (`-wal`), the pages as they
- * were stay in that log until it is next reset.
+ * table and may leave the row's bytes where they were, in the page's unused room or on a page set free, until
+ * something else is written over them. And the pages as they were before a change stand for a while beside the
+ * file: in the journal of the change, which some phones keep after it, or in a log of recent writes (`-wal`), until
+ * that log is next reset.
  *
  * A repository that removes or rewrites a person's own words calls [overwriteWhatIsRemoved] inside the transaction
- * that does it, and [emptyTheLog] once that transaction is over.
+ * that does it, and [emptyTheLog] once a transaction that deleted them is over.
+ *
+ * Out of its reach: what the phone's storage does with a block a file no longer uses, and a copy of the file the
+ * phone's own backup made before the delete, until its next backup.
  */
 interface Erasing {
     /**
-     * From here on, on the connection this transaction writes with, what a row leaves behind when it is deleted or
-     * rewritten is overwritten with zeros, on the pages it stood on and on any page it sets free (SQLite's
-     * `secure_delete`). It is asked for with each such transaction, not once at the opening, since Android may close
-     * an idle connection and open another without telling the app.
+     * From here on, on the connection this transaction writes with:
+     * - what a row leaves behind when it is deleted or rewritten is overwritten with zeros, on the pages it stood on
+     *   and on any page it sets free (SQLite's `secure_delete`);
+     * - a journal that the phone keeps beside the file after a commit is cut to nothing at each commit
+     *   (`journal_size_limit`), so the pages as they were do not stay in it.
+     *
+     * It is asked for with each such transaction, not once at the opening: Android may close an idle connection and
+     * open another without telling the app. Android's own SQLite overwrites by default; this does not rest on that.
      *
      * The cost is in the transaction that removes: the pages set free are written, where they would only have been
      * listed as free. For a note that is at most a page or two.
@@ -40,6 +48,7 @@ internal class SqliteErasing(private val driver: SqlDriver) : Erasing {
 
     override fun overwriteWhatIsRemoved() {
         ask("PRAGMA secure_delete = ON")
+        ask("PRAGMA journal_size_limit = 0")
     }
 
     override fun emptyTheLog() {
