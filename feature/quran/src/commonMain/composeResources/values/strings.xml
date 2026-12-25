@@ -75,7 +75,6 @@
     <string name="search_nothing_hint">جرّب كلمات أقل، أو تأكّد من الكتابة.</string>
     <!-- The page's own first line; why, and the button, come from the shared words of a failure (core:ui) -->
     <string name="search_error">تعذّر البحث.</string>
-    <string name="search_listen">استمع</string>
     <!-- The line under a result's verse: «السورة ٢ ، البقرة ١٥٣ ، الصفحة ٢٣» -->
     <string name="search_surah_number">السورة %1$s</string>
     <string name="search_page">الصفحة %1$s</string>
