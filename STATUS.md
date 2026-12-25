@@ -70,19 +70,24 @@ Later, not in this version: the reciter's desktop console, the daily reading, ض
 
 **The owner**
 
-- **Google Play:** when the account is verified, find at least 12 testers for the closed test (the exact rule is read from the console then); say whether the project has or will have a domain, because the application id `app.albayt` cannot change after the first upload; a lawyer reads ADR 0039's risks and ADR 0053's contributor terms and `USING.md` before the first upload.
-- **Three Arabic lines wait for your eye:** the two new lines of «ما نحفظه عنك» and the main page's usage line, which now names «وتقارير الأعطال».
-- **Turn on «النسخ المبكرة»** on your phone once it is on 0.1.2 (حسابي ← الإعدادات), to be offered every version from here on
-- ~~Say whether a counting version goes to everyone.~~ Said on 25 December: 0.13.0 went to everyone by your word.
-- The key file made on 24 December is not needed any more and can be deleted in the Firebase console (Project settings, Service accounts).
-- **Say when the next version goes to everyone.** 0.13.0 went on 25 December by your word. Turning on «النسخ المبكرة» on your own phone brings you every version at once, without sending each to everyone.
-- **Try «استخدم موقعي التقريبي» on your phone** (القمر ← اختر مدينتك). The emulator has no network location, so only a refusal and a place that cannot be found were seen on a device; a place that is found is held by tests alone
-- Send the designer round 4 of the requests, ten points ([design-requests.md](docs/design-requests.md))
-- The accounts of the other owners, when the live's service is built
-- Reciters for a test live (stage 5)
-- A domain, before the first store upload, so the application id can be made final
-- On GitHub: Settings → Emails → "Keep my email addresses private", so merges stop showing a real mailbox
-- **Copy the signing key somewhere that survives this Mac.** It is in the folder `albayt-signing` in the home folder, with a note that says what it is. Without it no installed app can ever be updated again
+One list, the most pressing first. Each has what engineering would do, so several can be answered at once.
+
+| What is yours to say or do | What engineering recommends | What waits for it |
+|---|---|---|
+| **Copy the signing key somewhere that survives this Mac** (the folder `albayt-signing` in the home folder, with its note) | Today. Without it no installed app can ever be updated again | Nothing waits; everything is lost if the Mac is |
+| **Google Play: find at least 12 testers** once the account is verified (the exact rule is read from the console then) | Friends are enough; they need a Google account and an Android phone | The closed test, which must run before a public release |
+| **A domain for the project, or none** | Decide before the first upload: the application id `app.albayt` can never change after it | The first store upload |
+| **A lawyer reads** ADR 0039's risks (counting is on by default), and ADR 0053's contributor terms and `USING.md` | One reading for the three | The first store upload |
+| **Where the test pictures live.** They are 781 MB of the repository's 970 MB of history, and three days added 8,216 picture versions ([the working rhythm](docs/guides/working-rhythm.md), "Pictures in the repository") | Keep them in Git's large-file store from now on (GitHub charges about 5 dollars a month beyond the first gigabyte) | Nothing yet; at this pace the repository passes GitHub's 5 GB advice in weeks |
+| **Three Arabic lines:** the two new lines of «ما نحفظه عنك» and the main page's usage line, which now names «وتقارير الأعطال» | They stand as written unless you change them | Nothing |
+| **«نزّل تلاوة …» left «المزيد»** when notes were built | Leave it out: «التنزيلات» holds it | Nothing |
+| **When the next version goes to everyone** | About once a week, the newest tried version; say the word for each | The promotion only |
+| **Turn on «النسخ المبكرة»** on your phone (حسابي ← الإعدادات) | So you get every version without sending each to everyone | Nothing |
+| **Try «استخدم موقعي التقريبي» on your phone** (القمر ← اختر مدينتك) | The emulator has no network location; a place that is found is held by tests alone | Knowing it works |
+| **Connect your phone to this Mac once** (you allowed measuring page changes on it) | So the frames are measured where they matter | The speed bar of page changes |
+| On GitHub: Settings → Emails → "Keep my email addresses private" | So merges stop showing a real mailbox | Nothing |
+| The key file made on 24 December can be deleted in the Firebase console (Project settings, Service accounts) | It is not needed any more | Nothing |
+| Later: the accounts of the other owners, and reciters for a test live (stage 5) | When the live's service is built | Stage 5 |
 
 **The designer** (round 4, not sent yet)
 
