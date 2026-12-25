@@ -4,6 +4,7 @@ import app.albayt.buildlogic.libs
 import app.albayt.buildlogic.library
 import app.albayt.buildlogic.albaytNamespace
 import app.albayt.buildlogic.version
+import app.albayt.buildlogic.TestTmp
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -42,6 +43,21 @@ kotlin {
     sourceSets {
         commonTest.dependencies {
             implementation(libs.library("kotlin-test"))
+        }
+    }
+}
+
+// A test's temporary files go under the module's own build folder, emptied before each run. Left in the system's
+// temporary folder they are never removed: by 26 December 2026 they had grown to 4.4 GB (downloads that the update's
+// tests write, copies of the Quran's database, font files). The path is not an input: it differs between working
+// copies, and a kept result must still be reused across them.
+tasks.withType<Test>().configureEach {
+    val folder = layout.buildDirectory.dir("tmp/tests/$name")
+    jvmArgumentProviders.add(TestTmp(folder))
+    doFirst {
+        folder.get().asFile.apply {
+            deleteRecursively()
+            mkdirs()
         }
     }
 }
