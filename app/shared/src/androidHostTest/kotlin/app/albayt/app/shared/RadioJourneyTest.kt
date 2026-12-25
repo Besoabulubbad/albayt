@@ -279,7 +279,7 @@ class RadioJourneyTest {
         assertFalse(shows(CLOSE_PLAYER), "no player bar: the slot is the dock's")
         assertEquals(1, compose.onAllNodes(hasContentDescription(STOP)).fetchSemanticsNodes().size, "one stop")
         wait { onAir() == AyahKey(2, 16) }
-        assertNotNull(litBand(), "the ayah on air is lit")
+        theLitBand("the ayah on air is lit")
     }
 
     /**
@@ -291,12 +291,12 @@ class RadioJourneyTest {
         assertEquals(AyahKey(2, 17), onAir())
         see(FOURTH_PAGE)
         gone(THIRD_PAGE)
-        val first = assertNotNull(litBand(), "lit on the page the reader turned to")
+        val first = theLitBand("lit on the page the reader turned to")
         assertTrue(radioDockShows(), "the dock stays under every page")
 
         letPass(5 * MINUTE)
         assertEquals(AyahKey(2, 18), onAir())
-        val second = assertNotNull(litBand())
+        val second = theLitBand()
         assertTrue(second.first > first.first, "ayah 18 begins under ayah 17: $second, $first")
         see(FOURTH_PAGE)
     }
@@ -312,12 +312,12 @@ class RadioJourneyTest {
         letPass(5 * MINUTE)
         assertEquals(AyahKey(2, 19), onAir())
         see(FIFTH_PAGE)
-        assertNull(litBand(), "the ayah on air is on the page before")
+        noBandIsLit("the ayah on air is on the page before")
         assertTrue(radio.state.value is RadioState.Playing && sound.playing)
 
         turnThePage(forward = false)
         see(FOURTH_PAGE)
-        assertNotNull(litBand())
+        theLitBand()
         letPass(25 * MINUTE)
         assertEquals(AyahKey(2, 24), onAir(), "the last ayah of the fourth page")
         see(FOURTH_PAGE)
@@ -325,7 +325,7 @@ class RadioJourneyTest {
         assertEquals(AyahKey(2, 25), onAir())
         see(FIFTH_PAGE)
         gone(FOURTH_PAGE)
-        assertNotNull(litBand())
+        theLitBand()
     }
 
     /** «استمع» on an ayah of the page: a recitation, which stops the radio. Its bar takes the slot. */
@@ -361,7 +361,7 @@ class RadioJourneyTest {
         assertEquals(1, compose.onAllNodes(dockWords).fetchSemanticsNodes().size, "one dock")
         assertEquals(1, compose.onAllNodes(hasContentDescription(STOP)).fetchSemanticsNodes().size, "one stop")
         // The air is on the third page. A reader opened elsewhere lights nothing here and is not pulled there.
-        assertNull(litBand())
+        noBandIsLit()
         letPass(6 * MINUTE)
         assertEquals(AyahKey(2, 9), onAir())
         see(FIRST_PAGE)
@@ -613,6 +613,22 @@ class RadioJourneyTest {
      * itself; null when no ayah is lit. The band's colour is the page's own for a recited ayah
      * (`mushafPage.recited`), and nothing else on the reader's screen has it.
      */
+    /**
+     * The lit band, waited for: the page is drawn a moment after the radio says its ayah, and on a loaded machine
+     * that moment is long. Reading the picture once, straight after, failed five whole checks on 26 December 2026.
+     */
+    private fun theLitBand(why: String = "an ayah is lit"): IntRange {
+        var band: IntRange? = null
+        compose.waitUntil(WAIT) { litBand().also { band = it } != null }
+        return assertNotNull(band, why)
+    }
+
+    /** No band, waited for, for the same reason. */
+    private fun noBandIsLit(why: String = "no ayah is lit") {
+        compose.waitUntil(WAIT) { litBand() == null }
+        assertNull(litBand(), why)
+    }
+
     private fun litBand(): IntRange? {
         compose.waitForIdle()
         val picture = compose.onAllNodes(isRoot()).onFirst().captureToImage().toPixelMap()
