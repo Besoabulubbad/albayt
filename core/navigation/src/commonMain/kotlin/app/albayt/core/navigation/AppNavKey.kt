@@ -87,8 +87,8 @@ enum class SearchDoor { Index, Reader }
  */
 @Serializable data class CollectionKey(val id: String) : AppNavKey
 
-/**
- * ذِكر (W2c): the page of the radio and, with its stage, of the live. Nothing on a screen opens it until the radio
- * can play; the main page's row stays closed till then.
- */
+/** ذِكر (W2c): the page of the radio and, with its stage, of the live. The main page's row «ذِكر» opens it. */
 @Serializable data object DhikrKey : AppNavKey
+
+/** «إذاعة القرآن» (R1): the radio's own page, opened from its card on the ذِكر page and from its dock. */
+@Serializable data object RadioKey : AppNavKey

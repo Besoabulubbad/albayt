@@ -47,6 +47,7 @@ import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.Navigator
 import app.albayt.core.navigation.QuranHubKey
+import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.SettingsKey
 import app.albayt.core.navigation.SourcesKey
 import app.albayt.core.navigation.WhatWeKeepKey
@@ -82,6 +83,7 @@ internal fun screenName(key: AppNavKey): ScreenName = when (key) {
     DownloadsKey -> ScreenName.Downloads
     is CollectionKey -> ScreenName.Collection
     DhikrKey -> ScreenName.Dhikr
+    RadioKey -> ScreenName.Radio
 }
 
 /**

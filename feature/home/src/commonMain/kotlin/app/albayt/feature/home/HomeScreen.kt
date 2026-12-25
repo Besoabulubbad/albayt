@@ -70,8 +70,9 @@ import org.jetbrains.compose.resources.stringResource
  * - [line] is the one line under the head, when something wants the place; the app's shell decides which.
  * - There are no accounts yet, so the head is the visitor's (H1c). Its chip says «حسابي»: the board's «دخول» comes
  *   with sign-in (stage 5), since until then nothing signs in.
- * - ذِكر opens with its own stage (plan, stage 4); until then it is closed like ضِياء and فُرقان, and a tap on a
- *   closed place says «قريبًا» for four seconds.
+ * - ذِكر is open, as the board's H1 draws it: its name in `text` and nothing at its row's end. It opens the ذِكر page
+ *   (W2c).
+ * - ضِياء and فُرقان are closed, with a lock, and a tap on either says «قريبًا» for four seconds.
  */
 @Composable
 fun HomeScreen(
@@ -83,7 +84,7 @@ fun HomeScreen(
     val language = LocalAppLanguage.current
     val format = remember(language) { AppFormatter(language) }
     val closed = PlaceMark.Locked(stringResource(Res.string.home_locked))
-    val openClosed = { place: LockedPlace? -> { onIntent(HomeIntent.OpenClosed(place)) } }
+    val openClosed = { place: LockedPlace -> { onIntent(HomeIntent.OpenClosed(place)) } }
     val openQuran = { onIntent(HomeIntent.OpenQuran) }
     Box(modifier.fillMaxSize()) {
         MainPage(
@@ -109,7 +110,7 @@ fun HomeScreen(
             line = line,
             first = MainPlace(stringResource(Res.string.home_quran), AppIcon.Quran, openQuran),
             others = listOf(
-                MainPlace(stringResource(Res.string.home_dhikr), AppIcon.OnAir, openClosed(null), closed),
+                MainPlace(stringResource(Res.string.home_dhikr), AppIcon.OnAir, { onIntent(HomeIntent.OpenDhikr) }),
                 MainPlace(stringResource(Res.string.home_diyaa), AppIcon.Diyaa, openClosed(LockedPlace.Diyaa), closed),
                 MainPlace(
                     stringResource(Res.string.home_furqan),

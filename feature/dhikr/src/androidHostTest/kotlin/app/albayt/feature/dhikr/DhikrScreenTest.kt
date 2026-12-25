@@ -7,7 +7,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -22,7 +21,6 @@ import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -47,10 +45,10 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /**
- * The ذِكر page's frame (design v10 W2c; docs/specs/screens.md, "ذِكر"), read and pressed as a screen reader and a
- * finger do: what the top bar and each card say, which part of the radio's card asks for what, that nothing on the
- * page says what is on air, how «قريبًا» is said, and that the radio's card is reached at every size of text and on
- * a phone on its side.
+ * The ذِكر page (design v10 W2c; docs/specs/screens.md, "ذِكر"), read and pressed as a screen reader and a finger
+ * do: what the top bar and each card say, what the radio's card says in each state of the radio, which part of it
+ * asks for what, that «قريبًا» is said by «تلاوة اليوم» alone, and that the radio's card is reached at every size of
+ * text and on a phone on its side.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // words are measured as a phone measures them
@@ -63,11 +61,10 @@ class DhikrScreenTest {
     private val sent = mutableListOf<DhikrIntent>()
     private var state by mutableStateOf(DhikrUiState())
     private var textScale by mutableStateOf(1f)
-    private var onScreen by mutableStateOf(true)
 
     private val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
     private val quiet = SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription)
-    private val saidByItself = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+    private val saidByItself = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
 
     private fun DpRect.rect() = Rect(left.value, top.value, right.value, bottom.value)
 
@@ -77,8 +74,9 @@ class DhikrScreenTest {
         CompositionLocalProvider(LocalDensity provides Density(density.density, textScale), content = content)
     }
 
-    private fun show() {
-        compose.setContent { Scaled { AppTheme { if (onScreen) DhikrScreen(state, { sent += it }) } } }
+    private fun show(radio: RadioAir = RadioAir.Stopped) {
+        state = DhikrUiState(radio)
+        compose.setContent { Scaled { AppTheme { DhikrScreen(state, { sent += it }, still = true) } } }
         compose.waitForIdle()
     }
 
@@ -86,7 +84,9 @@ class DhikrScreenTest {
 
     private fun dailyCard() = compose.onNode(hasText(DAILY) and hasText(SOON))
 
-    private fun dial() = compose.onNodeWithContentDescription(PLAY)
+    private fun dial(label: String = PLAY) = compose.onNodeWithContentDescription(label)
+
+    private fun says(word: String) = compose.onAllNodes(hasText(word, substring = true)).fetchSemanticsNodes().size
 
     @Test
     fun the_top_bar_names_the_page_and_back_leaves_it() {
@@ -97,26 +97,78 @@ class DhikrScreenTest {
     }
 
     @Test
-    fun the_radios_card_is_one_button_that_says_its_title_the_station_and_soon() {
+    fun stopped_the_radios_card_is_one_button_that_says_press_to_listen_and_nothing_of_the_air() {
         show()
-        radioCard().assert(hasText(SOON)).assertHasClickAction().assertIsEnabled()
-        // It is stopped: nothing on the page says what is on air, or that a press will play.
-        listOf("الآن", "سورة", "على الهواء", "اضغط للاستماع", "تحتاج اتصالًا").forEach { word ->
-            compose.onAllNodes(hasText(word, substring = true)).assertCountEquals(0)
-        }
+        radioCard().assert(hasText(PRESS)).assertHasClickAction().assertIsEnabled()
+        // It is stopped: nothing on the page says what is on air.
+        listOf("الآن", "سورة", "على الهواء", "تحتاج اتصالًا", LOADING).forEach { assertEquals(0, says(it), it) }
+        dial().assert(button and quiet).assertIsEnabled()
+        compose.onAllNodesWithContentDescription(STOP).assertCountEquals(0)
     }
 
     @Test
-    fun the_dial_is_stopped_and_is_a_button_of_its_own_with_a_whole_target() {
+    fun on_air_the_card_names_the_surah_and_its_dial_stops_the_radio() {
+        show(RadioAir.Playing(surah = "البقرة", next = "آل عمران"))
+        radioCard().assert(hasText("الآن: سورة البقرة"))
+        assertEquals(0, says(PRESS))
+        assertEquals(0, says("آل عمران"), "the card says what is on air, not what comes after it")
+        // A radio has no pause: the two bars are heard as the stop.
+        dial(STOP).assert(button and quiet).assertIsEnabled().performClick()
+        assertEquals(listOf<DhikrIntent>(DhikrIntent.PlayRadio), sent)
+        compose.onAllNodesWithContentDescription(PLAY).assertCountEquals(0)
+        compose.onAllNodesWithContentDescription("أوقف").assertCountEquals(0)
+    }
+
+    @Test
+    fun on_air_with_a_surah_whose_name_cannot_be_read_the_card_says_only_that_it_is_on_air() {
+        show(RadioAir.Playing(surah = null, next = null))
+        radioCard().assert(hasText("على الهواء"))
+        assertEquals(0, says("سورة"))
+    }
+
+    @Test
+    fun while_the_sound_is_on_its_way_the_card_says_so_and_the_dial_is_the_stop_with_its_state() {
+        show(RadioAir.Loading)
+        radioCard().assert(hasText(LOADING))
+        dial(STOP).assert(button).assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, LOADING))
+        dial(STOP).performClick()
+        assertEquals(listOf<DhikrIntent>(DhikrIntent.PlayRadio), sent)
+    }
+
+    @Test
+    fun after_a_failure_the_card_says_which_and_its_dial_is_the_play_again_so_a_press_tries_again() {
+        show(RadioAir.NoConnection)
+        radioCard().assert(hasText("تحتاج اتصالًا"))
+        dial().assert(button and quiet).assertIsEnabled().performClick()
+        assertEquals(listOf<DhikrIntent>(DhikrIntent.PlayRadio), sent)
+
+        state = DhikrUiState(RadioAir.Failed)
+        compose.waitForIdle()
+        radioCard().assert(hasText("تعذّر تشغيل الإذاعة"))
+        dial().assertIsEnabled().performClick()
+        assertEquals(listOf<DhikrIntent>(DhikrIntent.PlayRadio, DhikrIntent.PlayRadio), sent)
+    }
+
+    @Test
+    fun the_dial_is_a_button_of_its_own_with_a_whole_target_inside_the_card_in_every_state() {
         show()
-        dial().assert(button and quiet).assertIsEnabled()
-        dial().assertWidthIsAtLeast(TARGET).assertHeightIsAtLeast(TARGET)
-        compose.onAllNodesWithContentDescription(STOP).assertCountEquals(0)
-        // It stands inside the radio's card, and is not the card.
-        val card = radioCard().getBoundsInRoot().rect()
-        val target = dial().getBoundsInRoot().rect()
-        assertTrue(card.contains(target.center), "the dial $target is in the card $card")
-        assertTrue(target.width < card.width && target.height < card.height)
+        val states = listOf(
+            RadioAir.Stopped to PLAY,
+            RadioAir.Loading to STOP,
+            RadioAir.Playing("البقرة", "آل عمران") to STOP,
+            RadioAir.NoConnection to PLAY,
+            RadioAir.Failed to PLAY,
+        )
+        states.forEach { (radio, label) ->
+            state = DhikrUiState(radio)
+            compose.waitForIdle()
+            dial(label).assertWidthIsAtLeast(TARGET).assertHeightIsAtLeast(TARGET)
+            // It stands inside the radio's card, and is not the card.
+            val card = radioCard().getBoundsInRoot().rect()
+            val target = dial(label).getBoundsInRoot().rect()
+            assertTrue(card.contains(target.center), "the dial $target is in the card $card, $radio")
+            assertTrue(target.width < card.width && target.height < card.height)
+        }
     }
 
     @Test
@@ -152,40 +204,16 @@ class DhikrScreenTest {
     }
 
     @Test
-    fun soon_is_said_in_a_line_of_its_own_that_a_screen_reader_hears_and_then_asks_to_go() {
+    fun soon_is_said_by_the_daily_reading_alone_and_no_line_says_it_whatever_is_pressed() {
         show()
-        // Each card says it as part of itself; no line says it yet.
-        compose.onAllNodes(hasText(SOON)).assertCountEquals(2)
+        assertEquals(1, says(SOON), "the word of the card that keeps a place, and nowhere else")
         compose.onAllNodes(saidByItself).assertCountEquals(0)
-
-        state = DhikrUiState(soon = true)
+        radioCard().performTouchInput { click(percentOffset(HALF, NEAR_THE_FOOT)) }
+        dial().performClick()
+        dailyCard().performTouchInput { click() }
         compose.waitForIdle()
-        compose.onNode(saidByItself and (hasText(SOON) or hasAnyDescendant(hasText(SOON)))).assertExists()
-        // The cards are as they were under it.
-        radioCard().assertExists()
-        dailyCard().assertExists()
-        assertEquals(emptyList(), sent, "the line has not been shown long enough yet")
-
-        compose.mainClock.advanceTimeBy(SOON_MS)
-        compose.waitForIdle()
-        assertEquals(listOf<DhikrIntent>(DhikrIntent.SoonShown), sent)
-
-        state = DhikrUiState(soon = false)
-        compose.waitForIdle()
+        assertEquals(1, says(SOON))
         compose.onAllNodes(saidByItself).assertCountEquals(0)
-    }
-
-    @Test
-    fun a_page_left_while_soon_shows_takes_the_line_down_so_it_is_not_there_on_return() {
-        state = DhikrUiState(soon = true)
-        show()
-        compose.onAllNodes(saidByItself).assertCountEquals(1)
-        assertEquals(emptyList(), sent)
-
-        // The person goes to another page before the line's time is over: the timer goes with the page.
-        onScreen = false
-        compose.waitForIdle()
-        assertEquals(listOf<DhikrIntent>(DhikrIntent.SoonShown), sent, "the page said the line is done as it left")
     }
 
     @Test
@@ -234,6 +262,8 @@ class DhikrScreenTest {
         const val SOON = "قريبًا"
         const val RADIO = "القرآن"
         const val STATION = "علي جابر"
+        const val PRESS = "اضغط للاستماع"
+        const val LOADING = "يُحمَّل الصوت"
         const val PLAY = "شغّل الإذاعة"
         const val STOP = "أوقف الإذاعة"
 
@@ -243,8 +273,5 @@ class DhikrScreenTest {
         const val NEAR_THE_FOOT = 0.9f
         const val LARGEST = 2f
         const val SHORT = 360f
-
-        /** How long the line «قريبًا» stays, as on the main page. */
-        const val SOON_MS = 4_000L
     }
 }

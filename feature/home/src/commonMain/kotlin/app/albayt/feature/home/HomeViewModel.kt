@@ -8,6 +8,7 @@ import app.albayt.core.domain.CityChoice
 import app.albayt.core.domain.GetMoonToday
 import app.albayt.core.model.Place
 import app.albayt.core.navigation.AccountKey
+import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.ui.ScreenViewModel
@@ -39,10 +40,11 @@ class HomeViewModel(
     override fun handle(intent: HomeIntent) = when (intent) {
         HomeIntent.Shown -> if (placeRead) readMoon() else Unit
         HomeIntent.OpenQuran -> sendEffect(HomeEffect.Navigate(QuranHubKey))
+        HomeIntent.OpenDhikr -> sendEffect(HomeEffect.Navigate(DhikrKey))
         HomeIntent.OpenMoon -> sendEffect(HomeEffect.Navigate(MoonKey))
         HomeIntent.OpenAccount -> sendEffect(HomeEffect.Navigate(AccountKey))
         is HomeIntent.OpenClosed -> {
-            intent.place?.let { analytics.log(AnalyticsEvent.LockedTap(it)) }
+            analytics.log(AnalyticsEvent.LockedTap(intent.place))
             setState { copy(soon = true) }
         }
         HomeIntent.SoonShown -> setState { copy(soon = false) }
