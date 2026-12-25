@@ -2,6 +2,7 @@ package app.albayt.core.data
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteDatabase
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.database.UserDatabase
@@ -122,12 +123,14 @@ class KeptDataTest : PlatformTest() {
 
         // The app's own opening of the file, with its own migration, stopped where the table of notes is made and
         // the file is not yet marked as carried forward: the disk as a kill at that moment leaves it.
+        // The dying process keeps its journal beside the file, as a phone does (the test's own SQLite would keep it
+        // in memory), so the next process finds the file with the journal of an unfinished change beside it.
         var disk = emptyMap<String, ByteArray>()
         val dying = AndroidSqliteDriver(
             UserDatabase.Schema,
             context,
             USER_DATABASE,
-            callback = AndroidSqliteDriver.Callback(
+            callback = object : AndroidSqliteDriver.Callback(
                 UserDatabase.Schema,
                 AfterVersion(1) { driver ->
                     val made = driver.executeQuery(
@@ -139,11 +142,16 @@ class KeptDataTest : PlatformTest() {
                     assertEquals(1L, made, "The migration had not made the table when the process was killed.")
                     disk = onTheDisk()
                 },
-            ),
+            ) {
+                override fun onConfigure(db: SupportSQLiteDatabase) {
+                    db.query("PRAGMA journal_mode = TRUNCATE").use { it.moveToFirst() }
+                }
+            },
         )
         UserDatabase(dying).preferencesQueries.get("none").executeAsOneOrNull()
-        assertTrue(disk.isNotEmpty(), "The migration did not run: nothing was killed.")
         dead += dying
+        assertTrue(disk.isNotEmpty(), "The migration did not run: nothing was killed.")
+        assertTrue(disk["$USER_DATABASE-journal"]?.isNotEmpty() == true, "No journal was left: ${disk.keys}")
 
         val again = startedAgainOn(disk)
         again.holdsAllThatWasKept(kept)

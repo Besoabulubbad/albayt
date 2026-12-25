@@ -17,8 +17,9 @@ import kotlin.test.assertTrue
 /**
  * A note a person deleted leaves the database's files, and not only its table (docs/testing/README.md, "Changing what
  * the app keeps"; the stage-3 map, point 15). Read from the bytes of every file SQLite keeps for the database, over a
- * real file with Android's own SQLite, in both of the ways Android may keep its journal: beside the file and cut at
- * each commit (as the app's driver opens it here), and as a log of writes (`-wal`).
+ * real file with Android's own SQLite, in every way SQLite can keep its journal, since a phone's maker chooses it:
+ * as the app's driver opens it here, each journal beside the file (deleted, cut or kept after a commit), none, in
+ * memory, and as a log of writes (`-wal`).
  *
  * The same reading is first shown to find the words where nothing erases them, so that finding none means something.
  */
@@ -48,10 +49,12 @@ class ErasingTest {
         assertTrue(found(FIRST, listOf(opened.file)).size == FIRST.size, "${opened.told}: the note is not in the file")
 
         opened.change(LONGER)
-        // Where a log of writes is kept, the page as it was stays in the log until the log is next emptied. A
-        // change does not empty it (a delete does): SQLite does, by itself, as the log grows.
-        if (opened.keepsALog) assertTrue(opened.found(FIRST).isNotEmpty(), "the log no longer holds the earlier page")
-        opened.emptyTheLog()
+        if (opened.keepsALog) {
+            // Where a log of writes is kept, the page as it was stays in the log until the log is next emptied. A
+            // change does not empty it (a delete does): SQLite does, by itself, as the log grows.
+            assertTrue(opened.found(FIRST).isNotEmpty(), "the log no longer holds the earlier page")
+            opened.emptyTheLog()
+        }
 
         assertEquals(emptyList(), opened.found(FIRST), "${opened.told}: the words it had are left")
         assertTrue(opened.found(LONGER).size > MOST)
@@ -93,7 +96,7 @@ class ErasingTest {
         val opened = opened("default.db") { name -> userDatabaseDriver(context, name) }
         try {
             assertEquals(
-                "?",
+                "secure_delete=1, default.db, journal_mode=memory, auto_vacuum=1, page_size=4096",
                 "secure_delete=${opened.text("PRAGMA secure_delete")}, ${opened.told}, " +
                     "auto_vacuum=${opened.text("PRAGMA auto_vacuum")}, page_size=${opened.text("PRAGMA page_size")}",
             )
@@ -153,16 +156,19 @@ class ErasingTest {
     }
 
     /**
-     * Runs [body] over a database as the app opens it, and over one that keeps a log of writes. Each says which
-     * journal SQLite reports, so a failure names it.
+     * Runs [body] over a database as the app opens it, then over one for each way SQLite keeps a journal. Each says
+     * which journal SQLite reports, so a failure names it.
      */
     private fun inEachJournal(body: (Opened) -> Unit) {
-        val asTheAppOpensIt = opened("app.db") { name -> userDatabaseDriver(context, name) }
-        val withALog = opened("log.db") { name ->
-            AndroidSqliteDriver(UserDatabase.Schema, context, name, callback = WithALog())
-        }
-        assertTrue(withALog.keepsALog, "The second database keeps no log of writes: ${withALog.told}")
-        listOf(asTheAppOpensIt, withALog).forEach { opened ->
+        val all = listOf(opened("app.db") { name -> userDatabaseDriver(context, name) }) +
+            JOURNALS.map { journal ->
+                val opened = opened("$journal.db") { name ->
+                    AndroidSqliteDriver(UserDatabase.Schema, context, name, callback = WithJournal(journal))
+                }
+                assertEquals(journal, opened.text("PRAGMA journal_mode"), "The database did not take the journal.")
+                opened
+            }
+        all.forEach { opened ->
             try {
                 body(opened)
             } finally {
@@ -180,10 +186,17 @@ class ErasingTest {
         return made
     }
 
-    /** Android's own way to keep a log of writes for a database, asked for as its documents say: while configuring. */
-    private class WithALog : AndroidSqliteDriver.Callback(UserDatabase.Schema) {
+    /**
+     * A database told which journal to keep while it is configured, as Android's documents say a log of writes is
+     * asked for. The others are asked of SQLite itself, as a phone's maker sets one for every database.
+     */
+    private class WithJournal(private val journal: String) : AndroidSqliteDriver.Callback(UserDatabase.Schema) {
         override fun onConfigure(db: SupportSQLiteDatabase) {
-            db.enableWriteAheadLogging()
+            if (journal == "wal") {
+                db.enableWriteAheadLogging()
+            } else {
+                db.query("PRAGMA journal_mode = $journal").use { it.moveToFirst() }
+            }
         }
     }
 
@@ -215,6 +228,9 @@ class ErasingTest {
 
     private companion object {
         val FORMS = listOf(Charsets.UTF_8, Charsets.UTF_16LE, Charsets.UTF_16BE)
+
+        /** Every journal SQLite has. Android's own default is `truncate`, and `wal` where an app asks for a log. */
+        val JOURNALS = listOf("delete", "truncate", "persist", "memory", "off", "wal")
 
         /**
          * A note's first form, and a longer one of about 2,000 characters, the most a note holds: long enough to
