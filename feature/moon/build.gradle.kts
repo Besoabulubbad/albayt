@@ -18,6 +18,12 @@ kotlin {
             implementation(project(":core:analytics")) // the city's choice may be counted; here it is not
             implementation(libs.turbine)
         }
+        // The city's search is pressed and typed into as a finger does, through Compose's test rule.
+        named("androidHostTest").dependencies {
+            implementation(libs.compose.uiTestJunit4)
+            implementation(libs.compose.uiTest)
+            implementation(libs.robolectric.annotations)
+        }
     }
 }
 
