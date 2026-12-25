@@ -1,6 +1,7 @@
 plugins {
     id("albayt.kmp.library")
     id("albayt.koin")
+    id("albayt.radio.table")
 }
 
 kotlin {
@@ -53,8 +54,8 @@ kotlin {
     }
 }
 
-// RadioRealTableTest reads the reciter's timings where the function keeps them; declared, so a cached test result is
-// reused only while they are unchanged.
+// RadioRealTableTest reads the reciter's timings where the function keeps them, and holds the table made from them
+// (albayt.radio.table) to what they give; declared, so a cached test result is reused only while they are unchanged.
 tasks.withType<Test>().configureEach {
     inputs.file(rootProject.layout.projectDirectory.file("firebase/functions/src/timings/ali-jaber.json"))
         .withPathSensitivity(PathSensitivity.RELATIVE)

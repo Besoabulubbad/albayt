@@ -18,6 +18,7 @@ import app.albayt.core.model.Place
 import app.albayt.core.model.SkyPath
 import app.albayt.core.model.SkyPosition
 import app.albayt.core.navigation.AccountKey
+import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.testing.RecordingSink
@@ -132,6 +133,8 @@ class HomeViewModelTest {
         home.effects.test {
             home.onIntent(HomeIntent.OpenQuran)
             assertEquals(HomeEffect.Navigate(QuranHubKey), awaitItem())
+            home.onIntent(HomeIntent.OpenDhikr)
+            assertEquals(HomeEffect.Navigate(DhikrKey), awaitItem())
             home.onIntent(HomeIntent.OpenMoon)
             assertEquals(HomeEffect.Navigate(MoonKey), awaitItem())
             home.onIntent(HomeIntent.OpenAccount)
@@ -143,7 +146,7 @@ class HomeViewModelTest {
     fun a_closed_place_says_soon_and_goes_nowhere() = runAppTest { dispatchers ->
         val home = viewModel(dispatchers)
         home.effects.test {
-            home.onIntent(HomeIntent.OpenClosed())
+            home.onIntent(HomeIntent.OpenClosed(LockedPlace.Diyaa))
             assertTrue(home.state.value.soon)
             home.onIntent(HomeIntent.SoonShown)
             assertFalse(home.state.value.soon)
@@ -156,9 +159,18 @@ class HomeViewModelTest {
         val home = viewModel(dispatchers)
         home.onIntent(HomeIntent.OpenClosed(LockedPlace.Diyaa))
         home.onIntent(HomeIntent.OpenClosed(LockedPlace.Furqan))
-        // ذِكر is being built, not locked: a tap on it is not a wish for a locked place.
-        home.onIntent(HomeIntent.OpenClosed())
         assertEquals(listOf("locked_tap{place=diyaa}", "locked_tap{place=furqan}"), sent.events)
+    }
+
+    @Test
+    fun dhikr_is_open_it_says_nothing_of_soon_and_is_not_counted_as_a_locked_place() = runAppTest { dispatchers ->
+        val home = viewModel(dispatchers)
+        home.effects.test {
+            home.onIntent(HomeIntent.OpenDhikr)
+            assertEquals(HomeEffect.Navigate(DhikrKey), awaitItem())
+        }
+        assertFalse(home.state.value.soon)
+        assertEquals(emptyList(), sent.events)
     }
 
     private fun city(id: Long, name: String, place: Place) =

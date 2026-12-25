@@ -2,12 +2,18 @@ package app.albayt.core.audio
 
 import app.albayt.core.audio.download.RecitationDownloader
 import app.albayt.core.audio.download.RecitationStore
+import app.albayt.core.audio.radio.OnAirStations
+import app.albayt.core.audio.radio.RadioPlayer
+import app.albayt.core.audio.radio.RadioStations
+import app.albayt.core.common.CorrectedClock
+import app.albayt.core.common.SteadyTime
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.koin.core.module.Module
 import org.koin.dsl.module
+import kotlin.time.TimeSource
 
 /** The platform's [AudioEngine], and its storage and scheduler for downloads. */
 internal expect val audioEngineModule: Module
@@ -17,13 +23,21 @@ internal expect val audioEngineModule: Module
  * player lives as long as the app, not as long as a screen: it follows the recitation, and counts «مؤقت النوم», while
  * the app is in the background. The domain gives it the surahs' names, the person's choices and the usage counts.
  *
- * [OneSound] is the app's one: every player over the engine is given it. The radio's player is not here yet: nothing
- * gives a station its table and the start of its loop (`RadioStations`; the map of stage 4, version 6).
+ * [OneSound] is the app's one: every player over the engine is given it, the recitation's and the radio's.
+ *
+ * **The radio** (ADR 0052) has its one [RadioPlayer], which lives as long as the app too. Its stations are the
+ * app's own ([OnAirStations]: a table made at build time and the loop's fixed start), and its clock is the one
+ * [CorrectedClock]: the phone's clock, corrected by the time of the `recitation` function's answers, which
+ * [FunctionRecitationSource] hands it, and held against [SteadyTime]. Only the radio reads that clock; the
+ * recitation's timer and everything else stay on the phone's own. The domain gives the radio its timer's choice and
+ * its usage counts.
  */
 val audioModule: Module = module {
     includes(audioEngineModule)
     single { HttpClient() }
-    single { FunctionRecitationSource(get()) }
+    single<TimeSource.WithComparableMarks> { SteadyTime }
+    single { CorrectedClock(phone = get(), steady = get()) }
+    single { FunctionRecitationSource(get(), clock = get()) }
     single { RecitationStore(get()) }
     single<RecitationSource> { DeviceFirstRecitationSource(get(), get<FunctionRecitationSource>(), get()) }
     single { RecitationDownloader(get(), get<FunctionRecitationSource>(), get(), get(), get()) }
@@ -38,6 +52,21 @@ val audioModule: Module = module {
             clock = get(),
             usage = get(),
             sound = get(),
+        )
+    }
+    single<RadioStations> { OnAirStations() }
+    single {
+        RadioPlayer(
+            stations = get(),
+            source = get(),
+            engine = get(),
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
+            names = get(),
+            clock = get<CorrectedClock>(),
+            sound = get(),
+            usage = get(),
+            choices = get(),
+            steady = get(),
         )
     }
 }

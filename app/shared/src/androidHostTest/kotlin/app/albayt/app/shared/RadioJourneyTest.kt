@@ -1,0 +1,541 @@
+package app.albayt.app.shared
+
+import android.content.Context
+import android.os.Looper
+import android.os.SystemClock
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.work.testing.WorkManagerTestInitHelper
+import app.albayt.core.analytics.AnalyticsSink
+import app.albayt.core.audio.AudioEngine
+import app.albayt.core.audio.EnginePosition
+import app.albayt.core.audio.RecitationSource
+import app.albayt.core.audio.radio.LOOP_BEGAN_MS
+import app.albayt.core.common.AppClock
+import app.albayt.core.common.AppResult
+import app.albayt.core.domain.Listening
+import app.albayt.core.domain.PrepareQuran
+import app.albayt.core.domain.Radio
+import app.albayt.core.model.AyahKey
+import app.albayt.core.model.AyahTiming
+import app.albayt.core.model.RadioOnAir
+import app.albayt.core.model.RadioState
+import app.albayt.core.model.SurahRecitation
+import app.albayt.core.testing.RecordingSink
+import kotlinx.coroutines.runBlocking
+import kotlinx.datetime.TimeZone
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.koin.core.context.GlobalContext
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.time.Duration
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+
+/**
+ * The radio as a person meets it (design v10 R1, W2c; ADR 0052), in the real shell over the real Quran and the
+ * app's own station: its real table, made at build time, and the real start of its loop. Only the sound is not
+ * real, and the time is the test's.
+ *
+ * **The time.** The phone's clock here is the phone's own steady time, counted from a moment the test chose, and
+ * the sound runs on that same time. Both stand still until the test lets time pass: a twentieth of a second at each
+ * look of a wait, or as much as a step says. So what is on air does not depend on how fast the machine is: the
+ * journey begins 75 minutes into سورة البقرة, the second surah of the loop, with آل عمران after it. No connection is
+ * used, and the phone's clock is never corrected.
+ *
+ * **The sound** is every surah as ayahs of ten minutes, so the ayah on air is البقرة ٨ from the 70th minute to the
+ * 80th, and the ninth after it. Both are on the Mushaf's third page; the surah begins on the second.
+ *
+ * **What is counted** is read with the minutes left out where a slow machine could change them: a wait lets time
+ * pass, so a listening of a few seconds may be counted as longer than a minute. The timer's journey, whose minutes
+ * are far from a bucket's edge, reads them.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // the frame of the Mushaf's pages is drawn into a picture
+class RadioJourneyTest {
+
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val sound = Sound()
+    private val sent = RecordingSink()
+
+    private val clock = object : AppClock {
+        private val began = SystemClock.elapsedRealtime()
+        override val timeZone: TimeZone = TimeZone.of("Asia/Amman")
+        override fun now(): Instant = Instant.fromEpochMilliseconds(ON_AIR_MS + SystemClock.elapsedRealtime() - began)
+    }
+
+    private val radio: Radio get() = GlobalContext.get().get()
+    private val listening: Listening get() = GlobalContext.get().get()
+
+    /** What was counted for the radio, in order, with the minutes of a stop left out. */
+    private val counted: List<String>
+        get() = sent.events.filter { it.startsWith("radio_") }.map { it.replace(MINUTES, "minutes_bucket=…") }
+
+    @Before
+    fun open() {
+        val app = RuntimeEnvironment.getApplication()
+        startKoin {
+            modules(
+                appModules + module {
+                    single<Context> { app }
+                    single<AppClock> { clock }
+                    single<AnalyticsSink> { sent }
+                    // The app's own players, over a sound that needs no connection and an engine that makes none.
+                    single<RecitationSource> { Recitations() }
+                    single<AudioEngine> { sound }
+                },
+            )
+        }
+        WorkManagerTestInitHelper.initializeTestWorkManager(app, WorkManagerSetup.configuration())
+        compose.setContent { App() }
+        runBlocking { GlobalContext.get().get<PrepareQuran>()() }
+    }
+
+    @After
+    fun close() = stopKoin()
+
+    // ---- The journey the task names
+
+    @Test
+    fun the_radio_is_played_on_its_card_opened_stopped_played_again_and_the_mushaf_opens_at_the_ayah_on_air() {
+        dhikrOpensFromTheMainPage()
+        theDialOnTheCardPlaysInPlace()
+        theCardsWordsOpenTheRadiosPage()
+        stopEndsItAndPlayJoinsThePresent()
+        theMushafOpensAtTheAyahOnAirAndTheRadioPlaysOn()
+
+        // Back: the radio's page again, still on air.
+        back()
+        see(RADIO_PAGE)
+        see(PAGE_ON_AIR)
+        assertTrue(radioDockShows())
+        assertEquals(
+            listOf("radio_play{from=dhikr}", STOPPED_BY_THE_PERSON, "radio_play{from=radio}", "radio_open_surah{}"),
+            counted,
+            "each sent once, and nothing of the surah, the ayah or the station in any",
+        )
+    }
+
+    /** The main page's row is open: it has no lock, says no «قريبًا», and opens ذِكر, where nothing plays yet. */
+    private fun dhikrOpensFromTheMainPage() {
+        see(DHIKR)
+        // A screen reader is told «مقفل» of a closed place, and nothing of the kind of ذِكر.
+        compose.onNode(hasText(MAIN_PAGE))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, LOCKED))
+        compose.onNode(hasText(DHIKR)).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
+        tap(DHIKR)
+        see(DHIKR_PAGE)
+        see(PRESS_TO_LISTEN)
+        assertEquals(RadioState.Off, radio.state.value)
+        assertFalse(radioDockShows(), "nothing plays: no dock")
+        assertEquals(emptyList(), counted)
+    }
+
+    /** The dial on the card plays in place: the card says what is on air, and the page stays. */
+    private fun theDialOnTheCardPlaysInPlace() {
+        tapSaid(PLAY)
+        see(CARD_ON_AIR)
+        see(DHIKR_PAGE)
+        assertEquals(RadioState.Playing(STATION_ID, RadioOnAir(surah = 2, next = 3)), radio.state.value)
+        assertTrue(sound.playing)
+        assertEquals("https://audio.invalid/2.mp3", sound.loaded, "the surah on air, not the first")
+        assertTrue(sound.at() in MINUTE * 75..MINUTE * 80, "joined where the air is: ${sound.at()} ms in")
+        assertEquals(listOf("radio_play{from=dhikr}"), counted)
+        assertTrue(radioDockShows(), "the radio's dock is on its own page")
+    }
+
+    /** A press on the card's words opens the radio's own page, with the line on air and the one after it. */
+    private fun theCardsWordsOpenTheRadiosPage() {
+        compose.onNode(hasText(RADIO_CARD) and hasText(STATION_NAME)).performSemanticsAction(SemanticsActions.OnClick)
+        see(RADIO_PAGE)
+        see(PAGE_ON_AIR)
+        see(NEXT)
+        listOf("المحطة", "علي جابر ، حفص عن عاصم", "مؤقت النوم", "مطفأ", OPEN_SURAH).forEach(::see)
+        assertTrue(sound.playing, "opening the page does not touch the sound")
+    }
+
+    /**
+     * Stop. A radio has no pause: the engine is emptied, the lines go, and the dock leaves. Three minutes of
+     * silence, then play: it joins the present, not the place where it stopped.
+     */
+    private fun stopEndsItAndPlayJoinsThePresent() {
+        stopOnThePage()
+        see(PRESS_TO_LISTEN)
+        gone(PAGE_ON_AIR)
+        gone(NEXT)
+        assertEquals(RadioState.Off, radio.state.value)
+        wait { sound.stops == 1 && !sound.playing }
+        assertFalse(radioDockShows(), "a stopped radio's dock leaves")
+        assertEquals(listOf("radio_play{from=dhikr}", STOPPED_BY_THE_PERSON), counted)
+
+        val stoppedAt = sound.at()
+        letPass(3 * MINUTE)
+        tapSaid(PLAY)
+        see(PAGE_ON_AIR)
+        assertTrue(sound.at() >= stoppedAt + 3 * MINUTE, "it joined the present: ${sound.at()} after $stoppedAt")
+        assertEquals("radio_play{from=radio}", counted.last(), "counted from the page that started it")
+    }
+
+    /**
+     * «افتح السورة التي تُتلى»: the Mushaf opens at the ayah on air, in البقرة's eighth or ninth ayah, which is on
+     * the third page; the surah's own beginning is on the second. The radio plays on: the reader started no
+     * recitation by being opened, and has no bar and no dock for the radio.
+     */
+    private fun theMushafOpensAtTheAyahOnAirAndTheRadioPlaysOn() {
+        tap(OPEN_SURAH)
+        // The test phone is on mobile data, so the reader asks once about the Mushaf's own fonts.
+        tap(WIFI_ONLY)
+        gone(WIFI_ONLY)
+        see(OF_ALL)
+        see("سورة البقرة")
+        see(THIRD_PAGE)
+        assertFalse(shows("الصفحة ٢"), "at the ayah on air, not at the surah's beginning")
+        assertTrue(radio.state.value is RadioState.Playing && sound.playing)
+        assertFalse(listening.state.value.active)
+        assertFalse(shows(CLOSE_PLAYER), "the reader has no player bar for the radio")
+        assertFalse(radioDockShows(), "and the radio's dock is not in the reader")
+        assertEquals(1, counted.count { it == "radio_open_surah{}" })
+    }
+
+    // ---- One sound
+
+    @Test
+    fun a_recitation_started_in_the_reader_stops_the_radio_which_is_counted_once_and_does_not_come_back() {
+        playOnTheCard()
+        home()
+        assertTrue(radioDockShows())
+
+        // Into the reader, an ayah of the first page, «استمع».
+        tap(QURAN)
+        tap(FIRST_SURAH)
+        tap(WIFI_ONLY)
+        gone(WIFI_ONLY)
+        see(OF_ALL)
+        assertTrue(radio.state.value is RadioState.Playing, "reading does not stop the radio")
+        val ayah = hasContentDescription("$FIRST_SURAH ، الآية ٢،", substring = true)
+        wait { compose.onAllNodes(ayah).fetchSemanticsNodes().size == 1 }
+        compose.onNode(ayah).performSemanticsAction(SemanticsActions.OnClick)
+        tap("استمع")
+
+        // The radio is off at the tap; the reader's bar is the recitation's.
+        see(CLOSE_PLAYER)
+        assertEquals(RadioState.Off, radio.state.value)
+        wait { listening.state.value.active && sound.playing }
+        assertEquals("https://audio.invalid/1.mp3", sound.loaded)
+        assertEquals(
+            listOf("radio_play{from=dhikr}", GAVE_WAY),
+            counted,
+        )
+
+        // On the main page the dock is the recitation's, and the radio's is gone. On ذِكر the card is stopped.
+        home()
+        see(RECITATION_DOCK)
+        assertFalse(radioDockShows())
+        tap(DHIKR)
+        see(PRESS_TO_LISTEN)
+        assertFalse(shows(STOP), "nothing of the radio is left to stop")
+
+        // And the reverse: the radio started here ends the recitation.
+        tapSaid(PLAY)
+        see(CARD_ON_AIR)
+        assertFalse(listening.state.value.active, "the recitation gave way to the radio")
+        assertEquals(
+            listOf("audio_stop{minutes_bucket=…, reason=other_sound}"),
+            sent.events.filter { it.startsWith("audio_stop") }.map { it.replace(MINUTES, "minutes_bucket=…") },
+        )
+        assertEquals(1, counted.count { it.startsWith("radio_stop") }, "the radio's stop was counted once")
+    }
+
+    // ---- The dock
+
+    @Test
+    fun the_dock_on_the_main_page_says_the_station_and_the_surah_on_air_opens_the_radio_and_stops_it() {
+        playOnTheCard()
+        home()
+        wait { radioDockShows() }
+        see(STOP)
+
+        // A tap on its words opens the radio's own page, counted as reached through the dock.
+        compose.onNode(dockWords).performClick()
+        see(RADIO_PAGE)
+        assertEquals("screen_view{screen_name=radio, from=dock}", sent.events.last { it.startsWith("screen_view") })
+        // There a tap on the dock's words goes nowhere: the page is already open.
+        compose.onNode(dockWords).performClick()
+        compose.waitForIdle()
+        back()
+        see(MAIN_PAGE)
+
+        // Its stop ends the radio, and the dock goes.
+        tapSaid(STOP)
+        wait { !radioDockShows() }
+        gone(STOP)
+        assertEquals(RadioState.Off, radio.state.value)
+        wait { sound.stops == 1 && !sound.playing }
+        assertEquals(listOf("radio_play{from=dhikr}", STOPPED_BY_THE_PERSON), counted)
+
+        // It does not come back with the next page.
+        tap(DHIKR)
+        see(PRESS_TO_LISTEN)
+        assertFalse(radioDockShows())
+        assertEquals(1, counted.count { it.startsWith("radio_stop") })
+    }
+
+    // ---- The timer
+
+    @Test
+    fun the_radios_timer_is_chosen_on_its_page_counts_down_and_stops_it_at_the_ayahs_end() {
+        playOnTheCard()
+        compose.onNode(hasText(RADIO_CARD) and hasText(STATION_NAME)).performSemanticsAction(SemanticsActions.OnClick)
+        see(RADIO_PAGE)
+        tap("مؤقت النوم")
+        tap("١٥ د")
+        // The sheet closes, and the row says the time left.
+        gone("ساعة")
+        see("بقيت ١٥ دقيقة")
+        letPass(10 * MINUTE)
+        see("بقيت ٥ دقائق")
+        assertTrue(radio.state.value is RadioState.Playing)
+
+        // The time runs out a little past the 90th minute of the surah, in its tenth ayah, which is heard to its
+        // end at the 100th minute; the row says so meanwhile.
+        letPass(6 * MINUTE)
+        see("حتى نهاية الآية")
+        assertTrue(radio.state.value is RadioState.Playing && sound.playing, "the ayah on air is heard out")
+        letPass(10 * MINUTE)
+        see(PRESS_TO_LISTEN)
+        assertEquals(RadioState.Off, radio.state.value)
+        assertFalse(sound.playing)
+        val end = 100 * MINUTE
+        assertTrue(sound.stoppedAt in end..end + SECOND, "it stopped at the ayah's end: ${sound.stoppedAt} ms")
+        assertFalse(radioDockShows(), "and its dock left")
+        assertEquals(
+            "radio_stop{minutes_bucket=15-45, reason=sleep_timer}",
+            sent.events.last { it.startsWith("radio_stop") },
+            "some twenty-five minutes sounded",
+        )
+        // The choice is kept for the next listening, and the row says it.
+        see("١٥ د")
+    }
+
+    // ---- Helpers
+
+    /** From the main page to ذِكر, and the dial on the radio's card: the radio is on air. */
+    private fun playOnTheCard() {
+        tap(DHIKR)
+        see(PRESS_TO_LISTEN)
+        tapSaid(PLAY)
+        see(CARD_ON_AIR)
+        wait { radio.state.value is RadioState.Playing && sound.playing }
+    }
+
+    /** On the radio's own page the dial and the dock both stop: the dial is the first of the two, at the top. */
+    private fun stopOnThePage() {
+        see(STOP)
+        compose.onAllNodes(hasContentDescription(STOP)).onFirst().performClick()
+        compose.waitForIdle()
+    }
+
+    private val dockWords: SemanticsMatcher = hasText(STATION_NAME) and hasText(PAGE_ON_AIR)
+
+    /** The radio's dock, by its words, which are one thing to press: the station over the line on air. */
+    private fun radioDockShows(): Boolean {
+        compose.waitForIdle()
+        return compose.onAllNodes(dockWords).fetchSemanticsNodes().isNotEmpty()
+    }
+
+    /** Lets [ms] of the phone's time pass, with every look the radio takes in them. */
+    private fun letPass(ms: Long) {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
+        compose.waitForIdle()
+    }
+
+    /** Waits, letting a twentieth of a second of the phone's time pass at each look. */
+    private fun wait(done: () -> Boolean) = compose.waitUntil(WAIT) {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(LOOK_MS))
+        done()
+    }
+
+    private fun saying(label: String): SemanticsMatcher = hasText(label) or hasContentDescription(label)
+
+    private fun shows(label: String): Boolean = compose.onAllNodes(saying(label)).fetchSemanticsNodes().isNotEmpty()
+
+    private fun see(label: String) = wait { shows(label) }
+
+    private fun gone(label: String) = wait { !shows(label) }
+
+    private fun tap(label: String) {
+        see(label)
+        compose.onNode(hasText(label)).performClick()
+        compose.waitForIdle()
+    }
+
+    /** A press on a control that has no words: by what a screen reader hears. Where two say it, the first. */
+    private fun tapSaid(label: String) {
+        see(label)
+        compose.onAllNodes(hasContentDescription(label)).onFirst().performClick()
+        compose.waitForIdle()
+    }
+
+    private fun back() {
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+    }
+
+    /** Back, press by press, until the main page. */
+    private fun home() {
+        var presses = 0
+        while (!shows(MAIN_PAGE)) {
+            assertTrue(presses++ < MOST_PRESSES, "Back did not lead to the main page")
+            back()
+        }
+        see(QURAN)
+    }
+
+    /**
+     * An engine with no sound, whose place runs with the phone's steady time while it plays, as a real engine's
+     * does. It stands still while the test lets no time pass.
+     */
+    private class Sound : AudioEngine {
+        @Volatile var playing = false
+
+        @Volatile var stops = 0
+
+        @Volatile var loaded: String? = null
+
+        /** Where it was when it was last emptied. */
+        @Volatile var stoppedAt = 0L
+        private var ms = 0L
+        private var seen = SystemClock.elapsedRealtime()
+
+        private fun run() {
+            val now = SystemClock.elapsedRealtime()
+            if (playing) ms += now - seen
+            seen = now
+        }
+
+        fun at(): Long {
+            run()
+            return ms
+        }
+
+        override suspend fun load(url: String, title: String) {
+            loaded = url
+            ms = 0
+        }
+        override suspend fun play() {
+            run()
+            playing = true
+        }
+        override suspend fun pause() {
+            run()
+            playing = false
+        }
+        override suspend fun seekTo(ms: Long) {
+            run()
+            this.ms = ms
+        }
+        override suspend fun setSpeed(speed: Float) = Unit
+        override suspend fun position(): EnginePosition {
+            run()
+            return EnginePosition(ms, playing, sounding = playing, ended = false)
+        }
+        override suspend fun stop() {
+            run()
+            stoppedAt = ms
+            playing = false
+            stops++
+        }
+    }
+
+    /** Every surah as ayahs of ten minutes: nothing is fetched. */
+    private class Recitations : RecitationSource {
+        override suspend fun surah(surah: Int): AppResult<SurahRecitation> {
+            val ayahs = (1..AYAHS).map { AyahTiming(AyahKey(surah, it), (it - 1) * TEN_MINUTES, it * TEN_MINUTES) }
+            return AppResult.Success(SurahRecitation(surah, "https://audio.invalid/$surah.mp3", ayahs))
+        }
+    }
+
+    private companion object {
+        const val SECOND = 1_000L
+        const val MINUTE = 60_000L
+        const val TEN_MINUTES = 10 * MINUTE
+        const val AYAHS = 20
+
+        /** How much of the phone's time a look of a wait lets pass: half of what is between two looks of the radio. */
+        const val LOOK_MS = 50L
+
+        /** A stop's minutes, which a wait on a slow machine could move across a bucket's edge. */
+        val MINUTES = Regex("minutes_bucket=[^,]+")
+        const val STOPPED_BY_THE_PERSON = "radio_stop{minutes_bucket=…, reason=user}"
+        const val GAVE_WAY = "radio_stop{minutes_bucket=…, reason=other_sound}"
+
+        /**
+         * The moment the journey begins: 26 December 2026, 01:15:52 UTC. It is the start of the app's loop, 339
+         * whole loops of 91,497,314 ms, the 63 seconds of the first surah, and 75 minutes: so سورة البقرة is on air,
+         * 75 minutes in. The loop's length and the first surah's are the app's table's, which `RadioRealTableTest`
+         * holds to the reciter's timings; were either to change, this journey would say another surah.
+         */
+        const val ON_AIR_MS = LOOP_BEGAN_MS + 339 * 91_497_314L + 63_000L + 75 * MINUTE
+
+        /** The app's one station, by its own code. */
+        const val STATION_ID = "ali_jaber"
+
+        const val QURAN = "قُرآن"
+        const val DHIKR = "ذِكر"
+        const val FIRST_SURAH = "الفاتحة"
+        const val WIFI_ONLY = "على Wi-Fi فقط"
+
+        /** A closed place of the main page: only the main page shows it. */
+        const val MAIN_PAGE = "ضِياء"
+
+        /** What a screen reader is told of a closed place of the main page. */
+        const val LOCKED = "مقفل"
+
+        const val DHIKR_PAGE = "الذكر"
+        const val RADIO_CARD = "القرآن"
+        const val STATION_NAME = "علي جابر"
+        const val PRESS_TO_LISTEN = "اضغط للاستماع"
+        const val PLAY = "شغّل الإذاعة"
+        const val STOP = "أوقف الإذاعة"
+        const val CARD_ON_AIR = "الآن: سورة البقرة"
+        const val RADIO_PAGE = "إذاعة القرآن"
+        const val PAGE_ON_AIR = "على الهواء ، الآن: سورة البقرة"
+        const val NEXT = "بعدها: سورة آل عمران"
+        const val OPEN_SURAH = "افتح السورة التي تُتلى"
+
+        /** The reader: the end of its page bar, the page of the ayah on air, and its player bar's close. */
+        const val OF_ALL = "من ٦٠٤"
+        const val THIRD_PAGE = "الصفحة ٣"
+        const val CLOSE_PLAYER = "أغلق المشغّل"
+
+        /** The recitation's dock, by the line only it has. */
+        const val RECITATION_DOCK = "علي جابر ، تلاوة"
+
+        const val MOST_PRESSES = 8
+        const val WAIT = 30_000L
+    }
+}

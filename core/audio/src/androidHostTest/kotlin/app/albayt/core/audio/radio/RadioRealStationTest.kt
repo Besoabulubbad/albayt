@@ -12,9 +12,8 @@ import kotlin.test.assertTrue
 
 /**
  * The radio's player over the real lengths of the app's one reciter ([reciterTimings]), with each surah on air from
- * its file's start to its last ayah's end: one of the two tables the timings allow, and the one
- * `RecitationPlayer` follows today. Which table a station has is not chosen here (the stage's map, open points 7
- * and 8). Runs on the JVM, on the test's own time.
+ * its file's start to its last ayah's end: the table ADR 0052 chose, which the app holds (`RadioRealTableTest`
+ * proves the two are one). Runs on the JVM, on the test's own time.
  */
 class RadioRealStationTest {
 

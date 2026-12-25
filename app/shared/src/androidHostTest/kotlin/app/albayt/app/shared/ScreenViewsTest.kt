@@ -15,6 +15,7 @@ import app.albayt.core.navigation.MoonRemindersKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.QuranHubKey
+import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.SearchDoor
 import app.albayt.core.navigation.SettingsKey
 import app.albayt.core.testing.RecordingSink
@@ -137,9 +138,29 @@ class ScreenViewsTest {
     }
 
     @Test
-    fun the_page_of_dhikr_is_counted_under_the_plans_name_for_it() {
-        // Its name only: nothing on a screen opens it yet, so it has no door, and no phone sends it.
+    fun dhikr_and_the_radios_own_page_are_counted_under_the_plans_names_with_the_door_each_was_reached_through() {
         assertEquals("dhikr", screenName(DhikrKey).code)
+        assertEquals("radio", screenName(RadioKey).code)
+
+        // The main page's row opens ذِكر; the card's words open the radio's page; Back walks out the same way.
+        views.moved(listOf(HomeKey))
+        views.moved(listOf(HomeKey, DhikrKey))
+        views.moved(listOf(HomeKey, DhikrKey, RadioKey))
+        views.moved(listOf(HomeKey, DhikrKey))
+        views.moved(listOf(HomeKey))
+        // From the main page the radio's dock opens the radio's page: through the dock, not from the main page.
+        views.through(Entry.Dock) { listOf(HomeKey, RadioKey) }
+        assertEquals(
+            listOf(
+                "screen_view{screen_name=main, from=launch}",
+                "screen_view{screen_name=dhikr, from=main}",
+                "screen_view{screen_name=radio, from=dhikr}",
+                "screen_view{screen_name=dhikr, from=back}",
+                "screen_view{screen_name=main, from=back}",
+                "screen_view{screen_name=radio, from=dock}",
+            ),
+            sent.events,
+        )
     }
 
     @Test

@@ -2,6 +2,7 @@ package app.albayt.app.shared
 
 import android.content.Context
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -9,12 +10,11 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.work.testing.WorkManagerTestInitHelper
-import app.albayt.core.analytics.Entry
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.PrepareQuran
-import app.albayt.core.navigation.DhikrKey
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -145,26 +145,25 @@ class NavigationJourneyTest {
     }
 
     @Test
-    fun dhikr_is_built_and_closed_so_its_page_is_opened_directly_and_back_walks_home() {
-        // The main page's row stays closed until the radio can play: a tap says «قريبًا» and goes nowhere.
+    fun dhikr_opens_from_the_main_page_then_the_radios_own_page_and_back_walks_home_step_by_step() {
+        // The main page's row is open: a tap opens the page, and nothing says «قريبًا» on the way.
         tap("ذِكر")
-        see(SOON)
-        see(QURAN)
+        see(DHIKR_PAGE)
+        listOf("تلاوة اليوم", "القرآن", "علي جابر", "اضغط للاستماع").forEach(::see)
+        gone(QURAN)
+        // «قريبًا» is the word of «تلاوة اليوم» alone: once on the page, and no line of confirmation.
+        compose.waitUntil(WAIT) { compose.onAllNodesWithText(SOON).fetchSemanticsNodes().size == 1 }
+
+        // The words of the radio's card open the radio's own page. The card holds its dial in its middle, so it is
+        // pressed as a screen reader presses it, by its own action.
+        compose.onNode(hasText("القرآن") and hasText("علي جابر")).performSemanticsAction(SemanticsActions.OnClick)
+        see(RADIO_PAGE)
+        listOf("المحطة", "مؤقت النوم", "افتح السورة التي تُتلى").forEach(::see)
         gone(DHIKR_PAGE)
 
-        // The page itself is built. No control opens it yet, so it is opened over the main page as a link would.
-        AppEntry.open(listOf(DhikrKey), Entry.Link)
+        back()
         see(DHIKR_PAGE)
-        listOf("تلاوة اليوم", "القرآن", "علي جابر").forEach(::see)
-        gone(QURAN)
-
-        // A press on the dial says «قريبًا» in a line of its own, beside the word on each card: the radio cannot
-        // play yet.
-        compose.waitUntil(WAIT) { compose.onAllNodesWithText(SOON).fetchSemanticsNodes().size == 2 }
-        compose.onNodeWithContentDescription("شغّل الإذاعة").performClick()
-        compose.waitUntil(WAIT) { compose.onAllNodesWithText(SOON).fetchSemanticsNodes().size == 3 }
-        see(DHIKR_PAGE)
-
+        gone(RADIO_PAGE)
         back()
         see(QURAN)
         gone(DHIKR_PAGE)
@@ -213,6 +212,7 @@ class NavigationJourneyTest {
 
         /** The title of ذِكر's own page; the main page's row is «ذِكر». */
         const val DHIKR_PAGE = "الذكر"
+        const val RADIO_PAGE = "إذاعة القرآن"
         const val WAIT = 10_000L
     }
 }

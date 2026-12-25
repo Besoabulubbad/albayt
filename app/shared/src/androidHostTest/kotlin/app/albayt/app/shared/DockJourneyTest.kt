@@ -1,6 +1,7 @@
 package app.albayt.app.shared
 
 import android.content.Context
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.SemanticsMatcher
@@ -12,7 +13,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.analytics.AnalyticsSink
-import app.albayt.core.analytics.Entry
 import app.albayt.core.audio.AudioEngine
 import app.albayt.core.audio.EnginePosition
 import app.albayt.core.audio.RecitationSource
@@ -21,8 +21,10 @@ import app.albayt.core.common.AppResult
 import app.albayt.core.domain.AyahActions
 import app.albayt.core.domain.Listening
 import app.albayt.core.domain.PrepareQuran
+import app.albayt.core.domain.Radio
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahTiming
+import app.albayt.core.model.RadioState
 import app.albayt.core.model.SurahRecitation
 import app.albayt.core.navigation.AboutKey
 import app.albayt.core.navigation.AccountKey
@@ -42,6 +44,7 @@ import app.albayt.core.navigation.MoonWhyKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.QuranHubKey
+import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.SettingsKey
 import app.albayt.core.navigation.SourcesKey
 import app.albayt.core.navigation.WhatWeKeepKey
@@ -65,8 +68,10 @@ import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.time.Duration
 import kotlin.reflect.KClass
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -74,11 +79,18 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 /**
- * The dock as a person meets it (ADR 0051), in the real shell over the real Quran; only the sound is not real. A
- * recitation is started in the reader. The person then walks to every page of the app: the dock is on the main page
- * and on every page of قُرآن, the reader keeps its own bar, and no other page has it, while the sound goes on: not
- * ذِكر either, which is the radio's place and not the recitation's. On the main page the dock is closed, and with
- * that the recitation is over, playing or paused, and is counted once.
+ * The dock as a person meets it (ADR 0051), in the real shell over the real Quran; only the sound is not real. It is
+ * walked once for each sound.
+ *
+ * **A recitation** is started in the reader. The person then walks to every page of the app: the dock is on the
+ * main page and on every page of قُرآن, the reader keeps its own bar, and no other page has it, while the sound goes
+ * on: not ذِكر's pages either, which are the radio's place and not the recitation's. On the main page the dock is
+ * closed, and with that the recitation is over, playing or paused, and is counted once.
+ *
+ * **The radio** is started from its card on the ذِكر page. The same walk: its dock is on the main page, on ذِكر and
+ * on the radio's own page, and on no other: not on قُرآن's pages, and not in the reader, where it plays on with no
+ * bar. On the main page its stop ends it, and the dock goes. The two docks never show together: starting one sound
+ * takes the other's dock away.
  *
  * The pages walked are the keys the app saves and restores ([appNavSerializersModule], which a Konsist test holds to
  * every key there is), and what each page must show is said here key by key ([place]), with no page left to a
@@ -102,6 +114,7 @@ class DockJourneyTest {
     }
 
     private val listening: Listening get() = GlobalContext.get().get()
+    private val radio: Radio get() = GlobalContext.get().get()
 
     @Before
     fun open() {
@@ -168,9 +181,97 @@ class DockJourneyTest {
     }
 
     @Test
-    fun the_recitations_dock_is_not_on_dhikr_which_is_the_radios_place_and_the_sound_goes_on() {
+    fun the_recitations_dock_is_not_on_the_pages_of_dhikr_which_are_the_radios_place_and_the_sound_goes_on() {
         startARecitation()
         walk(Walk.Dhikr)
+    }
+
+    // ---- Where the radio's dock shows
+
+    @Test
+    fun the_radios_dock_is_on_the_main_page_and_on_no_page_of_the_quran_nor_in_the_reader_where_it_plays_on() {
+        runBlocking { GlobalContext.get().get<AyahActions>().newCollection(COLLECTION, listOf(AyahKey(1, 2))) }
+        startTheRadio()
+        walkWithTheRadio(Walk.Quran)
+    }
+
+    @Test
+    fun the_radios_dock_is_on_dhikr_and_on_the_radios_own_page() {
+        startTheRadio()
+        walkWithTheRadio(Walk.Dhikr)
+    }
+
+    @Test
+    fun the_radios_dock_is_on_no_page_of_حسابي_or_the_settings_and_the_sound_goes_on() {
+        startTheRadio()
+        walkWithTheRadio(Walk.Account)
+    }
+
+    @Test
+    fun the_radios_dock_is_on_no_page_of_the_moon_and_the_sound_goes_on() {
+        startTheRadio()
+        tap(MOON)
+        tap("اختر مدينتك لترى الشروق والغروب")
+        tap("عمّان")
+        see("غيّر المدينة")
+        home()
+        walkWithTheRadio(Walk.Moon)
+    }
+
+    // ---- One sound, one dock
+
+    @Test
+    fun stopping_the_radio_from_its_dock_on_the_main_page_ends_it_takes_the_dock_away_and_is_counted_once() {
+        startTheRadio()
+        assertTrue(radioDockShows(), "the radio's dock is on the main page")
+
+        tapSaid(STOP_RADIO)
+        compose.waitUntil(WAIT) { !radioDockShows() }
+        gone(STOP_RADIO)
+        assertEquals(RadioState.Off, radio.state.value)
+        compose.waitUntil(WAIT) { sound.stops == 1 && !sound.playing }
+        assertEquals(listOf("radio_play{from=dhikr}"), sent.events.filter { it.startsWith("radio_play") })
+        assertEquals(
+            listOf("radio_stop{minutes_bucket=0-1, reason=user}"),
+            sent.events.filter { it.startsWith("radio_stop") },
+            "the person's own stop, counted once",
+        )
+
+        // It does not come back with the next page: on ذِكر the card is the stopped card, and nothing stops.
+        tap(DHIKR)
+        see(PRESS_TO_LISTEN)
+        assertFalse(radioDockShows())
+        assertFalse(shows(STOP_RADIO), "a stopped radio leaves no stop behind")
+        assertEquals(1, sent.events.count { it.startsWith("radio_stop") })
+    }
+
+    @Test
+    fun the_radio_started_over_a_recitation_takes_the_docks_place_and_a_recitation_takes_it_back() {
+        startARecitation()
+        assertTrue(dockShows() && !radioDockShows())
+
+        // The radio is started: the recitation is over at the tap, and its dock goes with it.
+        startTheRadio()
+        assertFalse(listening.state.value.active, "the recitation gave way")
+        assertTrue(radioDockShows(), "the radio's dock is on the main page")
+        assertFalse(dockShows(), "and the recitation's is not: never the two together")
+        assertFalse(shows(CLOSE))
+        assertEquals(
+            listOf("audio_stop{minutes_bucket=0-1, reason=other_sound}"),
+            sent.events.filter { it.startsWith("audio_stop") },
+        )
+
+        // A recitation is started in the reader: the radio is off at the tap, and the dock is the recitation's.
+        startARecitation(first = false)
+        assertEquals(RadioState.Off, radio.state.value)
+        assertTrue(dockShows(), "the recitation's dock is back on the main page")
+        assertFalse(radioDockShows(), "and the radio's is gone")
+        assertFalse(shows(STOP_RADIO))
+        assertEquals(
+            listOf("radio_stop{minutes_bucket=0-1, reason=other_sound}"),
+            sent.events.filter { it.startsWith("radio_stop") },
+            "the radio that gave way, counted once",
+        )
     }
 
     // ---- Closing it
@@ -226,20 +327,27 @@ class DockJourneyTest {
     /** Which of the four walks a page is seen on: they are split so that no one of them is long. */
     private enum class Walk { Quran, Account, Moon, Dhikr }
 
-    /** One press on the way to a page: on what says [label], or on what a screen reader is told [label] of. */
-    private data class Step(val label: String, val scrolledTo: Boolean = false)
+    /**
+     * One press on the way to a page: on what says [label], or on what a screen reader is told [label] of. A thing
+     * that holds another button in its middle is pressed [asAScreenReaderDoes], by its own action: the radio's card,
+     * whose middle is its dial.
+     */
+    private data class Step(
+        val label: String,
+        val scrolledTo: Boolean = false,
+        val asAScreenReaderDoes: Boolean = false,
+    )
 
     /**
      * A page of the app: the [walk] it is seen on, the [way] to it from the main page, [landmark], which only it
-     * shows, and whether ADR 0051 gives it the [dock]. A page that no control opens yet has no way of presses: it
-     * is [opened] by its key, over the main page.
+     * shows, and whether ADR 0051 gives it the recitation's [dock], and the [radio]'s.
      */
     private data class Place(
         val walk: Walk,
         val way: List<Step>,
         val landmark: String,
         val dock: Boolean,
-        val opened: AppNavKey? = null,
+        val radio: Boolean = false,
     )
 
     private fun quran(landmark: String, dock: Boolean, vararg way: String) =
@@ -250,21 +358,29 @@ class DockJourneyTest {
     private fun moon(landmark: String, vararg way: String) = Place(Walk.Moon, way.map(::Step), landmark, dock = false)
 
     /**
-     * ADR 0051, page by page: the dock is on the main page and on قُرآن's pages; the reader has its own bar; no
-     * other page has it. No `else`: a new page is decided here before this compiles.
+     * ADR 0051, page by page, for each sound. The recitation's dock is on the main page and on قُرآن's pages; the
+     * reader has its own bar; no other page has it. The radio's is on the main page and on ذِكر's two pages, and on
+     * no other. No `else`: a new page is decided here, for both, before this compiles.
      */
     @Suppress("CyclomaticComplexMethod") // one line for each page: the list is the point
     private fun place(key: AppNavKey): Place = when (key) {
-        HomeKey -> quran(MAIN_PAGE, dock = true)
+        HomeKey -> quran(MAIN_PAGE, dock = true).copy(radio = true)
         QuranHubKey -> quran(FIRST_SURAH, dock = true, QURAN)
         is MushafSearchKey -> quran("بحث متقدم", dock = true, QURAN, "ابحث ، أو اكتب سورة وآية")
         DownloadsKey -> quran("صفحات المصحف", dock = true, QURAN, "خيارات أخرى", "التنزيلات")
         // A collection opened from the shelf, which is the index's third tab.
         is CollectionKey -> quran("خيارات المجموعة", dock = true, QURAN, "المرجعيات", COLLECTION)
         is MushafKey -> quran(OF_ALL, dock = false, QURAN, FIRST_SURAH)
-        // ذِكر is the radio's place: the recitation's dock is not there. Its row on the main page is closed until
-        // the radio can play, so the page is opened by its key.
-        DhikrKey -> Place(Walk.Dhikr, way = emptyList(), landmark = "تلاوة اليوم", dock = false, opened = key)
+        // ذِكر's pages are the radio's place: its dock is there, and the recitation's is not. The radio's own page
+        // opens from the words of its card.
+        DhikrKey -> Place(Walk.Dhikr, listOf(Step(DHIKR)), landmark = "تلاوة اليوم", dock = false, radio = true)
+        RadioKey -> Place(
+            Walk.Dhikr,
+            listOf(Step(DHIKR), Step(RADIO_CARD, asAScreenReaderDoes = true)),
+            landmark = "المحطة",
+            dock = false,
+            radio = true,
+        )
         MoonKey -> moon("غيّر المدينة", MOON)
         MoonMonthKey -> moon("الليلة ١٥ ، البدر", MOON, "الشهر")
         MoonCrescentKey -> moon("هلال محرم", MOON, "الهلال القادم")
@@ -305,14 +421,9 @@ class DockJourneyTest {
         pages.forEach { key ->
             val place = place(key)
             place.way.forEach(::press)
-            place.opened?.let { AppEntry.open(listOf(it), Entry.Link) }
             see(place.landmark)
-            if (place.opened != null) {
-                // A page asked for from outside is counted through the door its ask named, and no other.
-                val reached = sent.events.last { it.startsWith("screen_view") }
-                assertTrue(reached.endsWith("from=link}"), "the page of $key was counted as $reached")
-            }
             assertEquals(place.dock, dockShows(), "the dock on the page of $key")
+            assertFalse(radioDockShows(), "the radio is off: its dock is on no page, the page of $key included")
             if (key is MushafKey) {
                 assertTrue(shows(CLOSE), "the reader has its own player bar, with its close")
             } else if (!place.dock) {
@@ -326,25 +437,70 @@ class DockJourneyTest {
         assertEquals(emptyList(), sent.events.filter { it.startsWith("audio_stop") }, "and no stop was counted")
     }
 
+    /**
+     * The same walk while the radio plays: on each page of [walk] the radio's dock is there or not as ADR 0051 says,
+     * the recitation's is nowhere, and the radio plays on wherever the person is.
+     */
+    private fun walkWithTheRadio(walk: Walk) {
+        val pages = pagesOf(walk)
+        assertTrue(pages.isNotEmpty(), "$walk has pages")
+        pages.forEach { key ->
+            val place = place(key)
+            place.way.forEach(::press)
+            see(place.landmark)
+            assertEquals(place.radio, radioDockShows(), "the radio's dock on the page of $key")
+            assertFalse(dockShows(), "no recitation plays: its dock is on no page, the page of $key included")
+            // Neither the recitation's dock nor the reader's player bar: the reader has no bar for the radio.
+            assertFalse(shows(CLOSE), "no control of the recitation on the page of $key")
+            if (!place.radio) assertFalse(shows(STOP_RADIO), "no control of the radio on the page of $key")
+            assertTrue(radio.state.value is RadioState.Playing && sound.playing, "the radio plays on, on $key")
+            assertEquals(0, sound.stops, "nothing stopped the sound on the way to $key")
+            home()
+        }
+        assertEquals(emptyList(), sent.events.filter { it.startsWith("radio_stop") }, "and no stop was counted")
+        assertEquals(listOf("radio_play{from=dhikr}"), sent.events.filter { it.startsWith("radio_play") })
+    }
+
     private fun press(step: Step) {
         see(step.label)
         val said = compose.onNode(saying(step.label))
         if (step.scrolledTo) said.performScrollTo()
-        said.performClick()
+        if (step.asAScreenReaderDoes) said.performSemanticsAction(SemanticsActions.OnClick) else said.performClick()
         compose.waitForIdle()
+    }
+
+    /**
+     * From the main page to ذِكر, where the dial of the radio's card is pressed, and back out to the main page, where
+     * the radio's dock now is. The sound makes no noise; the radio's own looks at it, which it takes ten times a
+     * second, are let through until it says that it plays.
+     */
+    private fun startTheRadio() {
+        tap(DHIKR)
+        see(PRESS_TO_LISTEN)
+        tapSaid(PLAY_RADIO)
+        compose.waitUntil(WAIT) {
+            shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(LOOK_MS))
+            radio.state.value is RadioState.Playing && sound.playing
+        }
+        // The card says what is on air, and the dock under it does too.
+        see(ON_AIR_NOW, part = true)
+        home()
+        compose.waitUntil(WAIT) { radioDockShows() }
     }
 
     /**
      * From the main page into the reader, an ayah of the first page is pressed, «استمع» in its bar, and back out to
      * the main page, where the dock now is.
      */
-    private fun startARecitation() {
+    private fun startARecitation(first: Boolean = true) {
         tap(QURAN)
         tap(FIRST_SURAH)
         // The test phone is on mobile data, so the reader asks once about the Mushaf's own fonts. This answer
         // fetches nothing.
-        tap("على Wi-Fi فقط")
-        gone("على Wi-Fi فقط")
+        if (first) {
+            tap("على Wi-Fi فقط")
+            gone("على Wi-Fi فقط")
+        }
         see(OF_ALL)
         // The page's second ayah, as a screen reader presses it, by the name it is told before the ayah's words:
         // it is selected, and its bar comes.
@@ -373,10 +529,20 @@ class DockJourneyTest {
         see(QURAN)
     }
 
-    /** The dock, by the line only it has: the reader's bar names the reciter alone. */
+    /** The recitation's dock, by the line only it has: the reader's bar names the reciter alone. */
     private fun dockShows(): Boolean {
         compose.waitForIdle()
         return shows(DOCK_LINE)
+    }
+
+    /**
+     * The radio's dock, by its words, which are one thing to press: the station over the line that says what is on
+     * air. The radio's own page says the two apart, and its card on ذِكر says «الآن: سورة …» without «على الهواء».
+     */
+    private fun radioDockShows(): Boolean {
+        compose.waitForIdle()
+        val words = hasText(STATION) and hasText(DOCK_ON_AIR, substring = true)
+        return compose.onAllNodes(words).fetchSemanticsNodes().isNotEmpty()
     }
 
     private fun saying(label: String): SemanticsMatcher =
@@ -393,11 +559,19 @@ class DockJourneyTest {
         compose.waitForIdle()
     }
 
-    private fun see(label: String) = compose.waitUntil(WAIT) { shows(label) }
+    /** Waits for [label]; with [part], for something whose words hold it. */
+    private fun see(label: String, part: Boolean = false) = compose.waitUntil(WAIT) {
+        val held = if (part) hasText(label, substring = true) else saying(label)
+        compose.onAllNodes(held).fetchSemanticsNodes().isNotEmpty()
+    }
 
     private fun gone(label: String) = compose.waitUntil(WAIT) { !shows(label) }
 
-    /** An engine with no sound: it is where it was put, and says so. */
+    /**
+     * An engine with no sound: it is where it was put, and says so. While it plays its place moves on by a
+     * thousandth of a second at each look, as a place that sounds does: the radio takes a place that moves for
+     * sound, and a recitation is no further for it.
+     */
     private class Sound : AudioEngine {
         @Volatile var playing = false
 
@@ -415,7 +589,10 @@ class DockJourneyTest {
             this.ms = ms
         }
         override suspend fun setSpeed(speed: Float) = Unit
-        override suspend fun position() = EnginePosition(ms, playing, sounding = playing, ended = false)
+        override suspend fun position(): EnginePosition {
+            if (playing) ms++
+            return EnginePosition(ms, playing, sounding = playing, ended = false)
+        }
         override suspend fun stop() {
             playing = false
             stops++
@@ -435,6 +612,25 @@ class DockJourneyTest {
         const val ACCOUNT = "حسابي"
         const val SETTINGS = "الإعدادات"
         const val FIRST_SURAH = "الفاتحة"
+
+        /** The main page's row that opens ذِكر, and the title of the radio's card on that page. */
+        const val DHIKR = "ذِكر"
+        const val RADIO_CARD = "القرآن"
+
+        /** The radio's card while it is stopped, what its dial says to a screen reader, and its dock's stop. */
+        const val PRESS_TO_LISTEN = "اضغط للاستماع"
+        const val PLAY_RADIO = "شغّل الإذاعة"
+        const val STOP_RADIO = "أوقف الإذاعة"
+
+        /** The card's line while the radio plays begins so, and ends with the surah on air. */
+        const val ON_AIR_NOW = "الآن: سورة"
+
+        /** The radio's dock: the station, and the beginning of its line, which ends with the surah on air. */
+        const val STATION = "علي جابر"
+        const val DOCK_ON_AIR = "على الهواء ، الآن: سورة"
+
+        /** How often the radio looks at its sound. */
+        const val LOOK_MS = 100L
 
         /** The collection the walk of قُرآن opens: its name, as its card says it. */
         const val COLLECTION = "آيات الحمد"

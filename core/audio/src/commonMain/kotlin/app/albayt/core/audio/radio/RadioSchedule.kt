@@ -6,11 +6,10 @@ package app.albayt.core.audio.radio
  * first again. Given the moment a loop began and any moment, [at] says which surah is on air, how far into it, which
  * comes after it and when the change comes.
  *
- * **What it does not decide.** How long a surah is on air ([lengthsMs]) is given: whether that is the file's length
- * or the last ayah's end, and whether what a file holds before the first ayah counts, is still open (the stage's map,
- * open points 7 and 8). Where the moment a loop began comes from, and whose clock the moment is read on, is open too
- * (points 1 to 5 and 9). This class reads no clock and nothing else: the same three inputs give the same answer on
- * every phone, at any time.
+ * **What it does not decide.** How long a surah is on air ([lengthsMs]) is given: ADR 0052 says which length that
+ * is, and the table's maker follows it. The moment a loop began, and the clock the moment is read on, are given too.
+ * This class reads no clock and nothing else: the same three inputs give the same answer on every phone, at any
+ * time.
  *
  * **Exact.** Every moment and length is a whole number of milliseconds on one clock, and nothing is added up as time
  * passes: a place is worked out from the two moments alone, so it does not drift however long a loop has run. The

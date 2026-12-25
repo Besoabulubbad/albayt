@@ -21,7 +21,7 @@ class NavigationTest {
         MushafSearchKey(), MushafSearchKey("صبر"), MushafSearchKey(from = SearchDoor.Index),
         MushafSearchKey("صبر", SearchDoor.Reader), DownloadsKey,
         CollectionKey("0b1e6c9a-6f0e-4d0c-9d0b-6a1c2b3d4e5f"),
-        DhikrKey,
+        DhikrKey, RadioKey,
     )
 
     @Test

@@ -22,7 +22,7 @@ A calm, non-profit, source-available app built around the Quran. Arabic first, t
 | The Mushaf | مصحف المدينة 1405H only; its page fonts downloaded once; Digital Khatt as the fallback | [0033](adr/0033-one-printing-1405.md), [0013](adr/0013-mushaf-fonts-download.md), [0004](adr/0004-quran-assets-in-repo.md) |
 | Search and study | Search proven on the whole Quran; roots, forms, related verses, collections | [0012](adr/0012-study-engine.md), [0015](adr/0015-bundled-quran-database.md) |
 | Listening | علي جابر through the Quran Foundation API, QUL timings, Media3 and AVPlayer, downloads, our own speed change | [0007](adr/0007-recitation-audio-quran-foundation.md), [0024](adr/0024-recitation-playback-media3.md), [0025](adr/0025-recitation-timings-from-qul.md), [0034](adr/0034-recitation-downloads.md), [0035](adr/0035-voice-at-other-speeds.md) |
-| The radio | One station per reciter; a value in Firebase says what each station plays now, and every phone joins that moment | [0031](adr/0031-v9-main-page-radio-moon.md), [0038](adr/0038-design-v10-answers.md) |
+| The radio | One station per reciter; what a station plays now is worked out on the phone, from a table in the app and the clock, and every phone joins that moment. Nothing is stored and no service runs | [0031](adr/0031-v9-main-page-radio-moon.md), [0052](adr/0052-the-radio-place-is-worked-out-from-a-schedule-and-the-clock.md) |
 | The live | Voice only; a self-hosted server on the owner's MacBook for now; our own small service for accounts and roles; tracking by hand first; the chat on the reciter's switch | [0036](adr/0036-design-v10-final.md), [0038](adr/0038-design-v10-answers.md); two ADRs to come (stage 5) |
 | Privacy and usage data | Usage counts and crash reports from an allow-list, on until the person turns one switch off, never for a person who holds a role; no recordings of lives; chat deleted when a live ends | [0039](adr/0039-usage-data-v10.md), [the tracking plan](analytics/tracking-plan.md) |
 | Roles and access | Five levels, from the top owner to a member; owners are named on the server; a «مشرف أول» gives the moderator and reciter roles; a part of the app can be closed, open for chosen people, or open for everyone | [0040](adr/0040-roles-and-access.md), [0041](adr/0041-round-2-and-the-apps-own-update.md) |
@@ -123,8 +123,8 @@ What is built and what is left, frame by frame, with a proposed cut into small v
 
 - The ذِكر page (W2c) with the daily reading's card as a placeholder; the notification question before the first reminder (X1).
 - The radio (R1, R2, R3): the dial, stations, the sleep timer, the notification and the lock screen. Its player shows that it is loading until the sound starts, as in قُرآن (owner, 2026-12-23).
-- What is on air is read from Firebase: the shape of that value and what keeps it moving are designed here, with an ADR.
-   - *Exit:* two phones with their clocks set apart play the same moment; the radio keeps playing in the background, yields to a recitation or a live, and says so when there is no connection.
+- What is on air is worked out on the phone (ADR [0052](adr/0052-the-radio-place-is-worked-out-from-a-schedule-and-the-clock.md), which replaces "read from Firebase"): a table in the app, made at build time from the reciter's timings, the one moment the loop began, and the phone's clock, corrected by the time of the `recitation` function's answers. Nothing is stored and no service runs.
+   - *Exit:* two phones with their clocks set apart play the same moment, within 2 seconds, measured; the radio keeps playing in the background, yields to a recitation or a live, plays with no connection from downloaded surahs, and says so when the surah on air is not on the phone and cannot be fetched.
 
 ### 5. The live
 

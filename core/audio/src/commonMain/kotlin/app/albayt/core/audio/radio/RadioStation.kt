@@ -17,9 +17,9 @@ data class StationSurah(val lengthMs: Long, val startMs: Long = 0)
  * and [loopBeganMs] is a moment at which the first surah began, in milliseconds since 1970 on the clock the
  * [RadioPlayer] is given. Where a place on air is, for any moment, follows from these two alone ([RadioSchedule]).
  *
- * **What it does not decide.** Which length a surah has on air, and whether what a file holds before its first ayah
- * is on air, is whoever fills the table's to say (the stage's map, open points 7 and 8): the first is [StationSurah]'s
- * length, the second its start. Where the table and the loop's start come from is not decided either (points 1 to 5).
+ * **What a surah's time on air is** is ADR 0052's to say, and the table's maker follows it (the `albayt.radio.table`
+ * plugin): from the beginning of the surah's file, so what is recited before the first ayah is on air too, to the
+ * end of its last ayah. This class takes any table.
  *
  * It is refused when the table is empty, when a length is zero or less, when a start is below zero, or when the loop
  * is longer than can be counted.
@@ -40,9 +40,8 @@ data class RadioStation(val id: String, val table: List<StationSurah>, val loopB
 }
 
 /**
- * Where a station's table and the start of its loop come from. This is the seam the radio's source of the moment
- * sits behind (the stage's map, version 6): the player asks it at every start, so a station that was changed is
- * joined as it is now.
+ * Where a station's table and the start of its loop come from: in the app, from the app itself ([OnAirStations],
+ * ADR 0052). The player asks at every start.
  *
  * A failure for lack of a connection is said as such; any other is said as a failure.
  */

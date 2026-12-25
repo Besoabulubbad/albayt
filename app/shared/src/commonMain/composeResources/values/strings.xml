@@ -7,6 +7,11 @@
     <string name="shell_dock_pause">أوقف</string>
     <string name="shell_dock_close">أغلق المشغّل</string>
     <string name="shell_dock_loading">يُحمَّل الصوت</string>
+    <!-- The dock for the radio (design answers, "One dock, one sound": the station, the surah on air, «على الهواء», and stop). The station is named by its reciter; the line is R1's own (COPY.md), where %1$s is the surah's name; «أوقف الإذاعة» is what the dial's stop says too. -->
+    <string name="shell_dock_radio_station">علي جابر</string>
+    <string name="shell_dock_radio_now">على الهواء ، الآن: سورة %1$s</string>
+    <string name="shell_dock_radio_on_air">على الهواء</string>
+    <string name="shell_dock_radio_stop">أوقف الإذاعة</string>
     <!-- The app's own update (design v10 U1 to U5; words from design/v10/DESIGN-ANSWERS-v10.md, round 2, point 4) -->
     <string name="shell_update_available">تحديث متوفر</string>
     <string name="shell_update_version">الإصدار %1$s</string>
