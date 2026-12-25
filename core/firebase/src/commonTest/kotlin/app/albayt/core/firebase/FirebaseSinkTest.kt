@@ -19,7 +19,7 @@ class FirebaseSinkTest {
     private val waiting = FakeWaiting()
 
     @Test
-    fun `events, properties and the switch go to firebase as they are`() = runTest {
+    fun `events and properties and the switch go to firebase as they are`() = runTest {
         val sink = sink(asked = { true })
         sink.log("locked_tap", mapOf("place" to "diyaa"))
         sink.setUserProperty("theme", "dark")
@@ -31,7 +31,7 @@ class FirebaseSinkTest {
     }
 
     @Test
-    fun `a crash kept while the switch was off is deleted, never sent when it is turned on again`() = runTest {
+    fun `a crash kept while the switch was off is deleted and never sent when it is turned on again`() = runTest {
         val sink = sink(asked = { true })
         // The app starts with the switch off: whatever waits is deleted.
         sink.setCollectionEnabled(false)
@@ -85,7 +85,7 @@ class FirebaseSinkTest {
     }
 
     @Test
-    fun `an install that could not be asked for waits, and is asked for when the app next starts`() = runTest {
+    fun `an install that could not be asked for waits and is asked for when the app next starts`() = runTest {
         val first = sink(asked = { false })
         counting.install = INSTALL
         first.forgetThisPhone()
