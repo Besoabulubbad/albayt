@@ -51,6 +51,7 @@ import app.albayt.core.navigation.Navigator
 import app.albayt.core.navigation.NoteKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.navigation.RadioKey
+import app.albayt.core.navigation.RadioSettingsKey
 import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsKey
 import app.albayt.core.navigation.SettingsMoonKey
@@ -95,6 +96,8 @@ internal fun screenName(key: AppNavKey): ScreenName = when (key) {
     is NoteKey -> ScreenName.Note
     DhikrKey -> ScreenName.Dhikr
     RadioKey -> ScreenName.Radio
+    // The radio's page with the sheet of its settings open over it: the same screen, reached from الإعدادات.
+    RadioSettingsKey -> ScreenName.Radio
 }
 
 /**

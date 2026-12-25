@@ -25,6 +25,7 @@ import app.albayt.core.domain.Look
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.model.MonthCount
+import app.albayt.core.model.SleepTimer
 import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
 import app.albayt.core.ui.lines
@@ -37,6 +38,11 @@ import app.albayt.feature.account.resources.settings_appearance
 import app.albayt.feature.account.resources.settings_form
 import app.albayt.feature.account.resources.settings_keep_about
 import app.albayt.feature.account.resources.settings_line_month
+import app.albayt.feature.account.resources.settings_line_radio_autoplay_off
+import app.albayt.feature.account.resources.settings_line_radio_autoplay_on
+import app.albayt.feature.account.resources.settings_line_radio_timer_hour
+import app.albayt.feature.account.resources.settings_line_radio_timer_minutes
+import app.albayt.feature.account.resources.settings_line_radio_timer_off
 import app.albayt.feature.account.resources.settings_line_reminders_off
 import app.albayt.feature.account.resources.settings_line_reminders_on
 import app.albayt.feature.account.resources.settings_line_text_size
@@ -44,6 +50,7 @@ import app.albayt.feature.account.resources.settings_moon
 import app.albayt.feature.account.resources.settings_off
 import app.albayt.feature.account.resources.settings_on
 import app.albayt.feature.account.resources.settings_privacy
+import app.albayt.feature.account.resources.settings_radio
 import app.albayt.feature.account.resources.settings_title
 import app.albayt.feature.account.resources.settings_update
 import app.albayt.feature.account.resources.update_available
@@ -82,6 +89,9 @@ import org.jetbrains.compose.resources.stringResource
  *   one line that says the present choice in words, and the chevron. Each opens a page of its own, where the controls
  *   have room and keep their explanations ([AppearanceSettingsScreen], [TextFormSettingsScreen],
  *   [MoonSettingsScreen]). The same pages open from the places themselves.
+ * - **«الإذاعة»,** the fourth of those rows, opens no page of الإعدادات: the radio's settings are a sheet over the
+ *   radio's own page (R3), and the row opens that page with the sheet over it. Its line says the timer's choice
+ *   and whether the radio starts when ذِكر is opened.
  * - **«الخصوصية»** keeps its one row, the way to «ما نحفظه عنك».
  * - **«التحديث»,** last, is as it was (U7, U8): its row in each of its states, what a found version brings, and the
  *   switch «النسخ المبكرة» in the app that updates itself only (ADR 0043), drawn as the board's switch rows are: its
@@ -116,6 +126,10 @@ fun SettingsScreen(
                 Divider()
                 PlaceRow(Res.string.settings_moon, moonLine(state.monthCount, state.moonReminders), AppIcon.Calendar) {
                     onIntent(SettingsIntent.OpenMoon)
+                }
+                Divider()
+                PlaceRow(Res.string.settings_radio, radioLine(state.radioTimer, state.radioAutoplay), AppIcon.OnAir) {
+                    onIntent(SettingsIntent.OpenRadio)
                 }
             }
             SectionHeader(stringResource(Res.string.settings_privacy), Modifier.sectionSpace())
@@ -172,6 +186,27 @@ private fun moonLine(count: MonthCount, reminders: Boolean?): String {
         true -> formatter().parts(month, stringResource(Res.string.settings_line_reminders_on))
         false -> formatter().parts(month, stringResource(Res.string.settings_line_reminders_off))
     }
+}
+
+/**
+ * «مؤقت النوم مطفأ ، لا تبدأ عند فتح ذِكر»: the radio's two choices as its own settings keep them (R3). The timer is
+ * said by its choice, with the minute written whole («مؤقت النوم ٣٠ دقيقة», «مؤقت النوم ساعة»): the time left on one
+ * that counts is the radio's page's to say. Then whether «شغّلها عند فتح ذِكر» is on: «تبدأ عند فتح ذِكر», or that
+ * it does not.
+ */
+@Composable
+private fun radioLine(timer: SleepTimer, autoplay: Boolean): String {
+    val format = formatter()
+    val sleep = when (timer) {
+        SleepTimer.Off -> stringResource(Res.string.settings_line_radio_timer_off)
+        SleepTimer.Sixty -> stringResource(Res.string.settings_line_radio_timer_hour)
+        SleepTimer.Fifteen, SleepTimer.Thirty ->
+            stringResource(Res.string.settings_line_radio_timer_minutes, format.digits(timer.minutes))
+    }
+    val onOpening = stringResource(
+        if (autoplay) Res.string.settings_line_radio_autoplay_on else Res.string.settings_line_radio_autoplay_off,
+    )
+    return format.parts(sleep, onOpening)
 }
 
 /** The update's row in the state it is in (U8). */

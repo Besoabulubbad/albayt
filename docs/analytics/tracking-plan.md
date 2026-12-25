@@ -2,7 +2,7 @@
 
 What «البيت» collects about its use, and how that becomes decisions (ADR [0008](../adr/0008-analytics-and-crash-reporting.md), [0020](../adr/0020-analytics-v7.md), [0039](../adr/0039-usage-data-v10.md)). It exists so the app can be improved from what people do, without waiting for a report or a review. **Every event the app sends is listed here, and each answers a question below. No question, no event.** What Firebase adds by itself is listed too. Owned by the analysis agent (`.claude/agents/analytics-analyst.md`); changed only through a reviewed PR.
 
-- **Status:** v3.13, 2026-12-26 (v3 of 2026-12-23, amended thirteen times: "Changes in v3.1" to "Changes in v3.13"), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
+- **Status:** v3.14, 2026-12-26 (v3 of 2026-12-23, amended fourteen times: "Changes in v3.1" to "Changes in v3.14"), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
 
 ## What we want to know
 
@@ -334,7 +334,7 @@ These hold no phone and no person, so they are not part of the switch:
 
 Kept current with every version that changes it; the dated sections after it say what changed and when.
 
-- **From the app's shell:** `screen_view` for every screen, with its door (`launch`, `back`, `notification`, `dock`, or the screen before it), and the user properties. `dhikr` is reached from `main`, and `radio` from `dhikr` or through the radio's `dock`.
+- **From the app's shell:** `screen_view` for every screen, with its door (`launch`, `back`, `notification`, `dock`, or the screen before it), and the user properties. `dhikr` is reached from `main`, and `radio` from `dhikr`, through the radio's `dock`, or from `settings` (the row «الإذاعة», which opens the radio's page with its settings over it).
 - **The main page:** nothing of its own. `locked_tap` is no longer sent since v3.11: nothing is locked on the main page. **The Moon:** `moon_city`.
 - **الإعدادات and its pages:** `setting_change` for `theme` and `text_size` (from «المظهر»), `text_form` (from «عرض الآيات وأسماء السور»), `month_start` (from «القمر») and `early_versions` (from الإعدادات itself). Each page is a `screen_view` of its own (`appearance_settings`, `text_form_settings`, `moon_settings`), whose `from` says which way in was taken: `settings`, or the place itself (`index` for the form of text, `moon_month` for the moon's).
 - **«إعدادات القراءة»:** `setting_change` for `page_colour`, `keep_screen_on`, `hide_bars`, `listen_until` (`surah_end`, `hizb_end`, `quarter_end`) and `sleep_timer` (`off`, `15`, `30`, `60`), each time the setting changes; a choice made again sends nothing, and neither does a timer's time chosen again to start it over. `chosen_ayah` waits for the way to pick an ayah. `tap_opens` waits for its control, which waits for «دراسة».
@@ -349,6 +349,15 @@ Kept current with every version that changes it; the dated sections after it say
 - **The radio:** `radio_play` (`dhikr`, `radio`), `radio_stop` (`user`, `sleep_timer`, `other_sound`, `error`) and `radio_open_surah`, as "When the radio is counted" says. `station_change` waits for a second station. **The radio's settings (R3):** `setting_change` for `radio_autoplay` (`on`, `off`), each time the switch changes. `radio_stop_on_live`, `radio_data_saver` and `radio_lock_screen` wait for their switches, which are not drawn; the radio's timer sends nothing, as before; the sheet is not a screen and sends no `screen_view` (`radio_settings` is sent by nothing).
 - **Not yet:** the player's `media_control` (the owner, 25 December 2026: it waits for the radio's stage; until then nothing measures whether people reach for a control on the pages where the dock no longer shows, ADR 0051), and the live's events, come as their screens are built in the new look; `permission_answer` is owed where a leave is asked; `search_zero` waits for its separate place. Nothing is sent on the iPhone.
 - **Nobody signs in yet, so nobody is known to hold a role: until accounts exist the owner's own phone is counted like any other,** unless its switch is off.
+
+## Changes in v3.14 (26 December 2026, with the row «الإذاعة» of الإعدادات)
+
+**Not yet read by the analysis agent.**
+
+- **`screen_view` of `radio` can now have `from` `settings`.** الإعدادات has a fourth row, «الإذاعة», which opens the radio's own page with the sheet of its settings over it. It is the radio's screen, not a page of settings, so it is counted as `radio`; the door says that the row was the way in. Against `radio` from `dhikr` and from `dock`, it answers whether the row is used (Q2).
+- **The row sends nothing of its own,** and the sheet is still not a screen (v3.13). A switch changed in the sheet is `setting_change` `radio_autoplay` whichever way the sheet was opened; the events do not say which.
+- **`radio` from `settings` is a visit to the settings, not to the radio:** nothing plays by it. Reach of the radio as a place is read from `radio_play`, as before, never from this `screen_view`.
+- No event, no parameter and no value was added: `from` takes any `screen_name`.
 
 ## Changes in v3.13 (26 December 2026, with the radio's settings)
 

@@ -21,6 +21,7 @@ import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.NoteKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.navigation.RadioKey
+import app.albayt.core.navigation.RadioSettingsKey
 import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsKey
 import app.albayt.core.navigation.SettingsMoonKey
@@ -70,6 +71,7 @@ private fun recitationsDockShowsOn(key: AppNavKey): Boolean = when (key) {
     // ذِكر's pages are the radio's place, not the recitation's.
     DhikrKey -> false
     RadioKey -> false
+    RadioSettingsKey -> false
     // The Moon's pages.
     MoonKey -> false
     MoonMonthKey -> false
@@ -98,6 +100,8 @@ private fun radiosDockShowsOn(key: AppNavKey): Boolean = when (key) {
     // its card, and the dial of its own page (R1). So neither has the dock, as the reader has none.
     DhikrKey -> false
     RadioKey -> false
+    // The same page, with the sheet of its settings open over it.
+    RadioSettingsKey -> false
     // قُرآن's pages are the recitation's place, not the radio's.
     QuranHubKey -> false
     is MushafSearchKey -> false

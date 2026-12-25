@@ -18,6 +18,7 @@ import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.NoteKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.navigation.RadioKey
+import app.albayt.core.navigation.RadioSettingsKey
 import app.albayt.core.navigation.SearchDoor
 import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsKey
@@ -93,6 +94,17 @@ class ScreenViewsTest {
         views.moved(listOf(HomeKey, SettingsKey, SettingsMoonKey))
         views.moved(listOf(HomeKey, SettingsKey, SettingsMoonKey, MoonRemindersKey))
         assertEquals("screen_view{screen_name=moon, from=moon_settings}", sent.events.last())
+    }
+
+    @Test
+    fun the_radios_settings_opened_from_the_settings_are_the_radios_page_reached_from_there() {
+        assertEquals("radio", screenName(RadioSettingsKey).code)
+        views.moved(listOf(HomeKey, AccountKey, SettingsKey))
+        views.moved(listOf(HomeKey, AccountKey, SettingsKey, RadioSettingsKey))
+        assertEquals("screen_view{screen_name=radio, from=settings}", sent.events.last())
+        // Back from the page: الإعدادات again. The sheet's own closing moved no page and sent nothing.
+        views.moved(listOf(HomeKey, AccountKey, SettingsKey))
+        assertEquals("screen_view{screen_name=settings, from=back}", sent.events.last())
     }
 
     @Test

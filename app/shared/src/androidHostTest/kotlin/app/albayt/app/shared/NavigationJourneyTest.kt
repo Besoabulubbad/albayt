@@ -113,7 +113,7 @@ class NavigationJourneyTest {
         see("عن البيت")
         tap(SETTINGS)
         // الإعدادات is a short list: a row for each place's settings, then the privacy and the update.
-        listOf(LOOK, TEXT_FORM, "القمر", "الخصوصية", "ما نحفظه عنك", "التحديث").forEach(::see)
+        listOf(LOOK, TEXT_FORM, "القمر", RADIO, "الخصوصية", "ما نحفظه عنك", "التحديث").forEach(::see)
         back()
 
         tap("عن البيت")
@@ -155,6 +155,49 @@ class NavigationJourneyTest {
         see("بداية الشهر من البدر ، التنبيهات متوقفة")
 
         // Back walks out the way it came in: الإعدادات, then حسابي, then the main page.
+        back()
+        see("عن البيت")
+        back()
+        see(QURAN)
+    }
+
+    @Test
+    fun the_radios_row_of_the_settings_opens_the_radios_page_with_its_settings_over_it_and_says_what_was_chosen() {
+        tap(ACCOUNT)
+        tap(SETTINGS)
+        // As the app starts: no timer, and the radio does not start by itself.
+        see(RADIO)
+        see("مؤقت النوم مطفأ ، لا تبدأ عند فتح ذِكر")
+
+        // The row opens the radio's own page with the sheet of its settings open over it: the same sheet its gear
+        // opens, with the same controls.
+        tap(RADIO)
+        see(RADIO_SETTINGS)
+        listOf("مطفأ", "١٥ د", "٣٠ د", "ساعة", AUTOPLAY, "تكمل آخر محطة").forEach(::see)
+        // The page under the sheet is the radio's.
+        listOf("إذاعة القرآن", "المحطة", "اضغط للاستماع").forEach(::see)
+        tap("٣٠ د")
+        tap(AUTOPLAY)
+
+        // Back closes the sheet and leaves the person on the radio's page, where the timer's row says the choice.
+        back()
+        gone(AUTOPLAY)
+        see("إذاعة القرآن")
+        see("افتح السورة التي تُتلى")
+        see("٣٠ د")
+
+        // Back again returns to الإعدادات, whose row says what was chosen there. Nothing was started.
+        back()
+        see("الخصوصية")
+        see("مؤقت النوم ٣٠ دقيقة ، تبدأ عند فتح ذِكر")
+        gone("إذاعة القرآن")
+
+        // Opened once more, the sheet is over the page again, with what was chosen; and Back walks all the way out.
+        tap(RADIO)
+        see(AUTOPLAY)
+        back()
+        back()
+        see("الخصوصية")
         back()
         see("عن البيت")
         back()
@@ -265,6 +308,9 @@ class NavigationJourneyTest {
         const val SEARCH = "ابحث ، أو اكتب سورة وآية"
         const val SOON = "قريبًا"
         const val SETTINGS = "الإعدادات"
+        const val RADIO = "الإذاعة"
+        const val RADIO_SETTINGS = "إعدادات الإذاعة"
+        const val AUTOPLAY = "شغّلها عند فتح ذِكر"
 
         /** Two of the rows of الإعدادات, and the line that is on the second one's page alone. */
         const val LOOK = "المظهر"

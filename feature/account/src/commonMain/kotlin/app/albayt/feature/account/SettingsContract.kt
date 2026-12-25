@@ -2,6 +2,7 @@ package app.albayt.feature.account
 
 import app.albayt.core.domain.Look
 import app.albayt.core.model.MonthCount
+import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.TextForm
 import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.platform.AppVersion
@@ -43,6 +44,8 @@ data class UpdateRow(
  *   [monthCount] (how the person counts the month) and [moonReminders].
  * - [moonReminders] is whether the moon reminds of anything: one of its three reminders, or a notable moment's bell.
  *   It is null in a build that cannot remind, whose row then says the count alone.
+ * - [radioTimer] and [radioAutoplay] are the radio's own choices, «مؤقت النوم» and «شغّلها عند فتح ذِكر», as its
+ *   settings keep them (design v10 R3). They are changed there, in the radio's sheet, and only said here.
  * - [earlyVersions] is whether the person takes every tried version before it becomes the newest for everyone
  *   (ADR 0043).
  */
@@ -53,6 +56,8 @@ data class SettingsUiState(
     val moonReminders: Boolean? = null,
     val monthCount: MonthCount = MonthCount.Crescent,
     val textForm: TextForm = TextForm.Printed,
+    val radioTimer: SleepTimer = SleepTimer.Off,
+    val radioAutoplay: Boolean = false,
 ) : UiState
 
 sealed interface SettingsIntent : UiIntent {
@@ -66,6 +71,9 @@ sealed interface SettingsIntent : UiIntent {
 
     /** The row «القمر». */
     data object OpenMoon : SettingsIntent
+
+    /** The row «الإذاعة». */
+    data object OpenRadio : SettingsIntent
 
     /** The row «ما نحفظه عنك» under «الخصوصية». */
     data object OpenWhatWeKeep : SettingsIntent

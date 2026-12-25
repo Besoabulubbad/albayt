@@ -581,6 +581,13 @@ Also decided while building, where the package is silent:
   - **The Moon's page of settings is in the look the person chose,** not always dark as the Moon's pages are: it is a page of الإعدادات, and it is the same page whichever way it is opened.
   - **The index's way in** is a second row of its ⋮ menu, under «التنزيلات», named as the row of الإعدادات is.
   - **The row «الإعدادات» on حسابي keeps its line,** «المظهر ، حجم الخط ، التحديث».
+  - **The fourth row, «الإذاعة»** (26 December 2026, once the radio's settings were built; `docs/specs/screens/account.md`).
+    - **Its line** is the timer's choice and whether the radio starts when ذِكر is opened: «مؤقت النوم مطفأ ، لا تبدأ عند فتح ذِكر», «مؤقت النوم ٣٠ دقيقة ، تبدأ عند فتح ذِكر», «مؤقت النوم ساعة ، …». «مؤقت النوم», «مطفأ», «ساعة» and «عند فتح ذِكر» are R3's own words. «تبدأ» and «لا تبدأ» are ours: R3's switch is a command, «شغّلها عند فتح ذِكر», and a line that says a state cannot repeat a command; «مفعّل» and «متوقف» after it would be longer than the row at 320 dp.
+    - **«١٥ دقيقة», not R3's «١٥ د»:** the short form is for a segment's width; in a sentence the word is written whole, as a screen reader already hears it.
+    - **The choice, not the time left.** A timer that counts is the radio's page's to say; here the line would tick on a page of settings.
+    - **It opens the radio's page with R3's sheet over it,** not a page of الإعدادات with the controls drawn again: R3 is a sheet over R1 on the board, and a setting has one control. Back closes the sheet onto the radio's page, as it does when the gear opened it, and Back again returns to الإعدادات.
+    - **Its icon** is `radio`, the radio's own in the set (its card's, and «المحطة»'s).
+    - **For the designer:** whether the row should lead to the sheet over the radio's page, as built, or whether the radio's settings want a page of their own like the other three.
 
 ### Still owed to the designer by engineering
 
