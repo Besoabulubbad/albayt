@@ -203,7 +203,12 @@ class ListeningRowsTest {
             assertTrue(row.left >= screen.left && row.right <= screen.right, "$title is inside the screen: $row")
             listOf(title, value).forEach { words ->
                 val text = compose.onNodeWithText(words, useUnmergedTree = true)
-                assertFalse(layout(words).hasVisualOverflow, "«$words» is whole")
+                val l = layout(words)
+                assertFalse(
+                    l.hasVisualOverflow,
+                    "«$words» is whole: size ${l.size}, paragraph ${l.multiParagraph.width} x ${l.multiParagraph.height}, " +
+                        "w ${l.didOverflowWidth} h ${l.didOverflowHeight} lines ${l.lineCount} max ${l.layoutInput.constraints}",
+                )
                 // Right to left: the words start at the right, and the arrow is at the row's left end.
                 val bounds = text.getBoundsInRoot()
                 assertTrue(bounds.left >= row.left + arrow, "«$words» keeps clear of the arrow: $bounds in $row")
