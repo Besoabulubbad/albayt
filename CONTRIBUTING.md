@@ -17,7 +17,7 @@ Thank you for wanting to help. This is a non-profit app used by real people to r
 
 ## Making a change
 
-1. Fork, then branch from `main`: `feat/<module>-<short-name>` or `fix/<module>-<short-name>`.
+1. Fork (for the purpose of offering a change: see "Licence" below), then branch from `main`: `feat/<module>-<short-name>` or `fix/<module>-<short-name>`.
 2. Keep the change small and focused; one screen or one concern per PR.
 3. Commit with [Conventional Commits](https://www.conventionalcommits.org/): `feat(mushaf): add saved-page ribbon`. The scope is the module name.
 4. Run the checks locally (commands in `CLAUDE.md`), including screenshot tests.
@@ -30,4 +30,10 @@ New library, pattern, or a change to an accepted decision: copy `docs/adr/0000-t
 
 ## Licence
 
-By contributing you agree that your code is released under the [PolyForm Noncommercial 1.0.0 licence](LICENSE). Third-party content keeps its own terms ([THIRD_PARTY.md](THIRD_PARTY.md)).
+The code is under [PolyForm Strict 1.0.0](LICENSE): it may be read and run for a non-commercial purpose, and not changed or published ([USING.md](USING.md), ADR 0053). Contributing is the one use of more that is agreed with everyone in advance:
+
+- **You may copy and change the code for one purpose: to prepare a change and offer it to this repository** as a pull request. A fork you make for that is for that; it is not a copy to publish, to build on, or to keep going on its own.
+- **What you offer stays yours, and you give the project the right to keep it.** By opening a pull request you say that the change is your own work, or that you have the right to offer it, and you give the project's owner a lasting, worldwide, free right, which you cannot take back, to use it, change it, publish it and license it as part of the project, under these terms or others. You keep the copyright in what you wrote.
+- **Nothing here gives a right to the rest.** For any other use of the project, ask first ([USING.md](USING.md)).
+
+Third-party content keeps its own terms ([THIRD_PARTY.md](THIRD_PARTY.md)).

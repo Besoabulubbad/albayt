@@ -46,7 +46,7 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0027](0027-halaqat-live-rooms.md) | الحلقات: the house hosts communities' live recitation, voice only, on LiveKit | superseded by 0036 | 2026-12-06 |
 | [0028](0028-desktop-app.md) | A desktop app for Windows and Mac, from the shared code, in release 2 | accepted, amended by 0036 | 2026-12-06 |
 | [0029](0029-giving-and-meals.md) | Giving and meals: after the organization exists, private by design | accepted, amended by 0036 | 2026-12-06 |
-| [0030](0030-licence-polyform-noncommercial.md) | The code is licensed for non-profit use only: PolyForm Noncommercial 1.0.0 replaces MIT | accepted | 2026-12-06 |
+| [0030](0030-licence-polyform-noncommercial.md) | The code is licensed for non-profit use only: PolyForm Noncommercial 1.0.0 replaces MIT | superseded by 0053 | 2026-12-06 |
 | [0031](0031-v9-main-page-radio-moon.md) | Design v9 assets: the main page, «إذاعة القرآن», and the moon in release 1 | accepted, amended by 0032 and 0036 and 0038 | 2026-12-06 |
 | [0032](0032-design-v9-r1.md) | Design v9 for release 1 is adopted: the yellow accent, two hizbs a day, Digital Khatt on cards | accepted, amended by 0033 and 0036 | 2026-12-06 |
 | [0033](0033-one-printing-1405.md) | One printing: the Mushaf is مصحف المدينة 1405H, with its own fonts and lines | accepted | 2026-12-22 |
@@ -69,6 +69,7 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0050](0050-search-results-in-three-forms.md) | A verse in a list and a surah's name are shown in one of three forms, printed by default | accepted | 2026-12-24 |
 | [0051](0051-the-player-closes-from-its-corner-and-the-dock-keeps-to-its-place.md) | The player closes from its corner, and the dock keeps to the sound's own place | accepted | 2026-12-25 |
 | [0052](0052-the-radio-place-is-worked-out-from-a-schedule-and-the-clock.md) | What is on air is worked out from a schedule and the clock, on the phone | accepted | 2026-12-25 |
+| [0053](0053-the-work-serves-its-community-and-is-used-with-our-word.md) | The work serves its community, and any other use of it is with our word: PolyForm Strict 1.0.0 | accepted | 2026-12-25 |
 
 ## How these were decided
 

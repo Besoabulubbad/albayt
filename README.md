@@ -42,4 +42,4 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md). A wrong verse, a cut verse or a wrong r
 
 ## Licence
 
-The code is source-available under [PolyForm Noncommercial 1.0.0](LICENSE): non-profit use only (ADR 0030). The Quran's text, fonts, page layout, audio and other assets keep their own terms: see [THIRD_PARTY.md](THIRD_PARTY.md).
+The code is source-available under [PolyForm Strict 1.0.0](LICENSE) (ADR 0053): anyone may read it and run it for a non-commercial purpose; changing it, publishing a copy or building on it needs the project's word first. [USING.md](USING.md) says what you may do and how to ask. The Quran's text, fonts, page layout, audio and other assets keep their own terms: see [THIRD_PARTY.md](THIRD_PARTY.md).
