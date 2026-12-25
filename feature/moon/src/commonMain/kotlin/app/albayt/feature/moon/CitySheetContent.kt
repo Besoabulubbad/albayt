@@ -54,19 +54,24 @@ internal fun ColumnScope.CitySheetContent(sheet: CitySheet, onIntent: (MoonInten
         style = AppTheme.text.subhead.copy(color = AppTheme.colors.text),
         modifier = Modifier.semantics { heading() },
     )
-    if (LocalShortScreen.current) {
-        // A new list starts from its top.
-        Column(
-            modifier = Modifier.weight(1f).verticalScroll(remember(sheet.cities) { ScrollState(0) }),
-            verticalArrangement = Arrangement.spacedBy(Space.s12),
-        ) {
-            Ways(sheet, onIntent, reducedMotion)
-            Cities(sheet, scrolls = false, onIntent)
-        }
-    } else {
+    // The keyboard makes an upright phone short too, the moment the search is pressed. So the search stands in the
+    // same place of the same column in both forms, and only what is around it changes: were it composed anew when
+    // the screen turns short, it would lose the cursor, the keyboard would close, the screen would be tall again,
+    // and a name could never be typed (the owner's phone, 25 December 2026).
+    val short = LocalShortScreen.current
+    // A new list starts from its top.
+    val together = remember(sheet.cities) { ScrollState(0) }
+    Column(
+        modifier = Modifier.weight(1f).then(if (short) Modifier.verticalScroll(together) else Modifier),
+        verticalArrangement = Arrangement.spacedBy(Space.s12),
+    ) {
         Ways(sheet, onIntent, reducedMotion)
-        // The list keeps its room whatever it holds, so the sheet does not jump while a name is typed.
-        Box(Modifier.weight(1f)) { Cities(sheet, scrolls = true, onIntent) }
+        if (short) {
+            Cities(sheet, scrolls = false, onIntent)
+        } else {
+            // The list keeps its room whatever it holds, so the sheet does not jump while a name is typed.
+            Box(Modifier.weight(1f)) { Cities(sheet, scrolls = true, onIntent) }
+        }
     }
 }
 
