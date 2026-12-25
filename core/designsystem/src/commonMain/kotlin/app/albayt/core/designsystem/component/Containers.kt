@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
@@ -159,7 +160,8 @@ private fun RowTrailing.Bell.asToggle() = RowTrailing.Toggle(on, onChange, onLab
  * A list row (the board's `.row`): at least 48 high (56 when [settings]), 10 above and below and 12 at its sides, an
  * optional leading icon in `textMuted`, the title in `label`, an optional subtitle in `meta`, an optional [note]
  * under it in `caption` (the third line of a notable moment, H10), and a [trailing] part. Rows inside one list are
- * split by `lineSoft` (the caller's [Divider]).
+ * split by `lineSoft` (the caller's [Divider]). A subtitle that is the person's own words (a note's first line) is
+ * kept to one line ([subtitleOnOneLine]) and cut with «…»; every other subtitle wraps.
  *
  * From large text (150%) a row's button goes under its words, at the row's end (design answers, sizes).
  */
@@ -172,6 +174,7 @@ fun ListRow(
     trailing: RowTrailing = RowTrailing.None,
     settings: Boolean = false,
     note: String? = null,
+    subtitleOnOneLine: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
@@ -201,7 +204,14 @@ fun ListRow(
             if (icon != null) Icon(icon, contentDescription = null, tint = colors.textMuted, size = Size.icon)
             Column(Modifier.weight(1f)) {
                 BasicText(title, style = AppTheme.text.label.copy(color = colors.text))
-                if (subtitle != null) BasicText(subtitle, style = AppTheme.text.meta.copy(color = colors.textMuted))
+                if (subtitle != null) {
+                    BasicText(
+                        subtitle,
+                        style = AppTheme.text.meta.copy(color = colors.textMuted),
+                        maxLines = if (subtitleOnOneLine) 1 else Int.MAX_VALUE,
+                        overflow = if (subtitleOnOneLine) TextOverflow.Ellipsis else TextOverflow.Clip,
+                    )
+                }
                 if (note != null) BasicText(note, style = AppTheme.text.caption.copy(color = colors.textMuted))
             }
             if (!under) RowEnd(trailing)

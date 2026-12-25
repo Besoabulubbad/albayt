@@ -17,6 +17,7 @@ import app.albayt.core.navigation.MoonSunKey
 import app.albayt.core.navigation.MoonWhyKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
+import app.albayt.core.navigation.NoteKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.navigation.SettingsKey
 import app.albayt.core.navigation.SourcesKey
@@ -39,11 +40,13 @@ import app.albayt.core.navigation.WhatWeKeepKey
 internal fun dockShowsOn(key: AppNavKey): Boolean = when (key) {
     // The main page.
     HomeKey -> true
-    // قُرآن: the index (the shelf is its third tab), the search, «التنزيلات», and a collection's own page.
+    // قُرآن: the index (the shelf is its third tab), the search, «التنزيلات», a collection's own page, and the page
+    // a note is written on.
     QuranHubKey -> true
     is MushafSearchKey -> true
     DownloadsKey -> true
     is CollectionKey -> true
+    is NoteKey -> true
     // The reader has its own player bar in that slot, so the two never stack (Q4b).
     is MushafKey -> false
     // ذِكر is the radio's place, not the recitation's: this dock, which is the recitation's, does not show there.

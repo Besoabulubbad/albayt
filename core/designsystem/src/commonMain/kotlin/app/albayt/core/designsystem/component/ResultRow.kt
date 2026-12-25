@@ -1,9 +1,12 @@
 package app.albayt.core.designsystem.component
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -23,11 +26,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.toSize
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
+import app.albayt.core.designsystem.icon.Icon
 import app.albayt.core.designsystem.loadedPageFontFamily
 import app.albayt.core.designsystem.tokens.BoardMeasure
+import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.VerseSizes
@@ -82,24 +88,34 @@ enum class VerseList(internal val share: Float) {
  * which, for the size of the printed shape. Such a row may have a [menu]: ⋮ at the end of the line that says where
  * the verse is, in `textMuted`, 36 of the line's room inside its own whole 48 target. It is a button of its own,
  * heard as the menu's label, and a tap on it does not open the verse.
+ *
+ * Where the ayah has a note of the person's own, the row may show its first line ([note]) under the line that says
+ * where the verse is ([RowNote]). And a row that only shows its verse, over the field a note is written in, has no
+ * [onClick]: it is then no button, and is read as the verse it is.
  */
 @Composable
 fun ResultRow(
     verse: ResultVerse,
     place: String,
     spoken: String,
-    onClick: () -> Unit,
+    onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
     fonts: PageFontFamilies? = null,
     menu: TextLink? = null,
     list: VerseList = VerseList.Search,
+    note: RowNote? = null,
 ) {
     val colors = AppTheme.colors
     val said = spokenVerse(listOf(place), listOf(spoken))
+    val press = if (onClick != null) {
+        Modifier.tappable(RectangleShape, Role.Button, onClick, ringInside = true)
+    } else {
+        Modifier
+    }
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .tappable(RectangleShape, Role.Button, onClick, ringInside = true)
+            .then(press)
             .lineUnder(colors.lineSoft)
             .semantics(mergeDescendants = true) { contentDescription = said }
             .padding(start = Space.screenGutter, end = Space.screenGutter, top = Space.s6, bottom = Space.s8),
@@ -130,6 +146,41 @@ fun ResultRow(
                 )
             }
         }
+        if (note != null) NoteLine(note)
+    }
+}
+
+/**
+ * The first [line] of the person's note on a row's ayah, and what a press on it does. A screen reader hears
+ * [spoken], which says that it is a note before its words.
+ */
+data class RowNote(val line: String, val spoken: String, val onClick: () -> Unit)
+
+/**
+ * A note's first line under a verse's row: the note's icon at the size of an icon in a line of meta, in `textMuted`,
+ * and the line in `meta`, in `text`, on one line, cut with «…» where the row is too narrow for it. The line is a
+ * button of its own, a whole 48 high, and a press on it does not open the verse.
+ */
+@Composable
+private fun NoteLine(note: RowNote) {
+    val colors = AppTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = Size.tapTarget)
+            .tappable(RoundedCornerShape(Radius.inner), Role.Button, note.onClick, ringInside = true)
+            .clearAndSetSemantics { contentDescription = note.spoken },
+        horizontalArrangement = Arrangement.spacedBy(Space.s6),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(AppIcon.Note, contentDescription = null, tint = colors.textMuted, size = Size.iconMini)
+        BasicText(
+            note.line,
+            style = AppTheme.text.meta.copy(color = colors.text),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
