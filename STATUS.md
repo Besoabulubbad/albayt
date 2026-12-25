@@ -27,10 +27,10 @@
 
 From 24 December 2026 the work goes out in versions, often, each holding what belongs together ([the working rhythm](docs/guides/working-rhythm.md), ADR 0043 as the owner amended it that day: "give me more with each release"). The order:
 
-1. **قُرآن in the new look,** piece by piece (the map below).
+1. **What is left of قُرآن, «دراسة» and the radio,** piece by piece (the table below), in the order the owner gives.
 
 
-Stage 2, قُرآن, is mapped: every board frame against today's code, what is open, and a proposed cut into fifteen small versions ([the map](docs/specs/stage-2-map.md)). Two of them are out: the player saying that it is loading (0.1.3) and the player bar in the new look (0.1.4).
+The stages' maps say what each piece is: [stage 2](docs/specs/stage-2-map.md), [stage 3](docs/specs/stage-3-map.md), [stage 4](docs/specs/stage-4-map.md). What is left of each is in the table below.
 
 ## Owed
 
@@ -57,12 +57,14 @@ What a version left for a later one, by the working rhythm's rule (a screen's iP
 | 0 | A clean start | Done |
 | 1 | The theme and the main page | The theme, the main page, the icon, the whole Moon page (0.1.9 to 0.6.0) and the rules for sizes are in. The old design files and the code of what v10 ended have left |
 | 1b | An app to hand out, with its whole update cycle | Done: version 0.13.0 is published for everyone (25 December 2026); early versions get each version as it is tried, are told of it at once, and say what it brings. Usage counts are in, on Android, and an install's counts are deleted when its switch is turned off |
-| 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Six of fifteen pieces are out (0.1.3, 0.1.4, 0.10.0): the player's two, the index's two, the reader's bars, «التنزيلات». Three are being built. Left after them: reading settings and its two listening rows, the search's results in the printed shape, nothing found, the advanced search on its own page, «المزيد». [The map](docs/specs/stage-2-map.md) |
-| 3 | «دراسة» and المرجعيات: words and roots, similar verses, notes, bookmarks, collections | Not started. The data behind them is built |
-| 4 | ذِكر and the radio | Not started |
+| 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Twelve of fifteen pieces are out (to 0.13.0). Left: the advanced search on its own page (Q7), what the search offers when nothing is found (E2), and picking the ayah for «استمع حتى». Also owed: the radio's ayah lit in the reader |
+| 3 | «دراسة» and المرجعيات: words and roots, similar verses, notes, bookmarks, collections | The shelf, one collection and notes are out (0.12.0, 0.13.0). Left: the list of collections' own page (Q9), and all of «دراسة»: the words and their roots, a root's places, «المتشابهة», «ملاحظاتي» inside it, «الدراسة مباشرة», the lock. The roots' licence is an open question |
+| 4 | ذِكر and the radio | The radio plays from one station, with its page, its card, its dock and Android's notification (0.13.0). Left: more stations (R2), the radio's settings (R3), the iPhone's player, and the stage's proof: the radio heard, and two phones side by side |
 | 5 | The live: accounts and the owner's page, the listener, the reciter, the moderator, verse tracking | Not started. Three short trials come first |
 | 6 | Widgets, shortcuts, notifications | Not started |
 | 7 | Release: real hosting, the stores, a lawyer's reading of the usage-data decision, the checks on GitHub restored | Begun for Google Play (25 December): the owner opened the developer account, which is verifying his identity; the store build, the privacy policy and the store page are next. Nothing is uploaded |
+
+Across the stages: **errors**, versions 3 to 10 of [the specification](docs/specs/errors.md) (listening held and taken up again when the connection is lost, saved data that is damaged or newer, each screen saying its cause); **the iPhone**, which builds and is pictured but does not count usage, remind, or play in the background yet; and **a real phone**, on which nothing of 0.5.0 to 0.13.0 has been verified by engineering.
 
 Later, not in this version: the reciter's desktop console, the daily reading, ضِياء and فُرقان's content, TikTok, English.
 
