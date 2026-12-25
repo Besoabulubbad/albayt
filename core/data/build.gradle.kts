@@ -58,3 +58,11 @@ kotlin {
         }
     }
 }
+
+// KeptDataTest fills and opens the schemas kept under :core:database; declared, so a cached test result is reused
+// only while they are unchanged.
+tasks.withType<Test>().configureEach {
+    inputs.dir(rootProject.layout.projectDirectory.dir("core/database/src/commonMain/sqldelight/databases"))
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("keptSchemas")
+}
