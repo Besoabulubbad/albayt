@@ -22,6 +22,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -41,6 +42,7 @@ import app.albayt.core.designsystem.component.rememberLoadingBlocksShown
 import app.albayt.core.designsystem.component.rememberPageFontFamilies
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.designsystem.tokens.TextScales
 import app.albayt.core.domain.NoteWords
 import app.albayt.core.domain.OpenNote
 import app.albayt.core.localization.AppFormatter
@@ -193,25 +195,35 @@ private fun Written(note: OpenNote, state: NoteUiState, format: AppFormatter, on
     }
 }
 
-/** What could not be done with the note, said under the field, with the way to try again. */
+/**
+ * What could not be done with the note, said under the field, with the way to try again at the line's end. From large
+ * text the button goes under the words, at their end (design answers, "Sizes").
+ */
 @Composable
 private fun Failed(failed: NoteFailure, onIntent: (NoteIntent) -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = Space.s20, end = Space.s8),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        BasicText(
-            stringResource(
-                when (failed) {
-                    NoteFailure.Keep -> Res.string.shelf_note_not_kept
-                    NoteFailure.Delete -> Res.string.shelf_note_not_deleted
-                },
-            ),
-            style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted),
-            // Said when it comes, without moving the reader off the field.
-            modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
-        )
+    val words = stringResource(
+        when (failed) {
+            NoteFailure.Keep -> Res.string.shelf_note_not_kept
+            NoteFailure.Delete -> Res.string.shelf_note_not_deleted
+        },
+    )
+    val style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted)
+    // Said when it comes, without moving the reader off the field.
+    val said = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+    val again = @Composable {
         Button(stringResource(Res.string.shelf_retry), { onIntent(NoteIntent.TryAgain) }, kind = ButtonKind.Text)
+    }
+    val room = Modifier.fillMaxWidth().padding(start = Space.s20, end = Space.s8, top = Space.s4)
+    if (LocalDensity.current.fontScale >= TextScales.large) {
+        Column(room, horizontalAlignment = Alignment.End) {
+            BasicText(words, style = style, modifier = said.fillMaxWidth())
+            again()
+        }
+    } else {
+        Row(room, verticalAlignment = Alignment.CenterVertically) {
+            BasicText(words, style = style, modifier = said.weight(1f))
+            again()
+        }
     }
 }
 
