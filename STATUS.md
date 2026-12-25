@@ -1,12 +1,33 @@
 # Where the work stands
 
-**Updated 24 December 2026.** This page says what is being done now, what comes next, and what is left. It is changed with every version ([the working rhythm](docs/guides/working-rhythm.md)), so it is never more than one version behind. Why and in what order is in [the plan](docs/plan.md).
+**Updated 25 December 2026.** This page says what is being done now, what comes next, and what is left. It is changed with every version ([the working rhythm](docs/guides/working-rhythm.md)), so it is never more than one version behind. Why and in what order is in [the plan](docs/plan.md).
 
 البيت is being built to its final version, design v10: قُرآن as a place to read and research, ذِكر with a Quran radio and one live room, the moon and حسابي, for Android and iPhone together.
 
 ## Now
 
-**Version 0.10.0 is the newest early version** (24 December 2026): **قُرآن begins to take its final look.** Three pieces, built side by side and each read before it landed:
+**Version 0.11.0 is the newest early version** (25 December 2026), built through the night of 24 December while the owner slept ("you decide what to do ... I wake tomorrow with results"). It is the largest so far. What a person sees:
+
+- **The search's results, easier to read** (ADR 0050): flat rows from side to side, the count said once, one short line under each verse saying where it is. **One setting in الإعدادات, «عرض الآيات وأسماء السور»,** chooses how a verse in a list and a surah's name in the index are drawn: «رسم المصحف» (where it starts, the owner's choice of that evening), «نص مشكول», or «نص بلا تشكيل». Proven over the whole Quran: the form without marks hides marks and nothing else, and the search itself is unchanged (the whole-Quran proofs, 0 problems).
+- **The search before anything is typed** (Q6c, Q6b): the recent searches, and a typed place («٢:٢٥٥», a surah's name) opens at once.
+- **The reader:** the top bar leaves by itself after 4 seconds and on a page turn; **«إعدادات القراءة»** as the board draws it (Q5), with «لون الصفحة» changing the page alone, «أبقِ الشاشة مضيئة», and **«استمع حتى» and «مؤقت النوم»**: a recitation stops by itself at the surah's end, the hizb's or the quarter's, or when the timer ends, never inside an ayah.
+- **«علامة»** on an ayah, its line of confirmation, and **«أضف إلى مجموعة»** with a new collection's name (Q3, Q3c, Q3d).
+- **One page gives way to the next in the design's own time** (the owner, 24 December: "I don't like exit screen motion, does not feel that it blends"). The app had never set this motion: on Android two pages faded through each other for 0.7 seconds. Now the page that leaves goes first and quickly and the next settles in, 0.32 seconds in all, the same on both phones, and still for a person who turned motion off. Five smaller movements that ignored that setting now honour it.
+- **«ما نحفظه عنك» says the truth about the phone's backup:** «على هاتفك», not «على هاتفك فقط», with one line saying that these things never reach us and that the phone's own backup takes them along.
+
+What a person does not see:
+
+- **What the app keeps cannot be lost by an update, and that is now proven, not assumed.** Every published version's stored shape is kept in the tree; a database made by each of them, filled with bookmarks, collections, notes, searches and settings, is opened by today's code and read back whole, also after the app is killed mid-write. All 21 published versions turned out to share one shape, so nobody lost anything; from now on a change to it without its upgrade step fails the build.
+- **The check reads the test results itself.** A failed test's result could be reused from the build's cache while the build said it had passed. Found by a helper; closed the same hour.
+- **Usage counts, tidied** (tracking plan v3.2 and v3.3): a selection is counted once, a download where it is asked and where it ends, listening when it starts and why it stops.
+- **The radio's first pieces** (stage 4, nothing a person can open yet): the schedule that says what is on air at any moment, proven over the real table of 114 recitations (a loop of 25 hours and 25 minutes), and the dial and the cards of the ذِكر page.
+- **Stage 3 and stage 4 are mapped** ([study and the shelf](docs/specs/stage-3-map.md), [ذِكر and the radio](docs/specs/stage-4-map.md)).
+
+**Decided by engineering that night, for the owner to turn back if he wishes:** the player closes from a small control in its corner, the dock outside the reader can be closed, and the dock shows only on the main page and inside قُرآن (ADR 0051; being built, not in this version). A surah's name is drawn in the Mushaf's lettering where it stands by itself, as in the index, and stays in ordinary letters inside a line of words (ADR 0050).
+
+**Not verified for this version:** a real phone; the iPhone (its tests were not run and its pictures of every screen changed here are stale); TalkBack; dropped frames while a page changes, on a phone.
+
+Before it, **version 0.10.0** (24 December 2026): **قُرآن begins to take its final look.** Three pieces, built side by side and each read before it landed:
 
 - **The index** (Q1, Q1b): two tabs, سورة and الجزء. Flat rows with the surah's name in the Mushaf's own lettering, a band where each juz begins, and each juz with its two hizbs in quarters, drawn as small pies. The ⋮ opens «التنزيلات».
 - **The reader's bars** (Q2): back, search and ⋮ at the top; the surah, the juz and the hizb over the page; the page's number under it. The page keeps its letters' size on ordinary phones.
@@ -14,7 +35,7 @@
 
 With them, the picture check became exact on the Mac that records the pictures: no changed line of words passes unseen any more.
 
-Six of the stage's fifteen pieces are out (the player's two, and these: the index's two, the reader's bars, the downloads). Three more are being built now: the search before anything is typed, the reader's top bar hiding by itself, and «علامة» with «أضف إلى مجموعة».
+Six of the stage's fifteen pieces were out with it (the player's two, and these: the index's two, the reader's bars, the downloads).
 
 Before it, **version 0.9.0** (24 December 2026). **The app fits every shape of screen:** on a phone turned on its side the main page shows قُرآن beside its three rows, so the first screen is whole; on wide screens every page keeps the phone's layout in a column in the middle; and a sheet never takes more than nine tenths of the screen, with its buttons staying in place. The files of the earlier designs, and the code of what the final design ended, left with it.
 
@@ -116,6 +137,7 @@ Stage 2, قُرآن, is mapped: every board frame against today's code, what is 
 
 What a version left for a later one, by the working rhythm's rule (a screen's iPhone screenshots until the weekly check, its layout on a phone on its side until the version after).
 
+- **From 0.11.0:** the weekly iPhone check and its pictures for everything since 0.9.0 (the index, the reader's bars and their hiding, the downloads, the search's rows and the three forms, the reading settings and its listening rows, «علامة», the radio's pieces: several hundred pictures); the page change felt on a real phone and by hand on the back gesture, on both platforms; a sleep timer run to its end on a phone with the screen off; an update from a published version over real bookmarks on a device (the proof runs on the host); picking an ayah for «استمع حتى», which waits for the ayah's own «المزيد»; a surah's name in the Mushaf's lettering outside the index, if the owner wants it there.
 - **The iPhone:** nothing is counted there yet, the moon's reminders are not built there, and the two new shapes of screen (on its side, the wide column) are not drawn in its pictures.
 - **From 0.1.9 and 0.2.0:** the dock under a Moon page seen on a device while a recitation plays; TalkBack on the Moon pages; the pages looked at with the real engine far in the north and south of the equator.
 - **From 0.3.0:** TalkBack on the two pages with large drawings, where each row of numbers and each bar is meant to be heard whole.

@@ -33,7 +33,8 @@ built=0
     echo
     echo "CHECK FAILED: the test results above hold failures, whatever Gradle said."
     echo "If a failure was a one-off (a wait that timed out on a loaded machine), run that module's tests again for"
-    echo "real, and then this check: ./gradlew :<module>:testAndroidHostTest --rerun"
+    echo "real inside this check, so that the kept result is replaced:"
+    echo "  tooling/check/change.sh --no-format :<module>:testAndroidHostTest --rerun"
     exit 1
 }
 exit "$built"
