@@ -34,4 +34,8 @@ tasks.test {
     inputs.file(tokens).withPathSensitivity(PathSensitivity.NONE) // a changed token file runs the test again
     systemProperty("albayt.tokensFile", tokens.absolutePath)
     systemProperty("albayt.quranSources", rootDir.parentFile.resolve("core/quran/sources").absolutePath)
+    // The pictures' generator runs against the design's own 72 files and their list, for the same reason.
+    val pictures = rootDir.parentFile.resolve("design/v10/brand/avatars")
+    inputs.dir(pictures).withPathSensitivity(PathSensitivity.RELATIVE)
+    systemProperty("albayt.picturesDir", pictures.absolutePath)
 }

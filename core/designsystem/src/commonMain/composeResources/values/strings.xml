@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The words that belong to the design system's own pictures and tags, and to nothing else: every other word of a
+     component is its screen's. They are the design's, and a test holds each to its source. -->
+<resources>
+    <!-- The four groups of the profile pictures (design v10 A1c), as design/v10/brand/avatars/avatars.json names
+         them. -->
+    <string name="person_group_men">رجال</string>
+    <string name="person_group_women">نساء</string>
+    <string name="person_group_kids">صغار</string>
+    <string name="person_group_nature">من الطبيعة</string>
+
+    <!-- What a screen reader says for each picture: nothing is written under one (A1c). The names are those of
+         avatars.json, by the picture's id there. -->
+    <string name="person_picture_young_man">شاب</string>
+    <string name="person_picture_young_man_curly">شاب ، شعر مجعّد</string>
+    <string name="person_picture_young_man_glasses">شاب بنظارة</string>
+    <string name="person_picture_man">رجل بلحية خفيفة</string>
+    <string name="person_picture_father">رجل بلحية</string>
+    <string name="person_picture_uncle">رجل بشماغ وشارب</string>
+    <string name="person_picture_sheikh">شيخ بشماغ</string>
+    <string name="person_picture_grandfather">جدّ بنظارة</string>
+    <string name="person_picture_young_woman">شابة ، شعر طويل</string>
+    <string name="person_picture_young_woman_hijab">شابة بحجاب</string>
+    <string name="person_picture_young_woman_glasses">شابة بنظارة</string>
+    <string name="person_picture_woman_curly">امرأة ، شعر مجعّد</string>
+    <string name="person_picture_woman">امرأة ، شعر قصير</string>
+    <string name="person_picture_woman_hijab">امرأة بحجاب</string>
+    <string name="person_picture_mother">امرأة ، شعر مرفوع</string>
+    <string name="person_picture_mother_hijab">امرأة بخمار</string>
+    <string name="person_picture_aunt">امرأة بحجاب ونظارة</string>
+    <string name="person_picture_niqab">منتقبة</string>
+    <string name="person_picture_grandmother">جدّة ، شعر أبيض</string>
+    <string name="person_picture_grandmother_hijab">جدّة بحجاب</string>
+    <string name="person_picture_boy">ولد</string>
+    <string name="person_picture_boy_curly">ولد ، شعر مجعّد</string>
+    <string name="person_picture_girl">بنت</string>
+    <string name="person_picture_girl_hijab">بنت بحجاب</string>
+    <string name="person_picture_rose">وردة</string>
+    <string name="person_picture_jasmine">ياسمينة</string>
+    <string name="person_picture_olive">غصن زيتون</string>
+    <string name="person_picture_palm">نخلة</string>
+    <string name="person_picture_wheat">سنبلة</string>
+    <string name="person_picture_pomegranate">رمّانة</string>
+    <string name="person_picture_apple">تفاحة</string>
+    <string name="person_picture_grapes">عنقود عنب</string>
+    <string name="person_picture_lemon">ليمونة</string>
+    <string name="person_picture_tree">شجرة</string>
+    <string name="person_picture_mountain">جبل</string>
+    <string name="person_picture_star">نجمة</string>
+
+    <!-- A role's tag (A1b's caption: «قارئ», «مشرف», «مشرف أول» or «مالك»). A role is named as a role, in one word
+         for everyone who holds it, never «مشرفة»: no line follows a person's gender (the owner, 26 December 2026;
+         docs/design-requests.md, "Three sets of words rewritten"). -->
+    <string name="person_role_reciter">قارئ</string>
+    <string name="person_role_moderator">مشرف</string>
+    <string name="person_role_senior_moderator">مشرف أول</string>
+    <string name="person_role_owner">مالك</string>
+</resources>

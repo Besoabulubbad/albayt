@@ -55,3 +55,79 @@ Built 23 December 2026, as a visitor sees them: accounts come with the live (sta
 - **«مصادر النص والصوت»** lists what the app holds from others, as `THIRD_PARTY.md` does: what it is, whose it is, and on what terms. A name in Latin letters keeps its place in its line.
 - **What a version brings** (owner, 24 December 2026: "can we write what's in the update in the app after it finds there's a newer version?"). The words are the release's own, one line, written when the version is tagged. They show wherever a found version waits for the person: under the update's line on the main page while it says «حدّث» or «ثبّت»; in الإعدادات as a row «في هذا الإصدار» under the update's row; and in the update's notification when it is opened out. A version that says nothing shows nothing more.
 - **The ready update's words** are «الإصدار ١٫١. يُغلق البيت أثناء التثبيت.», not the board's «ويفتح من جديد», until the install is tried on the emulator (requests, round 4, point 1).
+
+### A person, as drawn (A1, A1b, A1c, A1d, A4b, O3, O4, and the people of L3c, L4 and M5)
+
+Built 26 December 2026 in `core:designsystem`, as looks only: the pieces every account screen and every live screen draws a person with. No screen draws them yet; حسابي signed in, the owner's page and the live come after ([the map of stage 5](../stage-5-map.md), versions 5, 8 and 9). Each piece shows what it is given and decides nothing: who a person is, what they chose and what another may see of them are the service's to say, and the screen's to pass on.
+
+- **What everyone sees of a person** (the owner, 26 December 2026): the name they chose, their picture or their letter, and a role's tag. Nothing else of a person is drawn for everyone. A full name, a sign-in email and the account's number are lines the head and the row draw only when a screen gives them, to the people the service lets see them (ADR 0040, ADR 0041).
+- **The pictures are the set without eyes or mouths, as drawn** (the owner, 26 December 2026).
+- **The 36 pictures, by number.** An account keeps a picture's number and nothing else (ADR 0054: "the number of their picture (one of 36, or none)"). The design's answers say "by its id"; the ADR is the later and the product's, and is followed. The numbers are the design's order on the day they were given, and are in the table under this list.
+  - **A picture's number never changes.** A picture the design adds takes the next number, at the end, whatever its group; a picture the design takes away keeps its number, which then draws the letter. So no number ever comes to mean another picture.
+  - **A number no picture has draws the letter,** as no number does: 0, 37, a number from a newer app.
+  - **The shapes are the design's own files** (`design/v10/brand/avatars`: 36 SVG for each look, and `avatars.json`). They are read when the app is built and become the app's drawing; the app's tree holds no copy of a picture. The design's two sets are one drawing in two colourings, so the app keeps one set of shapes and draws it in the six tones of the token file (`avatarDisc`, `avatarLine`, `avatarDark`, `avatarLight`, `avatarFace`, `avatarAccent`). A picture follows the look the person chose in الإعدادات, as every colour does, and dark hair stays dark and white hair white in both.
+  - **A build fails** when the two sets are not the same drawing, when a colour is none of the six tones, when the tones of `avatars.json` are not the token file's, or when a file holds something the app does not draw. A test fails when a picture has no number or a group no name.
+  - **The set with eyes,** should the owner choose it later, changes the design's files and nothing in the app.
+- **The circle** (the board's `.av`). A picture fills the circle its letter had.
+  - **Sizes:** 32 in the chat, in a list of people and for the others on the stage; 40 for who is speaking, on the main page and in the row «حرف اسمك»; 52 in حسابي, on a person's page and in the grid of everyone in a live; 56 in the picker. These are the answers' and the tokens' (round 3); the captions of A1c and A1d say 28 and are older.
+  - **The letter** is the first letter of the name the person chose, with the marks written over it, as a capital where the script has one. A space, a mark or a drawing before the name is passed over; a name with no letter leaves the circle empty. It is drawn in a `line` outline with no fill: 14 in a circle of 40 and 12 in one of 32, both growing with the text as far as 130% and no further, so that the letter stays inside its circle; 17 in one of 52, which does not grow, as the board draws it.
+  - **A picture** has a hairline of `lineSoft` just inside its edge, where the letter's outline was.
+  - **Who is speaking** has a ring of `accent` around the circle, 2 wide and 2 away, the gap in `bg`; a letter's outline turns to `text`. The ring is outside the circle's own size.
+  - **The others while only the reciter is heard** (the board's strip during the recitation): a letter in `textMuted` with a `lineSoft` outline. A picture stays as it is.
+  - **The microphone:** a mark of 20 at the circle's lower corner on the start side, a little outside it, on the circles of 52 and 40 (L3c, S5). Open, a disc of `accent` with `mic`; closed, a disc of `bg` with a `lineSoft` outline and `mic-off`. The two differ by their drawing, not by colour alone.
+  - **The reciter, and a raised hand:** the board draws nothing on a circle for either, so nothing is drawn. Who recites is said by the ring while they recite and by the role's word beside or under the name; a raised hand is a row of the moderator's list (M5).
+  - **A screen reader** is told nothing by a circle that stands beside the person's name (a row, a message, the head): the name is read once. A circle that stands by itself (the small circles of the stage, the grid) says the name, then the role in its tag's word, «عنان ، قارئ», and its state in the screen's own words («يقرأ الآن», that a microphone is open or closed, that a hand is raised). The picture's own name is not said there: it is for the page where a picture is chosen. A circle that can be pressed is a button, 48 to touch at every size.
+  - **The main page's head** draws the same circle: the person's picture at 40 once they have chosen one, and a letter that stops growing at 130%, where until now it grew to 200%. Its circle is now a button to a screen reader as well; until this change the words «حسابي» hid that it could be pressed (nobody met it: nobody is signed in yet).
+- **The role's tag** (the board's `.tag`): a small pill in `accentTint` with its word in `onAccentTint`, 11 at weight 500, growing with the text. Four words, the board's (A1b's caption): «قارئ», «مشرف», «مشرف أول», «مالك». A member and a visitor have none; the first owner's is an owner's. A role is named as a role, in one word for everyone who holds it, never as a description of the person: no «مشرفة», whatever the board writes. No line follows a person's gender, and a chosen picture's group is never read as an answer (the owner, 26 December 2026; [design-requests.md](../../design-requests.md), "Three sets of words rewritten"). What a screen reader is told of a circle uses the same four words. The same pill carries a count in the moderator's list of reports (M7).
+- **The picker** (A1c): the row «حرف اسمك» with «يظهر ما لم تختر صورة», then the pictures under their four groups' names, «رجال» (8), «نساء» (12), «صغار» (4), «من الطبيعة» (12), in the design's order.
+  - **Four in a row at every width,** each picture 56 across in a cell at least 64 high, 4 between cells and 12 between rows, 16 from the screen's sides. On a wide screen the page's column keeps the rows to its width; on a phone on its side the page scrolls. Nothing is written under a picture.
+  - **The chosen picture has the ring of `accent`,** the one who is speaking has. A press on a picture chooses it; the whole cell is the target.
+  - **«حرف اسمك» gives the choice back,** and has no mark of its own, as the board draws it: its second line says when the letter shows.
+  - **A screen reader** hears one group of choices: the letter's row with its two lines, then each group's name as a heading and each picture by the plain name the design gives it, chosen or not.
+  - **Text size** changes the words only: a picture is a drawing.
+- **The account's head** (A1, A1b, O4, O4c): the circle at 52, the chosen name in `title` with the role's tag beside it, and up to three lines under it: one in `meta` (since when in A1, «في البيت منذ مارس ٢٠٢٦» where the board writes «عضوة منذ …», by the same ruling; the full name in O4), the sign-in email set left to right and kept at the start side (O4, for an owner), and the account's number in `caption`.
+  - **In A1 the number's line ends in the copy mark and is one button,** 48 high to touch, that a screen reader hears as the number and what a press does. A press on the circle opens the pictures; the chip «عدّل» stands at the end.
+  - **From large text (150%) the chip goes under the words,** at the end, as a row's button does. The board draws the head at ordinary text only.
+  - **Another person's head (O4) offers nothing to press.**
+- **A person's row** (O3, O3b, and the rows of people in M5): the circle at 32, the name in `label` with the tag beside it, lines under it in `meta` (a full name; «بريد مخفي ، ٤٨٢١٧٧٣٠»; how long ago a request was made), an email set left to right, and a chevron or the row's one button at the end. A row of the accounts is at least 56 high, as O3 draws it; a row of a live's list is a list's row of 48. The row is read as one; it is a button when it opens something. What one list alone needs (M5's two buttons side by side, the stage's strip) comes with that list.
+- **The words of these pieces** that are the design's own, the four groups, the 36 spoken names and the four roles, are kept with the design system. Every other word is its screen's.
+- **Checked by:** `PersonPictureCodegenTest` (the design's 72 files and their list are read whole: 36 pictures in four groups, 222 shapes, each tone from its two colours, a moved group, and each kind of broken file refused); `PersonNumbersTest` (every number from 1 to 36 is a picture with shapes, no other number is, the numbers are the ones first given, every picture the design draws has a number and every group a name, the letter of a name); `PersonPicturesTest` (the 36 numbers draw 36 different pictures; a picture's tones are its look's, and dark hair stays dark); `PersonPiecesTest` (a circle draws the letter until a picture is chosen and for a number that is no picture's; its sizes at every text size; what a screen reader is told; the tag's four words; the head's and the row's targets, words and large-text forms; the main page's head with a picture); `PicturePickerTest` (the groups and the 36 names against `avatars.json`, the choice marked, what a press reports, cells of 64 four in a row at 320 dp and at every text size); 122 pictures of the pieces in light and dark at 100, 130 and 200%, at 390 and 320 dp, with the picker as a whole page on a phone on its side and on a tablet. Not seen on a phone or an emulator; the iPhone's pictures are the weekly check's.
+
+| Number | In the design | What a screen reader says | Group |
+|---|---|---|---|
+| 1 | `young-man` | شاب | رجال |
+| 2 | `young-man-curly` | شاب ، شعر مجعّد | رجال |
+| 3 | `young-man-glasses` | شاب بنظارة | رجال |
+| 4 | `man` | رجل بلحية خفيفة | رجال |
+| 5 | `father` | رجل بلحية | رجال |
+| 6 | `uncle` | رجل بشماغ وشارب | رجال |
+| 7 | `sheikh` | شيخ بشماغ | رجال |
+| 8 | `grandfather` | جدّ بنظارة | رجال |
+| 9 | `young-woman` | شابة ، شعر طويل | نساء |
+| 10 | `young-woman-hijab` | شابة بحجاب | نساء |
+| 11 | `young-woman-glasses` | شابة بنظارة | نساء |
+| 12 | `woman-curly` | امرأة ، شعر مجعّد | نساء |
+| 13 | `woman` | امرأة ، شعر قصير | نساء |
+| 14 | `woman-hijab` | امرأة بحجاب | نساء |
+| 15 | `mother` | امرأة ، شعر مرفوع | نساء |
+| 16 | `mother-hijab` | امرأة بخمار | نساء |
+| 17 | `aunt` | امرأة بحجاب ونظارة | نساء |
+| 18 | `niqab` | منتقبة | نساء |
+| 19 | `grandmother` | جدّة ، شعر أبيض | نساء |
+| 20 | `grandmother-hijab` | جدّة بحجاب | نساء |
+| 21 | `boy` | ولد | صغار |
+| 22 | `boy-curly` | ولد ، شعر مجعّد | صغار |
+| 23 | `girl` | بنت | صغار |
+| 24 | `girl-hijab` | بنت بحجاب | صغار |
+| 25 | `rose` | وردة | من الطبيعة |
+| 26 | `jasmine` | ياسمينة | من الطبيعة |
+| 27 | `olive` | غصن زيتون | من الطبيعة |
+| 28 | `palm` | نخلة | من الطبيعة |
+| 29 | `wheat` | سنبلة | من الطبيعة |
+| 30 | `pomegranate` | رمّانة | من الطبيعة |
+| 31 | `apple` | تفاحة | من الطبيعة |
+| 32 | `grapes` | عنقود عنب | من الطبيعة |
+| 33 | `lemon` | ليمونة | من الطبيعة |
+| 34 | `tree` | شجرة | من الطبيعة |
+| 35 | `mountain` | جبل | من الطبيعة |
+| 36 | `star` | نجمة | من الطبيعة |

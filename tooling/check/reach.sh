@@ -79,6 +79,7 @@ while IFS= read -r file; do
         firebase/functions/src/timings/*) add :core:audio; other="$other firebase" ;;
         design/data/*) add :core:quran; proofs=true; pages=true ;;
         design/v10/tokens.json) whole="${whole:-the tokens of the design changed}" ;;
+        design/v10/brand/avatars/*) whole="${whole:-the profile pictures of the design changed}" ;;
         # The build itself.
         build-logic/* | gradle/* | settings.gradle.kts | build.gradle.kts | gradle.properties | config/* | gradlew*)
             whole="${whole:-the build changed ($file)}" ;;

@@ -37,6 +37,9 @@ import app.albayt.core.designsystem.tokens.Size
  * - **Focused** (a keyboard or a switch control, never a touch): a ring of `accentInk`, `border.focus` wide, drawn
  *   outside the component and `border.focusGap` away from it, following its shape. A list cuts what leaves it, so a
  *   row inside a list ([ringInside]) draws its ring just inside its own edge.
+ *
+ * [does] names what a press does, for a screen reader, where the component's own words do not («انسخ» for a line
+ * that shows a number).
  */
 @Composable
 internal fun Modifier.tappable(
@@ -47,6 +50,7 @@ internal fun Modifier.tappable(
     interaction: MutableInteractionSource = remember { MutableInteractionSource() },
     ink: Color = AppTheme.colors.text,
     ringInside: Boolean = false,
+    does: String? = null,
 ): Modifier {
     val pressed by interaction.collectIsPressedAsState()
     val focused by interaction.collectIsFocusedAsState()
@@ -61,6 +65,7 @@ internal fun Modifier.tappable(
             interactionSource = interaction,
             indication = null,
             enabled = enabled,
+            onClickLabel = does,
             role = role,
             onClick = onClick,
         )
