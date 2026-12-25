@@ -30,7 +30,7 @@ From 24 December 2026 the work goes out in versions, often, each holding what be
 1. **What is left of قُرآن, «دراسة» and the radio,** piece by piece (the table below), in the order the owner gives.
 
 
-The stages' maps say what each piece is: [stage 2](docs/specs/stage-2-map.md), [stage 3](docs/specs/stage-3-map.md), [stage 4](docs/specs/stage-4-map.md). What is left of each is in the table below.
+The stages' maps say what each piece is: [stage 2](docs/specs/stage-2-map.md), [stage 3](docs/specs/stage-3-map.md), [stage 4](docs/specs/stage-4-map.md), [stage 5](docs/specs/stage-5-map.md). What is left of each is in the table below.
 
 ## Owed
 
@@ -60,7 +60,7 @@ What a version left for a later one, by the working rhythm's rule (a screen's iP
 | 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Twelve of fifteen pieces are out (to 0.13.0). Left: the advanced search on its own page (Q7), what the search offers when nothing is found (E2), and picking the ayah for «استمع حتى». Also owed: the radio's ayah lit in the reader |
 | 3 | «دراسة» and المرجعيات: words and roots, similar verses, notes, bookmarks, collections | The shelf, one collection and notes are out (0.12.0, 0.13.0). Left: the list of collections' own page (Q9), and all of «دراسة»: the words and their roots, a root's places, «المتشابهة», «ملاحظاتي» inside it, «الدراسة مباشرة», the lock. The roots' licence is an open question |
 | 4 | ذِكر and the radio | The radio plays from one station, with its page, its card, its dock and Android's notification (0.13.0). Left: more stations (R2), the radio's settings (R3), the iPhone's player, and the stage's proof: the radio heard, and two phones side by side |
-| 5 | The live: accounts and the owner's page, the listener, the reciter, the moderator, verse tracking | Not started. Three short trials come first |
+| 5 | The live: accounts and the owner's page, the listener, the reciter, the moderator, verse tracking | Mapped (26 December 2026): 89 frames, 53 open points, 18 versions, nine decisions for the owner, and three short trials that come first. Nothing is built. What needs no answer and no server can start: the live's rules as shared code, the pictures and the account's pieces, and the signed-in screens over a stand-in (not handed out until the service exists) |
 | 6 | Widgets, shortcuts, notifications | Not started |
 | 7 | Release: real hosting, the stores, a lawyer's reading of the usage-data decision, the checks on GitHub restored | Begun for Google Play (25 December): the owner opened the developer account, which is verifying his identity; the store build, the privacy policy and the store page are next. Nothing is uploaded |
 
@@ -80,6 +80,7 @@ One list, the most pressing first. Each has what engineering would do, so severa
 | **Google Play: find at least 12 testers** once the account is verified (the exact rule is read from the console then) | Friends are enough; they need a Google account and an Android phone | The closed test, which must run before a public release |
 | **A domain for the project, or none** | Decide before the first upload: the application id `app.albayt` can never change after it | The first store upload |
 | **A lawyer reads** ADR 0039's risks (counting is on by default), and ADR 0053's contributor terms and `USING.md` | One reading for the three | The first store upload |
+| **The live: nine decisions** ([the map](docs/specs/stage-5-map.md), "What is the owner's to decide or do"): how people sign in; where accounts live; where the voice server runs; the first owners; what others see of a person; when a lawyer reads; a reciter and people for rehearsals; three lines to correct; reminders of a live | Each has engineering's recommendation there; the short form: Google and Apple only, everything on the MacBook for now, yourself as the only owner to begin, and a lawyer before the first invited outsider signs in | The real sign-in, the first role, the first rehearsal. Nothing that can be built now |
 | **Three Arabic lines:** the two new lines of «ما نحفظه عنك» and the main page's usage line, which now names «وتقارير الأعطال» | They stand as written unless you change them | Nothing |
 | **«نزّل تلاوة …» left «المزيد»** when notes were built | Leave it out: «التنزيلات» holds it | Nothing |
 | **When the next version goes to everyone** | About once a week, the newest tried version; say the word for each | The promotion only |
