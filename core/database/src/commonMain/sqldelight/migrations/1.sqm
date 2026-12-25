@@ -1,0 +1,13 @@
+-- Schema version 1 to 2 (25 December 2026): a person's notes get a table of their own (Notes.sq). Nothing that is
+-- kept is moved or changed: every row of every other table stays as it is, and the new table starts empty. The old
+-- column collection_verse.note stays, unused: a column of a person's own data is not dropped.
+
+CREATE TABLE note (
+    surah INTEGER NOT NULL,
+    from_ayah INTEGER NOT NULL,
+    to_ayah INTEGER NOT NULL,
+    words TEXT NOT NULL,
+    written_at INTEGER NOT NULL,
+    changed_at INTEGER NOT NULL,
+    PRIMARY KEY (surah, from_ayah, to_ayah)
+);

@@ -101,3 +101,43 @@ data class CollectedVerse(val key: AyahKey, val quote: WordRange?, val note: Str
 
 /** A verse of a collection and the moment it was put there ([keptAt]): what the shelf says of a bookmark's day. */
 data class KeptVerse(val key: AyahKey, val keptAt: Instant)
+
+/**
+ * Where a note is written (docs/specs/screens.md, "Notes"): one ayah, or a run of ayahs that follow each other in
+ * one [surah], [fromAyah] to [toAyah]. A note belongs to its place and to nothing else: not to a collection, not to
+ * a bookmark. Each place has at most one note, and a single ayah inside a noted run is a place of its own.
+ */
+data class NotePlace(val surah: Int, val fromAyah: Int, val toAyah: Int) {
+    init {
+        require(surah in 1..AyahKey.SURAH_COUNT) { "Surah $surah is not 1..${AyahKey.SURAH_COUNT}" }
+        require(fromAyah >= 1) { "Ayah $fromAyah is not positive" }
+        require(toAyah >= fromAyah) { "A run ends at or after its first ayah: $fromAyah to $toAyah" }
+    }
+
+    val first: AyahKey get() = AyahKey(surah, fromAyah)
+    val last: AyahKey get() = AyahKey(surah, toAyah)
+
+    /** Whether the place is one ayah. */
+    val single: Boolean get() = fromAyah == toAyah
+
+    /** Its ayahs, in order. */
+    val ayahs: List<AyahKey> get() = (fromAyah..toAyah).map { AyahKey(surah, it) }
+
+    companion object {
+        /** The place of one ayah. */
+        fun of(key: AyahKey): NotePlace = NotePlace(key.surah, key.ayah, key.ayah)
+
+        /** The place of the ayahs [from] to [to], in either order; null when they are not of one surah. */
+        fun of(from: AyahKey, to: AyahKey): NotePlace? = if (from.surah == to.surah) {
+            NotePlace(from.surah, minOf(from.ayah, to.ayah), maxOf(from.ayah, to.ayah))
+        } else {
+            null
+        }
+    }
+}
+
+/**
+ * A person's note on a [place]: plain [words], when it was first written and when it last changed. It is kept on the
+ * device and never leaves it by the app's doing.
+ */
+data class Note(val place: NotePlace, val words: String, val writtenAt: Instant, val changedAt: Instant)
