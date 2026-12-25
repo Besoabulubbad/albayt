@@ -56,7 +56,7 @@ Changed 25 December 2026 (ADR [0051](../adr/0051-the-player-closes-from-its-corn
   - **On the iPhone** a call pauses it (AVPlayer pauses itself). The app adds nothing when the call is over: if AVPlayer plays on by itself the recitation goes on, and if not it stands paused until the person plays on. Which of the two it does is to be heard on an iPhone.
   - None of these is an end, and none is counted as one. The silent time is not counted as listening.
   - Read in Media3's documents and source for the version in use, and in Apple's; not yet watched on a phone.
-- The radio takes the same slot with its own dock ("The radio's dock" below), in its own place: ذِكر's pages and the main page. A live will with its stage. Only one sound plays at a time ("One sound" below), so the two docks never show together.
+- The radio takes the same slot with its own dock ("The radio's dock" below). **A page that holds the sound's own control shows no dock** (ADR 0051): the reader for the recitation, ذِكر and the radio's page for the radio. A live will take the slot with its stage. Only one sound plays at a time ("One sound" below), so the two docks never show together.
 
 **The player bar in the reader (Q4)**
 
@@ -835,7 +835,7 @@ Built 25 December 2026 in `:feature:dhikr`: first as a frame (stage 4, version 5
   - **When the surah's name cannot be read** from the bundled text, the line says «على الهواء» alone. It never guesses a name.
 - **A screen reader hears** the way back as «رجوع»; «تلاوة اليوم ، قريبًا» as one thing that is not a button; the radio's card as one button with its title, the station and its line («القرآن ، علي جابر ، الآن: سورة الكهف»); and the dial's button apart from it: «شغّل الإذاعة», or «أوقف الإذاعة» while it plays or loads, with «يُحمَّل الصوت» as its state while it loads. What is on air is not announced by itself as it changes: it would be spoken over the recitation.
 - **Reduced motion:** the on-air dot does not pulse and the ring does not turn. The dial has no other movement.
-- **The radio's dock shows here** while the radio plays, and the recitation's does not ("The radio's dock" below; ADR [0051](../adr/0051-the-player-closes-from-its-corner-and-the-dock-keeps-to-its-place.md)). A recitation that is playing goes on while the person is here, with no control on the screen, as on the Moon's pages; pressing the dial ends it ("One sound" above).
+- **No dock shows here,** the radio's or the recitation's (ADR [0051](../adr/0051-the-player-closes-from-its-corner-and-the-dock-keeps-to-its-place.md); "The radio's dock" below). The page holds the radio's own control, the dial of its card, as the reader holds the recitation's bar: one control stops the radio here, not two. A recitation that is playing goes on while the person is here, with no control on the screen, as on the Moon's pages; pressing the dial ends it ("One sound" above).
 - **In the column** like every page but the reader: on a tablet the two cards share the column's 560, not the screen's width.
 - **Counted** ([tracking plan](../analytics/tracking-plan.md)): `screen_view` of `dhikr`; a start from the card is `radio_play` with `dhikr`. Nothing is sent for a press on the card's words but the `screen_view` of the page it opens.
 
@@ -857,7 +857,8 @@ Built 25 December 2026 in `:feature:dhikr`: first as a frame (stage 4, version 5
 
 Built 25 December 2026 (stage 4, version 7 of [its map](stage-4-map.md)), in `:feature:dhikr`. The board draws it on air; the other states are ours, from the words the answers give ([design-requests.md](../design-requests.md), "Decided, not asked").
 
-- **Opened from** the words of the radio's card on the ذِكر page, and from the words of the radio's dock. Back walks out the way it was entered.
+- **Opened from** the words of the radio's card on the ذِكر page, and from the words of the radio's dock on the main page. Back walks out the way it was entered.
+- **No dock shows here** (ADR 0051): the page holds the radio's own control, its dial.
 - **The top bar** has the way back and «إذاعة القرآن». **The gear is not drawn:** the radio's settings (R3) are not built, and a control whose place does not exist is not drawn.
 - **The head** is the dial, the reciter's name, «علي جابر», one line under it, and under that what comes next:
 
@@ -904,11 +905,14 @@ Built 25 December 2026 (stage 4, version 7 of [its map](stage-4-map.md)), in `:f
 Built 25 December 2026 (stage 4, version 8 of [its map](stage-4-map.md)). The design gives it in words alone ("the station, the surah on air, «على الهواء», and stop"); its drawing is ours ([design-requests.md](../design-requests.md), "Decided, not asked").
 
 - **It shows while the radio plays:** on air, and while its sound is on its way. A radio that is stopped, or that failed, has no dock: there is nothing to stop, and its page says what happened.
-- **It shows on the main page and on ذِكر's pages** (ADR 0051): ذِكر itself and the radio's own page. It shows nowhere else: not on قُرآن's pages, the Moon's, حسابي, الإعدادات and the pages under them.
+- **It shows on the main page, and today nowhere else** (ADR 0051; decided 25 December 2026, after the first build drew it on ذِكر's pages too).
+  - **A page that holds the sound's own control shows no dock:** the reader for the recitation, ذِكر and the radio's page for the radio. On ذِكر the card's dial stops the radio, on the radio's page its own dial does; a dock under either was a second control for the same thing, and a screen reader met «أوقف الإذاعة» twice.
+  - ذِكر's pages are still the radio's own place: a page of ذِكر with no dial of its own, when one is built, shows the dock.
+  - It does not show on قُرآن's pages, the Moon's, حسابي, الإعدادات and the pages under them.
 - **In the reader the radio plays on with no bar of its own** in this version. The design answers put the radio's dock in the reader's slot; what the page does then is still open (the map's point 20).
 - **The two docks never show together.** Only one sound plays at a time; the shell asks for the dock of the one that plays, and of no other.
 - **Its words are at its start:** the station, by its reciter's name, «علي جابر», over the line the radio's own page has, «على الهواء ، الآن: سورة الكهف», with the on-air dot before it. While the sound is on its way the line is «يُحمَّل الصوت» and there is no dot. Each is one line, cut with «…».
-- **A tap on the words opens the radio's own page.** On that page it does nothing.
+- **A tap on the words opens the radio's own page,** where the dock is not.
 - **Stop is at its end,** where the recitation's dock has close: what ends the sound and takes the dock away is at the dock's end in both. It is the dock's round button with the two bars, and its only control. It stops the radio, as the dial does, and the dock goes. A screen reader hears «أوقف الإذاعة», and «يُحمَّل الصوت» as its state while the sound is on its way.
 - **It never says an ayah.**
 - **One function says where each sound's dock shows** (`dockShowsOn` in `app/shared`), with a line for every page of the app for each sound: a page added without them does not compile.
@@ -916,7 +920,7 @@ Built 25 December 2026 (stage 4, version 8 of [its map](stage-4-map.md)). The de
 
 **Checked by**
 
-- `OnAirDockTest` (the words and stop as two whole targets at every text size at 320 dp, the words heard whole, one control, the same frame as the recitation's dock); `DockJourneyTest`, which walks every page of the app for each sound and reads on each whether that sound's dock is there, stops the radio from its dock on the main page, and starts each sound over the other; `RadioJourneyTest` (the dock opens the radio's page and stops the radio).
+- `OnAirDockTest` (the words and stop as two whole targets at every text size at 320 dp, the words heard whole, one control, the same frame as the recitation's dock); `DockJourneyTest`, which walks every page of the app for each sound and reads on each whether that sound's dock is there, and that never more than one control on a page stops the radio; it stops the radio from its dock on the main page, and starts each sound over the other; `RadioJourneyTest` (no dock on ذِكر or on the radio's page; on the main page the dock opens the radio's page and stops the radio).
 - Pictures of the dock on air, loading and with a long name, in light and dark at the three sizes and at 320 dp.
 - Not seen on a phone or an emulator.
 

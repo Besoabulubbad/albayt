@@ -30,6 +30,11 @@ import app.albayt.core.navigation.WhatWeKeepKey
  * Where a dock does not show, the sound goes on; the nearest control is on the main page, and on Android in the
  * phone's notification and on its lock screen.
  *
+ * **A page that holds the sound's own control shows no dock** (ADR 0051): the reader for the recitation, which has
+ * its player bar; ذِكر and the radio's own page for the radio, which have its dial. Two controls for one sound on
+ * one page would say the same thing twice. So today the radio's dock shows on the main page alone; a page of ذِكر
+ * that has no dial of its own, when there is one, will show it.
+ *
  * This function alone decides it. Every page has its own line for each sound: a page added to the app without one
  * does not compile, so none gets a dock, or goes without it, by accident. Turning the decision back is a change to
  * this function alone. A live will have its own lines when its stage builds it.
@@ -80,9 +85,10 @@ private fun recitationsDockShowsOn(key: AppNavKey): Boolean = when (key) {
 private fun radiosDockShowsOn(key: AppNavKey): Boolean = when (key) {
     // The main page.
     HomeKey -> true
-    // ذِكر's pages: the page itself and the radio's own page (R1).
-    DhikrKey -> true
-    RadioKey -> true
+    // ذِكر's pages are the radio's place, and each of the two there are holds the radio's own control: the dial of
+    // its card, and the dial of its own page (R1). So neither has the dock, as the reader has none.
+    DhikrKey -> false
+    RadioKey -> false
     // قُرآن's pages are the recitation's place, not the radio's.
     QuranHubKey -> false
     is MushafSearchKey -> false
