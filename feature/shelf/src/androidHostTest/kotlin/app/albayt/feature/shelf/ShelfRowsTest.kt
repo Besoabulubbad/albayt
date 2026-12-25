@@ -142,7 +142,7 @@ class ShelfRowsTest {
     fun the_empty_shelf_says_the_board_s_words_and_its_button_opens_the_mushaf() {
         show(ShelfUiState(ScreenState.Empty))
         compose.onNodeWithText("لا شيء هنا بعد").assertExists()
-        compose.onNodeWithText("علّم آية أو اكتب ملاحظة ، فتجدها هنا.").assertExists()
+        compose.onNodeWithText("علّم آية ، فتجدها هنا.").assertExists()
         compose.onAllNodesWithText("علاماتي").assertCountEquals(0)
         compose.onNodeWithText("افتح المصحف").performClick()
         assertEquals(listOf<ShelfIntent>(ShelfIntent.OpenMushaf), sent)

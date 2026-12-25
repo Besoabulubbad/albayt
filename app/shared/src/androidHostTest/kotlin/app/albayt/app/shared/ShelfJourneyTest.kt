@@ -80,7 +80,7 @@ class ShelfJourneyTest {
         assertFalse(shows(EMPTY))
         tap(SHELF)
         see(EMPTY)
-        see("علّم آية أو اكتب ملاحظة ، فتجدها هنا.")
+        see("علّم آية ، فتجدها هنا.")
         gone(FIRST_SURAH)
         until { "index_tab{tab=shelf}" in sent.events }
 

@@ -10,7 +10,7 @@
     <string name="shelf_page">الصفحة %1$s</string>
     <!-- The empty shelf (E1) -->
     <string name="shelf_empty_title">لا شيء هنا بعد</string>
-    <string name="shelf_empty_body">علّم آية أو اكتب ملاحظة ، فتجدها هنا.</string>
+    <string name="shelf_empty_body">علّم آية ، فتجدها هنا.</string>
     <string name="shelf_open_mushaf">افتح المصحف</string>
     <!-- One part of the shelf empty while the other is not: E1's sentence, said of that part alone (ours) -->
     <string name="shelf_no_bookmarks">علّم آية في المصحف ، فتجدها هنا.</string>
