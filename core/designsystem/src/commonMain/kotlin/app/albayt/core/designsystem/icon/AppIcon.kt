@@ -122,6 +122,7 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     Reciter(Res.drawable.ic_mic),
     SleepTimer(Res.drawable.ic_timer),
     Download(Res.drawable.ic_download),
+    DailyReading(Res.drawable.ic_sun), // «تلاوة اليوم»: its card on the ذِكر page (W2c)
 
     // Asking, the chat and its reports (the live, stage 5)
     Ask(Res.drawable.ic_message_circle_question),

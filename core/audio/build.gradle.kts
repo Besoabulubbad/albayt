@@ -52,3 +52,11 @@ kotlin {
         }
     }
 }
+
+// RadioRealTableTest reads the reciter's timings where the function keeps them; declared, so a cached test result is
+// reused only while they are unchanged.
+tasks.withType<Test>().configureEach {
+    inputs.file(rootProject.layout.projectDirectory.file("firebase/functions/src/timings/ali-jaber.json"))
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("reciterTimings")
+}

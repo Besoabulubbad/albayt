@@ -1,10 +1,5 @@
 package app.albayt.core.designsystem.component
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,10 +23,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalDensity
@@ -41,7 +34,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -52,7 +44,6 @@ import app.albayt.core.designsystem.resources.Res
 import app.albayt.core.designsystem.resources.brand_mark
 import app.albayt.core.designsystem.tokens.BoardMeasure
 import app.albayt.core.designsystem.tokens.Border
-import app.albayt.core.designsystem.tokens.Durations
 import app.albayt.core.designsystem.tokens.Elevations
 import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
@@ -60,7 +51,6 @@ import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.TextScales
 import org.jetbrains.compose.resources.painterResource
-import androidx.compose.animation.core.RepeatMode as Pulse
 
 /** The moon in the head of the main page: tonight's phase, what it says aloud, and where a tap goes. */
 data class HeadMoon(
@@ -331,46 +321,6 @@ private fun PlaceIcon(icon: AppIcon) {
 
 /** The text size from which the square lies down as a row (the board's 200% frames). */
 private const val LARGE_TEXT = 1.75f
-
-/**
- * «مباشر» with the on-air dot (the board's `.livepill`): a `lineSoft` outline, the dot in `accent`, the word in
- * `meta` at weight 500. The dot pulses once every 1.6 s; with [still] (reduced motion) it is a still dot.
- */
-@Composable
-fun OnAirPill(label: String, modifier: Modifier = Modifier, still: Boolean = false) {
-    val colors = AppTheme.colors
-    val alpha = if (still) {
-        1f
-    } else {
-        val pulse = rememberInfiniteTransition()
-        val value by pulse.animateFloat(
-            initialValue = 1f,
-            targetValue = PULSE_LOW,
-            animationSpec = infiniteRepeatable(
-                animation = tween(Durations.onAirPulse / 2, easing = LinearEasing),
-                repeatMode = Pulse.Reverse,
-            ),
-        )
-        value
-    }
-    Row(
-        modifier = modifier
-            .border(Border.hairline, colors.lineSoft, RoundedCornerShape(Radius.pill))
-            .padding(horizontal = Space.s10, vertical = Space.s2),
-        horizontalArrangement = Arrangement.spacedBy(Space.s6),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(Measure.dot).alpha(alpha).background(colors.accent, CircleShape))
-        BasicText(
-            text = label,
-            style = AppTheme.text.meta.copy(color = colors.text, fontWeight = FontWeight.Medium),
-            maxLines = 1,
-        )
-    }
-}
-
-/** How faint the on-air dot gets at the low point of its pulse (the board's `@keyframes pl`). */
-private const val PULSE_LOW = 0.3f
 
 /** What the dock says aloud, from the caller's strings. [loading] is the play button's state while no sound comes. */
 data class DockLabels(val play: String, val pause: String, val next: String, val loading: String)
