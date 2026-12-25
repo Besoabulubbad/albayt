@@ -3,6 +3,7 @@ package app.albayt.feature.account
 import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.Look
 import app.albayt.core.model.MonthCount
+import app.albayt.core.model.TextForm
 import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.UpdateFailure
@@ -30,6 +31,13 @@ internal val accountSnapshots = listOf(
         SettingsScreen(settings(row(checked = today)).copy(monthCount = MonthCount.FullMoon), {})
     },
     // A build that cannot remind (the iPhone app, for now) has no «التنبيهات».
+    // «عرض الآيات وأسماء السور» with each of its other two choices (ADR 0050); the first is the page as it opens.
+    SnapshotCase("settings_form_marked", fullMatrix = true) {
+        SettingsScreen(settings(row(checked = today)).copy(textForm = TextForm.Marked), {})
+    },
+    SnapshotCase("settings_form_bare", fullMatrix = true) {
+        SettingsScreen(settings(row(checked = today)).copy(textForm = TextForm.Bare), {})
+    },
     SnapshotCase("settings_no_reminders") { SettingsScreen(SettingsUiState(Look(), row(checked = today)), {}) },
     SnapshotCase("settings_before_read") { SettingsScreen(SettingsUiState(update = row()), {}) },
     SnapshotCase("settings_checking") { SettingsScreen(settings(row(checking = true)), {}, reducedMotion = true) },

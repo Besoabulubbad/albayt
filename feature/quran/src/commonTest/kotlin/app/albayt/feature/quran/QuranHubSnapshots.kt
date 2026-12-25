@@ -6,7 +6,6 @@ import app.albayt.core.domain.AdvancedSearch
 import app.albayt.core.domain.AyahHit
 import app.albayt.core.domain.Change
 import app.albayt.core.domain.FormsRule
-import app.albayt.core.domain.FoundAyah
 import app.albayt.core.domain.IndexPart
 import app.albayt.core.domain.IndexQuarter
 import app.albayt.core.domain.QuranIndex
@@ -16,11 +15,10 @@ import app.albayt.core.domain.SearchPlace
 import app.albayt.core.domain.TypedPlace
 import app.albayt.core.domain.WayOn
 import app.albayt.core.domain.WordsRule
-import app.albayt.core.model.Ayah
 import app.albayt.core.model.AyahKey
-import app.albayt.core.model.QuranWord
 import app.albayt.core.model.RevelationPlace
 import app.albayt.core.model.Surah
+import app.albayt.core.model.TextForm
 import app.albayt.core.testing.SnapshotCase
 import app.albayt.core.testing.SnapshotScreen
 import app.albayt.core.ui.ScreenState
@@ -49,6 +47,16 @@ internal val quranHubSnapshots = listOf(
     },
     SnapshotCase("search_recent") { SearchScreen(SearchUiState(recent = listOf("الصبر والصلاة", "الحمد")), {}) },
     SnapshotCase("search_results", fullMatrix = true) { SearchScreen(oneWord, {}) },
+    // Q6 in each form of «عرض الآيات وأسماء السور» (ADR 0050). The first is the one the app starts with, the
+    // printed shape, here while the pages' fonts are not on the device (Digital Khatt, by the same rules); it is
+    // also drawn as a whole page, in its column.
+    SnapshotCase("search_list", fullMatrix = true, screen = SnapshotScreen.Page) { SearchScreen(several, {}) },
+    SnapshotCase("search_list_marked", fullMatrix = true) {
+        SearchScreen(several.copy(form = TextForm.Marked), {})
+    },
+    SnapshotCase("search_list_bare", fullMatrix = true) {
+        SearchScreen(several.copy(form = TextForm.Bare), {})
+    },
     SnapshotCase("search_widened", fullMatrix = true) { SearchScreen(widened, {}) },
     SnapshotCase("search_place_nothing") { SearchScreen(placeOnly, {}) },
     SnapshotCase("search_quick", fullMatrix = true) { SearchScreen(quick, {}) },
@@ -96,15 +104,6 @@ private val index = QuranIndex(
 /** The first juz whole, and the start of the second. */
 private val firstJuz = index.copy(juz = index.juz.take(2))
 
-private val fatiha2 = Ayah(
-    key = AyahKey(1, 2),
-    page = 1,
-    words = listOf("ٱلْحَمْدُ", "لِلَّهِ", "رَبِّ", "ٱلْعَٰلَمِينَ", "۝٢").mapIndexed { i, text ->
-        QuranWord(i, AyahKey(1, 2), i + 1, "", text, isAyahEnd = i == 4)
-    },
-    tanzilText = "",
-)
-
 private val hit = AyahHit(AyahKey(1, 2), emptyList())
 
 private fun answer(
@@ -119,7 +118,14 @@ private val oneWord = SearchUiState(
     answer = answer(SearchLevel.AsWritten, mapOf(SearchLevel.AsWritten to 1, SearchLevel.AllWords to 23), places = 1),
     level = SearchLevel.AsWritten,
     hits = listOf(hit),
-    shown = listOf(FoundAyah(fatiha2, "الفاتحة", setOf(0), juz = 1)),
+    shown = listOf(SearchSamples.one),
+)
+
+/** A word found in three ayahs: the list as a person reads it, with a phrase matched and two matches in one ayah. */
+private val several = oneWord.copy(
+    answer = answer(SearchLevel.AsWritten, mapOf(SearchLevel.AsWritten to 3), places = 4),
+    hits = List(3) { hit },
+    shown = SearchSamples.several,
 )
 
 private val widened = oneWord.copy(
@@ -129,7 +135,7 @@ private val widened = oneWord.copy(
         mapOf(SearchLevel.AsWritten to 0, SearchLevel.AllWords to 6, SearchLevel.AllForms to 42),
     ),
     level = SearchLevel.AllForms,
-    shown = listOf(FoundAyah(fatiha2, "الفاتحة", setOf(0, 2), juz = 1)),
+    shown = SearchSamples.several.take(1),
     hits = List(42) { hit },
 )
 
@@ -177,7 +183,7 @@ private val quick = SearchUiState(
     answer = SearchAnswer(place = TypedPlace.Verse(AyahKey(1, 2)), placeSurah = "الفاتحة"),
     placeFacts = PlaceFacts(ayahs = 7),
     hits = listOf(AyahHit(AyahKey(1, 2), emptyList())),
-    shown = listOf(FoundAyah(fatiha2, "الفاتحة", emptySet(), juz = 1)),
+    shown = listOf(SearchSamples.plain),
 )
 
 /**

@@ -1,8 +1,12 @@
 package app.albayt.feature.quran
 
+import app.albayt.core.analytics.Analytics
+import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
+import app.albayt.core.data.PreferencesRepository
 import app.albayt.core.data.SearchHistoryRepository
 import app.albayt.core.domain.AdvancedSearch
+import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.Change
 import app.albayt.core.domain.FormsRule
 import app.albayt.core.domain.GetQuranIndex
@@ -11,6 +15,8 @@ import app.albayt.core.domain.SearchLevel
 import app.albayt.core.domain.SearchPlace
 import app.albayt.core.domain.SearchQuranText
 import app.albayt.core.domain.TypedPlace
+import app.albayt.core.domain.VerseFonts
+import app.albayt.core.domain.VerseListLook
 import app.albayt.core.domain.WordsRule
 import app.albayt.core.model.Ayah
 import app.albayt.core.model.AyahKey
@@ -19,11 +25,14 @@ import app.albayt.core.model.Diyaa
 import app.albayt.core.model.Door
 import app.albayt.core.model.Hizb
 import app.albayt.core.model.MushafPage
+import app.albayt.core.model.PageFont
 import app.albayt.core.model.RevelationPlace
 import app.albayt.core.model.Slide
 import app.albayt.core.model.Surah
+import app.albayt.core.model.TextForm
 import app.albayt.core.model.WordRange
 import app.albayt.core.navigation.MushafKey
+import app.albayt.core.navigation.SearchDoor
 import app.albayt.core.quran.AyahMatch
 import app.albayt.core.quran.ContentReader
 import app.albayt.core.quran.GroupedResults
@@ -41,11 +50,14 @@ import app.albayt.core.quran.SearchStep
 import app.albayt.core.quran.SmartResult
 import app.albayt.core.quran.WordForms
 import app.albayt.core.quran.WordsMatch
+import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import app.cash.turbine.test
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -58,7 +70,8 @@ class SearchViewModelTest {
 
     private val quran = object : QuranReader {
         override suspend fun page(number: Int): AppResult<MushafPage> = error("unused")
-        override suspend fun ayah(key: AyahKey) = AppResult.Success(Ayah(key, 1, emptyList(), "الحمد لله رب العالمين"))
+        override suspend fun ayah(key: AyahKey) =
+            AppResult.Success(Ayah(key, PAGE, emptyList(), "الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ"))
         override suspend fun surahs() = AppResult.Success(listOf(Surah(1, "الفاتحة", 7, RevelationPlace.Meccan, 5, 1)))
         override suspend fun position(key: AyahKey) = AppResult.Success(AyahPosition(key, 562, 29, 57, 1, false))
     }
@@ -81,6 +94,9 @@ class SearchViewModelTest {
 
         /** What finds nothing. */
         var nothing: (ManualQuery) -> Boolean = { false }
+
+        /** Whether the search cannot be run at all. */
+        var broken = false
         private val found = AyahMatch(AyahKey(1, 2), listOf(WordRange(AyahKey(1, 2), 1, 1)))
         override suspend fun words(query: String, limit: Int): AppResult<SearchResult> = error("unused")
         override suspend fun jump(text: String, pageWords: Set<String>, surahWords: Set<String>): AppResult<Jump?> =
@@ -94,6 +110,7 @@ class SearchViewModelTest {
             everyCount: Boolean,
         ): AppResult<SmartResult> {
             smartCalls += text to typing
+            if (broken) return AppResult.Failure(AppError.Unexpected())
             val counts = mapOf(SearchStep.AsWritten to 1, SearchStep.AllWords to 2)
             if (reference is Reference.Ayah) return AppResult.Success(SmartResult.NOTHING)
             return AppResult.Success(SmartResult(SearchStep.AsWritten, listOf(found), counts, 1, false, emptyList()))
@@ -121,14 +138,271 @@ class SearchViewModelTest {
         }
     }
 
-    private val words = PlaceWords(setOf("صفحة"), setOf("جزء"), setOf("حزب"), setOf("سورة"))
+    /** Preferences in memory. */
+    private class Prefs : PreferencesRepository {
+        private val values = MutableStateFlow<Map<String, String>>(emptyMap())
+        override fun observe(key: String): Flow<String?> = values.map { it[key] }
+        override suspend fun put(key: String, value: String) {
+            values.value = values.value + (key to value)
+        }
+        override suspend fun remove(key: String) {
+            values.value = values.value - key
+        }
+    }
 
-    private fun viewModel(search: Search, history: History = History()) = SearchViewModel(
-        initialQuery = null,
-        words = words,
-        search = SearchQuranText(search, quran, history, TestDispatcherProvider()),
-        getIndex = GetQuranIndex(quran, content),
-    )
+    /** The page fonts: none on the device until [arrive] brings one. */
+    private class Fonts : VerseFonts {
+        val asked = mutableListOf<Int>()
+        private val here = MutableStateFlow<Map<Int, PageFont>>(emptyMap())
+        override fun font(page: Int): Flow<PageFont> {
+            asked += page
+            return here.map { it[page] ?: PageFont.Fallback }.distinctUntilChanged()
+        }
+        fun arrive(page: Int): PageFont = PageFont.Exact(page, file = "p$page.ttf").also { here.value += page to it }
+    }
+
+    private val words = PlaceWords(setOf("صفحة"), setOf("جزء"), setOf("حزب"), setOf("سورة"))
+    private val settings = AppSettings(Prefs())
+    private val fonts = Fonts()
+    private val sent = RecordingSink()
+
+    private fun viewModel(search: Search, history: History = History(), from: SearchDoor? = SearchDoor.Index) =
+        SearchViewModel(
+            initialQuery = null,
+            from = from,
+            words = words,
+            search = SearchQuranText(search, quran, history, TestDispatcherProvider()),
+            getIndex = GetQuranIndex(quran, content),
+            look = VerseListLook(settings, fonts),
+            analytics = Analytics(sent),
+        )
+
+    @Test
+    fun a_result_is_in_the_printed_shape_until_another_form_is_chosen_and_comes_with_its_page_s_font() =
+        runAppTest {
+            val model = viewModel(Search())
+            model.onIntent(SearchIntent.Type("الحمد"))
+            testScheduler.advanceUntilIdle()
+            assertEquals(TextForm.Printed, model.state.value.form)
+            assertEquals(PAGE, model.state.value.shown.single().ayah.page)
+            assertEquals(mapOf<Int, PageFont>(PAGE to PageFont.Fallback), model.state.value.fonts)
+
+            // The page's own font takes the fallback's place the moment it arrives.
+            val own = fonts.arrive(PAGE)
+            testScheduler.advanceUntilIdle()
+            assertEquals(mapOf(PAGE to own), model.state.value.fonts)
+
+            // Another search of the same page: its font is asked for once, however many results are on it.
+            model.onIntent(SearchIntent.Type("الحمد لله"))
+            testScheduler.advanceUntilIdle()
+            assertEquals(listOf(PAGE), fonts.asked)
+        }
+
+    @Test
+    fun a_result_as_text_is_the_whole_verse_with_the_same_word_lit_and_asks_for_no_font() = runAppTest {
+        settings.setTextForm(TextForm.Bare)
+        val model = viewModel(Search())
+        model.onIntent(SearchIntent.Type("الحمد"))
+        testScheduler.advanceUntilIdle()
+        val found = model.state.value.shown.single()
+        assertEquals(TextForm.Bare, model.state.value.form)
+        // The same whole verse both ways, and the same word of it lit: the one the search named.
+        assertEquals(listOf("الحمد", "لله", "رب", "العالمين"), found.bare.words)
+        assertEquals("الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ", found.marked.words.joinToString(" "))
+        assertEquals(setOf(0), found.bare.lit)
+        assertEquals(setOf(0), found.marked.lit)
+        assertEquals(emptyList(), fonts.asked, "text needs no page font")
+
+        settings.setTextForm(TextForm.Marked)
+        testScheduler.advanceUntilIdle()
+        assertEquals(TextForm.Marked, model.state.value.form)
+        assertEquals(emptyList(), fonts.asked)
+    }
+
+    @Test
+    fun choosing_the_printed_shape_over_results_brings_their_fonts_with_it() = runAppTest {
+        settings.setTextForm(TextForm.Marked)
+        val model = viewModel(Search())
+        model.onIntent(SearchIntent.Type("الحمد"))
+        testScheduler.advanceUntilIdle()
+        assertEquals(emptyMap(), model.state.value.fonts)
+        settings.setTextForm(TextForm.Printed)
+        testScheduler.advanceUntilIdle()
+        assertEquals(TextForm.Printed, model.state.value.form)
+        assertEquals(setOf(PAGE), model.state.value.fonts.keys)
+    }
+
+    @Test
+    fun the_search_key_counts_the_query_once_and_typing_counts_nothing() = runAppTest {
+        val model = viewModel(Search())
+        "الحمد".indices.forEach { model.onIntent(SearchIntent.Type("الحمد".take(it + 1))) }
+        testScheduler.advanceUntilIdle()
+        assertEquals(emptyList(), sent.events, "a letter is not a search")
+
+        model.onIntent(SearchIntent.Submit)
+        testScheduler.advanceUntilIdle()
+        val search = "search{kind=text, results_bucket=1-10, from=index, step=as_written}"
+        assertEquals(listOf(search), sent.events)
+
+        // The same words again, by the key and by leaving: it is still one search.
+        model.onIntent(SearchIntent.Submit)
+        testScheduler.advanceUntilIdle()
+        model.onIntent(SearchIntent.Back)
+        assertEquals(listOf(search), sent.events)
+        assertTrue(sent.events.none { "الحمد" in it }, "never the words")
+    }
+
+    @Test
+    fun a_query_replaced_letter_by_letter_sends_nothing() = runAppTest {
+        val model = viewModel(Search())
+        listOf("الحمد", "الحم", "الح", "الحق", "الحقّ").forEach { text ->
+            model.onIntent(SearchIntent.Type(text))
+            testScheduler.advanceUntilIdle()
+        }
+        assertEquals(emptyList(), sent.events)
+    }
+
+    @Test
+    fun emptying_the_field_after_its_results_were_shown_counts_what_was_in_it() = runAppTest {
+        val model = viewModel(Search())
+        model.onIntent(SearchIntent.Type("الحمد"))
+        testScheduler.advanceUntilIdle()
+        model.onIntent(SearchIntent.Type(""))
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf("search{kind=text, results_bucket=1-10, from=index, step=as_written}"), sent.events)
+
+        // The same words typed and emptied again while the search stays open are not counted again.
+        model.onIntent(SearchIntent.Type("الحمد"))
+        testScheduler.advanceUntilIdle()
+        model.onIntent(SearchIntent.Type(""))
+        assertEquals(1, sent.events.size)
+    }
+
+    @Test
+    fun opening_a_result_counts_its_search_as_the_screen_showed_it_and_its_place_in_the_list() = runAppTest {
+        val model = viewModel(Search(), from = SearchDoor.Reader)
+        model.onIntent(SearchIntent.Type("الحمد"))
+        testScheduler.advanceUntilIdle()
+        model.onIntent(SearchIntent.ShowLevel(SearchLevel.AllWords))
+        testScheduler.advanceUntilIdle()
+        model.onIntent(SearchIntent.OpenAyah("1:3"))
+        val first = listOf(
+            // The wider reading was on screen, with its two ayahs.
+            "search{kind=text, results_bucket=1-10, from=reader, step=all_words}",
+            "search_open_result{kind=text, rank=2-5}",
+        )
+        assertEquals(first, sent.events)
+
+        // Coming back from the reader is not leaving: a second result is counted alone.
+        model.onIntent(SearchIntent.OpenAyah("1:2"))
+        assertEquals(first + "search_open_result{kind=text, rank=1}", sent.events)
+        assertTrue(sent.events.none { "1:2" in it || "1:3" in it }, "never the verse")
+    }
+
+    @Test
+    fun leaving_with_words_in_the_field_counts_them_and_an_empty_field_counts_nothing() = runAppTest {
+        val nothing = viewModel(Search())
+        nothing.onIntent(SearchIntent.Back)
+        assertEquals(emptyList(), sent.events)
+
+        val model = viewModel(Search().apply { reference = Reference.Ayah(AyahKey(1, 2)) })
+        model.onIntent(SearchIntent.Type("1:2"))
+        testScheduler.advanceUntilIdle()
+        model.onIntent(SearchIntent.Back)
+        assertEquals(listOf("search{kind=reference, results_bucket=1-10, from=index}"), sent.events)
+    }
+
+    @Test
+    fun a_typed_place_and_a_surah_s_name_are_counted_as_what_they_are_and_their_row_as_the_first_result() =
+        runAppTest {
+            val search = Search().apply { reference = Reference.Hizb(58) }
+            val model = viewModel(search)
+            model.onIntent(SearchIntent.Type("حزب ٥٨"))
+            testScheduler.advanceUntilIdle()
+            model.onIntent(SearchIntent.OpenPlace)
+            testScheduler.advanceUntilIdle()
+            val place = listOf(
+                "search{kind=reference, results_bucket=1-10, from=index}",
+                "search_open_result{kind=reference, rank=1}",
+            )
+            assertEquals(place, sent.events)
+
+            sent.events.clear()
+            search.reference = Reference.Surah(1)
+            model.onIntent(SearchIntent.Type("الفاتحة"))
+            model.onIntent(SearchIntent.Submit)
+            testScheduler.advanceUntilIdle()
+            assertEquals(listOf("search{kind=surah, results_bucket=1-10, from=index}"), sent.events)
+        }
+
+    @Test
+    fun a_place_opened_by_the_search_key_is_counted_like_a_tap_on_its_row() = runAppTest {
+        val model = viewModel(Search().apply { reference = Reference.Ayah(AyahKey(1, 2)) })
+        model.onIntent(SearchIntent.Type("1:2"))
+        model.onIntent(SearchIntent.Submit)
+        testScheduler.advanceUntilIdle()
+        assertEquals(
+            listOf(
+                "search{kind=reference, results_bucket=1-10, from=index}",
+                "search_open_result{kind=reference, rank=1}",
+            ),
+            sent.events,
+        )
+    }
+
+    @Test
+    fun the_advanced_search_is_counted_as_its_own_kind_with_each_choice_that_is_set() = runAppTest {
+        val search = Search().apply { nothing = { it.words == WordsMatch.Phrase } }
+        val model = viewModel(search)
+        model.onIntent(SearchIntent.ToggleAdvanced)
+        model.onIntent(SearchIntent.Type("الحمد"))
+        model.onIntent(SearchIntent.Submit)
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf("search{kind=advanced, results_bucket=1-10, from=index}"), sent.events, "no choice set")
+
+        // Three choices are changed in the panel, and the panel is closed over what they find: nothing.
+        sent.events.clear()
+        model.onIntent(SearchIntent.ToggleAdvanced)
+        model.onIntent(SearchIntent.Choose(AdvancedSearch(words = WordsRule.Phrase)))
+        model.onIntent(SearchIntent.Choose(AdvancedSearch(words = WordsRule.Phrase, exclude = "رب")))
+        model.onIntent(SearchIntent.Choose(AdvancedSearch(WordsRule.Phrase, exclude = "رب", exactMarks = true)))
+        testScheduler.advanceUntilIdle()
+        assertEquals(emptyList(), sent.events, "a press in the panel is not a search")
+        model.onIntent(SearchIntent.ToggleAdvanced)
+        assertEquals(
+            listOf(
+                "search{kind=advanced, results_bucket=0, from=index}",
+                "search_option{option=words}",
+                "search_option{option=exclude}",
+                "search_option{option=marks}",
+            ),
+            sent.events,
+        )
+    }
+
+    @Test
+    fun a_search_that_cannot_be_run_is_counted_as_the_screen_s_error_once_and_not_as_a_search() = runAppTest {
+        val model = viewModel(Search().apply { broken = true })
+        listOf("الحمد", "رب").forEach { text ->
+            model.onIntent(SearchIntent.Type(text))
+            model.onIntent(SearchIntent.Submit)
+            testScheduler.advanceUntilIdle()
+        }
+        model.onIntent(SearchIntent.Back)
+        assertTrue(model.state.value.failed)
+        assertEquals(listOf("screen_state{screen_name=search, state=error}"), sent.events)
+    }
+
+    @Test
+    fun a_search_opened_through_no_door_that_is_known_sends_no_search_and_still_counts_its_opened_result() =
+        runAppTest {
+            val model = viewModel(Search(), from = null)
+            model.onIntent(SearchIntent.Type("الحمد"))
+            model.onIntent(SearchIntent.Submit)
+            testScheduler.advanceUntilIdle()
+            model.onIntent(SearchIntent.OpenAyah("1:2"))
+            assertEquals(listOf("search_open_result{kind=text, rank=1}"), sent.events)
+        }
 
     @Test
     fun every_letter_searches_at_once_and_submitting_keeps_it_in_the_recent_searches() = runAppTest {
@@ -324,5 +598,10 @@ class SearchViewModelTest {
             model.onIntent(SearchIntent.OpenPlace)
             assertEquals(SearchEffect.Navigate(MushafKey(page = 562)), awaitItem())
         }
+    }
+
+    private companion object {
+        /** The page the fake Quran prints every ayah on. */
+        const val PAGE = 1
     }
 }

@@ -9,6 +9,7 @@ import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.Look
 import app.albayt.core.domain.MonthCountChoice
 import app.albayt.core.model.MonthCount
+import app.albayt.core.model.TextForm
 import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.AppVersion
@@ -26,6 +27,7 @@ import app.albayt.core.testing.runAppTest
 import app.cash.turbine.test
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -60,6 +62,32 @@ class SettingsViewModelTest {
             Analytics(sent),
             reminders,
         )
+
+    @Test
+    fun the_form_of_quran_text_is_chosen_and_kept_and_a_change_of_it_is_counted() = runAppTest {
+        val viewModel = viewModel()
+        testScheduler.runCurrent()
+        assertEquals(TextForm.Printed, viewModel.state.value.textForm, "the printed shape, until chosen")
+        // The form a person starts with is never sent, also when it is chosen again.
+        viewModel.onIntent(SettingsIntent.ChooseTextForm(TextForm.Printed))
+        testScheduler.runCurrent()
+        assertEquals(emptyList(), sent.events)
+
+        listOf(TextForm.Bare, TextForm.Bare, TextForm.Marked, TextForm.Printed).forEach { form ->
+            viewModel.onIntent(SettingsIntent.ChooseTextForm(form))
+            testScheduler.runCurrent()
+            assertEquals(form, viewModel.state.value.textForm)
+        }
+        assertEquals(TextForm.Printed, AppSettings(preferences).textForm.first(), "kept on the phone")
+        assertEquals(
+            listOf(
+                "setting_change{setting=text_form, value=plain}",
+                "setting_change{setting=text_form, value=with_marks}",
+                "setting_change{setting=text_form, value=printed}",
+            ),
+            sent.events,
+        )
+    }
 
     @Test
     fun a_changed_setting_is_counted_by_its_name_and_the_choice_as_codes() = runAppTest {

@@ -20,6 +20,7 @@ import app.albayt.core.model.SurahNameFont
 import app.albayt.core.navigation.DownloadsKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
+import app.albayt.core.navigation.SearchDoor
 import app.albayt.core.quran.ContentReader
 import app.albayt.core.quran.ManualQuery
 import app.albayt.core.quran.QuranReader
@@ -193,7 +194,7 @@ class QuranIndexViewModelTest {
             model.onIntent(QuranIndexIntent.OpenPage(50))
             assertEquals(QuranIndexEffect.Navigate(MushafKey(page = 50)), awaitItem())
             model.onIntent(QuranIndexIntent.OpenSearch)
-            assertEquals(QuranIndexEffect.Navigate(MushafSearchKey()), awaitItem())
+            assertEquals(QuranIndexEffect.Navigate(MushafSearchKey(from = SearchDoor.Index)), awaitItem())
             model.onIntent(QuranIndexIntent.Back)
             assertEquals(QuranIndexEffect.Back, awaitItem())
         }

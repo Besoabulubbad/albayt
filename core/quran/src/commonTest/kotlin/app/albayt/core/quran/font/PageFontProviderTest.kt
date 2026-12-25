@@ -52,6 +52,28 @@ class PageFontProviderTest {
     }
 
     @Test
+    fun a_verse_outside_its_page_is_given_its_font_and_leaves_the_order_of_the_download_alone() = runTest {
+        store.save(7, woff)
+        assertEquals("p7.ttf", assertIs<PageFont.Exact>(provider.fontOutsideThePage(7).toList().single()).file)
+
+        // The reader is on page 300; twenty results on the twenty pages around it are then drawn.
+        val reading = async { provider.font(300).take(2).toList() }
+        runCurrent()
+        val results = (290..310).filter { it != 300 }.map { page ->
+            async { provider.fontOutsideThePage(page).take(2).toList() }
+        }
+        runCurrent()
+        downloader.downloadAll()
+        assertEquals(listOf(300, 301, 299), fetcher.asked.take(3), "the reader's page first, then outward from it")
+        assertIs<PageFont.Exact>(reading.await()[1])
+        // A result's font still comes, the moment the download reaches its page.
+        results.forEach { fonts ->
+            assertEquals(PageFont.Fallback, fonts.await()[0])
+            assertIs<PageFont.Exact>(fonts.await()[1])
+        }
+    }
+
+    @Test
     fun a_word_is_drawn_from_its_glyph_or_its_text() {
         val word = QuranWord(1, AyahKey(1, 1), 1, glyph = "G", text = "T", isAyahEnd = false)
         assertEquals("G", word.drawnWith(PageFont.Exact(1, file = "p1.ttf")))

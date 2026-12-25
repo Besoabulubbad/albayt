@@ -31,10 +31,12 @@ val domainModule: Module = module {
     factory { PickTadhkira(get(), get(), get(), get()) }
     singleOf(::GetQuranIndex) // keeps the index it built
     factoryOf(::SearchQuranText)
+    factoryOf(::VerseListLook)
     factoryOf(::PrepareQuran)
     factoryOf(::ReadMushaf)
     factoryOf(::AyahActions)
     factoryOf(::DownloadedMushafFonts) bind MushafFonts::class
+    factoryOf(::DownloadedVerseFonts) bind VerseFonts::class
     factoryOf(::DownloadAsks)
     factoryOf(::DeviceDownloads) bind Downloads::class
     factoryOf(::ReaderSettings)

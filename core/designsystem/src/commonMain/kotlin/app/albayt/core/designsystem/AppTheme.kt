@@ -16,6 +16,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.albayt.core.designsystem.component.LocalColumnSides
 import app.albayt.core.designsystem.resources.Res
 import app.albayt.core.designsystem.resources.digital_khatt_v2
 import app.albayt.core.designsystem.resources.ibm_plex_sans_arabic_medium
@@ -31,6 +32,7 @@ import app.albayt.core.designsystem.tokens.VerseSizes
 import app.albayt.core.designsystem.tokens.appTextStyles
 import app.albayt.core.localization.AppLanguage
 import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.model.TextForm
 import org.jetbrains.compose.resources.Font
 
 /** The three appearance choices in الإعدادات; the default follows the phone. */
@@ -59,6 +61,13 @@ val LocalAppDark = staticCompositionLocalOf { false }
  */
 val LocalPageColors = staticCompositionLocalOf { MushafPapers.light }
 
+/**
+ * The form Quran text has outside the Mushaf's page, as the person chose in الإعدادات (ADR 0050). Provided by
+ * [AppTheme]; read through [AppTheme.textForm]. What draws a surah's name outside the page reads it here, so no
+ * screen passes it on.
+ */
+val LocalTextForm = staticCompositionLocalOf { TextForm.Printed }
+
 /** Whether the Mushaf page is on its dark side. Provided by [AppTheme]; read through [AppTheme.darkPage]. */
 val LocalPageDark = staticCompositionLocalOf { false }
 
@@ -72,6 +81,8 @@ internal val LocalQuranFamily = staticCompositionLocalOf<FontFamily> {
  * 500, the Mushaf page's paper for [pageColor], and the layout direction of [language] (Arabic, right to left,
  * today; ADR 0014). Material is not exposed: screens use the design-system components.
  *
+ * [textForm] is the form of Quran text outside the Mushaf's page, as chosen in الإعدادات (ADR 0050).
+ *
  * [textScale] is the slider of الإعدادات. It multiplies the phone's own text size, and the two together never pass
  * 200% (design answers §22). It scales the app's words only, never the Mushaf page.
  */
@@ -81,6 +92,7 @@ fun AppTheme(
     language: AppLanguage = LocalAppLanguage.current,
     pageColor: PageColor = PageColor.AsApp,
     textScale: Float = TextScales.min,
+    textForm: TextForm = TextForm.Printed,
     content: @Composable () -> Unit,
 ) {
     val dark = when (mode) {
@@ -112,6 +124,7 @@ fun AppTheme(
         LocalPageColors provides if (darkPage) MushafPapers.dark else MushafPapers.light,
         LocalPageDark provides darkPage,
         LocalQuranFamily provides quran,
+        LocalTextForm provides textForm,
         LocalAppLanguage provides language,
         LocalLayoutDirection provides language.direction,
         LocalDensity provides scaled,
@@ -158,6 +171,10 @@ object AppTheme {
         @Composable @ReadOnlyComposable
         get() = LocalPageColors.current
 
+    val textForm: TextForm
+        @Composable @ReadOnlyComposable
+        get() = LocalTextForm.current
+
     /** Whether the Mushaf page is on its dark side, which «لون الصفحة» may set apart from the app's ([dark]). */
     val darkPage: Boolean
         @Composable @ReadOnlyComposable
@@ -200,11 +217,16 @@ object AppTheme {
         }
     }
 
-    /** [share] of the page's letter on this phone, in dp: the screen's width over the printed line's width in ems. */
+    /**
+     * [share] of the page's letter on this phone, in dp: the screen's width over the printed line's width in ems
+     * (ADR 0033). Inside the column a page keeps to on a wide screen, the width is the column's, not the window's:
+     * a verse in a list is then the size it has on a phone, as the rest of the column is.
+     */
     @Composable
     @ReadOnlyComposable
     private fun letter(share: Float): Float {
-        val width = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+        val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+        val width = window - LocalColumnSides.current * 2
         return width.value / PRINTED_LINE * share
     }
 }

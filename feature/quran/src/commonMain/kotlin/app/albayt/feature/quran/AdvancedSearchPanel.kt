@@ -3,6 +3,7 @@ package app.albayt.feature.quran
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -26,7 +27,7 @@ import app.albayt.core.designsystem.component.Chip
 import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.ListRow
-import app.albayt.core.designsystem.component.ResultsHeader
+import app.albayt.core.designsystem.component.PageFontFamilies
 import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.SearchField
 import app.albayt.core.designsystem.component.SearchFieldLabels
@@ -66,7 +67,6 @@ import app.albayt.feature.quran.resources.advanced_roots_used
 import app.albayt.feature.quran.resources.advanced_show
 import app.albayt.feature.quran.resources.advanced_show_none
 import app.albayt.feature.quran.resources.advanced_surah_named
-import app.albayt.feature.quran.resources.advanced_title
 import app.albayt.feature.quran.resources.advanced_type_first
 import app.albayt.feature.quran.resources.advanced_way_all_words
 import app.albayt.feature.quran.resources.advanced_way_any_word
@@ -89,36 +89,30 @@ import app.albayt.feature.quran.resources.search_dropped
 import app.albayt.feature.quran.resources.search_nothing_hint
 import org.jetbrains.compose.resources.stringResource
 
-/** «بحث متقدم»: opens the choices; while they are in use it is lit, with what was chosen and the way back. */
+/**
+ * While the advanced search is in use over its results: every condition in force and the way back to the simple
+ * search, under the screen's first line; then the root that was searched, and the words left out, if any.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun AdvancedEntry(state: SearchUiState, format: AppFormatter, onIntent: (SearchIntent) -> Unit) {
-    val focus = LocalFocusManager.current
-    val inUse = state.advanced?.takeIf { !state.panelOpen }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s4)) {
+internal fun AdvancedInUse(state: SearchUiState, format: AppFormatter, onIntent: (SearchIntent) -> Unit) {
+    val inUse = state.advanced?.takeIf { !state.panelOpen } ?: return
+    val answer = state.found?.takeIf { state.hits.isNotEmpty() }
+    Column(Modifier.fillMaxWidth().padding(horizontal = Space.screenGutter).padding(bottom = Space.s8)) {
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            Chip(
-                stringResource(Res.string.advanced_title),
-                selected = state.advanced != null,
-                onClick = {
-                    focus.clearFocus() // the keyboard makes room for the choices
-                    onIntent(SearchIntent.ToggleAdvanced)
-                },
-                icon = AppIcon.SearchOptions,
-                action = true,
+            Note(chosen(state, inUse, format))
+            Button(
+                stringResource(Res.string.advanced_leave),
+                { onIntent(SearchIntent.LeaveAdvanced) },
+                kind = ButtonKind.Text,
             )
-            if (inUse != null) {
-                Button(
-                    stringResource(Res.string.advanced_leave),
-                    { onIntent(SearchIntent.LeaveAdvanced) },
-                    kind = ButtonKind.Text,
-                )
-            }
         }
-        if (inUse != null) Note(chosen(state, inUse, format))
+        if (answer != null && answer.roots.isNotEmpty()) Note(rootsLine(answer.roots, format))
+        if (answer != null && answer.dropped.isNotEmpty()) Note(stringResource(Res.string.search_dropped))
     }
 }
 
@@ -143,7 +137,7 @@ internal fun AdvancedPanel(
     onIntent: (SearchIntent) -> Unit,
 ) {
     val choose = { changed: AdvancedSearch -> onIntent(SearchIntent.Choose(changed)) }
-    Card(Modifier.fillMaxWidth()) {
+    Card(Modifier.padding(horizontal = Space.screenGutter, vertical = Space.s12).fillMaxWidth()) {
         Label(stringResource(Res.string.advanced_forms))
         SegmentedControl(
             options = FormsRule.entries.map { formsLabel(it) },
@@ -239,31 +233,26 @@ internal fun ShowResults(
     }
 }
 
-/** What the reader's own choices found: the count, the root searched, and the verses, with nothing widened. */
+/** What the reader's own choices found: the verses, with nothing widened. Their count is on the first line. */
 internal fun LazyListScope.advancedResults(
     state: SearchUiState,
     answer: AdvancedAnswer,
     format: AppFormatter,
+    fonts: PageFontFamilies,
     onIntent: (SearchIntent) -> Unit,
 ) {
     if (state.hits.isEmpty()) {
         if (!state.searching) nothingChosen(answer.ways, format, onIntent)
         return
     }
-    item(key = "count") {
-        Column(verticalArrangement = Arrangement.spacedBy(Space.s4)) {
-            ResultsHeader(countLine(answer.places, state.hits.size, format))
-            if (answer.roots.isNotEmpty()) Note(rootsLine(answer.roots, format))
-            if (answer.dropped.isNotEmpty()) Note(stringResource(Res.string.search_dropped))
-        }
-    }
-    found(state, format, onIntent)
+    found(state, format, fonts, onIntent)
 }
 
 /** Never a dead end: the nearest searches that do find something, each one tap away. */
 private fun LazyListScope.nothingChosen(ways: List<WayOn>, format: AppFormatter, onIntent: (SearchIntent) -> Unit) {
     item(key = "none") {
         EmptyState(
+            modifier = Modifier.padding(horizontal = Space.screenGutter),
             title = stringResource(Res.string.advanced_none),
             body = stringResource(
                 if (ways.isEmpty()) Res.string.search_nothing_hint else Res.string.advanced_none_ways,
@@ -274,7 +263,7 @@ private fun LazyListScope.nothingChosen(ways: List<WayOn>, format: AppFormatter,
     }
     if (ways.isEmpty()) return
     item(key = "ways") {
-        Card(Modifier.fillMaxWidth()) {
+        Card(Modifier.padding(horizontal = Space.screenGutter).padding(top = Space.s12).fillMaxWidth()) {
             ways.forEachIndexed { i, way ->
                 if (i > 0) Divider()
                 ListRow(
@@ -314,7 +303,7 @@ private fun rootsLine(roots: List<String>, format: AppFormatter): String {
 }
 
 @Composable
-private fun Note(text: String) =
+internal fun Note(text: String) =
     BasicText(text, style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted))
 
 /** «أين»: the whole Quran, or one surah, juz or hizb from a list; the chosen one shows its name. */

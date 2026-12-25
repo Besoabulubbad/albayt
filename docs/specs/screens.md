@@ -341,7 +341,7 @@ Built 24 December 2026, in v10's look. How a text is searched, and which texts a
   - **With none kept, nothing is drawn under the field:** no line and no words in their place. The field's own words invite.
   - They are kept on the phone only.
 - **«افتح سريعًا» and its chips are not drawn.** The board's six are example data, and the app has no list of its own to fill them with: it does not keep what a person reads (brief, §5). See [design-requests.md](../design-requests.md), "Decided, not asked".
-- **«بحث متقدم» stays where it was built,** under the field at its start, before typing as after. The board has it at the end of the screen's first line; it moves there when the results are rebuilt, so it does not change its place between one letter and the next.
+- **«بحث متقدم» ends the screen's first line,** under the field, before typing as after: see "The results of a search" below.
 - **A text that is a place** shows one slim row that opens it. The keyboard's search key opens it too, except a surah's name, which may also be a word.
   - **Its words:** «افتح الرحمن ٥٢», «افتح البقرة ٢١٩–٢٢٠», «افتح سورة الرحمن», «افتح الصفحة ٢٥٥», «افتح الجزء ٢٩», «افتح الحزب ٥٧».
   - **At its end, where the place is,** as the index has it: an ayah says «الآية ٥٢ من ٧٨»; a run of ayahs, «الآيات ٢١٩–٢٢٠ من ٢٨٦»; a surah, a juz and a hizb say the page they open at, «الصفحة ٥٣١». A page has said its number, and says nothing more. From 150% text this goes under the row's words, in line with them.
@@ -350,12 +350,41 @@ Built 24 December 2026, in v10's look. How a text is searched, and which texts a
   - **A number alone is a page** (search-rules, §8), where the board's caption says "that page or juz".
 - **Other states.** The recent searches are read from the phone, so there is nothing to wait for and nothing that can fail on the screen; a kept search that can no longer be read is left out. Nothing here needs a connection. If the index cannot be read, a place's row says its words alone.
 - **Shapes.** The page is in the column of 560 like every page and has no short form: it scrolls under its field.
-- **Counted:** nothing yet. `search` is sent once for a finished query, with the door the person came through; the search does not know its door yet, and opening a place is one of four ways a query ends. It is sent when the results are rebuilt.
+- **Counted:** with the results, below.
 
 **Not built yet**
 
 - **The quick chips,** until the app has a true list for them.
-- **«بحث متقدّم» at the end of the first line,** with the board's spelling: with the results (Q6) and the advanced search's own page (Q7).
+
+### The results of a search (Q6, Q6r, the results of Q7)
+
+Built 24 December 2026. What a search finds, in what order and how it is counted are the rules' ([search-rules.md](search-rules.md)) and did not change; this is how the results are drawn. The owner's change of that day is ADR [0050](../adr/0050-search-results-in-three-forms.md).
+
+- **The first line,** under the field, says what was found, once: «٥٧ موضعًا في ٥٦ آية» for one word, «٤٢ آية» otherwise. «بحث متقدم» ends it, and stays there whatever is typed. From large text the chip goes under the count.
+- **Each result is a flat row** from one side of the screen to the other, with a hairline under it and no card: the whole verse, then one short line that says where it is, «السورة ٢ ، البقرة ١٥٣ ، الصفحة ٢٣». A tap opens the Mushaf at that ayah, lit, as before.
+- **The verse is whole in every row,** however long (البقرة ٢٨٢ is taller than the screen), from the verse data, never typed and never cut. The words the search matched are lit: in the light look a band behind the whole word, in the dark look the word itself in the accent. A phrase is one band.
+- **A row shows its verse in the form chosen in الإعدادات, «عرض الآيات وأسماء السور»:**
+  1. **«رسم المصحف»,** the form the app starts with: each word as its page prints it, in the page's own font; the end mark stays with the last word. While a page's font is not on the phone, Digital Khatt draws the verse by the same rules, and the page's own takes its place the moment it arrives.
+  2. **«نص مشكول»:** the verse's ordinary text (Tanzil's simple text, as the app holds it), its vowel marks and its pause marks too.
+  3. **«نص بلا تشكيل»:** the same text with its marks hidden. Only marks are hidden; no letter changes ([testing/search.md](../testing/search.md), "Drawing").
+  - Neither text form shows the basmala that the text's file writes before a surah's first ayah: it is not of that ayah.
+  - The two text forms are in the app's own text font and follow the text size; the printed shape is three quarters of the page's letter and stops growing at 150%.
+- **A screen reader** hears a row once: where it is, then the verse's own words with their marks, in every form.
+- **Under the last result** stands «تتابع النتائج بترتيب المصحف». The list loads twenty results at a time as it is read.
+- **The setting** is a group of its own in الإعدادات, «عرض الآيات وأسماء السور», with the three choices as rows, the chosen one checked, and one line under them: «كيف تُعرض أسماء السور، والآيات في نتائج البحث وفي القوائم. صفحة المصحف تبقى كما طُبعت.». It is kept on the phone, and a search that is open changes its form at once.
+  - **It is one setting for all Quran text outside the page** (the owner, 24 December 2026): the search's results; a collection's verses, a root's places and similar verses when they are built; and a surah's name.
+  - **A surah's name follows it in the index:** in «رسم المصحف» in the Mushaf's hand, as before; in the two text forms in ordinary letters, in the app's own font. A screen reader hears the same name. The app's theme carries the choice, so the index's screen was not changed. The band at a surah's head on the Mushaf's page is the page, and stays as printed.
+  - **Elsewhere a surah is named in ordinary letters in every form** (the search's rows and places, «التنزيلات», the player's bar, the reader's bars), as before. Whether those are drawn in the Mushaf's hand in «رسم المصحف» is put to the owner ([design-requests.md](../design-requests.md)).
+- **Asking for a result's font does not disturb the reader's.** The page a person is reading keeps the front of the download; a result's font comes when the download reaches its page.
+- **The advanced search** draws its results the same way. While it is in use, its conditions and «البحث البسيط» stand under the first line.
+- **Other states.** Before the first results: nothing is drawn under the first line (the search answers in milliseconds). Nothing found, and a search that could not be run: as before. Nothing here needs a connection.
+- **Shapes.** In the column of 560 like every page; a verse is sized by the column's width.
+- **Counted** (tracking plan, "When a search is counted"): `search` once for a query the person is done with, `search_open_result` for each result opened, `search_option` with an advanced search, and the screen's `screen_state` when a search cannot be run. Never the words, the verse, the surah or the page. `setting_change` when the form is changed.
+
+**Not built yet**
+
+- **The search without its two chips, and what it offers when nothing is found (E2).** «كما كتبتها» and «وما اتصل بها» stay until then.
+- **The advanced search on its own page (Q7).**
 
 ### «التنزيلات» (Q10, Q10b)
 
