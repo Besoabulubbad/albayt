@@ -8,6 +8,7 @@ import app.albayt.core.domain.AyahActions
 import app.albayt.core.domain.Downloads
 import app.albayt.core.domain.Listening
 import app.albayt.core.domain.MobileData
+import app.albayt.core.domain.MushafFonts
 import app.albayt.core.domain.Passage
 import app.albayt.core.domain.ReadMushaf
 import app.albayt.core.domain.ReaderSettings
@@ -24,6 +25,8 @@ import app.albayt.core.testing.FakeScreenReader
 import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.runAppTest
 import app.albayt.core.ui.ScreenState
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -135,6 +138,9 @@ class MushafViewModelTest {
     private companion object {
         /** The page the Mushaf cannot give in the test of a page that failed. */
         const val MISSING_PAGE = 45
+
+        /** How long a page's font takes to be made ready, in the test of a page shown with its font. */
+        const val FONT_WAIT = 1_000L
     }
 
     @Test
@@ -398,6 +404,23 @@ class MushafViewModelTest {
         assertEquals(PageFont.Fallback, model.state.value.fonts[40])
         fonts.saved.value = setOf(40)
         testScheduler.advanceUntilIdle()
+        assertIs<PageFont.Exact>(model.state.value.fonts[40])
+    }
+
+    @Test
+    fun a_page_is_shown_together_with_the_first_word_about_its_font() = runAppTest {
+        // Its font is being made ready. Shown before that, the page was laid out in the fallback and then again.
+        val slow = object : MushafFonts by Fonts() {
+            override fun font(page: Int) = flow<PageFont> {
+                delay(FONT_WAIT)
+                emit(PageFont.Exact(page, bytes = byteArrayOf()))
+            }
+        }
+        val model = model(MushafKey(page = 40), Reading(), downloads = Kept(slow))
+        testScheduler.advanceTimeBy(FONT_WAIT / 2)
+        assertNull(model.state.value.pages[40] as? ScreenState.Content, "not shown before its font is known")
+        testScheduler.advanceUntilIdle()
+        assertIs<ScreenState.Content<*>>(model.state.value.pages[40])
         assertIs<PageFont.Exact>(model.state.value.fonts[40])
     }
 

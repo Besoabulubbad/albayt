@@ -42,11 +42,11 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertTrue
 
 /**
- * What a page costs as it arrives (docs/testing/README.md, "Speed on the developer's machine"; docs/specs/screens.md,
- * "One page gives way to the next"). The real shell over the real Quran, with the clock held: a page is asked for, and the
- * frames are then run one by one until the page is there and nothing changes any more. For each frame it reads how
- * long this machine's main thread worked, whether the screen was composed again, how many statements SQLite ran and
- * how many resource files were read.
+ * What a page costs as it arrives (docs/testing/README.md, "Speed on the developer's machine";
+ * docs/specs/screens.md, "One page gives way to the next"). The real shell over the real Quran, with the clock held:
+ * a page is asked for, and the frames are then run one by one until the page is there and nothing changes any
+ * more. For each frame it reads how long this machine's main thread worked, whether the screen was composed again,
+ * how many statements SQLite ran and how many resource files were read.
  *
  * - **It is this machine's time, not a phone's.** A frame here is composing, measuring and laying out, on a JVM; it
  *   does not draw, and it is several times faster than a phone. The numbers are for comparing before with after, and
@@ -200,8 +200,8 @@ class ArrivingPageSpeedTest {
     private fun report(fonts: String, arrival: Arrival, runs: List<Run>): String {
         val byTime = runs.sortedBy { it.nanos }
         val middle = byTime[byTime.size / 2]
-        val drawn = runs.mapNotNull { it.drawn }.takeIf { it.isNotEmpty() }?.let { "${ms(median(it))} ms" } ?: "not read"
-        val asked = runs.map { it.statements }.takeIf { null !in it }?.let { median(it.filterNotNull()) } ?: "not read"
+        val drawn = runs.mapNotNull { it.drawn }.takeIf { it.isNotEmpty() }?.let { "${ms(median(it))} ms" }
+        val asked = runs.map { it.statements }.takeIf { null !in it }?.let { median(it.filterNotNull()) }
         return buildString {
             append("ARRIVING PAGE, $fonts, ${arrival.title}: ")
             append("${ms(median(runs.map { it.nanos }))} ms median, ${ms(byTime.last().nanos)} ms worst, ")
@@ -209,8 +209,8 @@ class ArrivingPageSpeedTest {
             append("heaviest frame ${ms(median(runs.map { it.heaviest }))} ms; ")
             append("heavy frames ${median(runs.map { it.heavy })}; ")
             append("composed in ${median(runs.map { it.composed.size })} frames; ")
-            append("statements $asked; files read ${median(runs.map { it.files })}; ")
-            append("drawn once $drawn; host times, $RUNS runs\n")
+            append("statements ${asked ?: NOT_READ}; files read ${median(runs.map { it.files })}; ")
+            append("drawn once ${drawn ?: NOT_READ}; host times, $RUNS runs\n")
             append("    the median run, frame by frame (ms, * composed): ")
             append(middle.frames.joinToString(" | ") { ms(it.nanos) + if (it.composed) "*" else "" })
         }
@@ -282,19 +282,13 @@ class ArrivingPageSpeedTest {
         val left: String,
         val bars: Bars,
     ) {
-        Index("main → قُرآن (the index)", QURAN, FIRST_SURAH, DHIKR, Bars(composedIn = 8, statements = 0, fastestMs = 60)),
-        Main("قُرآن → main (back)", "", DHIKR, MENU, Bars(composedIn = 8, statements = 0, fastestMs = 60)),
-        Search("the index → search", SEARCH, ADVANCED, MENU, Bars(composedIn = 9, statements = 4, fastestMs = 80)),
-        Reader(
-            "the index → the reader at a page",
-            THIRD_SURAH,
-            OF_ALL,
-            MENU,
-            Bars(composedIn = 11, statements = 34, fastestMs = 180),
-        ),
-        Moon("main → the Moon page", MOON, NO_CITY, DHIKR, Bars(composedIn = 8, statements = 6, fastestMs = 70)),
-        Account("main → حسابي", ACCOUNT, ABOUT, DHIKR, Bars(composedIn = 8, statements = 0, fastestMs = 60)),
-        Settings("حسابي → الإعدادات", SETTINGS, LOOK, ABOUT, Bars(composedIn = 8, statements = 9, fastestMs = 80)),
+        Index("main → قُرآن (the index)", QURAN, FIRST_SURAH, DHIKR, Bars(composedIn = 8, statements = 0, ms = 60)),
+        Main("قُرآن → main (back)", "", DHIKR, MENU, Bars(composedIn = 8, statements = 0, ms = 60)),
+        Search("the index → search", SEARCH, ADVANCED, MENU, Bars(composedIn = 9, statements = 4, ms = 80)),
+        Reader("the index → the reader at a page", THIRD_SURAH, OF_ALL, MENU, Bars(11, statements = 34, ms = 180)),
+        Moon("main → the Moon page", MOON, NO_CITY, DHIKR, Bars(composedIn = 8, statements = 6, ms = 70)),
+        Account("main → حسابي", ACCOUNT, ABOUT, DHIKR, Bars(composedIn = 8, statements = 0, ms = 60)),
+        Settings("حسابي → الإعدادات", SETTINGS, LOOK, ABOUT, Bars(composedIn = 8, statements = 9, ms = 80)),
     }
 
     /**
@@ -306,11 +300,11 @@ class ArrivingPageSpeedTest {
      *   6 for the search, 8 for the reader, whose two pages beside the open one follow it. Three more are let pass.
      * - [statements]: the statements SQLite runs, the middle of the ten runs. Then: none for the index, the main
      *   page and حسابي; 2 for the search, 26 for the reader, 3 for the Moon page, 6 for الإعدادات.
-     * - [fastestMs]: the fastest of the ten runs on the machine this was measured on, at about four times what it
+     * - [ms]: the fastest of the ten runs on the machine this was measured on, at about four times what it
      *   took there while the machine was busy with other work. A run is slowed by what else the machine does and
      *   never made faster; elsewhere the times are printed and not held.
      */
-    private class Bars(private val composedIn: Int, private val statements: Int, private val fastestMs: Int) {
+    private class Bars(private val composedIn: Int, private val statements: Int, private val ms: Int) {
         fun broken(arrival: Arrival, runs: List<Run>): String? {
             val composed = median(runs.map { it.composed.size })
             val asked = runs.mapNotNull { it.statements }.takeIf { it.isNotEmpty() }?.let { median(it) } ?: 0
@@ -318,8 +312,8 @@ class ArrivingPageSpeedTest {
             return listOfNotNull(
                 "composed in $composed frames, over $composedIn".takeIf { composed > composedIn },
                 "$asked statements, over $statements".takeIf { asked > statements },
-                "the fastest run took ${ms(fastest)} ms, over $fastestMs"
-                    .takeIf { onTheMachineMeasured() && fastest > fastestMs * NANOS_IN_MS },
+                "the fastest run took ${ms(fastest)} ms, over $ms"
+                    .takeIf { onTheMachineMeasured() && fastest > ms * NANOS_IN_MS },
             ).takeIf { it.isNotEmpty() }?.joinToString("; ", prefix = "${arrival.title}: ")
         }
     }
@@ -340,6 +334,7 @@ class ArrivingPageSpeedTest {
         const val SETTINGS = "الإعدادات"
         const val LOOK = "المظهر"
         const val WAIT = 10_000L
+        const val NOT_READ = "not read"
 
         /** The pages the reader holds ready around the third surah's first, kept as downloaded fonts are. */
         val PAGES_KEPT = 48..52
