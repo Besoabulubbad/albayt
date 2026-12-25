@@ -150,7 +150,8 @@ class StandInPhone internal constructor(
         }
         liveState.value = link(ledger)
         passState.value = ledger.stillGood(passState.value, asker(ledger))
-        told.forEach(toldHere::tryEmit)
+        // A phone with no connection hears nothing, and what it missed is not said again: its state is whole.
+        if (!cut) told.forEach(toldHere::tryEmit)
     }
 
     private fun link(ledger: Ledger): LiveLink {

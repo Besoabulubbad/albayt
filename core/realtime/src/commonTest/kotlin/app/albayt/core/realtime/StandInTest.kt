@@ -5,6 +5,7 @@ import app.albayt.core.live.ChatAsk
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.LiveNumbers
 import app.albayt.core.live.MessageId
+import app.albayt.core.live.Notice
 import app.albayt.core.live.Phase
 import app.albayt.core.live.Portion
 import app.albayt.core.live.PresenceAsk
@@ -22,6 +23,7 @@ import app.albayt.core.realtime.standin.StandInPhone
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runCurrent
@@ -312,16 +314,28 @@ class StandInTest {
     fun `a phone that loses its connection is shown returning, then lost, and enters again`() = runTest {
         val house = StandInHouse()
         val numbers = LiveNumbers()
-        val phone = house.phone("sara").apply { signInAs(Cast.sara) }
-        val other = house.phone("nour").apply { signInAs(Cast.nour) }
-        house.script.stepTo(LiveScript.BEGINS)
+        // Two people the script has no part for, so each is in the live from this one phone.
+        val phone = house.phone("huda").apply { signInAs(Cast.otherModerator) }
+        val other = house.phone("anas").apply { signInAs(Cast.otherReciter) }
+        house.script.stepTo(LiveScript.PEOPLE_ENTER)
         listOf(phone, other).forEach { it.lives.ask(house.scriptedLive, PresenceAsk.Enter(Way.Card)) }
+        val everyone = other.view().listeners
+        val toldToPhone = ArrayList<Notice>()
+        val toldToOther = ArrayList<Notice>()
+        val unconfined = UnconfinedTestDispatcher(testScheduler)
+        backgroundScope.launch(unconfined) { phone.lives.told.collect { toldToPhone += it } }
+        backgroundScope.launch(unconfined) { other.lives.told.collect { toldToOther += it } }
         phone.dropConnection()
         val last = assertIs<LiveLink.Returning>(phone.lives.state.value).seen
-        assertEquals(2, last.view.listeners)
+        assertEquals(everyone, last.view.listeners)
+        // What is told while it is away reaches the others and not this phone, and is not said to it again.
+        house.script.stepTo(LiveScript.PLACE_SET)
+        assertTrue(toldToOther.any { it is Notice.PlaceIs })
+        assertTrue(toldToPhone.isEmpty())
+        assertNull(assertIs<LiveLink.Returning>(phone.lives.state.value).seen.view.place, "the live as last seen")
         // While it tries, its person is still counted, every request of the phone fails as "no connection", and its
         // schedule says so with what it last knew.
-        assertEquals(2, other.view().listeners)
+        assertEquals(everyone, other.view().listeners)
         assertEquals(Answer.Failed(Cause.Offline), phone.lives.ask(house.scriptedLive, StageAsk.RaiseHand))
         assertEquals(Cause.Offline, assertIs<ScheduleState.Unknown>(phone.schedule.state.value).cause)
         assertNotNull(assertIs<ScheduleState.Unknown>(phone.schedule.state.value).last)
@@ -329,16 +343,18 @@ class StandInTest {
         phone.comeBack()
         assertIs<LiveLink.In>(phone.lives.state.value)
         assertFalse(phone.view().me.returning)
+        assertTrue(toldToPhone.isEmpty())
+        assertNotNull(phone.view().place, "the state it returns to is whole")
         assertIs<ScheduleState.Known>(phone.schedule.state.value)
         // Gone for longer than the phone tries: lost, and out of the count; entering again is the way back.
         phone.dropConnection()
         house.pass(numbers.connectionGivesUpAfter)
         assertEquals(LiveLink.Lost(house.scriptedLive, Cause.Lost), phone.lives.state.value)
-        assertEquals(1, other.view().listeners)
+        assertEquals(everyone - 1, other.view().listeners)
         phone.comeBack()
         assertEquals(LiveLink.Lost(house.scriptedLive, Cause.Lost), phone.lives.state.value)
         assertEquals(Answer.Done(Unit), phone.lives.ask(house.scriptedLive, PresenceAsk.Enter(Way.Card)))
-        assertEquals(2, phone.view().listeners)
+        assertEquals(everyone, phone.view().listeners)
     }
 
     @Test

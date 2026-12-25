@@ -117,7 +117,7 @@ class StandInHouse(
 
     /**
      * From now on every request fails with [cause], one of the nine, and every phone's schedule says it cannot be
-     * known; null mends it. What is already on a phone stays as it was.
+     * known; null mends it. Nobody is signed out or taken out of a live by it.
      */
     suspend fun failWith(cause: Cause?) {
         failing = cause

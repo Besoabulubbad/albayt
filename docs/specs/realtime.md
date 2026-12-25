@@ -180,5 +180,6 @@ This page's own:
 - The real service behind the seam, and the sign-in sheet (the map's version 6).
 - The binding of the stand-in in a developer's build, with the first screen over the seam (version 5).
 - `signed_in` and the three `open_` properties as the session and the parts say them, which the tracking plan's owner reads first; and the last answer about what is open, kept for a phone with no connection.
+- «ما نحفظه عنك»: the word kept on the phone that a role is held joins what that page lists, with حسابي signed in (A9). No published build writes it today, since none has a session.
 - أسئلتي, «رأيك» and the announcement line: no interface here names them yet; each joins with its page (version 7 and the owner's page).
 - The voice, and the live as the third sound.
