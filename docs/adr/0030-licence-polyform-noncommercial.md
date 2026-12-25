@@ -1,6 +1,6 @@
 # 0030 — The code is licensed for non-profit use only: PolyForm Noncommercial 1.0.0 replaces MIT
 
-- **Status:** accepted
+- **Status:** superseded by [0053](0053-the-work-serves-its-community-and-is-used-with-our-word.md) (25 December 2026)
 - **Date:** 2026-12-06
 - **Deciders:** Mohammad Abu Lubad (owner), Claude
 - **Tags:** licence, identity

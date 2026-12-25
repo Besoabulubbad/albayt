@@ -27,7 +27,7 @@ A calm, non-profit, source-available app built around the Quran. Arabic first, t
 | Privacy and usage data | Usage counts and crash reports from an allow-list, on until the person turns one switch off, never for a person who holds a role; no recordings of lives; chat deleted when a live ends | [0039](adr/0039-usage-data-v10.md), [the tracking plan](analytics/tracking-plan.md) |
 | Roles and access | Five levels, from the top owner to a member; owners are named on the server; a «مشرف أول» gives the moderator and reciter roles; a part of the app can be closed, open for chosen people, or open for everyone | [0040](adr/0040-roles-and-access.md), [0041](adr/0041-round-2-and-the-apps-own-update.md) |
 | Handing the app out | A signed file with its whole update cycle (notice, download, check, install, required updates), published from GitHub, from right after the main page | [0010](adr/0010-self-updating-apk.md), [0041](adr/0041-round-2-and-the-apps-own-update.md) |
-| Licence | PolyForm Noncommercial 1.0.0: non-profit use only | [0030](adr/0030-licence-polyform-noncommercial.md) |
+| Licence | PolyForm Strict 1.0.0: read and run for a non-commercial purpose; any other use with the project's word | [0053](adr/0053-the-work-serves-its-community-and-is-used-with-our-word.md) |
 | Architecture | Layers and features, Arabic first and ready for English | [0011](adr/0011-architecture-from-sojourn.md), [0014](adr/0014-language-ready.md) |
 
 ## Where we are
