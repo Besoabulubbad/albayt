@@ -22,9 +22,10 @@ internal actual fun loadedPageFontFamily(font: PageFont.Exact): FontFamily? {
 
 /**
  * The families already made from a font's file, so that a file is opened and read as a font once, not each time a
- * screen that draws with it arrives. A family made from a file reads the file the first time it is drawn, on the
- * main thread, and holds what it read; a new family for the same file would read it again (measured on 25 December
- * 2026: a fifteenth of the frame in which قُرآن's index arrives).
+ * screen that draws with it arrives. Android reads the file the moment a family is made of it, on the thread that
+ * makes it, and the family holds what was read; a new family for the same file reads it again. Made anew by each
+ * screen as it was composed, that was a fifteenth of the frame in which قُرآن's index arrives (measured on this
+ * machine, 25 December 2026).
  *
  * - A font that is one for the whole app (the surahs' names) is kept [always].
  * - Of the pages' fonts the [PAGES] asked for [lately] are kept: the pages the reader holds ready, and the first

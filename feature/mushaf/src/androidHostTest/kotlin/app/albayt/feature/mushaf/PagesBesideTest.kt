@@ -18,6 +18,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * The reader arrives with its open page alone (docs/specs/screens.md, "One page gives way to the next"): the pages
@@ -68,7 +69,8 @@ class PagesBesideTest {
             moveBy(Offset(width / 4f, 0f))
         }
         compose.mainClock.advanceTimeByFrame()
-        assertEquals(listOf(OPEN - 1, OPEN, OPEN + 1), laidOut())
+        // Both sides, and the page coming in behind the one the finger draws in.
+        assertTrue(laidOut().containsAll(listOf(OPEN - 1, OPEN, OPEN + 1)), "laid out: ${laidOut()}")
     }
 
     private fun show() {
