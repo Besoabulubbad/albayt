@@ -21,11 +21,11 @@ class FirebaseSinkTest {
     @Test
     fun `events and properties and the switch go to firebase as they are`() = runTest {
         val sink = sink(asked = { true })
-        sink.log("locked_tap", mapOf("place" to "diyaa"))
+        sink.log("index_tab", mapOf("tab" to "shelf"))
         sink.setUserProperty("theme", "dark")
         sink.setCollectionEnabled(true)
 
-        assertEquals(listOf("locked_tap" to mapOf<String, Any>("place" to "diyaa")), counting.logged)
+        assertEquals(listOf("index_tab" to mapOf<String, Any>("tab" to "shelf")), counting.logged)
         assertEquals(listOf("theme" to "dark"), counting.properties)
         assertEquals(listOf(true), counting.enabled)
     }

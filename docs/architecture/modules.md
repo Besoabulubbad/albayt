@@ -27,7 +27,7 @@ The app uses a feature through its navigation entries and its Koin module; the a
 
 | Module | Design screens (v10) | State |
 |---|---|---|
-| `:feature:home` | H1, H1b, H1c: the main page | Built: H1 and H1c. The lines under its head come with what they tell |
+| `:feature:home` | H1, H1b, H1c: the main page | Built: H1 and H1c, with two places, قُرآن and ذِكر (the owner, 25 December 2026). The lines under its head come with what they tell |
 | `:feature:moon` | H4 to H10: the Moon page; H4b the city, H4c the reminders | Built, all of it: H4 tonight, H4b the city, H4c the reminders with the switch on H6 and the bells on H10, H5 the month, H6 the next crescent, H7 where it is now, H8 the moon with the sun, H9 why it changes, H10 notable moments. On the iPhone the reminders wait for its leave to notify |
 | `:feature:quran` | Q1, Q1b: the index, with the place of its third tab (Q1c). Q6, Q6b, Q6c: search. Q7: advanced search. Q10, Q10b: «التنزيلات» | Exists (named `:feature:quran-hub` until 24 December 2026) |
 | `:feature:mushaf` | Q2, Q3, Q3b to Q3d, Q5: the reader. Q4, Q4b: the player and the dock. Q8: «دراسة» | Exists; «دراسة» in stage 3 |
@@ -85,6 +85,6 @@ The app uses a feature through its navigation entries and its Koin module; the a
 
 The empty shells of parts that design v10 ended or postponed were removed in stage 0: `:feature:admin`, `:feature:collections`, `:feature:community`, `:feature:diyaa`, `:feature:doors`, `:feature:hizb`, `:feature:live`, `:feature:moon`, `:feature:profile`, `:feature:settings`, `:core:firebase` and `:core:update`. Those in the tables above return with their first code, in the stage named there.
 
-The content engines for the doors and الضياء in `:core:quran` stay: they are proven, and ضِياء returns after this version. Their content stays where the Quran database build reads it, `design/data`.
+The content engines for the doors and الضياء in `:core:quran` stay: they are proven. ضِياء was to return after this version; its row left the main page by the owner's word on 25 December 2026, and whether and where it returns is his to say. Their content stays where the Quran database build reads it, `design/data`.
 
 The code of what design v10 ended left on 24 December 2026, with the files of the earlier designs: the daily reading's saved place and the time with the Quran (`:core:data`) with their use cases (`:core:domain`), «مكية» and «مدنية» on a surah (`:feature:quran`, `:feature:mushaf`), the doors line in the ayah's sheet (`:feature:mushaf`, `:core:designsystem`), and the icons no screen uses and the design does not list (`:core:designsystem`). `:core:database` keeps the column and the table the first two used, since a table of a person's own data is not changed without a migration; nothing reads or writes them.

@@ -59,9 +59,10 @@ class NavigationJourneyTest {
     fun close() = stopKoin()
 
     @Test
-    fun the_app_opens_on_the_main_page_and_has_no_tabs() {
-        listOf(APP, QURAN, "ذِكر", "ضِياء", "فُرقان", ACCOUNT).forEach(::see)
-        listOf("الإعدادات", "المجتمع", "الذكر").forEach(::gone)
+    fun the_app_opens_on_the_main_page_with_its_two_places_and_has_no_tabs() {
+        listOf(APP, QURAN, "ذِكر", ACCOUNT).forEach(::see)
+        // ضِياء and فُرقان left the main page (the owner, 25 December 2026), and nothing on it is closed.
+        listOf("ضِياء", "فُرقان", SOON, "الإعدادات", "المجتمع", "الذكر").forEach(::gone)
     }
 
     @Test
@@ -134,14 +135,6 @@ class NavigationJourneyTest {
         compose.waitUntil(WAIT) { runBlocking { settings.look.first().appearance } == Appearance.Dark }
         tap("حسب الجهاز")
         compose.waitUntil(WAIT) { runBlocking { settings.look.first().appearance } == Appearance.System }
-    }
-
-    @Test
-    fun a_closed_place_says_soon_and_stays_on_the_main_page() {
-        gone(SOON)
-        tap("ضِياء")
-        see(SOON)
-        see(QURAN)
     }
 
     @Test

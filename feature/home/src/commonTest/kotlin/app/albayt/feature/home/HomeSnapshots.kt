@@ -11,16 +11,15 @@ import app.albayt.core.testing.SnapshotCase
 import app.albayt.core.testing.SnapshotScreen
 
 /**
- * The main page (design v10 H1, as a visitor sees it: H1c) in its states. Light and dark at 100, 130 and 200 %, also
- * at 320 dp. The page and the page with a line under its head are also drawn on a phone on its side, where قُرآن
- * stands beside the rows (Z1), and on a tablet, in the column (Z6).
+ * The main page (design v10 H1, as a visitor sees it: H1c) with its two places, قُرآن and ذِكر, in its states. Light
+ * and dark at 100, 130 and 200 %, also at 320 dp. The page and the page with a line under its head are also drawn on
+ * a phone on its side, where قُرآن stands beside ذِكر (Z1), and on a tablet, in the column (Z6).
  */
 internal val homeSnapshots = listOf(
     SnapshotCase("home", fullMatrix = true, screen = SnapshotScreen.Page) { HomeScreen(HomeUiState(moon), {}) },
     SnapshotCase("home_withPlace") {
         HomeScreen(HomeUiState(moon.copy(lunarNight = 25, lunarMonth = HijriMonth.Rajab)), {})
     },
-    SnapshotCase("home_soon") { HomeScreen(HomeUiState(moon, soon = true), {}) },
     // A line under the head, as an update draws it (U1); the app's shell gives the real one.
     SnapshotCase("home_withLine") {
         HomeScreen(HomeUiState(moon), {}) {

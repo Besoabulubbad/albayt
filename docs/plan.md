@@ -15,7 +15,7 @@ A calm, non-profit, source-available app built around the Quran. Arabic first, t
 
 | Area | Decision | ADR |
 |---|---|---|
-| Product and scope | Design v10 with the owner's rulings and the designer's answers: four places, no tab bar, listening stays, every verse in its printed shape | [0036](adr/0036-design-v10-final.md), [0038](adr/0038-design-v10-answers.md), [0042](adr/0042-design-v10-final-package.md) |
+| Product and scope | Design v10 with the owner's rulings and the designer's answers: four places (two of them on the main page since 25 December 2026: قُرآن and ذِكر), no tab bar, listening stays, every verse in its printed shape | [0036](adr/0036-design-v10-final.md), [0038](adr/0038-design-v10-answers.md), [0042](adr/0042-design-v10-final-package.md) |
 | Every size of screen and text | From 320 dp wide, a column of 560 at most, a short form under 480 dp of height, text from 100% to 200%, tap targets of 48 that never share | [0042](adr/0042-design-v10-final-package.md), [the designer's test report](../design/v10/TEST-REPORT.md) |
 | How we build | The documents are the source of truth; built at its finest; accuracy and performance have measured bars. Small versions, often: each kind of check has its rhythm, by change, by version and by week | [CLAUDE.md](../CLAUDE.md), [testing/README.md](testing/README.md), [0043](adr/0043-the-working-rhythm.md), [the working rhythm](guides/working-rhythm.md) |
 | Identity | «البيت», and `albayt` in code; a test keeps earlier names out | [0037](adr/0037-one-name-albayt.md) |
@@ -61,7 +61,7 @@ Android and iPhone move together: a stage is done on both. Inside a stage the wo
 
 - Tokens of v10 in both themes; the shared pieces (top bar, rows, sheets, buttons); the lit-door icon, splash and notification icon. Done.
 - One history with the main page at its root; no tab bar; one dock for whichever sound is playing, at the bottom of the main page and of the sound's own place (ADR 0051, 25 December 2026; until then, of every screen). Done.
-- The main page (H1, H1c). Done. H1b, the row that is on air, is drawn and waits for the live (stage 5).
+- The main page (H1, H1c). Done. H1b, the row that is on air, is drawn and waits for the live (stage 5). Since 25 December 2026 it has two places, قُرآن and ذِكر ([what was decided](specs/screens.md)).
 - The theme follows the final package: every size by its name in the token file, the pressed and focused states, the corners (ADR 0042). Done.
 - The Moon page, in full (H4 to H10, with the city H4b and the reminders H4c): tonight, the month night by night, the next crescent, where the moon is now, the moon with the sun, why it changes, notable moments. Always dark. The head of the main page names the month. Built after stage 1b, so the app to hand out comes right after the main page (owner, 2026-12-23).
    - The engine gains what these pages need: the paths of the sun and the moon through a day and a night, the star group each is in, the bright star nearest the moon, the nightly delay of moonrise, the week of the autumn full moon. Done on 24 December 2026, each number held to published tables; what each page takes from it, what is open, and a cut into eight versions are in [the map of the Moon pages](specs/moon-pages-map.md).
@@ -164,6 +164,7 @@ The heart of this version, built in this order so that each step works before th
 - The reciter's desktop console (D1, D2) for Mac and Windows, once its design is final.
 - The daily reading (T1 to T4) and everything that hangs on it.
 - ضِياء and فُرقان; the owner's admin page; first launch; TikTok.
+  - The rows of ضِياء and فُرقان, which the main page showed closed with a lock, left it by the owner's word on 25 December 2026 ("remove فرقان و ضياء tabs please keep quran and ذكر"). Whether and where the two return is his to say.
 - The English interface; giving and meals.
 
 ## Release checklist

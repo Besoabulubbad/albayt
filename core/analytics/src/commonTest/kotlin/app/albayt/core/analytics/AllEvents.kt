@@ -13,7 +13,6 @@ internal val allEvents: List<AnalyticsEvent> = listOf(
     AnalyticsEvent.WidgetOpen(WidgetCode.Quran, WidgetLink.Search),
     AnalyticsEvent.ShortcutOpen(ShortcutCode.Radio),
     AnalyticsEvent.NotificationTap(NotificationCategory.LiveNow),
-    AnalyticsEvent.LockedTap(LockedPlace.Furqan),
     AnalyticsEvent.Search(SearchKind.Text, ResultsBucket.Some, SearchFrom.Index, SearchStepCode.AllForms),
     AnalyticsEvent.Search(SearchKind.Advanced, ResultsBucket.Few, SearchFrom.Shelf),
     AnalyticsEvent.SearchOpenResult(SearchKind.Text, RankBucket.TwoToFive),
@@ -63,7 +62,7 @@ internal val allEvents: List<AnalyticsEvent> = listOf(
 @Suppress("CyclomaticComplexMethod", "unused")
 internal fun checkListed(event: AnalyticsEvent): Unit = when (event) {
     is AnalyticsEvent.ScreenView, is AnalyticsEvent.IndexTab, is AnalyticsEvent.WidgetOpen,
-    is AnalyticsEvent.ShortcutOpen, is AnalyticsEvent.NotificationTap, is AnalyticsEvent.LockedTap,
+    is AnalyticsEvent.ShortcutOpen, is AnalyticsEvent.NotificationTap,
     is AnalyticsEvent.Search, is AnalyticsEvent.SearchOpenResult, is AnalyticsEvent.SearchOption,
     is AnalyticsEvent.SearchZero, is AnalyticsEvent.AyahSelect, is AnalyticsEvent.AyahActionTap,
     is AnalyticsEvent.StudyTab, is AnalyticsEvent.StudyFollow, is AnalyticsEvent.BookmarkSet,
@@ -138,7 +137,6 @@ internal val codedValues: List<Triple<String, String, List<String>>> = listOf(
     Triple("widget_open", "widget", WidgetCode.entries.map { it.code }),
     Triple("widget_open", "link", WidgetLink.entries.map { it.code }),
     Triple("shortcut_open", "shortcut", ShortcutCode.entries.map { it.code }),
-    Triple("locked_tap", "place", LockedPlace.entries.map { it.code }),
     Triple("permission_answer", "permission", PermissionCode.entries.map { it.code }),
     Triple("permission_answer", "answer", PermissionAnswerCode.entries.map { it.code }),
     Triple("screen_state", "state", ScreenStateCode.entries.map { it.code }),

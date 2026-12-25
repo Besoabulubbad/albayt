@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -25,8 +26,9 @@ import kotlin.test.assertTrue
 
 /**
  * The main page on every shape of screen (design v10 H1, Z1, Z6), laid out for real in its column and read from the
- * semantics tree: on a phone on its side قُرآن stands beside the three rows and the first screen is whole; on a tall
- * screen it stands over them; and on a wide screen the page keeps to 560 in the middle.
+ * semantics tree. It has two places (the owner, 25 December 2026): on a phone on its side قُرآن stands beside ذِكر,
+ * each in its own size, and the first screen is whole; on a tall screen it stands over it; and on a wide screen the
+ * page keeps to 560 in the middle.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -35,7 +37,7 @@ class MainPageTest {
     @get:Rule
     val compose = createComposeRule()
 
-    private fun show(textScale: Float = 1f) {
+    private fun show(textScale: Float = 1f, rows: List<String> = listOf(DHIKR)) {
         compose.setContent {
             Scaled(textScale) {
                 AppTheme {
@@ -43,7 +45,7 @@ class MainPageTest {
                         MainPage(
                             head = { MainHead("البيت", null, HeadAccount.SignIn("حسابي") {}, line = "بدر") },
                             first = MainPlace(QURAN, AppIcon.Quran, {}),
-                            others = ROWS.map { MainPlace(it, AppIcon.Diyaa, {}, PlaceMark.Locked("مقفل")) },
+                            others = rows.map { MainPlace(it, AppIcon.OnAir, {}) },
                         )
                     }
                 }
@@ -63,45 +65,74 @@ class MainPageTest {
 
     @Test
     @Config(sdk = [36], qualifiers = "w800dp-h360dp-land-xxhdpi")
-    fun on_a_phone_on_its_side_the_square_stands_beside_the_rows_and_the_first_screen_is_whole() {
+    fun on_a_phone_on_its_side_the_square_stands_beside_the_row_each_in_its_own_size() {
         show()
         val square = place(QURAN)
-        val rows = ROWS.map(::place)
-        assertEquals(SQUARE_BESIDE, square.width, HAIR, "the square is 190 wide")
-        // The page reads from the right: the square is at the start, the rows 12 to its left.
-        rows.forEach { assertEquals(GAP, square.left - it.right, HAIR, "12 between the square and a row") }
-        assertEquals(rows.first().top, square.top, HAIR, "the square starts with the first row")
-        assertEquals(rows.last().bottom, square.bottom, HAIR, "the square ends with the last row")
-        rows.forEach { assertTrue(it.height >= ROW, "a row keeps its 72: $it") }
-        assertEquals(rows[0].height, rows[1].height, HAIR, "the rows share the height")
-        assertEquals(ROW_GAP, rows[1].top - rows[0].bottom, HAIR, "10 between two rows")
-        assertTrue(rows.last().bottom <= screen().bottom, "the first screen is whole: ${rows.last()} in ${screen()}")
-        // All of it inside the column of 560, in the middle of 800.
-        (rows + square).forEach { assertTrue(it.left >= SIDE && it.right <= SIDE + COLUMN, "in the column: $it") }
+        val row = place(DHIKR)
+        assertEquals(SQUARE, square.width, HAIR, "the square keeps its 164")
+        assertEquals(SQUARE, square.height, HAIR, "and is a square: it is not pressed down to its row")
+        assertEquals(ROW, row.height, HAIR, "the row keeps its 72: it is not drawn out to the square's height")
+        // The page reads from the right: the square is at the start, the row 12 to its left.
+        assertEquals(GAP, square.left - row.right, HAIR, "12 between the square and the row")
+        assertEquals(square.center.y, row.center.y, HAIR, "the row is in the middle of the square's height")
+        assertTrue(square.bottom <= screen().bottom, "the first screen is whole: $square in ${screen()}")
+        // All of it inside the column of 560, in the middle of 800, from side to side.
+        assertEquals(SIDE + COLUMN - GUTTER, square.right, HAIR, "the square starts inside the column")
+        assertEquals(SIDE + GUTTER, row.left, HAIR, "the row ends inside the column")
     }
 
     @Test
     @Config(sdk = [36], qualifiers = "w800dp-h360dp-land-xxhdpi")
-    fun at_the_largest_text_the_square_stays_beside_the_rows_and_grows_with_them() {
+    fun at_the_largest_text_the_square_stays_beside_the_row_and_its_name_is_whole() {
         show(textScale = 2f)
         val square = place(QURAN)
-        val rows = ROWS.map(::place)
-        assertEquals(SQUARE_BESIDE, square.width, HAIR)
-        assertEquals(rows.first().top, square.top, HAIR)
-        assertEquals(rows.last().bottom, square.bottom, HAIR)
-        rows.forEach { assertEquals(GAP, square.left - it.right, HAIR) }
+        val row = place(DHIKR)
+        assertEquals(SQUARE, square.width, HAIR)
+        assertTrue(square.height >= SQUARE, "the square is never lower than its 164: $square")
+        assertTrue(row.height >= ROW, "the row keeps its 72 at least: $row")
+        assertTrue(row.height <= square.height, "and is never taller than the square: $row, $square")
+        assertEquals(GAP, square.left - row.right, HAIR)
+        assertEquals(square.center.y, row.center.y, HAIR)
+        compose.onNodeWithText(QURAN).assertIsDisplayed()
+    }
+
+    /** The layout's own rule, were rows to join the page: the square grows to what stands beside it. */
+    @Test
+    @Config(sdk = [36], qualifiers = "w800dp-h360dp-land-xxhdpi")
+    fun beside_more_rows_than_its_height_holds_the_square_is_as_tall_as_they_are() {
+        show(rows = listOf(DHIKR, "ثانٍ", "ثالث"))
+        val square = place(QURAN)
+        val rows = listOf(DHIKR, "ثانٍ", "ثالث").map(::place)
+        assertEquals(SQUARE, square.width, HAIR)
+        assertEquals(rows.first().top, square.top, HAIR, "the square starts with the first row")
+        assertEquals(rows.last().bottom, square.bottom, HAIR, "the square ends with the last row")
+        rows.forEach { assertEquals(ROW, it.height, HAIR, "a row keeps its 72: $it") }
+        assertEquals(ROW_GAP, rows[1].top - rows[0].bottom, HAIR, "10 between two rows")
     }
 
     @Test
     @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
-    fun on_a_phone_upright_the_square_stands_over_the_rows() {
+    fun on_a_phone_upright_the_square_stands_over_the_row() {
         show()
         val square = place(QURAN)
-        val rows = ROWS.map(::place)
+        val row = place(DHIKR)
         assertEquals(SQUARE, square.width, HAIR)
         assertEquals(SQUARE, square.height, HAIR)
-        assertTrue(square.bottom <= rows.first().top, "the square is over the rows")
-        rows.forEach { assertEquals(screen().width - 2 * GUTTER, it.width, HAIR, "a row from side to side") }
+        assertEquals(screen().center.x, square.center.x, HAIR, "the square is in the middle of the screen")
+        assertTrue(square.bottom <= row.top, "the square is over the row")
+        assertEquals(ROW, row.height, HAIR, "the row keeps its 72")
+        assertEquals(screen().width - 2 * GUTTER, row.width, HAIR, "the row from side to side")
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
+    fun at_the_largest_text_upright_the_square_lies_down_as_a_row_over_the_row() {
+        show(textScale = 2f)
+        val quran = place(QURAN)
+        val row = place(DHIKR)
+        assertEquals(row.width, quran.width, HAIR, "قُرآن is a row as wide as the other")
+        assertEquals(row.left, quran.left, HAIR)
+        assertEquals(ROW_APART, row.top - quran.bottom, HAIR, "12 between the two rows")
     }
 
     @Test
@@ -109,14 +140,12 @@ class MainPageTest {
     fun on_a_tablet_the_page_keeps_its_full_form_in_the_column() {
         show()
         val square = place(QURAN)
-        val rows = ROWS.map(::place)
+        val row = place(DHIKR)
         assertEquals(SQUARE, square.width, HAIR)
-        assertTrue(square.bottom <= rows.first().top, "the square is over the rows")
+        assertTrue(square.bottom <= row.top, "the square is over the row")
         assertEquals(screen().center.x, square.center.x, HAIR, "the square is in the middle of the screen")
-        rows.forEach {
-            assertEquals(SIDE + GUTTER, it.left, HAIR, "a row starts inside the column")
-            assertEquals(SIDE + COLUMN - GUTTER, it.right, HAIR, "a row ends inside the column")
-        }
+        assertEquals(SIDE + GUTTER, row.left, HAIR, "the row starts inside the column")
+        assertEquals(SIDE + COLUMN - GUTTER, row.right, HAIR, "the row ends inside the column")
     }
 
     @Test
@@ -125,16 +154,20 @@ class MainPageTest {
         show()
         val square = place(QURAN)
         assertEquals(SQUARE, square.width, HAIR)
-        assertTrue(square.bottom <= place(ROWS.first()).top, "the square is over the rows")
+        assertTrue(square.bottom <= place(DHIKR).top, "the square is over the row")
     }
 
     private companion object {
         const val QURAN = "قُرآن"
-        val ROWS = listOf("ذِكر", "ضِياء", "فُرقان")
+        const val DHIKR = "ذِكر"
         const val SQUARE = 164f
-        const val SQUARE_BESIDE = 190f
         const val ROW = 72f
+
+        /** Between two rows that stand beside the square. */
         const val ROW_GAP = 10f
+
+        /** Between two rows of the upright page. */
+        const val ROW_APART = 12f
         const val GAP = 12f
         const val GUTTER = 16f
         const val COLUMN = 560f

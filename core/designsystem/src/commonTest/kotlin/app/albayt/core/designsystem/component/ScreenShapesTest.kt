@@ -36,9 +36,9 @@ class ScreenShapesTest {
 
     @Test
     fun a_short_room_too_narrow_for_the_rows_keeps_the_upright_layout_and_scrolls() {
-        // Beside the 190 square and its 12, the rows keep at least what a 320 phone gives them.
-        assertTrue(besideTheRows(width = 522.dp, height = 360.dp))
-        assertFalse(besideTheRows(width = 521.dp, height = 360.dp))
+        // Beside the 164 square and its 12, the rows keep at least what a 320 phone gives them.
+        assertTrue(besideTheRows(width = 496.dp, height = 360.dp))
+        assertFalse(besideTheRows(width = 495.dp, height = 360.dp))
         assertFalse(besideTheRows(width = 360.dp, height = 400.dp)) // a small split window
     }
 }

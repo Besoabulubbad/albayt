@@ -658,8 +658,8 @@ class DockJourneyTest {
         /** The end of the reader's page bar: only the reader shows it. */
         const val OF_ALL = "من ٦٠٤"
 
-        /** A closed place of the main page: only the main page shows it. */
-        const val MAIN_PAGE = "ضِياء"
+        /** The main page's row: only the main page shows it (ذِكر's own page is titled «الذكر»). */
+        const val MAIN_PAGE = DHIKR
 
         /** The moon in the main page's head says its phase after this word. */
         const val MOON = "القمر"
