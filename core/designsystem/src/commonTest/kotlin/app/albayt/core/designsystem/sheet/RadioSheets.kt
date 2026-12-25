@@ -19,6 +19,8 @@ import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.NoticeCard
 import app.albayt.core.designsystem.component.OnAirBars
+import app.albayt.core.designsystem.component.OnAirDock
+import app.albayt.core.designsystem.component.OnAirDockLabels
 import app.albayt.core.designsystem.component.OptionBox
 import app.albayt.core.designsystem.component.RadioHead
 import app.albayt.core.designsystem.component.RowList
@@ -52,6 +54,7 @@ internal val radioSnapshots = listOf(
     SnapshotCase("stationOptions", fullMatrix = true) { StationOptionsSheet() },
     // R3's sheet needs nothing new; it is drawn here to see its four segments at 320 dp and at 200 %.
     SnapshotCase("radioSettings", fullMatrix = true) { RadioSettingsSheet() },
+    SnapshotCase("onAirDock", fullMatrix = true) { OnAirDockSheet() },
 )
 
 private val noop: () -> Unit = {}
@@ -220,3 +223,31 @@ private fun SwitchRow(title: String, subtitle: String, on: Boolean) = ListRow(
     subtitle = subtitle,
     trailing = RowTrailing.Toggle(checked = on, onCheckedChange = {}, onLabel = "مفعّل", offLabel = "متوقف"),
 )
+
+private val onAirDockLabels = OnAirDockLabels(stop = "أوقف الإذاعة", loading = LOADING)
+
+/**
+ * The radio's dock: on air, with the dot before its line; while its sound is fetched, the ring held still; and
+ * with the longest surah's name there is beside a long one, to see the line end before the button.
+ */
+@Composable
+private fun OnAirDockSheet() = Column {
+    OnAirDock(STATION, ON_AIR, onAirDockLabels, onOpen = noop, onStop = noop, reducedMotion = true)
+    OnAirDock(
+        title = STATION,
+        line = LOADING,
+        labels = onAirDockLabels,
+        onOpen = noop,
+        onStop = noop,
+        loading = true,
+        reducedMotion = true,
+    )
+    OnAirDock(
+        title = STATION,
+        line = "على الهواء ، الآن: سورة المؤمنون",
+        labels = onAirDockLabels,
+        onOpen = noop,
+        onStop = noop,
+        reducedMotion = true,
+    )
+}

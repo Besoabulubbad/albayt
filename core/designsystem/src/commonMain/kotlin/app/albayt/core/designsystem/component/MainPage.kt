@@ -44,7 +44,6 @@ import app.albayt.core.designsystem.resources.Res
 import app.albayt.core.designsystem.resources.brand_mark
 import app.albayt.core.designsystem.tokens.BoardMeasure
 import app.albayt.core.designsystem.tokens.Border
-import app.albayt.core.designsystem.tokens.Elevations
 import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
@@ -330,8 +329,9 @@ data class DockLabels(val play: String, val pause: String, val close: String, va
 
 /**
  * The dock (the board's `.mp`, as ADR 0051 changed Q4b): the one slot at the bottom of a page for whichever sound
- * is playing, on the pages where that sound has its place. At least 56 high, on `bg` with a `line` outline, radius
- * 16, with the second shadow since it floats. A round button to play or pause (`text` with a `bg` icon), [title] in
+ * is playing, on the pages where that sound has its place. This is the recitation's; the radio's is [OnAirDock], in
+ * the same frame ([DockFrame]): at least 56 high, on `bg` with a `line` outline, radius 16, with the second shadow
+ * since it floats. A round button to play or pause (`text` with a `bg` icon), [title] in
  * `label` over [line] in `meta`, and close at its end ([ClosePlayer]), which stops the sound so that the dock goes.
  * A tap on the words opens the place that is playing.
  *
@@ -352,18 +352,7 @@ fun Dock(
     reducedMotion: Boolean = false,
 ) {
     val colors = AppTheme.colors
-    val shape = RoundedCornerShape(Radius.option)
-    Row(
-        modifier = modifier
-            .padding(start = Space.s10, end = Space.s10, top = Space.s8, bottom = Space.s10)
-            .fillMaxWidth()
-            .heightIn(min = Measure.dock)
-            .elevated(Elevations.level2, shape)
-            .background(colors.bg, shape)
-            .border(Border.hairline, colors.line, shape)
-            .padding(horizontal = Space.s4),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    DockFrame(modifier) {
         PlayButton(
             playing = playing,
             loading = loading,
