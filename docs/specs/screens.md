@@ -722,6 +722,7 @@ Built 24 December 2026, as the board draws it, with what is written here on top.
 - A moon that stays up for days: its rise is «—» and its set is «لا يغرب».
 - A moon that does not come up within two days: «القمر تحت الأفق الآن», «لا يشرق اليوم», and no card of three.
 - Where nights cannot be counted, the doors to the moon with the sun, to the month and to the next crescent are not shown; why it changes and the notable moments still are.
+- **The keyboard does not take the search away** (mended 25 December 2026, from the owner's phone). A keyboard that opens leaves an upright phone as little room as a phone on its side, so the sheet «مدينتك» turns to its short form the moment its search is pressed. The search keeps its place through that change, with its cursor and what was typed. From 0.9.0 to 0.12.1 it was made anew at that moment, the keyboard closed at once, and on a phone of ordinary height no city's name could be typed. A rule for every sheet and page: a field a person types in never changes its place in the page's make-up when the room changes.
 
 ### How a month is named
 
