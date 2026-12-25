@@ -1,7 +1,11 @@
 package app.albayt.app.shared
 
 import app.albayt.core.analytics.Analytics
+import app.albayt.core.analytics.AnalyticsConsent
 import app.albayt.core.analytics.Entry
+import app.albayt.core.analytics.UserProperty
+import app.albayt.core.domain.Appearance
+import app.albayt.core.model.TextForm
 import app.albayt.core.navigation.AccountKey
 import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.HomeKey
@@ -16,6 +20,7 @@ import app.albayt.core.navigation.SettingsKey
 import app.albayt.core.testing.RecordingSink
 import org.junit.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** Each screen is counted as it comes to the front, by its name and its door (tracking plan, rule 9, Q1 and Q2). */
@@ -133,19 +138,64 @@ class ScreenViewsTest {
 
     @Test
     fun the_page_of_dhikr_is_counted_under_the_plans_name_for_it() {
+        // Its name only: nothing on a screen opens it yet, so it has no door, and no phone sends it.
         assertEquals("dhikr", screenName(DhikrKey).code)
-        // Nothing on a screen opens it yet; opened as a link opens a page, it is counted like any other.
+    }
+
+    @Test
+    fun a_page_asked_for_from_outside_is_counted_through_the_door_its_ask_names_and_none_is_assumed() {
+        try {
+            AppEntry.open(listOf(QuranHubKey), Entry.Shortcut)
+            assertEquals(Entry.Shortcut, AppEntry.ask.value?.door)
+            AppEntry.open(listOf(MoonKey), Entry.Widget)
+            assertEquals(Entry.Widget, AppEntry.ask.value?.door, "a widget does not inherit another ask's door")
+            AppEntry.openDownloads()
+            assertEquals(Entry.Notification, AppEntry.ask.value?.door, "the downloads' notification opens its page")
+        } finally {
+            // The ask is the app's one: none is left for a test that opens the shell.
+            AppEntry.reached()
+        }
+        assertNull(AppEntry.ask.value)
+
+        // The shell counts the page through that door, whichever it is.
         views.moved(listOf(HomeKey))
-        views.through(Entry.Notification) { listOf(HomeKey, DhikrKey) }
-        views.moved(listOf(HomeKey))
+        Entry.entries.forEach { door ->
+            views.through(door) { listOf(HomeKey, MoonKey) }
+            views.moved(listOf(HomeKey))
+            assertEquals("screen_view{screen_name=moon, from=${door.code}}", sent.events[sent.events.size - 2])
+        }
+    }
+
+    @Test
+    fun the_look_is_said_as_the_plans_user_properties_with_the_text_form_as_one_of_three_codes() {
+        val analytics = Analytics(sent)
+        usageProperties(Appearance.Dark, scale = 1.3f, form = TextForm.Printed).forEach(analytics::setUserProperty)
+        assertEquals(UserProperty.keys, sent.properties.keys.toList(), "every property of the plan, and no other")
+        assertEquals("dark", sent.properties["theme"])
+        assertEquals("large", sent.properties["text_scale"])
+        assertEquals("printed", sent.properties["text_form"], "also for a person who never changed it")
         assertEquals(
-            listOf(
-                "screen_view{screen_name=main, from=launch}",
-                "screen_view{screen_name=dhikr, from=notification}",
-                "screen_view{screen_name=main, from=back}",
-            ),
-            sent.events,
+            listOf("printed", "with_marks", "plain"),
+            TextForm.entries.map { form ->
+                usageProperties(Appearance.System, 1f, form).single { it.key == "text_form" }.value
+            },
         )
+    }
+
+    @Test
+    fun nothing_of_the_look_is_said_for_a_person_who_holds_a_role_or_while_the_switch_is_off() {
+        val analytics = Analytics(sent)
+        val look = usageProperties(Appearance.Light, scale = 1f, form = TextForm.Bare)
+        analytics.setHoldsRole(true)
+        look.forEach(analytics::setUserProperty)
+        assertEquals(emptyMap(), sent.properties, "a person who holds a role")
+        analytics.setHoldsRole(false)
+        analytics.setConsent(AnalyticsConsent.Denied)
+        look.forEach(analytics::setUserProperty)
+        assertEquals(emptyMap(), sent.properties, "the switch turned off")
+        analytics.setConsent(AnalyticsConsent.Granted)
+        look.forEach(analytics::setUserProperty)
+        assertEquals("plain", sent.properties["text_form"], "and said again once it is turned on")
     }
 
     @Test

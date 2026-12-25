@@ -181,12 +181,14 @@ class AnalyticsTest {
         val analytics = Analytics(sink, AnalyticsConsent.Granted)
         analytics.setUserProperty(UserProperty.Theme(ThemeCode.System))
         analytics.setUserProperty(UserProperty.TextScale(TextScaleCode.Largest))
+        analytics.setUserProperty(UserProperty.TextForm(TextFormCode.WithMarks))
         analytics.setUserProperty(UserProperty.SignedIn(false))
         LockedPlace.entries.forEach { analytics.setUserProperty(UserProperty.Open(it, open = it == LockedPlace.Study)) }
         assertEquals(
             listOf(
                 "theme" to "system",
                 "text_scale" to "largest",
+                "text_form" to "with_marks",
                 "signed_in" to "no",
                 "open_diyaa" to "no",
                 "open_furqan" to "no",
@@ -227,7 +229,8 @@ class AnalyticsTest {
             UserProperty.Theme(ThemeCode.System),
             UserProperty.TextScale(TextScaleCode.Largest),
             UserProperty.SignedIn(false),
-        ) + LockedPlace.entries.map { UserProperty.Open(it, open = true) }
+        ) + TextFormCode.entries.map { UserProperty.TextForm(it) } +
+            LockedPlace.entries.map { UserProperty.Open(it, open = true) }
         properties.forEach { property ->
             assertTrue(property.key.length <= PROPERTY_NAME, property.key)
             assertTrue(property.value.length <= PROPERTY_VALUE, property.key)

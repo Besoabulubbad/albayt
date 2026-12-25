@@ -158,8 +158,13 @@ sealed class AnalyticsEvent(
     class MoonCity(how: CityHow) : AnalyticsEvent("moon_city", mapOf("how" to how.code))
 
     // Q13: where do people meet a dead end
-    class ScreenState(screen: ScreenName, state: ScreenStateCode) :
-        AnalyticsEvent("screen_state", mapOf("screen_name" to screen.code, "state" to state.code))
+    class ScreenState private constructor(place: String, state: ScreenStateCode) :
+        AnalyticsEvent("screen_state", mapOf("screen_name" to place, "state" to state.code)) {
+        constructor(screen: ScreenName, state: ScreenStateCode) : this(screen.code, state)
+
+        /** A part of a screen that is not a screen itself: the shelf, which is a tab of the index. */
+        constructor(part: ScreenPart, state: ScreenStateCode) : this(part.code, state)
+    }
 
     override fun toString(): String = "$name$params"
 }

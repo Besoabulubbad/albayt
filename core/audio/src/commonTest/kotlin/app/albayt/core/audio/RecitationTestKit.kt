@@ -90,9 +90,12 @@ internal class Engine(private val lengthMs: Long = THIRTY_S) : AudioEngine {
 
     private fun run() {
         val now = time?.invoke() ?: return
-        if (playing && !stalled) ms += now - seen
+        if (playing && !held) ms += now - seen
         seen = now
     }
+
+    /** Whether something keeps the sound from moving on while the wish is to play. */
+    private val held get() = stalled || silenced || broken
 
     /** How long a file takes to open. */
     var openMs = 0L
@@ -111,12 +114,28 @@ internal class Engine(private val lengthMs: Long = THIRTY_S) : AudioEngine {
 
     /** The wish is to play and no sound comes: the engine is still fetching. */
     var waiting = false
+
+    /**
+     * A call, or another app's sound for a time: the engine keeps the wish to play and says that nothing is heard,
+     * its place standing still, as Media3 does while playback is suppressed.
+     */
+    var silenced = false
+
+    /**
+     * The engine gave up on its file, as Media3 does on an error: it goes idle, keeps the wish to play, and says it
+     * failed until a file is loaded again.
+     */
+    var broken = false
+
+    /** Whether a file can be opened. One that cannot has been given up on by the time [load] returns. */
+    var opens = true
     var speed = 1f
     override suspend fun load(url: String, title: String) {
         if (openMs > 0) delay(openMs)
         loaded = url
         loads++
         ms = 0
+        broken = !opens
     }
     override suspend fun play() {
         run()
@@ -138,7 +157,16 @@ internal class Engine(private val lengthMs: Long = THIRTY_S) : AudioEngine {
     override suspend fun position(): EnginePosition {
         run()
         pendingSeek?.let { target -> if (++reads > lag) ms = target.also { pendingSeek = null } }
-        return EnginePosition(ms, playing, ended = ms >= lengthMs, waiting = playing && (waiting || stalled))
+        val ended = ms >= lengthMs
+        val fetching = playing && (waiting || stalled) && !broken
+        return EnginePosition(
+            ms = ms,
+            playing = playing,
+            sounding = playing && !fetching && !silenced && !broken && !ended,
+            ended = ended,
+            waiting = fetching,
+            failed = broken,
+        )
     }
     override suspend fun stop() {
         run()

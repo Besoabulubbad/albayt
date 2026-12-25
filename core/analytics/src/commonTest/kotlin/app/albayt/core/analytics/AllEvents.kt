@@ -54,6 +54,7 @@ internal val allEvents: List<AnalyticsEvent> = listOf(
     AnalyticsEvent.SettingChange(Setting.PageColour, SettingValue.Dark),
     AnalyticsEvent.MoonCity(CityHow.List),
     AnalyticsEvent.ScreenState(ScreenName.Radio, ScreenStateCode.Offline),
+    AnalyticsEvent.ScreenState(ScreenPart.Shelf, ScreenStateCode.Empty),
 )
 
 @Suppress("CyclomaticComplexMethod", "unused")
@@ -85,7 +86,8 @@ private val YES_NO = listOf("yes", "no")
  */
 internal val codedValues: List<Triple<String, String, List<String>>> = listOf(
     Triple("screen_view", "screen_name", ScreenName.entries.map { it.code }),
-    Triple("screen_state", "screen_name", ScreenName.entries.map { it.code }),
+    // Beside any screen's name, which the type holds to the row above: the parts that are not screens.
+    Triple("screen_state", "screen_name", ScreenPart.entries.map { it.code }),
     Triple("screen_view", "from", Entry.entries.map { it.code }),
     Triple("search", "from", SearchFrom.entries.map { it.code }),
     Triple("radio_play", "from", RadioFrom.entries.map { it.code }),

@@ -46,7 +46,8 @@ import kotlinx.coroutines.launch
  *
  * A query is counted once, when the person is done with it, and so is each result opened from it (tracking plan,
  * "When a search is counted"): never its words, and never the verse. [from] is the door the search was opened
- * through; a search opened through none that is known is not counted by door.
+ * through; a search opened through none that is known is not counted: neither its queries nor the results opened
+ * from them, so no opened result is ever counted without its search.
  */
 class SearchViewModel(
     initialQuery: String?,
@@ -122,7 +123,7 @@ class SearchViewModel(
     private fun openAyah(verseKey: String) {
         count()
         val rank = currentState.shown.indexOfFirst { it.ayah.key.toString() == verseKey } + 1
-        kind()?.let { analytics.log(AnalyticsEvent.SearchOpenResult(it, rank.toRank())) }
+        countOpened(rank.toRank())
         sendEffect(SearchEffect.Navigate(MushafKey(verseKey = verseKey)))
     }
 
@@ -366,7 +367,7 @@ class SearchViewModel(
     private fun openPlace() {
         val place = currentState.answer?.place ?: return
         count()
-        kind()?.let { analytics.log(AnalyticsEvent.SearchOpenResult(it, RankBucket.First)) }
+        countOpened(RankBucket.First)
         launch {
             val key = when (place) {
                 is TypedPlace.Verse -> MushafKey(verseKey = place.key.toString())
@@ -413,6 +414,12 @@ class SearchViewModel(
         if (kind == SearchKind.Advanced) {
             asked.choices?.set().orEmpty().forEach { analytics.log(AnalyticsEvent.SearchOption(it)) }
         }
+    }
+
+    /** A result opened is counted with its search: not at all when the search has no door that is known. */
+    private fun countOpened(rank: RankBucket) {
+        if (from == null) return
+        kind()?.let { analytics.log(AnalyticsEvent.SearchOpenResult(it, rank)) }
     }
 
     /**

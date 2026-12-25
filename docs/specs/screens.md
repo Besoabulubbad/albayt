@@ -44,6 +44,17 @@ Changed 25 December 2026 (ADR [0051](../adr/0051-the-player-closes-from-its-corn
 - **One function says where it shows** (`dockShowsOn` in `app/shared`), with a line for every page of the app: a page added without one does not compile. Turning the decision back is a change to that function alone.
 - It shows while a recitation is under way, playing or paused, and takes the app's look.
 - **While the sound is being fetched** (owner, 23 December 2026), here and in the reader's player bar: from the tap until the first sound, a ring turns around the play button, and again whenever the sound stops to fetch more, or the next surah's file is on its way. The button is the pause for as long as the wish is to play, so a press while it loads pauses: what was being fetched stays ready and does not start by itself. A screen reader hears «يُحمَّل الصوت» as the button's state. With reduced motion the ring is still. A recitation that cannot be fetched says so as before, and the ring goes.
+- **A sound that fails ends the recitation, and says so** (25 December 2026). It fails when its surah cannot be fetched, and when the phone's player gives up on the file, at its opening or in its middle: the connection lost while it is fetched, or a file that cannot be played. Either way the recitation is over, once: the ring goes, the button is play again, and nothing is tried again by itself.
+  - **In the reader** the line «الاستماع غير متاح بعد» says so and the player bar goes, as it did for a surah that cannot be fetched. No new words.
+  - **Outside the reader** the dock stays with play, where the recitation failed. Play starts it again from that ayah, with the file fetched anew. The dock has no words of its own for a failure ([design-requests.md](../design-requests.md), "Decided, not asked").
+  - **Before this,** a file lost in its middle left the button as the pause and the recitation under way, silent, without end: the phone's player keeps its wish to play after an error, and the app took the wish for the sound.
+- **A call, or another app's sound, ends nothing** (25 December 2026; what the app did already, written down). The sound is the phone's to take. On Android the player is told the recitation is speech and is left to follow the phone's rules itself (`PlaybackService`; Media3's handling of audio focus):
+  - **A call, or any sound that takes the phone for a time,** silences the recitation. The wish to play stands, so the button stays the pause, with no ring: nothing is being fetched. The recitation goes on by itself when the call is over.
+  - **A sound that only asks others to lower theirs** (a spoken direction, a chime) silences it in the same way for that moment: a recitation is not played under another sound.
+  - **Another app that takes the sound for good** (music started elsewhere) pauses it: the button is play, and it goes on when the person presses it. So does a headset pulled out.
+  - **On the iPhone** a call pauses it (AVPlayer pauses itself). The app adds nothing when the call is over: if AVPlayer plays on by itself the recitation goes on, and if not it stands paused until the person plays on. Which of the two it does is to be heard on an iPhone.
+  - None of these is an end, and none is counted as one. The silent time is not counted as listening.
+  - Read in Media3's documents and source for the version in use, and in Apple's; not yet watched on a phone.
 - The radio and the live take the same slot with their stages, each in its own place: ذِكر's pages and the main page. Only one sound plays at a time ("One sound" below).
 
 **The player bar in the reader (Q4)**
@@ -89,7 +100,7 @@ The player's part is built, 24 December 2026. The two rows are in the sheet of r
   - **Changed while a recitation plays,** the new time counts from the moment of the choice, and «متوقف» ends the count.
   - **The time left** can be read for the row, in whole seconds. It is zero while the last ayah is heard out, and there is none while no timer counts.
 - **Both are kept on the phone only.**
-- **Counted** ([tracking plan](../analytics/tracking-plan.md), "When listening is counted"): `audio_play` when a recitation starts and `audio_stop` when it is over, with `finished`, `sleep_timer`, `user`, `other_sound` or `error` and the time it sounded. The two `setting_change` events are sent by the rows.
+- **Counted** ([tracking plan](../analytics/tracking-plan.md), "When listening is counted"): `audio_play` when a recitation starts and `audio_stop` when it is over, with `finished`, `sleep_timer`, `user`, `other_sound` or `error` and the time it sounded. That time is what the phone's player itself says was heard: never a pause, the wait for the sound, a silence a call made, or anything after a file failed ("A sound that fails" and "A call" above). The two `setting_change` events are sent by the rows.
 
 **Not built yet**
 
@@ -321,7 +332,7 @@ Built 25 December 2026 (stage 3, versions 3 and 4 of [its map](stage-3-map.md)).
 - **Shapes.** In the column of 560 like every page. From large text (150%) the cards stand one over the other; a long name wraps and its card grows. A collection's name in the top bar is one line, cut with «…» where it is too long for it, as every top bar's title is; the name is whole in the question that deletes it and in the sheet that renames it.
 - **A screen reader** hears a bookmark as «البقرة ١٥٣ ، الصفحة ٢٣ ، اليوم» and a card as its name and its count, each one button; an ayah of a collection as where it is and then the verse's own words with their marks, whichever form is drawn; its ⋮ as «خيارات الفاتحة ٢», a button of its own; the page's ⋮ as «خيارات المجموعة».
 - **The dock** shows under the shelf and under a collection's page: they are قُرآن's pages (ADR 0051).
-- **Counted** (tracking plan, Q2, Q6, Q13): the tab chosen (`index_tab` `shelf`), a bookmark or a collection opened from the shelf (`shelf_open_item`), a collection made there (`collection_create`), the collection's page as a screen (`collection`), and a collection that cannot be read (`screen_state`, once in a visit). Never which ayah or surah, and never a collection's name. Renaming, deleting, moving and taking out are not counted: the plan has no event for them.
+- **Counted** (tracking plan, Q2, Q6, Q13): the tab chosen (`index_tab` `shelf`), a bookmark or a collection opened from the shelf (`shelf_open_item`), a collection made there (`collection_create`), the collection's page as a screen (`collection`), and the dead ends, each once in a visit (`screen_state`): a shelf that cannot be read and one with nothing on it (`shelf`), a collection that cannot be read and one that shows with no ayah in it (`collection`). A visit of the shelf lasts until the index is closed; another tab chosen, or a bookmark or a collection opened, and back, is the same visit. Never which ayah or surah, and never a collection's name. Renaming, deleting, moving and taking out are not counted: no question of the plan asks for them.
 
 **Not built yet, for the shelf**
 
@@ -570,7 +581,7 @@ Built 24 December 2026. What a search finds, in what order and how it is counted
 - **The advanced search** draws its results the same way. While it is in use, its conditions and «البحث البسيط» stand under the first line.
 - **Other states.** Before the first results: nothing is drawn under the first line (the search answers in milliseconds). Nothing found, and a search that could not be run: as before. Nothing here needs a connection.
 - **Shapes.** In the column of 560 like every page; a verse is sized by the column's width.
-- **Counted** (tracking plan, "When a search is counted"): `search` once for a query the person is done with, `search_open_result` for each result opened, `search_option` with an advanced search, and the screen's `screen_state` when a search cannot be run. Never the words, the verse, the surah or the page. `setting_change` when the form is changed.
+- **Counted** (tracking plan, "When a search is counted"): `search` once for a query the person is done with, `search_open_result` for each result opened, `search_option` with an advanced search, and the screen's `screen_state` when a search cannot be run. A result opened is never counted without its search. Never the words, the verse, the surah or the page. `setting_change` when the form is changed.
 
 **Not built yet**
 

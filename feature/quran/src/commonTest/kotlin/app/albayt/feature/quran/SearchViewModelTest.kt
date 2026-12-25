@@ -394,14 +394,24 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun a_search_opened_through_no_door_that_is_known_sends_no_search_and_still_counts_its_opened_result() =
+    fun a_search_opened_through_no_door_that_is_known_counts_neither_its_queries_nor_the_results_opened() =
         runAppTest {
-            val model = viewModel(Search(), from = null)
+            val search = Search()
+            val model = viewModel(search, from = null)
             model.onIntent(SearchIntent.Type("الحمد"))
             model.onIntent(SearchIntent.Submit)
             testScheduler.advanceUntilIdle()
             model.onIntent(SearchIntent.OpenAyah("1:2"))
-            assertEquals(listOf("search_open_result{kind=text, rank=1}"), sent.events)
+            assertEquals(emptyList(), sent.events, "an opened result is never counted without its search")
+
+            // Nor the row of a place that was typed.
+            search.reference = Reference.Hizb(58)
+            model.onIntent(SearchIntent.Type("حزب ٥٨"))
+            testScheduler.advanceUntilIdle()
+            model.onIntent(SearchIntent.OpenPlace)
+            testScheduler.advanceUntilIdle()
+            model.onIntent(SearchIntent.Back)
+            assertEquals(emptyList(), sent.events)
         }
 
     @Test

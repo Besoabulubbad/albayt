@@ -15,7 +15,9 @@ import platform.AVFAudio.setActive
 import platform.AVFoundation.AVAudioTimePitchAlgorithmSpectral
 import platform.AVFoundation.AVPlayer
 import platform.AVFoundation.AVPlayerItem
+import platform.AVFoundation.AVPlayerItemStatusFailed
 import platform.AVFoundation.AVPlayerItemStatusReadyToPlay
+import platform.AVFoundation.AVPlayerTimeControlStatusPlaying
 import platform.AVFoundation.AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate
 import platform.AVFoundation.audioTimePitchAlgorithm
 import platform.AVFoundation.currentItem
@@ -35,6 +37,24 @@ import platform.Foundation.NSURL
 /**
  * Plays with AVPlayer under the playback audio session (iOS is built, not distributed: ADR 0010; lock-screen controls
  * come with distribution).
+ *
+ * **What it says of itself** ([position]), in AVPlayer's own words:
+ *
+ * | | `rate` | `timeControlStatus` | the item's `status` | what is said |
+ * |---|---|---|---|---|
+ * | sound is heard | above 0 | playing | ready | playing, sounding |
+ * | fetching, to play | above 0 | waiting to play | ready or unknown | playing, waiting |
+ * | paused, by the person | 0 | paused | ready | not playing |
+ * | silenced by a call or another app | 0 | paused | ready | not playing |
+ * | gave up on the file | as AVPlayer leaves it | paused | failed | failed, not sounding |
+ *
+ * - `timeControlStatus` playing is AVPlayer's word that it "is currently playing media"; only then is sound said.
+ * - AVPlayer "automatically pauses playback in response to interruption events" (Apple, "Handling audio
+ *   interruptions"), so a call ends the wish here, where Media3 keeps it. The app itself does nothing when the
+ *   interruption is over; if AVPlayer plays on by itself then, this says so and the player follows it, and if it
+ *   does not, the recitation stands paused until the person plays on. Which of the two an iPhone does is not known
+ *   here.
+ * - Compiled, and not yet heard on an iPhone (ADR 0010).
  */
 @OptIn(ExperimentalForeignApi::class)
 internal class AvEngine : AudioEngine {
@@ -52,9 +72,11 @@ internal class AvEngine : AudioEngine {
         // The best voice iOS has at other speeds, as Android's VoiceStretcher (ADR 0035).
         item.audioTimePitchAlgorithm = AVAudioTimePitchAlgorithmSpectral
         player = AVPlayer(playerItem = item)
-        // Seeks sent before the item is ready are not reliable: wait until it can play.
+        // Seeks sent before the item is ready are not reliable: wait until it can play. Nor is it waited for once
+        // AVPlayer has given up on it: the player is told it failed at its next look.
         var waited = 0L
-        while (waited < OPEN_MAX_MS && item.status != AVPlayerItemStatusReadyToPlay) {
+        fun settled() = item.status == AVPlayerItemStatusReadyToPlay || item.status == AVPlayerItemStatusFailed
+        while (waited < OPEN_MAX_MS && !settled()) {
             delay(OPEN_POLL_MS)
             waited += OPEN_POLL_MS
         }
@@ -80,13 +102,24 @@ internal class AvEngine : AudioEngine {
     }
 
     override suspend fun position(): EnginePosition {
-        val current = player ?: return EnginePosition(0, playing = false, ended = false)
+        val current = player ?: return EnginePosition(0, playing = false, sounding = false, ended = false)
         val ms = (CMTimeGetSeconds(current.currentTime()) * MILLIS).toLong()
         val total = current.currentItem?.let { CMTimeGetSeconds(it.duration) * MILLIS }
         val ended = total != null && !total.isNaN() && ms >= total.toLong()
         // AVPlayer's own word for "playing is wished and the data is not here yet".
         val waiting = current.timeControlStatus == AVPlayerTimeControlStatusWaitingToPlayAtSpecifiedRate
-        return EnginePosition(ms, playing = current.rate > 0f, ended = ended, waiting = waiting)
+        // AVPlayer gave up on the item: nothing more sounds until a file is loaded again.
+        val failed = current.currentItem?.status == AVPlayerItemStatusFailed
+        return EnginePosition(
+            ms = ms,
+            // The wish to play: the rate asked for, which AVPlayer keeps while it waits for data.
+            playing = current.rate > 0f,
+            // AVPlayer's own word that it is playing media now; never while it waits, is paused, or has failed.
+            sounding = current.timeControlStatus == AVPlayerTimeControlStatusPlaying && !failed && !ended,
+            ended = ended,
+            waiting = waiting && !failed,
+            failed = failed,
+        )
     }
 
     override suspend fun stop() {

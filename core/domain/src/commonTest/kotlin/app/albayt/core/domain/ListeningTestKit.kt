@@ -93,7 +93,7 @@ internal class PlacedEngine : AudioEngine {
         this.ms = ms
     }
     override suspend fun setSpeed(speed: Float) = Unit
-    override suspend fun position() = EnginePosition(ms, playing, ended = ms >= 3 * TEN_SECONDS)
+    override suspend fun position() = EnginePosition(ms, playing, sounding = playing, ended = ms >= 3 * TEN_SECONDS)
     override suspend fun stop() {
         playing = false
     }
@@ -135,7 +135,7 @@ internal class RunningEngine(private val scheduler: TestCoroutineScheduler) : Au
     }
     override suspend fun position(): EnginePosition {
         run()
-        return EnginePosition(ms, playing, ended = false)
+        return EnginePosition(ms, playing, sounding = playing, ended = false)
     }
     override suspend fun stop() {
         run()
