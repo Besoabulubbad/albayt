@@ -1,0 +1,205 @@
+package app.albayt.feature.shelf
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.dp
+import app.albayt.core.common.AppError
+import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.domain.OpenCollection
+import app.albayt.core.model.AyahKey
+import app.albayt.core.model.TextForm
+import app.albayt.core.ui.ScreenState
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * One collection opened (design v10 Q9; docs/specs/screens.md, "«المرجعيات»"), read and pressed as a screen reader
+ * and a finger do: what an ayah's row says, that its ⋮ is a target of its own, what each menu offers, and what each
+ * answer of a question asks for.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // words are measured as a phone measures them
+@Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
+class CollectionScreenTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val sent = mutableListOf<CollectionIntent>()
+
+    private val verses = ShelfSamples.verses
+    private val second = AyahKey(1, 2)
+    private val fifth = AyahKey(1, 5)
+    private val seventh = AyahKey(1, 7)
+    private val open = CollectionUiState(
+        ScreenState.Content(OpenCollection("c1", "آيات الصبر", verses, otherNames = listOf("الدعاء"))),
+    )
+
+    private var state by mutableStateOf(CollectionUiState())
+    private var composed = false
+
+    /** Shows [next]: the first time on a new screen, afterwards as a change of the screen that is there. */
+    private fun show(next: CollectionUiState) {
+        state = next
+        if (!composed) {
+            composed = true
+            compose.setContent { AppTheme { CollectionScreen(state, { sent += it }, reducedMotion = true) } }
+        }
+        compose.waitForIdle()
+        sent.clear()
+    }
+
+    /** The row of الفاتحة [ayah], by what a screen reader hears first of it. */
+    private fun row(ayah: String) =
+        compose.onNode(hasContentDescription("السورة ١ ، الفاتحة $ayah ، الصفحة ١", substring = true))
+
+    @Test
+    fun the_head_says_the_collection_s_name_and_how_many_ayahs_it_holds() {
+        show(open)
+        compose.onNodeWithText("آيات الصبر").assertExists()
+        compose.onNodeWithText("٣ آيات").assertExists()
+        compose.onNodeWithContentDescription("رجوع").performClick()
+        assertEquals(listOf<CollectionIntent>(CollectionIntent.Back), sent)
+    }
+
+    @Test
+    fun an_ayah_s_row_says_where_it_is_then_its_own_words_in_every_form_and_opens_the_mushaf_at_it() {
+        val words = verses.first().marked.words.joinToString(" ")
+        val heard = "السورة ١ ، الفاتحة ٢ ، الصفحة ١، $words"
+        show(open)
+        compose.onNodeWithContentDescription(heard).assertExists()
+        show(open.copy(form = TextForm.Bare))
+        compose.onNodeWithContentDescription(heard).assertExists()
+        show(open.copy(form = TextForm.Marked))
+        compose.onNodeWithContentDescription(heard).performClick()
+        assertEquals(listOf<CollectionIntent>(CollectionIntent.OpenAyah(second)), sent)
+    }
+
+    @Test
+    fun the_ayahs_stand_in_the_person_s_order() {
+        show(open)
+        val tops = listOf("٢", "٥", "٧").map { row(it).getUnclippedBoundsInRoot().top }
+        assertEquals(tops.sorted(), tops)
+        assertTrue(tops.distinct().size == tops.size)
+    }
+
+    @Test
+    fun a_row_s_menu_button_is_a_whole_target_of_its_own_and_does_not_open_the_ayah() {
+        show(open)
+        val menu = compose.onNodeWithContentDescription("خيارات الفاتحة ٥")
+        menu.assertWidthIsAtLeast(TARGET).assertHeightIsAtLeast(TARGET)
+        menu.performClick()
+        assertEquals(listOf<CollectionIntent>(CollectionIntent.VerseMenu(fifth)), sent)
+    }
+
+    @Test
+    fun an_ayah_in_the_middle_can_go_both_ways_or_be_taken_out() {
+        show(open.copy(verseMenu = fifth))
+        compose.onNodeWithText("حرّك لأعلى").performClick()
+        compose.onNodeWithText("حرّك لأسفل").performClick()
+        compose.onNodeWithText("أزل من المجموعة").performClick()
+        assertEquals(
+            listOf<CollectionIntent>(
+                CollectionIntent.Move(fifth, down = false),
+                CollectionIntent.Move(fifth, down = true),
+                CollectionIntent.AskRemove(fifth),
+            ),
+            sent,
+        )
+    }
+
+    @Test
+    fun the_first_ayah_has_no_way_up_and_the_last_no_way_down() {
+        show(open.copy(verseMenu = second))
+        compose.onAllNodesWithText("حرّك لأعلى").assertCountEquals(0)
+        compose.onNodeWithText("حرّك لأسفل").assertExists()
+        show(open.copy(verseMenu = seventh))
+        compose.onNodeWithText("حرّك لأعلى").assertExists()
+        compose.onAllNodesWithText("حرّك لأسفل").assertCountEquals(0)
+        compose.onNodeWithText("أزل من المجموعة").assertExists()
+    }
+
+    @Test
+    fun the_page_s_menu_renames_or_deletes() {
+        show(open)
+        compose.onNodeWithContentDescription("خيارات المجموعة").performClick()
+        assertEquals(listOf<CollectionIntent>(CollectionIntent.Menu(open = true)), sent)
+        show(open.copy(menu = true))
+        compose.onNodeWithText("أعد التسمية").performClick()
+        compose.onNodeWithText("احذف المجموعة").performClick()
+        assertEquals(listOf<CollectionIntent>(CollectionIntent.Rename(asking = true), CollectionIntent.AskDelete), sent)
+    }
+
+    @Test
+    fun deleting_asks_by_the_collection_s_name_says_the_bookmarks_stay_and_takes_either_answer() {
+        show(open.copy(deleting = true))
+        compose.onNodeWithText("حذف «آيات الصبر»").assertExists()
+        compose.onNodeWithText("تُحذف هذه المجموعة من جهازك ولا تعود. علاماتك تبقى كما هي.").assertExists()
+        compose.onNodeWithText("أبقِها").performClick()
+        compose.onNodeWithText("احذف").performClick()
+        assertEquals(
+            listOf<CollectionIntent>(
+                CollectionIntent.AnswerDelete(delete = false),
+                CollectionIntent.AnswerDelete(delete = true),
+            ),
+            sent,
+        )
+    }
+
+    @Test
+    fun taking_an_ayah_out_asks_by_its_reference_and_takes_either_answer() {
+        show(open.copy(removing = fifth))
+        compose.onNodeWithText("إزالة الفاتحة ٥ من المجموعة").assertExists()
+        compose.onNodeWithText("أبقِها").performClick()
+        compose.onNodeWithText("أزل").performClick()
+        assertEquals(
+            listOf<CollectionIntent>(
+                CollectionIntent.AnswerRemove(remove = false),
+                CollectionIntent.AnswerRemove(remove = true),
+            ),
+            sent,
+        )
+    }
+
+    @Test
+    fun a_collection_with_no_ayah_says_what_will_stand_there_and_opens_the_mushaf() {
+        val empty = OpenCollection("c1", "آيات الصبر", emptyList())
+        show(CollectionUiState(ScreenState.Content(empty)))
+        compose.onNodeWithText("لا آيات").assertExists()
+        compose.onNodeWithText("أضف إليها آيات من المصحف ، فتجدها هنا.").assertExists()
+        // It is still a collection: it can be renamed and deleted.
+        compose.onNodeWithContentDescription("خيارات المجموعة").assertExists()
+        compose.onNodeWithText("افتح المصحف").performClick()
+        assertEquals(listOf<CollectionIntent>(CollectionIntent.OpenMushaf), sent)
+    }
+
+    @Test
+    fun a_collection_that_cannot_be_read_says_so_and_has_no_menu() {
+        show(CollectionUiState(ScreenState.Error(AppError.Unexpected())))
+        compose.onNodeWithText("تعذّر فتح المجموعة.").assertExists()
+        compose.onAllNodes(hasContentDescription("خيارات المجموعة")).assertCountEquals(0)
+        compose.onNodeWithText("أعد المحاولة").performClick()
+        assertEquals(listOf<CollectionIntent>(CollectionIntent.Retry), sent)
+    }
+
+    private companion object {
+        val TARGET = 48.dp
+    }
+}

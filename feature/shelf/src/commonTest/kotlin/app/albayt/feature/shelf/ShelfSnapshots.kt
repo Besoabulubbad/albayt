@@ -13,7 +13,9 @@ import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarAction
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.icon.AppIcon
+import app.albayt.core.domain.OpenCollection
 import app.albayt.core.model.AyahKey
+import app.albayt.core.model.TextForm
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.testing.SnapshotCase
 import app.albayt.core.testing.SnapshotScreen
@@ -23,13 +25,13 @@ import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
 
 /**
- * «المرجعيات» in its states (design v10 Q1c, E1).
+ * «المرجعيات» in its states (design v10 Q1c, E1) and one collection opened (Q9, in the three forms of ADR 0050).
  *
  * The shelf is the index's third tab, and the index is another feature's screen, so here its list stands in the
  * design system's own index page under a head, a field and tabs written for the picture: what the pictures are
  * about is everything under the tabs. The two together, as the app draws them, are walked by `ShelfJourneyTest` in
- * `:app:shared`. Light and dark at 100, 130 and 200 %, also at 320 dp; the whole shelf also on a phone on its side
- * and on a tablet.
+ * `:app:shared`. Light and dark at 100, 130 and 200 %, also at 320 dp; the whole shelf and a collection also on a
+ * phone on its side and on a tablet.
  */
 internal val shelfSnapshots = listOf(
     // Q1c, with what is built of it: the collections as cards and the bookmarks, one of them a run kept together.
@@ -57,6 +59,44 @@ internal val shelfSnapshots = listOf(
     SnapshotCase("shelf_new_collection_taken") {
         InTheIndex(ShelfUiState(shown(kept), naming = TypedName("آيات الصبر", taken = true)))
     },
+
+    // Q9's one collection, in the form the app starts with (the printed shape, here in Digital Khatt), and in the
+    // two text forms.
+    SnapshotCase("collection", fullMatrix = true, screen = SnapshotScreen.Page) { CollectionScreen(open, {}) },
+    SnapshotCase("collection_marked", fullMatrix = true) {
+        CollectionScreen(open.copy(form = TextForm.Marked), {})
+    },
+    SnapshotCase("collection_bare", fullMatrix = true) { CollectionScreen(open.copy(form = TextForm.Bare), {}) },
+    SnapshotCase("collection_empty", fullMatrix = true, screen = SnapshotScreen.Page) {
+        CollectionScreen(CollectionUiState(ScreenState.Content(sabr.copy(verses = emptyList()))), {})
+    },
+    SnapshotCase("collection_loading") { CollectionContent(CollectionUiState(), blocks = true, onIntent = {}) },
+    SnapshotCase("collection_error", fullMatrix = true) {
+        CollectionScreen(CollectionUiState(ScreenState.Error(AppError.Unexpected())), {})
+    },
+    // What opens over it: the page's menu, an ayah's menu (the middle one: it can go both ways), the renaming, and
+    // the two questions.
+    SnapshotCase("collection_menu", fullMatrix = true) {
+        CollectionScreen(open.copy(menu = true), {}, reducedMotion = true)
+    },
+    SnapshotCase("collection_verse_menu", fullMatrix = true) {
+        CollectionScreen(open.copy(verseMenu = AyahKey(1, 5)), {}, reducedMotion = true)
+    },
+    SnapshotCase("collection_verse_menu_first") {
+        CollectionScreen(open.copy(verseMenu = AyahKey(1, 2)), {}, reducedMotion = true)
+    },
+    SnapshotCase("collection_rename", fullMatrix = true) {
+        CollectionScreen(open.copy(renaming = TypedName("آيات الصبر")), {}, reducedMotion = true)
+    },
+    SnapshotCase("collection_rename_taken") {
+        CollectionScreen(open.copy(renaming = TypedName("الدعاء في القرآن", taken = true)), {}, reducedMotion = true)
+    },
+    SnapshotCase("collection_delete", fullMatrix = true) {
+        CollectionScreen(open.copy(deleting = true), {}, reducedMotion = true)
+    },
+    SnapshotCase("collection_remove", fullMatrix = true) {
+        CollectionScreen(open.copy(removing = AyahKey(1, 5)), {}, reducedMotion = true)
+    },
 )
 
 private val changed = Instant.fromEpochMilliseconds(0)
@@ -82,6 +122,10 @@ private val kept = ShelfShown(
 )
 
 private fun shown(shown: ShelfShown): ScreenState<ShelfShown> = ScreenState.Content(shown)
+
+private val sabr = OpenCollection("c1", "آيات الصبر", ShelfSamples.verses, otherNames = listOf("الدعاء في القرآن"))
+
+private val open = CollectionUiState(ScreenState.Content(sabr))
 
 /**
  * The shelf's list where the app shows it: under the index's head, field and tabs, «المرجعيات» chosen. The three are

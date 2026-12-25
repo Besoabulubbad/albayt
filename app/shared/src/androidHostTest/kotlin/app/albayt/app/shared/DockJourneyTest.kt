@@ -243,10 +243,8 @@ class DockJourneyTest {
         QuranHubKey -> quran(FIRST_SURAH, dock = true, QURAN)
         is MushafSearchKey -> quran("بحث متقدم", dock = true, QURAN, "ابحث ، أو اكتب سورة وآية")
         DownloadsKey -> quran("صفحات المصحف", dock = true, QURAN, "خيارات أخرى", "التنزيلات")
-        // A collection opened from the shelf, which is the index's third tab. Its own page comes next: until then
-        // its place says so, as every place not built yet does.
-        is CollectionKey ->
-            quran("هذه الصفحة قيد البناء، وتصل في تحديث قريب.", dock = true, QURAN, "المرجعيات", COLLECTION)
+        // A collection opened from the shelf, which is the index's third tab.
+        is CollectionKey -> quran("خيارات المجموعة", dock = true, QURAN, "المرجعيات", COLLECTION)
         is MushafKey -> quran(OF_ALL, dock = false, QURAN, FIRST_SURAH)
         MoonKey -> moon("غيّر المدينة", MOON)
         MoonMonthKey -> moon("الليلة ١٥ ، البدر", MOON, "الشهر")

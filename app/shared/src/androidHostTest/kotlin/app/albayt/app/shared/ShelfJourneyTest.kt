@@ -3,16 +3,25 @@ package app.albayt.app.shared
 import android.content.Context
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.analytics.AnalyticsSink
+import app.albayt.core.domain.AyahActions
 import app.albayt.core.domain.PrepareQuran
+import app.albayt.core.model.AyahKey
 import app.albayt.core.testing.RecordingSink
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
@@ -28,11 +37,13 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /**
- * The shelf as a person uses it (design v10 Q1c, E1), in the real shell over the real Quran and the app's own kept
- * data: the index's third tab, which is another feature's list; the empty shelf's way to the Mushaf; and an ayah
- * kept in the reader found on the shelf and opened.
+ * The shelf as a person uses it (design v10 Q1c, Q9, E1), in the real shell over the real Quran and the app's own
+ * kept data: the index's third tab, which is another feature's list; an ayah kept in the reader found there and
+ * opened; a collection made in the reader found as a card, opened, its ayahs moved, the collection renamed, an ayah
+ * taken out, the collection deleted, with the bookmarks left as they were; and the empty shelf's way to the Mushaf.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
@@ -108,6 +119,142 @@ class ShelfJourneyTest {
         see("الفاتحة ٢")
     }
 
+    @Test
+    fun a_collection_made_in_the_reader_is_opened_reordered_renamed_emptied_of_an_ayah_and_deleted() {
+        makeACollectionOfTwoAyahsInTheReader()
+        openItFromTheShelf()
+        moveItsFirstAyahDown()
+        renameIt()
+        takeItsSecondAyahOut()
+
+        // An ayah opens the Mushaf at itself, and Back returns to the collection.
+        row(2).performClick()
+        see(OF_ALL)
+        back()
+        see(COLLECTION_MENU)
+
+        deleteIt()
+    }
+
+    /** Ayah 2 is kept and put in a new collection from the line that says so; then ayah 5 joins it. */
+    private fun makeACollectionOfTwoAyahsInTheReader() {
+        tap(QURAN)
+        tap(FIRST_SURAH)
+        answerTheReadersQuestion()
+        see(OF_ALL)
+
+        select(ayah = 2)
+        tap(BOOKMARK)
+        tap(ADD_TO_COLLECTION)
+        tap("مجموعة جديدة")
+        compose.onNode(hasSetTextAction()).performTextInput(NAME)
+        tap("أضف")
+        see("آية واحدة")
+        back()
+        gone("مجموعة جديدة")
+
+        select(ayah = 5)
+        tap(BOOKMARK)
+        tap(ADD_TO_COLLECTION)
+        tap(NAME)
+        see("آيتان")
+        back()
+        gone("مجموعة جديدة")
+        leaveTheReader()
+    }
+
+    /** On the shelf: its card, with how many ayahs it holds, and both bookmarks. The card opens its own page. */
+    private fun openItFromTheShelf() {
+        tap(SHELF)
+        see(COLLECTIONS)
+        see("آيتان")
+        see("الفاتحة ٢")
+        see("الفاتحة ٥")
+        tap(NAME)
+
+        // The collection's own page: its name, its count, its ayahs in the order they were put in.
+        see(COLLECTION_MENU)
+        see("آيتان")
+        until { "shelf_open_item{kind=collection}" in sent.events }
+        until { "screen_view{screen_name=collection, from=index}" in sent.events }
+        assertTrue(top(row(2)) < top(row(5)), "the order they were put in")
+    }
+
+    /** Moving, by the row's menu: the first has no way up. */
+    private fun moveItsFirstAyahDown() {
+        compose.onNodeWithContentDescription("خيارات الفاتحة ٢").performClick()
+        see(MOVE_DOWN)
+        assertFalse(shows("حرّك لأعلى"))
+        tap(MOVE_DOWN)
+        until { top(row(5)) < top(row(2)) }
+        gone(MOVE_DOWN)
+    }
+
+    /** Renaming, from the page's menu: the field starts from the name it has. */
+    private fun renameIt() {
+        compose.onNodeWithContentDescription(COLLECTION_MENU).performClick()
+        tap("أعد التسمية")
+        compose.onNode(hasSetTextAction()).performTextReplacement(NEW_NAME)
+        tap("احفظ")
+        see(NEW_NAME)
+        gone("احفظ")
+        gone(NAME)
+    }
+
+    /** Taking an ayah out asks first; its bookmark stays. */
+    private fun takeItsSecondAyahOut() {
+        compose.onNodeWithContentDescription("خيارات الفاتحة ٥").performClick()
+        tap("أزل من المجموعة")
+        see("إزالة الفاتحة ٥ من المجموعة")
+        tap("أزل")
+        until { rows(5) == 0 }
+        see("آية واحدة")
+        assertTrue(saved(5), "the bookmark of the ayah taken out stays")
+    }
+
+    /** Deleting asks first, by the collection's name; then its page closes and the shelf is under it. */
+    private fun deleteIt() {
+        compose.onNodeWithContentDescription(COLLECTION_MENU).performClick()
+        tap("احذف المجموعة")
+        see("حذف «$NEW_NAME»")
+        see("تُحذف هذه المجموعة من جهازك ولا تعود. علاماتك تبقى كما هي.")
+        tap("احذف")
+        see(BOOKMARKS)
+        gone(NEW_NAME)
+        // The bookmarks are as they were: a collection deleted takes none off.
+        see("الفاتحة ٢")
+        see("الفاتحة ٥")
+        assertTrue(saved(2) && saved(5))
+        see("اجمع آيات تدرسها في مجموعة ، فتجدها هنا.")
+    }
+
+    @Test
+    fun a_collection_made_on_the_shelf_starts_empty_and_says_how_to_fill_it() {
+        // Something must be kept for the shelf to have its headings: a bookmark, set as the reader sets one.
+        runBlocking { GlobalContext.get().get<AyahActions>().toggleSaved(AyahKey(2, 255)) }
+        tap(QURAN)
+        tap(SHELF)
+        see("البقرة ٢٥٥")
+        see("الصفحة ٤٢ ، اليوم")
+
+        tap("جديدة")
+        see("مجموعة جديدة")
+        compose.onNode(hasSetTextAction()).performTextInput(NAME)
+        tap("أضف")
+        gone("مجموعة جديدة")
+        see(NAME)
+        see("لا آيات")
+        until { "collection_create{count=1}" in sent.events }
+
+        tap(NAME)
+        see(COLLECTION_MENU)
+        see("أضف إليها آيات من المصحف ، فتجدها هنا.")
+        // Back from a collection's page is the shelf, where it was opened from.
+        back()
+        see(BOOKMARKS)
+        see(NAME)
+    }
+
     /** Selects an ayah of الفاتحة on the page, as a screen reader's double tap does: the reader takes it as a tap. */
     private fun select(ayah: Int) {
         val spoken = "الفاتحة ، الآية ${DIGITS[ayah]}،"
@@ -115,6 +262,21 @@ class ShelfJourneyTest {
         compose.onNode(hasContentDescription(spoken, substring = true)).performSemanticsAction(SemanticsActions.OnClick)
         see(LISTEN)
     }
+
+    /** The row of an ayah of الفاتحة on a collection's page, by where it says it is. */
+    private fun row(ayah: Int): SemanticsNodeInteraction =
+        compose.onNode(hasContentDescription(placeOf(ayah), substring = true))
+
+    /** How many rows of that ayah the collection's page shows. */
+    private fun rows(ayah: Int): Int =
+        compose.onAllNodes(hasContentDescription(placeOf(ayah), substring = true)).fetchSemanticsNodes().size
+
+    private fun placeOf(ayah: Int) = "السورة ١ ، الفاتحة ${DIGITS[ayah]} ، الصفحة ١"
+
+    private fun top(node: SemanticsNodeInteraction) = node.getUnclippedBoundsInRoot().top
+
+    private fun saved(ayah: Int): Boolean =
+        runBlocking { GlobalContext.get().get<AyahActions>().saved(AyahKey(1, ayah)).first() }
 
     /**
      * The test phone is on mobile data, so the reader asks once about the Mushaf's own fonts. This answer fetches
@@ -165,8 +327,13 @@ class ShelfJourneyTest {
         const val LISTEN = "استمع"
         const val BOOKMARK = "علامة"
         const val SAVED_LINE = "حُفظت في العلامات."
+        const val ADD_TO_COLLECTION = "أضف إلى مجموعة"
         const val COLLECTIONS = "مجموعاتي للدراسة"
         const val BOOKMARKS = "علاماتي"
+        const val COLLECTION_MENU = "خيارات المجموعة"
+        const val MOVE_DOWN = "حرّك لأسفل"
+        const val NAME = "آيات الحمد"
+        const val NEW_NAME = "الحمد والاستعانة"
 
         /** The ayahs of الفاتحة as the app writes their numbers. */
         val DIGITS = listOf("٠", "١", "٢", "٣", "٤", "٥", "٦", "٧")

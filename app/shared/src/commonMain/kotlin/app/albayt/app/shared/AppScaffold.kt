@@ -85,6 +85,7 @@ import app.albayt.feature.moon.moonEntries
 import app.albayt.feature.mushaf.mushafEntries
 import app.albayt.feature.quran.IndexShelf
 import app.albayt.feature.quran.quranHubEntries
+import app.albayt.feature.shelf.shelfEntries
 import app.albayt.feature.shelf.shelfList
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -394,6 +395,7 @@ private fun EntryProviderScope<NavKey>.appEntries(
         IndexShelf(rows = shelf.rows, over = shelf.sheets)
     }
     mushafEntries(navigator)
+    shelfEntries(navigator)
 }
 
 /** A place whose screen is still being built: says so and offers the way back. */
