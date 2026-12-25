@@ -45,7 +45,10 @@ class StandInContractTest {
     @Test
     fun `the stand-in keeps every promise of the seam`() = runTest {
         val broken = RealtimeContract.failures(this) { StandInWorld() }
-        assertTrue(broken.isEmpty(), "${broken.size} of ${RealtimeContract.promises.size} do not hold:\n" + broken.joinToString("\n"))
+        assertTrue(
+            broken.isEmpty(),
+            "${broken.size} of ${RealtimeContract.promises.size} do not hold:\n" + broken.joinToString("\n"),
+        )
     }
 
     @Test

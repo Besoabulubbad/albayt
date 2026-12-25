@@ -66,7 +66,10 @@ class AccountsTest {
 
     @Test
     fun `only a signed-in person above a member holds a role`() {
-        assertEquals(setOf(Reciter, Moderator, SeniorModerator, Owner, TopOwner), Role.entries.filter { it.holdsARole }.toSet())
+        assertEquals(
+            setOf(Reciter, Moderator, SeniorModerator, Owner, TopOwner),
+            Role.entries.filter { it.holdsARole }.toSet(),
+        )
     }
 
     /** ADR 0040 and ADR 0041, written here apart from the rule: every role against every ask. */

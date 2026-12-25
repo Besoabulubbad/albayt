@@ -163,7 +163,9 @@ internal class Ledger(var now: Moment, val numbers: LiveNumbers, seed: Int) {
         val reciter = face(live.reciter)?.name
         val asked = reminded[live.id].orEmpty()
         when (what) {
-            Notice.AboutToBegin -> asked.forEach { pushed += Pushed(it, Push.LiveSoon(live.id, live.plan.title, reciter)) }
+            Notice.AboutToBegin -> asked.forEach {
+                pushed += Pushed(it, Push.LiveSoon(live.id, live.plan.title, reciter))
+            }
             Notice.Began -> (asked + everyLive).forEach {
                 pushed += Pushed(it, Push.LiveBegan(live.id, live.plan.title, reciter))
             }
@@ -192,7 +194,7 @@ internal class Ledger(var now: Moment, val numbers: LiveNumbers, seed: Int) {
         now += time
         lives.keys.toList().forEach { raise(it, Event.TimePassed(now)) }
         // "Kept while it is open and for thirty days after its answer ... then both are deleted" (ADR 0054).
-        requests.entries.removeAll { (_, kept) -> kept.request.state.over && now >= kept.request.since + KEPT_AFTER_ANSWER }
+        requests.values.removeAll { it.request.state.over && now >= it.request.since + KEPT_AFTER_ANSWER }
     }
 
     /** A role was given or taken: kept, written in the record, and told to every live at once (ADR 0040). */

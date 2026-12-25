@@ -78,7 +78,8 @@ class StandInPhone internal constructor(
     private val requestsState = MutableStateFlow(RequestsState())
     private val liveState = MutableStateFlow<LiveLink>(LiveLink.Out)
     private val passState = MutableStateFlow<PassState>(PassState.None)
-    private val toldHere = MutableSharedFlow<Notice>(extraBufferCapacity = TOLD_KEPT, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    private val toldHere =
+        MutableSharedFlow<Notice>(extraBufferCapacity = TOLD_KEPT, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
     /**
      * Whoever signs in on this phone with [with] is the person [identity] names. A provider nothing was said of
@@ -110,7 +111,9 @@ class StandInPhone internal constructor(
         service.served {
             val live = following
             val way = way
-            if (live != null && way != null && !gaveUp) raise(live, Event.Asked(asker(this), PresenceAsk.Enter(way), now))
+            if (live != null && way != null && !gaveUp) {
+                raise(live, Event.Asked(asker(this), PresenceAsk.Enter(way), now))
+            }
         }
     }
 
@@ -277,9 +280,9 @@ class StandInPhone internal constructor(
     }
 
     private fun Ledger.asked(live: LiveId, ask: Ask): Answer<Unit, Refusal> {
-        val other = following
+        val other = following?.takeIf { it != live }
         // A phone follows one live at a time: entering another, or beginning one, leaves the first.
-        if ((ask is PresenceAsk.Enter || ask == StateAsk.Begin) && other != null && other != live) {
+        if (other != null && (ask is PresenceAsk.Enter || ask == StateAsk.Begin)) {
             raise(other, Event.Asked(asker(this), PresenceAsk.Leave, now))
             stopFollowing()
         }

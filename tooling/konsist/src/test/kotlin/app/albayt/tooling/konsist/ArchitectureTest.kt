@@ -59,6 +59,21 @@ class ArchitectureTest {
         }
     }
 
+    /**
+     * The stand-in for the service is for tests and a developer's build (docs/specs/realtime.md, "What is bound"):
+     * "the app says only what is true of its build" (ADR 0048). No file that is shipped names it but the seam's own
+     * module, which holds it; a build that binds it does so from one place, added to [STAND_IN_BINDERS] with it.
+     */
+    @Test
+    fun `the stand-in for the service is named only by tests and by the seam's own module`() {
+        scope.files
+            .filterNot { TEST_SOURCE_SETS.any { set -> it.path.contains("/src/$set/") } }
+            .filterNot { file -> STAND_IN_BINDERS.any { file.path.contains(it) } }
+            .assertFalse(
+                additionalMessage = "A screen is handed an area of the seam and never learns what is behind it.",
+            ) { file -> file.imports.any { it.name.startsWith(STAND_IN) } }
+    }
+
     @Test
     fun `material is imported only inside core designsystem`() {
         scope.files
@@ -252,6 +267,8 @@ class ArchitectureTest {
 
     private companion object {
         const val FEATURE_PACKAGE = "app.albayt.feature"
+        const val STAND_IN = "app.albayt.core.realtime.standin."
+        val STAND_IN_BINDERS = listOf("/core/realtime/")
         val PRODUCT_ROOTS = listOf("/app/", "/core/", "/feature/")
         val TEST_SOURCE_SETS = listOf("commonTest", "androidHostTest", "androidDeviceTest", "iosTest")
         val INFRASTRUCTURE = listOf(
@@ -262,6 +279,8 @@ class ArchitectureTest {
             "app.albayt.core.astronomy.",
             "app.albayt.core.audio.",
             "app.albayt.core.update.",
+            // Of the service a feature sees the seam, never what stands behind it.
+            STAND_IN,
         )
         val MATERIAL_PACKAGES = listOf("androidx.compose.material3", "androidx.compose.material.")
         val FIREBASE_OWNERS = listOf("/core/firebase/", "/core/analytics/", "/app/shared/", "/app/android/")

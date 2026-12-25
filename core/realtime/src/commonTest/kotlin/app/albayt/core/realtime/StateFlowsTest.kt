@@ -178,6 +178,19 @@ class StateFlowsTest {
 
     /** What the documents say of a live at any moment, held on one view of it. */
     private fun allowed(view: LiveView, where: String) {
+        stageAllowed(view, where)
+        // "Listeners never see a guessed verse": a place is shown only while the live runs.
+        if (!view.phase.running) assertEquals(null, view.place, "$where: a place with no live running")
+        // "Chat text is deleted when a live ends."
+        if (view.phase == Phase.Ended) assertTrue(view.messages.isEmpty(), "$where: chat text after the end")
+        if (view.phase == Phase.Scheduled || view.phase == Phase.AboutToBegin) {
+            assertTrue(view.messages.isEmpty() && view.listeners == 0, "$where: people before it began")
+        }
+        assertTrue(view.listeners >= 0, where)
+        selfAllowed(view, where)
+    }
+
+    private fun stageAllowed(view: LiveView, where: String) {
         val open = view.stage.filter { it.micOpen }.map { it.person }
         assertTrue(view.stage.size <= view.numbers.stageSeats, "$where: more than nine on the stage")
         assertEquals(view.stage.size, view.stage.map { it.person }.toSet().size, "$where: a person holds one seat")
@@ -190,25 +203,22 @@ class StateFlowsTest {
                 assertTrue(view.stage.isEmpty(), "$where: a stage with no live running")
             Phase.Break -> Unit
         }
-        // "Listeners never see a guessed verse": a place is shown only while the live runs.
-        if (!view.phase.running) assertEquals(null, view.place, "$where: a place with no live running")
-        // "Chat text is deleted when a live ends."
-        if (view.phase == Phase.Ended) assertTrue(view.messages.isEmpty(), "$where: chat text after the end")
-        if (view.phase == Phase.Scheduled || view.phase == Phase.AboutToBegin) {
-            assertTrue(view.messages.isEmpty() && view.listeners == 0, "$where: people before it began")
-        }
+    }
+
+    /** How a view says its own person is in the live. */
+    private fun selfAllowed(view: LiveView, where: String) {
         val me = view.me
-        if (me.way != Way.Inside) assertTrue(view.messages.isEmpty(), "$where: a chat for a phone that is not inside")
-        assertEquals(view.running != null, me.way == Way.Inside && !me.returning && (me.moderates || me.isReciter), where)
+        val inside = me.way == Way.Inside
+        if (!inside) assertTrue(view.messages.isEmpty(), "$where: a chat for a phone that is not inside")
+        assertEquals(view.running != null, inside && !me.returning && (me.moderates || me.isReciter), where)
         if (me.removed) assertEquals(null, me.way, "$where: a removed person is in the live")
         if (me.role == Role.Visitor) {
-            assertTrue(me.seat == null && !me.handUp && me.asked.isEmpty() && view.running == null, "$where: a visitor")
+            assertTrue(me.seat == null && !me.handUp && me.asked.isEmpty(), "$where: a visitor on the stage or asking")
         }
         if (me.moderates) assertTrue(me.role.moderates, "$where: tools without the role")
         // A seat is on a phone that is inside; the reciter's alone is his while the live runs, wherever he is.
-        if (me.seatIsHere && !me.isReciter) assertTrue(me.way == Way.Inside, "$where: a seat on a phone outside")
+        if (me.seatIsHere && !me.isReciter) assertTrue(inside, "$where: a seat on a phone outside")
         if (me.chosen != null) assertTrue(me.isReciter, "$where: the chosen ayah is the reciter's alone")
-        assertTrue(view.listeners >= 0, where)
     }
 
     /** Everyone a view names has a face, or is a visitor, who has none. */
@@ -224,7 +234,8 @@ class StateFlowsTest {
         for (watched in walk(seed = 1)) {
             val phone = watched.phone.device.value
             // Signed in from the start of the walk, and nothing in it signs anyone out.
-            val signedOut = watched.sessions.dropWhile { it !is SessionState.SignedIn }.filterNot { it is SessionState.SignedIn }
+            val signedOut = watched.sessions.dropWhile { it !is SessionState.SignedIn }
+                .filterNot { it is SessionState.SignedIn }
             assertTrue(signedOut.isEmpty(), "$phone was signed out by a live: $signedOut")
             for (state in watched.accounts) {
                 val account = state.account ?: continue
@@ -233,7 +244,7 @@ class StateFlowsTest {
             }
             var asOf = Long.MIN_VALUE
             for (state in watched.schedules) {
-                val known = state as? ScheduleState.Known ?: fail("$phone: the schedule was $state with nothing failing")
+                val known = state as? ScheduleState.Known ?: fail("$phone: the schedule was $state, and nothing failed")
                 assertTrue(known.asOf.ms >= asOf, "$phone: the schedule went back in time")
                 asOf = known.asOf.ms
                 assertTrue(known.lives.none { it.phase == Phase.Ended }, "$phone: a card for a live that is over")
@@ -241,7 +252,10 @@ class StateFlowsTest {
                 assertEquals(onAir.sortedDescending(), onAir, "$phone: the lives on air come first")
                 assertEquals(known.lives.size, known.lives.map(LiveCard::id).toSet().size, phone)
                 assertTrue(known.lives.all { it.listeners >= 0 }, phone)
-                assertTrue(known.lives.filter { !it.phase.running && it.phase != Phase.AfterChat }.all { it.listeners == 0 }, phone)
+                assertTrue(
+                    known.lives.filter { !it.phase.running && it.phase != Phase.AfterChat }.all { it.listeners == 0 },
+                    phone,
+                )
             }
         }
     }

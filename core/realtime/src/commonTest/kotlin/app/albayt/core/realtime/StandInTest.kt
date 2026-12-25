@@ -55,7 +55,10 @@ class StandInTest {
         assertEquals(Cast.everyone.map { it.id }, rows.map { it.face.id })
         val byRole = rows.groupingBy { it.role }.eachCount()
         assertEquals(1, byRole[Role.TopOwner], "there is one top owner")
-        assertEquals(setOf(Role.TopOwner, Role.Owner, Role.SeniorModerator, Role.Moderator, Role.Reciter, Role.Member), byRole.keys)
+        assertEquals(
+            setOf(Role.TopOwner, Role.Owner, Role.SeniorModerator, Role.Moderator, Role.Reciter, Role.Member),
+            byRole.keys,
+        )
         for (role in listOf(Role.SeniorModerator, Role.Moderator, Role.Reciter, Role.Member)) {
             assertTrue(byRole.getValue(role) >= 2, "a few of each: $role")
         }
@@ -125,7 +128,7 @@ class StandInTest {
     }
 
     @Test
-    fun `the scripted live walks from its announcement to the end of its kept chat, and nothing is refused`() = runTest {
+    fun `the scripted live walks from its announcement to the end of its kept chat with nothing refused`() = runTest {
         val house = StandInHouse()
         val script = house.script
         val watcher = house.phone("watcher")
@@ -230,7 +233,7 @@ class StandInTest {
         }
 
     @Test
-    fun `a role given is pushed to its person's phones, a role taken is quiet, and a request's news says only that there is some`() =
+    fun `a role given is pushed to its person's phones, a role taken is quiet, and a request's news is only that`() =
         runTest {
             val house = StandInHouse()
             val owner = house.phone("owner").apply { signInAs(Cast.owner) }
@@ -238,7 +241,10 @@ class StandInTest {
             val tablet = house.phone("sara-tablet").apply { signInAs(Cast.sara) }
             owner.house.setRole(Cast.sara.id, Role.Moderator)
             assertEquals(
-                listOf(Pushed(sara.device, Push.RoleGiven(Role.Moderator)), Pushed(tablet.device, Push.RoleGiven(Role.Moderator))),
+                listOf(
+                    Pushed(sara.device, Push.RoleGiven(Role.Moderator)),
+                    Pushed(tablet.device, Push.RoleGiven(Role.Moderator)),
+                ),
                 house.pushed,
             )
             owner.house.setRole(Cast.sara.id, Role.Member)

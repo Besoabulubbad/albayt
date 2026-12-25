@@ -116,7 +116,9 @@ class LiveScript internal constructor(private val house: StandInHouse, val live:
     }
 
     /** The scripted person with the role they hold at this moment, which someone may have changed. */
-    private fun Asker.asOfNow(ledger: Ledger): Asker = if (role == Role.Visitor) this else copy(role = ledger.holder(id).role)
+    private fun Asker.asOfNow(
+        ledger: Ledger,
+    ): Asker = if (role == Role.Visitor) this else copy(role = ledger.holder(id).role)
 
     private suspend fun wait(time: Duration) {
         if (time > Duration.ZERO) house.pass(time)

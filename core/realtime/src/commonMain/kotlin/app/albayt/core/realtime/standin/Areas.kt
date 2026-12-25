@@ -161,7 +161,9 @@ internal class StandInSchedule(
         val phase = lives[live]?.phase
         val asked = reminded[live].orEmpty()
         when {
-            phase == null || phase == Phase.Ended || phase == Phase.AfterChat -> Answer.Refused(ScheduleRefusal.NoSuchLive)
+            phase == null || phase == Phase.Ended || phase == Phase.AfterChat -> Answer.Refused(
+                ScheduleRefusal.NoSuchLive,
+            )
             on && phase.running -> Answer.Refused(ScheduleRefusal.AlreadyBegun)
             else -> {
                 reminded[live] = if (on) asked + phone.device else asked - phone.device

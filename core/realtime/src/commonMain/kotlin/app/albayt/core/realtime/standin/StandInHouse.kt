@@ -86,7 +86,10 @@ class StandInHouse(
             ),
         )
         seed(Cast.otherReciter, Plan("تلاوة الفجر", Portion.Hizb(1), day + 1, DAWN, Repeat.Daily))
-        seed(Cast.reciter, Plan("تلاوة الجمعة", Portion.Surah(FRIDAY_SURAH), day.next(Weekday.Friday), EVENING, FRIDAYS))
+        seed(
+            Cast.reciter,
+            Plan("تلاوة الجمعة", Portion.Surah(FRIDAY_SURAH), day.next(Weekday.Friday), EVENING, FRIDAYS),
+        )
         script = LiveScript(this, scriptedLive)
     }
 

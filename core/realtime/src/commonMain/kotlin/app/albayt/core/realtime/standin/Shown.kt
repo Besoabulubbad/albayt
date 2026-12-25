@@ -87,7 +87,14 @@ internal fun Ledger.requestsState(account: Account?): RequestsState {
     if (account == null) return RequestsState()
     val me = Holder(account.id, account.role)
     fun reads(kept: KeptRequest): Boolean =
-        decideRequest(kept.request, holder(kept.request.person), me, RequestAsk.Read, now, numbers) is RequestOutcome.Done
+        decideRequest(
+            kept.request,
+            holder(kept.request.person),
+            me,
+            RequestAsk.Read,
+            now,
+            numbers,
+        ) is RequestOutcome.Done
     return RequestsState(
         mine = requests[account.id]?.takeIf { reads(it) }?.let { page(it) },
         toAnswer = if (account.role.givesTheRecitersRole) {

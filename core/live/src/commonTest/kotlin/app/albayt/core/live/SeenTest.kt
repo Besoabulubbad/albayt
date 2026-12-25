@@ -61,7 +61,10 @@ class SeenTest {
             .go(Kind.Speaker.asker, ChatAsk.Report(Reported.AMessage(Others.reported)))
         assertEquals(listOf(Others.plain), hidden.seenBy(Kind.Listener.asker).messages.map { it.id })
         val list = assertNotNull(hidden.seenBy(Kind.Moderator.asker).running).reportedMessages
-        assertEquals(listOf(ReportedMessage(Others.reported, Others.writer.id, "سلام عليكم", list[0].at, 3, true)), list)
+        assertEquals(
+            listOf(ReportedMessage(Others.reported, Others.writer.id, "سلام عليكم", list[0].at, 3, true)),
+            list,
+        )
         // After the live, no view holds a message.
         assertTrue(Kind.entries.all { view(Phase.Ended, it).messages.isEmpty() })
     }
@@ -141,7 +144,9 @@ class SeenTest {
     fun `each audience is heard by the people it names and by nobody else`() {
         val live = Worlds.onBreak
         val everyone = live.people.keys
-        fun who(audience: Audience) = (Kind.entries.map { it.id } + everyone).filter { live.hears(audience, it) }.toSet()
+        fun who(
+            audience: Audience,
+        ) = (Kind.entries.map { it.id } + everyone).filter { live.hears(audience, it) }.toSet()
         assertEquals(everyone, who(Audience.Everyone))
         assertFalse(live.hears(Audience.Everyone, Kind.Outsider.id))
         assertFalse(live.hears(Audience.Everyone, Kind.Removed.id))

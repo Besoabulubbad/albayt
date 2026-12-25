@@ -47,7 +47,6 @@ import app.albayt.core.realtime.SessionState
 import app.albayt.core.realtime.SignInProvider
 import app.albayt.core.realtime.VoiceRoom
 import app.albayt.core.realtime.refusalOrNull
-import app.albayt.core.realtime.valueOrNull
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
@@ -339,7 +338,11 @@ private val housePromises = listOf(
                 for (to in Role.entries) {
                     val ruled = changeRole(by, Holder(of.id, of.role), to, at = Moment(0))
                     val refusal = (ruled as? RoleOutcome.Refused)?.why ?: continue
-                    assertEquals(refusal, phone.house.setRole(of.id, to).refusalOrNull(), "$who asks a ${of.role} be $to")
+                    assertEquals(
+                        refusal,
+                        phone.house.setRole(of.id, to).refusalOrNull(),
+                        "$who asks a ${of.role} be $to",
+                    )
                 }
             }
         }
@@ -385,7 +388,10 @@ private val housePromises = listOf(
         // Refused, each with its reason.
         val everyone = PartAccess.Everyone
         assertEquals(HouseRefusal.NotForYourRole, member.house.setPart(part, everyone).refusalOrNull())
-        assertEquals(HouseRefusal.NotForYourRole, phone(Who.SeniorModerator).house.setPart(part, everyone).refusalOrNull())
+        assertEquals(
+            HouseRefusal.NotForYourRole,
+            phone(Who.SeniorModerator).house.setPart(part, everyone).refusalOrNull(),
+        )
         assertEquals(HouseRefusal.NeedsAccount, visitor.house.setPart(part, everyone).refusalOrNull())
         assertEquals(HouseRefusal.NoSuchPart, owner.house.setPart(PartId("no-such-part"), everyone).refusalOrNull())
         val nobody = PartAccess.Chosen(setOf(PersonId("nobody")))
@@ -452,7 +458,10 @@ private val schedulePromises = listOf(
             assertEquals(Answer.Failed(cause), phone.schedule.refresh(), "$cause")
             assertEquals(Answer.Failed(cause), phone.schedule.remind(known.lives.first().id, true), "$cause")
             assertEquals(Answer.Failed(cause), phone.session.signIn(with), "$cause")
-            assertIs<SessionState.SignedOut>(phone.session.state.value, "a sign-in that failed leaves the phone signed out")
+            assertIs<SessionState.SignedOut>(
+                phone.session.state.value,
+                "a sign-in that failed leaves the phone signed out",
+            )
             assertEquals(Answer.Failed(cause), member.account.setName("سلمى"), "$cause")
             assertEquals(Answer.Failed(cause), member.house.find("x"), "$cause")
             assertEquals(Answer.Failed(cause), member.requests.begin(), "$cause")
@@ -557,11 +566,11 @@ private val requestPromises = listOf(
         val me = member.me().id
         member.requests.begin().done()
         member.requests.send().done()
-        senior.requests.say(me, "أهلًا").done()
+        senior.requests.say(me, "مرحبا").done()
         member.requests.takeBack().done()
         assertNull(member.requests.state.value.mine)
         assertTrue(assertNotNull(senior.requests.state.value.toAnswer).isEmpty())
-        assertEquals(RequestRefusal.NoRequest, senior.requests.say(me, "أهلًا").refusalOrNull())
+        assertEquals(RequestRefusal.NoRequest, senior.requests.say(me, "مرحبا").refusalOrNull())
         assertEquals(RequestRefusal.NoRequest, member.requests.takeBack().refusalOrNull())
         // At once after taking one back, another may begin.
         assertTrue(member.requests.begin().done().conversation.isEmpty())
@@ -576,7 +585,10 @@ private val requestPromises = listOf(
         member.requests.send().done()
         assertEquals(RequestRefusal.RoomClosed, member.requests.enterRoom(me).refusalOrNull())
         assertEquals(PassRefusal.OfRequest(RequestRefusal.RoomClosed), member.voice.ask(room).refusalOrNull())
-        assertEquals(PassState.Refused(room, PassRefusal.OfRequest(RequestRefusal.RoomClosed)), member.voice.state.value)
+        assertEquals(
+            PassState.Refused(room, PassRefusal.OfRequest(RequestRefusal.RoomClosed)),
+            member.voice.state.value,
+        )
         assertEquals(RequestRefusal.OnlyThoseWhoAnswer, member.requests.openRoom(me, true).refusalOrNull())
         assertTrue(senior.requests.openRoom(me, true).done().request.roomOpen)
         assertTrue(assertNotNull(member.requests.state.value.mine).request.roomOpen)
@@ -589,7 +601,10 @@ private val requestPromises = listOf(
         senior.voice.ask(room).done()
         assertEquals(RequestRefusal.NotYours, moderator.requests.enterRoom(me).refusalOrNull())
         assertEquals(PassRefusal.OfRequest(RequestRefusal.NotYours), moderator.voice.ask(room).refusalOrNull())
-        assertEquals(PassRefusal.OfRequest(RequestRefusal.NeedsAccount), phone(Who.Visitor).voice.ask(room).refusalOrNull())
+        assertEquals(
+            PassRefusal.OfRequest(RequestRefusal.NeedsAccount),
+            phone(Who.Visitor).voice.ask(room).refusalOrNull(),
+        )
         // Closed, the pass is taken back.
         assertFalse(senior.requests.openRoom(me, false).done().request.roomOpen)
         assertEquals(PassState.None, member.voice.state.value)
@@ -764,7 +779,10 @@ private val livePromises = listOf(
         assertEquals(PassState.Given(pass), member.voice.state.value)
         assertTrue(pass.until > member.known().asOf)
         assertEquals(PassRefusal.OfLive(Refusal.NotInTheLive), outsider.voice.ask(room).refusalOrNull())
-        assertEquals(PassRefusal.OfLive(Refusal.LiveEnded), member.voice.ask(VoiceRoom.OfLive(LiveId("none"))).refusalOrNull())
+        assertEquals(
+            PassRefusal.OfLive(Refusal.LiveEnded),
+            member.voice.ask(VoiceRoom.OfLive(LiveId("none"))).refusalOrNull(),
+        )
         // Listening from the card and being inside are one connection: the pass holds across the change.
         val again = member.voice.ask(room).done()
         member.lives.ask(live, PresenceAsk.Enter(Way.Inside)).done()
