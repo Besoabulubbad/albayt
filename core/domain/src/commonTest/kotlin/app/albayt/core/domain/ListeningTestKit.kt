@@ -99,6 +99,51 @@ internal class PlacedEngine : AudioEngine {
     }
 }
 
+/** An engine whose sound runs with the test's time, as a real engine's does: the radio is joined against it. */
+internal class RunningEngine(private val scheduler: TestCoroutineScheduler) : AudioEngine {
+    var loaded: String? = null
+    var playing = false
+    var speed = 1f
+    var stops = 0
+    private var ms = 0L
+    private var seen = 0L
+
+    private fun run() {
+        val now = scheduler.currentTime
+        if (playing) ms += now - seen
+        seen = now
+    }
+
+    override suspend fun load(url: String, title: String) {
+        loaded = url
+        ms = 0
+    }
+    override suspend fun play() {
+        run()
+        playing = true
+    }
+    override suspend fun pause() {
+        run()
+        playing = false
+    }
+    override suspend fun seekTo(ms: Long) {
+        run()
+        this.ms = ms
+    }
+    override suspend fun setSpeed(speed: Float) {
+        this.speed = speed
+    }
+    override suspend fun position(): EnginePosition {
+        run()
+        return EnginePosition(ms, playing, ended = false)
+    }
+    override suspend fun stop() {
+        run()
+        playing = false
+        stops++
+    }
+}
+
 /** The test's own time as the clock. */
 internal class SchedulerClock(private val scheduler: TestCoroutineScheduler) : AppClock {
     override val timeZone = TimeZone.UTC

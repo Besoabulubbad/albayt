@@ -30,8 +30,11 @@ interface ListeningChoices {
     }
 }
 
-/** Why a recitation the person started is no longer under way. */
-enum class RecitationStop { User, Finished, SleepTimer, Error }
+/**
+ * Why a recitation the person started is no longer under way. [OtherSound] when another sound began and the
+ * recitation gave way to it ([OneSound]).
+ */
+enum class RecitationStop { User, Finished, SleepTimer, OtherSound, Error }
 
 /**
  * What the player tells for the usage counts (tracking plan, Q7): that a recitation started, and that it stopped,

@@ -38,7 +38,7 @@ Built 23 December 2026. The board draws it; these are the decisions on top of th
 - It shows at the bottom of every screen while a recitation is under way, playing or paused, except on the Mushaf page, where the reader's own player bar takes that slot.
 - It has play or pause, the ayah being recited with the reciter under it, and the next ayah. A tap on the words opens the Mushaf at that ayah.
 - **While the sound is being fetched** (owner, 23 December 2026), here and in the reader's player bar: from the tap until the first sound, a ring turns around the play button, and again whenever the sound stops to fetch more, or the next surah's file is on its way. The button is the pause for as long as the wish is to play, so a press while it loads pauses: what was being fetched stays ready and does not start by itself. A screen reader hears «يُحمَّل الصوت» as the button's state. With reduced motion the ring is still. A recitation that cannot be fetched says so as before, and the ring goes.
-- The radio and the live take the same slot with their stages. Only one sound plays at a time.
+- The radio and the live take the same slot with their stages. Only one sound plays at a time ("One sound" below).
 
 **The player bar in the reader (Q4)**
 
@@ -79,12 +79,66 @@ The player's part is built, 24 December 2026. The two rows are in the sheet of r
   - **Changed while a recitation plays,** the new time counts from the moment of the choice, and «متوقف» ends the count.
   - **The time left** can be read for the row, in whole seconds. It is zero while the last ayah is heard out, and there is none while no timer counts.
 - **Both are kept on the phone only.**
-- **Counted** ([tracking plan](../analytics/tracking-plan.md), "When listening is counted"): `audio_play` when a recitation starts and `audio_stop` when it is over, with `finished`, `sleep_timer`, `user` or `error` and the time it sounded. The two `setting_change` events are sent by the rows.
+- **Counted** ([tracking plan](../analytics/tracking-plan.md), "When listening is counted"): `audio_play` when a recitation starts and `audio_stop` when it is over, with `finished`, `sleep_timer`, `user`, `other_sound` or `error` and the time it sounded. The two `setting_change` events are sent by the rows.
 
 **Not built yet**
 
 - **Choosing the ayah** for «آية أختارها». The player takes any ayah; no screen offers one yet. An ayah is best picked on the page itself: it will be chosen from the ayah's own «المزيد», in a later version.
-- **`other_sound`** as a reason: nothing in the app stops a recitation for another sound until the radio exists.
+- **`other_sound`** is built on the player's side ("One sound" below); no phone sends it until a page can start the radio.
+
+**The radio: what its player does (the sound under R1, W2c and the dock)**
+
+The player's part is built, 25 December 2026. Nothing in the app starts it yet: its page, its card and its dock come with their own versions ([the map of stage 4](stage-4-map.md)), and where "on air now" comes from is not decided (the map's points 1 to 5 and 9).
+
+- **A station is a table and a start.** The table says, for each surah, which part of its file is on air: where it begins in the file and how long it lasts. The start is a moment at which the first surah began. From these two and the clock, every phone works out the same surah and the same place in it. Both are given to the player, and are the same for every phone: a place on air is never worked out from the timings one phone happens to hold.
+  - **Which length a surah has on air is not chosen here,** nor whether what a file holds before its first ayah is on air (the map's points 7 and 8). Whoever fills the table says both.
+- **Joining.** From the tap: the station is asked for, then the surah on air, then its file is opened. Only then is the place asked for again, so a file that opens late is joined where the air is by then, not where it was at the tap. If the air has gone on to the next surah meanwhile, that surah is opened.
+  - A seek that itself takes time is aimed that far ahead, and the sound starts when the air arrives there.
+  - **What is not taken off:** the wait between the seek and the first sound, when the file is fetched over the internet. It has not been measured on a phone. The stage's proof (version 14) measures it.
+- **A surah's end.** The schedule decides when a surah is over, not the file. The player looks at the very moment of the change and goes on into the next surah; after the last surah comes the first.
+  - **A sound that is a little behind the air** still has some of the surah left at the change. It is heard to the end of the surah's time in the file, so the last ayah is not cut, and the next surah begins that much later, joined where the air is. This holds up to 2 seconds behind. Further behind than that, the schedule wins and the rest is cut: a phone that far off the air has already been brought back once and could not be (below).
+  - **A sound that is a little ahead of the air** reaches the surah's end before the change. It falls silent there, the next surah's file is opened in that silence, and it starts at the change, at its start.
+  - **What a file holds after the surah's time is never heard.** With the reciter's timings as they are, some long surahs' files run 3 to 5 seconds past the last ayah's end.
+  - **The gap at a change is the time the next file takes to open.** The engine holds one file at a time, so the next cannot be opened while the present one sounds. The next surah is joined where the air is once its file is open, and what was on air meanwhile is not heard on that phone. For a downloaded surah that is a moment; over the internet it is not yet measured. The source's answer for the next surah is asked for half a minute ahead, so only the file itself is waited for.
+  - **Whether that gap touches an ayah depends on the table.** If a surah's time on air begins with what its file holds before the first ayah, the opening passes inside that part and no ayah is touched: 96 of the 114 surahs have 2 seconds or more there (5.4 seconds at the middle). The other 18 (surahs 16, 17, 19, 21, 23 to 27 and 29 to 37) have nothing before their first ayah in the timings, so there the first ayah's first moment is lost whatever the table says. If a surah's time begins with its first ayah, that is so for every surah. Hiding the gap altogether needs an engine that can hold the next file ready while one plays; ours cannot yet.
+- **Staying on the air.** A sound that stopped to fetch more comes back behind the air by as long as it stopped.
+  - **More than 2 seconds from the air, behind or ahead, the phone joins the present again.** What was on air meanwhile is not heard, as on any radio. The same holds when the phone's clock is moved.
+  - **It is tried once.** If the phone is still off the air afterwards (a connection too slow to hold the present), it is left where it is until the surah's end, where it joins the air anyway. A phone is never made to jump again and again.
+  - **Within 2 seconds nothing is corrected:** a jump is heard, a second is not. The number is ours until the owner sets one (the map's point 10).
+- **Stop means stop.** There is no pause. Stop ends the sound and empties the player. A new start always joins the present, never the place where it stopped. A start while it plays joins the present again.
+  - **A pause from outside the app** (the notification, a headset, another app's sound) is taken as a stop. Nothing brings the radio back by itself (the map's point 12 is open).
+- **What it says:**
+  - **off;**
+  - **loading,** from the tap until the first sound, and again whenever no sound comes: the sound stopped to fetch more, or the next surah's file is on its way. It names the surah on air as soon as the station is known;
+  - **playing,** with the surah on air and the one after it. It is said once sound is heard: the engine no longer waits and its place moves;
+  - **failed,** when the station or a surah's sound cannot be fetched;
+  - **no connection,** when that is why. It is known only when a request fails: nothing tells the app beforehand that there is no connection. A connection lost while a file plays is said as loading.
+  - **Never the ayah.** The player does not know it: the ayahs' timings are not read for the radio.
+- **Downloaded surahs are used first,** with or without a connection: the radio takes its sound from the same source as the recitation (ADR 0034), which gives the phone's own file when it has one.
+- **It plays at the reciter's own speed,** whatever the recitation's speed was last set to.
+- **Counted:** nothing yet. `radio_play` and `radio_stop` are sent when a page can start it.
+
+**Not built yet, for the radio's sound**
+
+- **Where the table and the start come from,** and whose clock the moment is read on (the map's version 6). Until then only tests give the player a station.
+- **A play that comes from outside the app after a stop,** and what the notification and the lock screen offer (version 9).
+- **Deleting a downloaded surah while the radio plays it.**
+
+**One sound: the recitation and the radio never play together (ADR 0038)**
+
+Built 25 December 2026 on the players' side. Nothing in the app starts the radio yet, so today it changes nothing a person can meet; it holds from the first version that has the radio's page.
+
+- **One place knows which sound has the player:** none, the recitation, or the radio. A live joins them with its stage.
+- **Starting one stops the other.** The one that was playing is stopped, not paused: nothing of it is left, as when the person stops it.
+  - **The radio started over a recitation:** the recitation's player bar and its dock go, at the tap. A recitation that was paused, or had ended and still showed, goes the same way.
+  - **A recitation started over the radio:** the radio is off, at the tap.
+  - **The sound that gives way falls silent at the tap,** not when the new sound is ready: the player is emptied before the new sound is fetched.
+- **Nothing returns by itself.** When the sound that took over ends or is stopped, the one it stopped does not come back (the map of stage 4, point 19, is not decided). The person starts it again; the radio then joins the present.
+- **The recitation's speed is its own.** The radio always plays at the reciter's speed. The speed the person chose is kept while the radio plays, also when it is changed meanwhile, and the next recitation has it.
+- **«استمع حتى» and «مؤقت النوم» are the recitation's own.** The count of the timer ends with the recitation the radio stopped, and never stops the radio. The radio's own timer comes with its settings (R3).
+- **A stopped recitation's controls touch nothing:** play, pause, the speed and close do not reach the radio's sound.
+- **Counted** ([tracking plan](../analytics/tracking-plan.md), "When listening is counted"): a recitation the radio stopped sends its one `audio_stop` with `other_sound`. Nothing is sent for the radio yet.
+- **Where the dock shows** is ADR 0051's rule, and is not changed here: the radio's dock, when it is built, follows it.
 
 **The reader's bars (Q2)**
 
