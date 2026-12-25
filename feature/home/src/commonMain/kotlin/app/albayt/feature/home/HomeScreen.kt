@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -123,6 +124,8 @@ fun HomeScreen(
                 delay(SOON_MS)
                 onIntent(HomeIntent.SoonShown)
             }
+            // A page that is left while the line shows takes it down, or the line would be there again on return.
+            DisposableEffect(Unit) { onDispose { onIntent(HomeIntent.SoonShown) } }
             Toast(
                 text = stringResource(Res.string.home_soon),
                 icon = AppIcon.Locked,

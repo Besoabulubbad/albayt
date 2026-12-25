@@ -16,6 +16,12 @@ kotlin {
             implementation(libs.kotlinx.datetime)
             implementation(libs.turbine)
         }
+        // The line «قريبًا» is watched as the page comes and goes, through Compose's test rule.
+        named("androidHostTest").dependencies {
+            implementation(libs.compose.uiTestJunit4)
+            implementation(libs.compose.uiTest)
+            implementation(libs.robolectric.annotations)
+        }
     }
 }
 
