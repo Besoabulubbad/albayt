@@ -90,5 +90,5 @@ enum class SearchDoor { Index, Reader }
 /** ذِكر (W2c): the page of the radio and, with its stage, of the live. The main page's row «ذِكر» opens it. */
 @Serializable data object DhikrKey : AppNavKey
 
-/** «إذاعة القرآن» (R1): the radio's own page, opened from its card on the ذِكر page and from its dock. */
+/** «إذاعة القرآن» (R1): the radio's own page, opened from its card on ذِكر and from its dock on the main page. */
 @Serializable data object RadioKey : AppNavKey

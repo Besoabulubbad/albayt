@@ -128,11 +128,13 @@ class RadioJourneyTest {
         stopEndsItAndPlayJoinsThePresent()
         theMushafOpensAtTheAyahOnAirAndTheRadioPlaysOn()
 
-        // Back: the radio's page again, still on air.
+        // Back: the radio's page again, still on air; and on the main page its dock.
         back()
         see(RADIO_PAGE)
         see(PAGE_ON_AIR)
-        assertTrue(radioDockShows())
+        assertFalse(radioDockShows(), "the radio's page holds the dial: no dock")
+        home()
+        wait { radioDockShows() }
         assertEquals(
             listOf("radio_play{from=dhikr}", STOPPED_BY_THE_PERSON, "radio_play{from=radio}", "radio_open_surah{}"),
             counted,
@@ -165,7 +167,8 @@ class RadioJourneyTest {
         assertEquals("https://audio.invalid/2.mp3", sound.loaded, "the surah on air, not the first")
         assertTrue(sound.at() in MINUTE * 75..MINUTE * 80, "joined where the air is: ${sound.at()} ms in")
         assertEquals(listOf("radio_play{from=dhikr}"), counted)
-        assertTrue(radioDockShows(), "the radio's dock is on its own page")
+        assertFalse(radioDockShows(), "the card's dial is the page's control: no dock on ذِكر")
+        assertEquals(1, compose.onAllNodes(hasContentDescription(STOP)).fetchSemanticsNodes().size, "one stop")
     }
 
     /** A press on the card's words opens the radio's own page, with the line on air and the one after it. */
@@ -176,11 +179,13 @@ class RadioJourneyTest {
         see(NEXT)
         listOf("المحطة", "علي جابر ، حفص عن عاصم", "مؤقت النوم", "مطفأ", OPEN_SURAH).forEach(::see)
         assertTrue(sound.playing, "opening the page does not touch the sound")
+        assertFalse(radioDockShows(), "the radio's page holds the dial: no dock")
+        assertEquals(1, compose.onAllNodes(hasContentDescription(STOP)).fetchSemanticsNodes().size, "one stop")
     }
 
     /**
-     * Stop. A radio has no pause: the engine is emptied, the lines go, and the dock leaves. Three minutes of
-     * silence, then play: it joins the present, not the place where it stopped.
+     * Stop. A radio has no pause: the engine is emptied and the lines go. Three minutes of silence, then play: it
+     * joins the present, not the place where it stopped.
      */
     private fun stopEndsItAndPlayJoinsThePresent() {
         stopOnThePage()
@@ -189,7 +194,6 @@ class RadioJourneyTest {
         gone(NEXT)
         assertEquals(RadioState.Off, radio.state.value)
         wait { sound.stops == 1 && !sound.playing }
-        assertFalse(radioDockShows(), "a stopped radio's dock leaves")
         assertEquals(listOf("radio_play{from=dhikr}", STOPPED_BY_THE_PERSON), counted)
 
         val stoppedAt = sound.at()
@@ -279,15 +283,15 @@ class RadioJourneyTest {
         wait { radioDockShows() }
         see(STOP)
 
-        // A tap on its words opens the radio's own page, counted as reached through the dock.
+        // A tap on its words opens the radio's own page, counted as reached through the dock. The dock is not on
+        // that page, which has the dial; it is there again on the main page.
         compose.onNode(dockWords).performClick()
         see(RADIO_PAGE)
         assertEquals("screen_view{screen_name=radio, from=dock}", sent.events.last { it.startsWith("screen_view") })
-        // There a tap on the dock's words goes nowhere: the page is already open.
-        compose.onNode(dockWords).performClick()
-        compose.waitForIdle()
+        assertFalse(radioDockShows(), "the radio's page holds the dial: no dock")
         back()
         see(MAIN_PAGE)
+        wait { radioDockShows() }
 
         // Its stop ends the radio, and the dock goes.
         tapSaid(STOP)
@@ -331,7 +335,6 @@ class RadioJourneyTest {
         assertFalse(sound.playing)
         val end = 100 * MINUTE
         assertTrue(sound.stoppedAt in end..end + SECOND, "it stopped at the ayah's end: ${sound.stoppedAt} ms")
-        assertFalse(radioDockShows(), "and its dock left")
         assertEquals(
             "radio_stop{minutes_bucket=15-45, reason=sleep_timer}",
             sent.events.last { it.startsWith("radio_stop") },
@@ -352,7 +355,7 @@ class RadioJourneyTest {
         wait { radio.state.value is RadioState.Playing && sound.playing }
     }
 
-    /** On the radio's own page the dial and the dock both stop: the dial is the first of the two, at the top. */
+    /** On the radio's own page the dial is what stops it. */
     private fun stopOnThePage() {
         see(STOP)
         compose.onAllNodes(hasContentDescription(STOP)).onFirst().performClick()
@@ -393,7 +396,7 @@ class RadioJourneyTest {
         compose.waitForIdle()
     }
 
-    /** A press on a control that has no words: by what a screen reader hears. Where two say it, the first. */
+    /** A press on a control that has no words: by what a screen reader hears. */
     private fun tapSaid(label: String) {
         see(label)
         compose.onAllNodes(hasContentDescription(label)).onFirst().performClick()

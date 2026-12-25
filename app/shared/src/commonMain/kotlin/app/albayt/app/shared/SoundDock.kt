@@ -51,8 +51,8 @@ internal fun SoundDock(top: AppNavKey, navigator: Navigator, stack: List<NavKey>
  *
  * - **Stop** stops the radio, as its dial does, and with that the dock goes; the radio's own side counts the stop,
  *   once (`RadioCounts`). The dock cannot start the radio, so no `radio_play` ever comes from it.
- * - **A tap on the words** opens the radio's own page (R1), counted as reached through the dock; on that page it
- *   does nothing, since that is where the person is.
+ * - **A tap on the words** opens the radio's own page (R1), counted as reached through the dock. The dock is not
+ *   on that page, nor on ذِكر: each holds the radio's dial ([dockShowsOn]).
  * - It never says an ayah.
  */
 @Composable
@@ -82,8 +82,7 @@ private fun RadioDock(
         loading = onAir == null,
         reducedMotion = koinInject<MotionSettings>().reduceMotion,
         onStop = radio::stop,
-        // The radio's page opened from here is reached through the dock, not from the page under it. On that page
-        // itself nothing moves and nothing is counted: a place that is on screen is opened once.
+        // The radio's page opened from here is reached through the dock, not from the page under it.
         onOpen = {
             views.through(Entry.Dock) {
                 navigator.goTo(RadioKey)

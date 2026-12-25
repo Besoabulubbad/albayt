@@ -87,10 +87,11 @@ import kotlin.time.Instant
  * on: not ذِكر's pages either, which are the radio's place and not the recitation's. On the main page the dock is
  * closed, and with that the recitation is over, playing or paused, and is counted once.
  *
- * **The radio** is started from its card on the ذِكر page. The same walk: its dock is on the main page, on ذِكر and
- * on the radio's own page, and on no other: not on قُرآن's pages, and not in the reader, where it plays on with no
- * bar. On the main page its stop ends it, and the dock goes. The two docks never show together: starting one sound
- * takes the other's dock away.
+ * **The radio** is started from its card on the ذِكر page. The same walk: its dock is on the main page and on no
+ * other. It is not on ذِكر nor on the radio's own page, which hold the radio's dial, as the reader holds the
+ * recitation's bar: there the dial is the one control. It is not on قُرآن's pages, and not in the reader, where the
+ * radio plays on with no bar. On the main page its stop ends it, and the dock goes. The two docks never show
+ * together: starting one sound takes the other's dock away.
  *
  * The pages walked are the keys the app saves and restores ([appNavSerializersModule], which a Konsist test holds to
  * every key there is), and what each page must show is said here key by key ([place]), with no page left to a
@@ -196,7 +197,7 @@ class DockJourneyTest {
     }
 
     @Test
-    fun the_radios_dock_is_on_dhikr_and_on_the_radios_own_page() {
+    fun the_radios_dock_is_not_on_dhikr_nor_on_the_radios_own_page_which_hold_its_dial() {
         startTheRadio()
         walkWithTheRadio(Walk.Dhikr)
     }
@@ -340,7 +341,8 @@ class DockJourneyTest {
 
     /**
      * A page of the app: the [walk] it is seen on, the [way] to it from the main page, [landmark], which only it
-     * shows, and whether ADR 0051 gives it the recitation's [dock], and the [radio]'s.
+     * shows, and whether ADR 0051 gives it the recitation's [dock], and the [radio]'s. A page with the radio's [dial]
+     * holds the radio's own control, and so has no dock for it.
      */
     private data class Place(
         val walk: Walk,
@@ -348,6 +350,7 @@ class DockJourneyTest {
         val landmark: String,
         val dock: Boolean,
         val radio: Boolean = false,
+        val dial: Boolean = false,
     )
 
     private fun quran(landmark: String, dock: Boolean, vararg way: String) =
@@ -359,8 +362,8 @@ class DockJourneyTest {
 
     /**
      * ADR 0051, page by page, for each sound. The recitation's dock is on the main page and on قُرآن's pages; the
-     * reader has its own bar; no other page has it. The radio's is on the main page and on ذِكر's two pages, and on
-     * no other. No `else`: a new page is decided here, for both, before this compiles.
+     * reader has its own bar; no other page has it. The radio's is on the main page and on no other: ذِكر's two
+     * pages have its dial. No `else`: a new page is decided here, for both, before this compiles.
      */
     @Suppress("CyclomaticComplexMethod") // one line for each page: the list is the point
     private fun place(key: AppNavKey): Place = when (key) {
@@ -371,15 +374,15 @@ class DockJourneyTest {
         // A collection opened from the shelf, which is the index's third tab.
         is CollectionKey -> quran("خيارات المجموعة", dock = true, QURAN, "المرجعيات", COLLECTION)
         is MushafKey -> quran(OF_ALL, dock = false, QURAN, FIRST_SURAH)
-        // ذِكر's pages are the radio's place: its dock is there, and the recitation's is not. The radio's own page
-        // opens from the words of its card.
-        DhikrKey -> Place(Walk.Dhikr, listOf(Step(DHIKR)), landmark = "تلاوة اليوم", dock = false, radio = true)
+        // ذِكر's pages are the radio's place, not the recitation's. Each holds the radio's dial, so neither has the
+        // radio's dock either. The radio's own page opens from the words of its card.
+        DhikrKey -> Place(Walk.Dhikr, listOf(Step(DHIKR)), landmark = "تلاوة اليوم", dock = false, dial = true)
         RadioKey -> Place(
             Walk.Dhikr,
             listOf(Step(DHIKR), Step(RADIO_CARD, asAScreenReaderDoes = true)),
             landmark = "المحطة",
             dock = false,
-            radio = true,
+            dial = true,
         )
         MoonKey -> moon("غيّر المدينة", MOON)
         MoonMonthKey -> moon("الليلة ١٥ ، البدر", MOON, "الشهر")
@@ -452,7 +455,9 @@ class DockJourneyTest {
             assertFalse(dockShows(), "no recitation plays: its dock is on no page, the page of $key included")
             // Neither the recitation's dock nor the reader's player bar: the reader has no bar for the radio.
             assertFalse(shows(CLOSE), "no control of the recitation on the page of $key")
-            if (!place.radio) assertFalse(shows(STOP_RADIO), "no control of the radio on the page of $key")
+            // One control stops the radio where there is one, and never two: the dock's, or the page's own dial.
+            val stops = compose.onAllNodes(hasContentDescription(STOP_RADIO)).fetchSemanticsNodes().size
+            assertEquals(if (place.radio || place.dial) 1 else 0, stops, "what stops the radio on the page of $key")
             assertTrue(radio.state.value is RadioState.Playing && sound.playing, "the radio plays on, on $key")
             assertEquals(0, sound.stops, "nothing stopped the sound on the way to $key")
             home()
@@ -482,8 +487,9 @@ class DockJourneyTest {
             shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(LOOK_MS))
             radio.state.value is RadioState.Playing && sound.playing
         }
-        // The card says what is on air, and the dock under it does too.
+        // The card says what is on air. No dock is under it: the card's dial is the page's control.
         see(ON_AIR_NOW, part = true)
+        assertFalse(radioDockShows(), "ذِكر holds the radio's dial, so it has no dock")
         home()
         compose.waitUntil(WAIT) { radioDockShows() }
     }
