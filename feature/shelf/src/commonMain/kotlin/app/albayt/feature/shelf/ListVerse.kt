@@ -2,7 +2,6 @@ package app.albayt.feature.shelf
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import app.albayt.core.designsystem.component.PageFontFamilies
 import app.albayt.core.designsystem.component.ResultRow
 import app.albayt.core.designsystem.component.ResultVerse
 import app.albayt.core.designsystem.component.RowNote
@@ -16,9 +15,6 @@ import app.albayt.feature.shelf.resources.Res
 import app.albayt.feature.shelf.resources.shelf_page
 import app.albayt.feature.shelf.resources.shelf_surah_number
 import org.jetbrains.compose.resources.stringResource
-
-/** How the shelf's pages draw their verses: the [form] the person chose, and the page fonts of the printed form. */
-internal class VerseLook(val form: TextForm, val pageFonts: Map<Int, PageFont>, val families: PageFontFamilies)
 
 /**
  * An ayah as the shelf's pages show one (ADR 0050): the whole verse in the form the person chose, then where it is,
@@ -42,8 +38,10 @@ internal fun ListVerse(
     val verse = when (look.form) {
         TextForm.Bare -> ResultVerse.Text(found.bare.words, found.bare.lit)
         TextForm.Marked -> ResultVerse.Text(found.marked.words, found.marked.lit)
-        TextForm.Printed ->
-            ResultVerse.Printed(ayah.words, found.highlighted, ayah.page, look.pageFonts[ayah.page] ?: PageFont.Fallback)
+        TextForm.Printed -> {
+            val font = look.pageFonts[ayah.page] ?: PageFont.Fallback
+            ResultVerse.Printed(ayah.words, found.highlighted, ayah.page, font)
+        }
     }
     ResultRow(
         verse = verse,

@@ -148,7 +148,7 @@ class ShelfTest {
         actions.setCollected(listOf(sabr), sabrId, collected = true)
         assertEquals(mapOf(sabr to "ملاحظتي"), opened(sabrId)?.notes)
         shelf.delete(sabrId)
-        assertEquals(listOf(NotePlace(2, 250, 255), NotePlace.of(sabr)).toSet(), content().notes.map { it.place }.toSet())
+        assertEquals(setOf(NotePlace(2, 250, 255), NotePlace.of(sabr)), content().notes.map { it.place }.toSet())
     }
 
     @Test

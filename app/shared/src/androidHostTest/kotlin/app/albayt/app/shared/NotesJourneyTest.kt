@@ -111,6 +111,19 @@ class NotesJourneyTest {
         gone(FIRST)
         leaveTheReader()
 
+        foundOnTheShelfAndChangedThere()
+        deletedAfterItsQuestion()
+
+        // And it is gone from «المزيد»: the row says what it will do again.
+        tap(OPEN_MUSHAF)
+        see(OF_ALL)
+        select(ayah = 2)
+        tap(MORE)
+        see(WRITE_ONE)
+        gone(FIRST)
+    }
+
+    private fun foundOnTheShelfAndChangedThere() {
         // The shelf has it: its place, its first line, its day, and how many notes stand on how many ayahs.
         tap(SHELF)
         see(NOTES)
@@ -134,7 +147,9 @@ class NotesJourneyTest {
         noteRow("الفاتحة ٢", FIRST).performClick()
         see(NOTE_MENU)
         assertEquals("$FIRST\n$SECOND", typed())
+    }
 
+    private fun deletedAfterItsQuestion() {
         // Deleting asks first; «أبقِها» keeps it.
         compose.onNodeWithContentDescription(NOTE_MENU).performClick()
         tap(DELETE_NOTE)
@@ -157,14 +172,6 @@ class NotesJourneyTest {
             sent.events.filter { it.startsWith("note_save") },
             "once for the visit that wrote it and once for the visit that changed it; deleting sends nothing",
         )
-
-        // And it is gone from «المزيد»: the row says what it will do again.
-        tap(OPEN_MUSHAF)
-        see(OF_ALL)
-        select(ayah = 2)
-        tap(MORE)
-        see(WRITE_ONE)
-        gone(FIRST)
     }
 
     @Test
@@ -179,7 +186,7 @@ class NotesJourneyTest {
 
         // Every ayah of the run is shown whole over the field.
         see(WRITE_RUN)
-        (2..4).forEach { assertTrue(showsVerse(it), "ayah $it of the run") }
+        for (ayah in 2..4) assertTrue(showsVerse(ayah), "ayah $ayah of the run")
         assertFalse(showsVerse(5))
         field().performTextInput(ON_THE_RUN)
         back()
@@ -200,6 +207,12 @@ class NotesJourneyTest {
         see(LISTEN)
         leaveTheReader()
 
+        theRunsNoteIsChangedAndDeletedAndTheAyahsOwnStays()
+        // In the reader the run has no note again, and the third ayah still has its own.
+        theRunsNoteLeftNoTraceInTheReader()
+    }
+
+    private fun theRunsNoteIsChangedAndDeletedAndTheAyahsOwnStays() {
         // Two notes on three ayahs: the third ayah is under both, and is counted once.
         tap(SHELF)
         see("ملاحظتان على ٣ آيات ، لك وحدك")
@@ -225,8 +238,9 @@ class NotesJourneyTest {
         gone(ON_THE_RUN)
         noteRow("الفاتحة ٣", ON_THE_THIRD).assertExists()
         assertEquals(listOf(NotePlace(1, 3, 3)), notes())
+    }
 
-        // In the reader the run has no note again, and the third ayah still has its own.
+    private fun theRunsNoteLeftNoTraceInTheReader() {
         noteRow("الفاتحة ٣", ON_THE_THIRD).performClick()
         see(NOTE_MENU)
         back()

@@ -27,7 +27,7 @@ class NotesRepositoryTest : PlatformTest() {
     }
 
     /** What was asked of the erasing, in order. */
-    private class Asked : Erasing {
+    private class Recorded : Erasing {
         val asked = mutableListOf<String>()
         override fun overwriteWhatIsRemoved() {
             asked += "overwrite"
@@ -39,7 +39,7 @@ class NotesRepositoryTest : PlatformTest() {
     }
 
     private val clock = FakeClock()
-    private val erasing = Asked()
+    private val erasing = Recorded()
     private val repository by lazy {
         LocalNotesRepository(inMemoryUserDatabase(), erasing, clock, TestDispatcherProvider())
     }

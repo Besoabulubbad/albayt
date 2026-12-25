@@ -113,7 +113,8 @@ class KeptDataTest : PlatformTest() {
         // And a note written from then on is kept like everything else.
         app.notes.put(NotePlace.of(KURSI), "أول ملاحظة بعد التحديث")
         val again = killedAndStartedAgain()
-        again.holdsAllThatWasKept(kept, notes = listOf(Note(NotePlace.of(KURSI), "أول ملاحظة بعد التحديث", NOW_AT, NOW_AT)))
+        val written = Note(NotePlace.of(KURSI), "أول ملاحظة بعد التحديث", NOW_AT, NOW_AT)
+        again.holdsAllThatWasKept(kept, notes = listOf(written))
     }
 
     @Test

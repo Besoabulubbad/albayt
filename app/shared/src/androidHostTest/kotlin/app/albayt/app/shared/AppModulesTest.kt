@@ -7,8 +7,8 @@ import app.albayt.core.model.NotePlace
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.SearchDoor
 import app.albayt.feature.mushaf.MushafViewModel
-import app.albayt.feature.shelf.NoteViewModel
 import app.albayt.feature.quran.SearchViewModel
+import app.albayt.feature.shelf.NoteViewModel
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineScope

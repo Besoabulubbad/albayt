@@ -125,7 +125,7 @@ class Shelf(
             val named = all.filterNot { it.isDefault }.asReversed()
             val saved = all.firstOrNull { it.isDefault }
             val kept = if (saved == null) flowOf(emptyList<KeptVerse>()) else collections.kept(saved.id)
-            combine(kept, notes.notes()) { verses, written -> shelf(named, BookmarkRuns.of(verses), written) }
+            combine(kept, notes.notes()) { verses, written -> gathered(named, BookmarkRuns.of(verses), written) }
         }
         .catch { emit(AppResult.Failure(AppError.Unexpected(it))) }
 
@@ -187,7 +187,7 @@ class Shelf(
     }
 
     @Suppress("ReturnCount") // one early failure exit per data source, via orReturn
-    private suspend fun shelf(
+    private suspend fun gathered(
         named: List<VerseCollection>,
         runs: List<BookmarkRun>,
         written: List<Note>,

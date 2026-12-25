@@ -3,7 +3,6 @@ package app.albayt.core.domain
 import app.albayt.core.common.AppResult
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.NotePlace
-import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi

@@ -380,7 +380,9 @@ class MushafViewModel(
             if (place != null) {
                 // It ends with this selection: it is a part of the work that follows the selection.
                 launch {
-                    notes.firstLine(place.place).collect { line -> setState { copy(note = place.copy(firstLine = line)) } }
+                    notes.firstLine(place.place).collect { line ->
+                        setState { copy(note = place.copy(firstLine = line)) }
+                    }
                 }
             }
             val keys = passage.ayahs.map { it.key }.take(MAX_SAVED_WATCHED)

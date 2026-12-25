@@ -229,6 +229,7 @@ class CollectionScreenTest {
 
     private companion object {
         val TARGET = 48.dp
-        const val LONG = "هذه الآية أعود إليها كلما ضاق صدري ، وأكتب هنا ما فهمته منها وما أريد أن أتذكره في كل مرة أقرؤها"
+        const val LONG = "هذه الآية أعود إليها كلما ضاق صدري ، " +
+            "وأكتب هنا ما فهمته منها وما أريد أن أتذكره في كل مرة أقرؤها"
     }
 }

@@ -1,21 +1,24 @@
 package app.albayt.app.shared
 
 import android.content.Context
-import android.os.Looper
 import android.os.Bundle
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.printToString
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.data.NotesRepository
 import app.albayt.core.domain.PrepareQuran
@@ -41,7 +44,6 @@ import org.robolectric.annotation.GraphicsMode
 import java.io.File
 import java.util.concurrent.TimeUnit.MILLISECONDS
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 /**
  * The phone turned, and the app killed, while a note is typed (docs/guides/quality-bar.md: "nothing the user typed
@@ -72,10 +74,13 @@ class NotesKilledJourneyTest {
     private val app: Context = RuntimeEnvironment.getApplication()
     private var screen: ActivityController<ComponentActivity>? = null
 
+    /** Whether the screen has gone behind another app: it is then paused and stopped already. */
+    private var behind = false
+
     @After
     fun close() {
-        screen?.let { runCatching { it.pause().stop().destroy() } }
-        runCatching { stopKoin() }
+        screen?.let(::clearedAway)
+        if (GlobalContext.getOrNull() != null) stopKoin()
     }
 
     @Test
@@ -88,7 +93,13 @@ class NotesKilledJourneyTest {
         turned()
 
         // The same page, with what was typed in its field, and typing goes on from there.
-        see(WRITE)
+        try {
+            see(WRITE)
+        } catch (late: ComposeTimeoutException) {
+            val roots = compose.onAllNodes(isRoot())
+            val seen = List(roots.fetchSemanticsNodes().size) { roots[it].printToString() }
+            throw AssertionError("after the turn the screen shows:\n${seen.joinToString("\n")}", late)
+        }
         assertEquals("الفاتحة ٢", title())
         assertEquals(TYPED, typed())
         field().performTextInput(" $MORE")
@@ -197,6 +208,7 @@ class NotesKilledJourneyTest {
     private fun leftForAnotherApp(): Bundle {
         val saved = Bundle()
         checkNotNull(screen).pause().saveInstanceState(saved).stop()
+        behind = true
         compose.waitForIdle()
         return saved
     }
@@ -206,11 +218,17 @@ class NotesKilledJourneyTest {
      * screen away writes afterwards never reaches the next process.
      */
     private fun killed(disk: Map<String, ByteArray> = onTheDisk()) {
-        screen?.let { runCatching { it.pause().stop().destroy() } }
+        screen?.let(::clearedAway)
         screen = null
         compose.waitForIdle()
         stopKoin()
         putOnTheDisk(disk)
+    }
+
+    /** The test's own tidying of a screen that is over: one that already went behind is only destroyed. */
+    private fun clearedAway(over: ActivityController<ComponentActivity>) {
+        if (behind) over.destroy() else over.pause().stop().destroy()
+        behind = false
     }
 
     private val database: File get() = app.getDatabasePath(USER_DATABASE)

@@ -97,13 +97,18 @@ class KeptSchemaTest {
     fun the_table_of_notes_has_one_form_whether_a_phone_was_updated_or_began_with_it() {
         // SQLite keeps a table's own words in the file. The migration and Notes.sq make the table with the same
         // words, so no second form of this schema is on phones (as happened to version 1 with a comment).
-        val words = "SELECT sql FROM sqlite_master WHERE name = 'note'"
-        val fresh = madeToday().read { db -> db.rawQuery(words, null).use { it.moveToFirst(); it.getString(0) } }
+        fun File.wordsOfTheTable(): String = read { db ->
+            db.rawQuery("SELECT sql FROM sqlite_master WHERE name = 'note'", null).use { found ->
+                found.moveToFirst()
+                found.getString(0)
+            }
+        }
+        val fresh = madeToday().wordsOfTheTable()
         assertTrue("CREATE TABLE note" in fresh, fresh)
         keptSchemas().filter { it.version == 1 }.forEach { kept ->
             val file = aPhoneAt(kept)
             openedByTheApp()
-            val migrated = file.read { db -> db.rawQuery(words, null).use { it.moveToFirst(); it.getString(0) } }
+            val migrated = file.wordsOfTheTable()
             assertEquals(fresh, migrated, "A phone updated from $kept made the table of notes in other words.")
         }
     }
