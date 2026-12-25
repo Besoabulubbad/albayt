@@ -1,0 +1,38 @@
+# The radio on the Mushaf page on a phone that has used the radio before: the app is opened again with everything it
+# kept, so no server is asked for the surah, and the ayah that is heard must still be lit. In 0.14.0 it was not (the
+# light waited for a clock a server had corrected since the app started; found on the owner's phone, 26 December
+# 2026). Run it AFTER radio-in-reader, which leaves the kept answers behind. The lit band has no words, so this
+# drive takes the picture and tooling/flows/lit.sh reads it.
+# Run with tooling/flows/run.sh radio-in-reader-again.
+appId: app.albayt
+---
+- launchApp
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+- tapOn: "ذِكر"
+- assertVisible: "تلاوة اليوم"
+- tapOn: "شغّل الإذاعة"
+- extendedWaitUntil:
+    visible: "الآن: سورة .*"
+    timeout: 30000
+- tapOn: "الآن: سورة .*"
+- assertVisible: "إذاعة القرآن"
+- tapOn: "افتح السورة التي تُتلى"
+- extendedWaitUntil:
+    visible: "من ٦٠٤"
+    timeout: 20000
+- assertVisible: "على الهواء ، الآن: سورة .*"
+# The bars rest and the light is steady a few seconds in.
+- extendedWaitUntil:
+    notVisible: "من ٦٠٤"
+    timeout: 15000
+    optional: true
+- takeScreenshot: shots/radio-in-reader-again-lit
+- tapOn: "أوقف الإذاعة"
+- back
+- back
+- back
+- assertVisible: "ذِكر"
