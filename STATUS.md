@@ -78,7 +78,6 @@ One list, the most pressing first. Each has what engineering would do, so severa
 | **Google Play: find at least 12 testers** once the account is verified (the exact rule is read from the console then) | Friends are enough; they need a Google account and an Android phone | The closed test, which must run before a public release |
 | **A domain for the project, or none** | Decide before the first upload: the application id `app.albayt` can never change after it | The first store upload |
 | **A lawyer reads** ADR 0039's risks (counting is on by default), and ADR 0053's contributor terms and `USING.md` | One reading for the three | The first store upload |
-| **Where the test pictures live.** They are 781 MB of the repository's 970 MB of history, and three days added 8,216 picture versions ([the working rhythm](docs/guides/working-rhythm.md), "Pictures in the repository") | Keep them in Git's large-file store from now on (GitHub charges about 5 dollars a month beyond the first gigabyte) | Nothing yet; at this pace the repository passes GitHub's 5 GB advice in weeks |
 | **Three Arabic lines:** the two new lines of «ما نحفظه عنك» and the main page's usage line, which now names «وتقارير الأعطال» | They stand as written unless you change them | Nothing |
 | **«نزّل تلاوة …» left «المزيد»** when notes were built | Leave it out: «التنزيلات» holds it | Nothing |
 | **When the next version goes to everyone** | About once a week, the newest tried version; say the word for each | The promotion only |
