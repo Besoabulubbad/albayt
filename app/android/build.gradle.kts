@@ -73,8 +73,8 @@ android {
     // `DeveloperBuild` has two files: the debug build's, which can bind the stand-in for the service, and the one
     // of every build that is handed out or measured, which holds nothing (docs/specs/realtime.md, "What is bound").
     sourceSets {
-        getByName("release").kotlin.srcDir("src/published/kotlin")
-        getByName("benchmark").kotlin.srcDir("src/published/kotlin")
+        getByName("release").kotlin.directories.add("src/published/kotlin")
+        getByName("benchmark").kotlin.directories.add("src/published/kotlin")
     }
 }
 

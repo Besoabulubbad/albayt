@@ -19,6 +19,12 @@ import app.albayt.core.navigation.AccountKey
 import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.QuranHubKey
+import app.albayt.core.navigation.SignInKey
+import app.albayt.core.realtime.NoService
+import app.albayt.core.realtime.Session
+import app.albayt.core.realtime.SignInProvider
+import app.albayt.core.realtime.standin.Cast
+import app.albayt.core.realtime.standin.StandInHouse
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import app.cash.turbine.test
@@ -70,8 +76,9 @@ class HomeViewModelTest {
     private val prefs = Prefs()
     private val choice = CityChoice(prefs, Cities(amman, sydney), clock)
 
-    private fun viewModel(dispatchers: TestDispatcherProvider) =
-        HomeViewModel(GetMoonToday(sky, clock), choice, dispatchers)
+    /** A build with no service behind it, as every published build is, unless the test gives a [session]. */
+    private fun viewModel(dispatchers: TestDispatcherProvider, session: Session = NoService.session) =
+        HomeViewModel(GetMoonToday(sky, clock), choice, dispatchers, session)
 
     @Test
     fun the_head_shows_the_moon_without_a_place_and_without_a_night() = runAppTest { dispatchers ->
@@ -136,6 +143,72 @@ class HomeViewModelTest {
         }
     }
 
+    // ---- The head's way to the account (H1, H1c)
+
+    @Test
+    fun a_published_build_has_the_visitors_chip_as_it_always_had_and_it_opens_the_account() =
+        runAppTest { dispatchers ->
+            val home = viewModel(dispatchers)
+            assertEquals(HomeAccount.Visitor, home.state.value.account, "from the first frame")
+            testScheduler.advanceUntilIdle()
+            assertEquals(HomeAccount.Visitor, home.state.value.account)
+            home.effects.test {
+                home.onIntent(HomeIntent.OpenAccount)
+                assertEquals(HomeEffect.Navigate(AccountKey), awaitItem())
+            }
+        }
+
+    @Test
+    fun a_build_with_a_way_in_says_so_and_its_chip_opens_the_sign_in() = runAppTest { dispatchers ->
+        val phone = StandInHouse().phone("this-phone")
+        val home = viewModel(dispatchers, phone.session)
+        assertEquals(HomeAccount.MaySignIn, home.state.value.account, "from the first frame")
+        home.effects.test {
+            home.onIntent(HomeIntent.OpenAccount)
+            assertEquals(HomeEffect.Navigate(SignInKey), awaitItem())
+        }
+    }
+
+    @Test
+    fun a_signed_in_person_has_their_circle_which_follows_the_account_and_opens_it() = runAppTest { dispatchers ->
+        val phone = StandInHouse().phone("this-phone")
+        val home = viewModel(dispatchers, phone.session)
+        phone.signInAs(Cast.omar)
+        testScheduler.advanceUntilIdle()
+        assertEquals(HomeAccount.Person("عمر", picture = null), home.state.value.account, "a letter, with no picture")
+        home.effects.test {
+            home.onIntent(HomeIntent.OpenAccount)
+            assertEquals(HomeEffect.Navigate(AccountKey), awaitItem())
+        }
+        // A picture chosen on «صورتك», and a name changed in حسابي, reach the head by themselves.
+        phone.account.setPicture(PICTURE)
+        phone.account.setName("عمر الفاروق")
+        testScheduler.advanceUntilIdle()
+        assertEquals(HomeAccount.Person("عمر الفاروق", PICTURE), home.state.value.account)
+        // Signed out, the head is a visitor's again.
+        phone.session.signOut()
+        testScheduler.advanceUntilIdle()
+        assertEquals(HomeAccount.MaySignIn, home.state.value.account)
+    }
+
+    @Test
+    fun a_person_signed_in_before_the_page_was_made_has_their_circle_in_its_first_frame() =
+        runAppTest { dispatchers ->
+            val phone = StandInHouse().phone("this-phone")
+            phone.signInAs(Cast.sara)
+            val home = viewModel(dispatchers, phone.session)
+            assertEquals(HomeAccount.Person("سارة", Cast.sara.picture), home.state.value.account)
+        }
+
+    @Test
+    fun a_person_who_has_not_chosen_a_name_yet_has_a_circle_with_no_letter() = runAppTest { dispatchers ->
+        val phone = StandInHouse().phone("this-phone").holds(Cast.newcomer)
+        val home = viewModel(dispatchers, phone.session)
+        phone.session.signIn(SignInProvider.Google)
+        testScheduler.advanceUntilIdle()
+        assertEquals(HomeAccount.Person(name = null, picture = null), home.state.value.account)
+    }
+
     private fun city(id: Long, name: String, place: Place) =
         City(id, name, name, true, Country("XX", "بلد", "Country"), null, place, "Asia/Amman")
 
@@ -160,6 +233,8 @@ class HomeViewModelTest {
     private companion object {
         const val MONTH = 29
         const val HALF_MONTH = 14.5
+
+        const val PICTURE = 30
 
         /** The conjunction of 9 December 2026: the month after it is رجب. */
         val RAJAB_CONJUNCTION = Instant.parse("2026-12-09T00:52:00Z")

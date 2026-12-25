@@ -72,4 +72,22 @@ class HomeHeadTest {
         compose.onNodeWithText("حسابي").performClick()
         assertEquals(listOf<HomeIntent>(HomeIntent.OpenAccount), sent)
     }
+
+    @Test
+    fun in_a_build_with_a_way_in_the_chip_says_so_and_is_the_same_button() {
+        compose.setContent { AppTheme { HomeScreen(HomeUiState(full, HomeAccount.MaySignIn), { sent += it }) } }
+        compose.onNodeWithText("حسابي").assertDoesNotExist()
+        compose.onNodeWithText("دخول").performClick()
+        assertEquals(listOf<HomeIntent>(HomeIntent.OpenAccount), sent)
+    }
+
+    @Test
+    fun a_signed_in_persons_circle_says_where_it_leads_and_never_reads_out_its_letter() {
+        val person = HomeAccount.Person("سلمى", picture = null)
+        compose.setContent { AppTheme { HomeScreen(HomeUiState(full, person), { sent += it }) } }
+        compose.onNodeWithText("دخول").assertDoesNotExist()
+        compose.onNodeWithText("س", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("حسابي").performClick()
+        assertEquals(listOf<HomeIntent>(HomeIntent.OpenAccount), sent)
+    }
 }

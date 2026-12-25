@@ -32,6 +32,10 @@ import app.albayt.core.platform.Reminder
 import app.albayt.core.platform.ReminderChannel
 import app.albayt.core.platform.Reminders
 import app.albayt.core.platform.UpdateState
+import app.albayt.core.realtime.NoService
+import app.albayt.core.realtime.Session
+import app.albayt.core.realtime.standin.Cast
+import app.albayt.core.realtime.standin.StandInHouse
 import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.runAppTest
 import app.cash.turbine.test
@@ -43,6 +47,7 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -70,17 +75,40 @@ class SettingsViewModelTest {
         override fun replace(channel: ReminderChannel, reminders: List<Reminder>) = Unit
     }
 
-    private fun viewModel(updates: AppUpdates = this.updates, reminders: Reminders = NoReminders) =
-        SettingsViewModel(
-            AppSettings(preferences),
-            updates,
-            clock,
-            MonthCountChoice(MonthCountStore(preferences)),
-            MoonReminderSettings(preferences),
-            Analytics(sent),
-            reminders,
-            DeviceRadioChoices(preferences),
-        )
+    /** Over a build with no service, as every published build is, unless the test gives a [session]. */
+    private fun viewModel(
+        updates: AppUpdates = this.updates,
+        reminders: Reminders = NoReminders,
+        session: Session = NoService.session,
+    ) = SettingsViewModel(
+        AppSettings(preferences),
+        updates,
+        clock,
+        MonthCountChoice(MonthCountStore(preferences)),
+        MoonReminderSettings(preferences),
+        Analytics(sent),
+        reminders,
+        DeviceRadioChoices(preferences),
+        session,
+    )
+
+    // ---- The privacy row's line follows who is there
+
+    @Test
+    fun the_privacy_row_speaks_of_an_account_only_to_a_signed_in_person() = runAppTest {
+        assertFalse(viewModel().state.value.signedIn, "a build with no service has nobody signed in")
+
+        val phone = StandInHouse().phone("this-phone")
+        val settings = viewModel(session = phone.session)
+        assertFalse(settings.state.value.signedIn, "a visitor, in a build that has a way in")
+        phone.signInAs(Cast.sara)
+        testScheduler.runCurrent()
+        assertTrue(settings.state.value.signedIn)
+        assertTrue(viewModel(session = phone.session).state.value.signedIn, "from the page's first frame")
+        phone.session.signOut()
+        testScheduler.runCurrent()
+        assertFalse(settings.state.value.signedIn)
+    }
 
     // ---- What each row's line is made of
 

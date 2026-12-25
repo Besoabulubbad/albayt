@@ -4,9 +4,15 @@ import app.albayt.core.analytics.Analytics
 import app.albayt.core.data.PreferencesRepository
 import app.albayt.core.data.UsageStore
 import app.albayt.core.domain.UsageCounting
+import app.albayt.core.live.PersonId
+import app.albayt.core.live.Role
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.NoAppUpdates
+import app.albayt.core.realtime.NoService
+import app.albayt.core.realtime.Session
+import app.albayt.core.realtime.standin.Cast
+import app.albayt.core.realtime.standin.StandInHouse
 import app.albayt.core.testing.FakeKeptApart
 import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.runAppTest
@@ -40,8 +46,66 @@ class WhatWeKeepViewModelTest {
     private val sent = RecordingSink()
     private val prefs = Prefs()
 
-    private fun viewModel(sink: RecordingSink = sent, updates: AppUpdates = NoAppUpdates(AppVersion(1000, "1.0"))) =
-        WhatWeKeepViewModel(UsageCounting(Analytics(sink), UsageStore(prefs, FakeKeptApart())), updates)
+    /** Over a build with no service, as every published build is, unless the test gives a [session]. */
+    private fun viewModel(
+        sink: RecordingSink = sent,
+        updates: AppUpdates = NoAppUpdates(AppVersion(1000, "1.0")),
+        session: Session = NoService.session,
+    ) = WhatWeKeepViewModel(UsageCounting(Analytics(sink), UsageStore(prefs, FakeKeptApart())), updates, session)
+
+    // ---- Whom the page is for
+
+    @Test
+    fun with_no_service_the_page_speaks_of_no_account_and_of_no_role() = runAppTest {
+        val viewModel = viewModel()
+        testScheduler.runCurrent()
+        assertEquals(WhatWeKeepUiState(counts = true, counting = true), viewModel.state.value)
+        assertFalse(viewModel.state.value.signedIn)
+        assertFalse(viewModel.state.value.holdsRole)
+    }
+
+    @Test
+    fun a_signed_in_person_is_shown_what_the_service_keeps_and_a_visitor_is_not() = runAppTest {
+        val phone = StandInHouse().phone("this-phone")
+        val viewModel = viewModel(session = phone.session)
+        assertFalse(viewModel.state.value.signedIn, "a visitor, in a build that has a way in")
+        phone.signInAs(Cast.sara)
+        testScheduler.runCurrent()
+        assertTrue(viewModel.state.value.signedIn)
+        assertFalse(viewModel.state.value.holdsRole, "a member holds no role, and has the switch")
+        phone.session.signOut()
+        testScheduler.runCurrent()
+        assertFalse(viewModel.state.value.signedIn)
+    }
+
+    @Test
+    fun every_person_who_holds_a_role_has_the_line_in_the_switchs_place_from_the_first_frame() = runAppTest {
+        val house = StandInHouse()
+        Cast.everyone.forEach { one ->
+            val phone = house.phone("phone-of-${one.id.value}")
+            phone.signInAs(one)
+            val state = viewModel(session = phone.session).state.value
+            assertTrue(state.signedIn, one.id.value)
+            assertEquals(one.role != Role.Member, state.holdsRole, "${one.id.value}, ${one.role}")
+        }
+    }
+
+    @Test
+    fun a_role_given_while_the_page_is_open_takes_the_switch_away_and_a_role_taken_brings_it_back() = runAppTest {
+        val house = StandInHouse()
+        val phone = house.phone("this-phone")
+        phone.signInAs(Cast.sara)
+        val viewModel = viewModel(session = phone.session)
+        val owner = house.phone("the-owner").apply { signInAs(Cast.owner) }
+        owner.house.setRole(PersonId("sara"), Role.Moderator)
+        testScheduler.runCurrent()
+        assertTrue(viewModel.state.value.holdsRole)
+        owner.house.setRole(PersonId("sara"), Role.Member)
+        testScheduler.runCurrent()
+        assertFalse(viewModel.state.value.holdsRole)
+    }
+
+    // ---- The switch
 
     @Test
     fun only_the_app_that_updates_itself_and_has_firebase_says_it_is_told_of_new_versions() = runAppTest {
