@@ -17,7 +17,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
@@ -191,7 +193,9 @@ fun StationCard(
  * - **Off** (no connection; design answers, point 24: "The dial is off. «الإذاعة تحتاج اتصالًا», with «أعد
  *   المحاولة»"): the dial faded, the words in [line]'s place, and [action] as an outlined button under them, where
  *   the board's E3 puts a way to try again: under the words that say what is missing.
- * - **A screen reader** hears the dial's button with [labels], then the lines as they are written.
+ * - **A screen reader** hears the dial's button with [labels], then the lines as they are written. The words that
+ *   stand with an [action] (what is missing, after a press that could not play) are said by themselves when they
+ *   come. What is on air is never said by itself: it would be spoken over the recitation.
  */
 @Composable
 fun RadioHead(
@@ -221,10 +225,12 @@ fun RadioHead(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (state == DialState.Playing) OnAirDot(still = still)
+                // Words that say what is missing come after a press: a screen reader hears them by themselves.
+                val said = if (action != null) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier
                 BasicText(
                     line,
                     style = AppTheme.text.meta.copy(color = colors.textMuted, textAlign = TextAlign.Center),
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier.weight(1f, fill = false).then(said),
                 )
             }
         }

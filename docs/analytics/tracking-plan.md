@@ -2,7 +2,7 @@
 
 What «البيت» collects about its use, and how that becomes decisions (ADR [0008](../adr/0008-analytics-and-crash-reporting.md), [0020](../adr/0020-analytics-v7.md), [0039](../adr/0039-usage-data-v10.md)). It exists so the app can be improved from what people do, without waiting for a report or a review. **Every event the app sends is listed here, and each answers a question below. No question, no event.** What Firebase adds by itself is listed too. Owned by the analysis agent (`.claude/agents/analytics-analyst.md`); changed only through a reviewed PR.
 
-- **Status:** v3.8, 2026-12-25 (v3 of 2026-12-23, amended eight times: "Changes in v3.1" to "Changes in v3.8"), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
+- **Status:** v3.9, 2026-12-25 (v3 of 2026-12-23, amended nine times: "Changes in v3.1" to "Changes in v3.9"), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
 
 ## What we want to know
 
@@ -152,8 +152,20 @@ A `search` is sent once for a query, when the person is done with it: they press
 - `minutes_bucket` is the time the recitation sounded, by the clock: not the time it was paused, not the wait for the sound, and not the time a call or another app had silenced it. It is counted from the player's own word that sound is heard, never from the wish to play, which outlasts both a silence and a failure. An `error`'s minutes are those that sounded before it failed.
 - A call, or another app that takes the sound, ends no recitation and sends nothing: the recitation is still under way, silent, and its time stands still. What the sound does then is the phone's: on Android it plays on by itself after a call, and stands paused when another app took the sound for good.
 - A recitation still under way when the app is closed, by the person or by the phone, sends no `audio_stop`. Listen's success is read over `audio_play`; the plays with no stop are counted as not succeeded, and their number is the gap between the two.
-- `other_sound` is given when the radio is started over a recitation: playing, paused or loading. One that had already ended sent its `audio_stop` then, and sends nothing more. The player's side is built; no page can start the radio yet, so no phone sends it until one can.
+- `other_sound` is given when the radio is started over a recitation: playing, paused or loading. One that had already ended sent its `audio_stop` then, and sends nothing more. It is sent from the app version in which the radio plays (v3.8).
 - Both are sent by the player's own side of the app, so a recitation is counted the same whichever screen or control starts or stops it. Nothing of what was recited is in either.
+
+### When the radio is counted (Q8)
+
+- A listening to the radio, for the counts, begins when the radio is asked for while it is not under way, and is over when the person stops it, its sleep timer runs out, another sound begins, or its sound cannot be had. The radio has no pause, so there is nothing inside a listening but sound and the wait for it; a change of surah on air is inside it and sends nothing.
+- `radio_play` is sent once when it begins, with `from`: the control that asked. Today that is `dhikr` (the dial of the radio's card on the ذِكر page) or `radio` (the dial of the radio's own page, or its «أعد المحاولة»). `dock` cannot be sent: the radio's dock only stops. `widget`, `shortcut` and `notification` wait for what they name. A play asked for while the radio is already under way is the same listening and sends nothing.
+- `radio_stop` is sent once when it is over. Its `reason` is `user` when the person stopped it, from the dial, from the dock, or by a pause that came from outside the app, which a radio takes as a stop; `sleep_timer` when the radio's own timer stopped it; `other_sound` when a recitation began and the radio gave way to it; `error` when its sound could not be had: the surah on air could not be fetched, the phone's player could not open the file, or it gave up on the file in its middle and opening it anew, which the radio tries once by itself, did not bring sound back. A file lost and opened anew with success ends nothing and sends nothing: the listening goes on. `finished` is never given: a station has no end. An `error` is sent once and nothing is tried again by itself; a press after it begins another listening.
+- A pause from outside the app cannot be told from the person's own stop: both are `user`. Another app that takes the sound for good is among them.
+- `minutes_bucket` is the time the radio sounded: not the wait for the sound, not the time a call had silenced it, and nothing after a file failed. As for a recitation, it is counted from the player's own word that sound is heard, never from the wish to hear it. An `error`'s minutes are those that sounded before it failed; a try that never sounded is `0-1`.
+- A listening still under way when the app is closed, by the person or by the phone, sends no `radio_stop`. "Hear the radio" is read over `radio_play`, and the plays with no stop are counted as not succeeded, as for Listen.
+- `radio_open_surah` is sent each time «افتح السورة التي تُتلى» opens the Mushaf, whether or not the radio plays. The reader's own `screen_view` follows it, from `radio`.
+- Choosing the radio's sleep timer sends nothing. The plan's `sleep_timer` setting is the one of «إعدادات القراءة»; the radio's is another choice, kept apart, and counting it under the same code would mix the two. That it is used is read from `radio_stop` `sleep_timer`.
+- Both `radio_play` and `radio_stop` are sent by the radio's own side of the app, so a listening is counted the same whichever control starts or stops it. Nothing of the surah, the ayah or the station is in any of the three, and the app asks no server what is on air (ADR 0052), so no request says who listens.
 
 ### The index's tabs (Q2)
 
@@ -304,7 +316,7 @@ These hold no phone and no person, so they are not part of the switch:
 
 Kept current with every version that changes it; the dated sections after it say what changed and when.
 
-- **From the app's shell:** `screen_view` for every screen, with its door (`launch`, `back`, `notification`, `dock`, or the screen before it), and the user properties. ذِكر has its name and no door yet; no phone sends `dhikr`.
+- **From the app's shell:** `screen_view` for every screen, with its door (`launch`, `back`, `notification`, `dock`, or the screen before it), and the user properties. `dhikr` is reached from `main`, and `radio` from `dhikr` or through the radio's `dock`.
 - **The main page:** `locked_tap`. **The Moon:** `moon_city`.
 - **الإعدادات:** `setting_change` for `theme`, `text_size`, `text_form`, `month_start` and `early_versions`.
 - **«إعدادات القراءة»:** `setting_change` for `page_colour`, `keep_screen_on`, `hide_bars`, `listen_until` (`surah_end`, `hizb_end`, `quarter_end`) and `sleep_timer` (`off`, `15`, `30`, `60`), each time the setting changes; a choice made again sends nothing, and neither does a timer's time chosen again to start it over. `chosen_ayah` waits for the way to pick an ayah. `tap_opens` waits for its control, which waits for «دراسة».
@@ -314,11 +326,12 @@ Kept current with every version that changes it; the dated sections after it say
 - **Downloads:** `download` with all four results, from wherever a download is asked; `screen_state` for «التنزيلات».
 - **The search:** `search`, `search_open_result` and `search_option`, as "When a search is counted" says, and `screen_state` when a search cannot be run.
 - **The reader's ayah bar:** `ayah_select`, `ayah_action` (all but `study`), `bookmark_set`, `collection_create`, `collection_add` (`saved_line`).
-- **The recitation:** `audio_play` and `audio_stop`, with every reason but `other_sound`, which is built and waits for a page that can start the radio.
-- **Not yet:** the player's `media_control` (the owner, 25 December 2026: it waits for the radio's stage; until then nothing measures whether people reach for a control on the pages where the dock no longer shows, ADR 0051) and `audio_error`, the radio's and the live's come as their screens are built in the new look; `permission_answer` is owed where a leave is asked; `search_zero` waits for its separate place. Nothing is sent on the iPhone.
+- **The recitation:** `audio_play` and `audio_stop`, with every reason.
+- **The radio:** `radio_play` (`dhikr`, `radio`), `radio_stop` (`user`, `sleep_timer`, `other_sound`, `error`) and `radio_open_surah`, as "When the radio is counted" says. `station_change` waits for a second station, and the radio's four `setting_change` codes for its settings (R3).
+- **Not yet:** the player's `media_control` (the owner, 25 December 2026: it waits for the radio's stage; until then nothing measures whether people reach for a control on the pages where the dock no longer shows, ADR 0051) and `audio_error`, and the live's events, come as their screens are built in the new look; `permission_answer` is owed where a leave is asked; `search_zero` waits for its separate place. Nothing is sent on the iPhone.
 - **Nobody signs in yet, so nobody is known to hold a role: until accounts exist the owner's own phone is counted like any other,** unless its switch is off.
 
-## Changes in v3.8 (25 December 2026, with notes)
+## Changes in v3.9 (25 December 2026, with notes)
 
 **Not yet read by the analysis agent.**
 
@@ -329,6 +342,18 @@ Kept current with every version that changes it; the dated sections after it say
 - **Not counted, for want of a question:** a note deleted (by its menu, or by emptying its field); a note opened from a collection's page, beyond the page's own `screen_view`.
 - **«نزّل تلاوة …» left the sheet of «المزيد»,** which is now the design's list (Q3b) with «ملاحظة». A download asked for is counted where it is asked, in «التنزيلات», as before; the reader no longer asks for one.
 - **A selection across two surahs has no «المزيد».** So `ayah_action` `more` is no longer sent for such a selection: the share of selections that open «المزيد» is read among selections of one surah, which the events do not tell apart. It was sent for every selection before.
+## Changes in v3.8 (25 December 2026, with the radio that plays)
+
+Not yet read by the analysis agent.
+
+- **The radio is counted.** `radio_play`, `radio_stop` and `radio_open_surah` were in the plan and nothing sent them. They are now sent, the first two from the radio's own side, once each for a listening. "When the radio is counted" is new, and says what a listening is, what each `from` and each reason means, and what the minutes measure.
+- **Only sound is counted, as for a recitation since v3.7.** The radio's minutes are counted from the player's own word that sound is heard. A file the phone's player gives up on is opened anew once, by itself; only when that does not bring sound back is the listening over, as an `error`, once. So the radio's `error` is rarer than a recitation's for the same loss of connection: the two are not compared as they stand. This holds from the first version that sends the events: there are no earlier radio minutes to read differently.
+- **`other_sound` is now sent for both sounds:** `audio_stop` when the radio is started over a recitation, which was built in v3.4 and could not happen, and `radio_stop` when a recitation is started over the radio.
+- **`dhikr` and `radio` are now `screen_view`s that phones send.** ذِكر's row on the main page is open; `locked_tap` never had a value for it.
+- **Nothing is sent for the radio's sleep timer.** It is the radio's own, apart from the reading settings' `sleep_timer`. Whether it should have a code of its own is a question for the analysis agent; until it is answered, `radio_stop` `sleep_timer` is its only trace.
+- **A pause from outside the app is `user`.** A radio takes it as a stop, and the app cannot tell the person's hand on a headset from another app taking the sound.
+- No event and no value was added. `finished` stays among the values of `reason` for `audio_stop`; `radio_stop` never gives it.
+- **Open, for the analysis agent:** `radio_play` has no `from` for a start by «شغّلها عند فتح ذِكر» (R3, not built); and a radio the phone ends with the app gone sends no stop (as for a recitation).
 
 ## Changes in v3.7 (25 December 2026, after the analysis agent's review of v3.3 to v3.6)
 
@@ -360,7 +385,7 @@ Does what that review asked, item by item. The last bullet lists what the review
 Read by the analysis agent on 25 December 2026 (its review of v3.3 to v3.6); what that review asked is in v3.7.
 
 - **The shelf sends what the plan had waiting for it:** `index_tab` `shelf`, `shelf_open_item` with `bookmark` and `collection`, `collection_create` from the shelf, and the screen `collection`. No event, no value and no screen name was added.
-- **What still waits, and why:** `shelf_filter` (no chips are drawn: only «الكل» is on the board, and no document says what the others show); `shelf_open_item` `note` and `note_save` (notes; *sent since v3.8*); `collection_add` `shelf` (the shelf has no way to put an ayah in a collection); the screen `collections` (the board's Q9, the list of collections as rows, is not built: on the shelf they are cards).
+- **What still waits, and why:** `shelf_filter` (no chips are drawn: only «الكل» is on the board, and no document says what the others show); `shelf_open_item` `note` and `note_save` (notes; *sent since v3.9*); `collection_add` `shelf` (the shelf has no way to put an ayah in a collection); the screen `collections` (the board's Q9, the list of collections as rows, is not built: on the shelf they are cards).
 - **Not counted, for want of an event:** renaming and deleting a collection, moving an ayah in one, taking one out. They are not counted: no question asks for them.
 - **A shelf that cannot be read is not a `screen_state`.** The shelf is a tab of the index, and `index` `error` means the index itself could not be read. A collection that cannot be read is `collection` `error`, once in a visit. *Reversed in v3.7: the shelf has its own name for its dead ends.*
 

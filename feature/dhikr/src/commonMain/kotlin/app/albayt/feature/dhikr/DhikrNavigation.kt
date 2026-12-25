@@ -4,19 +4,22 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.Navigator
+import app.albayt.core.navigation.RadioKey
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 /**
- * ذِكر's destinations: the page itself. Nothing on a screen opens it yet: the main page's row stays closed until the
- * radio can play (the map of stage 4, version 7), and the app's journey tests open the key directly.
+ * ذِكر's destinations: the page itself, which the main page's row «ذِكر» opens, and the radio's own page (R1), which
+ * the radio's card and its dock open.
  */
 fun EntryProviderScope<NavKey>.dhikrEntries(navigator: Navigator) {
     entry<DhikrKey> { DhikrRoute(navigator) }
+    entry<RadioKey> { RadioRoute(navigator) }
 }
 
-/** Koin module: [DhikrViewModel]. */
+/** Koin module: [DhikrViewModel] and [RadioViewModel]. */
 val dhikrModule: Module = module {
     viewModelOf(::DhikrViewModel)
+    viewModelOf(::RadioViewModel)
 }

@@ -27,10 +27,7 @@ object AppEntry {
     /** The tap on the downloads' notification. */
     fun openDownloads() = open(listOf(QuranHubKey, DownloadsKey), Entry.Notification)
 
-    /**
-     * Opens [path] over the main page, as reached through [entry]. The app's journey tests reach a page this way
-     * while nothing on a screen opens it yet: ذِكر, until the main page's row opens.
-     */
+    /** Opens [path] over the main page, as reached through [entry]. */
     internal fun open(path: List<AppNavKey>, entry: Entry) {
         asked.value = Asked(path, entry)
     }

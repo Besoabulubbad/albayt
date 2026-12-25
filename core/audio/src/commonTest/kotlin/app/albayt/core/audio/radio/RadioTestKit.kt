@@ -7,9 +7,11 @@ import app.albayt.core.audio.START_MS
 import app.albayt.core.audio.Source
 import app.albayt.core.audio.TICK
 import app.albayt.core.common.AppClock
+import app.albayt.core.model.SleepTimer
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
+import kotlin.time.Duration
 
 /**
  * A small station: three surahs of 30, 20 and 40 seconds unless said, whose loop began [agoMs] before the test's
@@ -28,7 +30,35 @@ internal fun TestScope.radio(
     station: RadioStation = station(),
     source: RecitationSource = Source(),
     clock: AppClock = Clock(testScheduler),
-) = RadioPlayer(Stations(station), source, engine, backgroundScope, tickMs = TICK, clock = clock)
+    usage: RadioUsage = RadioUsage.None,
+    choices: RadioChoices = RadioChoices.Default,
+) = RadioPlayer(
+    Stations(station),
+    source,
+    engine,
+    backgroundScope,
+    tickMs = TICK,
+    clock = clock,
+    usage = usage,
+    choices = choices,
+    // The timer and the time that sounded are counted on a steady clock: here, the test's own time.
+    steady = testScheduler.timeSource,
+)
+
+/** What the radio's player told for the counts, in order: `stopped User 2m`. */
+internal class RadioTold : RadioUsage {
+    val told = mutableListOf<String>()
+    var listened = Duration.ZERO
+    override fun stopped(why: RadioStop, listened: Duration) {
+        this.listened = listened
+        told += "stopped $why ${listened.inWholeMinutes}m"
+    }
+}
+
+/** The radio's own timer as the person chose it. */
+internal class RadioTimer(var timer: SleepTimer = SleepTimer.Off) : RadioChoices {
+    override suspend fun sleepTimer(): SleepTimer = timer
+}
 
 /** Lets [ms] of the test's time pass, and everything that falls due in them, the last moment included. */
 internal fun TestScope.pass(ms: Long) {
@@ -39,4 +69,5 @@ internal fun TestScope.pass(ms: Long) {
 internal const val ID = "station"
 internal const val SECOND = 1_000L
 internal const val FIVE_S = 5_000L
+internal const val MINUTE = 60_000L
 internal const val HOUR = 3_600_000L

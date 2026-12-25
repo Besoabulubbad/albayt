@@ -10,7 +10,7 @@ import java.io.File
 /**
  * The timings of the app's one reciter, علي جابر, read where the `recitation` function keeps them
  * (`firebase/functions/src/timings/ali-jaber.json`): every surah's ayahs as (from, to) in milliseconds of its file,
- * in the surahs' order. Nothing of them is copied into the app. JVM only.
+ * in the surahs' order. The file is not in the app; the radio's table is made from it at build time. JVM only.
  */
 internal fun reciterTimings(): List<List<Pair<Long, Long>>> {
     val file = generateSequence(File("").absoluteFile) { it.parentFile }

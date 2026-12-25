@@ -5,12 +5,20 @@ plugins {
 
 kotlin {
     sourceSets {
+        commonMain.dependencies {
+            api(project(":core:model")) // the radio's timer, in the page's state
+            api(project(":core:analytics")) // «افتح السورة التي تُتلى» is counted; a start names where it was asked
+        }
         commonTest.dependencies {
+            // The ViewModels are tested over the radio's real player and a sound that makes no noise.
+            implementation(project(":core:audio"))
+            implementation(project(":core:data"))
+            implementation(project(":core:common"))
+            implementation(libs.kotlinx.datetime) // the time zone of the clock the tests hold
             implementation(libs.turbine)
         }
-        // The page is read and pressed as a screen reader and a finger do, through Compose's test rule.
+        // The pages are read and pressed as a screen reader and a finger do, through Compose's test rule.
         named("androidHostTest").dependencies {
-            implementation(project(":core:model")) // the theme the page is drawn in names the form of Quran text
             implementation(libs.compose.uiTestJunit4)
             implementation(libs.compose.uiTest)
             implementation(libs.robolectric.annotations)

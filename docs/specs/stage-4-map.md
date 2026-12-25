@@ -32,6 +32,16 @@
   - **Point 25:** the page's `screen_view` is sent by the shell like any other, under `dhikr`. No event is sent for a press on the radio's card: the plan has none, and `locked_tap` has no value for it.
   - **The dial's words for a screen reader** are ours until the designer gives some: «شغّل الإذاعة», and for the states that cannot be reached yet «أوقف الإذاعة», «يُحمَّل الصوت», «تحتاج اتصالًا». Point 22 (stop or pause) may change the second.
   - **The feature uses no use case yet,** so the root build file excuses it from one of the dependencies every feature is given (`:core:domain`). Version 7 uses it and takes the excuse out.
+- Versions 6, 7 and 8 are built (25 December 2026), with ADR [0052](../adr/0052-the-radio-place-is-worked-out-from-a-schedule-and-the-clock.md): the station in the app, the radio that plays, and its dock. What they do is in [screens.md](screens.md): "The radio: what its player does", "One sound", "ذِكر", "The radio's own page (R1)" and "The radio's dock". Version 10, «افتح السورة التي تُتلى», came with version 7. What changes on this page:
+  - **Version 6.** The table is made at build time from the reciter's timings (the `albayt.radio.table` plugin; `AliJaberTable` in `core/audio`), by ADR 0052's rule, and `RadioRealTableTest` holds it to the timings surah by surah; one loop is 91,497,314 ms. Every loop began on 1 January 2026, 00:00 UTC (`LOOP_BEGAN_MS`). The clock is `CorrectedClock` in `core/common`, taught by the `Date` header of the `recitation` function's answers and held against a steady clock that goes on while the phone sleeps (`SteadyTime`: not Kotlin's `TimeSource.Monotonic`, which stops in deep sleep on Android). `RadioStations` is filled by `OnAirStations`; the radio's player and `Radio` are in Koin. No function, no database and no deploy were needed. Under "What the stage's exit asks for", the ADR exists; the two-phone proof (version 14) is still owed.
+  - **R1's row and W2c's row:** built. Still missing on R1: the gear and R3, the stations' sheet (R2). On W2c: everything the live brings.
+  - **H1's row:** the row is open and `HomeIntent.OpenDhikr` opens the page.
+  - **Q4b's row:** the radio has its dock, `OnAirDock`, in the dock's own frame, and `dockShowsOn` answers for a sound and a page. The dock on the Mushaf page when the radio plays is still missing (point 20).
+  - **Where the radio's dock shows was decided after the first build** (25 December 2026; ADR 0051 has the sentence): on the main page, and not on ذِكر or on the radio's own page, which hold the radio's dial as the reader holds the recitation's bar. Version 8's entry below says "on the radio's own pages": that holds for a page of ذِكر with no dial of its own, of which there is none yet.
+  - **Points settled and struck below:** 17 (one station: the row is drawn and opens nothing), 21 (the dock), 22 (stop, drawn as the two bars), 23 (R1's states), 34 (each sound has its own timer; the timer's end waits for the ayah's end; R1's row opens the choices). Point 25 is settled for the three events that are sent, in the tracking plan's v3.8; its questions about R2 and R3 as screens and about «شغّلها عند فتح ذِكر» stay open. Point 20 is settled in part: «افتح السورة التي تُتلى» opens the Mushaf at the ayah on air and the radio plays on; whether the page lights that ayah and turns with it, and the radio's dock in the reader's slot, stay open. Point 12 stays as version 2 left it. Point 24: the dial's accent mark still marks nothing.
+  - **The radio's timer is in the engine** (the leftover "«مؤقت النوم» has no engine yet" was the recitation's, built with stage 2; the radio now has its own in `RadioPlayer`). Version 12 is left with R3's sheet and its four switches.
+  - **`:feature:dhikr` uses `Radio`,** so the root build file no longer excuses it from `:core:domain`.
+  - **Not heard on a phone.** Everything above is proven on the JVM, over a sound that makes no noise. The gap at a surah's change, the first sound's lateness over the internet, a call, the notification and the lock screen are for versions 9, 13 and 14.
 
 All the rest is as the agent read it.
 
@@ -151,7 +161,7 @@ Nothing here is decided.
 
 **Stations**
 
-17. **One station per reciter, with one reciter.** R2 draws two more boxes, «محطة ثانية» and «محطة ثالثة», with «تُضاف لاحقًا»; the head of `COPY.md` calls names example data. With one station, no document says whether the row «المحطة» and its sheet are shown, whether the two muted boxes are drawn, or what «تكمل آخر محطة» means. `station_change` could not be sent at all.
+17. ~~**One station per reciter, with one reciter.** R2 draws two more boxes, «محطة ثانية» and «محطة ثالثة», with «تُضاف لاحقًا»; the head of `COPY.md` calls names example data. With one station, no document says whether the row «المحطة» and its sheet are shown, whether the two muted boxes are drawn, or what «تكمل آخر محطة» means. `station_change` could not be sent at all.~~ Settled with version 7: the row «المحطة» is drawn and says the one station, with no arrow; R2 and its muted boxes wait for a second station; `station_change` is not sent.
 
 18. **Is a station data or a release?** The brief §6.2 says "More stations can be added by the owner without changing the screens", and O8 lets the owner add one with «أضف». Today a second reciter needs: his number in `ALLOWED_RECITERS` and a deploy; timings that match his files, which for the first reciter took a study and a second source (ADR 0025); a new ADR if he is not on Quran Foundation (ADR 0007); the reciter's name, which is one fixed string, and the downloads' folder and size table, which are for one reciter (`RecitationFiles.kt`); and his credit in «مصادر النص والصوت». No document says how much of that O8's «أضف» is meant to do, or where a station's own words («علي جابر ، حفص عن عاصم») come from.
 
@@ -161,13 +171,13 @@ Nothing here is decided.
 
 20. **The radio on the Mushaf page.** The answers say that on the Mushaf page "the radio's dock sits in that same slot" as the player bar. `AppScaffold.kt` draws no dock while the Mushaf is on top, and `MushafScreen.kt` draws its player only for a recitation (`state.playback.active`). «افتح السورة التي تُتلى» says «في المصحف ، لتتابع بعينك». No document says whether the page then lights the ayah on air and turns with it, as it does for a recitation, or only opens the surah. And a press on «استمع» there starts a recitation, which stops the radio the person came to follow.
 
-21. **The radio's dock is not drawn.** Q4b draws the recitation's dock and W2e the live's. The radio's is words only: "the station, the surah on air, «على الهواء», and stop". Not said: whether the round button is the stop, what a tap on the words opens, and whether the dock leaves when the radio stops. Since ADR 0051 the recitation's dock has close at its end, which stops the sound and takes the dock away; whether the radio's stop is that same close is part of this point. The tracking plan lists `dock` among the `from` values of `radio_play`, which needs a dock that can start it.
+21. ~~**The radio's dock is not drawn.** Q4b draws the recitation's dock and W2e the live's. The radio's is words only: "the station, the surah on air, «على الهواء», and stop". Not said: whether the round button is the stop, what a tap on the words opens, and whether the dock leaves when the radio stops. Since ADR 0051 the recitation's dock has close at its end, which stops the sound and takes the dock away; whether the radio's stop is that same close is part of this point. The tracking plan lists `dock` among the `from` values of `radio_play`, which needs a dock that can start it.~~ Settled with version 8: the words open R1, stop is the round button at the dock's end, and the dock leaves when the radio stops. It cannot start the radio, so `dock` is not a `from` of `radio_play` today.
 
-22. **Stop or pause.** The brief, R1's caption and N1's caption say "play or stop", and G3 draws a square. R1's dial, the card, the widget and N1's button are drawn with the two bars, and `ICONS.md` lists `pause` for R1 to R3 and `square` only for W2d, W2e and M8. Which is drawn, and what a screen reader hears, is not said. `PlayButton.kt` has only play and pause.
+22. ~~**Stop or pause.** The brief, R1's caption and N1's caption say "play or stop", and G3 draws a square. R1's dial, the card, the widget and N1's button are drawn with the two bars, and `ICONS.md` lists `pause` for R1 to R3 and `square` only for W2d, W2e and M8. Which is drawn, and what a screen reader hears, is not said. `PlayButton.kt` has only play and pause.~~ Settled with version 7: the act is a stop, the glyph is the board's two bars, and a screen reader hears «أوقف الإذاعة».
 
 **What the radio shows, and what is counted**
 
-23. **States of R1 that are not drawn.** While the sound is fetched: `design-requests.md`, round 4, point 4 is open, and its "meanwhile" says "The radio takes the same button with its stage"; a ring around the dial's large button is not drawn. Offline: E3's caption gives the words, and `tokens.json` gives the fade (`share.faded`), but where the words and «أعد المحاولة» sit on R1, and what the three rows show then, is not drawn. An error that is not the connection (the source refuses, the file will not open) has no words.
+23. ~~**States of R1 that are not drawn.** While the sound is fetched: `design-requests.md`, round 4, point 4 is open, and its "meanwhile" says "The radio takes the same button with its stage"; a ring around the dial's large button is not drawn. Offline: E3's caption gives the words, and `tokens.json` gives the fade (`share.faded`), but where the words and «أعد المحاولة» sit on R1, and what the three rows show then, is not drawn. An error that is not the connection (the source refuses, the file will not open) has no words.~~ Settled with version 7: the five states are in screens.md, "The radio's own page (R1)".
 
 24. **The accent dot on the dial's ring.** R1, the card and the widget each draw one accent dot on the ring, at the same angle. No caption says what it marks or whether it moves. If it marks how far the station is through the Quran, it is one more thing shown about what is heard.
 
@@ -200,7 +210,7 @@ Nothing here is decided.
 
 **The rest**
 
-34. **One sleep timer, or two.** The answers file, on reading settings, gives «مؤقت النوم» as «متوقف ، ١٥ دقيقة ، ٣٠ دقيقة ، ٦٠ دقيقة» and adds "The same choices as the radio". R3 writes «مطفأ», «١٥ د», «٣٠ د», «ساعة». No document says whether it is one timer for whichever sound plays or one for each, whether the row «مؤقت النوم» on R1 opens R3, or whether the timer's end waits for the ayah's end. The tracking plan has one `sleep_timer` setting.
+34. ~~**One sleep timer, or two.** The answers file, on reading settings, gives «مؤقت النوم» as «متوقف ، ١٥ دقيقة ، ٣٠ دقيقة ، ٦٠ دقيقة» and adds "The same choices as the radio". R3 writes «مطفأ», «١٥ د», «٣٠ د», «ساعة». No document says whether it is one timer for whichever sound plays or one for each, whether the row «مؤقت النوم» on R1 opens R3, or whether the timer's end waits for the ayah's end. The tracking plan has one `sleep_timer` setting.~~ Settled with version 7: each sound has its own; R1's row opens the choices in a sheet; the radio stops at the end of the ayah on air. The tracking plan's `sleep_timer` stays the reading settings'.
 
 35. **Where the code lives.** `modules.md` gives `:core:audio` "the radio's clock and stations" and lets it depend on `:core:quran` and core-base only; it gives `:core:firebase` "the radio's on-air value" as "the one seam over Firebase". The `recitation` function is called from `core/audio` itself, over HTTPS, without `:core:firebase`. If the value is read the same way, which module holds it is not said. `:feature:dhikr` may not depend on `:core:audio` (the features' contract), so the radio also needs its use case in `:core:domain`, as `Listening` is for the recitation.
 
@@ -250,20 +260,20 @@ The engine first, since it needs no answer; then the page; then the source of th
 
 **Decided on 25 December 2026 (ADR 0052), which settles open points 1 to 5, 7 to 9, 13 to 15 and 18:** nothing is stored and no service runs; the place is worked out on the phone from a table in the app and the clock, corrected by the time of the `recitation` function's answers; a surah is on air from the beginning of its file to its last ayah's end; the sound may stream from Quran Foundation; a station is a release for now. Point 10's number is 2 seconds. Version 6 below is therefore the table in the app, the corrected clock and the bindings, with no other end.
 
-**6. Where the moment comes from** (the stage's ADR)
+**6. Where the moment comes from** (the stage's ADR). *Built 25 December 2026.*
 - Needs first: the owner's answer on points 1 to 5 and 9. Then: the ADR, the source in the app behind one interface, and its other end (a function with its tests beside `recitation.test.ts`, or the database's rule).
 - Replaces: the made-up start that versions 2 to 5 run on in tests.
 - Could break: nothing that exists. If it is a function: the limits and the log (point 5).
 - Guards (new): the source's tests with a held and a failed connection; two phones whose clocks differ are given the same place; on the function's side, the answer for a moment equals version 1's answer for it.
 
-**7. The radio plays** (R1, and the card in W2c)
+**7. The radio plays** (R1, and the card in W2c). *Built 25 December 2026.*
 - Needs first: versions 2 to 6; open points 22 and 23.
 - What it is: the dial wired, the line on air and the one after, the three rows, loading, offline with «أعد المحاولة», failure; the card plays in place; the main page's row opens («ذِكر» loses its lock in `HomeScreen.kt`, and `screens.md` says so); `radio_play` and `radio_stop`.
 - Replaces: the locked row.
 - Could break: the main page's tests and pictures (`HomeViewModelTest`, which taps the closed row; `HomeScreenshots`), `NavigationJourneyTest` (it looks for «قريبًا»), `TrackingPlanTest` once the events are sent.
 - Guards: those; a ViewModel test for every state of R1; a journey from the main page to sound and back.
 
-**8. The dock for the radio** (Q4b)
+**8. The dock for the radio** (Q4b). *Built 25 December 2026.*
 - Needs first: versions 3 and 7; open points 20 and 21.
 - What it is: the dock with stop, on the radio's own pages and on the main page (ADR 0051: a dock shows in its sound's own place and on the main page, and nowhere else; ذِكر's pages join `dockShowsOn` with this version), and in the reader's slot when the radio is what plays.
 - Replaces: `RecitationDock` as the only dock in `AppScaffold.kt`.
@@ -276,7 +286,7 @@ The engine first, since it needs no answer; then the page; then the source of th
 - Could break: the recitation's notification and its controls; background play.
 - Guards: none exist for `PlaybackService` (the three tests in `core/audio/src/androidHostTest` are for downloads and speed). New: what the session offers for each kind of sound; on the emulator, by hand and written down: the screen off, the app swiped away, a call, headphones pulled.
 
-**10. «افتح السورة التي تُتلى»**
+**10. «افتح السورة التي تُتلى»**. *Built 25 December 2026.*
 - Needs first: version 7; open point 20.
 - Could break: the reader's arrival at a verse (`MushafKey(verseKey)`), and one sound.
 - Guards: `ReaderJourneyTest`, `NavigationJourneyTest`; `radio_open_surah` in `TrackingPlanTest`.

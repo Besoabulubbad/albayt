@@ -63,6 +63,7 @@ val appNavSerializersModule: SerializersModule = SerializersModule {
         subclass(CollectionKey::class, CollectionKey.serializer())
         subclass(NoteKey::class, NoteKey.serializer())
         subclass(DhikrKey::class, DhikrKey.serializer())
+        subclass(RadioKey::class, RadioKey.serializer())
     }
 }
 

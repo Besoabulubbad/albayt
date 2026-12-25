@@ -9,6 +9,7 @@ import app.albayt.core.common.AppClock
 import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
 import app.albayt.core.common.SystemAppClock
+import app.albayt.core.model.AyahKey
 import app.albayt.core.model.RadioOnAir
 import app.albayt.core.model.RadioState
 import app.albayt.core.model.Sound
@@ -24,6 +25,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.min
+import kotlin.time.ComparableTimeMark
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 
 /**
  * A station as this phone plays it (design v10 R1; brief §6.2: "every station recites the Quran from start to end,
@@ -63,14 +69,36 @@ import kotlin.math.min
  *
  * **What it says** ([state]): that it is loading, from the tap to the first sound and again whenever no sound comes;
  * the surah on air and the one after it while it plays; that it failed; that there is no connection. It never says
- * an ayah, and it does not know one: the timings a surah comes with are not read here.
+ * an ayah in its state. [verseOnAir] works one out when it is asked, for the one control that opens the Mushaf
+ * there.
  *
  * It plays at the reciter's own speed whatever the recitation was last set to.
+ *
+ * **A sound that fails.** A file the engine gives up on in its middle ([EnginePosition.failed]) is opened anew by
+ * itself, once, and the present joined: the listening goes on and nothing is said but that it loads (the owner,
+ * 25 December 2026: "whenever possible to solve we should solve it"). The radio fails when that does not bring
+ * sound back, when the engine cannot open a file, and when the station or a surah cannot be had from the source.
+ * Then the listening is over, once, and [state] says that it failed, or that there is no connection when that is
+ * what the source said. Nothing more is tried until the person asks.
+ *
+ * **A listening, for the timer and the counts,** begins when the radio is asked for while it is not under way, and
+ * is over when the person stops it, another sound begins, its timer runs out or it fails. [start] says whether one
+ * began, and [usage] is told of its end, why, and for how long it sounded: the time the engine said sound was heard
+ * ([EnginePosition.sounding]), never the time the wish was to hear it. That time and the timer are counted on
+ * [steady], a clock that does not jump: [clock] may be corrected by a server's answer in the middle of a listening.
+ *
+ * **«مؤقت النوم»** is the radio's own ([choices]), apart from the recitation's. Its time counts from the start of a
+ * listening, or from the moment it is chosen while one is under way. When it has run out the ayah on air is heard
+ * to its end, by the timings the surah's file came with, and the radio stops there; with no sound at that moment it
+ * stops at once.
  *
  * **One sound.** The player takes [sound] when a station is asked for, which stops a recitation if one plays; and
  * when a recitation is asked for, the radio is stopped: [state] is off. Given no [OneSound], it plays alone.
  */
-@Suppress("LongParameterList") // the station and the sound's three parts, then the tick, names, the clock, one sound
+@Suppress(
+    "LongParameterList", // the station and the sound's three parts, the tick, names, two clocks, one sound, the domain
+    "TooManyFunctions", // one player: joining, following, its timer and its counts are one state
+)
 class RadioPlayer(
     private val stations: RadioStations,
     private val source: RecitationSource,
@@ -80,12 +108,32 @@ class RadioPlayer(
     private val names: SurahNames = SurahNames { null },
     private val clock: AppClock = SystemAppClock(),
     private val sound: OneSound = OneSound(),
+    private val usage: RadioUsage = RadioUsage.None,
+    private val choices: RadioChoices = RadioChoices.Default,
+    private val steady: TimeSource.WithComparableMarks = TimeSource.Monotonic,
 ) {
     private val radio = MutableStateFlow<RadioState>(RadioState.Off)
 
     val state: StateFlow<RadioState> = radio.asStateFlow()
 
+    private val sleepIn = MutableStateFlow<Duration?>(null)
+
+    /**
+     * The time left on «مؤقت النوم», in whole seconds, or null while no timer runs. At zero the radio stops with
+     * the ayah on air.
+     */
+    val sleepLeft: StateFlow<Duration?> = sleepIn.asStateFlow()
+
     private var job: Job? = null
+
+    /** The listening under way: what the timer and the counts belong to. */
+    private var run: Run? = null
+
+    private var sleepAt: ComparableTimeMark? = null
+    private var countdown: Job? = null
+
+    /** The surah whose file the engine holds, as the source gave it. */
+    private var heldFile: SurahRecitation? = null
 
     /** The surah whose file the engine holds. */
     private var held: Int? = null
@@ -96,32 +144,72 @@ class RadioPlayer(
     /** Another sound gave way to this one: the engine still holds its file, and is emptied before anything else. */
     private var silence = false
 
+    /** A file the engine gave up on was opened anew, and no sound has been heard since: it is not tried twice. */
+    private var triedAgain = false
+
     init {
         // Another sound begins: the radio is off. The engine is the other sound's by then, and is not touched.
         sound.seat(Sound.Radio) {
             cancel()
+            endRun(RadioStop.OtherSound)
             held = null
             radio.value = RadioState.Off
         }
     }
 
-    /** Joins [station] where it is now. Asked for while it plays, it joins the present again. */
-    fun start(station: String) {
+    /**
+     * Joins [station] where it is now. Asked for while it plays, it joins the present again, and that is the same
+     * listening. Answers whether a listening began with this ask.
+     */
+    fun start(station: String): Boolean {
         cancel()
         // One sound: whatever else plays is stopped, and says so, before this says it is loading.
         if (sound.take(Sound.Radio)) silence = true
+        val began = run == null
+        triedAgain = false
+        if (began) {
+            run = Run(steady.markNow())
+            scope.launch { armSleep() }
+        }
         radio.value = RadioState.Loading(station)
         job = scope.launch { play(station) }
+        return began
     }
 
     /** The sound ends and the engine is emptied. Nothing is kept of where it was: a radio has no place of its own. */
     fun stop() {
         if (radio.value == RadioState.Off) return
         cancel()
+        endRun(RadioStop.User)
         held = null
         scope.launch { engine.stop() }
         radio.value = RadioState.Off
         sound.leave(Sound.Radio)
+    }
+
+    /**
+     * «مؤقت النوم» was changed: for a listening under way the new time counts from now, and «off» ends the count.
+     * One that starts later asks for it then.
+     */
+    fun sleepTimerChanged() {
+        if (run != null) scope.launch { armSleep() }
+    }
+
+    /**
+     * The ayah on air on [station] at this moment, for «افتح السورة التي تُتلى» alone: the place the schedule gives,
+     * read against the timings the surah's file comes with, the same ones the reader's recitation follows. What is
+     * recited before a surah's first ayah counts as its first ayah. When those timings are not on the phone and
+     * cannot be fetched, it is the first ayah of the surah on air; null only when the station itself is not known.
+     *
+     * It is the air's ayah, not this phone's sound's, which may be a moment off it; and it is worked out whether or
+     * not the radio plays. It is never shown as a number on the radio's own screens, and never sent.
+     */
+    suspend fun verseOnAir(station: String): AyahKey? {
+        val known = (stations.station(station) as? AppResult.Success)?.value ?: return null
+        val place = known.now()
+        val inFile = known.table[place.surah - 1].startMs + place.intoMs
+        val timings = (source.surah(place.surah) as? AppResult.Success)?.value
+        return timings?.ayahAt(inFile)?.key ?: AyahKey(place.surah, 1)
     }
 
     private fun cancel() {
@@ -161,6 +249,9 @@ class RadioPlayer(
         val untilMs = beganMs + row.lengthMs
         var markMs = startMs
 
+        /** Once the sleep timer has run out: where in the file the ayah then on air ends. */
+        var sleepEndMs: Long? = null
+
         /** Where the air is in the file at [momentMs]. */
         fun at(momentMs: Long): Long = startMs + (momentMs - beganMs)
     }
@@ -198,24 +289,35 @@ class RadioPlayer(
         }
     }
 
-    /** Has the engine hold [surah]'s file. False when it cannot be fetched; [state] then says why. */
+    /**
+     * Has the engine hold [surah]'s file. False when it cannot be fetched, or the engine could not open it: the
+     * radio is then over, and [state] says why.
+     */
     private suspend fun open(station: RadioStation, surah: Int): Boolean {
         if (held == surah) return true
         val early = ahead?.takeIf { it.surah == surah }?.let {
             ahead = null
             it.answer.await()
         }
-        val recitation = early ?: when (val got = source.surah(surah)) {
-            is AppResult.Success -> got.value
-            is AppResult.Failure -> {
-                fail(station.id, got.error)
-                return false
-            }
+        val error = when (val got = early?.let { AppResult.Success(it) } ?: source.surah(surah)) {
+            is AppResult.Success -> load(surah, got.value)
+            is AppResult.Failure -> got.error
         }
+        if (error != null) fail(station.id, error)
+        return error == null
+    }
+
+    /**
+     * Opens [recitation]'s file in the engine. Answers what went wrong when the engine gave up on the file at its
+     * opening: such a file is not joined, and is never said to play.
+     */
+    private suspend fun load(surah: Int, recitation: SurahRecitation): AppError? {
         held = null
         engine.load(recitation.audioUrl, title = names.of(surah) ?: "$surah")
+        if (engine.position().failed) return GaveUp
         held = surah
-        return true
+        heldFile = recitation
+        return null
     }
 
     /** Brings the silent engine to where the air is in [file] and starts it there. Answers where it landed. */
@@ -258,17 +360,21 @@ class RadioPlayer(
         while (true) {
             delay(wait)
             val at = engine.position()
+            // Only what the engine says is heard is counted: not the wish to hear it.
+            count(sounding = at.sounding)
+            outside(at)?.let { why -> return if (solves(why)) again(station) else end(station, why) }
             val place = station.now()
-            // Paused from outside the app: a radio has no pause, so it is over.
-            if (!at.playing && !at.ended) return silenced()
             // The same surah, the same time round the loop: its end is the one moment that names it.
             val onIt = place.changeAtMs == file.untilMs
-            val over = at.ended || at.ms >= file.endMs
             val heard = !at.waiting && !at.ended && at.ms != file.markMs
             file.markMs = at.ms
-            val leaves = if (onIt) over && place.untilChangeMs <= OFF_AIR_MAX_MS else over || !hearsOut(file, at, place)
+            val leaves = leaves(file, at, place)
+            // «مؤقت النوم» has run out: the ayah on air is heard to its end, and no further.
+            val untilSleep = if (asleep()) sleepEnd(file, at) - at.ms else null
+            if (untilSleep != null && sleeps(untilSleep, leaves, at)) return end(station, RadioStop.SleepTimer)
             if (leaves) {
                 // What the file holds past the surah's time is not on air.
+                count(sounding = false)
                 engine.pause()
                 return if (onIt) tune(station, place.nextSurah, after = file.untilMs) else tune(station, place.surah)
             }
@@ -278,8 +384,58 @@ class RadioPlayer(
             } else {
                 // The schedule has changed and a little of the surah is left: it is heard out.
                 min(tickMs, file.endMs - at.ms)
-            }.coerceAtLeast(SOONEST_LOOK_MS)
+            }.coerceAtMost(untilSleep ?: tickMs).coerceAtLeast(SOONEST_LOOK_MS)
         }
+    }
+
+    /**
+     * What ended the radio from outside this player, if anything did: the engine gave up on the file, or the sound
+     * was paused from outside the app. A radio has no pause, so a pause is its end.
+     */
+    private fun outside(at: EnginePosition): RadioStop? = when {
+        at.failed -> RadioStop.Error
+        !at.playing && !at.ended -> RadioStop.User
+        else -> null
+    }
+
+    /**
+     * Whether an end that came from outside can be mended here: the engine gave up on the file, and since sound was
+     * last heard the file has not been opened anew.
+     */
+    private fun solves(why: RadioStop): Boolean = why == RadioStop.Error && !triedAgain
+
+    /**
+     * The engine gave up on the file in its middle: the file is opened anew and the present joined, once. If the
+     * engine cannot open it again, or the source no longer has it, the radio fails there ([open]); if it gives up
+     * again before any sound is heard, it fails at that look.
+     */
+    private suspend fun again(station: RadioStation): Sounding? {
+        triedAgain = true
+        count(sounding = false)
+        held = null
+        return tune(station, station.now().surah)
+    }
+
+    /** Whether the sound leaves [file] at this look: the surah's time is over, on the air and in the file. */
+    private fun leaves(file: Sounding, at: EnginePosition, place: RadioPlace): Boolean {
+        val over = at.ended || at.ms >= file.endMs
+        val onIt = place.changeAtMs == file.untilMs
+        return if (onIt) over && place.untilChangeMs <= OFF_AIR_MAX_MS else over || !hearsOut(file, at, place)
+    }
+
+    /**
+     * Whether a timer that has run out stops the radio at this look: the ayah that was on air has [untilSleep] left
+     * and that is nothing, or the surah is left here, or no sound is heard that could be heard out.
+     */
+    private fun sleeps(untilSleep: Long, leaves: Boolean, at: EnginePosition): Boolean =
+        leaves || !at.sounding || untilSleep <= 0
+
+    /** Where in [file] the ayah ends that was on air when the timer ran out; found once, at the first look after. */
+    private fun sleepEnd(file: Sounding, at: EnginePosition): Long = file.sleepEndMs ?: run {
+        val timings = heldFile?.takeIf { it.surah == held }
+        // Past the last ayah, or with no timings: there is nothing to hear out.
+        val end = timings?.ayahAt(at.ms)?.toMs?.takeIf { it > at.ms } ?: at.ms
+        min(end, file.endMs).also { file.sleepEndMs = it }
     }
 
     /**
@@ -310,6 +466,8 @@ class RadioPlayer(
             file.markMs = seek(file.at(nowMs()))
             return false
         }
+        // Sound is heard: a file lost after this is one more that may be opened anew.
+        triedAgain = false
         radio.value = RadioState.Playing(station.id, seen.place.onAir())
         return !off
     }
@@ -332,15 +490,27 @@ class RadioPlayer(
 
     /** The station or its sound cannot be had: nothing plays, and [state] says whether a connection is what lacks. */
     private suspend fun fail(station: String, error: AppError) {
+        endRun(RadioStop.Error)
         over()
         radio.value = if (error == AppError.Offline) RadioState.NoConnection(station) else RadioState.Failed(station)
     }
 
-    /** The sound was paused from outside the app. */
-    private suspend fun silenced(): Sounding? {
-        over()
-        radio.value = RadioState.Off
-        sound.leave(Sound.Radio)
+    /**
+     * The radio ends by itself, for [why]. When its sound failed in the middle of a file it says that it failed, as
+     * one whose surah could not be had: the engine does not say why it gave up, so that is never said to be the
+     * connection. Otherwise it is off, as when the person stops it: paused from outside the app, or its timer ran
+     * out and the ayah that was on air has been heard to its end. Either way the engine is emptied, so nothing
+     * sounds by itself later, and nothing is tried again from here.
+     */
+    private suspend fun end(station: RadioStation, why: RadioStop): Sounding? {
+        if (why == RadioStop.Error) {
+            fail(station.id, GaveUp)
+        } else {
+            endRun(why)
+            over()
+            radio.value = RadioState.Off
+            sound.leave(Sound.Radio)
+        }
         return null
     }
 
@@ -351,8 +521,79 @@ class RadioPlayer(
         engine.stop()
     }
 
+    // «مؤقت النوم»
+
+    /**
+     * Starts the count for the listening under way from what the person chose, or ends it when that is «off». The
+     * time is a moment on the steady clock, not a number of looks: it holds while the app is in the background.
+     */
+    private suspend fun armSleep() {
+        val mine = run ?: return
+        val minutes = choices.sleepTimer().minutes
+        // Stopped, or another listening, while the choice was being read.
+        if (run !== mine) return
+        disarmSleep()
+        if (minutes == 0) return
+        sleepAt = steady.markNow() + minutes.minutes
+        countdown = scope.launch { countDown() }
+    }
+
+    private fun disarmSleep() {
+        countdown?.cancel()
+        countdown = null
+        sleepAt = null
+        sleepIn.value = null
+    }
+
+    private fun asleep(): Boolean = sleepAt?.hasPassedNow() == true
+
+    /** Says the time left, second by second. The stop itself is decided where the ayah's end is seen ([follow]). */
+    private suspend fun countDown() {
+        while (true) {
+            val left = -(sleepAt ?: return).elapsedNow()
+            if (left > Duration.ZERO) {
+                val seconds = (left.inWholeMilliseconds + MS_PER_SECOND - 1) / MS_PER_SECOND
+                sleepIn.value = seconds.seconds
+                delay(left - (seconds - 1).seconds)
+            } else {
+                // The ayah on air is heard to its end.
+                sleepIn.value = Duration.ZERO
+                delay(tickMs)
+            }
+        }
+    }
+
+    // The listening under way, for the counts
+
+    /** [listened] is the time the radio sounded, on the steady clock: not while its sound was on its way. */
+    private class Run(var looked: ComparableTimeMark) {
+        var listened: Duration = Duration.ZERO
+        var sounding = false
+    }
+
+    private fun count(sounding: Boolean) {
+        val run = run ?: return
+        val now = steady.markNow()
+        if (run.sounding) run.listened += now - run.looked
+        run.looked = now
+        run.sounding = sounding
+    }
+
+    /** The listening under way is over: the timer goes with it, and the counts are told once. */
+    private fun endRun(why: RadioStop) {
+        val ended = run ?: return
+        count(sounding = false)
+        run = null
+        disarmSleep()
+        usage.stopped(why, ended.listened)
+    }
+
     private companion object {
         const val TICK_MS = 100L
+        const val MS_PER_SECOND = 1_000L
+
+        /** The engine gave up on a file: a failure that is not known to be the connection. */
+        val GaveUp: AppError = AppError.Unexpected()
 
         /** The least time between two looks at the engine when a surah is about to end. */
         const val SOONEST_LOOK_MS = 10L

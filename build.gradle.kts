@@ -92,15 +92,6 @@ dependencyAnalysis {
             onUnusedAnnotationProcessors { severity("fail") }
             onRedundantPlugins { severity("fail") }
         }
-        // The ذِكر page is a frame until the radio can play (docs/specs/stage-4-map.md, version 5): it reads nothing
-        // from a use case yet, and every feature is given `:core:domain` by its convention. The version that plays
-        // the radio uses it, and takes this out.
-        project(":feature:dhikr") {
-            onUnusedDependencies {
-                severity("fail")
-                exclude(":core:domain")
-            }
-        }
         project(":app:android") {
             onIncorrectConfiguration {
                 severity("fail")

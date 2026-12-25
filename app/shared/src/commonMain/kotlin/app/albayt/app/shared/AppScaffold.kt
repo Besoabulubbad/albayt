@@ -97,7 +97,7 @@ import kotlin.time.Instant
 /**
  * The app's shell (design v10, brief §4): one history that survives process death, with the main page at its bottom
  * and no tab bar; and one dock for whichever sound is playing, at the bottom of the pages where that sound has its
- * place ([dockShowsOn], ADR 0051).
+ * place ([SoundDock], [dockShowsOn], ADR 0051).
  */
 @Composable
 internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance = Appearance.System) {
@@ -215,10 +215,9 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
                     predictivePopTransitionSpec = { change.backByHand() },
                 )
             }
-            // The dock shows on the main page and on قُرآن's pages, and nowhere else (ADR 0051). On the Mushaf page
-            // the reader's own player bar takes this slot, so the two never stack (Q4b). Where it shows, it stays at
-            // the bottom of the page's column (Z6), in the app's look.
-            if (dockShowsOn(navigator.top)) PageColumn { RecitationDock(navigator, stack, views) }
+            // The dock of the sound that plays, on the main page and in that sound's own place, and nowhere else
+            // (ADR 0051). On the Mushaf page the reader's own player bar takes this slot, so the two never stack.
+            SoundDock(navigator.top, navigator, stack, views)
         }
     }
     InstallLeaveSheet(
@@ -338,11 +337,11 @@ private fun groundOf(reading: Boolean, night: Boolean): Color = when {
  * The dock for the recitation (the board's Q4b, as ADR 0051 changed it): play or pause, the ayah being recited, and
  * close at its end. A tap on the words opens the Mushaf there. Close stops the recitation, as the close of the
  * reader's player bar does, and with that the dock goes; the player's own side counts the stop, once
- * (`ListeningCounts`). It shows while a recitation is under way, playing or paused. The radio and the live take the
- * same slot with their own stages; only one sound plays at a time.
+ * (`ListeningCounts`). It shows while a recitation is under way, playing or paused. The radio takes the same slot
+ * with its own dock ([SoundDock]), and a live will with its stage; only one sound plays at a time.
  */
 @Composable
-private fun RecitationDock(navigator: Navigator, stack: List<NavKey>, views: ScreenViews) {
+internal fun RecitationDock(navigator: Navigator, stack: List<NavKey>, views: ScreenViews) {
     val listening = koinInject<Listening>()
     val playback by listening.state.collectAsState()
     val current = playback.current

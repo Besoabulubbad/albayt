@@ -21,7 +21,8 @@ Built 23 December 2026. The board draws it; these are the decisions on top of th
 - **The moon in the head has light** (owner, 24 December 2026), as on its own page: see "The Moon page" below. South of the equator it is drawn turned round, once the city says so.
 - **The moon is read again** each time the page comes back on screen, since a night may have passed.
 - **The head is the visitor's (H1c)** until accounts exist (stage 5). Its chip says «حسابي» and opens حسابي; the board's «دخول» returns with sign-in.
-- **ذِكر is closed, with a lock,** until its own stage (4), like ضِياء and فُرقان. The board draws it open.
+- **ذِكر is open** (25 December 2026, with the version in which the radio plays), as the board's H1 draws it: its icon in its circle, its name in the colour of the page's words, and nothing at the row's end. A tap opens the ذِكر page (W2c). It was closed, with a lock, until then. Nothing is drawn on the row while the radio plays: no frame gives it a mark for that, and the radio's dock is on this page.
+- **ضِياء and فُرقان are closed, with a lock,** until their stages.
 - **A tap on a closed place** says «قريبًا» in a line of confirmation for four seconds, and goes nowhere. If the person leaves the main page before the four seconds are over, the line goes with the page and is not there on return (mended 25 December 2026: it used to come back for its whole time).
 - **At 200% text** قُرآن's square lies down as a row like the others, as the board draws it.
 - **On a phone on its side** قُرآن stands beside the three rows, so the first screen is whole (Z1): see "Every shape of screen" below.
@@ -55,7 +56,7 @@ Changed 25 December 2026 (ADR [0051](../adr/0051-the-player-closes-from-its-corn
   - **On the iPhone** a call pauses it (AVPlayer pauses itself). The app adds nothing when the call is over: if AVPlayer plays on by itself the recitation goes on, and if not it stands paused until the person plays on. Which of the two it does is to be heard on an iPhone.
   - None of these is an end, and none is counted as one. The silent time is not counted as listening.
   - Read in Media3's documents and source for the version in use, and in Apple's; not yet watched on a phone.
-- The radio and the live take the same slot with their stages, each in its own place: ذِكر's pages and the main page. Only one sound plays at a time ("One sound" below).
+- The radio takes the same slot with its own dock ("The radio's dock" below). **A page that holds the sound's own control shows no dock** (ADR 0051): the reader for the recitation, ذِكر and the radio's page for the radio. A live will take the slot with its stage. Only one sound plays at a time ("One sound" below), so the two docks never show together.
 
 **The player bar in the reader (Q4)**
 
@@ -109,10 +110,21 @@ The player's part is built, 24 December 2026. The two rows are in the sheet of r
 
 **The radio: what its player does (the sound under R1, W2c and the dock)**
 
-The player's part is built, 25 December 2026. Nothing in the app starts it yet: its page, its card and its dock come with their own versions ([the map of stage 4](stage-4-map.md)), and where "on air now" comes from is not decided (the map's points 1 to 5 and 9).
+Built 25 December 2026, and since the same day started by the radio's card, its own page and stopped by its dock ("ذِكر", "The radio's own page" and "The radio's dock" below). Where "on air now" comes from is ADR [0052](../adr/0052-the-radio-place-is-worked-out-from-a-schedule-and-the-clock.md)'s: it is worked out on the phone.
 
-- **A station is a table and a start.** The table says, for each surah, which part of its file is on air: where it begins in the file and how long it lasts. The start is a moment at which the first surah began. From these two and the clock, every phone works out the same surah and the same place in it. Both are given to the player, and are the same for every phone: a place on air is never worked out from the timings one phone happens to hold.
-  - **Which length a surah has on air is not chosen here,** nor whether what a file holds before its first ayah is on air (the map's points 7 and 8). Whoever fills the table says both.
+- **A station is a table and a start.** The table says, for each surah, which part of its file is on air: where it begins in the file and how long it lasts. The start is a moment at which the first surah began. From these two and the clock, every phone works out the same surah and the same place in it. Both are the same for every phone: a place on air is never worked out from the timings one phone happens to hold.
+  - **The table is in the app** (ADR 0052). It is made when the app is built, from the reciter's own timings, the ones the `recitation` function answers with; the timings file itself is not in the app. A test holds the app's table to those timings surah by surah, so the two cannot part.
+  - **A surah is on air from the beginning of its file to the end of its last ayah.** What is recited before the first ayah is on air too. The three surahs whose first ayah the timings start a little below zero (19, 23 and 30) are on air from zero, like the others.
+  - **One whole loop is 25 hours, 24 minutes and 57.314 seconds** (91,497,314 ms) for the one station there is, علي جابر.
+  - **Every loop began on 1 January 2026 at 00:00 UTC.** That moment is one number in the app. Changing it, or a station's table, changes what every phone plays at the moment its update is installed; neither is changed without saying so in the version's notes.
+  - **Nothing is asked of anyone to know what is on air,** so a station is known with no connection, and no server learns who listens.
+- **Whose clock.** The phone's, corrected (ADR 0052).
+  - **Whenever the `recitation` function answers,** the answer's own time is read (its `Date` header, whole seconds), at the moment the answer's head arrives, and the radio's clock is that time from then on, counted on the phone's steady clock: the one that does not jump when the person changes the phone's time, and does not stand still while the phone sleeps. Any answer of the function teaches it, also one that refuses.
+  - **With no answer yet** (every surah downloaded, or no connection) the phone's own clock is used as it is. A phone whose clock is wrong then plays another moment than its neighbours, without knowing; it is right again with the first answer.
+  - **An answer's time is a moment the true time had surely reached:** it is cut to the second and was on its way for a moment. So a later answer is taken when it says a later time than the radio's clock does by then, and left alone when it says an earlier one; and what was learned more than an hour ago gives way to the next answer whatever it says.
+  - **An absurd time is ignored:** one before 1 January 2026 or from 1 January 2100 on, and a header that is missing or not written as a server writes it. It is not compared with the phone's clock: a phone whose clock is days wrong is the phone this is for.
+  - **It lasts as long as the app runs.** Nothing of it is kept on the phone. Only the radio reads this clock: the recitation's timer, the moon and everything else stay on the phone's own.
+  - **A phone that is corrected while it plays** finds itself off the air at its next look, and joins the present ("Staying on the air" below).
 - **Joining.** From the tap: the station is asked for, then the surah on air, then its file is opened. Only then is the place asked for again, so a file that opens late is joined where the air is by then, not where it was at the tap. If the air has gone on to the next surah meanwhile, that surah is opened.
   - A seek that itself takes time is aimed that far ahead, and the sound starts when the air arrives there.
   - **What is not taken off:** the wait between the seek and the first sound, when the file is fetched over the internet. It has not been measured on a phone. The stage's proof (version 14) measures it.
@@ -134,20 +146,32 @@ The player's part is built, 25 December 2026. Nothing in the app starts it yet: 
   - **playing,** with the surah on air and the one after it. It is said once sound is heard: the engine no longer waits and its place moves;
   - **failed,** when the station or a surah's sound cannot be fetched;
   - **no connection,** when that is why. It is known only when a request fails: nothing tells the app beforehand that there is no connection. A connection lost while a file plays is said as loading.
-  - **Never the ayah.** The player does not know it: the ayahs' timings are not read for the radio.
+  - **Never the ayah.** What it says holds nothing finer than the surah.
+- **The ayah on air** is worked out when it is asked for, for «افتح السورة التي تُتلى» alone ("The radio's own page" below): the place the schedule gives, read against the timings the surah's file comes with, the same ones the reader's recitation follows.
+  - What is recited before a surah's first ayah counts as its first ayah.
+  - When those timings are not on the phone and cannot be fetched, it is the first ayah of the surah on air.
+  - It is the air's ayah, not this phone's sound's, which may be a moment off it; and it is worked out whether or not the radio plays.
+  - It is never shown as a number on the radio's screens, and never sent.
+- **A file lost in its middle is opened anew by itself, once** (the owner, 25 December 2026: "whenever possible to solve we should solve it"; [errors.md](errors.md), row L2). When the phone's player gives up on a file while it sounds, the radio says that it loads, opens the file again and joins the present: the listening goes on, and what was on air meanwhile is not heard. It is tried once for each loss: after sound has been heard again, a later loss is mended the same way.
+- **A sound that cannot be had ends the radio, and says so.** That is: a surah that cannot be fetched; a file the phone's player cannot open; and a file that was lost, opened anew, and gave up again before any sound came. Then the radio is over, once: nothing sounds and nothing more is tried until the person asks. It says «no connection» when that is what the source said, and «failed» otherwise: the phone's player does not say why it gave up on a file, so that is never said to be the connection.
+- **«مؤقت النوم», the radio's own.** It is another choice than the recitation's, kept apart on the phone; neither changes the other ("One sound" below).
+  - **Its time counts from the start of a listening,** or from the moment it is chosen while the radio plays. The same time chosen again starts it over; «مطفأ» ends the count.
+  - **When the time is up the ayah on air is heard to its end,** by the timings the surah's file came with, and the radio stops there. With no sound at that moment (its file is on its way) it stops at once, and so it does at a surah's end.
+  - **It is counted on the phone's steady clock,** so a correction of the radio's clock in the middle does not move it.
+  - **Nothing starts the radio again but the person.** The choice is kept, and counts anew with the next start.
 - **Downloaded surahs are used first,** with or without a connection: the radio takes its sound from the same source as the recitation (ADR 0034), which gives the phone's own file when it has one.
 - **It plays at the reciter's own speed,** whatever the recitation's speed was last set to.
-- **Counted:** nothing yet. `radio_play` and `radio_stop` are sent when a page can start it.
+- **Counted** ([tracking plan](../analytics/tracking-plan.md), "When the radio is counted"): a listening begins when the radio is asked for while it is not under way, and is over when the person stops it, its timer runs out, another sound begins or it fails. `radio_play` is sent once when it begins, with the control that asked (`dhikr`, `radio`), and `radio_stop` once when it is over, with `user`, `sleep_timer`, `other_sound` or `error` and the time it sounded. That time is what the phone's player itself says was heard: never the wait for the sound, a silence a call made, or anything after a file failed. A play asked for while it plays is the same listening. Nothing of the surah, the ayah or the station is sent.
 
 **Not built yet, for the radio's sound**
 
-- **Where the table and the start come from,** and whose clock the moment is read on (the map's version 6). Until then only tests give the player a station.
 - **A play that comes from outside the app after a stop,** and what the notification and the lock screen offer (version 9).
+- **A second station.** A station is a release for now (ADR 0052): a second reciter's table joins the app when his timings are studied.
 - **Deleting a downloaded surah while the radio plays it.**
 
 **One sound: the recitation and the radio never play together (ADR 0038)**
 
-Built 25 December 2026 on the players' side. Nothing in the app starts the radio yet, so today it changes nothing a person can meet; it holds from the first version that has the radio's page.
+Built 25 December 2026 on the players' side, and met by a person since the version in which the radio plays, the same day.
 
 - **One place knows which sound has the player:** none, the recitation, or the radio. A live joins them with its stage.
 - **Starting one stops the other.** The one that was playing is stopped, not paused: nothing of it is left, as when the person stops it.
@@ -156,10 +180,11 @@ Built 25 December 2026 on the players' side. Nothing in the app starts the radio
   - **The sound that gives way falls silent at the tap,** not when the new sound is ready: the player is emptied before the new sound is fetched.
 - **Nothing returns by itself.** When the sound that took over ends or is stopped, the one it stopped does not come back (the map of stage 4, point 19, is not decided). The person starts it again; the radio then joins the present.
 - **The recitation's speed is its own.** The radio always plays at the reciter's speed. The speed the person chose is kept while the radio plays, also when it is changed meanwhile, and the next recitation has it.
-- **«استمع حتى» and «مؤقت النوم» are the recitation's own.** The count of the timer ends with the recitation the radio stopped, and never stops the radio. The radio's own timer comes with its settings (R3).
+- **«استمع حتى» and «مؤقت النوم» are the recitation's own.** The count of the timer ends with the recitation the radio stopped, and never stops the radio.
+- **Each sound has its own «مؤقت النوم»** (decided 25 December 2026; the map of stage 4, point 34). The recitation's is chosen in «إعدادات القراءة», the radio's on its own page, and each is kept apart on the phone: a person who falls asleep to the radio and reads with a recitation by day does not find one cutting the other short. The radio's stops the radio at the end of the ayah on air, as the recitation's stops a recitation at the end of its ayah.
 - **A stopped recitation's controls touch nothing:** play, pause, the speed and close do not reach the radio's sound.
-- **Counted** ([tracking plan](../analytics/tracking-plan.md), "When listening is counted"): a recitation the radio stopped sends its one `audio_stop` with `other_sound`. Nothing is sent for the radio yet.
-- **Where the dock shows** is ADR 0051's rule, and is not changed here: the radio's dock, when it is built, follows it.
+- **Counted** ([tracking plan](../analytics/tracking-plan.md), "When listening is counted" and "When the radio is counted"): a recitation the radio stopped sends its one `audio_stop` with `other_sound`, and a radio a recitation stopped sends its one `radio_stop` with `other_sound`. Neither is also counted as the person's stop.
+- **Where a dock shows** is ADR 0051's rule for each sound ("The radio's dock" below). Whichever sound takes over, the other's dock goes at the tap.
 
 **The reader's bars (Q2)**
 
@@ -850,37 +875,119 @@ Built 24 December 2026, as the board draws it; the bell on each row joined with 
 - **Eclipses** say their kind, the hour of their peak and their span. An eclipse of the sun says how much of the disc is covered, from the city. An eclipse of the moon says «والقمر يغرب» when the moon is within 2° of the horizon and sinking as the partial phase ends, and «والقمر يشرق» when it is that low and climbing as it begins.
 - Distances are told to the nearest hundred kilometres, as on tonight's page.
 
-### ذِكر, the page's frame (W2c, E3)
+### ذِكر (W2c), with the radio's card that plays in place
 
-Built 25 December 2026 (stage 4, version 5 of [its map](stage-4-map.md)), in `:feature:dhikr`. It is the page's frame and no more: the radio cannot play yet, because where "now" comes from is not decided (the map's version 6). The choices made where the documents are silent are in [design-requests.md](../design-requests.md), "Decided, not asked".
+Built 25 December 2026 in `:feature:dhikr`: first as a frame (stage 4, version 5 of [its map](stage-4-map.md)), and the same day with the radio playing (version 7). The choices made where the documents are silent are in [design-requests.md](../design-requests.md), "Decided, not asked".
 
-- **Nothing on a screen opens it.** The main page's row «ذِكر» stays closed, with its lock and its «قريبًا», until the radio can play (the map's version 7). The page has its key and its name for the counts (`dhikr`), and the app's tests open it by its key. A version handed out with this page in it shows no way to it.
+- **The main page's row «ذِكر» opens it.** Back returns to the main page.
 - **The top bar** has the way back and «الذكر», the page's own title on the board; the main page's row is «ذِكر».
 - **Two cards, side by side,** «تلاوة اليوم» at the start and the radio at the end, as W2c draws them. From large text (150%) they stand one over the other. Whatever does not fit scrolls under the top bar, which stays: on a phone on its side that is from large text on.
-- **«تلاوة اليوم»** is its title, its icon and «قريبًا». A tap does nothing, so it is not a button, and a screen reader hears the two lines as one.
-- **The radio's card is stopped, always.** It shows «القرآن» with the radio's icon, the dial with the play, the station's name, «علي جابر», and one line under it.
-  - **It never says what is on air.** There is no «الآن: سورة …», no on-air dot and no outline: the app does not know what is on air yet, and does not guess.
-  - **Its line is «قريبًا»,** where the board's stopped card has «اضغط للاستماع»: a press cannot play yet, and the card does not promise it.
-  - **A press on the card, or on its dial,** says «قريبًا» in a line of confirmation for four seconds, with the lock, exactly as a closed place of the main page answers, and goes nowhere. Nothing is counted for it: the tracking plan has no event for such a press.
-  - **The two are still two targets,** as they will be: the dial's button, a whole 48, which will play in place; and the rest of the card, which will open the radio's own page (R1).
-- **A screen reader hears** the way back as «رجوع»; «تلاوة اليوم ، قريبًا» as one thing that is not a button; the radio's card as one button, «القرآن ، علي جابر ، قريبًا»; the dial's button apart from it, «شغّل الإذاعة»; and the line «قريبًا», when a press brings it, by itself, without being asked.
-- **The dock for a recitation does not show here** (ADR [0051](../adr/0051-the-player-closes-from-its-corner-and-the-dock-keeps-to-its-place.md)): ذِكر is the radio's place, not the recitation's. A recitation that is playing goes on, as on the Moon's pages. The radio's own dock shows here when it is built (the map's version 8).
+- **«تلاوة اليوم»** is its title, its icon and «قريبًا». A tap does nothing, so it is not a button, and a screen reader hears the two lines as one. It is the only «قريبًا» on the page: nothing here answers a press with it any more.
+- **The radio's card plays in place.** It shows «القرآن» with the radio's icon, the dial, the station's name, «علي جابر», and one line under it. Its dial's button starts the radio and stops it; the rest of the card opens the radio's own page (R1). The two are two targets, the dial's a whole 48.
+
+  | The radio | The dial | The card's line | Dot and outline |
+  |---|---|---|---|
+  | stopped | the play | «اضغط للاستماع» (W2b) | none |
+  | its sound on its way | the two bars, with a ring turning around the button | «يُحمَّل الصوت» | none |
+  | on air | the two bars | «الآن: سورة الكهف» (W2c) | the on-air dot before «القرآن», and the card's outline |
+  | no connection for the surah on air | the play | «تحتاج اتصالًا» (E3) | none |
+  | failed | the play | «تعذّر تشغيل الإذاعة» | none |
+
+  - **A radio has no pause.** The two bars stop it: the sound ends and nothing is kept of where it was. The next press joins the present. A press while the sound is still on its way stops it too.
+  - **The card says the surah on air, never the ayah,** and only while it is heard. The line follows the air into the next surah by itself.
+  - **After a failure the dial is the play again,** and a press tries again. E3 draws the dial faded and off; that is a page that knows it has no connection. This page learns it only from a try that failed, and cannot know that the next one will: a dial that did nothing would leave the person with no way on but the radio's own page.
+  - **The line «لا اتصال الآن» under the top bar (E3) is not drawn.** The page does not watch the connection; the card says what its own try found. With downloaded surahs the radio plays with no connection at all (ADR 0052).
+  - **When the surah's name cannot be read** from the bundled text, the line says «على الهواء» alone. It never guesses a name.
+- **A screen reader hears** the way back as «رجوع»; «تلاوة اليوم ، قريبًا» as one thing that is not a button; the radio's card as one button with its title, the station and its line («القرآن ، علي جابر ، الآن: سورة الكهف»); and the dial's button apart from it: «شغّل الإذاعة», or «أوقف الإذاعة» while it plays or loads, with «يُحمَّل الصوت» as its state while it loads. What is on air is not announced by itself as it changes: it would be spoken over the recitation.
+- **Reduced motion:** the on-air dot does not pulse and the ring does not turn. The dial has no other movement.
+- **No dock shows here,** the radio's or the recitation's (ADR [0051](../adr/0051-the-player-closes-from-its-corner-and-the-dock-keeps-to-its-place.md); "The radio's dock" below). The page holds the radio's own control, the dial of its card, as the reader holds the recitation's bar: one control stops the radio here, not two. A recitation that is playing goes on while the person is here, with no control on the screen, as on the Moon's pages; pressing the dial ends it ("One sound" above).
 - **In the column** like every page but the reader: on a tablet the two cards share the column's 560, not the screen's width.
+- **Counted** ([tracking plan](../analytics/tracking-plan.md)): `screen_view` of `dhikr`; a start from the card is `radio_play` with `dhikr`. Nothing is sent for a press on the card's words but the `screen_view` of the page it opens.
 
 **Not built yet, and why**
 
-- **The radio itself:** playing in place, the line that says what is on air, the outline and the dot while it plays, the dial while the sound is fetched, and the radio's own page (R1). They need the source of "now" (the map's versions 6 and 7).
-- **The page with no connection (E3):** «لا اتصال الآن» under the top bar, the dial off and «تحتاج اتصالًا». A page that plays nothing needs no connection, so it does not say that one is missing. The pieces are in the design system and join with the radio.
 - **Everything under the two cards:** the live's part with «البث المباشر», the live's card, «القادم», and «ذكّرني» with its sheet (X1) come with the live (stage 5). No frame draws the page with nothing scheduled, so until then nothing stands there, and no heading is drawn over an empty place (the map's point 31).
 - **The reciter's line (S0) and the announcement line (O8)** come with stage 5.
-- **The main page's row open,** and a way to the page from anywhere on a screen: with the version in which the radio plays.
+- **«شغّلها عند فتح ذِكر»** is a switch of the radio's settings (R3), which are not built: opening the page starts nothing.
 
 **Checked by**
 
-- `DhikrScreenTest`, which lays the real page out and reads it as a screen reader and a finger do: what each part says, which part asks for what, that nothing says what is on air, how «قريبًا» is said and when it asks to go, the cards at 200%, and the radio's card reached by scrolling on a phone on its side at 200%.
-- `DhikrViewModelTest`; and in the real shell `NavigationJourneyTest` (the row stays closed; the page opened by its key, pressed, and left by Back), `DockJourneyTest` (a recitation plays, and its dock is not on this page), `ScreenViewsTest` (the name `dhikr`).
-- Pictures, on Android and on the iPhone: light and dark at 100, 130 and 200%; on Android also at 320 dp, on a phone on its side at the three sizes, and on a tablet.
-- Not seen on a phone or an emulator: no version that is handed out can reach the page yet.
+- `DhikrScreenTest`, which lays the real page out and reads it as a screen reader and a finger do: what the card says and what its dial is in each of the five states, which part asks for what, that «قريبًا» is said by «تلاوة اليوم» alone, the cards at 200%, and the radio's card reached by scrolling on a phone on its side at 200%.
+- `DhikrViewModelTest`, over the radio's real player and a sound that makes no noise: the dial starts and stops, a new start joins the present, the line follows the air, each failure and the next try, and what is counted.
+- In the real shell: `RadioJourneyTest` (the main page's row opens the page, the card plays in place), `NavigationJourneyTest` (the row, the page, the radio's page, and Back step by step), `DockJourneyTest`, `ScreenViewsTest`.
+- Pictures on Android: every state in light and dark at 100, 130 and 200%; stopped and on air also at 320 dp, on a phone on its side at the three sizes, and on a tablet.
+- Not seen or heard on a phone or an emulator.
+
+### The radio's own page (R1), «إذاعة القرآن»
+
+Built 25 December 2026 (stage 4, version 7 of [its map](stage-4-map.md)), in `:feature:dhikr`. The board draws it on air; the other states are ours, from the words the answers give ([design-requests.md](../design-requests.md), "Decided, not asked").
+
+- **Opened from** the words of the radio's card on the ذِكر page, and from the words of the radio's dock on the main page. Back walks out the way it was entered.
+- **No dock shows here** (ADR 0051): the page holds the radio's own control, its dial.
+- **The top bar** has the way back and «إذاعة القرآن». **The gear is not drawn:** the radio's settings (R3) are not built, and a control whose place does not exist is not drawn.
+- **The head** is the dial, the reciter's name, «علي جابر», one line under it, and under that what comes next:
+
+  | The radio | The dial | The line | Under it |
+  |---|---|---|---|
+  | stopped | the play | «اضغط للاستماع» | nothing |
+  | its sound on its way: from the tap to the first sound, and whenever it waits for more | the two bars, with a ring turning around the button | «يُحمَّل الصوت» | nothing |
+  | on air | the two bars | the on-air dot, then «على الهواء ، الآن: سورة الكهف» | «بعدها: سورة مريم» |
+  | no connection for the surah on air | off: faded, and it cannot be pressed | «الإذاعة تحتاج اتصالًا» | «أعد المحاولة» |
+  | failed | the play | «تعذّر تشغيل الإذاعة» | «أعد المحاولة» |
+
+  - **A radio has no pause.** The two bars stop it, and the next start joins the present ("The radio: what its player does" above).
+  - **«الإذاعة تحتاج اتصالًا» is said only when the surah on air is not on the phone and could not be fetched** (ADR 0052). With that surah downloaded the radio plays with no connection, and says nothing of one.
+  - **«أعد المحاولة» is a start like the dial's.** After a failure that is not the connection the dial is the play too, and either tries again.
+  - **Stopped, the page says «اضغط للاستماع» and no surah.** The app could work out what is on air without playing, but a line that names a surah beside a silent dial reads as if it were playing; and the surah would have to be kept moving on a page where nothing sounds.
+  - **When a surah's name cannot be read** from the bundled text, the line says «على الهواء» alone, and nothing is said of what comes next.
+- **Three rows,** the same in every state:
+  - **«المحطة»** with «علي جابر ، حفص عن عاصم». There is one station, so the row says which and opens nothing: it has no arrow and is not a button. The list of stations (R2) comes with a second station.
+  - **«مؤقت النوم»,** the radio's own ("One sound" above). The row says what is chosen in the radio's own words, «مطفأ», «١٥ د», «٣٠ د» or «ساعة», and while a timer counts the time left, in whole minutes with the one under way counted («بقيت ١٢ دقيقة»), then «حتى نهاية الآية» while the ayah on air is heard out. A press opens the choices in a sheet, the same kind the reading settings use for theirs: the row's name as its head, the four choices, and a check on the one that holds. A press on a choice chooses it and closes the sheet; so does a press on the one that holds, which starts the time of a timer that counts over. It is not drawn until the kept choice is read.
+  - **«افتح السورة التي تُتلى»** with «في المصحف ، لتتابع بعينك». It opens the Mushaf at the ayah on air at that moment, over this page; Back returns here. **The radio is not touched:** it plays on in the reader, or stays off. The reader starts no recitation by being opened, and shows no bar and no dock for the radio in this version (the map's point 20 stays open): the page does not light the ayah or turn with the air. «استمع» there starts a recitation, which ends the radio ("One sound"). It works while the radio is stopped too: the air goes on whether or not anyone listens.
+- **Under the rows:** «كل محطة تقرأ القرآن من أوله إلى آخره ، والجميع يسمع اللحظة نفسها. لا تقديم ولا ترجيع.»
+- **Never an ayah's number** on this page, in any state.
+- **A screen reader hears** the dial's button as on the card («شغّل الإذاعة», «أوقف الإذاعة», its state «يُحمَّل الصوت» or «تحتاج اتصالًا»); the lines as they are written; «المحطة ، علي جابر ، حفص عن عاصم» as one thing that is not a button; the timer's row with what a press does, «تغيير الاختيار»; in the sheet its head as a heading, the choice that holds as selected, and «١٥ د» as «١٥ دقيقة». The words that say the radio could not be had are said by themselves when they come. What is on air, and the time left, are not: they would be spoken over the recitation.
+- **Reduced motion:** the dot does not pulse, the ring does not turn, and the sheet comes without sliding.
+- **Whatever does not fit scrolls under the top bar,** which stays. In the column like every page but the reader.
+- **Counted** ([tracking plan](../analytics/tracking-plan.md), "When the radio is counted"): `screen_view` of `radio`; a start from here, by the dial or by «أعد المحاولة», is `radio_play` with `radio`; «افتح السورة التي تُتلى» is `radio_open_surah`, once for each time the Mushaf is opened. Choosing the timer sends nothing.
+
+**Not built yet**
+
+- **The stations' sheet (R2)** and **the radio's settings (R3)** with their gear.
+- **The radio in the reader:** its dock in the reader's slot, the ayah on air lit and the page turning with it (the map's point 20).
+- **Outside the app:** the notification, the lock screen and the headset's buttons as N1 and G3 draw them (versions 9 and 13).
+
+**Checked by**
+
+- `RadioScreenTest`, which lays the real page out and reads it: the head in each of the five states, the three rows, the timer's sheet, what a screen reader is told, every target's size, the page at 320 dp at the largest text, and every row reached by scrolling on a phone on its side at 200%.
+- `RadioViewModelTest`, over the radio's real player: every state, the timer chosen, kept, counting and stopping the radio at the ayah's end, the Mushaf opened at the ayah on air with the radio playing and stopped and without timings, and what is counted.
+- In the real shell, over the app's own table and loop: `RadioJourneyTest`.
+- Pictures on Android: every state in light and dark at 100, 130 and 200%; stopped, on air, without a connection and the timer's sheet also at 320 dp; on air also on a phone on its side and on a tablet.
+- Not seen or heard on a phone or an emulator.
+
+### The radio's dock
+
+Built 25 December 2026 (stage 4, version 8 of [its map](stage-4-map.md)). The design gives it in words alone ("the station, the surah on air, «على الهواء», and stop"); its drawing is ours ([design-requests.md](../design-requests.md), "Decided, not asked").
+
+- **It shows while the radio plays:** on air, and while its sound is on its way. A radio that is stopped, or that failed, has no dock: there is nothing to stop, and its page says what happened.
+- **It shows on the main page, and today nowhere else** (ADR 0051; decided 25 December 2026, after the first build drew it on ذِكر's pages too).
+  - **A page that holds the sound's own control shows no dock:** the reader for the recitation, ذِكر and the radio's page for the radio. On ذِكر the card's dial stops the radio, on the radio's page its own dial does; a dock under either was a second control for the same thing, and a screen reader met «أوقف الإذاعة» twice.
+  - ذِكر's pages are still the radio's own place: a page of ذِكر with no dial of its own, when one is built, shows the dock.
+  - It does not show on قُرآن's pages, the Moon's, حسابي, الإعدادات and the pages under them.
+- **In the reader the radio plays on with no bar of its own** in this version. The design answers put the radio's dock in the reader's slot; what the page does then is still open (the map's point 20).
+- **The two docks never show together.** Only one sound plays at a time; the shell asks for the dock of the one that plays, and of no other.
+- **Its words are at its start:** the station, by its reciter's name, «علي جابر», over the line the radio's own page has, «على الهواء ، الآن: سورة الكهف», with the on-air dot before it. While the sound is on its way the line is «يُحمَّل الصوت» and there is no dot. Each is one line, cut with «…».
+- **A tap on the words opens the radio's own page,** where the dock is not.
+- **Stop is at its end,** where the recitation's dock has close: what ends the sound and takes the dock away is at the dock's end in both. It is the dock's round button with the two bars, and its only control. It stops the radio, as the dial does, and the dock goes. A screen reader hears «أوقف الإذاعة», and «يُحمَّل الصوت» as its state while the sound is on its way.
+- **It never says an ayah.**
+- **One function says where each sound's dock shows** (`dockShowsOn` in `app/shared`), with a line for every page of the app for each sound: a page added without them does not compile.
+- **Counted:** its stop is the listening's one `radio_stop`, with `user`. The page it opens is counted as reached through the dock (`screen_view` of `radio` from `dock`). It cannot start the radio, so no `radio_play` comes from it.
+
+**Checked by**
+
+- `OnAirDockTest` (the words and stop as two whole targets at every text size at 320 dp, the words heard whole, one control, the same frame as the recitation's dock); `DockJourneyTest`, which walks every page of the app for each sound and reads on each whether that sound's dock is there, and that never more than one control on a page stops the radio; it stops the radio from its dock on the main page, and starts each sound over the other; `RadioJourneyTest` (no dock on ذِكر or on the radio's page; on the main page the dock opens the radio's page and stops the radio).
+- Pictures of the dock on air, loading and with a long name, in light and dark at the three sizes and at 320 dp.
+- Not seen on a phone or an emulator.
 
 ## 1. Home
 
