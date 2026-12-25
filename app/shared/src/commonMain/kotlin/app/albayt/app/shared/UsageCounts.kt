@@ -50,13 +50,16 @@ import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.Navigator
 import app.albayt.core.navigation.NoteKey
+import app.albayt.core.navigation.PictureKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.RadioSettingsKey
+import app.albayt.core.navigation.RulesKey
 import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsKey
 import app.albayt.core.navigation.SettingsMoonKey
 import app.albayt.core.navigation.SettingsTextFormKey
+import app.albayt.core.navigation.SignInKey
 import app.albayt.core.navigation.SourcesKey
 import app.albayt.core.navigation.WhatWeKeepKey
 import kotlinx.coroutines.launch
@@ -81,6 +84,10 @@ internal fun screenName(key: AppNavKey): ScreenName = when (key) {
     // Tonight's page with the reminders' sheet open over it: the same screen, reached from the Moon's settings.
     MoonRemindersKey -> ScreenName.Moon
     AccountKey -> ScreenName.Account
+    // حسابي under the sheet «الدخول» (A4): the screen that asks for an account.
+    SignInKey -> ScreenName.SignIn
+    PictureKey -> ScreenName.Picture
+    RulesKey -> ScreenName.Rules
     SettingsKey -> ScreenName.Settings
     // The pages of الإعدادات, each also opened from its own place: the door says which way was taken.
     SettingsAppearanceKey -> ScreenName.AppearanceSettings

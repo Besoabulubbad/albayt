@@ -43,6 +43,7 @@ import app.albayt.feature.home.resources.home_phase_waning_gibbous
 import app.albayt.feature.home.resources.home_phase_waxing_crescent
 import app.albayt.feature.home.resources.home_phase_waxing_gibbous
 import app.albayt.feature.home.resources.home_quran
+import app.albayt.feature.home.resources.home_sign_in
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -57,8 +58,10 @@ import org.jetbrains.compose.resources.stringResource
  * page is closed, and so nothing here says «قريبًا».
  *
  * - [line] is the one line under the head, when something wants the place; the app's shell decides which.
- * - There are no accounts yet, so the head is the visitor's (H1c). Its chip says «حسابي»: the board's «دخول» comes
- *   with sign-in (stage 5), since until then nothing signs in.
+ * - The head's way to the account follows who is there ([HomeAccount]). In a build with no way to sign in, which is
+ *   every published build until the service exists, its chip says «حسابي»: a chip that said «دخول» would not be
+ *   true. With a way in it is the board's «دخول» (H1c), and for a signed-in person their circle (H1), which says
+ *   «حسابي» aloud.
  * - ذِكر is open, as the board's H1 draws it: its name in `text` and nothing at its row's end. It opens the ذِكر page
  *   (W2c).
  */
@@ -84,9 +87,7 @@ fun HomeScreen(
                         southernSky = moon.southernSky,
                     )
                 },
-                account = HeadAccount.SignIn(stringResource(Res.string.home_account)) {
-                    onIntent(HomeIntent.OpenAccount)
-                },
+                account = headAccount(state.account) { onIntent(HomeIntent.OpenAccount) },
                 line = state.moon?.let { headLine(it, format) },
             )
         },
@@ -97,6 +98,18 @@ fun HomeScreen(
         modifier = modifier,
         // The one line under the head (an update, a role, the word about usage data), when there is one.
         line = line,
+    )
+}
+
+@Composable
+private fun headAccount(account: HomeAccount, open: () -> Unit): HeadAccount = when (account) {
+    HomeAccount.Visitor -> HeadAccount.SignIn(stringResource(Res.string.home_account), open)
+    HomeAccount.MaySignIn -> HeadAccount.SignIn(stringResource(Res.string.home_sign_in), open)
+    is HomeAccount.Person -> HeadAccount.Initials(
+        initials = account.name.orEmpty(),
+        label = stringResource(Res.string.home_account),
+        picture = account.picture,
+        onClick = open,
     )
 }
 

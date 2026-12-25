@@ -58,6 +58,7 @@ import app.albayt.core.designsystem.resources.ic_search
 import app.albayt.core.designsystem.resources.ic_send
 import app.albayt.core.designsystem.resources.ic_settings
 import app.albayt.core.designsystem.resources.ic_share_2
+import app.albayt.core.designsystem.resources.ic_shield
 import app.albayt.core.designsystem.resources.ic_skip_back
 import app.albayt.core.designsystem.resources.ic_skip_forward
 import app.albayt.core.designsystem.resources.ic_sliders_horizontal
@@ -156,6 +157,7 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     Pending(Res.drawable.ic_clock),
     Warning(Res.drawable.ic_circle_alert),
     Info(Res.drawable.ic_info),
+    Rules(Res.drawable.ic_shield), // «قواعد البيت» (A1, A8)
 }
 
 /**

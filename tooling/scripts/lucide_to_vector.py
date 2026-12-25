@@ -51,6 +51,8 @@ ICONS = [
     "pen-line",
     # A person's circle in a live (L3c, S5): the microphone is closed.
     "mic-off",
+    # «قواعد البيت» (A1, A8): the rules, and later a moderator.
+    "shield",
 ]
 
 

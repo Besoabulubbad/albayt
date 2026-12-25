@@ -30,8 +30,11 @@
     <string name="home_phase_waning_gibbous">أحدب متناقص</string>
     <string name="home_phase_last_quarter">تربيع أخير</string>
     <string name="home_phase_waning_crescent">هلال متناقص</string>
-    <!-- The way to حسابي. The board's «دخول» (H1c) comes with sign-in (stage 5): until then nothing signs in. -->
+    <!-- The way to حسابي: the chip's word in a build with no way to sign in, and what a signed-in person's circle
+         says aloud. -->
     <string name="home_account">حسابي</string>
+    <!-- The board's chip (H1c), in a build that has a way to sign in. -->
+    <string name="home_sign_in">دخول</string>
 
     <!-- The two places (the owner, 25 December 2026: ضِياء and فُرقان left the main page) -->
     <string name="home_quran">قُرآن</string>

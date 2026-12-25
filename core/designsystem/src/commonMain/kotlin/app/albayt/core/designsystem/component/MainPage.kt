@@ -72,7 +72,8 @@ sealed interface HeadAccount {
 
     /**
      * Signed in: the person's circle at 40, with their picture ([picture], the number the account keeps) or their
-     * [initials] while they have chosen none. [label] is what it says aloud («حسابي»).
+     * [initials] while they have chosen none. [initials] is the name the person chose, or its letter: the circle
+     * draws its first letter, by the one rule every circle has. [label] is what it says aloud («حسابي»).
      */
     data class Initials(
         val initials: String,
@@ -154,7 +155,7 @@ fun MainHead(
             ) {
                 // What the circle draws is not read out: the button says where it leads.
                 Box(Modifier.clearAndSetSemantics { }) {
-                    Circle(account.initials, Picture.of(account.picture), Measure.avatar, letterOf40())
+                    Circle(firstLetter(account.initials), Picture.of(account.picture), Measure.avatar, letterOf40())
                 }
             }
             is HeadAccount.SignIn ->

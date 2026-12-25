@@ -8,6 +8,7 @@ kotlin {
         commonMain.dependencies {
             api(project(":core:model")) // the moon as the main page shows it
             api(project(":core:common")) // HomeViewModel takes the DispatcherProvider
+            api(project(":core:realtime")) // HomeViewModel follows the session for the head's way to the account
         }
         commonTest.dependencies {
             // The ViewModel test runs the real use case over a fixed sky (see the Konsist rule's note).

@@ -49,6 +49,19 @@ sealed interface MoonPageKey : AppNavKey
 @Serializable data object AccountKey : AppNavKey
 
 /**
+ * حسابي as a visitor has it, with the sheet «الدخول» open over it (A4), as the main page's «دخول» opens it. Back from
+ * the sheet leaves the person on حسابي, where الإعدادات and «عن البيت» are; Back again returns to the main page. A
+ * person who signs in stays on the page, which is then their own.
+ */
+@Serializable data object SignInKey : AppNavKey
+
+/** «صورتك» (A1c): where a signed-in person chooses their picture, opened from حسابي. */
+@Serializable data object PictureKey : AppNavKey
+
+/** «قواعد البيت» (A7): a page of fixed words, opened from حسابي, from «عن البيت» and from the sign-in sheet. */
+@Serializable data object RulesKey : AppNavKey
+
+/**
  * الإعدادات (A3): a short list of rows, each of which opens the page of one place's settings, with the update's row
  * (U7) under them (owner, 26 December 2026).
  */
