@@ -4,8 +4,8 @@ package app.albayt.core.live
  * A reciter sets a live: for a later hour ([at], the moment of the plan's day and minute), or to begin now (null),
  * which puts it straight in his check before going live.
  *
- * PROPOSED (docs/specs/live-rules.md): only a person whose role is «قارئ» sets or begins a live. Whether an owner
- * may recite without that role is not said anywhere.
+ * A «قارئ» sets and begins a live, and so does an owner, who is then that live's reciter with everything the reciter
+ * may do (the owner, 26 December 2026; docs/specs/live-rules.md, "Ruled"). Nobody else does.
  */
 fun openLive(
     id: LiveId,
@@ -17,7 +17,7 @@ fun openLive(
     numbers: LiveNumbers = LiveNumbers(),
 ): Opening = when {
     !by.role.signedIn -> Opening.Refused(Refusal.NeedsAccount)
-    by.role != Role.Reciter -> Opening.Refused(Refusal.NotAReciter)
+    !by.role.recites -> Opening.Refused(Refusal.NotAReciter)
     else -> {
         val live = LiveState(
             id = id,
@@ -64,7 +64,7 @@ private fun Step.asked(by: Asker, ask: Ask, now: Moment): Outcome {
 }
 
 private fun LiveState.knowsRoleOf(by: Asker): Boolean {
-    val asReciter = by.id != reciter || reciterHolds == (by.role == Role.Reciter) || (phase.running && !reciterHolds)
+    val asReciter = by.id != reciter || reciterHolds == by.role.recites || (phase.running && !reciterHolds)
     return asReciter && people[by.id]?.role.let { it == null || it == by.role }
 }
 
@@ -143,7 +143,7 @@ private fun LiveState.breakTells(): List<Tell> =
 /** "The live starts in تلاوة with the chat off" (the brief, 7.8). The reciter is on the stage, and heard. */
 private fun LiveState.begin(by: Asker): Verdict = when {
     by.id != reciter -> no(Refusal.NotTheReciter)
-    by.role != Role.Reciter || !reciterHolds -> no(Refusal.NotAReciter)
+    !by.role.recites || !reciterHolds -> no(Refusal.NotAReciter)
     phase.running -> no(Refusal.AlreadySo)
     else -> yes(
         copy(
@@ -238,7 +238,8 @@ private fun LiveState.dropped(event: Event.Dropped): Step {
 /**
  * "A change takes effect at once, also in the middle of a live" (ADR 0040). PROPOSED (the map of stage 5, point 18):
  * a reciter who loses the role while his live runs is a reciter who is away, from that second, and does not become
- * this live's reciter again; a seat on the stage stays a seat.
+ * this live's reciter again; a seat on the stage stays a seat. "The role" is any that may recite ([Role.recites]):
+ * a «قارئ» whom the server makes an owner stays his live's reciter, and an owner made a member is away.
  */
 internal fun LiveState.roleChanged(person: PersonId, role: Role): Step {
     val present = people[person]
@@ -249,8 +250,8 @@ internal fun LiveState.roleChanged(person: PersonId, role: Role): Step {
     )
     return when {
         person != reciter || phase == Phase.Ended || phase == Phase.AfterChat -> Step(known, told)
-        !phase.running -> Step(known.copy(reciterHolds = role == Role.Reciter), told)
-        role == Role.Reciter || !reciterHolds -> Step(known, told)
+        !phase.running -> Step(known.copy(reciterHolds = role.recites), told)
+        role.recites || !reciterHolds -> Step(known, told)
         else -> {
             val lost = known.copy(reciterHolds = false, reciterLostAt = reciterLostAt ?: asOf)
             val waiting = if (phase == Phase.ReciterAway) Step(lost) else lost.waitingForTheReciter()
