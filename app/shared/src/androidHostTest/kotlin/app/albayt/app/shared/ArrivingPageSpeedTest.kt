@@ -68,6 +68,7 @@ class ArrivingPageSpeedTest {
     private val koin get() = GlobalContext.get()
     private val statements = SqliteStatements()
     private val filesRead = AtomicInteger()
+    private val sampler = TmpArrivalSampler(Thread.currentThread())
 
     @After
     fun close() = stopKoin()
@@ -104,6 +105,7 @@ class ArrivingPageSpeedTest {
         val runs = Arrival.entries.associateWith { mutableListOf<Run>() }
         repeat(RUNS) { walk { arrival, run -> runs.getValue(arrival) += run } }
         Arrival.entries.forEach { println(report(fonts, it, runs.getValue(it))) }
+        println(sampler.report())
         return runs
     }
 
@@ -148,10 +150,19 @@ class ArrivingPageSpeedTest {
             while (!there && frames.size < GIVE_UP) {
                 // What was read on other threads has this long to come back, as it has a frame's time on a phone.
                 Thread.sleep(PACE_MS)
+                val part = when (frames.size) {
+                    in 1..2 -> "1 arriving f1-2"
+                    in 3..6 -> "2 after f3-6"
+                    in 7..20 -> "3 moving f7-20"
+                    in 21..26 -> "4 leaving f21-26"
+                    else -> null
+                }
                 val next = frame {
+                    sampler.tag = part?.let { "${arrival.name} $it" }
                     compose.waitForIdle()
                     compose.mainClock.advanceTimeByFrame()
                     compose.waitForIdle()
+                    sampler.tag = null
                 }
                 frames += next
                 quiet = if (next.worked) 0 else quiet + 1
