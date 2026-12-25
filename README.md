@@ -2,19 +2,22 @@
 
 A calm, non-profit app built around the Quran, in Arabic. The Quran is its only source.
 
-> Work in progress. Nothing is released yet. **[STATUS.md](STATUS.md)** says what is being built now and what is left; [the plan](docs/plan.md) says why and in what order.
+> Work in progress. The Android app is handed out as a file from [the releases](https://github.com/Besoabulubbad/albayt/releases/latest) and updates itself; the stores and the iPhone app come later. **[STATUS.md](STATUS.md)** says what is being built now and what is left; [the plan](docs/plan.md) says why and in what order.
 
 <p>
-  <img src="design/v10/previews/01-H1-light.png" alt="The main page: قُرآن, ذِكر, ضِياء and فُرقان" width="180">
-  <img src="design/v10/previews/20-Q2-light.png" alt="The Mushaf page as printed" width="180">
-  <img src="design/v10/previews/17-Q6-light.png" alt="Search results, each ayah whole" width="180">
-  <img src="design/v10/previews/50-L3a-dark.png" alt="A live recitation, following the reciter verse by verse" width="180">
+  <img src="docs/screenshots/main.png" alt="The main page: the moon, قُرآن and ذِكر" width="180">
+  <img src="docs/screenshots/mushaf.png" alt="The Mushaf page as printed" width="180">
+  <img src="docs/screenshots/index.png" alt="The index of surahs, their names as drawn" width="180">
+  <img src="docs/screenshots/dhikr.png" alt="The Quran radio, on air" width="180">
+  <img src="docs/screenshots/moon.png" alt="Tonight's moon, with its rise and set" width="180">
 </p>
+
+The pictures are of version 0.13.0 on Android.
 
 ## What it does
 
 - **قُرآن:** the printed Madinah Mushaf, page by page. A fast search over the whole Quran, by word, by form or by root. Listening with the recited ayah lit. Study of an ayah: its words and roots, the verses like it, your own notes and collections.
-- **ذِكر:** a Quran radio where everyone hears the same moment, and a live room where a reciter reads, listeners follow the verses as they are recited, and breaks hold questions and talk.
+- **ذِكر:** a Quran radio where everyone hears the same moment. Planned: a live room where a reciter reads, listeners follow the verses as they are recited, and breaks hold questions and talk.
 - **القمر:** tonight's moon, its night of the month, its rise and set, computed on your phone.
 
 ## Principles
