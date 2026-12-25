@@ -80,7 +80,7 @@ Three rhythms (ADR 0043, [the working rhythm](../guides/working-rhythm.md)): eve
 
 ## Speed on the developer's machine
 
-Two tests time the app on the machine that runs the check, with every change. They guard against a change that quietly makes something slower or heavier. Neither is a phone's bar: a phone's is read from a phone.
+Three tests time the app on the machine that runs the check, with every change. They guard against a change that quietly makes something slower or heavier. None is a phone's bar: a phone's is read from a phone.
 
 - **`SearchSpeedTest`** (`app:shared`): a search's first page of results ([search.md](search.md), "Speed").
 - **`ArrivingPageSpeedTest`** (`app:shared`): **the arriving page,** what a page costs as it takes the place of another ([screens.md](../specs/screens.md), "One page gives way to the next").
@@ -94,6 +94,12 @@ Two tests time the app on the machine that runs the check, with every change. Th
     - **Fonts read from files** are not counted: Android's font code gives no place to count from. The one such fault found (below, in screens.md) was found by sampling the main thread's stack during the heavy frames.
     - **The statements** are counted from inside the test's own Android, which a phone does not allow.
   - **On a phone,** the same arrivals are read from the phone's own frame times, with the release build (`adb shell dumpsys gfxinfo <package> framestats`, or the benchmark's frame timing), which also say which frame of a change was late.
+
+- **`MoonPicturesTest`** (`core:designsystem`): **what a moon costs** ([screens.md](../specs/screens.md), "The Moon page").
+  - **What it prints,** the fastest of twenty: the small pictures a month's thirty moons are first drawn from, which is all the main thread ever pays for a moon; and shading a picture at the head's size, a night's, the Moon page's, and the Moon page's on the densest screen, which is done off the main thread. On 25 December 2026: 0.16 ms for the thirty; 0.06, 0.04, 0.82 and 1.46 ms for the four pictures.
+  - **Held on the machine it was measured on:** the thirty in under 1 ms.
+  - **Held on every machine:** what is kept stays under its bound of 4 MB; a picture that arrives draws the moon again and composes nothing; a moon's first frame is its small picture and never empty.
+  - **What it cannot say:** a phone's times, which are several times these; and what drawing the kept picture costs a phone's graphics processor.
 
 ## Changing what the app keeps
 

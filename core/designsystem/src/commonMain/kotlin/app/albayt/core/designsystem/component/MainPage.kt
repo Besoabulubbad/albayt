@@ -51,7 +51,11 @@ import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.TextScales
 import org.jetbrains.compose.resources.painterResource
 
-/** The moon in the head of the main page: tonight's phase, what it says aloud, and where a tap goes. */
+/**
+ * The moon in the head of the main page: tonight's phase, and where a tap on the head goes. [label] is the one
+ * thing the head says aloud, for the moon, the app's name and the line under it together: what the moon is
+ * tonight, and that the head opens the Moon page.
+ */
 data class HeadMoon(
     val lit: Float,
     val waxing: Boolean,
@@ -76,6 +80,14 @@ sealed interface HeadAccount {
  * The head of the main page (the board's H1): the moon at tonight's phase, the app's name in `title` with one line
  * under it in `meta` (the night of the month), and the way to the account at the end. Until the [moon] is known its
  * place is kept by an empty circle, so nothing moves when it arrives.
+ *
+ * **The moon, the name and the line are one target** (owner, 25 December 2026: "currently on main screen I have to
+ * tap on moon to open moon page, make it when we tap on the whole bar"): a press anywhere on them opens the Moon
+ * page, with the design system's own pressed look over all three, and a screen reader is told one thing for them
+ * ([HeadMoon.label]). The way to the account stays a target of its own, 8 from it; the two share no room.
+ *
+ * While the head is on screen the Moon page's own moon is made ready ([MoonMadeAhead]), so the page a press opens
+ * has its moon in its first frame.
  */
 @Composable
 fun MainHead(
@@ -94,28 +106,36 @@ fun MainHead(
         horizontalArrangement = Arrangement.spacedBy(Space.s8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (moon != null) {
-            TouchTarget(
-                Modifier
-                    .semantics { contentDescription = moon.label }
-                    .tappable(CircleShape, Role.Button, moon.onClick),
-            ) {
-                MoonPhase(moon.lit, moon.waxing, BoardMeasure.headMoon, southernSky = moon.southernSky)
-            }
+        val opensTheMoon = if (moon == null) {
+            Modifier
         } else {
-            TouchTarget {
-                Box(Modifier.size(BoardMeasure.headMoon).border(Border.hairline, colors.lineSoft, CircleShape))
-            }
+            Modifier
+                .semantics { contentDescription = moon.label }
+                .tappable(RoundedCornerShape(Radius.inner), Role.Button, moon.onClick)
         }
-        Column(Modifier.weight(1f)) {
-            BasicText(
-                title,
-                style = AppTheme.text.title.copy(color = colors.text),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() },
-            )
-            if (line != null) BasicText(line, style = AppTheme.text.meta.copy(color = colors.textMuted))
+        Row(
+            modifier = Modifier.weight(1f).then(opensTheMoon),
+            horizontalArrangement = Arrangement.spacedBy(Space.s8),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TouchTarget {
+                if (moon != null) {
+                    MoonPhase(moon.lit, moon.waxing, BoardMeasure.headMoon, southernSky = moon.southernSky)
+                    MoonMadeAhead(moon.lit, moon.waxing, BoardMeasure.pageMoon, moon.southernSky)
+                } else {
+                    Box(Modifier.size(BoardMeasure.headMoon).border(Border.hairline, colors.lineSoft, CircleShape))
+                }
+            }
+            Column(Modifier.weight(1f)) {
+                BasicText(
+                    title,
+                    style = AppTheme.text.title.copy(color = colors.text),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() },
+                )
+                if (line != null) BasicText(line, style = AppTheme.text.meta.copy(color = colors.textMuted))
+            }
         }
         when (account) {
             is HeadAccount.Initials -> TouchTarget(
