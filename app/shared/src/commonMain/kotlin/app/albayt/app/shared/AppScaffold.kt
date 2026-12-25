@@ -73,6 +73,7 @@ import app.albayt.core.navigation.MoonPageKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.Navigator
 import app.albayt.core.navigation.PageMeta
+import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.StackNavigator
 import app.albayt.core.navigation.appSavedStateConfiguration
 import app.albayt.core.platform.AppUpdates
@@ -188,7 +189,15 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
             remember { NavEntryDecorator { entry -> InItsPlace(entry.metadata) { entry.Content() } } },
         ),
         entryProvider = entryProvider(fallback = { comingSoon(it, navigator) }) {
-            appEntries(navigator, line, UpdateActions(download, install))
+            // The radio's page opened from the radio's dock in the reader is reached through the dock, as from
+            // the dock on the main page: not from the page under it.
+            val openRadio = {
+                views.through(Entry.Dock) {
+                    navigator.goTo(RadioKey)
+                    stack.toList()
+                }
+            }
+            appEntries(navigator, line, UpdateActions(download, install), openRadio)
         },
     )
 
@@ -225,7 +234,8 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
                 UnansweredLine(onSaid = { cause -> analytics.problem(cause, ProblemPart.App) })
             }
             // The dock of the sound that plays, on the main page and in that sound's own place, and nowhere else
-            // (ADR 0051). On the Mushaf page the reader's own player bar takes this slot, so the two never stack.
+            // (ADR 0051). On the Mushaf page the reader's own player bar takes this slot, or the radio's dock
+            // while the radio plays, which the reader draws itself: so no two ever stack.
             SoundDock(navigator.top, navigator, stack, views)
         }
     }
@@ -396,6 +406,7 @@ private fun EntryProviderScope<NavKey>.appEntries(
     navigator: Navigator,
     line: @Composable () -> Unit,
     update: UpdateActions,
+    openRadio: () -> Unit,
 ) {
     homeEntries(navigator, line)
     moonEntries(navigator)
@@ -406,7 +417,7 @@ private fun EntryProviderScope<NavKey>.appEntries(
         val shelf = shelfList(navigator)
         IndexShelf(rows = shelf.rows, over = shelf.sheets)
     }
-    mushafEntries(navigator)
+    mushafEntries(navigator, openRadio)
     shelfEntries(navigator)
     dhikrEntries(navigator)
 }

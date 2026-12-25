@@ -135,6 +135,7 @@ class MushafViewModelTest {
         screenReader,
         notes(quran),
         Analytics(sent),
+        silentRadio(),
     )
 
     private companion object {

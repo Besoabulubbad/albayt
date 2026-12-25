@@ -27,14 +27,14 @@ Built 24 December 2026, as the board draws them. They replace the bar that held 
 
 Built 24 December 2026, by point B.6 of the design's answers. Where that point is silent, what was chosen is in [design-requests.md](../../design-requests.md), "Decided, not asked".
 
-- **The top bar is the one that leaves:** back, search and the ⋮. The line over the page and the page bar belong to the page and always stay. The recitation's player bar is not the page's bar and stays too.
+- **The top bar is the one that leaves:** back, search and the ⋮. The line over the page and the page bar belong to the page and always stay. The recitation's player bar is not the page's bar and stays too, and so does the radio's dock, which has that bar's slot while the radio plays.
 - **When it leaves:**
   - 4 seconds after the last touch on the screen. Every touch starts the 4 seconds again, whatever it touched, and they do not run while a finger is on the screen.
-  - When a page is turned, by a swipe or by the recitation moving on to the next page.
+  - When a page is turned, by a swipe, or by the recitation or the radio moving on to the next page.
 - **A tap outside the words:**
   - With an ayah selected, it clears the selection, as before, and leaves the bar as it is.
   - With none selected, it hides the bar if it shows, and shows it if it is hidden.
-  - Outside the words is the paper around the words and between them, the line over the page, the page bar, and the top bar's own room, between its controls and when it is hidden. The player bar is not: a tap on it between its controls does nothing.
+  - Outside the words is the paper around the words and between them, the line over the page, the page bar, and the top bar's own room, between its controls and when it is hidden. The player bar is not, nor is the radio's dock: a tap on either between its controls does nothing.
   - A tap is a finger that came down and went up in one place. A finger that moved is not one, also where nothing scrolls.
 - **A tap on an ayah** selects it, and brings the bar back if it was hidden.
 - **What holds the bar.** While any of these lasts the bar does not leave, by the wait, by a page turn or by a tap:
@@ -65,8 +65,8 @@ Built 24 December 2026, as the board draws it; its two listening rows on 25 Dece
 - **The look is read before the reader draws anything:** its page never opens in one look and jumps to another. The page's colour is read before the app draws at all, with the app's own look.
 - **«لون الصفحة» changes the Mushaf page's own colours, and nothing of the app's look.** «كالتطبيق» is the default: the page is light in a light app and dark in a dark one. «فاتح» and «داكن» give the page its light or dark set whatever the app's look (`mushafPage`, eight colours a side).
   - **With the page:** its paper and ink, the bands behind a selected and a recited ayah, the surah band, the frame of pages 1 and 2, the line over the page, the page bar, the line of the fonts' progress, and the top bar's icons, which are drawn on the paper.
-  - **On the page's side too,** since they stand on the paper: the words and the button of a page that could not be opened, the focus ring of the top bar's controls, the ayah bar and the line of confirmation, which are filled with the ink of the ground under them, and the reader's player bar, which stands in the page's own column between the page and its page bar. On a dark page in a light app they look as they do in a dark app: a dark page does not carry a white player bar.
-  - **The app's look, as everywhere:** every sheet, «إعدادات القراءة» itself included. A sheet comes over the scrim, not on the paper. The dock is the app's too.
+  - **On the page's side too,** since they stand on the paper: the words and the button of a page that could not be opened, the focus ring of the top bar's controls, the ayah bar and the line of confirmation, which are filled with the ink of the ground under them, and the reader's player bar, which stands in the page's own column between the page and its page bar, and the radio's dock when it has that slot ("The radio on the Mushaf page", below). On a dark page in a light app they look as they do in a dark app: a dark page does not carry a white player bar.
+  - **The app's look, as everywhere:** every sheet, «إعدادات القراءة» itself included. A sheet comes over the scrim, not on the paper. The dock under the app's other pages is the app's too.
   - **Behind the phone's own bars,** in the reader, the ground is the page's paper in that colour, and the bars' icons are light on a dark page and dark on a light one. Outside the reader both are the app's, as before. On the iPhone the icons do not follow the page yet (below).
 - **«أبقِ الشاشة مضيئة» is on until the person turns it off.** While it is on, the phone does not dim or lock by itself as long as the reader is the screen in front.
   - It is let go the moment the reader is left (Back, or another page opened over it, such as the search or «التنزيلات»), the moment the app goes to the background, and the moment the switch is turned off. It is held again when the reader comes back to the front.
@@ -79,6 +79,58 @@ Built 24 December 2026, as the board draws it; its two listening rows on 25 Dece
 - **Its size.** The sheet is as tall as what it holds and never more than nine tenths of the screen; on a short screen or at large text its content scrolls inside it (Z5). It has no main button, so nothing is pinned.
 - **Other states.** Everything here is on the phone: nothing loads, nothing needs a connection or an account, and there is no empty form. A choice cannot fail in a way a person could act on.
 - **Counted** (tracking plan, `setting_change`): `page_colour` (`app`, `light`, `dark`), `keep_screen_on` and `hide_bars` (`on`, `off`), `listen_until` (`surah_end`, `hizb_end`, `quarter_end`) and `sleep_timer` (`off`, `15`, `30`, `60`), once each time the setting changes. A choice made again is no change and sends nothing. «الهوامش» is not in the plan and sends nothing.
+
+### The radio on the Mushaf page
+
+Built 26 December 2026 (stage 4 of [its map](../stage-4-map.md), point 20; the owner, the same day: "ayah on air lit in the reader"). The design's answers give it in one sentence: on the Mushaf page "the radio's dock sits in that same slot" as the player bar. What the page does with the air is the owner's ruling; what was chosen where both are silent is in [design-requests.md](../../design-requests.md), "Decided, not asked".
+
+- **While the radio plays, its dock stands in the player bar's slot:** between the page and its page bar. It is the dock the radio has on the main page ([ذِكر and the radio](dhikr.md), "The radio's dock"): the station by its reciter's name, «علي جابر», over «على الهواء ، الآن: سورة البقرة» with the on-air dot, and stop at its end.
+  - **It is the page's one control of the radio,** and the reader draws it itself. So the app's shell draws no dock under the Mushaf page, for either sound (ADR 0051: a page that holds the sound's own control shows no dock).
+  - **Stop** ends the radio, as its dial does. The dock goes and the page has its height back. A screen reader hears «أوقف الإذاعة».
+  - **A tap on its words** opens the radio's own page (R1) on top of the Mushaf; Back returns to the page ([the one history](main-page.md)). The radio plays on.
+  - **While its sound is on its way** the line is «يُحمَّل الصوت», there is no dot, a ring turns around the button, and the button still stops. When the surah's name cannot be read the line is «على الهواء» alone.
+  - **It never says an ayah.** The page lights it.
+  - **It takes the page's side,** as the player bar does: dark on a dark page, light on a light one, whatever the app's look.
+  - **A tap on it beside its two parts does nothing,** as on the player bar: it is not the page's paper.
+  - **It is as wide as the player bar is:** the page's own width, 10 from its sides, also on a phone on its side and on a tablet. It grows with the text size, which the player bar does not: 74 tall at 100%, 83 at 130% and 107 at 200% (measured on the laid-out dock), where the player bar is 98 at every size. The page over it has that much less height while the radio plays.
+  - **It is under every page of the Mushaf,** whichever way the reader was opened: from «افتح السورة التي تُتلى», from the index, from a search.
+- **The ayah on air is lit as a recited ayah is lit:** the same band, behind the ayah's own words in their printed shape, placed by the ayah's words on the page like every lit ayah.
+  - **Which ayah.** The one this phone's sound is in, read against the timings the surah's file came with, the same ones a recitation follows. What is recited before a surah's first ayah is lit as its first ayah, as on a recitation.
+  - **Only while that is the ayah on air.** This phone's sound is kept within 2 seconds of the air ([listening](listening.md), "Staying on the air"), so the light changes with what is heard, and never more than 2 seconds from the air's own change.
+- **Nothing is lit while the ayah on air is not known. An ayah is never guessed.** The dock still shows, since the radio plays. That is:
+  - **while the sound is on its way:** from the tap to the first sound, whenever it stops to fetch more, and in the gap between two surahs;
+  - **while this phone is off the air:** more than 2 seconds from it, after the one try to bring it back did not hold (a connection too slow to keep the present). It lights again at the surah's end, where it joins the air;
+  - **until the radio's clock has been corrected** by an answer of the `recitation` function (ADR [0052](../../adr/0052-the-radio-place-is-worked-out-from-a-schedule-and-the-clock.md), "Whose clock"). On the phone's own clock, which may be wrong, what this phone plays is not known to be what is on air. **So a phone that holds every surah it plays and has had no answer since the app started lights nothing,** though the radio plays: the first surah it fetches over the internet, for the radio or for a recitation, corrects the clock, and the ayah is lit from the next look.
+- **While the radio plays, the verse the page was opened at is not lit either.** A still ayah beside a sound that moves reads as the ayah being heard; «افتح السورة التي تُتلى» opens the page at the ayah the air was in at the tap, which with no timings is the surah's first. With no sound under way it is lit again, as after a recitation.
+- **The page turns with the air by the rule it follows a recitation with.** There is one rule, for both:
+  - The reader turns to the page of the ayah that is heard only while it is on the page of the ayah heard before it: it is following along.
+  - **Turned away by hand,** or opened elsewhere, it stays where it is. The ayah on air is lit on its own page, which is not the one in front.
+  - **Following is taken up again** by turning back to the page of the ayah on air: the next ayah on another page turns the reader.
+  - **A gap does not end it.** The ayah last lit is remembered while the sound is on its way, so a reader that was following turns when the sound comes back on the next page.
+  - **The next surah** is followed in the same way: the dock names it, its first ayah is lit, and the page turns to it. After the Mushaf's last surah the first is on air, and a reader that was following turns to the first page.
+  - A turn made for the radio hides the top bar and moves the reading's place, as one made for a recitation does. On a phone on its side the lit ayah is brought into sight on the scrolled page, as a recited one is.
+- **One sound** ([listening](listening.md), "One sound"). «استمع» on an ayah starts a recitation, which ends the radio at the tap: its dock goes, the recitation's player bar has the slot, and the ayah being recited is the one that is lit. The radio does not come back by itself.
+- **A radio that cannot go on.** Its dock goes, as everywhere. Since nothing else on this page would say why, the line at the page's foot says it once, in the words of the radio's own page: «تعذّر تشغيل الإذاعة», or «الإذاعة تحتاج اتصالًا» when the next surah is not on the phone and could not be fetched. It stays four seconds, has nothing to press, and a screen reader is told it. A reader opened after the radio failed says nothing. A radio the person stopped, or that gave way to a recitation, or that its timer stopped, says nothing either.
+- **A screen reader** hears the dock as on the main page: the station and the line as one button, and «أوقف الإذاعة», with «يُحمَّل الصوت» as its state while the sound is on its way. The ayah on air is not announced as it changes: it would be spoken over the recitation. The lit ayah has no words of its own for a screen reader, as a recited one has none.
+- **Reduced motion:** the dot does not pulse and the ring does not turn; the page turns at once, as for a recitation.
+- **Counted** ([tracking plan](../../analytics/tracking-plan.md), "When the radio is counted"): the dock's stop is the listening's one `radio_stop`, with `user`; the radio's page opened from its words is a `screen_view` of `radio` from `dock`. Nothing of the ayah on air, the surah or the page is sent, and no event is new.
+- **It is not verse tracking.** Nothing listens to the sound: the ayah comes from the reciter's timings and the phone's place in the file. [The live's tracking](../../testing/verse-tracking.md) is another thing, and its page does not apply here; its first promise, that nobody sees a guess, is kept here too.
+
+**Not built yet**
+
+- **Lighting the ayah on a phone whose clock was never corrected** (every surah downloaded, no answer of the server since the app started). It needs a time that does not come from fetching a surah; ADR 0052 leaves that phone on its own clock.
+- **The words of a tap on the lit ayah.** It is an ayah like any other: a tap selects it, and «استمع» on it starts a recitation.
+- **Outside the app:** nothing of the ayah on air is in the notification or on the lock screen.
+
+**Checked by**
+
+- `RadioListeningTest` in `core/audio`, over the radio's real player: the ayah said while it is heard and into the next surah, and none while the sound is on its way, off the air, on a clock that was not corrected, stopped or failed.
+- `RadioOnPageModelTest`, over the app's own radio and recitation: the dock and the lit ayah in every state above, the page turning, turned away and taken up again, the gap and the next surah, stop, a recitation started over it, both failures, and what is counted.
+- `RadioOnPageTest`, which lays the real reader out: where the dock stands, what it says in each state, its two targets, the tap beside them, the page's height given back, never with the player bar, the largest text on the narrowest phone, and a phone on its side.
+- In the real shell, over the app's own table and loop: `RadioJourneyTest` (from «افتح السورة التي تُتلى» the ayah on air is lit, moves down the page with the air, the page turns at its end, a page turned by hand stays and following is taken up again, «استمع» stops the radio; on a clock that was never corrected the dock shows and nothing is lit; the dock in a reader opened from the index opens the radio's page and stops the radio) and `DockJourneyTest` (on every page of the app, one control stops the radio where there is one and never two). The lit ayah is read there from the picture of the screen.
+- Pictures on Android: the page with the dock and the ayah on air lit in light and dark at 100, 130 and 200%, also at 320 dp; the sound on its way; the ayah not known; a page set apart from the app; the line of a radio that failed.
+- The scripted drive `tooling/flows/radio-in-reader.yaml`, written and not yet run.
+- Not seen or heard on a phone or an emulator.
 
 ### The ayah bar, «علامة» and «أضف إلى مجموعة» (Q3, Q3c, Q3d)
 

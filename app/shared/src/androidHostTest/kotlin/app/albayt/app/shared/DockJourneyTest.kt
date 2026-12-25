@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -94,10 +95,11 @@ import kotlin.time.Instant
  * on: not ذِكر's pages either, which are the radio's place and not the recitation's. On the main page the dock is
  * closed, and with that the recitation is over, playing or paused, and is counted once.
  *
- * **The radio** is started from its card on the ذِكر page. The same walk: its dock is on the main page and on no
- * other. It is not on ذِكر nor on the radio's own page, which hold the radio's dial, as the reader holds the
- * recitation's bar: there the dial is the one control. It is not on قُرآن's pages, and not in the reader, where the
- * radio plays on with no bar. On the main page its stop ends it, and the dock goes. The two docks never show
+ * **The radio** is started from its card on the ذِكر page. The same walk: its dock is on the main page, and in the
+ * reader, which holds it itself in its player bar's slot (docs/specs/screens/reader.md, "The radio on the Mushaf
+ * page"). It is not on ذِكر nor on the radio's own page, which hold the radio's dial, as the reader holds the
+ * recitation's bar: there the dial is the one control. It is not on قُرآن's other pages. Wherever it is, one control
+ * stops the radio and never two. On the main page its stop ends it, and the dock goes. The two docks never show
  * together: starting one sound takes the other's dock away.
  *
  * The pages walked are the keys the app saves and restores ([appNavSerializersModule], which a Konsist test holds to
@@ -199,7 +201,7 @@ class DockJourneyTest {
     // ---- Where the radio's dock shows
 
     @Test
-    fun the_radios_dock_is_on_the_main_page_and_on_no_page_of_the_quran_nor_in_the_reader_where_it_plays_on() {
+    fun the_radios_dock_is_on_the_main_page_and_in_the_reader_and_on_no_other_page_of_the_quran() {
         runBlocking { GlobalContext.get().get<AyahActions>().newCollection(COLLECTION, listOf(AyahKey(1, 2))) }
         runBlocking { GlobalContext.get().get<NotesRepository>().put(NotePlace(1, 2, 2), "ملاحظة") }
         startTheRadio()
@@ -351,8 +353,9 @@ class DockJourneyTest {
 
     /**
      * A page of the app: the [walk] it is seen on, the [way] to it from the main page, [landmark], which only it
-     * shows, and whether ADR 0051 gives it the recitation's [dock], and the [radio]'s. A page with the radio's [dial]
-     * holds the radio's own control, and so has no dock for it.
+     * shows, and whether it has the recitation's [dock], and the [radio]'s: the shell's, by ADR 0051, or the one the
+     * reader holds itself while the radio plays. A page with the radio's [dial] holds the radio's own control, and so
+     * has no dock for it.
      */
     private data class Place(
         val walk: Walk,
@@ -372,8 +375,9 @@ class DockJourneyTest {
 
     /**
      * ADR 0051, page by page, for each sound. The recitation's dock is on the main page and on قُرآن's pages; the
-     * reader has its own bar; no other page has it. The radio's is on the main page and on no other: ذِكر's two
-     * pages have its dial. No `else`: a new page is decided here, for both, before this compiles.
+     * reader has its own bar; no other page has it. The radio's is on the main page and in the reader, which draws
+     * it in its player bar's slot; ذِكر's two pages have its dial. No `else`: a new page is decided here, for both,
+     * before this compiles.
      */
     @Suppress("CyclomaticComplexMethod") // one line for each page: the list is the point
     private fun place(key: AppNavKey): Place = when (key) {
@@ -385,7 +389,8 @@ class DockJourneyTest {
         is CollectionKey -> quran("خيارات المجموعة", dock = true, QURAN, "المرجعيات", COLLECTION)
         // The page a note is written on, opened from its row on the shelf: one of قُرآن's pages.
         is NoteKey -> quran("خيارات الملاحظة", dock = true, QURAN, "المرجعيات", NOTED)
-        is MushafKey -> quran(OF_ALL, dock = false, QURAN, FIRST_SURAH)
+        // The reader has its own bar for a recitation, and holds the radio's dock in that bar's slot.
+        is MushafKey -> quran(OF_ALL, dock = false, QURAN, FIRST_SURAH).copy(radio = true)
         // ذِكر's pages are the radio's place, not the recitation's. Each holds the radio's dial, so neither has the
         // radio's dock either. The radio's own page opens from the words of its card.
         DhikrKey -> Place(Walk.Dhikr, listOf(Step(DHIKR)), landmark = "تلاوة اليوم", dock = false, dial = true)
@@ -479,9 +484,10 @@ class DockJourneyTest {
             see(place.landmark)
             assertEquals(place.radio, radioDockShows(), "the radio's dock on the page of $key")
             assertFalse(dockShows(), "no recitation plays: its dock is on no page, the page of $key included")
-            // Neither the recitation's dock nor the reader's player bar: the reader has no bar for the radio.
+            // Neither the recitation's dock nor the reader's player bar: the radio's dock has that slot.
             assertFalse(shows(CLOSE), "no control of the recitation on the page of $key")
             // One control stops the radio where there is one, and never two: the dock's, or the page's own dial.
+            // In the reader that is the dock the reader draws: the shell adds none under it.
             val stops = compose.onAllNodes(hasContentDescription(STOP_RADIO)).fetchSemanticsNodes().size
             assertEquals(if (place.radio || place.dial) 1 else 0, stops, "what stops the radio on the page of $key")
             assertTrue(radio.state.value is RadioState.Playing && sound.playing, "the radio plays on, on $key")
@@ -542,7 +548,14 @@ class DockJourneyTest {
         tap("استمع")
         // The reader's own bar, with its close, and no dock under it.
         see(CLOSE)
-        compose.waitUntil(WAIT) { listening.state.value.active && sound.playing }
+        // When the sound does not come, the failure says what the player held: a wait that only ran out says
+        // nothing (26 December 2026: it ran out twice in four whole runs beside the page check, and never alone).
+        try {
+            compose.waitUntil(WAIT) { listening.state.value.active && sound.playing }
+        } catch (e: ComposeTimeoutException) {
+            val held = "${listening.state.value}, playing=${sound.playing}, stops=${sound.stops}"
+            throw AssertionError("no sound: $held", e)
+        }
         assertFalse(dockShows(), "the reader has its player bar, not the dock")
         home()
         see(DOCK_LINE)

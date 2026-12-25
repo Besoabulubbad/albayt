@@ -36,8 +36,9 @@ import app.albayt.core.navigation.WhatWeKeepKey
  * phone's notification and on its lock screen.
  *
  * **A page that holds the sound's own control shows no dock** (ADR 0051): the reader for the recitation, which has
- * its player bar; ذِكر and the radio's own page for the radio, which have its dial. Two controls for one sound on
- * one page would say the same thing twice. So today the radio's dock shows on the main page alone; a page of ذِكر
+ * its player bar; ذِكر and the radio's own page for the radio, which have its dial; and the reader for the radio
+ * too, which draws the radio's dock itself in its player bar's slot. Two controls for one sound on one page would
+ * say the same thing twice. So today the shell's dock for the radio shows on the main page alone; a page of ذِكر
  * that has no dial of its own, when there is one, will show it.
  *
  * This function alone decides it. Every page has its own line for each sound: a page added to the app without one
@@ -108,8 +109,9 @@ private fun radiosDockShowsOn(key: AppNavKey): Boolean = when (key) {
     DownloadsKey -> false
     is CollectionKey -> false
     is NoteKey -> false
-    // The reader: the radio plays on there with no bar of its own in this version. Whether the radio's dock takes
-    // the reader's slot, as the design answers say, is still open (the map of stage 4, point 20).
+    // The reader holds the radio's own control while the radio plays: its dock, in the slot of the reader's
+    // player bar, drawn by the reader itself, on the page's side (design answers, "the radio's dock sits in that
+    // same slot"; docs/specs/screens/reader.md, "The radio on the Mushaf page"). So the shell draws none under it.
     is MushafKey -> false
     // The Moon's pages.
     MoonKey -> false

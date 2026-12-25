@@ -149,6 +149,8 @@ import org.jetbrains.compose.resources.stringResource
  *   bar's controls, the words of a page that failed, the ayah bar and the line of confirmation, which are filled
  *   with the ink of the ground under them, and the player bar, which stands in the page's own column over its page
  *   bar. The sheets come over the scrim and keep the app's look.
+ * - While the radio plays, its dock stands in the player bar's slot and the ayah on air is lit
+ *   (docs/specs/screens/reader.md, "The radio on the Mushaf page").
  */
 @Composable
 fun MushafScreen(
@@ -251,7 +253,12 @@ private fun Reader(
                         Pages(state, opening, format, onIntent, PageShape(margin, scrolled))
                     }
                     // The player bar stands on the paper, between the page and its page bar: the page's side too.
-                    if (state.playback.active) OnPaper { Player(state, format, onIntent, reducedMotion) }
+                    // While the radio plays its dock has that slot (one sound: never the two).
+                    val radio = state.radio
+                    when {
+                        state.playback.active -> OnPaper { Player(state, format, onIntent, reducedMotion) }
+                        radio != null -> OnPaper { RadioDock(radio, onIntent, reducedMotion) }
+                    }
                     if (!wide) PageNumber(state.current ?: opening, format, margin)
                     FontsLine(state, format)
                 } else if (state.failed) {
@@ -328,7 +335,7 @@ private fun Pages(
             onIntent(MushafIntent.Shown(index + 1, turned = true))
         }
     }
-    // The reader turns to the page of the ayah being recited.
+    // The reader turns to the page of the ayah being recited, or of the ayah on air.
     val lessMotion = LocalReducedMotion.current
     LaunchedEffect(state.follow) {
         val page = state.follow ?: return@LaunchedEffect
@@ -459,10 +466,10 @@ private fun PageBody(
     Box(Modifier.fillMaxSize().then(edges)) {
         when (val page = state.pages[number]) {
             is ScreenState.Content -> PrintedPage(
-                // The ayah being recited is lit; otherwise the verse a jump landed on.
+                // The ayah being recited is lit, or the one on air; with no sound, the verse a jump landed on.
                 lines = lines(
                     page.data,
-                    state.playback.current ?: state.highlight,
+                    state.lit,
                     selection(state),
                     font,
                     basmalaFont,

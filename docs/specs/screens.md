@@ -19,7 +19,7 @@ The page grew to 34,000 words, so on 26 December 2026 it was divided by place, i
 |---|---|
 | [The main page and the one history](screens/main-page.md) | The main page (H1, H1c) and the app's one history · One history |
 | [Listening: the dock, the player bar, the radio's sound](screens/listening.md) | The dock (Q4b) · The player bar in the reader (Q4) · «استمع حتى» and «مؤقت النوم»: what the player does (Q5's two listening rows) · The radio: what its player does (the sound under R1, W2c and the dock) · One sound: the recitation and the radio never play together (ADR 0038) · The two listening rows (Q5) |
-| [The reader](screens/reader.md) | The reader's bars (Q2) · The reader's bars hide by themselves (Q2, Z2) · «إعدادات القراءة» (Q5) · The ayah bar, «علامة» and «أضف إلى مجموعة» (Q3, Q3c, Q3d) |
+| [The reader](screens/reader.md) | The reader's bars (Q2) · The reader's bars hide by themselves (Q2, Z2) · «إعدادات القراءة» (Q5) · The radio on the Mushaf page · The ayah bar, «علامة» and «أضف إلى مجموعة» (Q3, Q3c, Q3d) |
 | [قُرآن: the index, the search, the downloads](screens/quran.md) | The index, سورة and الجزء (Q1, Q1b) · The search before typing, and a typed place (Q6c, Q6b) · The results of a search (Q6, Q6r, the results of Q7) · «التنزيلات» (Q10, Q10b) |
 | [The shelf and notes](screens/shelf.md) | «المرجعيات»: the shelf's tab, and one collection opened (Q1c, Q9, E1) · Notes (Q3b's «ملاحظة», Q1c's «ملاحظاتي», E1) |
 | [The shell: failures, page changes, shapes of screen, the update](screens/shell.md) | A failure no page answers: the shell's line · One page gives way to the next · Every shape of screen: the column, the phone on its side, sheets (Z1, Z5, Z6) · The app's own update (U1 to U6) |
