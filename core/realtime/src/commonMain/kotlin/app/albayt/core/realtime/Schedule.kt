@@ -74,8 +74,8 @@ interface Schedule {
     suspend fun tellOfEveryLive(on: Boolean): Answer<Unit, Nothing>
 
     /**
-     * A «قارئ» or an owner sets a live (S1) and is then its reciter: for [at], the moment of the plan's day and minute where he is, or to begin now
-     * (null).
+     * A «قارئ» or an owner sets a live (S1) and is then its reciter: for [at], the moment of the plan's day and
+     * minute where he is, or to begin now (null).
      */
     suspend fun set(plan: Plan, at: Moment?): Answer<LiveId, Refusal>
 }
