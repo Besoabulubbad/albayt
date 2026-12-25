@@ -24,7 +24,6 @@ import app.albayt.core.domain.PrepareQuran
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.NotePlace
 import app.albayt.core.testing.RecordingSink
-import app.albayt.feature.shelf.NoteViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -138,7 +137,7 @@ class NotesJourneyTest {
         until { "shelf_open_item{kind=note}" in sent.events }
         until { "screen_view{screen_name=note, from=index}" in sent.events }
         assertEquals(FIRST, typed())
-        field().performTextReplacement("$FIRST\n$SECOND")
+        write("$FIRST\n$SECOND")
         back()
         see(NOTES)
         // The row is still named by the first line; the second is in the note.
@@ -226,10 +225,9 @@ class NotesJourneyTest {
         see(NOTE_MENU)
         see("الفاتحة ٢ إلى ٤")
         assertEquals(ON_THE_RUN, typed())
-        field().performTextReplacement("$ON_THE_RUN ، ثم زيادة")
+        write("$ON_THE_RUN ، ثم زيادة")
         // No button, and the page is not left: the moment after the key passes, and it is kept.
-        aMomentPasses()
-        until { kept(NotePlace(1, 2, 4)) == "$ON_THE_RUN ، ثم زيادة" }
+        untilKept(NotePlace(1, 2, 4), "$ON_THE_RUN ، ثم زيادة")
         compose.onNodeWithContentDescription(NOTE_MENU).performClick()
         tap(DELETE_NOTE)
         see("حذف الملاحظة")
@@ -385,12 +383,23 @@ class NotesJourneyTest {
     }
 
     /**
-     * The moment after a key, and a little more, passes on the phone's own clock, which the test turns by hand: the
-     * app waits on that clock before it keeps what was typed.
+     * The field's words are replaced by [words], as a person selects all and types: the field is pressed first, and
+     * the page is seen to hold the new words before the journey goes on.
      */
-    private fun aMomentPasses() {
-        shadowOf(Looper.getMainLooper()).idleFor(NoteViewModel.KEEP_AFTER.inWholeMilliseconds + MARGIN, MILLISECONDS)
+    private fun write(words: String) {
+        field().performClick()
         compose.waitForIdle()
+        field().performTextReplacement(words)
+        until { typed() == words }
+    }
+
+    /**
+     * Waits until the device keeps [words] at [place], while time passes on the phone's own clock, which the test
+     * turns by hand: the app waits on that clock, a moment after a key, before it keeps what was typed.
+     */
+    private fun untilKept(place: NotePlace, words: String) = compose.waitUntil(WAIT) {
+        shadowOf(Looper.getMainLooper()).idleFor(STEP, MILLISECONDS)
+        kept(place) == words
     }
 
     private companion object {
@@ -421,7 +430,7 @@ class NotesJourneyTest {
 
         /** The ayahs of الفاتحة as the app writes their numbers. */
         val DIGITS = listOf("٠", "١", "٢", "٣", "٤", "٥", "٦", "٧")
-        const val MARGIN = 100L
+        const val STEP = 100L
         const val WAIT = 30_000L
     }
 }

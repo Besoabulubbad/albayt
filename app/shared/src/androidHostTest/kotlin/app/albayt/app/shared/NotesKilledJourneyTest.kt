@@ -23,7 +23,6 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.data.NotesRepository
 import app.albayt.core.domain.PrepareQuran
 import app.albayt.core.model.NotePlace
-import app.albayt.feature.shelf.NoteViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -113,8 +112,7 @@ class NotesKilledJourneyTest {
         assertEquals("الفاتحة ٢", title())
         assertEquals(TYPED, typed())
         field().performTextInput(" $MORE")
-        pass(NoteViewModel.KEEP_AFTER.inWholeMilliseconds + MARGIN)
-        until { onDisk() == "$TYPED $MORE" }
+        untilOnDisk("$TYPED $MORE")
         // Back leaves the note's page for the reader, as before the turn; and turned again there, it stays there.
         back()
         see(OF_ALL)
@@ -151,8 +149,7 @@ class NotesKilledJourneyTest {
         openTheNoteOfTheSecondAyah()
         field().performTextInput(TYPED)
         // The moment after the last key passes with the person still on the page: nothing is pressed, nothing left.
-        pass(NoteViewModel.KEEP_AFTER.inWholeMilliseconds + MARGIN)
-        until { onDisk() == TYPED }
+        untilOnDisk(TYPED)
 
         // The process ends where it stands (the phone runs out of power, the app crashes): nothing is told to it
         // and Android saved nothing of the screen.
@@ -173,8 +170,7 @@ class NotesKilledJourneyTest {
         start()
         openTheNoteOfTheSecondAyah()
         field().performTextInput(TYPED)
-        pass(NoteViewModel.KEEP_AFTER.inWholeMilliseconds + MARGIN)
-        until { onDisk() == TYPED }
+        untilOnDisk(TYPED)
         // More is typed, and the process dies before the moment after that key has passed.
         field().performTextInput(" $MORE")
         val disk = onTheDisk()
@@ -290,12 +286,12 @@ class NotesKilledJourneyTest {
     }
 
     /**
-     * Lets [ms] pass on the phone's own clock, which the test turns by hand: the app waits on that clock before it
-     * keeps what was typed.
+     * Waits until the device keeps [words] for the note, while time passes on the phone's own clock, which the test
+     * turns by hand: the app waits on that clock, a moment after a key, before it keeps what was typed.
      */
-    private fun pass(ms: Long) {
-        shadowOf(Looper.getMainLooper()).idleFor(ms, MILLISECONDS)
-        compose.waitForIdle()
+    private fun untilOnDisk(words: String) = compose.waitUntil(WAIT) {
+        shadowOf(Looper.getMainLooper()).idleFor(STEP, MILLISECONDS)
+        onDisk() == words
     }
 
     private fun shows(label: String): Boolean =
@@ -333,7 +329,7 @@ class NotesKilledJourneyTest {
         const val TYPED = "ما كنت أكتبه حين انقطع كل شيء"
         const val MORE = "وما لم يمضِ عليه لحظة"
 
-        const val MARGIN = 100L
+        const val STEP = 100L
         const val WAIT = 30_000L
     }
 }
