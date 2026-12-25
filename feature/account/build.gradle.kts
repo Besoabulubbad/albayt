@@ -10,7 +10,9 @@ kotlin {
             api(project(":core:platform")) // AppUpdates, which the update's row shows
             api(project(":core:model")) // how the month is counted is part of the settings' state
             api(project(":core:analytics")) // SettingsViewModel counts which setting was changed
-            api(libs.kotlinx.datetime) // the last check's hour, in the phone's own time, is part of the state
+            api(libs.kotlinx.datetime) // the last check's hour, and the day an account was made, are part of the state
+            api(project(":core:realtime")) // حسابي is built over the seam: the session and the person's own account
+            api(project(":core:live")) // a role, and what a name may be, in the rules' own words
         }
         commonTest.dependencies {
             implementation(project(":core:data")) // the settings are kept through its preferences

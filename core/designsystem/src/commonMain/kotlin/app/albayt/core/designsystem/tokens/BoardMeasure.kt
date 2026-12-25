@@ -105,4 +105,8 @@ internal object BoardMeasure {
 
     /** A1: the copy mark after the account's number. */
     val copyMark: Dp = 14.dp
+
+    /** `.anum`: the small box a numbered row's number stands in (A7), at least this wide and this tall. */
+    val numberBoxWidth: Dp = 36.dp
+    val numberBoxHeight: Dp = 28.dp
 }

@@ -26,7 +26,10 @@ class AlbaytApplication :
     override fun onCreate() {
         super.onCreate()
         keepWordsOutOfCrashReports(this)
-        val koin = initKoin(extra = Flavor.modules(this)) { androidContext(this@AlbaytApplication) }.koin
+        // A developer's build may bind the stand-in for the service after everything else; a published build
+        // has nothing to add there (DeveloperBuild).
+        val extra = Flavor.modules(this) + DeveloperBuild.modules(this)
+        val koin = initKoin(extra) { androidContext(this@AlbaytApplication) }.koin
         Flavor.started(this, koin)
     }
 

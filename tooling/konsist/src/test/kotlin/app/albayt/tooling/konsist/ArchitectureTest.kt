@@ -268,7 +268,8 @@ class ArchitectureTest {
     private companion object {
         const val FEATURE_PACKAGE = "app.albayt.feature"
         const val STAND_IN = "app.albayt.core.realtime.standin."
-        val STAND_IN_BINDERS = listOf("/core/realtime/")
+        // The seam's own module, and the one file of the debug build that binds it for a developer.
+        val STAND_IN_BINDERS = listOf("/core/realtime/", "/app/android/src/debug/")
         val PRODUCT_ROOTS = listOf("/app/", "/core/", "/feature/")
         val TEST_SOURCE_SETS = listOf("commonTest", "androidHostTest", "androidDeviceTest", "iosTest")
         val INFRASTRUCTURE = listOf(

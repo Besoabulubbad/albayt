@@ -10,8 +10,18 @@ import app.albayt.core.ui.UiState
  * build, the iPhone app for now): the page then says nothing about counting, since nothing is counted. [told] is
  * true in the app that updates itself and is told at once when a version is published (ADR 0049): to be told, the
  * install has a random number with Firebase's messaging, and the page says so.
+ *
+ * [signedIn] is whether a person is signed in on this phone: the page then lists what is kept with the service
+ * («عندنا»). [holdsRole], the person holds a role, and is never counted whatever the switch says (ADR 0039): the
+ * page says so in the switch's place. Both are false in a build with no service, whose page is as it has been.
  */
-data class WhatWeKeepUiState(val counts: Boolean, val counting: Boolean? = null, val told: Boolean = false) : UiState
+data class WhatWeKeepUiState(
+    val counts: Boolean,
+    val counting: Boolean? = null,
+    val told: Boolean = false,
+    val signedIn: Boolean = false,
+    val holdsRole: Boolean = false,
+) : UiState
 
 sealed interface WhatWeKeepIntent : UiIntent {
     data object Back : WhatWeKeepIntent

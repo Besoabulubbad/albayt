@@ -48,6 +48,8 @@ data class UpdateRow(
  *   settings keep them (design v10 R3). They are changed there, in the radio's sheet, and only said here.
  * - [earlyVersions] is whether the person takes every tried version before it becomes the newest for everyone
  *   (ADR 0043).
+ * - [signedIn] is whether a person is signed in on this phone: the row «ما نحفظه عنك» then says the board's line,
+ *   which names what an account keeps.
  */
 data class SettingsUiState(
     val look: Look? = null,
@@ -58,6 +60,7 @@ data class SettingsUiState(
     val textForm: TextForm = TextForm.Printed,
     val radioTimer: SleepTimer = SleepTimer.Off,
     val radioAutoplay: Boolean = false,
+    val signedIn: Boolean = false,
 ) : UiState
 
 sealed interface SettingsIntent : UiIntent {

@@ -69,9 +69,22 @@ android {
             signingConfig = signingConfigs.findByName("release")
         }
     }
+
+    // `DeveloperBuild` has two files: the debug build's, which can bind the stand-in for the service, and the one
+    // of every build that is handed out or measured, which holds nothing (docs/specs/realtime.md, "What is bound").
+    sourceSets {
+        getByName("release").kotlin.srcDir("src/published/kotlin")
+        getByName("benchmark").kotlin.srcDir("src/published/kotlin")
+    }
 }
 
 androidComponents {
+    // The stand-in for the service, in a developer's build alone and only when asked for
+    // (`-Palbayt.standIn=true`, or the name of one of its people): off by default, and no other build reads it.
+    onVariants(selector().withBuildType("debug")) { variant ->
+        val standIn = providers.gradleProperty("albayt.standIn").orElse("")
+        variant.resValues.put(variant.makeResValueKey("string", "stand_in"), standIn.map { ResValue(it) })
+    }
     onVariants(selector().withFlavor("distribution" to "direct")) { variant ->
         // Where the handed-out app asks for its next version (ADR 0041). Only a release asks by itself: a
         // developer's build asks nowhere, unless a trial names a place (`-Palbayt.updateFeed=https://…`).
@@ -109,6 +122,7 @@ dependencies {
     implementation(project(":core:audio")) // RecitationDownloaderOwner, for the transfer service (ADR 0034)
     implementation(project(":core:common")) // the notifications' look
     implementation(project(":core:firebase")) // keeps words out of crash reports, from the first moment
+    "debugImplementation"(project(":core:realtime")) // a developer's build can bind the stand-in for the service
     "directImplementation"(project(":core:update")) // only the handed-out app updates itself (ADR 0010)
     // The word that a version was published (ADR 0049): only the app that updates itself listens for it.
     "directImplementation"(platform(libs.firebase.bom))
