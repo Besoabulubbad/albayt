@@ -2,6 +2,7 @@ package app.albayt.feature.shelf
 
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.AnalyticsEvent
+import app.albayt.core.analytics.ProblemPart
 import app.albayt.core.analytics.ScreenName
 import app.albayt.core.analytics.ScreenStateCode
 import app.albayt.core.common.AppError
@@ -126,7 +127,10 @@ class CollectionViewModel(
             shelf.collection(id).collect { result ->
                 when (result) {
                     is AppResult.Success -> show(result.value)
-                    is AppResult.Failure -> fail(ScreenState.fromError(result.error), Problem.of(result.error, again()))
+                    is AppResult.Failure -> {
+                        fail(ScreenState.fromError(result.error), Problem.of(result.error, again()))
+                        analytics.problem(result.error, ProblemPart.Shelf)
+                    }
                 }
             }
         }
@@ -142,7 +146,10 @@ class CollectionViewModel(
     }
 
     /** What nothing caught, in any work of this page: the page says so, and «أعد المحاولة» reads it anew. */
-    override fun failed(cause: Cause) = fail(ScreenState.Error(AppError.Unexpected()), Problem.of(cause, again()))
+    override fun failed(cause: Cause) {
+        fail(ScreenState.Error(AppError.Unexpected()), Problem.of(cause, again()))
+        analytics.problem(cause, ProblemPart.Shelf)
+    }
 
     private suspend fun show(collection: OpenCollection?) {
         if (collection == null) {

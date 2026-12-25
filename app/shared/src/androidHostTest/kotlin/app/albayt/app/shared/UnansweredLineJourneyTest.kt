@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.work.testing.WorkManagerTestInitHelper
+import app.albayt.core.analytics.AnalyticsSink
 import app.albayt.core.data.SearchHistoryRepository
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.AppVersion
@@ -19,6 +20,7 @@ import app.albayt.core.platform.InstallStart
 import app.albayt.core.platform.LastCheck
 import app.albayt.core.platform.UpdateState
 import app.albayt.core.quran.SearchQuery
+import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.expectingFailure
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,6 +52,7 @@ class UnansweredLineJourneyTest {
 
     private val updater = BreakingUpdater()
     private val history = BreakingHistory()
+    private val sent = RecordingSink()
 
     private fun open() {
         val app = RuntimeEnvironment.getApplication()
@@ -57,6 +60,7 @@ class UnansweredLineJourneyTest {
             single<Context> { app }
             single<AppUpdates> { updater }
             single<SearchHistoryRepository> { history }
+            single<AnalyticsSink> { sent }
         }
         startKoin { modules(appModules + planted) }
         WorkManagerTestInitHelper.initializeTestWorkManager(app, WorkManagerSetup.configuration())
@@ -90,6 +94,8 @@ class UnansweredLineJourneyTest {
             gone(UNEXPECTED)
         }
         see("البيت محدَّث")
+        // Said twice, counted once in a run: the shell's own problem, whatever page it stood over.
+        assertEquals(listOf("problem{kind=unexpected, part=app}"), sent.events.filter { it.startsWith("problem") })
     }
 
     @Test
@@ -109,6 +115,8 @@ class UnansweredLineJourneyTest {
             compose.waitForIdle()
             assertEquals(1, compose.onAllNodesWithText(UNEXPECTED).fetchSemanticsNodes().size, "no second line")
         }
+        // Counted as the search's problem, where it was said, and not as the shell's too.
+        assertEquals(listOf("problem{kind=unexpected, part=search}"), sent.events.filter { it.startsWith("problem") })
     }
 
     private fun tap(text: String) {

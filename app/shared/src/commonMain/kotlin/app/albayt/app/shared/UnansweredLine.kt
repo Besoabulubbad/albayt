@@ -7,6 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,11 +41,12 @@ import kotlinx.coroutines.delay
 @Composable
 internal fun BoxScope.UnansweredLine(onSaid: (Cause) -> Unit = {}) {
     var standing by remember { mutableStateOf<Standing?>(null) }
+    val tell by rememberUpdatedState(onSaid)
     LaunchedEffect(Unit) {
         var said = 0
         Problems.unanswered.collect { cause ->
             standing = Standing(++said, cause)
-            onSaid(cause)
+            tell(cause)
         }
     }
     val line = standing ?: return

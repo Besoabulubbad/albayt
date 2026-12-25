@@ -5,6 +5,7 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.DispatcherProvider
+import app.albayt.core.common.KeptApart
 import app.albayt.core.database.UserDatabase
 import app.albayt.core.database.databaseModule
 import app.albayt.core.model.AyahKey
@@ -20,6 +21,7 @@ import app.albayt.core.quran.SearchQuery
 import app.albayt.core.quran.SearchScope
 import app.albayt.core.quran.SearchTerm
 import app.albayt.core.quran.TermMode
+import app.albayt.core.testing.FakeKeptApart
 import app.albayt.core.testing.runAppTest
 import app.cash.sqldelight.db.AfterVersion
 import app.cash.sqldelight.db.QueryResult
@@ -460,6 +462,8 @@ class KeptDataTest : PlatformTest() {
                     single<Context> { context }
                     single<AppClock> { Clock }
                     single<DispatcherProvider> { SameThread }
+                    // The usage switch is also kept apart from the database: here, in the test's own memory.
+                    single<KeptApart> { FakeKeptApart() }
                 },
                 databaseModule,
                 dataModule,

@@ -128,8 +128,10 @@
     <string name="keep_switch">ساعدنا بتحسين البيت</string>
     <string name="keep_switch_on">نعدّ ما يُستخدم في البيت بأعداد مجهولة ، لنحسّنه. يعمل الآن ، وتوقفه من هنا متى شئت.</string>
     <string name="keep_switch_off">نعدّ ما يُستخدم في البيت بأعداد مجهولة ، لنحسّنه. متوقف الآن ، وتشغّله من هنا متى شئت.</string>
-    <string name="keep_screens">الشاشات والأزرار ، وتقارير الأعطال</string>
-    <string name="keep_screens_text">أيّها يُستخدم وكم. لا اسم ولا مدينة ولا ما تقرأ أو تسمع.</string>
+    <!-- Since problems are counted too (tracking plan v3.10): the analysis agent's lines of 25 December 2026, which the
+         owner is asked to confirm (docs/design-requests.md). The board's are «… ، وتقارير الأعطال» and «أيّها يُستخدم وكم. …» -->
+    <string name="keep_screens">الشاشات والأزرار ، وتقارير الأعطال وما يتعذّر</string>
+    <string name="keep_screens_text">أيّها يُستخدم وكم ، وفي أيّ جزء من البيت يتعذّر شيء ولماذا ، كانقطاع الاتصال أو قلّة المساحة. لا اسم ولا مدينة ولا ما تقرأ أو تسمع.</string>
     <string name="keep_search">كلمات بحث لم نجد لها نتيجة</string>
     <string name="keep_search_text">الكلمات وحدها ، بلا رابط بك أو بهاتفك. تُحذف بعد ستة أشهر.</string>
     <string name="keep_tool">ما تسجّله أداة العدّ بنفسها</string>

@@ -187,12 +187,13 @@ class ScreenNetTest {
         val page = PageViewModel()
         var tries = 0
         val failsOnce: suspend () -> String = { if (++tries == 1) error("the first try") else "read" }
-        expectingFailure {
+        val handed = spreading {
             page.onIntent(PageIntent.Read(failsOnce, twiceIsSafe = true))
             advanceUntilIdle()
         }
         assertEquals(PageState(text = "read"), page.state.value, "the second try mended it, and nothing was said")
         assertEquals(2, tries)
+        assertEquals(emptyList(), handed, "what the app mended by itself is no problem: it is handed to nobody")
 
         tries = 0
         expectingFailure {

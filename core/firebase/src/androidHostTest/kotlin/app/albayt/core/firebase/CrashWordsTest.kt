@@ -30,6 +30,20 @@ class CrashWordsTest {
     }
 
     @Test
+    fun `an error it suppressed is not carried, at any depth`() {
+        val closing = RuntimeException("while closing page 44 of «ورد الصباح»")
+        error.addSuppressed(closing)
+        cause.addSuppressed(RuntimeException("2:286 again"))
+        val bare = wordless(error)
+        assertTrue(bare.suppressed.isEmpty())
+        assertTrue(bare.cause!!.suppressed.isEmpty())
+        val written = bare.stackTraceToString()
+        listOf("closing", "ورد", "again", "2:286").forEach { word ->
+            assertFalse(word in written, "«$word» is still in the report")
+        }
+    }
+
+    @Test
     fun `an error that names itself as its cause, or a long chain of causes, still ends`() {
         var chain: Throwable = RuntimeException("first")
         repeat(40) { chain = RuntimeException("page $it", chain) }

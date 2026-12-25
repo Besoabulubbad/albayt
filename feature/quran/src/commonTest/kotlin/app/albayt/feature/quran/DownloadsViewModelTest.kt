@@ -22,6 +22,7 @@ import app.albayt.core.quran.QuranReader
 import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.expectingFailure
 import app.albayt.core.testing.runAppTest
+import app.albayt.core.testing.underTheNet
 import app.albayt.core.ui.ScreenState
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -222,7 +223,14 @@ class DownloadsViewModelTest {
         }
         assertIs<ScreenState.Error>(model.state.value.surahs)
         assertEquals(Problem.NeedsPerson(Cause.Unexpected), model.state.value.problem)
-        assertEquals(listOf("screen_state{screen_name=downloads, state=error}"), sent.events)
+        assertEquals(
+            listOf(
+                "screen_state{screen_name=downloads, state=error}",
+                // The work of this page is the recitation's downloads: the problem is theirs.
+                "problem{kind=unexpected, part=recitation_download}",
+            ),
+            sent.events,
+        )
         // «أعد المحاولة» starts the page anew: the list, and what it follows.
         kept.breaks = null
         model.onIntent(DownloadsIntent.Retry)
@@ -240,12 +248,18 @@ class DownloadsViewModelTest {
         val shaky = object : QuranReader by quran {
             override suspend fun surahs() = if (++reads == 1) error("the first read") else quran.surahs()
         }
-        val model = expectingFailure {
-            model(Kept(MobileData.WifiOnly), reader = shaky).also { testScheduler.advanceUntilIdle() }
+        var handed = emptyList<Throwable>()
+        val model = underTheNet { failures ->
+            model(Kept(MobileData.WifiOnly), reader = shaky).also {
+                testScheduler.advanceUntilIdle()
+                handed = failures.seen
+            }
         }
         assertIs<ScreenState.Content<*>>(model.state.value.surahs)
         assertNull(model.state.value.problem)
-        assertEquals(emptyList(), sent.events, "a failure the app mended by itself is no dead end")
+        assertEquals(2, reads)
+        assertEquals(emptyList(), sent.events, "a failure the app mended by itself is no dead end and no problem")
+        assertEquals(emptyList(), handed, "and it is handed to nobody")
     }
 
     @Test
@@ -258,7 +272,14 @@ class DownloadsViewModelTest {
         assertIs<ScreenState.Error>(model.state.value.surahs)
         model.onIntent(DownloadsIntent.Retry)
         testScheduler.advanceUntilIdle()
-        assertEquals(listOf("screen_state{screen_name=downloads, state=error}"), sent.events)
+        assertEquals(
+            listOf(
+                "screen_state{screen_name=downloads, state=error}",
+                // Why, once in a run however often the page says it: the list is the Quran's own data.
+                "problem{kind=gone, part=quran_data}",
+            ),
+            sent.events,
+        )
     }
 
     @Test

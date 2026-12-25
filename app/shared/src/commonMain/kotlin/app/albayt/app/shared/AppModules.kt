@@ -2,6 +2,8 @@ package app.albayt.app.shared
 
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.AnalyticsConsent
+import app.albayt.core.analytics.KeptWaitingProblems
+import app.albayt.core.analytics.ReportedProblems
 import app.albayt.core.astronomy.astronomyModule
 import app.albayt.core.audio.audioModule
 import app.albayt.core.common.AppClock
@@ -40,10 +42,17 @@ import org.koin.dsl.module
 val appModule: Module = module {
     single<AppClock> { SystemAppClock() }
     single<DispatcherProvider> { DefaultDispatcherProvider() }
-    // Counting is on until the person turns it off (ADR 0039); what they chose is read before anything is counted.
+    // Counting is on until the person turns it off (ADR 0039); what they chose is read before anything is counted,
+    // from the place apart from their database first: a database that was lost never turns counting on again
+    // (tracking plan, rule 1). A problem met behind the pages waits in that same place until the app is opened.
     single {
-        val turnedOff = get<UsageStore>().turnedOff()
-        Analytics(get(), if (turnedOff) AnalyticsConsent.Denied else AnalyticsConsent.Unknown)
+        val switch = get<UsageStore>().read()
+        Analytics(
+            sink = get(),
+            initialConsent = if (switch.off) AnalyticsConsent.Denied else AnalyticsConsent.Unknown,
+            waiting = KeptWaitingProblems(get()),
+            switchReadApart = switch.apart,
+        )
     }
     single { ScreenViews(get()) }
     single<EarlyVersions> {
@@ -81,9 +90,13 @@ fun initKoin(extra: List<Module> = emptyList(), platform: KoinAppDeclaration = {
     // The net is spread before anything of the app runs (docs/specs/errors.md, version 1): from here on, what
     // nothing caught is written down in the phone's log, by its kind alone, and its owner says that it failed.
     Problems.spread(LoggedProblems())
-    return startKoin {
+    val app = startKoin {
         platform()
         // The build's own modules come last, so they take the place of what the shared ones give by default.
         modules(appModules + extra)
     }
+    // With the app's parts in hand, the one place is also the report (version 2): in a build that counts, an error
+    // nobody expected goes to crash reporting without its words. Nothing is made here; the first failure asks.
+    Problems.spread(ReportedProblems { app.koin.get<Analytics>() })
+    return app
 }

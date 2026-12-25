@@ -5,6 +5,7 @@ import app.albayt.core.analytics.AnalyticsConsent
 import app.albayt.core.data.PreferencesRepository
 import app.albayt.core.data.UsageStore
 import app.albayt.core.model.RecitationDownloads
+import app.albayt.core.testing.FakeKeptApart
 import app.albayt.core.testing.RecordingSink
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -130,7 +131,7 @@ class DownloadAsksTest {
         asks.asked(listOf(2))
         assertTrue(prefs.kept.value.isNotEmpty())
 
-        val usage = UsageCounting(analytics, UsageStore(prefs), asks)
+        val usage = UsageCounting(analytics, UsageStore(prefs, FakeKeptApart()), asks)
         usage.set(false)
         assertEquals(setOf("usage.off"), prefs.kept.value.keys, "what was kept only to count later is gone")
 

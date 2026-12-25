@@ -108,17 +108,22 @@ object Problems {
  * - What nothing foresaw is handed to the one place, and the answer is [Cause.Unexpected].
  * - Where the caller says that doing the work twice can do no harm ([twiceIsSafe]), the same work is tried once
  *   more first, without a word; the answer is then that of the second try. The default is not to: only the caller
- *   knows whether its work may run twice.
+ *   knows whether its work may run twice. A first try that the second mended is no problem: it is handed to
+ *   nobody, and nothing is said or counted of it.
  * - A failure whose thrower said its kind ([AppFailure]) answers that cause, and is not tried again from here.
  * - A cancellation is thrown on, and so is everything while no net is spread ([Problems]).
  */
 suspend fun underNet(twiceIsSafe: Boolean = false, work: suspend () -> Unit): Cause? {
-    val first = taken(work) ?: return null
-    return if (twiceIsSafe && first == Cause.Unexpected) taken(work) else first
+    if (!twiceIsSafe) return taken(work, last = true)
+    val first = taken(work, last = false)
+    return if (first == Cause.Unexpected) taken(work, last = true) else first
 }
 
-/** One try of [work]: null when it ended well, else the cause the net took it for. What the net lets by is thrown. */
-private suspend fun taken(work: suspend () -> Unit): Cause? = try {
+/**
+ * One try of [work]: null when it ended well, else the cause the net took it for. What the net lets by is thrown.
+ * Only the [last] try's unexpected failure is handed to the one place: one that is tried again is not yet a problem.
+ */
+private suspend fun taken(work: suspend () -> Unit, last: Boolean): Cause? = try {
     work()
     null
 } catch (thrown: Exception) {
@@ -126,7 +131,7 @@ private suspend fun taken(work: suspend () -> Unit): Cause? = try {
     val cause = causeOf(Caught.of(thrown))
     // A cancellation has no cause; and nothing is held back while no net is spread.
     if (report == null || cause == null) throw thrown
-    if (cause == Cause.Unexpected) report.unexpected(thrown)
+    if (cause == Cause.Unexpected && last) report.unexpected(thrown)
     cause
 }
 

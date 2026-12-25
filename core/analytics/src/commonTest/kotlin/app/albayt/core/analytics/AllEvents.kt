@@ -1,5 +1,7 @@
 package app.albayt.core.analytics
 
+import app.albayt.core.common.Cause
+
 /**
  * One instance of every event. The `when` in [checkListed] has no `else`, so adding an event without adding it here
  * stops the tests compiling: every event is checked against the rules and the plan.
@@ -30,7 +32,6 @@ internal val allEvents: List<AnalyticsEvent> = listOf(
     AnalyticsEvent.AudioPlay(PlayMode.Selection),
     AnalyticsEvent.AudioStop(MinutesBucket.FiveToFifteen, StopReason.SleepTimer),
     AnalyticsEvent.MediaControl(MediaAction.Pause, MediaSource.LockScreen),
-    AnalyticsEvent.AudioError(AudioErrorKind.Network),
     AnalyticsEvent.Download(DownloadWhat.AllSurahs, DownloadResult.Done),
     AnalyticsEvent.RadioPlay(RadioFrom.Widget),
     AnalyticsEvent.RadioStop(MinutesBucket.More, StopReason.OtherSound),
@@ -55,6 +56,8 @@ internal val allEvents: List<AnalyticsEvent> = listOf(
     AnalyticsEvent.MoonCity(CityHow.List),
     AnalyticsEvent.ScreenState(ScreenName.Radio, ScreenStateCode.Offline),
     AnalyticsEvent.ScreenState(ScreenPart.Shelf, ScreenStateCode.Empty),
+    AnalyticsEvent.Problem(Cause.Service, ProblemPart.Listen, ProblemStatus.TooMany),
+    AnalyticsEvent.Problem(Cause.Unexpected, ProblemPart.App),
 )
 
 @Suppress("CyclomaticComplexMethod", "unused")
@@ -66,7 +69,7 @@ internal fun checkListed(event: AnalyticsEvent): Unit = when (event) {
     is AnalyticsEvent.StudyTab, is AnalyticsEvent.StudyFollow, is AnalyticsEvent.BookmarkSet,
     is AnalyticsEvent.NoteSave, is AnalyticsEvent.CollectionCreate, is AnalyticsEvent.CollectionAdd,
     is AnalyticsEvent.ShelfFilter, is AnalyticsEvent.ShelfOpenItem, is AnalyticsEvent.AudioPlay,
-    is AnalyticsEvent.AudioStop, is AnalyticsEvent.MediaControl, is AnalyticsEvent.AudioError,
+    is AnalyticsEvent.AudioStop, is AnalyticsEvent.MediaControl,
     is AnalyticsEvent.Download, is AnalyticsEvent.RadioPlay, is AnalyticsEvent.RadioStop,
     is AnalyticsEvent.StationChange, is AnalyticsEvent.RadioOpenSurah, is AnalyticsEvent.LiveRemind,
     is AnalyticsEvent.LiveJoin, is AnalyticsEvent.LiveLeave, is AnalyticsEvent.WheelBrowse,
@@ -74,7 +77,7 @@ internal fun checkListed(event: AnalyticsEvent): Unit = when (event) {
     is AnalyticsEvent.QuestionUndo, is AnalyticsEvent.Hand, is AnalyticsEvent.ChatOpen, is AnalyticsEvent.ChatSend,
     is AnalyticsEvent.MessageMenu, is AnalyticsEvent.SignInPrompt, is AnalyticsEvent.SignInResult,
     is AnalyticsEvent.PermissionAnswer, is AnalyticsEvent.SettingChange, is AnalyticsEvent.MoonCity,
-    is AnalyticsEvent.ScreenState,
+    is AnalyticsEvent.ScreenState, is AnalyticsEvent.Problem,
     -> Unit
 }
 
@@ -97,7 +100,9 @@ internal val codedValues: List<Triple<String, String, List<String>>> = listOf(
     Triple("search", "kind", SearchKind.entries.map { it.code }),
     Triple("search_open_result", "kind", SearchKind.entries.map { it.code }),
     Triple("shelf_open_item", "kind", ShelfItemKind.entries.map { it.code }),
-    Triple("audio_error", "kind", AudioErrorKind.entries.map { it.code }),
+    Triple("problem", "kind", Cause.entries.map { it.code }),
+    Triple("problem", "part", ProblemPart.entries.map { it.code }),
+    Triple("problem", "status", ProblemStatus.entries.map { it.code }),
     Triple("search", "step", SearchStepCode.entries.map { it.code }),
     Triple("permission_answer", "step", PermissionStep.entries.map { it.code }),
     Triple("search", "results_bucket", ResultsBucket.entries.map { it.code }),

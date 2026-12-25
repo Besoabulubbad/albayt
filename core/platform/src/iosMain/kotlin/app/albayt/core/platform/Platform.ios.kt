@@ -1,5 +1,6 @@
 package app.albayt.core.platform
 
+import app.albayt.core.common.KeptApart
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -9,6 +10,7 @@ import org.koin.dsl.module
 import platform.Foundation.NSBundle
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
+import platform.Foundation.NSUserDefaults
 import platform.Network.nw_path_get_status
 import platform.Network.nw_path_monitor_cancel
 import platform.Network.nw_path_monitor_create
@@ -75,6 +77,25 @@ internal class IosNetworkInfo : NetworkInfo {
     }.distinctUntilChanged()
 }
 
+/**
+ * What the iPhone keeps apart from the person's database: its user defaults, under names of the app's own. They are
+ * written at once (`synchronize` is not needed since iOS 12), and a write is taken as kept.
+ */
+internal class IosKeptApart : KeptApart {
+    private val defaults = NSUserDefaults.standardUserDefaults
+
+    override fun get(key: String): String? = defaults.stringForKey(PREFIX + key)
+
+    override fun put(key: String, value: String?): Boolean {
+        if (value == null) defaults.removeObjectForKey(PREFIX + key) else defaults.setObject(value, PREFIX + key)
+        return true
+    }
+
+    private companion object {
+        const val PREFIX = "usage."
+    }
+}
+
 actual val platformModule: Module = module {
     single<ShareSheet> { IosShareSheet() }
     single<MotionSettings> { IosMotionSettings() }
@@ -85,6 +106,7 @@ actual val platformModule: Module = module {
     // The iPhone app does not remind yet (STATUS.md, "Owed").
     single<Reminders> { NoReminders }
     single<NetworkInfo> { IosNetworkInfo() }
+    single<KeptApart> { IosKeptApart() }
     // The iPhone app is updated by Apple's ways (ADR 0041).
     single<AppUpdates> { NoAppUpdates(runningVersion()) }
 }

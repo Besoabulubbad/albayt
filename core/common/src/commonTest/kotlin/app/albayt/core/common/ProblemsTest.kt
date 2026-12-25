@@ -134,7 +134,8 @@ class ProblemsTest {
         runs = 0
         assertEquals(Cause.Unexpected, underNet(twiceIsSafe = true) { error("try ${++runs}") })
         assertEquals(2, runs)
-        assertEquals(4, seen.size, "each failure is handed to the one place, also one that the second try mended")
+        assertEquals(2, seen.size, "a first try that the second mended is handed to nobody: it is no problem")
+        assertEquals(listOf("the first try", "try 2"), seen.map { it.message }, "what is handed on is the last try")
     }
 
     @Test

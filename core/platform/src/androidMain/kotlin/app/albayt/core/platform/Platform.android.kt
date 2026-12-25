@@ -8,6 +8,7 @@ import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
 import androidx.core.content.pm.PackageInfoCompat
 import app.albayt.core.common.Connections
+import app.albayt.core.common.KeptApart
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -71,6 +72,27 @@ internal class AndroidNetworkInfo(private val context: Context) : NetworkInfo {
     }.distinctUntilChanged()
 }
 
+/**
+ * What the phone keeps apart from the person's database: the preferences file `usage`, which the app's backup rules
+ * leave out, so it is neither copied to another phone nor brought back by a restore. `core:firebase` keeps the
+ * install that waits to be forgotten in the same file. A write is waited for (`commit`), since whoever asks needs to
+ * know that it was kept.
+ */
+internal class AndroidKeptApart(context: Context) : KeptApart {
+    private val file = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+
+    override fun get(key: String): String? = file.getString(key, null)
+
+    override fun put(key: String, value: String?): Boolean {
+        val edit = file.edit()
+        return (if (value == null) edit.remove(key) else edit.putString(key, value)).commit()
+    }
+
+    private companion object {
+        const val FILE = "usage"
+    }
+}
+
 actual val platformModule: Module = module {
     single<ShareSheet> { AndroidShareSheet(get()) }
     single<MotionSettings> { AndroidMotionSettings(get()) }
@@ -81,6 +103,7 @@ actual val platformModule: Module = module {
     single<Compass> { AndroidCompass(get()) }
     single<Reminders> { AndroidReminders(get()) }
     single<NetworkInfo> { AndroidNetworkInfo(get()) }
+    single<KeptApart> { AndroidKeptApart(get()) }
     // The app handed out as a file puts its own updater here (ADR 0010); the store build keeps this.
     single<AppUpdates> { NoAppUpdates(get<Context>().runningVersion()) }
 }

@@ -27,14 +27,27 @@ class ExpectedFailures : ProblemReport {
  * fails.
  */
 inline fun <T> expectingFailure(body: (ExpectedFailures) -> T): T {
-    val expected = ExpectedFailures()
-    check(!Problems.spread) { "the net is already spread: a test spreads it only through expectingFailure" }
-    Problems.spread(expected)
-    val result = try {
-        body(expected)
-    } finally {
-        Problems.spread(null)
+    lateinit var expected: ExpectedFailures
+    val result = underTheNet { failures ->
+        expected = failures
+        body(failures)
     }
     if (expected.seen.isEmpty()) throw AssertionError("a failure was expected, and nothing reached the net")
     return result
+}
+
+/**
+ * Runs [body] with the net spread as in the running app, and claims nothing: for a test of what the net does when
+ * it has nothing to hand on, as when the app mended a failure by itself. A test that plants a failure and expects it
+ * to be handed on says so with [expectingFailure].
+ */
+inline fun <T> underTheNet(body: (ExpectedFailures) -> T): T {
+    val failures = ExpectedFailures()
+    check(!Problems.spread) { "the net is already spread: a test spreads it only through expectingFailure" }
+    Problems.spread(failures)
+    try {
+        return body(failures)
+    } finally {
+        Problems.spread(null)
+    }
 }

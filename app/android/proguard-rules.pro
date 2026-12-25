@@ -12,10 +12,12 @@
 #   public *;
 #}
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# A report of a crash, and of an error the app caught and did not expect, is the kind of error and its place in the
+# code, and nothing else: the error's own words are taken out before the report is made (tracking plan, rule 12; ADR
+# 0048, as amended on 25 December 2026). So those two things must be readable in a release build, or a report says
+# nothing at all.
+#
+# The place in the code: the file and the line of each step.
+-keepattributes SourceFile,LineNumberTable
+# The kind of error: the report carries the error class's own name as text, which no mapping file can turn back.
+-keepnames class * extends java.lang.Throwable

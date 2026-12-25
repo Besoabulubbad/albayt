@@ -71,7 +71,10 @@ class UsageJourneyTest {
     fun from_the_second_opening_the_line_tells_of_counting_until_it_is_answered() {
         open()
         see(LINE)
-        see("أعداد مجهولة ، وكلمات بحث لم نجد لها نتيجة. لا اسم ولا مدينة ولا ما تقرأ. وتوقفه متى شئت.")
+        see(
+            "أعداد مجهولة ، وتقارير الأعطال ، وكلمات بحث لم نجد لها نتيجة. " +
+                "لا اسم ولا مدينة ولا ما تقرأ. وتوقفه متى شئت.",
+        )
         see("قُرآن") // the line never blocks the page
 
         tap("حسنًا")

@@ -3,9 +3,13 @@ package app.albayt.core.domain
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.AnalyticsConsent
 import app.albayt.core.analytics.AnalyticsEvent
+import app.albayt.core.analytics.KeptWaitingProblems
 import app.albayt.core.analytics.LockedPlace
+import app.albayt.core.analytics.ProblemPart
+import app.albayt.core.common.Cause
 import app.albayt.core.data.PreferencesRepository
 import app.albayt.core.data.UsageStore
+import app.albayt.core.testing.FakeKeptApart
 import app.albayt.core.testing.RecordingSink
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -14,6 +18,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -39,7 +44,7 @@ class UsageCountingTest {
 
     /** The app as it starts: what the person chose before is read first, as the app's own wiring does. */
     private fun start(sink: RecordingSink = sent): UsageCounting {
-        val store = UsageStore(prefs)
+        val store = UsageStore(prefs, FakeKeptApart())
         val consent = if (store.turnedOff()) AnalyticsConsent.Denied else AnalyticsConsent.Unknown
         return UsageCounting(Analytics(sink, consent), store)
     }
@@ -54,7 +59,7 @@ class UsageCountingTest {
     @Test
     fun turning_it_off_stops_at_once_forgets_the_phone_and_stays_off_at_the_next_start() = runTest {
         val analytics = Analytics(sent)
-        val usage = UsageCounting(analytics, UsageStore(prefs))
+        val usage = UsageCounting(analytics, UsageStore(prefs, FakeKeptApart()))
         usage.set(false)
 
         assertFalse(usage.on.first())
@@ -67,6 +72,51 @@ class UsageCountingTest {
         assertFalse(start(next).on.first())
         assertEquals(false, next.enabled, "the next start never turns counting on by itself")
         assertEquals(0, next.forgotten, "the phone is forgotten once, when the switch is turned off")
+    }
+
+    @Test
+    fun turning_it_off_stops_the_counting_before_the_choice_is_kept_also_when_it_cannot_be_kept() = runTest {
+        // A phone too full to write: neither the place apart nor the database takes the choice.
+        val full = object : PreferencesRepository by prefs {
+            override suspend fun put(key: String, value: String) = error("the phone has no room")
+        }
+        val analytics = Analytics(sent)
+        val usage = UsageCounting(analytics, UsageStore(full, FakeKeptApart().apply { this.full = true }))
+        assertFailsWith<IllegalStateException> { usage.set(false) }
+
+        assertEquals(false, sent.enabled, "the counting stopped first")
+        assertEquals(1, sent.forgotten)
+        analytics.log(AnalyticsEvent.LockedTap(LockedPlace.Diyaa))
+        analytics.problem(Cause.Storage, ProblemPart.Settings)
+        assertTrue(sent.events.isEmpty(), "and nothing is sent about the switch, not even that keeping it failed")
+    }
+
+    @Test
+    fun turning_it_on_counts_only_once_the_choice_is_kept() = runTest {
+        val apart = FakeKeptApart()
+        val usage = UsageCounting(Analytics(sent, AnalyticsConsent.Denied), UsageStore(prefs, apart))
+        apart.full = true
+        assertFailsWith<IllegalStateException> { usage.set(true) }
+        assertEquals(false, sent.enabled, "a choice that could not be kept is not acted on")
+        apart.full = false
+        usage.set(true)
+        assertEquals(true, sent.enabled)
+    }
+
+    @Test
+    fun the_opening_says_once_what_waited_from_behind_the_pages() = runTest {
+        val apart = FakeKeptApart()
+        // A worker's run, with the app not in front.
+        Analytics(RecordingSink(), waiting = KeptWaitingProblems(apart))
+            .problem(Cause.Storage, ProblemPart.Pages, inFront = false)
+        assertEquals(setOf("problems"), apart.kept.keys)
+
+        val analytics = Analytics(sent, waiting = KeptWaitingProblems(apart))
+        val usage = UsageCounting(analytics, UsageStore(prefs, apart))
+        usage.opened()
+        usage.opened()
+        assertEquals(listOf("problem{kind=storage, part=pages}"), sent.events)
+        assertFalse("problems" in apart.kept.keys, "it no longer waits")
     }
 
     @Test

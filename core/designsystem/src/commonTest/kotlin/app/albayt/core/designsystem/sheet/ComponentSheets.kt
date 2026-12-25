@@ -222,8 +222,9 @@ private fun BarsSheet() = Column(verticalArrangement = Arrangement.spacedBy(Spac
 
 /**
  * A failure as the components draw it, unchanged: `EmptyState` with what could not be done, why with what the person
- * can do, and the one button; and `Toast` with the cause's line and the same button. The words are the shared ones
- * of `core:ui`, typed here as a screen hands them over.
+ * can do, and the one button; and `Toast` with the cause's line: with the same button, alone while the app goes on by
+ * itself, and alone as the app's shell says a failure no page answers. The words are the shared ones of `core:ui`,
+ * typed here as a screen hands them over.
  */
 @Composable
 private fun FailureSheet() = Column(
@@ -238,6 +239,8 @@ private fun FailureSheet() = Column(
     )
     Toast("حدث خلل لم نتوقعه.", action = "أعد المحاولة", onAction = noop)
     Toast("انقطع الاتصال ، نعيد المحاولة.")
+    // The shell's own line for a failure no page answers: the cause's line and nothing else.
+    Toast("حدث خلل لم نتوقعه.")
 }
 
 @Composable

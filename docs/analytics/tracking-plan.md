@@ -2,7 +2,7 @@
 
 What «البيت» collects about its use, and how that becomes decisions (ADR [0008](../adr/0008-analytics-and-crash-reporting.md), [0020](../adr/0020-analytics-v7.md), [0039](../adr/0039-usage-data-v10.md)). It exists so the app can be improved from what people do, without waiting for a report or a review. **Every event the app sends is listed here, and each answers a question below. No question, no event.** What Firebase adds by itself is listed too. Owned by the analysis agent (`.claude/agents/analytics-analyst.md`); changed only through a reviewed PR.
 
-- **Status:** v3.9, 2026-12-25 (v3 of 2026-12-23, amended nine times: "Changes in v3.1" to "Changes in v3.9"), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
+- **Status:** v3.10, 2026-12-25 (v3 of 2026-12-23, amended ten times: "Changes in v3.1" to "Changes in v3.10"), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
 
 ## What we want to know
 
@@ -13,7 +13,7 @@ For every place and every feature, four things:
 | **Used** | Do people open it? | **Reach:** of the people counted who used the app in a week, the share who opened it |
 | **Easy to find** | Do people get to it, and through which door? | Reach, read together with the door people came through (`from`). A feature most people reach only through search, or only by going back, has no door of its own |
 | **Useful** | Do they come back to it, and does it do its job? | **Return:** of the people who used it in a week, the share who use it again in the next four. **Success:** of those who start its task, the share who finish |
-| **In the way** | Where do people stop or fail? | Dead ends (`screen_state`), refused permissions, tasks started and not finished, searches that find nothing, crashes |
+| **In the way** | Where do people stop or fail? | Dead ends (`screen_state`), refused permissions, tasks started and not finished, searches that find nothing, problems (`problem`), crashes |
 
 ## How the numbers become decisions
 
@@ -77,7 +77,7 @@ In the free tier the exported tables are kept for about two months, so each mont
 9. **Screen views** are sent by the navigation layer as `screen_view` with the screen's code, never automatically and never with the screen's arguments.
 10. **Measure without nudging.** Nothing here builds streaks, goals or reminders.
 11. **The device for paths, the service for totals.** What the service already knows as a total is read from the service, with no phone behind it, and is not sent again from the phone.
-12. **Crash reports carry no content.** No key, log line or message in a crash report may hold a position in the Quran, a search, a name or a message. The app sets no key and writes no log line for them, and hands a crash on as the kind of error and its place in the code, with the error's own words taken out.
+12. **Crash reports and problem reports carry no content.** No key, log line or message in either may hold a position in the Quran, a search, a name or a message. The app sets no key and writes no log line for them, and hands on a crash, and a caught error it did not expect, as the kind of error and its place in the code, with the error's own words taken out at every depth.
 
 ## What Firebase adds by itself
 
@@ -85,7 +85,7 @@ The app sends only the events of this page. Firebase Analytics adds these on its
 
 - **Its own events:** `first_open`, `session_start`, `user_engagement` (the time a screen stayed open), `app_update`, `os_update`, `app_remove` (Android), `app_clear_data`, and `app_exception` with the crash reports. On each event it also stamps the screen the app last named, the app's one Android screen class, and its own number for that screen.
 - **The install's random number** (rule 2). Every reach and return figure rests on it.
-- **With a crash report:** two more random numbers of the install (Firebase's installation number, and one of Crashlytics' own), the phone's make, model and exact system version, and where in the app's code it stopped. Never the error's words: the app takes them out before the report is made (rule 12). Firebase keeps a crash report 90 days.
+- **With a crash report, and with a report of a caught error the app did not expect:** two more random numbers of the install (Firebase's installation number, and one of Crashlytics' own), the phone's make, model and exact system version, and where in the app's code it stopped. Crashlytics also attaches the last events the app counted before it, as it does for a crash: they are the events of this page, codes only. Never the error's words: the app takes them out before the report is made (rule 12). Firebase keeps such a report 90 days.
 - **About the phone:** whether it is a phone or a tablet, its system and that system's main version, the app's version and the phone's language. Firebase's "granular location and device data" is turned off for every region, so the phone's make and model are not kept with the counts.
 - **A rough place, which we did not ask for:** the country and the region within it, taken from the connection, and how far the phone's clock is from world time. With that setting off the city is not kept. Firebase has no setting that stops the country.
 
@@ -101,14 +101,14 @@ The switch's words say «لا موقع». A country and a region are not a perso
 | Q4 | Is the ayah bar understood: which actions are used, and how often is an ayah selected and nothing done? | `ayah_select` (`count`); `ayah_action` (`action`) |
 | Q5 | Which parts of «دراسة» are used, and does it lead anywhere? | Opening it is a `screen_view` of the study screen; `study_tab` (`tab`); `study_follow` (`target`) |
 | Q6 | Do people keep things, and come back to them? | `bookmark_set` (`on`); `note_save` (`new`); `collection_create` (`count`); `collection_add` (`from`); `shelf_filter` (`filter`); `shelf_open_item` (`kind`) |
-| Q7 | Is listening in the Mushaf used, how is it controlled, and does it fail? | `audio_play` (`mode`); `audio_stop` (`minutes_bucket`, `reason`); `media_control` (`action`, `source`); `audio_error` (`kind`); `download` (`what`, `result`) |
+| Q7 | Is listening in the Mushaf used, how is it controlled, and does it fail? | `audio_play` (`mode`); `audio_stop` (`minutes_bucket`, `reason`); `media_control` (`action`, `source`); `download` (`what`, `result`) |
 | Q8 | Is the radio used, from where, and for how long? | `radio_play` (`from`); `radio_stop` (`minutes_bucket`, `reason`); `station_change`; `radio_open_surah` |
 | Q9 | Do people enter lives, by joining or by listening only, and how long do they stay? | `live_remind` (`on`); `live_join` (`mode`); `live_leave` (`minutes_bucket`, `reason`) |
 | Q10 | Do listeners take part? | `wheel_browse`; `wheel_return` (`how`); `ask_open`; `question_send`; `question_undo`; `hand` (`action`); `chat_open`; `chat_send`; `message_menu` (`action`) |
 | Q11 | Does asking for an account or a permission lose people? | `sign_in_prompt` (`reason`); `sign_in_result` (`result`, `provider`); `permission_answer` (`permission`, `step`, `answer`) |
 | Q12 | Which settings do people change? | `setting_change` (`setting`, `value`); `moon_city` (`how`) |
 | Q13 | Where do people meet a dead end? | `screen_state` (`screen_name`, `state`), once per visit |
-| Q14 | What breaks? | Crash reports, under the same switch (`app_exception`) |
+| Q14 | What breaks: in which part of the app, from which cause, and for how many people? | Crash reports, under the same switch (`app_exception`); `problem` (`kind`, `part`, `status`), and for the unexpected kind a report without words (rule 12) |
 | Q15 | Who leaves? | `app_remove` |
 
 ### When a search is counted (Q3)
@@ -143,6 +143,7 @@ A `search` is sent once for a query, when the person is done with it: they press
 - Waiting for Wi-Fi, for a connection or for room on the phone is not an end. What the app fetches by itself (the pages at first start, a file renewed by the weekly check) is not an ask and sends nothing.
 - Never one event for each surah of an ask. `done` and `failed` are sent when the app is next started, not at the moment they happen, so the time between an ask and its end says nothing of a file's size.
 - To say how an ask ended, the open asks are kept on the phone, as the downloader's own queue is. They are kept only while counting is on, dropped when the switch is turned off, and never sent.
+- A `failed` whose app was ended before its next start is never said: the downloader remembers a failure only while the app runs. So `failed` is a lower bound, in every app version so far. It stops being one in the app version that keeps the failure on the phone (errors.md, version 4), and this line then names that version.
 
 ### When listening is counted (Q7)
 
@@ -154,6 +155,20 @@ A `search` is sent once for a query, when the person is done with it: they press
 - A recitation still under way when the app is closed, by the person or by the phone, sends no `audio_stop`. Listen's success is read over `audio_play`; the plays with no stop are counted as not succeeded, and their number is the gap between the two.
 - `other_sound` is given when the radio is started over a recitation: playing, paused or loading. One that had already ended sent its `audio_stop` then, and sends nothing more. It is sent from the app version in which the radio plays (v3.8).
 - Both are sent by the player's own side of the app, so a recitation is counted the same whichever screen or control starts or stops it. Nothing of what was recited is in either.
+- Why the sound could not be had is the `problem` of `listen`, never a value here.
+
+### When a problem is counted (Q14)
+
+- A problem is a piece of the app's work that failed and that the app did not put right by itself. `problem` is sent when the person is shown a cause's line (errors.md, part 2), wherever it is shown; and, for work nobody is in front of, when the app gives up on it after its own tries. What the app tries again and then manages sends nothing; nor does waiting for Wi-Fi, for a connection or for room; nor does work that was cancelled.
+- `kind` is the cause the person is told. `part` is whose work failed, not the screen in front: `app` is the start and the shell, and the person's own database as a whole. `status` is sent only with `service`, and only when the service answered: `429` for too many requests, `4xx` for any other refusal, `5xx` for its own trouble. A `service` without `status` did not answer, or answered what could not be read. `5xx` is read with the function's own counts, which tell its own fault from its source's (rule 11).
+- **Once for each different report in a run of the app.** A report is `kind`, `part` and `status` together. The same report again in the same run sends nothing. There is no other limit: the lists bound how many different reports there are. What was said is remembered in the running app only.
+- **Work that fails while the app is not in front is said when the app is next opened, never at the moment,** so a report's time says nothing of the person's day, and a job that fails every quarter of an hour is said once. Until then it waits on the phone as its codes, one of each different report at most, outside the phone's backup. It waits only while counting is on, is dropped when the switch is turned off, and is dropped, not tried again, if it cannot be kept.
+- **Read as people, never as events.** The number is the counted people who sent a report at least once in a week, over the counted people of that week; for a part with a start, also over those who started it (`listen`: `audio_play`; `search`: `search`; `recitation_download`: `download` `started`). It is read app version by app version. The count of events is a count of runs and is not read: how many times a failure met one person is not collected. Under the floors of "Not enough to read" the share is blank and the people are given as a count.
+- **Lower bounds.** A problem in the background of a person who never opens the app again is never said. A run that lasts across two weeks says a report in the first only.
+- **`kept` is sent only when the switch was read as on from a place other than the database that could not be opened.** Where the switch cannot be read, nothing is sent.
+- **For `unexpected` only, a report without words goes to Crashlytics** (rule 12): the caught error as its kind and its place in the code. One for each different place in a run, five in a run at most; from work not in front, one for each different place until the app is next opened. It is read as the people it reached, never as its count.
+- **Never summed with** `screen_state` (where people stop, by visit), `audio_stop` `error` (how many recitations fail) or `download` `failed` (how an ask ended). Those say how often; `problem` says why, and for how many people. Firebase's own stamp of the screen on a `problem` is not read: one kept from the background is said under whatever screen is in front later.
+- Until each part's failures are told apart (errors.md, versions 3 to 9), `unexpected` holds causes that later have their own kind. It is not compared across those versions.
 
 ### When the radio is counted (Q8)
 
@@ -223,7 +238,9 @@ The words of a search that found nothing are the clearest sign of what people lo
 | `tab` | `study_tab` | `words`, `similar`, `notes` |
 | `kind` | `search`, `search_open_result` | `text`, `reference`, `surah`, `advanced` |
 | `kind` | `shelf_open_item` | `bookmark`, `note`, `collection` |
-| `kind` | `audio_error` | `network`, `source`, `timing`, `storage`, `other` |
+| `kind` | `problem` | `offline`, `lost`, `service`, `storage`, `file`, `permission`, `kept`, `gone`, `unexpected` |
+| `part` | `problem` | `app`, `listen`, `recitation_download`, `pages`, `quran_data`, `search`, `shelf`, `settings`, `moon`, `update` |
+| `status` | `problem` | `4xx`, `429`, `5xx` |
 | `step` | `search` | `as_written`, `all_words`, `all_forms`, `root`, `near`, `none` |
 | `step` | `permission_answer` | `sheet`, `system` |
 | `results_bucket` | `search` | `0`, `1-10`, `11-100`, `100+` |
@@ -292,11 +309,12 @@ These hold no phone and no person, so they are not part of the switch:
 
 - The `Analytics` wrapper is the only way to send. Events and user properties are typed, so nothing outside this page can be sent, and no value can be free text (unit tests).
 - The code and this page say the same thing in both directions, event by event: every event, parameter and value (`TrackingPlanTest`).
-- Nothing is sent once the switch is off, or for a person who holds a role; turning it off forgets that phone (unit tests, and a check of the phone's network before release).
+- Nothing is sent once the switch is off, or for a person who holds a role; turning it off forgets that phone (unit tests, and a check of the phone's network before release). The switch is kept in two places, the person's database and a small file apart from it, and either saying "off" is off: a database that is lost or cannot be read never turns counting on again (`UsageStoreTest`, `UsageSwitchKeptTest`).
 - No parameter is named after a reading position, a place, a role or another person, and no event uses a name Firebase keeps for itself (unit tests).
 - Every screen a reader, a listener or a member can open has a `screen_name`, or the app does not compile, so no screen is left unmeasured by accident (`screenName` in the app's shell; `ScreenViewsTest`).
 - Before each release the new events are watched arriving in Firebase's debug view, from a release build (a developer's build counts nothing), and the PR says so.
-- A crash report holds no words of the error (`CrashWordsTest`); a crash kept while the switch was off is deleted, not sent (`FirebaseSinkTest`).
+- A crash report holds no words of the error, and neither does the report of a caught error: not its message, not its causes', not an error it suppressed (`CrashWordsTest`, `FirebaseSinkTest`); a crash kept while the switch was off is deleted, not sent (`FirebaseSinkTest`). One function in the app hands Crashlytics a caught error, it takes only an error whose words were taken out, and the app sets no key, log line or user id (an architecture test).
+- A `problem` is built from the plan's lists only, can be sent only through the wrapper's own limit, and is said once for each different report in a run; what waits from the background is codes and nothing else (`ProblemCountingTest`, an architecture test).
 - Only the wrapper and the wiring hold the place events are sent to; a screen cannot send a name of its own (an architecture test).
 - Names and values fit Firebase's limits (unit tests). The built release file is checked to ask for no advertising permission (the release workflow).
 
@@ -325,11 +343,28 @@ Kept current with every version that changes it; the dated sections after it say
 - **Notes:** `screen_view` of `note`, with its door (`reader`, `index`, `collection`); `note_save` (`yes`, `no`), once in a visit of the page; `screen_state` of `note` with `error` when a note's page cannot be read, once in a visit.
 - **Downloads:** `download` with all four results, from wherever a download is asked; `screen_state` for «التنزيلات».
 - **The search:** `search`, `search_open_result` and `search_option`, as "When a search is counted" says, and `screen_state` when a search cannot be run.
+- **Problems:** `problem` from the three pages that say a cause's line today: «التنزيلات» (`quran_data` when its list of surahs cannot be read, `recitation_download` when its own work fails), a collection's page (`shelf`) and the search (`search`); and from the app's shell (`app`) when it says «حدث خلل لم نتوقعه.» over a page that has no words of its own for a failure. Until each part's failures are told apart, nearly all of these are `unexpected`. No worker says a problem from the background yet, so nothing waits to be said; the pages and the parts that are not listed send theirs with their own versions of errors.md. The report without words is made for every error the app caught and did not expect, shown or not.
 - **The reader's ayah bar:** `ayah_select`, `ayah_action` (all but `study`), `bookmark_set`, `collection_create`, `collection_add` (`saved_line`).
 - **The recitation:** `audio_play` and `audio_stop`, with every reason.
 - **The radio:** `radio_play` (`dhikr`, `radio`), `radio_stop` (`user`, `sleep_timer`, `other_sound`, `error`) and `radio_open_surah`, as "When the radio is counted" says. `station_change` waits for a second station, and the radio's four `setting_change` codes for its settings (R3).
-- **Not yet:** the player's `media_control` (the owner, 25 December 2026: it waits for the radio's stage; until then nothing measures whether people reach for a control on the pages where the dock no longer shows, ADR 0051) and `audio_error`, and the live's events, come as their screens are built in the new look; `permission_answer` is owed where a leave is asked; `search_zero` waits for its separate place. Nothing is sent on the iPhone.
+- **Not yet:** the player's `media_control` (the owner, 25 December 2026: it waits for the radio's stage; until then nothing measures whether people reach for a control on the pages where the dock no longer shows, ADR 0051), and the live's events, come as their screens are built in the new look; `permission_answer` is owed where a leave is asked; `search_zero` waits for its separate place. Nothing is sent on the iPhone.
 - **Nobody signs in yet, so nobody is known to hold a role: until accounts exist the owner's own phone is counted like any other,** unless its switch is off.
+
+## Changes in v3.10 (25 December 2026, with problems that are counted)
+
+The analysis agent decided this version before it was built (its review of 25 December 2026, of part 3 of [errors.md](../specs/errors.md)); the texts of the event, of rule 12 and of "When a problem is counted" are its own. It has not read what was built.
+
+- **Its number.** The review named this version v3.8; the radio took that number and notes took v3.9 before it was built, so it is v3.10.
+- **`problem` is new** (`kind`, `part`, `status`), and Q14 asks more: in which part of the app, from which cause, and for how many people. "When a problem is counted" is new and says when one is sent, how it is limited and how it is read. It has no `screen_name`: no question asks for it.
+- **`audio_error` is struck,** from the plan and from the code. Nothing ever sent it. Why a sound could not be had is the `problem` of `listen`.
+- **A caught error the app did not expect is reported to Crashlytics, without words** (rule 12 is rewritten for it; ADR 0048 is amended). It is under the same switch and the same rule for people who hold a role. "With a crash report" now also says what Crashlytics attaches by itself: the last events counted before it.
+- **The switch is no longer kept only in the person's database.** A database that Android deleted as damaged took "off" with it, and the person was counted again from the next start, without a word; that broke rule 1. "Off" is now also kept in a small file apart from the database and outside the backup, written there first and read from there first; either place saying "off" is off, and a place that cannot be read is off.
+- **Turning the switch off stops the counting before the choice is kept,** so a phone too full to keep it still stops. Nothing is sent about the switch: `part` has no value for it.
+- **An install Firebase could not name is asked for again.** When the switch is turned off and Firebase cannot say the install's number, the forgetting stays owed and is tried at each start, so that the deletion «ما نحفظه عنك» promises is still asked for (errors.md, row K3). Before, it was never asked.
+- **`kept` cannot be sent yet,** and is held to its condition already: only when the switch was read as on from the place apart.
+- **`download` `failed` is a lower bound,** and "When a download is counted" now says so: the failure is not yet kept across the app's end. The analysis agent decided that it is to be kept; that is errors.md, version 4.
+- **What phones send from this version:** see "What is sent today", "Problems". The owner is asked to confirm the two new lines of «ما نحفظه عنك» and the main page's line, which now names crash reports ([design-requests.md](../design-requests.md)).
+- **Owed, and not claimed:** none of this was watched arriving from a phone. What must be watched, from a release build, is listed in ADR 0048's amendment.
 
 ## Changes in v3.9 (25 December 2026, with notes)
 

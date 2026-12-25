@@ -4,7 +4,7 @@
 
 **Why.** The owner used the app and was shown that a recitation whose connection is cut in the middle of a surah ends with «الاستماع غير متاح بعد», the old line for a recitation that cannot be fetched. Asked whether he wants a clearer line, he wrote on 25 December 2026: "Yes please handle all errors. Not only for playing but also for everything we work. And also I want to collect error problems and crashes." So two things are wanted everywhere: every failure tells the person truly what happened and what they can do, in its own clear line; and problems that are not crashes are collected too, beside the crashes Crashlytics collects since version 0.7.0, inside the app's privacy rules.
 
-**Where the work stands.** Version 1 of part 4, "The causes, the words and the net", is built (25 December 2026). What it mended and what it only prepared is written under it, row by row; the rows it mended are struck in part 1.
+**Where the work stands.** Version 1 of part 4, "The causes, the words and the net", is built (25 December 2026), and so is version 2, "The typed report", to the decisions of the tracking plan's owner, which replace part 3 wherever they differ. Between the two, the shell was made to say what the net takes and no page answers. What each mended and what it only prepared is written under it; the rows mended are struck in part 1.
 
 **How to use it.** Part 1 is a finding. Parts 2, 3 and 4 are proposals, not decisions: the plan, the ADRs, [the tracking plan](../analytics/tracking-plan.md), the design and [screens.md](screens.md) win wherever they differ. Every Arabic line marked *proposed* is the owner's to confirm, and is logged in [design-requests.md](../design-requests.md) in the version that builds it. Part 3 becomes a version of the tracking plan and an amendment to ADR 0048 only after the tracking plan's owner has read it. A row of part 1 is struck when it is mended; when the last one is, part 1 is deleted and parts 2 and 3 stay as the rule.
 
@@ -388,6 +388,8 @@ What solving means, cause by cause. Each version of part 4 builds this for its r
 
 ## Part 3. Collecting problems and crashes, inside the rules
 
+**Decided since, and built (25 December 2026).** The tracking plan's owner read this part and decided it with seven changes; [the tracking plan](../analytics/tracking-plan.md) v3.10 ("When a problem is counted", rule 12) and ADR 0048's amendment now say what is collected, and win over this part wherever they differ. The differences: `problem` has no `screen_name`; `part` has `app` and no `usage`; the cap of ten events is gone, and the five reports stay; a report is "different" for Crashlytics by the error's class and first line of code; `kept` is sent only when the switch was read from another place than the database; and the lines of «ما نحفظه عنك» are the analysis agent's, not the two proposed below. What follows is the proposal as it was written.
+
 ### What is collected today
 
 - **Crashes, on Android, in a build that counts.** Crashlytics is in the app since version 0.7.0 (ADR 0048). It is off in the manifest (`firebase_crashlytics_collection_enabled` false) and turned on by `FirebaseCounting.setEnabled` only after the app has read its own switch.
@@ -527,10 +529,10 @@ Small versions that separate people could build, by [the working rhythm](../guid
 | A3, A4 | The shell goes on; nothing is shown | Versions 6 and 4 |
 | B4, B10; B17 on the iPhone | The recitation ends as failed, with today's line «الاستماع غير متاح بعد» in the reader | Version 3 |
 | D6, E2 | The reader goes on; the page that could not be drawn or found is not said | Versions 4 and 5 |
-| F3, K1, K2, I5 | The press does nothing, and nothing is said. For F3 and K1 that is a bookmark or a setting that was not kept, unsaid | Versions 6 and 7 |
-| G7 | The search says «تعذّر البحث.» with «حدث خلل لم نتوقعه.» while words are in the field; with an empty field nothing is said | Version 6 |
+| F3, K1, K2, I5 | The press does nothing, and nothing is said. For F3 and K1 that is a bookmark or a setting that was not kept, unsaid. *Since the same day the shell says «حدث خلل لم نتوقعه.» over the page: see "Nothing the net takes is silent"* | Versions 6 and 7 |
+| G7 | The search says «تعذّر البحث.» with «حدث خلل لم نتوقعه.» while words are in the field; with an empty field nothing is said. *Since the same day, with an empty field the shell says the line* | Version 6 |
 | H4 | A collection's page says «تعذّر فتح المجموعة.» with «حدث خلل لم نتوقعه.» and «أعد المحاولة», which reads it anew; the sheet and what was typed are not yet kept with «تعذّر الحفظ». The shelf's own tab says nothing | Version 6 |
-| J3 | From the app in front the check ends unsaid; in the background the work is still marked failed | Version 8 |
+| J3 | From the app in front the check ends unsaid; in the background the work is still marked failed. *Since the same day «افحص الآن» is answered by the shell's line; the app's own check at its start stays unsaid, since nobody asked for it* | Version 8 |
 | J10 | The update says «تعذّر التحديث», «حدث خلل لم نتوقعه.», «أعد المحاولة», and no longer stays at «يُنزَّل التحديث». Whether it was a full phone is not yet told | Version 8 |
 
 **Rows only prepared.** The type, the words and the function exist; the row itself is untouched.
@@ -548,7 +550,7 @@ Small versions that separate people could build, by [the working rhythm](../guid
 - **`HeadLine`, `ListRow` and `Toast` draw no failure from the shared words in a screen yet.** Their first users are versions 3 (the reader's line and the dock), 4 (the downloads' rows) and 8 (the update's line and row). The pictures of the shape are in the design system (`failure`).
 - **The update's three older reasons, the Moon's line for notifications and the downloads' words for a full phone** are still written where they were; each joins the one set with its own version.
 
-**What is true of every screen now.** An exception in a ViewModel's work that nothing caught leaves the screen as it was, and a line in the phone's log. That is better than a closed app and worse than a sentence: until a screen has its own answer (`failed`), such a failure is swallowed for the person. Three screens have their answer.
+**What was true of every screen when version 1 landed.** An exception in a ViewModel's work that nothing caught left the screen as it was, and a line in the phone's log. That is better than a closed app and worse than a sentence: until a screen had its own answer (`failed`), such a failure was swallowed for the person. Three screens had their answer. It was mended the same day: see "Nothing the net takes is silent", below.
 
 **Decided here, where the specification left room**
 
@@ -559,13 +561,70 @@ Small versions that separate people could build, by [the working rhythm](../guid
 
 **Not seen on a phone or an emulator:** any of it. It was built and tested on the Mac; the iPhone side was compiled, not run.
 
+### Nothing the net takes is silent
+
+**Built, 25 December 2026, between versions 1 and 2.** Version 1 traded a crash the owner would have been told of for a silence nobody was told of: on a screen with no answer of its own, a press whose work threw did nothing. Now the shell answers for every such screen.
+
+- **What it does.** A failure that reaches the net under a screen's work, and that the screen does not answer (`ScreenViewModel.failed`, whose default now hands it on), is said by the app's shell over whatever page is in front: the cause's own line, «حدث خلل لم نتوقعه.» for what nothing foresaw, as the design system's line of confirmation (`Toast`), for the line's four seconds, a polite live region. One line at a time: a newer failure takes its place. `docs/specs/screens.md`, "A failure no page answers", has the whole of it.
+- **No second line.** A screen that says its own failure («التنزيلات», a collection, the search while words are in its field) hands nothing on.
+- **Not for work behind the pages:** the shell's own effects at the start are written down and never shown, as part 2 asks.
+- **Rows it changes.** F3, K1, K2, I5, the shelf's own tab in H4, G7 with an empty field, and «افحص الآن» in J3 are no longer swallowed: the person is told that something the app did not expect happened, and the page is as it was. None of them is mended: what they should say («تعذّر الحفظ» with its cause, the sheet kept with what was typed) is still their own versions'.
+- **Tests:** `ScreenNetTest` (a screen with no answer hands the failure on, one with an answer does not, a mended try and a cancellation hand on nothing); `ProblemsTest` (of three at once only the newest waits; with nobody listening nothing waits); `UnansweredLineJourneyTest`, in the real shell.
+
 ### Version 2. The typed report
+
+**Built, 25 December 2026, to the decisions of the tracking plan's owner** (the analysis agent's review of part 3, the same day). What follows first is the proposal as it was written; "What version 2 built" after it says what was built, decision by decision.
 
 - **Builds:** `AnalyticsEvent.Problem` and its codes (`core/analytics`); the limit; the keeping of a background problem beside the open asks (`core/domain`); the report that is not a crash, through `AnalyticsSink` and `:core:firebase`, wordless; the net of version 1 reports what it catches; the tracking plan's next version, the amendment to ADR 0048, and the two lines of «ما نحفظه عنك».
 - **Mends:** E8; K3; point 2 of part 1. It gives every later version its way to record.
 - **Tests:** `TrackingPlanTest` in both directions; `problem` has four parameters and no value outside its lists; a thousand of the same report send one, and eleven different ones send ten; nothing is sent or kept with the switch off or for a person who holds a role, and what waited is dropped when the switch is turned off; a planted exception whose message holds a verse's key reaches the sink with no message at any depth (`CrashWordsTest`'s case, for the caught path); the architecture test still finds Firebase in one module.
 - **On a real phone, and in the console:** a planted crash and a planted caught problem, each seen arriving in Firebase's console from a release build, with no words in it; the `problem` event seen in the debug view; then the switch turned off and the same two planted again, with nothing arriving. This pays what `STATUS.md` owes since 0.7.0.
 - **The tracking plan's owner reads first:** all of part 3.
+
+#### What version 2 built
+
+Each decision of the review, and what was done with it.
+
+| Decision | Built |
+|---|---|
+| 1. The event `problem` (`kind`, `part`, `status`), without `screen_name` | Built. `AnalyticsEvent.Problem` takes the nine causes (`Cause`), `ProblemPart` (ten codes: `app` in, `usage` out) and `ProblemStatus`, only with `service`. The plan's texts are pasted as written: "In the way", Q14, Q7 without `audio_error`, the three rows of values, and "When a problem is counted" |
+| 2. The limit | Built. Once for each different report in a run, no cap. Five reports to Crashlytics in a run; "different" there is the error's class and the first line of code it names. From work not in front, one for each different place until the app is next opened |
+| 3. What stays, what goes | Built. `audio_error` is out of the code and the plan. `audio_stop` `error` and `screen_state` stay and are never summed with `problem`; a failed page sends both. `download` `failed`: the plan now says it is a lower bound. **Not built:** keeping a download's failure across the app's end (row C13), which is version 4's; the sentence in the plan names no app version until then |
+| 4. The report to Crashlytics | Built: one function (`FirebaseCounting.record`), which takes only `Wordless`; no message at any depth, no suppressed error, no key, no log line, no user id; rule 12's new text; "With a crash report" lists what Crashlytics attaches by itself. The release build keeps the names of error classes and `SourceFile,LineNumberTable`. **Not seen:** the thread's name and the attached events on a real report, which only a phone can show; they are in the list of what is owed |
+| 5. «ما نحفظه عنك» | Built: the two lines as decided. K3 is mended with them (an install Firebase could not name stays owed and is asked for again), so `keep_if_off` holds. The owner has not confirmed the lines |
+| 6. What must be proven | Every test of "Tests must pin" is written (the table below). What is to be watched on a real phone is **not done** and is owed, word for word, in the pull request and in ADR 0048's amendment |
+| 7.1 `part` `usage` out; K2 | Built. Turning the switch off stops the counting before the choice is written; nothing is sent about the switch |
+| 7.2 The switch outside the database | Built. `UsageStore` keeps "off" also in the place apart (`KeptApart`: the preferences file `usage` on Android, outside the backup; the user defaults on the iPhone), written first and read first; either place saying "off" is off; a place that cannot be read is off. `kept` is sent only when the switch was read as on from the place apart. Nothing sends `kept` yet |
+| 7.3 No `screen_name` | Built |
+| 7.4 No cap of ten; the background's reports bounded | Built |
+| 7.5 "When it is sent" | Built: sent when a cause's line is shown, or when work behind the pages gives up. A wait sends nothing; a first try that the second mended sends nothing and is reported to nobody; a cancellation is never reported. **One gap, left open on purpose:** a failure that code typed as unexpected is handed to the report where it is made, so work that `tryAgain` mends at its second try would still have had its first failure reported once. Nothing uses `tryAgain` yet; its first user (version 3) closes this |
+| 7.6 No words in the phone's log | Built in version 1 (class names only), and held by `ProblemsTest` |
+| 7.7 Breadcrumbs, the unreadable kind, the thread's name, suppressed errors | The plan lists the breadcrumbs; the kind is kept readable by the R8 rules; suppressed errors are pinned by `CrashWordsTest` and `FirebaseSinkTest`. The thread's name can only be looked at on a planted report: owed |
+
+**Who sends a `problem` today.** The three pages that say a cause's line: «التنزيلات» (`quran_data` when its list cannot be read, `recitation_download` when its own work fails), a collection (`shelf`), the search (`search`); and the shell's line (`app`). Every other page and every worker sends its own with its version. So the waiting place for the background is built and tested, and nothing writes to it yet.
+
+**What the one place is now.** `Problems` hands a failure nobody foresaw to `ReportedProblems`: a line in the phone's log with the error's class name, and `Analytics.unexpected`, which in a build that counts makes the report without words. A developer's build, a build without the Firebase settings and the iPhone report nothing, as they count nothing.
+
+**The tests of "Tests must pin", and where each is**
+
+| What must be pinned | Where |
+|---|---|
+| The plan and the code agree in both directions, with `audio_error` gone | `TrackingPlanTest` |
+| `problem` built from enums only, no text; `status` only with `service`; not reachable around the limit | `ProblemCountingTest`; the architecture test "a problem is built only by the wrapper, from closed lists" |
+| A thousand of one report send one; every different report once; a new run says it again | `ProblemCountingTest` |
+| The same place twice is one report; two places in one part are two reports and one event; five at most | `ProblemCountingTest` |
+| Switch off, and a role whatever the switch: no event, no report, nothing written to wait | `ProblemCountingTest` |
+| Turning the switch off drops what waited | `ProblemCountingTest` |
+| Switch unreadable: nothing sent | `UsageStoreTest` (unreadable means off), `UsageSwitchKeptTest` (the real database deleted), `ProblemCountingTest` (`kept` only when read apart) |
+| Background: what waits matches the codes and nothing else; said once, in front, never from a worker's run | `ProblemCountingTest`, `UsageCountingTest` |
+| A caught error whose message, cause and suppressed error hold a verse's key reaches the sink with none of it | `FirebaseSinkTest`, `CrashWordsTest` |
+| A cancelled piece of work sends nothing | `ProblemCountingTest`, `ProblemsTest`, `ScreenNetTest` |
+| The same tests on the iPhone | All of the above but `CrashWordsTest`, `TrackingPlanTest`, `UsageSwitchKeptTest` and the architecture tests are shared code, and were compiled for the iPhone; they run there with the weekly check. `CrashWordsTest` is about Android's own crash handler |
+| `recordException` has one caller, which takes only the wordless type; no key, log or user id | The architecture test "one function hands crashlytics a caught error, and only a wordless one" |
+
+**Rows mended:** **K3**; **E8** and point 2 of part 1, as far as an error the code caught is now reported, by its kind and its place, to where the owner reads it. **K2** is mended in what it does (the counting stops first), not in what it says.
+
+**Not seen on a phone or in the console:** any of it. Nobody has watched a `problem` or a report arrive.
 
 ### Version 3. Listening
 

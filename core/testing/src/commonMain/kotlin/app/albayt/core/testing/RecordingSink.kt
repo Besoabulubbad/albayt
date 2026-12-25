@@ -13,6 +13,9 @@ class RecordingSink(override val counts: Boolean = true) : AnalyticsSink {
     var forgotten = 0
         private set
 
+    /** The errors handed over to be reported without their words, as the app handed them. */
+    val reports = mutableListOf<Throwable>()
+
     override fun log(name: String, params: Map<String, Any>) {
         events += "$name$params"
     }
@@ -27,5 +30,9 @@ class RecordingSink(override val counts: Boolean = true) : AnalyticsSink {
 
     override fun forgetThisPhone() {
         forgotten++
+    }
+
+    override fun report(error: Throwable) {
+        reports += error
     }
 }
