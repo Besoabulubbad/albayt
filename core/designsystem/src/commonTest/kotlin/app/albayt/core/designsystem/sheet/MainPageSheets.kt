@@ -59,7 +59,7 @@ private val moon = HeadMoon(lit = 0.31f, waxing = false, label = "القمر: ه
 /** H1b with a signed-in head: the square, and the row as it is on air and as it is on any other day. */
 @Composable
 private fun MainPageSheet() = Column(verticalArrangement = Arrangement.spacedBy(Space.s12)) {
-    MainHead("البيت", moon, HeadAccount.Initials("س", "حسابي", noop), line = "الليلة ٢٥ من الشهر")
+    MainHead("البيت", moon, HeadAccount.Initials("س", "حسابي", onClick = noop), line = "الليلة ٢٥ من الشهر")
     MainSquare("قُرآن", AppIcon.Quran, noop)
     MainRow("ذِكر", AppIcon.OnAir, noop, mark = PlaceMark.OnAir("مباشر"))
     MainRow("ذِكر", AppIcon.OnAir, noop)

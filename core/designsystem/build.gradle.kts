@@ -28,6 +28,14 @@ kotlin {
     }
 }
 
+// PicturePickerTest reads the design's list of the pictures; declared, so a cached test result is reused only while
+// the list is unchanged. (The pictures themselves reach the app through the plugin `albayt.tokens`.)
+tasks.withType<Test>().configureEach {
+    inputs.file(rootProject.layout.projectDirectory.file("design/v10/brand/avatars/avatars.json"))
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+        .withPropertyName("personPictures")
+}
+
 compose.resources {
     publicResClass = false
     packageOfResClass = "app.albayt.core.designsystem.resources"

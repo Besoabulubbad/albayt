@@ -44,6 +44,7 @@ import app.albayt.core.designsystem.resources.ic_map_pin
 import app.albayt.core.designsystem.resources.ic_message_circle
 import app.albayt.core.designsystem.resources.ic_message_circle_question
 import app.albayt.core.designsystem.resources.ic_mic
+import app.albayt.core.designsystem.resources.ic_mic_off
 import app.albayt.core.designsystem.resources.ic_minus
 import app.albayt.core.designsystem.resources.ic_pause
 import app.albayt.core.designsystem.resources.ic_pen_line
@@ -130,6 +131,8 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     Ask(Res.drawable.ic_message_circle_question),
     Reply(Res.drawable.ic_message_circle),
     Report(Res.drawable.ic_flag),
+    MicOpen(Res.drawable.ic_mic), // a person's microphone is open: the mark on their circle (L3c, S5)
+    MicClosed(Res.drawable.ic_mic_off), // and closed
     Send(Res.drawable.ic_send, drawnFor = LayoutDirection.Ltr),
 
     // Moon and place

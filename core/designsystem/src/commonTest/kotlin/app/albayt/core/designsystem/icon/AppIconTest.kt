@@ -43,6 +43,7 @@ class AppIconTest {
                 setOf(AppIcon.Info, AppIcon.Why), // info: a quiet note, and why the moon changes
                 setOf(AppIcon.Forward, AppIcon.Later), // chevron-left: opens the next place, and the month after
                 setOf(AppIcon.Moments, AppIcon.Pending), // clock: a time, and the moon's notable moments
+                setOf(AppIcon.Reciter, AppIcon.MicOpen), // mic: the recitation, and a microphone that is open
             ),
             shared,
         )

@@ -49,6 +49,8 @@ ICONS = [
     "layers",
     # «ملاحظة» (Q3b, Q1c): a note.
     "pen-line",
+    # A person's circle in a live (L3c, S5): the microphone is closed.
+    "mic-off",
 ]
 
 

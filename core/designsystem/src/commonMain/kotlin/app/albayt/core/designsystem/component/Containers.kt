@@ -221,7 +221,7 @@ fun ListRow(
 }
 
 @Composable
-private fun RowEnd(trailing: RowTrailing) {
+internal fun RowEnd(trailing: RowTrailing) {
     val colors = AppTheme.colors
     when (trailing) {
         RowTrailing.None -> Unit

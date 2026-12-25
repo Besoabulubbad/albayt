@@ -1,0 +1,300 @@
+package app.albayt.core.designsystem.component
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.dp
+import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.icon.AppIcon
+import app.albayt.core.designsystem.icon.Icon
+import app.albayt.core.designsystem.person.Picture
+import app.albayt.core.designsystem.person.PictureDisc
+import app.albayt.core.designsystem.resources.Res
+import app.albayt.core.designsystem.resources.person_role_moderator
+import app.albayt.core.designsystem.resources.person_role_owner
+import app.albayt.core.designsystem.resources.person_role_reciter
+import app.albayt.core.designsystem.resources.person_role_senior_moderator
+import app.albayt.core.designsystem.tokens.BoardMeasure
+import app.albayt.core.designsystem.tokens.Border
+import app.albayt.core.designsystem.tokens.Measure
+import app.albayt.core.designsystem.tokens.Radius
+import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.designsystem.tokens.TextRoles
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * How large a person's circle is (the board's `.av.s`, `.av`, `.av.l`; design answers, "Profile pictures", as
+ * corrected in round 3): a picture fills the circle its letter had.
+ */
+enum class PersonCircleSize {
+    /** 32: in the chat, in a list of people, and for the others on the stage. */
+    Small,
+
+    /** 40: who is speaking, the main page's head, and the row «حرف اسمك». */
+    Medium,
+
+    /** 52: in حسابي, on a person's page, and in the grid of everyone in a live. */
+    Large,
+}
+
+/**
+ * The small mark on a circle that says how the person's microphone stands (the board's `.mc`, on the grids of L3c
+ * and S5): [Open], a disc of `accent` with the microphone in `onAccent`; [Closed], a disc of `bg` with a `lineSoft`
+ * outline and the crossed microphone in `textMuted`. The two differ by their drawing, not by colour alone.
+ */
+enum class PersonMic { Open, Closed }
+
+/**
+ * A role, as its tag says it (A1b's caption: "«قارئ», «مشرف», «مشرف أول» or «مالك»"; ADR 0040's levels, with the
+ * owners of ADR 0041). A member and a visitor hold none and have no tag. The first owner's tag is an owner's: the
+ * board draws no other.
+ */
+enum class PersonRole(internal val word: StringResource) {
+    Reciter(Res.string.person_role_reciter),
+    Moderator(Res.string.person_role_moderator),
+    SeniorModerator(Res.string.person_role_senior_moderator),
+    Owner(Res.string.person_role_owner),
+}
+
+/**
+ * What a screen reader is told of a circle that stands by itself, with no words beside it that name the person
+ * (the small circles of the stage, the grid of everyone in a live): the person's name, then their [role] in its
+ * tag's word, and [state] as the circle's state, in the screen's own words («يتحدث الآن», that a microphone is open
+ * or closed, that a hand is raised).
+ */
+@Immutable
+data class PersonSaid(val role: PersonRole? = null, val state: String? = null)
+
+/**
+ * A person's circle (the board's `.av`; A1d): the person's picture, or the first letter of the name they chose while
+ * they have chosen none. It shows what it is given and decides nothing.
+ *
+ * - **A letter:** a `line` outline of 1 and no fill, the letter in `text` at weight 500 (14 in a circle of 40, 12 in
+ *   one of 32, and 17 in one of 52, which does not grow with the text, as the board draws it).
+ * - **A picture** ([picture], the number the account keeps): it fills the circle, with a hairline of `lineSoft` just
+ *   inside its edge where the letter's outline was. A number no picture has shows the letter.
+ * - **Speaking** ([speaking]; `.av.sp`): a ring of `accent`, `border.ring` wide, around the circle and
+ *   `border.ring` away from it, the gap in `bg`. The letter's outline turns to `text`. The ring is drawn outside
+ *   the circle's own size, as the board's is: what stands around the circle leaves it room.
+ * - **Quiet** ([quiet]; `.avs.mt`, the others on the stage while only the reciter is heard): the letter in
+ *   `textMuted` and its outline in `lineSoft`. A picture stays as it is.
+ * - **The microphone** ([mic]; `.mc`): the mark at the circle's lower corner on the start side, a little outside
+ *   it. The board draws it on the circles of 52 and of 40.
+ * - **The reciter, and a raised hand:** the board draws nothing on a circle for either. Who recites is said by the
+ *   ring while they recite and by the role's word beside or under the name; a raised hand is a row of the
+ *   moderator's list (M5).
+ * - **A screen reader** is told nothing by a circle whose row or message already names the person. Standing by
+ *   itself it is given [said], and says the name, the role and the state. With [onClick] it is a button, at least
+ *   48 to touch, and is always given [said]: a button says what it is.
+ */
+@Composable
+fun PersonCircle(
+    name: String,
+    modifier: Modifier = Modifier,
+    picture: Int? = null,
+    size: PersonCircleSize = PersonCircleSize.Medium,
+    speaking: Boolean = false,
+    quiet: Boolean = false,
+    mic: PersonMic? = null,
+    said: PersonSaid? = null,
+    onClick: (() -> Unit)? = null,
+) {
+    val role = said?.role?.let { stringResource(it.word) }
+    val spoken = said?.let { listOfNotNull(name, role).joinToString(MetaSeparator) }
+    val words = if (said == null) {
+        Modifier
+    } else {
+        Modifier.semantics {
+            if (spoken != null) contentDescription = spoken
+            said.state?.let { stateDescription = it }
+        }
+    }
+    val diameter = size.diameter
+    // What is drawn is never read out: the letter is not the person's name.
+    val drawing: @Composable () -> Unit = {
+        Box(Modifier.size(diameter).clearAndSetSemantics { }) {
+            Circle(firstLetter(name), Picture.of(picture), diameter, size.letter(), speaking, quiet)
+            if (mic != null) MicMark(mic, diameter, size.micOutside)
+        }
+    }
+    if (onClick == null) {
+        Box(modifier.then(words)) { drawing() }
+    } else {
+        TouchTarget(modifier.then(words).tappable(CircleShape, Role.Button, onClick), drawing)
+    }
+}
+
+/**
+ * The circle itself, [diameter] across: [picture], or [letter] in [style] while there is none. [ringed], it has the
+ * ring of `accent` around it (who is speaking; the chosen picture of the picker).
+ */
+@Composable
+internal fun Circle(
+    letter: String,
+    picture: Picture?,
+    diameter: Dp,
+    style: TextStyle,
+    ringed: Boolean = false,
+    quiet: Boolean = false,
+) {
+    val colors = AppTheme.colors
+    val ring = if (ringed) Modifier.ring(gap = colors.bg, ring = colors.accent) else Modifier
+    if (picture != null) {
+        PictureDisc(picture, diameter, ring.border(Border.hairline, colors.lineSoft, CircleShape))
+    } else {
+        val outline = when {
+            ringed -> colors.text
+            quiet -> colors.lineSoft
+            else -> colors.line
+        }
+        Box(ring.size(diameter).border(Border.hairline, outline, CircleShape), contentAlignment = Alignment.Center) {
+            BasicText(
+                text = letter,
+                style = style.copy(color = if (quiet) colors.textMuted else colors.text, textAlign = TextAlign.Center),
+                maxLines = 1,
+                // At 200% a letter's line is taller than a small circle: it keeps its middle, and is not pushed down.
+                modifier = Modifier.wrapContentSize(unbounded = true),
+            )
+        }
+    }
+}
+
+/** `.av.sp`: [ring], `border.ring` wide, outside the circle, with as much of [gap] between the two. */
+private fun Modifier.ring(gap: Color, ring: Color): Modifier = drawBehind {
+    val width = Border.ring.toPx()
+    val radius = size.minDimension / 2
+    drawCircle(gap, radius + width / 2, style = Stroke(width))
+    drawCircle(ring, radius + width + width / 2, style = Stroke(width))
+}
+
+/**
+ * `.mc`: the microphone's mark, a disc of 20 with an icon of 12. It stands at the lower corner of a circle of
+ * [diameter] on the start side, [outside] it sideways and 4 below it, and takes no room of its own.
+ */
+@Composable
+private fun MicMark(mic: PersonMic, diameter: Dp, outside: Dp) {
+    val colors = AppTheme.colors
+    val open = mic == PersonMic.Open
+    val side = BoardMeasure.micMark
+    Box(
+        modifier = Modifier
+            .layout { measurable, _ ->
+                val mark = measurable.measure(Constraints())
+                layout(0, 0) {
+                    placeRelative(
+                        x = -outside.roundToPx(),
+                        y = (diameter + BoardMeasure.micMarkBelow - side).roundToPx(),
+                        placeable = mark,
+                    )
+                }
+            }
+            .requiredSize(side)
+            .background(if (open) colors.accent else colors.bg, CircleShape)
+            .border(Border.hairline, if (open) colors.accent else colors.lineSoft, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            icon = if (open) AppIcon.MicOpen else AppIcon.MicClosed,
+            contentDescription = null,
+            tint = if (open) colors.onAccent else colors.textMuted,
+            size = BoardMeasure.micMarkIcon,
+        )
+    }
+}
+
+private val PersonCircleSize.diameter: Dp
+    get() = when (this) {
+        PersonCircleSize.Small -> Measure.avatarSmall
+        PersonCircleSize.Medium -> Measure.avatar
+        PersonCircleSize.Large -> Measure.avatarLarge
+    }
+
+/** How far the microphone's mark stands outside a circle of this size, sideways. */
+private val PersonCircleSize.micOutside: Dp
+    get() = if (this == PersonCircleSize.Large) BoardMeasure.micMarkBeside else BoardMeasure.micMarkBesideSmall
+
+/**
+ * The letter's style: `button` (14, 500) in a circle of 40 and `metaStrong` (12, 500) in one of 32, both growing with
+ * the text; `count` (17, 500) in one of 52, held at its size whatever the text size (`.av.l{font-size:17px}`).
+ */
+@Composable
+private fun PersonCircleSize.letter(): TextStyle = when (this) {
+    PersonCircleSize.Small -> AppTheme.text.metaStrong
+    PersonCircleSize.Medium -> AppTheme.text.button
+    PersonCircleSize.Large -> AppTheme.text.count.copy(fontSize = heldSize(TextRoles.count.sizeSp))
+}
+
+/** A text size of [sp] that does not grow with the person's text size. */
+@Composable
+internal fun heldSize(sp: Float): TextUnit = with(LocalDensity.current) { sp.dp.toSp() }
+
+/**
+ * The letter a circle shows for [name]: its first letter, with the marks written over it, as a capital where the
+ * script has one. What is not a letter or a digit is passed over (a space, a mark, a drawing), and a name with no
+ * letter gives none: the circle is then empty.
+ */
+internal fun firstLetter(name: String): String {
+    val start = name.indexOfFirst { it.isLetterOrDigit() }
+    if (start < 0) return ""
+    var end = start + 1
+    while (end < name.length && name[end].category in MARKS) end++
+    return name.substring(start, end).uppercase()
+}
+
+private val MARKS =
+    setOf(CharCategory.NON_SPACING_MARK, CharCategory.ENCLOSING_MARK, CharCategory.COMBINING_SPACING_MARK)
+
+/** «،» between the parts of one line of meta (CLAUDE.md), as the board writes it: a space on each side. */
+internal const val MetaSeparator = " ، "
+
+/**
+ * A tag (the board's `.tag`): a small pill in `accentTint` with its words in `onAccentTint`, in `captionStrong`,
+ * 2 above and below and 8 at its sides. It grows with the text. Beside a name it says the person's role
+ * ([RoleTag]); the moderator's list of reports uses it for a count (M7).
+ */
+@Composable
+fun Tag(text: String, modifier: Modifier = Modifier) {
+    val colors = AppTheme.colors
+    BasicText(
+        text = text,
+        style = AppTheme.text.captionStrong.copy(color = colors.onAccentTint),
+        maxLines = 1,
+        modifier = modifier
+            .background(colors.accentTint, RoundedCornerShape(Radius.pill))
+            .padding(horizontal = Space.s8, vertical = Space.s2),
+    )
+}
+
+/**
+ * A role's tag beside a name (A1b, O3, O4, L4a): [role] in the board's word for it. One word for each role, whoever
+ * holds it. Whether a person holds a role is the service's to say; this shows the one it is given.
+ */
+@Composable
+fun RoleTag(role: PersonRole, modifier: Modifier = Modifier) = Tag(stringResource(role.word), modifier)

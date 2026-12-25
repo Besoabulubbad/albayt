@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.Dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
+import app.albayt.core.designsystem.person.Picture
 import app.albayt.core.designsystem.resources.Res
 import app.albayt.core.designsystem.resources.brand_mark
 import app.albayt.core.designsystem.tokens.BoardMeasure
@@ -69,8 +70,16 @@ data class HeadMoon(
 sealed interface HeadAccount {
     val onClick: () -> Unit
 
-    /** Signed in: the person's initials in a circle. [label] is what it says aloud («حسابي»). */
-    data class Initials(val initials: String, val label: String, override val onClick: () -> Unit) : HeadAccount
+    /**
+     * Signed in: the person's circle at 40, with their picture ([picture], the number the account keeps) or their
+     * [initials] while they have chosen none. [label] is what it says aloud («حسابي»).
+     */
+    data class Initials(
+        val initials: String,
+        val label: String,
+        val picture: Int? = null,
+        override val onClick: () -> Unit,
+    ) : HeadAccount
 
     /** A visitor: «دخول». */
     data class SignIn(val label: String, override val onClick: () -> Unit) : HeadAccount
@@ -143,12 +152,7 @@ fun MainHead(
                     .clearAndSetSemantics { contentDescription = account.label }
                     .tappable(CircleShape, Role.Button, account.onClick),
             ) {
-                Box(
-                    Modifier.size(Measure.avatar).border(Border.hairline, colors.line, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    BasicText(account.initials, style = AppTheme.text.button.copy(color = colors.text), maxLines = 1)
-                }
+                Circle(account.initials, Picture.of(account.picture), Measure.avatar, AppTheme.text.button)
             }
             is HeadAccount.SignIn ->
                 Chip(account.label, selected = false, onClick = account.onClick, icon = AppIcon.Person, action = true)

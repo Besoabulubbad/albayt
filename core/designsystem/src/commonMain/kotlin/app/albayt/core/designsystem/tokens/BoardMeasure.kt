@@ -89,4 +89,20 @@ internal object BoardMeasure {
 
     /** Q1b: the pie that says which quarter of its hizb a row begins. */
     val hizbPie: Dp = 40.dp
+
+    /**
+     * `.mc`: the mark on a person's circle that says how their microphone stands (L3c, S5): a disc of 20 with an
+     * icon of 12. It stands 4 below the circle, and beside it by 6 on a circle of 52 and by 7 on one of 40.
+     */
+    val micMark: Dp = 20.dp
+    val micMarkIcon: Dp = 12.dp
+    val micMarkBelow: Dp = 4.dp
+    val micMarkBeside: Dp = 6.dp
+    val micMarkBesideSmall: Dp = 7.dp
+
+    /** `.acc`: a row of the list of accounts (O3) is at least this tall, with 8 above and below. */
+    val accountRow: Dp = 56.dp
+
+    /** A1: the copy mark after the account's number. */
+    val copyMark: Dp = 14.dp
 }
