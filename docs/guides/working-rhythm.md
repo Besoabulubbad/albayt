@@ -54,7 +54,7 @@ Measured on 26 December 2026: 3,625 test pictures are in the tree (2,347 for And
 
 - Tried: recording at half scale would make a picture 33% smaller, not four times; packing the same picture harder made it larger. Neither is worth what it would hide.
 - Done: the iPhone's pictures are recorded weekly and not with each change.
-- For the owner to decide (`STATUS.md`, "Waiting on"): where the pictures live. Engineering recommends Git's large-file store, so the history stops carrying every version.
+- Decided by the owner, 26 December 2026: the pictures stay in the repository as they are, with no large-file store; a picture no test writes any more is removed when it is found (that night's sweep found none: all 2,342 Android pictures were written again unchanged, and every iPhone picture has its Android twin).
 - Not decided: whether the middle text size (130%) is needed for every screen. It is a third of all pictures; nothing yet shows it catches what 100% and 200% do not, and nothing shows it does not.
 
 ## What a version holds
