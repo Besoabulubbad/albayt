@@ -31,7 +31,7 @@ val designSystemSnapshots = listOf(
     SnapshotCase("tokenSheet_text") { TextSheet() },
     SnapshotCase("tokenSheet_icons", fullMatrix = true) { IconSheet() },
 ) + componentSnapshots + verseSnapshots + barSnapshots + homeSnapshots + moonSnapshots + searchSnapshots +
-    searchRowSnapshots
+    searchRowSnapshots + radioSnapshots
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable

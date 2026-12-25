@@ -393,6 +393,19 @@ Also decided while building, where the package is silent:
   - **What a screen reader is told a press does:** «تغيير الاختيار», after the row's name and what is chosen. The design has no words for it.
   - **Until the player's choices are read from the phone the two rows are not drawn,** so a row never says one thing and then another.
 
+- **The radio's dial and the cards of the ذِكر page (R1, R2, W2c, E3),** as the design system draws them (stage 4, version 4 of [its map](specs/stage-4-map.md)), where the board draws one thing two ways or does not draw it. These are looks only: nothing here says where "on air now" comes from or what a switch does.
+  - **Two drawings of the dial.** R1, the widget (G1) and the card of E3 share one rule: 36 ticks with every third one long, an accent dot, and a button of 0.42 of the dial. The card of W2c, and of the six other frames that show the ذِكر page with a connection, has 24 ticks with every sixth long, one thick accent tick, and a larger button (37 of 64). The page's dial and the widget's follow R1; the card's follows W2c, the frame the board marks "build now". From E3 the card takes what E3 alone shows, the dial off: faded to `share.faded`, with the play and without its accent mark.
+  - **The accent mark** stays while the radio is stopped, as W2b draws it, and is left out only while the dial is off. It stands where the board draws it, never moves and marks nothing (the map's point 24).
+  - **The button's glyph is the board's:** the play, and the two bars while the station plays. Whether it is to be a stop is still open (the map's point 22).
+  - **While the sound is fetched** the dial takes the ring of round 4's point 4, a gap away from its button, with the two bars inside. On the card that ring's room is where the four long ticks end, so they are drawn short for as long as it turns.
+  - **Off on R1.** The answers give the words and not their place. The dial is faded; «الإذاعة تحتاج اتصالًا» stands where the on-air line was, without the dot and without «بعدها»; «أعد المحاولة» is an outlined button under it, as E3 puts a way on under the words that say what is missing. What the page's three rows show then is left to the screen.
+  - **The dial keeps its size at every text size.** It is a drawing with no words in it, so "words inside a drawing follow the text size up to 130%" has nothing to apply to; the words around it grow as all words do.
+  - **What answers a touch.** The dial's button alone, in a target of 48 where the disc is smaller (the card, the widget); on the card everything else opens the radio. A dial that is off does nothing when touched; on the card everything around it still opens the radio.
+  - **«تلاوة اليوم»** is not a button, since a tap does nothing, and a screen reader hears its title and «قريبًا» as one.
+  - **From 150% the two cards stand one over the other,** each as wide as the page and still at least 176 high, as the board's `.big .grid2` has them.
+  - **Reduced motion.** The on-air dot does not pulse and the loading ring does not turn when the theme says less motion was asked for, whatever the caller passes; the dial has no other movement.
+  - **Words for the card and for R1 while the sound is fetched** are not decided here. The dial's button says «يُحمَّل الصوت», the player's own word, to a screen reader; the pictures show the same word as the line, as a sample.
+
 ### Still owed to the designer by engineering
 
 - The five screens of round 1's point 2 (Q6, Q8, Q9, L3a, L4a) from the app itself, as each is built.

@@ -1,0 +1,222 @@
+package app.albayt.core.designsystem.sheet
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.component.CardPair
+import app.albayt.core.designsystem.component.Dial
+import app.albayt.core.designsystem.component.DialLabels
+import app.albayt.core.designsystem.component.DialSize
+import app.albayt.core.designsystem.component.DialState
+import app.albayt.core.designsystem.component.Divider
+import app.albayt.core.designsystem.component.ListRow
+import app.albayt.core.designsystem.component.NoticeCard
+import app.albayt.core.designsystem.component.OnAirBars
+import app.albayt.core.designsystem.component.OptionBox
+import app.albayt.core.designsystem.component.RadioHead
+import app.albayt.core.designsystem.component.RowList
+import app.albayt.core.designsystem.component.RowTrailing
+import app.albayt.core.designsystem.component.SegmentedControl
+import app.albayt.core.designsystem.component.SoonCard
+import app.albayt.core.designsystem.component.StationCard
+import app.albayt.core.designsystem.component.SystemLine
+import app.albayt.core.designsystem.component.TopBar
+import app.albayt.core.designsystem.component.TopBarAction
+import app.albayt.core.designsystem.component.TopBarBack
+import app.albayt.core.designsystem.icon.AppIcon
+import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.testing.SnapshotCase
+
+/**
+ * The pieces of the radio and of the ذِكر page (design v10 R1, R2, R3, W2c, W2b, E3), each in its states. Sample
+ * copy only: the words are the board's, and a surah is named by the names the other sheets already use. Whatever
+ * turns or pulses is held still, so a picture is the same every time. Light and dark at 100, 130 and 200 %, also at
+ * 320 dp. The line shown while the sound is fetched is the player's own word for it, not the board's: the board
+ * has no words for that state.
+ */
+internal val radioSnapshots = listOf(
+    SnapshotCase("dial", fullMatrix = true) { DialSheet() },
+    SnapshotCase("radioPage", fullMatrix = true) { RadioPageSheet() },
+    SnapshotCase("radioHeadWaiting") { RadioHeadWaitingSheet() },
+    SnapshotCase("radioHeadOff") { RadioHeadOffSheet() },
+    SnapshotCase("dhikrCards", fullMatrix = true) { DhikrCardsSheet() },
+    SnapshotCase("dhikrCardStates") { DhikrCardStatesSheet() },
+    SnapshotCase("dhikrCardsOffline", fullMatrix = true) { DhikrCardsOfflineSheet() },
+    SnapshotCase("stationOptions", fullMatrix = true) { StationOptionsSheet() },
+    // R3's sheet needs nothing new; it is drawn here to see its four segments at 320 dp and at 200 %.
+    SnapshotCase("radioSettings", fullMatrix = true) { RadioSettingsSheet() },
+)
+
+private val noop: () -> Unit = {}
+private const val LOADING = "يُحمَّل الصوت"
+private val dialLabels =
+    DialLabels(play = "شغّل الإذاعة", stop = "أوقف الإذاعة", loading = LOADING, off = "تحتاج اتصالًا")
+
+private const val STATION = "علي جابر"
+private const val NOW = "الآن: سورة البقرة"
+private const val ON_AIR = "على الهواء ، الآن: سورة البقرة"
+private const val NEXT = "بعدها: سورة آل عمران"
+
+/**
+ * The dial at the card's size and at the widget's, each stopped, playing, loading (its ring held still) and off;
+ * then at the page's size, playing. The page's dial in its other states is in the pictures of the radio's head.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun DialSheet() = Column(
+    Modifier.padding(Space.screenGutter),
+    verticalArrangement = Arrangement.spacedBy(Space.s16),
+) {
+    listOf(DialSize.Card, DialSize.Widget).forEach { size ->
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Space.s16),
+            verticalArrangement = Arrangement.spacedBy(Space.s16),
+        ) {
+            DialState.entries.forEach { state -> Dial(state, dialLabels, noop, size = size, still = true) }
+        }
+    }
+    Dial(DialState.Playing, dialLabels, noop, size = DialSize.Page, still = true)
+}
+
+/** R1 as the board draws it: the head on air, the three rows, and the line under them. */
+@Composable
+private fun RadioPageSheet() = Column {
+    TopBar(
+        title = "إذاعة القرآن",
+        back = TopBarBack("رجوع", noop),
+        actions = listOf(TopBarAction(AppIcon.Settings, "إعدادات الإذاعة", noop)),
+    )
+    RadioHead(STATION, DialState.Playing, dialLabels, noop, line = ON_AIR, next = NEXT, still = true)
+    RowList {
+        ListRow(
+            "المحطة",
+            subtitle = "علي جابر ، حفص عن عاصم",
+            icon = AppIcon.OnAir,
+            trailing = RowTrailing.Chevron,
+            onClick = noop,
+        )
+        Divider()
+        ListRow(
+            "مؤقت النوم",
+            subtitle = "مطفأ",
+            icon = AppIcon.SleepTimer,
+            trailing = RowTrailing.Chevron,
+            onClick = noop,
+        )
+        Divider()
+        ListRow(
+            "افتح السورة التي تُتلى",
+            subtitle = "في المصحف ، لتتابع بعينك",
+            icon = AppIcon.Quran,
+            trailing = RowTrailing.Chevron,
+            onClick = noop,
+        )
+    }
+    BasicText(
+        "كل محطة تقرأ القرآن من أوله إلى آخره ، والجميع يسمع اللحظة نفسها. لا تقديم ولا ترجيع.",
+        style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted),
+        modifier = Modifier.padding(horizontal = Space.s20, vertical = Space.s4),
+    )
+}
+
+/** The head when nothing plays, and while the sound is fetched (the ring held still). */
+@Composable
+private fun RadioHeadWaitingSheet() = Column(verticalArrangement = Arrangement.spacedBy(Space.s16)) {
+    RadioHead(STATION, DialState.Stopped, dialLabels, noop)
+    RadioHead(STATION, DialState.Loading, dialLabels, noop, line = LOADING, still = true)
+}
+
+/** The head with no connection: the dial off, the answers' words, and the way to try again. */
+@Composable
+private fun RadioHeadOffSheet() = RadioHead(
+    station = STATION,
+    state = DialState.Off,
+    labels = dialLabels,
+    onDial = noop,
+    line = "الإذاعة تحتاج اتصالًا",
+    action = "أعد المحاولة",
+    onAction = noop,
+)
+
+@Composable
+private fun RadioCard(state: DialState, line: String) =
+    StationCard("القرآن", STATION, line, state, dialLabels, onDial = noop, onOpen = noop, still = true)
+
+@Composable
+private fun Soon() = SoonCard("تلاوة اليوم", "قريبًا", AppIcon.DailyReading)
+
+/** The two cards of the ذِكر page as W2c draws them: the radio playing. */
+@Composable
+private fun DhikrCardsSheet() = CardPair(first = { Soon() }, second = { RadioCard(DialState.Playing, NOW) })
+
+/** The radio's card stopped (W2b), and while its sound is fetched. */
+@Composable
+private fun DhikrCardStatesSheet() = Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
+    CardPair(first = { Soon() }, second = { RadioCard(DialState.Stopped, "اضغط للاستماع") })
+    CardPair(first = { Soon() }, second = { RadioCard(DialState.Loading, LOADING) })
+}
+
+/** The page with no connection (E3): its line, the radio's card off, and the card that stands in the live's place. */
+@Composable
+private fun DhikrCardsOfflineSheet() = Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
+    SystemLine("لا اتصال الآن")
+    CardPair(first = { Soon() }, second = { RadioCard(DialState.Off, "تحتاج اتصالًا") })
+    NoticeCard(
+        title = "لا نعرف مواعيد البث دون اتصال",
+        text = "نعرضها حين يعود الاتصال.",
+        action = "أعد المحاولة",
+        onAction = noop,
+        modifier = Modifier.padding(horizontal = Space.screenGutter),
+    )
+}
+
+/** R2's boxes: the station that is on, with its bars; two that are not to be had yet; and one plain choice (K2). */
+@Composable
+private fun StationOptionsSheet() = Column(
+    Modifier.padding(Space.sheetPadding).selectableGroup(),
+    verticalArrangement = Arrangement.spacedBy(Space.s8),
+) {
+    OptionBox(STATION, selected = true, onSelect = noop, subtitle = NOW) { OnAirBars() }
+    OptionBox("محطة ثانية", selected = false, onSelect = noop, subtitle = "تُضاف لاحقًا", enabled = false)
+    OptionBox("محطة ثالثة", selected = false, onSelect = noop, subtitle = "تُضاف لاحقًا", enabled = false)
+    OptionBox("نهاية السورة", selected = false, onSelect = noop, subtitle = "يتوقف عند آخر آية")
+    BasicText(
+        "محطة لكل قارئ ، برواية حفص. تغيير المحطة يدخلك في الموضع الذي بلغته.",
+        style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted),
+        modifier = Modifier.padding(top = Space.s4),
+    )
+}
+
+/** R3's sheet, from pieces that exist: the sleep timer's four segments, and four rows that are switches. */
+@Composable
+private fun RadioSettingsSheet() = Column(Modifier.padding(Space.sheetPadding)) {
+    BasicText(
+        "مؤقت النوم",
+        style = AppTheme.text.label.copy(color = AppTheme.colors.text),
+        modifier = Modifier.padding(start = Space.s2, end = Space.s2, bottom = Space.s6),
+    )
+    SegmentedControl(listOf("مطفأ", "١٥ د", "٣٠ د", "ساعة"), selected = 0, onSelect = {})
+    RowList(Modifier.padding(top = Space.s12), inSheet = true) {
+        SwitchRow("أوقفها عند بدء البث", "إذا دخلت البث المباشر", on = true)
+        Divider()
+        SwitchRow("توفير البيانات", "جودة أقل على شبكة الجوال", on = false)
+        Divider()
+        SwitchRow("شغّلها عند فتح ذِكر", "تكمل آخر محطة", on = false)
+        Divider()
+        SwitchRow("أظهرها على شاشة القفل", "مع زر الإيقاف", on = true)
+    }
+}
+
+@Composable
+private fun SwitchRow(title: String, subtitle: String, on: Boolean) = ListRow(
+    title,
+    subtitle = subtitle,
+    trailing = RowTrailing.Toggle(checked = on, onCheckedChange = {}, onLabel = "مفعّل", offLabel = "متوقف"),
+)
