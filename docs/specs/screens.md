@@ -38,7 +38,7 @@ Built 23 December 2026. The board draws it; these are the decisions on top of th
 - It shows at the bottom of every screen while a recitation is under way, playing or paused, except on the Mushaf page, where the reader's own player bar takes that slot.
 - It has play or pause, the ayah being recited with the reciter under it, and the next ayah. A tap on the words opens the Mushaf at that ayah.
 - **While the sound is being fetched** (owner, 23 December 2026), here and in the reader's player bar: from the tap until the first sound, a ring turns around the play button, and again whenever the sound stops to fetch more, or the next surah's file is on its way. The button is the pause for as long as the wish is to play, so a press while it loads pauses: what was being fetched stays ready and does not start by itself. A screen reader hears «يُحمَّل الصوت» as the button's state. With reduced motion the ring is still. A recitation that cannot be fetched says so as before, and the ring goes.
-- The radio and the live take the same slot with their stages. Only one sound plays at a time.
+- The radio and the live take the same slot with their stages. Only one sound plays at a time ("One sound" below).
 
 **The player bar in the reader (Q4)**
 
@@ -79,12 +79,12 @@ The player's part is built, 24 December 2026. The two rows are in the sheet of r
   - **Changed while a recitation plays,** the new time counts from the moment of the choice, and «متوقف» ends the count.
   - **The time left** can be read for the row, in whole seconds. It is zero while the last ayah is heard out, and there is none while no timer counts.
 - **Both are kept on the phone only.**
-- **Counted** ([tracking plan](../analytics/tracking-plan.md), "When listening is counted"): `audio_play` when a recitation starts and `audio_stop` when it is over, with `finished`, `sleep_timer`, `user` or `error` and the time it sounded. The two `setting_change` events are sent by the rows.
+- **Counted** ([tracking plan](../analytics/tracking-plan.md), "When listening is counted"): `audio_play` when a recitation starts and `audio_stop` when it is over, with `finished`, `sleep_timer`, `user`, `other_sound` or `error` and the time it sounded. The two `setting_change` events are sent by the rows.
 
 **Not built yet**
 
 - **Choosing the ayah** for «آية أختارها». The player takes any ayah; no screen offers one yet. An ayah is best picked on the page itself: it will be chosen from the ayah's own «المزيد», in a later version.
-- **`other_sound`** as a reason: nothing in the app stops a recitation for another sound until the radio exists.
+- **`other_sound`** is built on the player's side ("One sound" below); no phone sends it until a page can start the radio.
 
 **The radio: what its player does (the sound under R1, W2c and the dock)**
 
@@ -123,6 +123,22 @@ The player's part is built, 25 December 2026. Nothing in the app starts it yet: 
 - **Where the table and the start come from,** and whose clock the moment is read on (the map's version 6). Until then only tests give the player a station.
 - **A play that comes from outside the app after a stop,** and what the notification and the lock screen offer (version 9).
 - **Deleting a downloaded surah while the radio plays it.**
+
+**One sound: the recitation and the radio never play together (ADR 0038)**
+
+Built 25 December 2026 on the players' side. Nothing in the app starts the radio yet, so today it changes nothing a person can meet; it holds from the first version that has the radio's page.
+
+- **One place knows which sound has the player:** none, the recitation, or the radio. A live joins them with its stage.
+- **Starting one stops the other.** The one that was playing is stopped, not paused: nothing of it is left, as when the person stops it.
+  - **The radio started over a recitation:** the recitation's player bar and its dock go, at the tap. A recitation that was paused, or had ended and still showed, goes the same way.
+  - **A recitation started over the radio:** the radio is off, at the tap.
+  - **The sound that gives way falls silent at the tap,** not when the new sound is ready: the player is emptied before the new sound is fetched.
+- **Nothing returns by itself.** When the sound that took over ends or is stopped, the one it stopped does not come back (the map of stage 4, point 19, is not decided). The person starts it again; the radio then joins the present.
+- **The recitation's speed is its own.** The radio always plays at the reciter's speed. The speed the person chose is kept while the radio plays, also when it is changed meanwhile, and the next recitation has it.
+- **«استمع حتى» and «مؤقت النوم» are the recitation's own.** The count of the timer ends with the recitation the radio stopped, and never stops the radio. The radio's own timer comes with its settings (R3).
+- **A stopped recitation's controls touch nothing:** play, pause, the speed and close do not reach the radio's sound.
+- **Counted** ([tracking plan](../analytics/tracking-plan.md), "When listening is counted"): a recitation the radio stopped sends its one `audio_stop` with `other_sound`. Nothing is sent for the radio yet.
+- **Where the dock shows** is ADR 0051's rule, and is not changed here: the radio's dock, when it is built, follows it.
 
 **The reader's bars (Q2)**
 

@@ -46,6 +46,6 @@ data class RadioStation(val id: String, val table: List<StationSurah>, val loopB
  *
  * A failure for lack of a connection is said as such; any other is said as a failure.
  */
-interface RadioStations {
+fun interface RadioStations {
     suspend fun station(id: String): AppResult<RadioStation>
 }

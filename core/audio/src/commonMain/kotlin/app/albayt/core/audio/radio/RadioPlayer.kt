@@ -2,6 +2,7 @@ package app.albayt.core.audio.radio
 
 import app.albayt.core.audio.AudioEngine
 import app.albayt.core.audio.EnginePosition
+import app.albayt.core.audio.OneSound
 import app.albayt.core.audio.RecitationSource
 import app.albayt.core.audio.SurahNames
 import app.albayt.core.common.AppClock
@@ -10,6 +11,7 @@ import app.albayt.core.common.AppResult
 import app.albayt.core.common.SystemAppClock
 import app.albayt.core.model.RadioOnAir
 import app.albayt.core.model.RadioState
+import app.albayt.core.model.Sound
 import app.albayt.core.model.SurahRecitation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -64,7 +66,11 @@ import kotlin.math.min
  * an ayah, and it does not know one: the timings a surah comes with are not read here.
  *
  * It plays at the reciter's own speed whatever the recitation was last set to.
+ *
+ * **One sound.** The player takes [sound] when a station is asked for, which stops a recitation if one plays; and
+ * when a recitation is asked for, the radio is stopped: [state] is off. Given no [OneSound], it plays alone.
  */
+@Suppress("LongParameterList") // the station and the sound's three parts, then the tick, names, the clock, one sound
 class RadioPlayer(
     private val stations: RadioStations,
     private val source: RecitationSource,
@@ -73,6 +79,7 @@ class RadioPlayer(
     private val tickMs: Long = TICK_MS,
     private val names: SurahNames = SurahNames { null },
     private val clock: AppClock = SystemAppClock(),
+    private val sound: OneSound = OneSound(),
 ) {
     private val radio = MutableStateFlow<RadioState>(RadioState.Off)
 
@@ -86,9 +93,23 @@ class RadioPlayer(
     /** The next surah's answer from the source, asked for before it is needed. */
     private var ahead: Ahead? = null
 
+    /** Another sound gave way to this one: the engine still holds its file, and is emptied before anything else. */
+    private var silence = false
+
+    init {
+        // Another sound begins: the radio is off. The engine is the other sound's by then, and is not touched.
+        sound.seat(Sound.Radio) {
+            cancel()
+            held = null
+            radio.value = RadioState.Off
+        }
+    }
+
     /** Joins [station] where it is now. Asked for while it plays, it joins the present again. */
     fun start(station: String) {
         cancel()
+        // One sound: whatever else plays is stopped, and says so, before this says it is loading.
+        if (sound.take(Sound.Radio)) silence = true
         radio.value = RadioState.Loading(station)
         job = scope.launch { play(station) }
     }
@@ -100,6 +121,7 @@ class RadioPlayer(
         held = null
         scope.launch { engine.stop() }
         radio.value = RadioState.Off
+        sound.leave(Sound.Radio)
     }
 
     private fun cancel() {
@@ -110,6 +132,12 @@ class RadioPlayer(
     }
 
     private suspend fun play(id: String) {
+        if (silence) {
+            // Before anything is fetched: the other sound is not heard a moment longer.
+            silence = false
+            held = null
+            engine.stop()
+        }
         val station = when (val got = stations.station(id)) {
             is AppResult.Success -> got.value
             is AppResult.Failure -> return fail(id, got.error)
@@ -312,6 +340,7 @@ class RadioPlayer(
     private suspend fun silenced(): Sounding? {
         over()
         radio.value = RadioState.Off
+        sound.leave(Sound.Radio)
         return null
     }
 

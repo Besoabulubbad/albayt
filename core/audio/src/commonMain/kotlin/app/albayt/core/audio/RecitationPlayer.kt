@@ -10,6 +10,7 @@ import app.albayt.core.model.PlayScope
 import app.albayt.core.model.PlaybackState
 import app.albayt.core.model.RecitationEnd
 import app.albayt.core.model.RecitationRepeat
+import app.albayt.core.model.Sound
 import app.albayt.core.model.SurahRecitation
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -81,10 +82,14 @@ interface AudioEngine {
  * **A recitation, for the timer and the counts,** begins when sound is asked for from silence or in place of another
  * recitation, and is over when it ends by itself, fails, or the person stops it. Pausing, playing on and skipping
  * are inside it. [usage] is told of its start and of its end.
+ *
+ * **One sound.** The player takes [sound] when a recitation is asked for, which stops the radio if that is what
+ * plays; and when the radio is asked for, the recitation is stopped: cleared, as when the person stops it, with the
+ * speed kept for the next one. Given no [OneSound], it plays alone.
  */
 @Suppress(
     "TooManyFunctions", // one player: its controls, its limits and its timer are one state
-    "LongParameterList", // the sound's three parts, then what the domain answers: names, choices, the clock, counts
+    "LongParameterList", // the sound's three parts, what the domain answers (names, choices, clock, counts), one sound
 )
 class RecitationPlayer(
     private val source: RecitationSource,
@@ -95,6 +100,7 @@ class RecitationPlayer(
     private val choices: ListeningChoices = ListeningChoices.Default,
     private val clock: AppClock = SystemAppClock(),
     private val usage: RecitationUsage = RecitationUsage.None,
+    private val sound: OneSound = OneSound(),
 ) {
     private val playback = MutableStateFlow(PlaybackState())
 
@@ -123,6 +129,13 @@ class RecitationPlayer(
     private var sleepAt: Instant? = null
     private var countdown: Job? = null
 
+    /** Another sound gave way to this one: the engine still holds its file, and is emptied before anything else. */
+    private var silence = false
+
+    init {
+        sound.seat(Sound.Recitation) { end(RecitationStop.OtherSound) }
+    }
+
     /** «استمع»: this ayah, then stop (or again and again with the ayah repeated). */
     fun playAyah(key: AyahKey) = begin(PlayScope.Ayah(key))
 
@@ -134,7 +147,7 @@ class RecitationPlayer(
 
     /** Also while the sound is still being fetched: it is then ready, and does not start by itself. */
     fun pause() {
-        scope.launch { engine.pause() }
+        if (sound.free(Sound.Recitation)) scope.launch { engine.pause() }
         playback.update { it.copy(playing = false, loading = false) }
     }
 
@@ -156,17 +169,27 @@ class RecitationPlayer(
     }
 
     fun stop() {
+        end(RecitationStop.User)
+        // The engine is emptied, so the next play loads its surah again. Not while another sound has it.
+        if (sound.free(Sound.Recitation)) scope.launch { engine.stop() }
+        sound.leave(Sound.Recitation)
+    }
+
+    /**
+     * The recitation is over and nothing of it is left but the speed and the repeat the person chose: the person
+     * stopped it, or another sound began ([OneSound]). The engine is not touched here.
+     */
+    private fun end(why: RecitationStop) {
         job?.cancel()
-        endRun(RecitationStop.User)
-        // The engine is emptied, so the next play loads its surah again.
+        endRun(why)
         loaded = null
         limit = null
-        scope.launch { engine.stop() }
         playback.value = PlaybackState(speed = playback.value.speed, repeat = playback.value.repeat)
     }
 
+    /** The speed of this and every later recitation. Another sound that plays meanwhile is never given it. */
     fun setSpeed(speed: Float) {
-        scope.launch { engine.setSpeed(speed) }
+        if (sound.free(Sound.Recitation)) scope.launch { engine.setSpeed(speed) }
         playback.update { it.copy(speed = speed) }
     }
 
@@ -219,6 +242,8 @@ class RecitationPlayer(
 
     private fun start(play: PlayScope) {
         job?.cancel()
+        // One sound: whatever else plays is stopped, and says so, before this says it is loading.
+        if (sound.take(Sound.Recitation)) silence = true
         if (run == null) {
             run = Run(clock.now())
             usage.started(selection = play is PlayScope.Range)
@@ -229,6 +254,11 @@ class RecitationPlayer(
             it.copy(scope = play, current = play.start, playing = true, loading = true, failed = false, ended = null)
         }
         job = scope.launch {
+            if (silence) {
+                // Before anything is fetched: the other sound is not heard a moment longer.
+                silence = false
+                engine.stop()
+            }
             val surah = load(play.start.surah) ?: return@launch
             val timing = surah.timing(play.start) ?: return@launch fail()
             limit = if (play is PlayScope.FromHere) limitAt(play.start, surah) else null

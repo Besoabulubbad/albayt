@@ -16,6 +16,12 @@
   - **Point 12:** until it is decided, a pause from outside is a stop and nothing returns by itself. How a call reaches the player (as a pause, or as sound that stops and comes back) was not checked on a phone; sound that comes back more than 2 seconds behind the air joins the present.
   - **Point 15, the first half:** downloaded surahs are used first, since `DeviceFirstRecitationSource` is the source the radio is given.
   - **Under "What the stage's exit asks for":** "Any test of the radio" now exists for the schedule and the player (`RadioPlayerTest`, `RadioRealStationTest`); the rest of that list stands.
+- Version 3, one sound, is built (25 December 2026): `OneSound` in `core/audio` is the one place that knows which sound has the engine (none, the recitation, the radio; a live later), and both players are given it. Starting one stops the other, stopped and not paused. `Radio` in `core/domain` is the radio's use case, as `Listening` is the recitation's. What it does is in [screens.md](screens.md), "One sound". What changes on this page:
+  - **Q4b's row:** "one place that knows which sound is playing" now exists. The dock for the radio is still version 8.
+  - **In the app, `OneSound` is bound and given to the recitation's player; the radio's player and `Radio` are in no Koin module,** since nothing fills `RadioStations` yet. Version 6 or 7 binds them, with a line in `AudioModule.kt` and one in `DomainModule.kt`.
+  - **Point 19:** until it is decided, nothing returns. The switch «أوقفها عند بدء البث» has no meaning yet.
+  - **Point 25:** a recitation the radio stops is counted with the plan's own `other_sound`. No radio event is sent; the player does not yet measure how long the radio sounded, which `radio_stop` will need (version 7).
+  - **Point 34:** the recitation's sleep timer ends with a recitation the radio stops, and does not stop the radio. Whether there is one timer or two stays open.
 
 All the rest is as the agent read it.
 
