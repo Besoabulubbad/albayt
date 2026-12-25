@@ -50,7 +50,7 @@ internal data class MoonKey(val side: Int, val lit: Int, val waxing: Boolean, va
  * - **Made off the main thread** ([make], on the context its caller gives it), one picture for each [MoonKey].
  * - **Kept:** the pictures asked for last, [KEPT_BYTES] of pixels at most. On the densest screen tonight's moon on
  *   its page is 1.4 MB, the head's 0.1 MB and a month's thirty together 1.7 MB; on most phones about half of each.
- *   Beside them the surface as it was read (0.3 MB) and as the sizes in use need it (0.5 MB at most).
+ *   Beside them the surface as it was read (0.4 MB: 640 by 640) and as the sizes in use need it (0.5 MB at most).
  * - **At once** ([standIn]): the same moon a quarter the size, from a small copy of the surface, cheap enough to
  *   be made while a page is composed. It is what a moon shows in its first frame when its picture is not kept
  *   yet. Before the surface has been read at all, once after the app starts, it is the moon with its phase and

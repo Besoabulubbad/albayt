@@ -16,26 +16,35 @@ An icon is bundled while a screen uses it or `design/v10/ICONS.md` lists it. On 
 
 ## The moon's surface
 
-`src/commonMain/composeResources/files/moon_surface.webp`: the moon's near side as its ground reflects light, 512 by 512, grey, north up, east on the right (as the moon is seen from the northern half of the world). 114,624 bytes. The moon is shaded from it wherever the app draws it (`component/MoonShade.kt`).
+`src/commonMain/composeResources/files/moon_surface.webp`: the moon's near side as its ground reflects light, 640 by 640, grey, north up, east on the right (as the moon is seen from the northern half of the world). 133,984 bytes. The moon is shaded from it wherever the app draws it (`component/MoonShade.kt`).
 
 | | |
 |---|---|
-| Source | NASA's Scientific Visualization Studio, CGI Moon Kit (visualizer Ernie Wright, USRA; scientist Noah Petro, NASA/GSFC), `https://science.nasa.gov/svs/cgi-moon-kit` (`https://svs.gsfc.nasa.gov/4720` leads there): the colour map of 2019, `lroc_color_poles_1k.jpg` (1024 by 512), adapted by NASA from the Lunar Reconnaissance Orbiter Camera's wide-angle mosaic. Fetched 2026-12-25. NASA's page says the map is made for the eye, not for science, which is how it is used here |
-| SHA-256 of the map as fetched | `31bb931ea6e304a9b49cce579f173f78f949a16e4692d567b2c2fa0b1928a9b1` |
+| Source | NASA's Scientific Visualization Studio, CGI Moon Kit (visualizer Ernie Wright, USRA; scientist Noah Petro, NASA/GSFC), `https://science.nasa.gov/svs/cgi-moon-kit` (`https://svs.gsfc.nasa.gov/4720` leads there): the colour map of 2019 at 2048 by 1024, adapted by NASA from the Lunar Reconnaissance Orbiter Camera's wide-angle mosaic. NASA's page says the map is made for the eye, not for science, which is how it is used here |
+| The map as fetched, 2026-12-25 | `https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004700/a004720/lroc_color_poles_2k.tif`, 3,339,438 bytes, SHA-256 `13b797422e8c4b8607ff2b2623ac3a046a6da0132d567c2d272d92fad7052c4a` |
 | Terms | A work of NASA, in the public domain; the kit's page sets no condition of its own. NASA is named as the source here, in `THIRD_PARTY.md` and in the app, as its media guidelines ask; the app does not say NASA endorses it |
-| What was changed | The map covers the whole moon. It was turned into the near side as it is seen from Earth (the picture's middle is the point of the moon that faces Earth; north is up), made grey, and written at 512 by 512 on black, 25 December 2026. That picture is kept without loss: the WebP holds its 262,144 pixels bit for bit |
-| SHA-256 of `moon_surface.webp` | `1b4cfe43dbcc37daef68e162806c1c5b59ddcfd5b38a04ce2c51621d9b3631c0` |
-| SHA-256 of its 262,144 grey bytes, row by row | `4ab461661432fa14dc48242871f3d5e1b949200cfdc0e9db13b3fb54cda0df03` |
+| What was changed | The map covers the whole moon. It was made grey (the usual weights of red, green and blue: 0.299, 0.587, 0.114) and turned into the near side as it is seen from Earth: an orthographic picture whose middle is the point of the moon that faces Earth (0° north, 0° east), north up, the disc touching the square's sides, on black. Each pixel is the mean of 8 by 8 points of the disc inside it, each read between the map's four nearest pixels. The grey is stretched so that 67.00 is black and 186.46 white (below). Then it was written as WebP with `cwebp -lossless -near_lossless 60 -z 9` (libwebp 1.6.0), which moves no pixel by more than 2 of 255 |
+| SHA-256 of `moon_surface.webp` | `f1d005f7b42ad027da14b93684db0994f62350e15264618d374e2591bf190b80` |
+| SHA-256 of its 409,600 grey bytes as read back, row by row | `3cdc5d226b4d2f89b920a3ceca74f855c1c2ae81ce72400f8f62e1feb8b53d75` |
 
-**Why this size and this form** (measured 25 December 2026, on the Moon page's moon, 150 dp, at the densest screen, 600 pixels across; a difference is in the 255 levels of a colour's part, on the lit side):
+**The picture before this one** (in the app from 25 December 2026, for some hours) was made the same way from the kit's 1k map (`lroc_color_poles_1k.jpg`, 1024 by 512, SHA-256 `31bb931ea6e304a9b49cce579f173f78f949a16e4692d567b2c2fa0b1928a9b1`) at 512 by 512, 114,624 bytes, with one point read for each pixel. That map has 2.8 pixels to a degree where a picture of 512 needs 4.5 at its middle, so the picture was the map enlarged, and craters were smudges. The owner approved its look and asked for the sharper map (25 December 2026: "The improvement for the moon is cool you can do it").
 
-| The surface kept as | In the app | Against the 512 picture |
-|---|---|---|
-| 512, WebP without loss (taken) | 114,624 bytes | the same pixels |
-| 512, PNG (as it was made) | 145,206 bytes | the same pixels |
-| 384, without loss | about 40 KB less | 1.2 on average, 6 at the 99th percentile, 22 at most: crater rims lose contrast |
-| 256, without loss | about 80 KB less | 1.8 on average, 9 at the 99th percentile, 28 at most |
+**The look is the one approved.** The first picture's own making was found again from its map (the same steps give it back to within 2 of 255), and the new one takes its stretch from it: black at 67.00 and white at 186.46, the 2nd and 98th percentiles of the first picture's disc. The new projection's own percentiles are 67.37 and 185.85, so the stretch did not need to be made again. In the two pictures the disc's mean grey is 118.9 and 118.6 of 255; the 5th, 25th, 50th, 75th and 95th percentiles are 12, 53, 123, 176, 233 and 12, 52, 123, 176, 234; cut into sixteen bands of grey, no band holds more than 0.7% of the disc more or less than before. One thing moved: the first picture read its map half a map pixel off (0.18°, 0.8 of a pixel at its middle); this one reads the map by its pixels' middles.
 
-The map it was made from has 2.8 pixels to a degree, and the 512 picture needs 4.5 at its middle: there the picture is the map enlarged about 1.6 times, and holds no more than the map does. NASA's kit has the same map at 2048 by 1024 and larger; a picture made from one of those would be sharper on the Moon page at dense screens, at the same size in the app.
+**Why this size and this form** (measured 25 December 2026 on the Moon page's moon, 150 dp, at the densest screen, 600 pixels across, against the 2k map drawn straight at 600; a difference is in the 255 levels of a colour's part, on the lit side; "detail" is how far apart neighbouring pixels are, as a share of the straight drawing's):
 
-`MoonPicturesTest` (Android) and `MoonSurfaceIosTest` (iPhone) read the file as the app does and hold it to the given picture: the sum of its pixels, where its seas and highlands are (north up, east on the right), and its mean.
+| The surface kept as | In the app | Apart on average | At the 99th percentile | Detail kept |
+|---|---|---|---|---|
+| the first picture: 1k map, 512, without loss | 114,624 bytes | 3.2 | 14.4 | not comparable: much of it is the JPEG's own marks |
+| 2k map, 512, without loss | 137,490 bytes | 1.0 | 5.6 | 75% |
+| 2k map, 576, without loss | 170,502 bytes | 0.9 | 4.6 | 79% |
+| 2k map, 640, without loss | 206,456 bytes | 0.7 | 3.9 | 82% |
+| **2k map, 640, no pixel more than 2 of 255 off (taken)** | **133,984 bytes** | 0.8 | 3.9 | 82% |
+| 2k map, 640, no pixel more than 1 off | 165,522 bytes | | | |
+| 2k map, 768, without loss | 286,810 bytes | 0.5 | 2.8 | 86% |
+
+- **640** is the size at which the picture holds what the 2k map gives at the disc's middle (the map has 5.7 pixels to a degree there; a picture of 652 has as many), and it is not smaller than the largest moon the app draws (600 pixels), so no screen draws the Moon page's moon from an enlarged picture. On most phones (3 pixels a dp, 450 across) it is 0.6 apart from the straight drawing on average, where 512 is 0.8.
+- **2 of 255 in the surface is 0.7 of one level in the colour drawn** (the surface moves the lit colour by 0.372 of itself at most), so it can change a drawn pixel by one level of 255 at the very most. For that it is 72 KB smaller than the same picture without loss, and smaller than 512 without loss.
+- A larger picture gives little more: the 2k map holds no more at the middle, and the app would make it smaller again for every screen.
+
+`MoonPicturesTest` (Android) and `MoonSurfaceIosTest` (iPhone) read the file as the app does and hold what is read to the file: the sum of its pixels, where its seas and highlands are (north up, east on the right), and its mean.

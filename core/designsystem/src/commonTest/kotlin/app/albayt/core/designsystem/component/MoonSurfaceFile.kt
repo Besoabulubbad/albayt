@@ -7,13 +7,13 @@ import kotlin.test.assertTrue
 /**
  * The moon's surface as the app reads it from its own file (`composeResources/files/moon_surface.webp`;
  * THIRD_PARTY.md), checked on each platform by its own test, since each has its own reader of pictures. The file
- * is NASA's near side at 512 by 512, kept without loss: the numbers here are those of the picture it was made
- * from.
+ * is NASA's near side at 640 by 640: the numbers here are those of the picture in the file, which no reader of
+ * pictures may change.
  */
 internal suspend fun theSurfaceIsTheFileGiven() {
     val surface = assertNotNull(MoonPictures.surface(), "the file is read")
     val whole = surface.at(GIVEN)
-    assertEquals(GIVEN * GIVEN, whole.size, "512 by 512")
+    assertEquals(GIVEN * GIVEN, whole.size, "640 by 640")
 
     /** The ground around a point of the disc, x to the right and y up, each a share of the radius. */
     fun ground(x: Float, y: Float): Float {
@@ -26,7 +26,7 @@ internal suspend fun theSurfaceIsTheFileGiven() {
         return sum / (FULL.toFloat() * (2 * AROUND + 1) * (2 * AROUND + 1))
     }
 
-    // Every pixel well inside the disc is the file's own: their sum is the given picture's.
+    // Every pixel well inside the disc is read as the file holds it: their sum is the file's.
     var inside = 0L
     for (row in 0 until GIVEN) {
         for (column in 0 until GIVEN) {
@@ -35,7 +35,7 @@ internal suspend fun theSurfaceIsTheFileGiven() {
             if (x * x + y * y < INSIDE * INSIDE) inside += whole[row * GIVEN + column].toInt() and FULL
         }
     }
-    assertEquals(SUM_INSIDE, inside, "the pixels are the given picture's, bit for bit")
+    assertEquals(SUM_INSIDE, inside, "the pixels are the file's own, bit for bit")
 
     // North is up: the Sea of Showers, in the north, is dark, and the highlands across from it in the south bright.
     assertTrue(ground(-0.245f, 0.545f) < SEA, "Mare Imbrium is a sea: ${ground(-0.245f, 0.545f)}")
@@ -51,13 +51,13 @@ internal suspend fun theSurfaceIsTheFileGiven() {
     assertEquals(MEAN_ALBEDO, surface.mean(), MEAN_WITHIN, "the even ground of a moon not read yet is its mean")
 }
 
-private const val GIVEN = 512
+private const val GIVEN = 640
 private const val FULL = 255
-private const val AROUND = 6
+private const val AROUND = 7
 
 /** Inside this radius, in pixels, nothing is filled from elsewhere. */
-private const val INSIDE = 250f
-private const val SUM_INSIDE = 23_489_216L
+private const val INSIDE = 312f
+private const val SUM_INSIDE = 36_438_867L
 
 private const val SEA = 0.3f
 private const val HIGHLAND = 0.5f
