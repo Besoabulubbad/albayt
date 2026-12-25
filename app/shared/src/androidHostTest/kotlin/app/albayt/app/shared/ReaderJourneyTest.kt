@@ -13,9 +13,12 @@ import androidx.compose.ui.test.performClick
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.work.testing.WorkManagerTestInitHelper
+import app.albayt.core.domain.ListeningSettings
 import app.albayt.core.domain.PageTheme
 import app.albayt.core.domain.PrepareQuran
 import app.albayt.core.domain.ReaderSettings
+import app.albayt.core.model.ListenUntil
+import app.albayt.core.model.SleepTimer
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -42,7 +45,9 @@ import kotlin.test.assertTrue
  * leaves at once, and with TalkBack on the bar never leaves.
  *
  * And «إعدادات القراءة» (Q5) in the same shell: «لون الصفحة» is kept and turns the phone's bars to the page's side in
- * the reader only, and the screen is held on only while the reader is the screen in front.
+ * the reader only, and the screen is held on only while the reader is the screen in front; and its two listening
+ * rows: a sleep timer and an end for «استمع حتى» are chosen in the row's own sheet, the row says so, and the
+ * player's settings hold them.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
@@ -177,6 +182,46 @@ class ReaderJourneyTest {
         compose.waitUntil(WAIT) { !keepsTheScreenOn() }
     }
 
+    @Test
+    fun a_sleep_timer_and_an_end_are_chosen_from_the_reading_settings_and_their_rows_say_so() {
+        openTheFirstPage()
+        compose.onNodeWithContentDescription(SETTINGS).performClick()
+        see(SLEEP_TIMER)
+        assertTrue(shows("متوقف") && shows("نهاية السورة"), "what holds until the person chooses")
+
+        // The row's choices take the settings' place, and Back comes back to the settings with nothing changed.
+        tap(SLEEP_TIMER)
+        see(HALF_AN_HOUR)
+        gone(PAGE_COLOUR)
+        back()
+        see(PAGE_COLOUR)
+        gone(HALF_AN_HOUR)
+        assertTrue(shows("متوقف"))
+
+        tap(SLEEP_TIMER)
+        tap("١٥ دقيقة")
+        // The settings again, and the row says what was chosen.
+        see(PAGE_COLOUR)
+        gone(HALF_AN_HOUR)
+        gone("متوقف")
+        assertTrue(shows("١٥ دقيقة"))
+        val settings = GlobalContext.get().get<ListeningSettings>()
+        assertEquals(SleepTimer.Fifteen, runBlocking { settings.sleepTimer.first() }, "the player's settings hold it")
+
+        tap(LISTEN_UNTIL)
+        tap("نهاية الحزب")
+        see(PAGE_COLOUR)
+        gone("نهاية الربع")
+        gone("نهاية السورة")
+        assertTrue(shows("نهاية الحزب"))
+        assertEquals(ListenUntil.HizbEnd, runBlocking { settings.until.first() })
+
+        // One Back closes the settings: the choices are not left open under them.
+        back()
+        gone(PAGE_COLOUR)
+        see(OF_ALL)
+    }
+
     /** The top bar may have left by itself meanwhile: a tap on the page bar brings it back. */
     private fun showTheTopBar() {
         if (!shows(SETTINGS)) compose.onNodeWithText(OF_ALL).performClick()
@@ -245,6 +290,12 @@ class ReaderJourneyTest {
         const val SETTINGS = "إعدادات القراءة"
         const val SEARCH = "ابحث"
         const val KEEP_ON = "أبقِ الشاشة مضيئة"
+        const val PAGE_COLOUR = "لون الصفحة"
+        const val LISTEN_UNTIL = "استمع حتى"
+        const val SLEEP_TIMER = "مؤقت النوم"
+
+        /** A choice of the timer that is only in the timer's own sheet while «متوقف» or «١٥ دقيقة» holds. */
+        const val HALF_AN_HOUR = "٣٠ دقيقة"
 
         /** The top bar's three controls, by what a screen reader hears; and the page's own lines. */
         val BAR = listOf("رجوع", "ابحث", "إعدادات القراءة")
