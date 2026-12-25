@@ -22,7 +22,7 @@ Built 23 December 2026. The board draws it; these are the decisions on top of th
 - **The moon is read again** each time the page comes back on screen, since a night may have passed.
 - **The head is the visitor's (H1c)** until accounts exist (stage 5). Its chip says «حسابي» and opens حسابي; the board's «دخول» returns with sign-in.
 - **ذِكر is closed, with a lock,** until its own stage (4), like ضِياء and فُرقان. The board draws it open.
-- **A tap on a closed place** says «قريبًا» in a line of confirmation for four seconds, and goes nowhere.
+- **A tap on a closed place** says «قريبًا» in a line of confirmation for four seconds, and goes nowhere. If the person leaves the main page before the four seconds are over, the line goes with the page and is not there on return (mended 25 December 2026: it used to come back for its whole time).
 - **At 200% text** قُرآن's square lies down as a row like the others, as the board draws it.
 - **On a phone on its side** قُرآن stands beside the three rows, so the first screen is whole (Z1): see "Every shape of screen" below.
 - **A place whose screen is not built yet** says so, with the way back. No place leads to a dead end. (Every place the main page opens today is built.)

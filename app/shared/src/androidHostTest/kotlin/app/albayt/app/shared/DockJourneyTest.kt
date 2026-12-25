@@ -454,11 +454,12 @@ class DockJourneyTest {
         const val AYAHS = 7
         const val MINUTE = 60_000L
         const val MOST_PRESSES = 8
+
         /**
-         * How long a step may take. A wait ends the moment its step is done, so a long limit costs a passing run nothing.
-         * The class's first journey takes five seconds alone (the app, the Quran and the first recitation all start in
-         * it); inside the whole check, beside three other test processes, one of its waits once passed ten
-         * (25 December 2026). Eight runs alone and the whole check again all passed.
+         * How long a step may take. A wait ends the moment its step is done, so a long limit costs a passing run
+         * nothing. The class's first journey takes five seconds alone (the app, the Quran and the first recitation
+         * all start in it); inside the whole check, beside three other test processes, one of its waits once passed
+         * ten (25 December 2026). Eight runs alone and the whole check again all passed.
          */
         const val WAIT = 30_000L
 
