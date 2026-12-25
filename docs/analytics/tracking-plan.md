@@ -138,7 +138,7 @@ A `search` is sent once for a query, when the person is done with it: they press
 
 ### When a download is counted (Q7)
 
-- A download is one ask: «نزّل» on a surah's row or «نزّل تلاوة …» in the reader (`surah`), «نزّل كل القرآن» (`all_surahs`), or the row of the Mushaf's pages (`pages`). `started` is sent at the ask, wherever it is made.
+- A download is one ask: «نزّل» on a surah's row (`surah`), «نزّل كل القرآن» (`all_surahs`), or the row of the Mushaf's pages (`pages`). Until notes were built the reader's «المزيد» also asked for a surah («نزّل تلاوة …»). `started` is sent at the ask, wherever it is made.
 - It ends once: `done` when all it asked for is on the phone; `failed` when the app gave up on any of it after its own tries; `stopped` when the person stopped it while part of it was still to come. `stopped` carries the `what` of the ask it ends, not of the button pressed.
 - Waiting for Wi-Fi, for a connection or for room on the phone is not an end. What the app fetches by itself (the pages at first start, a file renewed by the weekly check) is not an ask and sends nothing.
 - Never one event for each surah of an ask. `done` and `failed` are sent when the app is next started, not at the moment they happen, so the time between an ask and its end says nothing of a file's size.

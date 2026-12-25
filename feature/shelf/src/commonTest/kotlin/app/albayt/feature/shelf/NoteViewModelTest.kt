@@ -383,6 +383,40 @@ class NoteViewModelTest {
         assertEquals(emptyList(), sent.events)
     }
 
+    @Test
+    fun a_person_who_types_and_leaves_before_the_moment_has_passed_is_counted_too_and_once() = runAppTest { d ->
+        val model = page(kursi, d)
+        model.onIntent(NoteIntent.Typed("كتبتُ وخرجتُ في الحال"))
+        model.closedAsTheAppClosesIt()
+        idle()
+        assertEquals("كتبتُ وخرجتُ في الحال", kept.at(kursi))
+        assertEquals(listOf("note_save{new=yes}"), sent.events)
+
+        // The next visit changes it, waits for it to be kept, and then leaves: one count, not two.
+        val again = page(kursi, d)
+        again.onIntent(NoteIntent.Typed("كتبتُ وخرجتُ في الحال ، ثم عدت"))
+        idle()
+        again.closedAsTheAppClosesIt()
+        idle()
+        assertEquals(listOf("note_save{new=yes}", "note_save{new=no}"), sent.events)
+    }
+
+    @Test
+    fun leaving_with_the_note_as_it_was_or_with_nothing_that_shows_is_not_counted() = runAppTest { d ->
+        kept.put(kursi, "كما هي")
+        val same = page(kursi, d)
+        same.onIntent(NoteIntent.Typed("كما هي "))
+        same.closedAsTheAppClosesIt()
+        idle()
+        val none = page(opening, d)
+        none.onIntent(NoteIntent.Typed("  "))
+        none.closedAsTheAppClosesIt()
+        idle()
+        assertEquals(emptyList(), sent.events)
+        assertEquals("كما هي", kept.at(kursi))
+        assertNull(kept.at(opening))
+    }
+
     /**
      * What the app does when a page is gone for good: its ViewModels are cleared, so their work is cancelled and
      * each is told that it is over.

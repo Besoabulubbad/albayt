@@ -98,12 +98,11 @@ class MoreSheetTest {
         // A screen reader hears the whole line; the eye sees as much of it as one line holds.
         row.assert(hasText(LONG))
         compose.onAllNodesWithText("اكتب ملاحظة على هذه الآية").assertCountEquals(0)
-        val short = state.copy(note = state.note?.copy(firstLine = "قصيرة"))
-        val tall = row.getBoundsInRoot().height
-        state = short
+        val long = row.getBoundsInRoot()
+        state = state.copy(note = state.note?.copy(firstLine = "قصيرة"))
         compose.waitForIdle()
-        val same = compose.onNode(hasText("ملاحظة") and hasClickAction()).getBoundsInRoot().height
-        assertEquals(same, tall, "a long first line makes its row no taller")
+        val short = compose.onNode(hasText("ملاحظة") and hasClickAction()).getBoundsInRoot()
+        assertEquals(short.bottom - short.top, long.bottom - long.top, "a long first line makes its row no taller")
     }
 
     @Test

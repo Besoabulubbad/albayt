@@ -193,7 +193,7 @@ class ShelfRowsTest {
         show(kept)
         val long = compose.onNode(hasText("البقرة ١٥٢") and clickable).getUnclippedBoundsInRoot()
         val short = compose.onNode(hasText("على أول السورة") and clickable).getUnclippedBoundsInRoot()
-        assertEquals(short.height, long.height, "the first line is kept to one line")
+        assertEquals(short.bottom - short.top, long.bottom - long.top, "the first line is kept to one line")
     }
 
     @Test

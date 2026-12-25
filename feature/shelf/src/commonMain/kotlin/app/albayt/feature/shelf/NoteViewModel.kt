@@ -65,6 +65,9 @@ class NoteViewModel(
 
     /** Whether the place had a note when the page opened; null until that is read. */
     private var hadNote: Boolean? = null
+
+    /** The words the device holds for this place, as far as this page knows; null while it holds none. */
+    private var onDevice: String? = null
     private var counted = false
     private var failureCounted = false
 
@@ -93,9 +96,17 @@ class NoteViewModel(
         is NoteIntent.AnswerDelete -> answerDelete(intent.delete)
     }
 
-    /** The page is closed, by its arrow, the phone's Back or any other way: what it held is kept all the same. */
+    /**
+     * The page is closed, by its arrow, the phone's Back or any other way: what it held is kept all the same. A
+     * person who typed and left before the moment after their key is counted here, since that keeping outlives the
+     * page and tells it nothing.
+     */
     override fun onCleared() {
-        if (typed) notes.keepAfterLeaving(place, currentState.text)
+        if (typed) {
+            val words = NoteWords.kept(currentState.text)
+            if (words != null && words != onDevice) count()
+            notes.keepAfterLeaving(place, currentState.text)
+        }
         super.onCleared()
     }
 
@@ -109,6 +120,7 @@ class NoteViewModel(
                     val note = opened.value
                     if (currentState.form == TextForm.Printed) follow(note)
                     hadNote = hadNote ?: (note.words != null)
+                    if (!typed) onDevice = note.words
                     // What the person typed meanwhile is theirs: it is never replaced by what was read.
                     setState {
                         copy(
@@ -156,11 +168,14 @@ class NoteViewModel(
 
     /** Keeps what the field holds now, and says on the page whether it could. */
     private suspend fun keep() {
-        when (val result = notes.keep(place, currentState.text)) {
+        val text = currentState.text
+        when (val result = notes.keep(place, text)) {
             is AppResult.Success -> {
                 val did = result.value
+                val there = did != NoteKept.Removed && did != NoteKept.Nothing
+                onDevice = if (there) NoteWords.kept(text) else null
                 if (did == NoteKept.Written || did == NoteKept.Changed) count()
-                setState { copy(kept = did != NoteKept.Removed && did != NoteKept.Nothing, failed = null) }
+                setState { copy(kept = there, failed = null) }
             }
             is AppResult.Failure -> setState { copy(failed = NoteFailure.Keep) }
         }
@@ -183,6 +198,7 @@ class NoteViewModel(
             when (notes.delete(place)) {
                 is AppResult.Success -> {
                     // The field is emptied with the note, so closing the page keeps nothing in its place.
+                    onDevice = null
                     setState { copy(text = "", kept = false, failed = null) }
                     sendEffect(NoteEffect.Back)
                 }
