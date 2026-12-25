@@ -10,18 +10,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
@@ -65,6 +69,7 @@ import app.albayt.core.designsystem.printed
 import app.albayt.core.designsystem.printedLineWidth
 import app.albayt.core.designsystem.rememberMushafFontFamily
 import app.albayt.core.designsystem.rememberSurahNameFontFamily
+import app.albayt.core.designsystem.tokens.Durations
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.AyahAbout
 import app.albayt.core.domain.MushafFonts
@@ -130,6 +135,7 @@ import app.albayt.feature.mushaf.resources.reader_speed_1
 import app.albayt.feature.mushaf.resources.reader_speed_125
 import app.albayt.feature.mushaf.resources.reader_speed_15
 import app.albayt.feature.mushaf.resources.reader_surah
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.stringResource
@@ -354,6 +360,7 @@ private fun Pages(
         // The ayah bar is filled with the ink of the ground it floats over, so it takes the page's side.
         OnPaper { SelectionBar(state, it.intersect(area), free, format, onIntent) }
     }
+    val beside = pagesBeside(pager, opening)
     HorizontalPager(
         state = pager,
         modifier = Modifier.fillMaxSize().onGloballyPositioned { area = it.boundsInRoot() },
@@ -361,7 +368,7 @@ private fun Pages(
     ) { index ->
         val number = index + 1
         DisposableEffect(number) { onDispose { selectionBounds.remove(number) } }
-        Page(number, state, format, onIntent, shape) { bounds ->
+        Page(number, state, format, onIntent, shape, waits = !beside.laidOut(number)) { bounds ->
             if (bounds == null) selectionBounds.remove(number) else selectionBounds[number] = bounds
         }
     }
@@ -370,8 +377,53 @@ private fun Pages(
 }
 
 /**
+ * Which pages beside the open one are laid out (docs/specs/screens.md, "One page gives way to the next").
+ *
+ * A swipe needs the pages on both sides ready under the finger; arriving does not. Laid out with the open page, they
+ * made its first frame three pages' work where one is seen. So the reader arrives with its open page alone, and the
+ * two beside it follow once it has arrived, after the time a page takes to arrive (`motion.slow`): the next one
+ * first, then the one before. A page that is moved before that, by a finger or by the recitation, has them at once.
+ */
+private class PagesBeside(private val opening: Int, private val ready: Int) {
+    fun laidOut(page: Int): Boolean = when (page) {
+        opening -> true
+        opening + 1 -> ready >= NEXT
+        else -> ready >= BOTH
+    }
+
+    companion object {
+        const val NONE = 0
+        const val NEXT = 1
+        const val BOTH = 2
+    }
+}
+
+@Composable
+private fun pagesBeside(pager: PagerState, opening: Int): PagesBeside {
+    var ready by remember(pager) { mutableIntStateOf(PagesBeside.NONE) }
+    val moved by remember(pager) {
+        derivedStateOf { pager.isScrollInProgress || pager.currentPage != opening - 1 }
+    }
+    LaunchedEffect(pager) {
+        delay(Durations.slow.toLong())
+        // Each in a frame of its own, clear of the frame in which the page that left is taken down.
+        repeat(FRAMES_APART) { withFrameNanos { } }
+        ready = maxOf(ready, PagesBeside.NEXT)
+        repeat(FRAMES_APART) { withFrameNanos { } }
+        ready = PagesBeside.BOTH
+    }
+    // Once moved, every page is laid out as it comes, as a pager's are.
+    if (moved && ready != PagesBeside.BOTH) SideEffect { ready = PagesBeside.BOTH }
+    return PagesBeside(opening, if (moved) PagesBeside.BOTH else ready)
+}
+
+/** The frames between the end of an arrival and the first page beside, and between the two pages beside. */
+private const val FRAMES_APART = 2
+
+/**
  * Page [number] under its own line, in its own font, or why it is not there. Upright the line stands over the page;
- * on a wide screen it is the head of what is scrolled.
+ * on a wide screen it is the head of what is scrolled. A page that [waits] to be laid out ([PagesBeside]) is its
+ * paper alone, as one that is not read yet.
  */
 @Composable
 private fun Page(
@@ -380,15 +432,16 @@ private fun Page(
     format: AppFormatter,
     onIntent: (MushafIntent) -> Unit,
     shape: PageShape,
+    waits: Boolean,
     onSelectionBounds: (Rect?) -> Unit,
 ) {
-    val loaded = (state.pages[number] as? ScreenState.Content)?.data
+    val loaded = (state.pages[number] as? ScreenState.Content)?.data.takeUnless { waits }
     val head = @Composable { PageHead(loaded, format, shape.margin) }
     val scrolled = shape.scrolled?.headed(head)
     Column(Modifier.fillMaxSize()) {
         // The board's page keeps this much of its paper above its line.
         if (scrolled == null) Box(Modifier.padding(top = Space.s6)) { head() }
-        PageBody(number, state, format, onIntent, PageShape(shape.margin, scrolled), onSelectionBounds)
+        if (!waits) PageBody(number, state, format, onIntent, PageShape(shape.margin, scrolled), onSelectionBounds)
     }
 }
 

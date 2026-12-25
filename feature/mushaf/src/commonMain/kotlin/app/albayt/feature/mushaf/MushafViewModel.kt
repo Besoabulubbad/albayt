@@ -19,6 +19,7 @@ import app.albayt.core.domain.MobileData
 import app.albayt.core.domain.MushafOrder
 import app.albayt.core.domain.PageTheme
 import app.albayt.core.domain.ReadMushaf
+import app.albayt.core.domain.ReaderPage
 import app.albayt.core.domain.ReaderSettings
 import app.albayt.core.domain.UntilAnswer
 import app.albayt.core.domain.settingValue
@@ -293,11 +294,27 @@ class MushafViewModel(
         }
     }
 
-    /** Each loaded page follows its font: the fallback, then the exact font the moment it is on the device. */
-    private fun followFont(page: Int) {
-        if (fontJobs.containsKey(page)) return
+    /**
+     * Each loaded page follows its font: the fallback, then the exact font the moment it is on the device.
+     *
+     * A page that is [arriving] is shown together with the first word about its font, so it is laid out once, in
+     * the font it will keep: shown before that word, it was laid out in the fallback and then again in its own.
+     */
+    private fun followFont(page: Int, arriving: ScreenState.Content<ReaderPage>? = null) {
+        if (fontJobs.containsKey(page)) {
+            // Its font is followed already (the first page's, or a page read again): it is shown at once.
+            if (arriving != null) setState { copy(pages = pages + (page to arriving)) }
+            return
+        }
         fontJobs[page] = viewModelScope.launch {
-            mushafFonts.font(page).collect { font -> setState { copy(fonts = fonts + (page to font)) } }
+            var waiting = arriving
+            mushafFonts.font(page).collect { font ->
+                val shown = waiting
+                waiting = null
+                setState {
+                    copy(pages = if (shown == null) pages else pages + (page to shown), fonts = fonts + (page to font))
+                }
+            }
         }
     }
 
@@ -546,8 +563,11 @@ class MushafViewModel(
                 is AppResult.Success -> ScreenState.Content(result.value)
                 is AppResult.Failure -> ScreenState.fromError(result.error)
             }
-            setState { copy(pages = pages + (page to state)) }
-            if (state is ScreenState.Content) followFont(page)
+            if (state is ScreenState.Content) {
+                followFont(page, arriving = state)
+            } else {
+                setState { copy(pages = pages + (page to state)) }
+            }
         }
     }
 

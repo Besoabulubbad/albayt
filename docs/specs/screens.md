@@ -333,7 +333,43 @@ Built 24 December 2026. The owner, that day: "our motion in app was designed bef
 
 **The other movements, read again the same day.** Sheets, the reader's bars, the turning ring and the on-air dot already took the design's times and stood still with reduced motion. Five did not stand still, and now do: a switch's thumb, a chip filling, the wash of a press, the reader turning by itself to the page being recited, and a scrolled page bringing the recited line into view. The last two also take `motion.slow` in place of the library's own spring. The theme hands the answer down (`LocalReducedMotion`), so a small movement inside a component needs no screen to pass it along.
 
-**Not measured yet:** dropped frames while a page changes, on a phone. The bar is `docs/guides/quality-bar.md`'s ("any screen transition: no dropped frames"); it is measured on the emulator at the version's trial, and on a real phone when one is at hand.
+**What a page costs as it arrives** (measured and worked on, 25 December 2026). The bar is `docs/guides/quality-bar.md`'s: "any screen transition: no dropped frames".
+
+- **On the emulator** (version 0.11.0, the published build, nothing else running; the emulator's numbers, not a phone's): from the main page into قُرآن and back, twenty times, twice. 13.7% and 13.9% of frames took longer than a frame, about three at each change; median 19 ms, 90th percentile 30 ms, 99th 44 and 40 ms. Scrolling the index: 3.1%, median 17 ms, 99th 26 ms. The second round was no better than the first, so each change does real work in its first frames.
+- **On the developer's machine,** `ArrivingPageSpeedTest` now reads seven arrivals frame by frame ([testing/README.md](../testing/README.md), "Speed on the developer's machine"). Its times are that machine's main thread composing, measuring and laying out; nothing is drawn. They compare before with after and show which frames are heavy. They are not a phone's times.
+- **Every arrival has one shape.** The press; a frame in which the history changes; **the frame in which the arriving page is composed and laid out, which is the heavy one,** and falls inside the leaving page's fade; a frame in which what the page read arrives; then about twenty frames in which only the motion runs (a tenth of a millisecond to one, each); and, when the change is over, a frame in which the page that left is taken down (2 to 5 ms there).
+- **What an arrival asks for:** the index, the main page and حسابي run no statement and read no file as they arrive: the index is kept from the first time it is built, and the words of the screens are kept once read. The search runs 2 statements, the Moon page 3, الإعدادات 6, the reader 26; none on the main thread.
+
+**Found and removed**
+
+- **A downloaded font was read from its file again by every screen that drew with it,** on the main thread, as the screen was composed: the surahs' names in the index, and in the reader each page's own font, the first page's (for the basmala) and the surahs' names, once for each of its three pages. A font's file is now read once and the family kept (`KeptFamilies`, Android): the surahs' names for as long as the app runs, and the eight pages asked for last, about a megabyte of files held open. In the index's heavy frame the reading alone was a fifteenth of the main thread's samples; none are left.
+- **The reader laid out three pages where one is seen.** The pages beside the open one are kept ready for a swipe, and were laid out in the same frame as the open page. The reader now arrives with its open page alone; the two beside it follow once it has arrived, after the time a page takes to arrive and each in a frame of its own, the next one first. A page that is moved before that, by a finger or by the recitation, has them at once, so a swipe never meets an empty page.
+- **The reader laid a page out twice when its font was on the phone:** first in Digital Khatt, then, a moment later, in its own font. A page is now shown together with the first word about its font, so it is laid out once, in the font it keeps, and never changes its letters after it is seen.
+
+**The numbers, before and after** (that machine, busy with other work; before and after run in turn, twice; each number is the middle of ten arrivals, in milliseconds; with the Mushaf's own fonts on the device, as most people have them)
+
+| Arrival | All its frames, before | Its heaviest frame, before | All its frames, after | Its heaviest frame, after |
+|---|---|---|---|---|
+| main page → قُرآن's index | 23.9, 21.2 | 8.7, 6.6 | 19.4, 16.4 | 5.2, 4.7 |
+| قُرآن → main page (back) | 22.3, 21.7 | 7.2, 6.9 | 21.5, 20.6 | 6.3, 5.4 |
+| the index → the search | 24.6, 20.1 | 6.5, 6.0 | 32.4, 30.7 | 9.4, 6.8 |
+| the index → the reader at a page | 51.1, 53.7 | 15.6, 18.9 | 54.8, 45.4 | 11.4, 9.8 |
+| main page → the Moon page | 17.2, 16.5 | 3.1, 2.7 | 17.9, 19.6 | 3.3, 3.2 |
+| main page → حسابي | 19.6, 19.4 | 3.8, 4.8 | 22.4, 21.9 | 5.2, 4.4 |
+| حسابي → الإعدادات | 25.6, 24.5 | 5.9, 5.8 | 26.0, 24.2 | 6.1, 5.5 |
+
+- **What these show.** Two runs of the same code differ by up to a third on a busy machine: the search, which nothing here changed, read 20 to 32 ms. So only two differences are ones the measure can show. The reader's heavy work no longer falls in the leaving page's fade: before, two frames in a row there took 15 to 19 ms and 9 to 12 ms; after, one takes 6 to 9 ms, and the two pages beside follow after the change in frames of 6 to 11 ms each. Without the Mushaf's fonts, where three pages in Digital Khatt were fitted in one frame, the reader's heaviest frame went from 23.4 and 22.8 ms to 15.4 and 13.9 ms. The index's heavy frame is lighter by about a third. The same machine at rest reads about half of every number here.
+- **The reader does the same work in all as before, in more frames:** it is composed in 8 frames where it was 7, and none is as heavy as its heaviest was.
+
+**Found and left**
+
+- **The arriving page's own first composition** is what is left of the heavy frame: the index's is a dozen rows and some forty-five pieces of text, composed and laid out in one frame. Nothing in it was found to be done twice or without need. Making it lighter means composing a page before it is asked for or over several frames, which is a change to how pages are built, not a repair.
+- **The page that left is taken down in one frame** after the change. It is the navigation's own work.
+- **Settings are read from the database at each arrival** (الإعدادات, the reader's look, the Moon page), off the main thread, and arrive a frame after the page. Keeping them in memory would put that frame's work into the heavy frame, not remove it, so they are left.
+- **The reader fits a page by measuring each of its words** on the main thread, about 150 on a full page: two fifths of the frame in which a page is laid out. A cheaper measure that gives the same widths is possible; it is the page's own fitting, which the whole-Mushaf page check guards, and is a change of its own.
+- **Each reader reads the basmala's words again** (up to 6 of its 26 statements), off the main thread.
+
+**Not known until it is measured on a phone:** whether a frame is dropped. The developer's machine draws nothing: what the two pages cost the graphics processor while each fades in a layer of its own, and what the arriving page's first drawing costs when it becomes visible, are in none of the numbers above. On a real phone, in the middle of the range, with the release build: the same seven arrivals, twenty times each, read from the phone's own frame times, and which frame of a change is late (the one the page is composed in, the first one it is seen in, or the one the page that left is taken down in).
 
 ### Every shape of screen: the column, the phone on its side, sheets (Z1, Z5, Z6)
 
@@ -362,10 +398,11 @@ Built 24 December 2026, on what the app has today. The rules are the design's (t
 - **What is taller scrolls inside the sheet, and the sheet's main button stays at its bottom (Z5).** This holds for every sheet without its doing anything: the sheet's content scrolls by itself. The sheets with answers keep them in place: before Android's question on installing (U3), before the phone's question on notifications (the update's and the moon's), the question on mobile data (the reader's and the downloads'), and deleting a surah's recitation.
 - **A sheet whose content is a list that scrolls by itself** (the cities, the places of the advanced search) keeps its head in place over the list. **On a short screen the city sheet lets all of it scroll,** the row for the phone's place, the search and the cities together under the title, so the cities are not left a sliver.
 - **A sheet is at most 560 dp wide, in the middle,** over the reader as well. **Its scrim covers the whole width,** the empty sides of the column too, and a tap anywhere on it closes the sheet.
+- **Its scrim reaches the top of the screen,** behind the phone's status bar (25 December 2026). In version 0.11.0 the strip behind the status bar stayed light over a dimmed page, seen with «إعدادات القراءة» open on the emulator: the shell keeps a page under the status bar, a sheet is part of its page, and its scrim was as tall as the page. The shell now tells a page how tall that strip is, and the scrim covers it, on every page. A page that reaches the top itself (the Moon page) had it right. Under the sheet nothing changed: the sheet stands over the dock and over the strip behind the phone's navigation bar, which are not dimmed.
 
 **Checked by**
 
-- Tests that lay the real components out and read where everything is: the main page on five shapes of screen, a sheet's height, width, scrolling and pinned button, a tap on the scrim beside the column; and the real shell on a phone on its side, where the pages keep to the column, a sheet is 560 in the middle and the reader fills the width.
+- Tests that lay the real components out and read where everything is: the main page on five shapes of screen, a sheet's height, width, scrolling and pinned button, a tap on the scrim beside the column, the scrim's own bounds under a strip the height of a status bar; and the real shell on a phone on its side, where the pages keep to the column, a sheet is 560 in the middle and the reader fills the width. The real shell on a phone with a status bar (`SheetScrimJourneyTest`): the test's phone has none, so the window is told of one as Android tells it, the page is first seen to stand under it, and then the scrim of a sheet of the index and of «إعدادات القراءة» begins at the very top. The pictures have no status bar, so none of them shows the strip and none changed.
 - Pictures on Android, as the board draws the two shapes: a phone on its side at 800 by 360 (light and dark, at 100, 130 and 200%) and a tablet upright at 800 by 1140 (light and dark). They are drawn for the pages whose layout answers to the shape: the main page (alone, and with a line under its head), الإعدادات, each Moon page, the Moon page's two sheets, and a sheet with two answers.
 
 **Not built yet**

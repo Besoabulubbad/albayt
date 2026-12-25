@@ -86,11 +86,15 @@ val PAGE_FORKS = 5
 val pageCheck = providers.gradleProperty("pageCheck").map(String::toBoolean).orElse(false)
 
 // The page check draws with the real page fonts when QPC_WOFF_DIR names a folder of them (never committed, ADR 0013).
+// The arriving page is also timed with the surah-names font, when SURAH_NAMES_WOFF names its file.
 val qpcWoffDir = providers.environmentVariable("QPC_WOFF_DIR").orElse("")
+val surahNamesWoff = providers.environmentVariable("SURAH_NAMES_WOFF").orElse("")
 tasks.withType<Test>().configureEach {
     // Declared, so a result with the fonts is never taken for one without them, nor a whole run for an ordinary one.
     inputs.property("qpcWoffDir", qpcWoffDir)
     environment("QPC_WOFF_DIR", qpcWoffDir.get())
+    inputs.property("surahNamesWoff", surahNamesWoff)
+    environment("SURAH_NAMES_WOFF", surahNamesWoff.get())
     inputs.property("pageCheck", pageCheck)
     // The whole run's classes refuse to run without this, so one that slips past the filter below fails loudly.
     systemProperty("albayt.pageCheck", pageCheck.get())

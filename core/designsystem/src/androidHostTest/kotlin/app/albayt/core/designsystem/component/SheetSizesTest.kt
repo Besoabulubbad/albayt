@@ -3,15 +3,20 @@ package app.albayt.core.designsystem.component
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotDisplayed
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -19,6 +24,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.DpRect
+import androidx.compose.ui.unit.dp
 import app.albayt.core.designsystem.AppTheme
 import org.junit.Rule
 import org.junit.Test
@@ -32,7 +38,8 @@ import kotlin.test.assertTrue
 /**
  * The rules for a sheet's size (design answers, "Sizes"; the board's Z5), on a real sheet read from the semantics
  * tree: never taller than nine tenths of its room, its content scrolling inside it and its main button staying at
- * its bottom; at most 560 wide, in the middle; and its scrim over the whole width, the sides of the column too.
+ * its bottom; at most 560 wide, in the middle; and its scrim over the whole width, the sides of the column too, and
+ * up to the top of the screen, behind the phone's status bar.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -117,6 +124,36 @@ class SheetSizesTest {
 
     @Test
     @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
+    fun under_the_status_bar_a_sheet_s_scrim_reaches_the_top_of_the_screen() {
+        // As the app's shell keeps a page: under the strip behind the phone's status bar, and told how tall it is.
+        compose.setContent {
+            AppTheme {
+                Box(Modifier.fillMaxSize().padding(top = STRIP.dp)) {
+                    CompositionLocalProvider(LocalStripAbovePage provides STRIP.dp) { TallSheet() }
+                }
+            }
+        }
+        val screen = screen()
+        // The scrim is the one thing to press that says nothing: it covers the screen from its top to its bottom.
+        val scrim = compose.onNode(hasClickAction() and SemanticsMatcher.keyNotDefined(SemanticsProperties.Text))
+        assertEquals(screen, scrim.getBoundsInRoot().rect(), "the scrim covers the strip above the page too")
+
+        // The sheet itself stands where it stood, and a tap on the strip closes it as a tap on the page does.
+        assertAtTheBottom(bounds(SEND), screen)
+        compose.onRoot().performTouchInput { click(Offset(width / 2f, NEAR_EDGE)) }
+        assertEquals(1, dismissed)
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
+    fun with_no_strip_above_the_page_the_scrim_is_the_page_s_own_size() {
+        compose.setContent { AppTheme { Box(Modifier.fillMaxSize().padding(top = STRIP.dp)) { TallSheet() } } }
+        val scrim = compose.onNode(hasClickAction() and SemanticsMatcher.keyNotDefined(SemanticsProperties.Text))
+        assertEquals(STRIP, scrim.getBoundsInRoot().rect().top, HAIR)
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
     fun on_a_phone_upright_a_sheet_is_as_tall_as_what_it_holds() {
         compose.setContent { AppTheme { TallSheet() } }
         val screen = screen()
@@ -137,6 +174,9 @@ class SheetSizesTest {
         const val COLUMN = 560f
         const val SIDE = 120f
         const val NEAR_EDGE = 12f
+
+        /** The strip behind a phone's status bar, in dp. */
+        const val STRIP = 24f
 
         /** How far a button's body may end inside its 48 target. */
         const val TARGET_SLACK = 4f
