@@ -54,6 +54,7 @@ import app.albayt.core.designsystem.component.Dock
 import app.albayt.core.designsystem.component.DockLabels
 import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.LocalRoomAbovePage
+import app.albayt.core.designsystem.component.LocalStripAbovePage
 import app.albayt.core.designsystem.component.PageColumn
 import app.albayt.core.designsystem.component.rememberPageChange
 import app.albayt.core.designsystem.tokens.DarkPalette
@@ -288,15 +289,20 @@ private fun InItsPlace(metadata: Map<String, Any>, content: @Composable () -> Un
  * the whole height and told how much room the status bar takes ([LocalRoomAbovePage]); it keeps clear of the bar
  * itself. The Moon page does, so that its moon, which rides over its top bar, is inside the page: a page's drawing
  * is cut to the page while it fades in or out.
+ *
+ * A page kept under the bar is told how tall the strip above it is ([LocalStripAbovePage]): a sheet it opens dims
+ * that strip with the page, so that the whole screen behind the sheet is dimmed.
  */
 @Composable
 private fun UnderTheStatusBar(metadata: Map<String, Any>, content: @Composable () -> Unit) {
     val top = WindowInsets.safeDrawing.only(WindowInsetsSides.Top)
+    val room = top.asPaddingValues().calculateTopPadding()
     if (metadata[PageMeta.REACHES_TOP] == true) {
-        val room = top.asPaddingValues().calculateTopPadding()
         CompositionLocalProvider(LocalRoomAbovePage provides room, content = content)
     } else {
-        Box(Modifier.fillMaxSize().windowInsetsPadding(top)) { content() }
+        Box(Modifier.fillMaxSize().windowInsetsPadding(top)) {
+            CompositionLocalProvider(LocalStripAbovePage provides room, content = content)
+        }
     }
 }
 

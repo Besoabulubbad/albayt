@@ -69,6 +69,7 @@ class ArrivingPageSpeedTest {
     private val statements = SqliteStatements()
     private val filesRead = AtomicInteger()
     private val sampler = TmpArrivalSampler(Thread.currentThread())
+    private var sampling = false
 
     @After
     fun close() = stopKoin()
@@ -102,6 +103,7 @@ class ArrivingPageSpeedTest {
     /** Walks the arrivals [WARM_UP] times unread, then [RUNS] times read, and prints what each arrival cost. */
     private fun measure(fonts: String): Map<Arrival, List<Run>> {
         repeat(WARM_UP) { walk { _, _ -> } }
+        sampling = true
         val runs = Arrival.entries.associateWith { mutableListOf<Run>() }
         repeat(RUNS) { walk { arrival, run -> runs.getValue(arrival) += run } }
         Arrival.entries.forEach { println(report(fonts, it, runs.getValue(it))) }
@@ -151,14 +153,14 @@ class ArrivingPageSpeedTest {
                 // What was read on other threads has this long to come back, as it has a frame's time on a phone.
                 Thread.sleep(PACE_MS)
                 val part = when (frames.size) {
-                    in 1..2 -> "1 arriving f1-2"
-                    in 3..6 -> "2 after f3-6"
-                    in 7..20 -> "3 moving f7-20"
-                    in 21..26 -> "4 leaving f21-26"
+                    1 -> "f1"
+                    2 -> "f2 arriving"
+                    in 3..6 -> "f3-6 after"
+                    in 21..26 -> "f21-26 leaving"
                     else -> null
                 }
                 val next = frame {
-                    sampler.tag = part?.let { "${arrival.name} $it" }
+                    sampler.tag = part?.takeIf { sampling }?.let { "${arrival.name} $it" }
                     compose.waitForIdle()
                     compose.mainClock.advanceTimeByFrame()
                     compose.waitForIdle()

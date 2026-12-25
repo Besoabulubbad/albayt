@@ -23,6 +23,13 @@ import app.albayt.core.designsystem.tokens.Size
 internal val LocalColumnSides = compositionLocalOf { 0.dp }
 
 /**
+ * How much of the screen lies above a page and is not the page's: the strip behind the phone's status bar, which
+ * the app's shell keeps a page under. A sheet's scrim reads it, so that it dims that strip with the page. Nothing
+ * where there is no such strip, as over a page that reaches the top of the screen itself.
+ */
+val LocalStripAbovePage = compositionLocalOf { 0.dp }
+
+/**
  * The column every screen but the reader keeps to (design answers, "Sizes"; the board's Z1 and Z6): the phone
  * layout, in the middle, at most `size.columnMaxWidth` wide. The sides stay empty: they show the ground behind the
  * page, and under an always-dark page ([night]) they are dark with it. On a phone held upright the column is the

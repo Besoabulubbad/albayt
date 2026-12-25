@@ -132,7 +132,8 @@ fun SheetSurface(
  * - It is never taller than `share.sheetMaxHeight` of its room, so the page under it always shows. What is taller
  *   scrolls inside it, and its [actions] stay at its bottom ([SheetSurface]).
  * - It is at most `size.sheetMaxWidth` wide, in the middle. Its scrim covers the whole width, the empty sides of
- *   the page's column too ([PageColumn]).
+ *   the page's column too ([PageColumn]), and reaches the top of the screen, behind the phone's status bar
+ *   ([LocalStripAbovePage]).
  */
 @Composable
 fun ModalSheet(
@@ -165,7 +166,7 @@ fun ModalSheet(
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         AnimatedVisibility(
             visible && scrim,
-            modifier = Modifier.reachingTheSides(LocalColumnSides.current),
+            modifier = Modifier.reachingPastThePage(LocalColumnSides.current, LocalStripAbovePage.current),
             enter = fadeIn(if (reducedMotion) snap() else tween(Durations.fast)),
             exit = fadeOut(if (reducedMotion) snap() else tween(Durations.fast)),
         ) {
@@ -197,17 +198,21 @@ fun ModalSheet(
 }
 
 /**
- * Lays the scrim out over the empty [sides] of the page's column as well as over the page, so the whole width is
- * dimmed and a tap anywhere beside the sheet closes it.
+ * Lays the scrim out over what is around the page as well as over the page: the empty [sides] of the page's column,
+ * and the strip [above] the page, behind the phone's status bar. So the whole screen behind a sheet is dimmed, not
+ * the page alone under a strip left light, and a tap anywhere beside the sheet closes it.
  */
-private fun Modifier.reachingTheSides(sides: Dp): Modifier = if (sides > 0.dp) {
+private fun Modifier.reachingPastThePage(sides: Dp, above: Dp): Modifier = if (sides > 0.dp || above > 0.dp) {
     layout { measurable, constraints ->
         val side = ceil(sides.toPx()).toInt()
+        val over = ceil(above.toPx()).toInt()
         val wider = if (constraints.hasBoundedWidth) constraints.maxWidth + 2 * side else constraints.maxWidth
-        val placeable = measurable.measure(constraints.copy(maxWidth = wider))
-        // It takes the page's width in the layout, and is drawn from the screen's edge.
+        val taller = if (constraints.hasBoundedHeight) constraints.maxHeight + over else constraints.maxHeight
+        val placeable = measurable.measure(constraints.copy(maxWidth = wider, maxHeight = taller))
+        // It takes the page's room in the layout, and is drawn from the screen's edges.
         val width = (placeable.width - 2 * side).coerceAtLeast(0)
-        layout(width, placeable.height) { if (placeable.width > 0) placeable.place(-side, 0) }
+        val height = (placeable.height - over).coerceAtLeast(0)
+        layout(width, height) { if (placeable.width > 0) placeable.place(-side, -over) }
     }
 } else {
     this
