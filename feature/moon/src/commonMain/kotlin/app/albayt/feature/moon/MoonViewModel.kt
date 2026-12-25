@@ -1,6 +1,5 @@
 package app.albayt.feature.moon
 
-import androidx.lifecycle.viewModelScope
 import app.albayt.core.common.AppResult
 import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.domain.CityChoice
@@ -12,7 +11,6 @@ import app.albayt.core.platform.LocationPermission
 import app.albayt.core.platform.LocationProvider
 import app.albayt.core.ui.ScreenViewModel
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MoonViewModel(
@@ -34,7 +32,7 @@ class MoonViewModel(
     private var searching: Job? = null
 
     init {
-        viewModelScope.launch {
+        launch {
             choice.city.collect { chosen ->
                 city = chosen
                 cityRead = true
@@ -43,7 +41,7 @@ class MoonViewModel(
             }
         }
         if (reminding.supported) {
-            viewModelScope.launch {
+            launch {
                 reminding.choices.collect { choices ->
                     setState {
                         copy(
@@ -72,7 +70,7 @@ class MoonViewModel(
             }
             MoonIntent.CloseCities -> close()
             is MoonIntent.Search -> search(intent.query)
-            is MoonIntent.Choose -> viewModelScope.launch {
+            is MoonIntent.Choose -> launch {
                 choose(intent.city)
                 close()
             }
@@ -86,7 +84,7 @@ class MoonViewModel(
         when (intent) {
             MoonIntent.OpenReminders -> setState { copy(reminding = reminding?.copy(open = true)) }
             MoonIntent.CloseReminders -> setState { copy(reminding = reminding?.copy(open = false)) }
-            is MoonIntent.Remind -> viewModelScope.launch { reminding.set(intent.kind, intent.on) }
+            is MoonIntent.Remind -> launch { reminding.set(intent.kind, intent.on) }
         }
     }
 
@@ -97,7 +95,7 @@ class MoonViewModel(
     private fun read() {
         if (!cityRead) return
         reading?.cancel()
-        reading = viewModelScope.launch {
+        reading = launch {
             val chosen = city
             val moon = withContext(dispatchers.default) { getMoon(chosen) }
             setState { copy(moon = moon) }
@@ -111,7 +109,7 @@ class MoonViewModel(
     private fun readDoors() {
         if (!cityRead) return
         readingDoors?.cancel()
-        readingDoors = viewModelScope.launch {
+        readingDoors = launch {
             val doors = city?.let { withContext(dispatchers.default) { getDoors(it) } }
             setState { copy(doors = doors) }
         }
@@ -127,7 +125,7 @@ class MoonViewModel(
     /** The cities for [query]: what is offered before typing, or what the whole list has for it. */
     private fun find(query: String) {
         searching?.cancel()
-        searching = viewModelScope.launch {
+        searching = launch {
             val found = if (query.isBlank()) choice.offered() else choice.search(query)
             setState {
                 // Only for what is still typed: an older answer never replaces a newer question.
@@ -151,7 +149,7 @@ class MoonViewModel(
     private fun locate() {
         if (currentState.cities == null) return
         setState { copy(cities = cities?.copy(locating = true, noLocation = false)) }
-        viewModelScope.launch {
+        launch {
             when (val fix = location.currentApproximate()) {
                 is AppResult.Success -> {
                     choose(choice.nearest(fix.value.latitude, fix.value.longitude), byPlace = true)

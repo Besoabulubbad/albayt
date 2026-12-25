@@ -1,6 +1,5 @@
 package app.albayt.feature.home
 
-import androidx.lifecycle.viewModelScope
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.AnalyticsEvent
 import app.albayt.core.common.DispatcherProvider
@@ -12,7 +11,6 @@ import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.ui.ScreenViewModel
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class HomeViewModel(
@@ -28,7 +26,7 @@ class HomeViewModel(
 
     init {
         // The moon is read as soon as the city is known, and again whenever another is chosen on the Moon page.
-        viewModelScope.launch {
+        launch {
             choice.city.collect { city ->
                 place = city?.place
                 placeRead = true
@@ -55,7 +53,7 @@ class HomeViewModel(
      * do (a night starts at sunset), and join the head once a city is chosen on the Moon page.
      */
     private fun readMoon() {
-        viewModelScope.launch {
+        launch {
             val at = place
             val moon = withContext(dispatchers.default) { getMoon(at) }
             setState { copy(moon = moon) }

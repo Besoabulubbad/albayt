@@ -1,5 +1,6 @@
 package app.albayt.feature.shelf
 
+import app.albayt.core.common.Problem
 import app.albayt.core.domain.OpenCollection
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.PageFont
@@ -19,6 +20,7 @@ import app.albayt.core.ui.UiState
  * - What is open over the page, one at a time: the page's own [menu]; the menu of the ayah [verseMenu]; the name
  *   being typed while the collection is renamed ([renaming]); the question before it is deleted ([deleting]); and
  *   the question before the ayah [removing] is taken out of it.
+ * - [problem] is what the page says, in the cause's own words, when the collection cannot be shown.
  */
 data class CollectionUiState(
     val collection: ScreenState<OpenCollection> = ScreenState.Loading,
@@ -29,6 +31,7 @@ data class CollectionUiState(
     val renaming: TypedName? = null,
     val deleting: Boolean = false,
     val removing: AyahKey? = null,
+    val problem: Problem? = null,
 ) : UiState
 
 sealed interface CollectionIntent : UiIntent {

@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.albayt.core.common.AppError
+import app.albayt.core.common.Problem
 import app.albayt.core.designsystem.component.IndexPage
 import app.albayt.core.designsystem.component.IndexTabs
 import app.albayt.core.designsystem.component.SearchEntry
@@ -72,7 +73,8 @@ internal val shelfSnapshots = listOf(
     },
     SnapshotCase("collection_loading") { CollectionContent(CollectionUiState(), blocks = true, onIntent = {}) },
     SnapshotCase("collection_error", fullMatrix = true) {
-        CollectionScreen(CollectionUiState(ScreenState.Error(AppError.Unexpected())), {})
+        val error = AppError.Unexpected()
+        CollectionScreen(CollectionUiState(ScreenState.Error(error), problem = Problem.of(error)), {})
     },
     // What opens over it: the page's menu, an ayah's menu (the middle one: it can go both ways), the renaming, and
     // the two questions.

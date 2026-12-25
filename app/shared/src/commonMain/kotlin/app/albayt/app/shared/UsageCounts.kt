@@ -22,6 +22,7 @@ import app.albayt.core.analytics.TextFormCode
 import app.albayt.core.analytics.TextScaleCode
 import app.albayt.core.analytics.ThemeCode
 import app.albayt.core.analytics.UserProperty
+import app.albayt.core.common.underNet
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.HeadNotice
 import app.albayt.core.designsystem.component.LineAction
@@ -193,7 +194,8 @@ internal fun countedScreens(stack: List<NavKey>, appearance: Appearance): Screen
 internal fun usageLine(navigator: Navigator): (@Composable () -> Unit)? {
     val usage = koinInject<UsageCounting>()
     val scope = rememberCoroutineScope()
-    LaunchedEffect(usage) { usage.opened() }
+    // Under the shell's net: a count that cannot be kept is written down, and the app goes on.
+    LaunchedEffect(usage) { underNet { usage.opened() } }
     val due by usage.lineDue.collectAsState(false)
     if (!due) return null
     return {
@@ -201,10 +203,12 @@ internal fun usageLine(navigator: Navigator): (@Composable () -> Unit)? {
             title = stringResource(Res.string.shell_usage_title),
             text = stringResource(Res.string.shell_usage_text),
             first = LineAction(stringResource(Res.string.shell_usage_open)) {
-                scope.launch { usage.lineAnswered() }
+                scope.launch { underNet { usage.lineAnswered() } }
                 navigator.goTo(WhatWeKeepKey)
             },
-            second = LineAction(stringResource(Res.string.shell_usage_ok)) { scope.launch { usage.lineAnswered() } },
+            second = LineAction(stringResource(Res.string.shell_usage_ok)) {
+                scope.launch { underNet { usage.lineAnswered() } }
+            },
         )
     }
 }

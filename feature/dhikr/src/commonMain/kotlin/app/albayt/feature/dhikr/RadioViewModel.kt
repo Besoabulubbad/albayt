@@ -1,6 +1,5 @@
 package app.albayt.feature.dhikr
 
-import androidx.lifecycle.viewModelScope
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.AnalyticsEvent
 import app.albayt.core.analytics.RadioFrom
@@ -11,7 +10,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import kotlin.time.Duration
 
 /**
@@ -36,10 +34,10 @@ class RadioViewModel(private val radio: Radio, private val analytics: Analytics)
     private var opening: Job? = null
 
     init {
-        viewModelScope.launch { radio.air().collect { air -> setState { copy(air = air) } } }
+        launch { radio.air().collect { air -> setState { copy(air = air) } } }
         // The time left is said in whole minutes, so the row changes once a minute and not every second.
         val left = radio.sleepLeft.map { it?.wholeMinutesLeft() }.distinctUntilChanged()
-        viewModelScope.launch {
+        launch {
             combine(radio.sleepTimer, left) { timer, minutes -> timer to minutes.takeIf { timer != SleepTimer.Off } }
                 .collect { (timer, minutes) -> setState { copy(sleepTimer = timer, sleepMinutesLeft = minutes) } }
         }
@@ -56,12 +54,12 @@ class RadioViewModel(private val radio: Radio, private val analytics: Analytics)
 
     private fun chooseTimer(timer: SleepTimer) {
         setState { copy(choosingTimer = false) }
-        viewModelScope.launch { radio.setSleepTimer(timer) }
+        launch { radio.setSleepTimer(timer) }
     }
 
     private fun openSurah() {
         if (opening?.isActive == true) return
-        opening = viewModelScope.launch {
+        opening = launch {
             val verse = radio.verseOnAir() ?: return@launch
             analytics.log(AnalyticsEvent.RadioOpenSurah())
             sendEffect(RadioEffect.OpenMushaf(verse.toString()))

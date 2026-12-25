@@ -1,6 +1,5 @@
 package app.albayt.feature.shelf
 
-import androidx.lifecycle.viewModelScope
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.AnalyticsEvent
 import app.albayt.core.analytics.CountBucket
@@ -19,7 +18,6 @@ import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.ScreenViewModel
 import app.albayt.core.ui.dataOrNull
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 
 /**
  * «المرجعيات» (design v10 Q1c, E1): the person's bookmarks and collections, read from the device and followed as
@@ -66,7 +64,7 @@ class ShelfViewModel(
     private fun read() {
         reading?.cancel()
         setState { copy(shelf = ScreenState.Loading) }
-        reading = viewModelScope.launch {
+        reading = launch {
             shelf.content().collect { result ->
                 val shown = when (result) {
                     is AppResult.Success -> ScreenState.fromData(result.value.shown()) { result.value.isEmpty }
@@ -115,7 +113,7 @@ class ShelfViewModel(
     /** «أضف»: the collection is made, empty, and its card comes first. A name taken meanwhile keeps the sheet. */
     private fun nameDone() {
         val name = currentState.naming?.takeIf { it.usable } ?: return
-        viewModelScope.launch {
+        launch {
             val count = shelf.create(name.text)
             if (count == null) {
                 setState { copy(naming = naming?.copy(taken = true)) }

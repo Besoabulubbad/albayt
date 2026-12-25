@@ -6,10 +6,21 @@ import app.albayt.core.platform.GeoPoint
 import app.albayt.core.platform.LocationPermission
 import app.albayt.core.platform.LocationProvider
 import app.albayt.core.platform.MotionSettings
+import app.albayt.core.platform.NetworkInfo
 import app.albayt.core.platform.ScreenAwake
 import app.albayt.core.platform.ScreenReader
 import app.albayt.core.platform.ShareSheet
 import kotlinx.coroutines.flow.MutableStateFlow
+
+/**
+ * A connection the test turns on and off: [connected] says each change, as the phone does. [metered] is whether it
+ * spends mobile data.
+ */
+class FakeNetworkInfo(connected: Boolean = true, var metered: Boolean = false) : NetworkInfo {
+    override val connected = MutableStateFlow(connected)
+
+    override fun metered(): Boolean = metered
+}
 
 /** Records what was shared, for ViewModel and screen tests. */
 class FakeShareSheet : ShareSheet {

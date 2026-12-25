@@ -1,6 +1,7 @@
 package app.albayt.feature.quran
 
 import app.albayt.core.common.AppError
+import app.albayt.core.common.Problem
 import app.albayt.core.domain.FontsProgress
 import app.albayt.core.domain.MobileData
 import app.albayt.core.domain.MushafFonts
@@ -22,7 +23,8 @@ internal val downloadsSnapshots = listOf(
     // The ring stands still, so the picture is the same every time it is drawn.
     SnapshotCase("downloads_loading") { DownloadsScreen(DownloadsUiState(), {}, reducedMotion = true) },
     SnapshotCase("downloads_error") {
-        DownloadsScreen(nothing.copy(surahs = ScreenState.Error(AppError.NotFound("quran"))), {})
+        val error = AppError.Unexpected()
+        DownloadsScreen(nothing.copy(surahs = ScreenState.Error(error), problem = Problem.of(error)), {})
     },
     SnapshotCase("downloads_nothing") { DownloadsScreen(nothing, {}) },
     SnapshotCase("downloads_waiting") { DownloadsScreen(waiting, {}, onNotify = {}) },

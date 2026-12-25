@@ -1,6 +1,5 @@
 package app.albayt.feature.mushaf
 
-import androidx.lifecycle.viewModelScope
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.AnalyticsEvent
 import app.albayt.core.analytics.AyahAction
@@ -42,7 +41,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import kotlin.time.Duration
 
 /**
@@ -80,22 +78,22 @@ class MushafViewModel(
 
     init {
         open()
-        viewModelScope.launch { mushafFonts.progress.collect { setState { copy(fontsProgress = it) } } }
-        viewModelScope.launch { askAboutMobileData() }
-        viewModelScope.launch { mushafFonts.network.collect { setState { copy(mobileData = it) } } }
-        viewModelScope.launch { downloads.recitation.collect { setState { copy(recitation = it) } } }
+        launch { mushafFonts.progress.collect { setState { copy(fontsProgress = it) } } }
+        launch { askAboutMobileData() }
+        launch { mushafFonts.network.collect { setState { copy(mobileData = it) } } }
+        launch { downloads.recitation.collect { setState { copy(recitation = it) } } }
         // Every surah's basmala is drawn in page 1's font (the printed basmala), so page 1 is followed from the start.
         followFont(BASMALA_PAGE)
-        viewModelScope.launch { mushafFonts.surahNames().collect { setState { copy(surahNames = it) } } }
-        viewModelScope.launch { listening.state.collect(::played) }
-        viewModelScope.launch {
+        launch { mushafFonts.surahNames().collect { setState { copy(surahNames = it) } } }
+        launch { listening.state.collect(::played) }
+        launch {
             combine(settings.margins, settings.theme, settings.hideBars, settings.keepScreenOn, ::ReadingLook)
                 .collect { setState { copy(look = it) } }
         }
-        viewModelScope.launch { listeningRows().collect { setState { copy(listening = it) } } }
-        viewModelScope.launch { screenReader.on.collect { on -> setState { copy(screenReader = on) } } }
+        launch { listeningRows().collect { setState { copy(listening = it) } } }
+        launch { screenReader.on.collect { on -> setState { copy(screenReader = on) } } }
         // What holds the top bar on screen also brings it back: when it lets go, the bar is there and waits again.
-        viewModelScope.launch {
+        launch {
             state.map { it.barHeld }.distinctUntilChanged().collect { held ->
                 if (held) setState { copy(barHidden = false) }
             }
@@ -143,7 +141,7 @@ class MushafViewModel(
         }
         val current = playback.current ?: return
         if (current == before.current) return
-        viewModelScope.launch {
+        launch {
             if (current.surah != before.current?.surah) {
                 listening.surahName(current.surah)?.let { name -> setState { copy(playingSurah = name) } }
             }
@@ -194,7 +192,7 @@ class MushafViewModel(
         is MushafIntent.ListeningChoices -> setState { copy(choosing = intent.row.takeIf { settingsOpen }) }
         is MushafIntent.AnswerMobileData -> {
             setState { copy(askMobileData = false) }
-            viewModelScope.launch { downloads.allowMobileData(intent.allow) }
+            launch { downloads.allowMobileData(intent.allow) }
             Unit
         }
         MushafIntent.PostponeMobileData -> setState { copy(askMobileData = false) }
@@ -220,7 +218,7 @@ class MushafViewModel(
                 counted(Setting.KeepScreenOn, onOff(choice.on), choice.on != look.keepScreenOn)
             is ReadingChoice.HideBars -> counted(Setting.HideBars, onOff(choice.on), choice.on != look.hideBars)
         }
-        viewModelScope.launch {
+        launch {
             when (choice) {
                 is ReadingChoice.Margins -> settings.setMargins(choice.margins)
                 is ReadingChoice.Theme -> settings.setTheme(choice.theme)
@@ -258,7 +256,7 @@ class MushafViewModel(
     private fun chooseListening(choice: ReadingChoice.Listening) {
         val held = currentState.listening ?: return
         setState { copy(choosing = null) }
-        viewModelScope.launch {
+        launch {
             when (choice) {
                 is ReadingChoice.Until -> {
                     val until = choice.end.until
@@ -306,7 +304,7 @@ class MushafViewModel(
             if (arriving != null) setState { copy(pages = pages + (page to arriving)) }
             return
         }
-        fontJobs[page] = viewModelScope.launch {
+        fontJobs[page] = launch {
             var waiting = arriving
             mushafFonts.font(page).collect { font ->
                 val shown = waiting
@@ -332,7 +330,7 @@ class MushafViewModel(
             return
         }
         setState { copy(tapped = key, about = null, moreOpen = false) }
-        viewModelScope.launch {
+        launch {
             val about = (actions.about(key) as? AppResult.Success)?.value
             if (currentState.tapped == key) setState { copy(about = about) }
         }
@@ -363,7 +361,7 @@ class MushafViewModel(
     private fun selectSpan(span: AyahSpan) {
         setState { copy(selection = span, passage = null, notice = notice.ofThisSelection()) }
         savedJob?.cancel()
-        savedJob = viewModelScope.launch {
+        savedJob = launch {
             val passage = (actions.passage(span.from, span.to) as? AppResult.Success)?.value ?: return@launch
             if (currentState.selection != span) return@launch
             setState { copy(passage = passage) }
@@ -416,7 +414,7 @@ class MushafViewModel(
         val keys = selected() ?: return
         val removing = currentState.saved
         used(AyahAction.Bookmark)
-        viewModelScope.launch {
+        launch {
             keys.forEach { key -> if (actions.saved(key).first() == removing) actions.toggleSaved(key) }
             analytics.log(AnalyticsEvent.BookmarkSet(on = !removing))
             setState { copy(notice = if (removing) Notice.Removed else Notice.Saved, moreOpen = false) }
@@ -439,7 +437,7 @@ class MushafViewModel(
         val keys = selected() ?: return
         setState { copy(collecting = Collecting(), notice = null, moreOpen = false) }
         collectingJob?.cancel()
-        collectingJob = viewModelScope.launch {
+        collectingJob = launch {
             combine(actions.collections(), actions.holding(keys.take(MAX_SAVED_WATCHED)), ::Pair)
                 .collect { (all, holding) ->
                     setState {
@@ -464,7 +462,7 @@ class MushafViewModel(
     private fun inCollection(id: String) {
         val keys = selected() ?: return
         val adding = id !in (currentState.collecting ?: return).holding
-        viewModelScope.launch {
+        launch {
             val changed = actions.setCollected(keys, id, adding)
             if (changed && adding) analytics.log(AnalyticsEvent.CollectionAdd(CollectionFrom.SavedLine))
         }
@@ -487,7 +485,7 @@ class MushafViewModel(
         val keys = selected() ?: return
         if (!asked.naming || !asked.name.usable) return
         setState { copy(collecting = asked.copy(naming = false)) }
-        viewModelScope.launch {
+        launch {
             val count = actions.newCollection(asked.name.text, keys)
             if (count == null) {
                 // The name was taken meanwhile: the asking comes back with what was typed.
@@ -519,12 +517,12 @@ class MushafViewModel(
             return
         }
         val waits = network.metered() && currentState.mobileData != MobileData.Allowed
-        viewModelScope.launch { downloads.download(surahs) }
+        launch { downloads.download(surahs) }
         setState { copy(notice = if (waits) Notice.DownloadWaitsForWifi else Notice.Downloading, moreOpen = false) }
     }
 
     private fun open() {
-        viewModelScope.launch {
+        launch {
             val verse = key.verseKey?.let(::parseVerse)
             when (val start = reader.start(key.page, verse)) {
                 is AppResult.Success -> {
@@ -543,7 +541,7 @@ class MushafViewModel(
         if (!turned) return
         // A page turn hides the top bar, as the wait does (design answers, B.6).
         setState { barLeft() }
-        viewModelScope.launch {
+        launch {
             val loaded = (currentState.pages[page] as? ScreenState.Content)?.data ?: return@launch
             reader.read(loaded)
         }
@@ -558,7 +556,7 @@ class MushafViewModel(
         val known = currentState.pages[page]
         if (!force && (known is ScreenState.Content || known is ScreenState.Loading)) return
         setState { copy(pages = pages + (page to ScreenState.Loading)) }
-        viewModelScope.launch {
+        launch {
             val state = when (val result = reader.page(page)) {
                 is AppResult.Success -> ScreenState.Content(result.value)
                 is AppResult.Failure -> ScreenState.fromError(result.error)

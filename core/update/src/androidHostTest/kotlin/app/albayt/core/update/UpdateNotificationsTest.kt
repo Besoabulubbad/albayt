@@ -133,6 +133,7 @@ class UpdateNotificationsTest {
             UpdateFailure.NoConnection to "لا اتصال الآن.",
             UpdateFailure.NoSpace to "لا مساحة كافية على هاتفك.",
             UpdateFailure.BadFile to "الملف لم يجتز الفحص ، سننزّله من جديد.",
+            UpdateFailure.Unexpected to "حدث خلل لم نتوقعه.",
         )
         assertEquals(UpdateFailure.entries.toSet(), reasons.keys, "every reason has its words")
         reasons.forEach { (failure, words) ->

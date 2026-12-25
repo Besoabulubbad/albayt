@@ -1,5 +1,6 @@
 package app.albayt.feature.quran
 
+import app.albayt.core.common.Problem
 import app.albayt.core.domain.FontsProgress
 import app.albayt.core.domain.MobileData
 import app.albayt.core.model.RecitationDownloads
@@ -15,7 +16,8 @@ data class NetworkQuestion(val surahs: List<Int>, val pages: Boolean, val bytes:
 /**
  * «التنزيلات» (design v10 Q10): the Mushaf's pages, the recitation surah by surah, and the networks both may use.
  * [pages] is null until it is read from the device. [deleting] is the surah whose deletion waits to be confirmed;
- * [question] is open when something was asked for on mobile data that only Wi-Fi may bring.
+ * [question] is open when something was asked for on mobile data that only Wi-Fi may bring. [problem] is what the
+ * page says, in the cause's own words, when its surahs cannot be shown.
  */
 data class DownloadsUiState(
     val surahs: ScreenState<List<Surah>> = ScreenState.Loading,
@@ -24,6 +26,7 @@ data class DownloadsUiState(
     val network: MobileData = MobileData.NotAsked,
     val deleting: Surah? = null,
     val question: NetworkQuestion? = null,
+    val problem: Problem? = null,
 ) : UiState
 
 /** Where a surah's recitation is. */

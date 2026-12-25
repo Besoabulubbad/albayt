@@ -3,6 +3,8 @@ package app.albayt.feature.quran
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
+import app.albayt.core.common.Cause
+import app.albayt.core.common.Problem
 import app.albayt.core.domain.Downloads
 import app.albayt.core.domain.FontsProgress
 import app.albayt.core.domain.GetQuranIndex
@@ -18,6 +20,7 @@ import app.albayt.core.platform.NetworkInfo
 import app.albayt.core.quran.ContentReader
 import app.albayt.core.quran.QuranReader
 import app.albayt.core.testing.RecordingSink
+import app.albayt.core.testing.expectingFailure
 import app.albayt.core.testing.runAppTest
 import app.albayt.core.ui.ScreenState
 import kotlinx.coroutines.flow.Flow
@@ -75,7 +78,12 @@ class DownloadsViewModelTest {
         override suspend fun cancel(surahs: List<Int>) {
             did += "cancel $surahs"
         }
+
+        /** While set, deleting throws it: a failure nothing in the page's code catches. */
+        var breaks: Exception? = null
+
         override suspend fun delete(surah: Int) {
+            breaks?.let { throw it }
             did += "delete $surah"
         }
         override suspend fun allowMobileData(allow: Boolean) {
@@ -167,6 +175,77 @@ class DownloadsViewModelTest {
         // A download is counted where it is asked for and where it ends (`DownloadAsks`), so that one asked from the
         // reader is counted too; the page sends nothing of it.
         assertEquals(emptyList(), sent.events)
+    }
+
+    @Test
+    fun a_list_that_cannot_be_read_says_why_and_says_more_when_trying_again_fails() = runAppTest {
+        var fails = true
+        val broken = object : QuranReader by quran {
+            override suspend fun surahs() = if (fails) AppResult.Failure(AppError.Unexpected()) else quran.surahs()
+        }
+        val model = model(Kept(MobileData.WifiOnly), reader = broken)
+        testScheduler.advanceUntilIdle()
+        assertEquals(Problem.NeedsPerson(Cause.Unexpected), model.state.value.problem, "the cause's line, its button")
+        model.onIntent(DownloadsIntent.Retry)
+        testScheduler.advanceUntilIdle()
+        assertEquals(Problem.NeedsPerson(Cause.Unexpected, again = true), model.state.value.problem)
+        fails = false
+        model.onIntent(DownloadsIntent.Retry)
+        testScheduler.advanceUntilIdle()
+        assertIs<ScreenState.Content<*>>(model.state.value.surahs)
+        assertNull(model.state.value.problem, "a page that shows its surahs says no failure")
+    }
+
+    @Test
+    fun what_is_gone_is_said_with_the_way_back_and_not_with_a_button_that_cannot_work() = runAppTest {
+        val broken = object : QuranReader by quran {
+            override suspend fun surahs() = AppResult.Failure(AppError.NotFound("quran"))
+        }
+        val model = model(Kept(MobileData.WifiOnly), reader = broken)
+        testScheduler.advanceUntilIdle()
+        assertEquals(Problem.NotHere(Cause.Gone), model.state.value.problem)
+    }
+
+    @Test
+    fun work_that_throws_what_nothing_caught_shows_the_unexpected_words_and_does_not_end_the_app() = runAppTest {
+        val kept = Kept(MobileData.WifiOnly, present = mapOf(2 to 5L))
+        val model = model(kept)
+        testScheduler.advanceUntilIdle()
+        val surah = assertIs<ScreenState.Content<List<Surah>>>(model.state.value.surahs).data[1]
+        kept.breaks = IllegalStateException("the file cannot be deleted")
+        expectingFailure { failures ->
+            model.onIntent(DownloadsIntent.AskDelete(surah))
+            model.onIntent(DownloadsIntent.AnswerDelete(delete = true))
+            testScheduler.advanceUntilIdle()
+            val handed = failures.seen.map { it.message }
+            assertEquals(listOf(kept.breaks?.message), handed, "handed to the one place, once")
+        }
+        assertIs<ScreenState.Error>(model.state.value.surahs)
+        assertEquals(Problem.NeedsPerson(Cause.Unexpected), model.state.value.problem)
+        assertEquals(listOf("screen_state{screen_name=downloads, state=error}"), sent.events)
+        // «أعد المحاولة» starts the page anew: the list, and what it follows.
+        kept.breaks = null
+        model.onIntent(DownloadsIntent.Retry)
+        testScheduler.advanceUntilIdle()
+        assertIs<ScreenState.Content<*>>(model.state.value.surahs)
+        assertNull(model.state.value.problem)
+        kept.recitation.value = kept.recitation.value.copy(queue = listOf(3))
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf(3), model.state.value.recitation.queue, "the page follows the downloads again")
+    }
+
+    @Test
+    fun reading_that_throws_once_is_tried_once_more_by_itself_and_nothing_is_said() = runAppTest {
+        var reads = 0
+        val shaky = object : QuranReader by quran {
+            override suspend fun surahs() = if (++reads == 1) error("the first read") else quran.surahs()
+        }
+        val model = expectingFailure {
+            model(Kept(MobileData.WifiOnly), reader = shaky).also { testScheduler.advanceUntilIdle() }
+        }
+        assertIs<ScreenState.Content<*>>(model.state.value.surahs)
+        assertNull(model.state.value.problem)
+        assertEquals(emptyList(), sent.events, "a failure the app mended by itself is no dead end")
     }
 
     @Test

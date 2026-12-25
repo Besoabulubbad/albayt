@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import app.albayt.core.common.Problem
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.ChipChoice
 import app.albayt.core.designsystem.component.EmptyState
@@ -58,10 +59,11 @@ import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.TextForm
 import app.albayt.core.ui.Plural
+import app.albayt.core.ui.ProblemButton
 import app.albayt.core.ui.pluralString
+import app.albayt.core.ui.words
 import app.albayt.feature.quran.resources.Res
 import app.albayt.feature.quran.resources.advanced_title
-import app.albayt.feature.quran.resources.quran_retry
 import app.albayt.feature.quran.resources.quran_search_placeholder
 import app.albayt.feature.quran.resources.search_ayah_of
 import app.albayt.feature.quran.resources.search_ayahs_of
@@ -175,7 +177,7 @@ private fun Results(
         val answer = state.answer
         when {
             state.query.isBlank() -> if (!state.panelOpen) recent(state, onIntent)
-            state.failed -> item { Failed(onIntent) }
+            state.problem != null -> item { Failed(state.problem, onIntent) }
             answer != null -> results(state, answer, format, fonts, onIntent)
             // Under the open choices only their count is said, on the button.
             state.found != null -> if (!state.panelOpen) advancedResults(state, state.found, format, fonts, onIntent)
@@ -485,14 +487,16 @@ private fun Nothing() {
     }
 }
 
+/** What could not be done, then why and what the person can do, then the one button (the board's U5). */
 @Composable
-private fun Failed(onIntent: (SearchIntent) -> Unit) {
+private fun Failed(problem: Problem, onIntent: (SearchIntent) -> Unit) {
+    val words = problem.words()
     EmptyState(
         modifier = Modifier.padding(horizontal = Space.screenGutter),
         title = stringResource(Res.string.search_error),
-        body = null,
-        action = stringResource(Res.string.quran_retry),
-        onAction = { onIntent(SearchIntent.Submit) },
+        body = words?.body,
+        action = words?.action(ProblemButton.Retry, ProblemButton.Back),
+        onAction = { onIntent(if (words?.button == ProblemButton.Back) SearchIntent.Back else SearchIntent.Submit) },
     )
 }
 

@@ -27,7 +27,6 @@
     <string name="quran_ayahs_other">%1$s آية</string>
     <string name="quran_error">تعذّر فتح الفهرس.</string>
     <string name="quran_index_retry">أعد المحاولة</string>
-    <string name="quran_retry">حاول مجددًا</string>
 
     <!-- Search -->
     <string name="search_clear">امسح</string>
@@ -74,7 +73,8 @@
     <!-- Nothing found (docs/specs/search-rules.md §5) -->
     <string name="search_nothing">لم نجد شيئًا</string>
     <string name="search_nothing_hint">جرّب كلمات أقل، أو تأكّد من الكتابة.</string>
-    <string name="search_error">تعذّر البحث الآن.</string>
+    <!-- The page's own first line; why, and the button, come from the shared words of a failure (core:ui) -->
+    <string name="search_error">تعذّر البحث.</string>
     <string name="search_listen">استمع</string>
     <!-- The line under a result's verse: «السورة ٢ ، البقرة ١٥٣ ، الصفحة ٢٣» -->
     <string name="search_surah_number">السورة %1$s</string>
@@ -158,9 +158,9 @@
     <string name="downloads_failed">تعذّر التنزيل</string>
     <string name="downloads_megabytes">%1$s م.ب</string>
     <string name="downloads_gigabytes">%1$s غ.ب</string>
-    <!-- The list of surahs could not be read -->
+    <!-- The list of surahs could not be read: the page's own first line; why, and the button, come from the shared
+         words of a failure (core:ui) -->
     <string name="downloads_error">تعذّر عرض السور.</string>
-    <string name="downloads_retry">أعد المحاولة</string>
     <!-- Spoken labels of the row's button -->
     <string name="downloads_get">نزّل تلاوة %1$s</string>
     <string name="downloads_cancel">ألغِ تنزيل %1$s</string>

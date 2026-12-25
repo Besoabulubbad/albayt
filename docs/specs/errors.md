@@ -4,6 +4,8 @@
 
 **Why.** The owner used the app and was shown that a recitation whose connection is cut in the middle of a surah ends with «الاستماع غير متاح بعد», the old line for a recitation that cannot be fetched. Asked whether he wants a clearer line, he wrote on 25 December 2026: "Yes please handle all errors. Not only for playing but also for everything we work. And also I want to collect error problems and crashes." So two things are wanted everywhere: every failure tells the person truly what happened and what they can do, in its own clear line; and problems that are not crashes are collected too, beside the crashes Crashlytics collects since version 0.7.0, inside the app's privacy rules.
 
+**Where the work stands.** Version 1 of part 4, "The causes, the words and the net", is built (25 December 2026). What it mended and what it only prepared is written under it, row by row; the rows it mended are struck in part 1.
+
 **How to use it.** Part 1 is a finding. Parts 2, 3 and 4 are proposals, not decisions: the plan, the ADRs, [the tracking plan](../analytics/tracking-plan.md), the design and [screens.md](screens.md) win wherever they differ. Every Arabic line marked *proposed* is the owner's to confirm, and is logged in [design-requests.md](../design-requests.md) in the version that builds it. Part 3 becomes a version of the tracking plan and an amendment to ADR 0048 only after the tracking plan's owner has read it. A row of part 1 is struck when it is mended; when the last one is, part 1 is deleted and parts 2 and 3 stay as the rule.
 
 **What this rests on**
@@ -23,10 +25,10 @@
 Six things were found that are not one row but the ground under most of them.
 
 1. **A failure's kind is known and then thrown away.** `AppError` (`core/common/AppResult.kt`) has six kinds: `Offline`, `Remote(code)`, `NotFound`, `PermissionDenied`, `Validation`, `Unexpected(cause)`. Where each is made today: `Offline` and `Remote` only in `FunctionRecitationSource.record`; `NotFound` in `SqlQuranReader`, `SqlQuranStudy` and `GetAyahStudy`; `PermissionDenied` only in the two location providers; `Validation` only in `PageFontStore`; `Unexpected` everywhere else, through `runCatchingApp`. Then `ScreenState.fromError` (`core/ui/ScreenState.kt`) keeps one distinction, offline or not, and every screen draws both with the same words (`MushafScreen.kt` `Pages`, `QuranIndexScreen.kt`, `DownloadsScreen.kt`, `ShelfList.kt`, `CollectionScreen.kt`: `is ScreenState.Error, is ScreenState.Offline ->`). `RecitationPlayer.fail()` keeps nothing at all: `PlaybackState.failed` is a yes or no.
-2. **Nothing is logged.** The comment on `AppError.Unexpected` says "the cause is logged, never shown". No code logs it. The whole app has two log lines, both in `core/firebase` (`KeptInstalls`, tag `albayt`: "usage: an install waits to be forgotten", "usage: an install was forgotten"). A cause that is caught is seen by nobody: not the person, not the owner, not a developer reading the phone's log.
-3. **What is not caught closes the app.** No `CoroutineExceptionHandler` is set anywhere in the main sources. An exception in any `viewModelScope.launch`, in the shell's `LaunchedEffect`s (`AppScaffold.kt`), in the player's scope (`AudioModule.kt`: `SupervisorJob() + Dispatchers.Main`), in the updater's scope (`UpdateModule.kt`), in `RecitationTransferService`, `StopDownloadsReceiver`, `UpdatePush.follow`, or the two iPhone schedulers ends the process. In a build that counts, `WithoutWords` (`core/firebase/androidMain/CrashWords.kt`) hands it to Crashlytics as a crash.
+2. **Nothing is logged.** *(Version 1: a cause that is caught as `AppError.Unexpected`, and one that a net takes, is now handed to one place, `Problems` in `core/common`, which writes a line in the phone's log under the tag `albayt` with the kind of error and never its words. The owner still learns nothing from the phones until version 2.)* The comment on `AppError.Unexpected` says "the cause is logged, never shown". No code logs it. The whole app has two log lines, both in `core/firebase` (`KeptInstalls`, tag `albayt`: "usage: an install waits to be forgotten", "usage: an install was forgotten"). A cause that is caught is seen by nobody: not the person, not the owner, not a developer reading the phone's log.
+3. **What is not caught closes the app.** *(Version 1: no longer, in a screen's work, in the shell's effects, and in the scopes of the recitation's player, the radio's player and the update. Still true of `RecitationTransferService`, `StopDownloadsReceiver`, `UpdateDownloadService`, `UpdatePush.follow`, the two iPhone schedulers, a route's own `rememberCoroutineScope` in `feature/moon`, and the first reads of `App.kt`: see "What version 1 mended".)* No `CoroutineExceptionHandler` is set anywhere in the main sources. An exception in any `viewModelScope.launch`, in the shell's `LaunchedEffect`s (`AppScaffold.kt`), in the player's scope (`AudioModule.kt`: `SupervisorJob() + Dispatchers.Main`), in the updater's scope (`UpdateModule.kt`), in `RecitationTransferService`, `StopDownloadsReceiver`, `UpdatePush.follow`, or the two iPhone schedulers ends the process. In a build that counts, `WithoutWords` (`core/firebase/androidMain/CrashWords.kt`) hands it to Crashlytics as a crash.
 4. **No write to the person's database is caught.** `LocalCollectionsRepository.write`, `LocalReadingRepository.write`, `LocalPreferencesRepository.put` and `remove`, and `LocalSearchHistoryRepository.record`, `remove` and `clear` (`core/data`) run a transaction and return. Every caller is a bare `launch`. On a phone with no room, SQLite's own refusal becomes point 3.
-5. **Two words for one button.** The design's «أعد المحاولة» is on the index, the downloads, the shelf, a collection and the update. The reader and the search say «حاول مجددًا» (`reader_retry`, `quran_retry`); `design-requests.md` already notes it ("until their versions").
+5. ~~**Two words for one button.** The design's «أعد المحاولة» is on the index, the downloads, the shelf, a collection and the update. The reader and the search say «حاول مجددًا» (`reader_retry`, `quran_retry`); `design-requests.md` already notes it ("until their versions").~~ Mended in version 1: «أعد المحاولة» is the only word.
 6. **What is counted today.** `screen_state` is sent by the index, the search, «التنزيلات», the shelf and a collection, once in a visit. `audio_stop` carries `error`. `download` carries `failed`, which the code can seldom know (row C13). `audio_error` and `permission_answer` are typed in `core/analytics/AnalyticsEvent.kt` and sent by nothing. The reader, the Moon pages, الإعدادات and the update count no failure at all.
 
 ### The network calls
@@ -154,10 +156,10 @@ In the reader a page whose font is not here is drawn in Digital Khatt, and the l
 | # | Where | What fails, and how the code learns of it | The person sees today | Try again | Recorded today | Marks |
 |---|---|---|---|---|---|---|
 | G1 | `feature/quran/QuranIndexViewModel.kt` `load`, `countDeadEnd`; `QuranIndexScreen.kt` | The index cannot be read (E1, E3, E6) | «تعذّر فتح الفهرس.» (`quran_error`) with «أعد المحاولة» (`quran_index_retry`) | The button | `screen_state` `index` `error`, once in a visit | G |
-| G2 | `feature/quran/SearchViewModel.kt` `fail`; `SearchScreen.kt` `Failed` | A search cannot be run, or its results cannot be drawn | «تعذّر البحث الآن.» with «حاول مجددًا» (`quran_retry`). «الآن» says that waiting helps, which is not known | The button runs the search again | `screen_state` `search` `error`, once in a visit | G |
+| ~~G2~~ | ~~`feature/quran/SearchViewModel.kt` `fail`; `SearchScreen.kt` `Failed`~~ | ~~A search cannot be run, or its results cannot be drawn~~ | ~~«تعذّر البحث الآن.» with «حاول مجددًا» (`quran_retry`). «الآن» says that waiting helps, which is not known~~ | ~~The button runs the search again~~ | ~~`screen_state` `search` `error`, once in a visit~~ | Mended in version 1: «تعذّر البحث.», the cause's line, «أعد المحاولة» |
 | G3 | `SearchViewModel.showFirst`: `(show(rest) as? AppResult.Success)?.let { … }` | The rows under the first screenful cannot be drawn | A list shorter than its count, with no word | Scrolling on asks for more, and that failure is said (G2) | Nothing | S |
 | G4 | `core/domain/AdvancedSearch.kt` `way`: `(search.manual(…) as? AppResult.Success)?.value?.ayahs.orEmpty()` | A wider way of searching cannot be counted: it reads as a way that finds nothing | That way is not offered | None | Nothing | S |
-| G5 | `feature/quran/DownloadsViewModel.kt` `load`; `DownloadsScreen.kt` | The list of surahs cannot be read | «تعذّر عرض السور.» (`downloads_error`) with «أعد المحاولة» | The button | `screen_state` `downloads` `error` | G |
+| ~~G5~~ | ~~`feature/quran/DownloadsViewModel.kt` `load`; `DownloadsScreen.kt`~~ | ~~The list of surahs cannot be read~~ | ~~«تعذّر عرض السور.» (`downloads_error`) with «أعد المحاولة»~~ | ~~The button~~ | ~~`screen_state` `downloads` `error`~~ | Mended in version 1: the page's first line, the cause's line, «أعد المحاولة» |
 | G6 | `SearchViewModel.pageOf`: `(getIndex() as? AppResult.Success)?.…`, then `?: return@launch` | A typed juz or hizb whose page cannot be found | The tap on its row does nothing | None | Nothing | S N |
 | G7 | `SearchViewModel` (`search.remember`, `search.forget`); `LocalSearchHistoryRepository.record`, `remove`, `clear` | Keeping or forgetting a recent search fails (point 4) | The app closes in the middle of a search | Opening the app again | A crash report | C |
 
@@ -490,12 +492,68 @@ Small versions that separate people could build, by [the working rhythm](../guid
 
 ### Version 1. The causes, the words and the net
 
+**Built, 25 December 2026.** What follows is the proposal as it was written; "What version 1 mended" after it says what was built and what was not.
+
 - **Builds:** the nine causes as a type beside `AppError` (`core/common`), with one function from an `AppError` or a caught exception to its cause; the nine lines and the four buttons in one set of string resources, so no feature writes a cause's line of its own; one function that gives a cause its line and its button, drawn by `EmptyState`, `Toast`, `HeadLine` and `ListRow` as they are; in `ScreenViewModel` (`core/ui`) one guarded `launch` that turns what nothing caught into the `unexpected` state of its screen, in place of each view model's own (`DownloadsViewModel.launch`, `CollectionViewModel.launch`, `SearchViewModel.launch`); the same net under the shell's effects and the player's and the updater's scopes. «حاول مجددًا» becomes «أعد المحاولة».
 - **Mends:** the shape under every row marked C; point 5 of part 1.
 - **Tests:** each `AppError` and each caught kind maps to exactly one cause, with no `else`; each cause has a line and a button in Arabic and in every language the app has; a Konsist rule that no `viewModelScope.launch` stands outside the base class; a planted exception in a view model's work shows the `unexpected` words and does not end the test's process; screenshots of `EmptyState` with a second line and of `Toast` with «أعد المحاولة», at 100, 130 and 200% and at 320 dp.
 - **On a real phone:** nothing new to watch.
 - **The tracking plan's owner:** not needed.
 - **The owner:** the proposed lines of part 2, before they are written into the resources.
+
+#### What version 1 mended
+
+**What was built**
+
+- **The causes** (`core/common/Cause.kt`): `Cause`, nine of them, each with its code; `causeOf(AppError)`, a `when` with no `else`; `Caught`, the three things a `catch` of everything can hold (a cancellation, a failure whose thrower said its kind with `AppFailure`, anything else), with `causeOf(Caught)`, also with no `else`. `AppError.Validation` is a file that did not pass its check: its one maker is the store of the page fonts.
+- **A failure as a screen shows it** (`Problem`, in the same file), in the three forms of "Solve it first": `BeingSolved`, `NeedsPerson` (which knows whether trying again has already failed once more) and `NotHere`.
+- **The words** (`core/ui`, `composeResources/values/strings.xml` and `ProblemWords.kt`): 25 strings, which are the nine causes' lines with their second lines, the line for waiting on a connection, eight lines that name what they are about, and the four buttons; `Problem.lines()`, total over the three forms and the nine causes, and `NamedLine` for the screen that knows its subject. Arabic is the app's only language; a test holds that any other that is added has every line.
+- **The net** (`core/common/Problems.kt`): `underNet` for a screen's work and the shell's, `net` for a scope that outlives the screens, and the one place they hand to, `ProblemReport`, with a form that says nothing and one that writes the log line. The app spreads the net as it starts (`initKoin`). `ScreenViewModel.launch` is the only way a ViewModel starts work, in every feature; a screen answers through `failed(cause)`.
+- **The two tools of "Solve it first"** (`core/common/Solving.kt`): `tryAgain` and `whenConnectionIsBack`. To know when the connection is back, `NetworkInfo` (`core/platform`) gained `connected`, on Android from `ConnectivityManager`'s network callback and on the iPhone from the system's path monitor.
+- **A failed page never stands without its words.** A screen given a failed `ScreenState` and no more reads the problem from the state itself (`ScreenState.problem()`), so the cause's line and the button are there also when a ViewModel has not been swept yet.
+- **For tests** (`core/testing`): `expectingFailure`, by which a test says that a failure is planted, and `FakeNetworkInfo`, a connection a test turns on and off.
+- **Who says what** when the net takes something: `DownloadsViewModel`, `CollectionViewModel` and `SearchViewModel` put the `unexpected` problem in their own state, drawn by `EmptyState` with the page's first line, the cause's line and «أعد المحاولة»; the update's state becomes failed with a fourth reason, `UpdateFailure.Unexpected`, said on the main page's line, in الإعدادات and in the notification; the recitation's `PlaybackState.failed` and the radio's `RadioState.Failed` say it for the two players. The shell's own work is behind the pages: it is written down and nothing is shown.
+
+**Rows mended** (struck in part 1): point 5 of "What holds everywhere"; **G2** and **G5**, which now say their first line, the cause's line and «أعد المحاولة», and more when trying again fails once more.
+
+**Rows where the app no longer closes, and nothing else is mended yet.** The mark C is lifted; what the row should say is its own version's. Until then the failure is written in the phone's log and, unless said otherwise below, the screen shows nothing.
+
+| Rows | What happens now | Whose it is |
+|---|---|---|
+| A3, A4 | The shell goes on; nothing is shown | Versions 6 and 4 |
+| B4, B10; B17 on the iPhone | The recitation ends as failed, with today's line «الاستماع غير متاح بعد» in the reader | Version 3 |
+| D6, E2 | The reader goes on; the page that could not be drawn or found is not said | Versions 4 and 5 |
+| F3, K1, K2, I5 | The press does nothing, and nothing is said. For F3 and K1 that is a bookmark or a setting that was not kept, unsaid | Versions 6 and 7 |
+| G7 | The search says «تعذّر البحث.» with «حدث خلل لم نتوقعه.» while words are in the field; with an empty field nothing is said | Version 6 |
+| H4 | A collection's page says «تعذّر فتح المجموعة.» with «حدث خلل لم نتوقعه.» and «أعد المحاولة», which reads it anew; the sheet and what was typed are not yet kept with «تعذّر الحفظ». The shelf's own tab says nothing | Version 6 |
+| J3 | From the app in front the check ends unsaid; in the background the work is still marked failed | Version 8 |
+| J10 | The update says «تعذّر التحديث», «حدث خلل لم نتوقعه.», «أعد المحاولة», and no longer stays at «يُنزَّل التحديث». Whether it was a full phone is not yet told | Version 8 |
+
+**Rows only prepared.** The type, the words and the function exist; the row itself is untouched.
+
+- **E8** and point 2: the cause is handed to the one place and logged by its kind; the report is version 2.
+- **H2**: the collection says the `unexpected` line for both of its causes; telling the person's own data from the Quran's is version 6.
+- Point 1: a failure's kind reaches a cause through `causeOf`; the screens that still throw the kind away are swept in versions 3 to 10.
+- **Every row marked G or U** has its line in the one set; none but G2 and G5 says it yet.
+
+**Rows not touched, though they close the app:** **A1** (waits for version 6, by the owner's ruling on points 34 and 35), **C7** (the download's worker and transfer service), **D9** (the iPhone's font scheduler) and **I12** (the reminders' receiver): none of them runs in a scope this version nets.
+
+**What was not built of the proposal, and why**
+
+- **The owner did not read the lines before they were written.** He handed the wording to engineering and is shown the list; a line is changed in the one file.
+- **`HeadLine`, `ListRow` and `Toast` draw no failure from the shared words in a screen yet.** Their first users are versions 3 (the reader's line and the dock), 4 (the downloads' rows) and 8 (the update's line and row). The pictures of the shape are in the design system (`failure`).
+- **The update's three older reasons, the Moon's line for notifications and the downloads' words for a full phone** are still written where they were; each joins the one set with its own version.
+
+**What is true of every screen now.** An exception in a ViewModel's work that nothing caught leaves the screen as it was, and a line in the phone's log. That is better than a closed app and worse than a sentence: until a screen has its own answer (`failed`), such a failure is swallowed for the person. Three screens have their answer.
+
+**Decided here, where the specification left room**
+
+- **Only an `Exception` stops in the net.** A cancellation is thrown on. What is not an `Exception` (the phone out of memory, a failed assertion) still ends the app and is still a crash report: nothing can safely go on after it.
+- **In a test the net is not spread,** so an exception that nothing caught fails the test as before; a test that plants one says so (`expectingFailure`; [testing](../testing/README.md), "The net").
+- **A screen that fails takes its page,** for these three first users: the list, the collection or the results give way to the failure's words, and «أعد المحاولة» starts the page's work anew. "A failure in the middle of a page does not take the page" is built with each row's own mending.
+- **The numbers of `tryAgain`,** named in the code: three tries for a connection or a service, 2 seconds then 4 apart; one more try at once for a damaged file or what nothing foresaw; none for a refused leave, a full phone, a thing that is gone or kept data that cannot be opened; after "too many requests" no sooner than the service said, or a minute when it did not say; and a caller that will not wait that long is answered at once.
+
+**Not seen on a phone or an emulator:** any of it. It was built and tested on the Mac; the iPhone side was compiled, not run.
 
 ### Version 2. The typed report
 

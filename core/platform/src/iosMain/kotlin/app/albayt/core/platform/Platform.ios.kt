@@ -9,11 +9,19 @@ import org.koin.dsl.module
 import platform.Foundation.NSBundle
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
+import platform.Network.nw_path_get_status
+import platform.Network.nw_path_monitor_cancel
+import platform.Network.nw_path_monitor_create
+import platform.Network.nw_path_monitor_set_queue
+import platform.Network.nw_path_monitor_set_update_handler
+import platform.Network.nw_path_monitor_start
+import platform.Network.nw_path_status_satisfied
 import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
 import platform.UIKit.UIAccessibilityIsVoiceOverRunning
 import platform.UIKit.UIAccessibilityVoiceOverStatusDidChangeNotification
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIApplication
+import platform.darwin.dispatch_get_main_queue
 
 internal class IosShareSheet : ShareSheet {
     override fun shareText(text: String) {
@@ -48,6 +56,25 @@ internal class IosScreenAwake : ScreenAwake {
     }
 }
 
+/**
+ * The iPhone's word on its connection, from the system's path monitor: the path now, as soon as the monitor starts,
+ * and each new path after it. A path that is "satisfied" can carry a request. Whether it spends mobile data is not
+ * asked until the iPhone app downloads over it (ADR 0010).
+ */
+internal class IosNetworkInfo : NetworkInfo {
+    override fun metered(): Boolean = false
+
+    override val connected: Flow<Boolean> = callbackFlow {
+        val monitor = nw_path_monitor_create()
+        nw_path_monitor_set_update_handler(monitor) { path ->
+            trySend(nw_path_get_status(path) == nw_path_status_satisfied)
+        }
+        nw_path_monitor_set_queue(monitor, dispatch_get_main_queue())
+        nw_path_monitor_start(monitor)
+        awaitClose { nw_path_monitor_cancel(monitor) }
+    }.distinctUntilChanged()
+}
+
 actual val platformModule: Module = module {
     single<ShareSheet> { IosShareSheet() }
     single<MotionSettings> { IosMotionSettings() }
@@ -57,11 +84,7 @@ actual val platformModule: Module = module {
     single<Compass> { IosCompass() }
     // The iPhone app does not remind yet (STATUS.md, "Owed").
     single<Reminders> { NoReminders }
-    single<NetworkInfo> {
-        object : NetworkInfo {
-            override fun metered(): Boolean = false
-        }
-    }
+    single<NetworkInfo> { IosNetworkInfo() }
     // The iPhone app is updated by Apple's ways (ADR 0041).
     single<AppUpdates> { NoAppUpdates(runningVersion()) }
 }

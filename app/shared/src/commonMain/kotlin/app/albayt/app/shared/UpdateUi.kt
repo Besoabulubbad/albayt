@@ -41,6 +41,8 @@ import app.albayt.app.shared.resources.shell_update_required_text
 import app.albayt.app.shared.resources.shell_update_required_title
 import app.albayt.app.shared.resources.shell_update_retry
 import app.albayt.app.shared.resources.shell_update_version
+import app.albayt.core.common.Cause
+import app.albayt.core.common.underNet
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.Button
 import app.albayt.core.designsystem.component.ButtonKind
@@ -63,6 +65,7 @@ import app.albayt.core.platform.NotificationPermission
 import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
 import app.albayt.core.platform.rememberNotificationPermission
+import app.albayt.core.ui.lines
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -235,9 +238,11 @@ internal class UpdateFetch(
         updates.download()
         if (!updates.supported || notifications.allowed) return
         scope.launch {
-            if (!settings.updateLeaveAsked.first()) {
-                settings.setUpdateLeaveAsked()
-                asking = true
+            underNet {
+                if (!settings.updateLeaveAsked.first()) {
+                    settings.setUpdateLeaveAsked()
+                    asking = true
+                }
             }
         }
     }
@@ -300,6 +305,9 @@ private fun failure(failure: UpdateFailure): String = stringResource(
         UpdateFailure.NoConnection -> Res.string.shell_update_no_connection
         UpdateFailure.NoSpace -> Res.string.shell_update_no_space
         UpdateFailure.BadFile -> Res.string.shell_update_bad_file
+        // From the shared words of a failure. The three above join them with the update's own version
+        // (docs/specs/errors.md, version 8).
+        UpdateFailure.Unexpected -> Cause.Unexpected.lines().line
     },
 )
 

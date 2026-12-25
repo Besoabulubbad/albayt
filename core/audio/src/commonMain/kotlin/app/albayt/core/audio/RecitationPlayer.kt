@@ -392,6 +392,21 @@ class RecitationPlayer(
     }
 
     /**
+     * The net under the player's scope took what nothing caught (docs/specs/errors.md, version 1). The player has no
+     * screen of its own, so its state says it: the recitation is over, once, as failed, and its file is no longer
+     * taken as loaded. The engine is emptied while it is this sound's, so that nothing sounds with nobody following
+     * it; if emptying it is what throws, the net takes that too and there is nothing more to say. With no recitation
+     * under way there is nothing to say.
+     */
+    fun unexpected() {
+        if (run == null && !playback.value.playing && !playback.value.loading) return
+        job?.cancel()
+        loaded = null
+        fail()
+        if (sound.free(Sound.Recitation)) scope.launch { engine.stop() }
+    }
+
+    /**
      * The engine gave up on the file. The recitation is over and says that it failed, as one whose surah could not
      * be had. The engine's wish to play ends with it, so nothing sounds by itself later, and its file is no longer
      * taken as loaded: the next play the person asks for fetches it anew. Nothing is tried again from here.

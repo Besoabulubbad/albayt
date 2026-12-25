@@ -1,6 +1,7 @@
 package app.albayt.core.platform
 
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flowOf
 import org.koin.core.module.Module
 
 /**
@@ -47,6 +48,16 @@ interface ScreenAwake {
  */
 interface NetworkInfo {
     fun metered(): Boolean
+
+    /**
+     * Whether the phone has a connection that reaches the internet: the answer now, and each new answer when the
+     * connection goes or comes back. It is what lets the app do by itself, when the connection is back, what it
+     * could not do without one (`whenConnectionIsBack` in `core:common`; docs/specs/errors.md, "Solve it first").
+     * It is the phone's word, not a promise: a request can still fail on a network the phone calls connected.
+     *
+     * Both phones answer it. A stand-in that says nothing is taken as connected.
+     */
+    val connected: Flow<Boolean> get() = flowOf(true)
 }
 
 /**

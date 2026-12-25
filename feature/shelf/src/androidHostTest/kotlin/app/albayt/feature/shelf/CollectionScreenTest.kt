@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -15,6 +16,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import app.albayt.core.common.AppError
+import app.albayt.core.common.Cause
+import app.albayt.core.common.Problem
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.domain.OpenCollection
 import app.albayt.core.model.AyahKey
@@ -194,9 +197,29 @@ class CollectionScreenTest {
     fun a_collection_that_cannot_be_read_says_so_and_has_no_menu() {
         show(CollectionUiState(ScreenState.Error(AppError.Unexpected())))
         compose.onNodeWithText("تعذّر فتح المجموعة.").assertExists()
+        // Why, in the cause's own line from the app's one set of failure words.
+        compose.onNodeWithText("حدث خلل لم نتوقعه.").assertExists()
         compose.onAllNodes(hasContentDescription("خيارات المجموعة")).assertCountEquals(0)
         compose.onNodeWithText("أعد المحاولة").performClick()
         assertEquals(listOf<CollectionIntent>(CollectionIntent.Retry), sent)
+    }
+
+    @Test
+    fun a_collection_that_failed_again_says_more() {
+        val error = ScreenState.Error(AppError.Unexpected())
+        show(CollectionUiState(error, problem = Problem.NeedsPerson(Cause.Unexpected, again = true)))
+        compose.onNodeWithText("حدث خلل لم نتوقعه. إن تكرّر ، أغلق البيت وافتحه من جديد.").assertExists()
+        compose.onNodeWithText("أعد المحاولة").assertExists()
+    }
+
+    @Test
+    fun what_is_gone_offers_the_way_back_and_no_button_that_cannot_work() {
+        val error = ScreenState.Error(AppError.NotFound("c1"))
+        show(CollectionUiState(error, problem = Problem.NotHere(Cause.Gone)))
+        compose.onNodeWithText("لم يعد هذا موجودًا.").assertExists()
+        compose.onAllNodes(hasText("أعد المحاولة")).assertCountEquals(0)
+        compose.onNodeWithText("رجوع").performClick()
+        assertEquals(listOf<CollectionIntent>(CollectionIntent.Back), sent)
     }
 
     private companion object {

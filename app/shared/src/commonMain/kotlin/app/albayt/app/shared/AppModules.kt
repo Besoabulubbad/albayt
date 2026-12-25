@@ -7,6 +7,8 @@ import app.albayt.core.audio.audioModule
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.DefaultDispatcherProvider
 import app.albayt.core.common.DispatcherProvider
+import app.albayt.core.common.LoggedProblems
+import app.albayt.core.common.Problems
 import app.albayt.core.common.SystemAppClock
 import app.albayt.core.data.UsageStore
 import app.albayt.core.data.dataModule
@@ -71,11 +73,17 @@ val appModules: List<Module> = listOf(
 )
 
 /**
- * Starts Koin once per process: from `AlbaytApplication` on Android (which adds `androidContext`) and from
- * `MainViewController` on iOS.
+ * Starts the app once per process: from `AlbaytApplication` on Android (which adds `androidContext`) and from
+ * `MainViewController` on iOS. It spreads the net, then starts Koin. A test starts Koin by itself and spreads no
+ * net, so in a test an exception that nothing caught still fails the test.
  */
-fun initKoin(extra: List<Module> = emptyList(), platform: KoinAppDeclaration = {}): KoinApplication = startKoin {
-    platform()
-    // The build's own modules come last, so they take the place of what the shared ones give by default.
-    modules(appModules + extra)
+fun initKoin(extra: List<Module> = emptyList(), platform: KoinAppDeclaration = {}): KoinApplication {
+    // The net is spread before anything of the app runs (docs/specs/errors.md, version 1): from here on, what
+    // nothing caught is written down in the phone's log, by its kind alone, and its owner says that it failed.
+    Problems.spread(LoggedProblems())
+    return startKoin {
+        platform()
+        // The build's own modules come last, so they take the place of what the shared ones give by default.
+        modules(appModules + extra)
+    }
 }

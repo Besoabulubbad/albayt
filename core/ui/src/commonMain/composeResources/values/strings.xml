@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!--
+        The words of a failure, for every screen (docs/specs/errors.md, part 2). One cause is said in one sentence
+        everywhere, so a line is changed here and nowhere else. The owner accepted the proposed lines on
+        25 December 2026 (docs/design-requests.md, "Decided, not asked"); each line says where it comes from.
+        No feature writes a cause's line of its own: it asks `Problem.lines` (core:ui) for it.
+    -->
+
+    <!-- The nine causes, each in its line -->
+    <!-- offline. The design's (U5; answers, §24) -->
+    <string name="problem_offline">لا اتصال الآن.</string>
+    <!-- lost, while the app goes on by itself. The design's (L6a) -->
+    <string name="problem_lost">انقطع الاتصال ، نعيد المحاولة.</string>
+    <!-- service. Proposed, accepted -->
+    <string name="problem_service">الخدمة لا تستجيب الآن ، حاول بعد قليل.</string>
+    <!-- storage. The design's (U5); its second line is proposed, accepted -->
+    <string name="problem_storage">لا مساحة كافية على هاتفك.</string>
+    <string name="problem_storage_more">أفرغ مساحة ، ثم أعد المحاولة.</string>
+    <!-- file, for a fetched file that did not pass its check. The design's (U5) -->
+    <string name="problem_file">الملف لم يجتز الفحص ، سننزّله من جديد.</string>
+    <!-- permission, for the leave to notify. Built before this set (the Moon's reminders); the design's rule, answers §21 -->
+    <string name="problem_permission_notifications">الإشعارات متوقفة في إعدادات الهاتف.</string>
+    <!-- unexpected. Proposed, accepted; the second line is said when trying again failed once more -->
+    <string name="problem_unexpected">حدث خلل لم نتوقعه.</string>
+    <string name="problem_unexpected_again">إن تكرّر ، أغلق البيت وافتحه من جديد.</string>
+    <!-- gone. Proposed, accepted -->
+    <string name="problem_gone">لم يعد هذا موجودًا.</string>
+    <!-- kept, for a database made by a newer version. Proposed, accepted. A damaged one has no line yet (version 6) -->
+    <string name="problem_kept_newer">ما على هاتفك حفظته نسخة أحدث من البيت.</string>
+    <string name="problem_kept_newer_more">لم نغيّر فيه شيئًا. حدّث البيت لتجده كما تركته.</string>
+
+    <!-- While the app waits for the connection and goes on by itself. The design's, built for the downloads' notification -->
+    <string name="problem_offline_waiting">يُكمل وحده حين يعود الاتصال</string>
+
+    <!-- The lines that name what they are about. All proposed, accepted -->
+    <!-- lost, once the app no longer goes on by itself -->
+    <string name="problem_lost_recitation">انقطع الاتصال ، فتوقفت التلاوة.</string>
+    <!-- file, for a file already kept on the phone -->
+    <string name="problem_file_recitation">ملف التلاوة على هاتفك تالف ، احذفه ونزّله من جديد.</string>
+    <!-- permission, by the leave -->
+    <string name="problem_permission_location">إذن الموقع متوقف في إعدادات الهاتف.</string>
+    <string name="problem_permission_location_off">خدمة الموقع متوقفة في هاتفك ، شغّلها أو اختر مدينتك من القائمة.</string>
+    <string name="problem_permission_install">لم يسمح هاتفك بتثبيت التحديث.</string>
+    <!-- gone, by the thing -->
+    <string name="problem_gone_collection">هذه المجموعة لم تعد موجودة.</string>
+    <string name="problem_gone_city">مدينتك لم تعد في القائمة ، اختر مدينة أخرى.</string>
+    <string name="problem_gone_recitation">لم تعد هذه التلاوة متاحة من مصدرها.</string>
+
+    <!-- The four buttons. «أعد المحاولة» is the only word for trying again -->
+    <string name="problem_retry">أعد المحاولة</string>
+    <string name="problem_open_settings">افتح الإعدادات</string>
+    <string name="problem_update">حدّث</string>
+    <string name="problem_back">رجوع</string>
+</resources>
