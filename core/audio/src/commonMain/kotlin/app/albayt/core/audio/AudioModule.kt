@@ -77,8 +77,6 @@ val audioModule: Module = module {
             usage = get(),
             choices = get(),
             steady = get(),
-            // An ayah is said to be on air only once an answer has corrected the clock (ADR 0052, "Whose clock").
-            timeKnown = { clock.corrected },
         )
         radio
     }

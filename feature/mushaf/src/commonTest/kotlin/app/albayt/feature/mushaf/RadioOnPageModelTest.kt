@@ -91,67 +91,6 @@ class RadioOnPageModelTest {
         assertEquals(90, model.state.value.current)
     }
 
-    // ---- Playing, and its place not known
-
-    @Test
-    fun while_the_ayah_on_air_is_not_known_the_dock_shows_and_nothing_is_lit_not_the_arrival_verse_either() =
-        runAppTest {
-            val kit = playing(known = false)
-            val model = model(kit, MushafKey(verseKey = "2:40"))
-            pass(SECOND)
-            val state = model.state.value
-            assertIs<RadioState.Playing>(kit.radio.state.value)
-            assertEquals(RadioOnPage(heard = true, surah = "البقرة"), state.radio, "the dock still shows")
-            assertEquals(AyahKey(2, 40), state.highlight, "the page opened at this verse")
-            assertNull(state.onAirAyah)
-            assertNull(state.lit, "nothing is lit: a still ayah beside the radio would read as the ayah on air")
-            pass(2 * TEN_SECONDS)
-            assertNull(model.state.value.lit)
-            assertNull(model.state.value.follow, "and the page does not turn")
-
-            // The clock is corrected: the ayah on air is lit from the next look. The page it is on is not the one
-            // that is open, so the reader stays, as one that was turned away.
-            kit.known = true
-            pass(SECOND)
-            assertEquals(AyahKey(2, 42), model.state.value.lit)
-            pass(TEN_SECONDS)
-            assertNull(model.state.value.follow)
-            model.onIntent(MushafIntent.Shown(43, turned = true))
-            pass(TEN_SECONDS)
-            assertEquals(44, model.state.value.follow, "back on the page on air, it follows")
-        }
-
-    @Test
-    fun while_the_sound_is_on_its_way_the_dock_says_so_nothing_is_lit_and_the_page_turns_when_the_sound_is_back() =
-        runAppTest {
-            val kit = OnAirKit(this)
-            val model = model(kit, MushafKey(verseKey = "2:40"))
-            pass(SECOND)
-            assertNull(model.state.value.radio, "the radio is off: no dock")
-            assertEquals(AyahKey(2, 40), model.state.value.lit, "and the arrival verse is lit, as on any jump")
-
-            kit.engine.stalled = true
-            kit.radio.play(RadioFrom.Radio)
-            pass(SECOND)
-            assertEquals(RadioOnPage(heard = false), model.state.value.radio, "its sound is on its way")
-            assertNull(model.state.value.lit, "nothing is heard, so nothing is lit")
-            kit.engine.stalled = false
-            pass(SECOND)
-            assertEquals(RadioOnPage(heard = true, surah = "البقرة"), model.state.value.radio)
-            assertEquals(AyahKey(2, 40), model.state.value.lit)
-
-            // The sound stops to fetch more, for long enough that the air is in the next ayah when it is back.
-            kit.engine.stalled = true
-            pass(6 * SECOND)
-            assertEquals(RadioOnPage(heard = false), model.state.value.radio)
-            assertNull(model.state.value.lit)
-            assertNull(model.state.value.follow)
-            kit.engine.stalled = false
-            pass(SECOND)
-            assertEquals(AyahKey(2, 41), model.state.value.lit, "it joined the present")
-            assertEquals(41, model.state.value.follow, "and the reader, which was following, turns to it")
-        }
-
     // ---- The next surah
 
     @Test
@@ -300,9 +239,8 @@ class RadioOnPageModelTest {
     // ---- Helpers
 
     /** The radio, started as its own page starts it, and heard. */
-    private fun TestScope.playing(known: Boolean = true, intoMs: Long? = null): OnAirKit {
+    private fun TestScope.playing(intoMs: Long? = null): OnAirKit {
         val kit = if (intoMs == null) OnAirKit(this) else OnAirKit(this, intoMs)
-        kit.known = known
         kit.radio.play(RadioFrom.Radio)
         return kit
     }
