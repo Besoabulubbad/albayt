@@ -49,6 +49,8 @@ import app.albayt.feature.mushaf.resources.reader_notice_copied
 import app.albayt.feature.mushaf.resources.reader_notice_copied_many
 import app.albayt.feature.mushaf.resources.reader_notice_removed
 import app.albayt.feature.mushaf.resources.reader_notice_saved
+import app.albayt.feature.mushaf.resources.reader_radio_failed
+import app.albayt.feature.mushaf.resources.reader_radio_needs_connection
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -92,12 +94,15 @@ private fun Notice.words(): StringResource = when (this) {
     Notice.Copied -> Res.string.reader_notice_copied
     Notice.CopiedMany -> Res.string.reader_notice_copied_many
     Notice.ListeningUnavailable -> Res.string.reader_listening_unavailable
+    Notice.RadioFailed -> Res.string.reader_radio_failed
+    Notice.RadioNeedsConnection -> Res.string.reader_radio_needs_connection
 }
 
 /** The bookmark as Q3c draws it in the line, for the bookmark set and taken off. */
 private fun Notice.icon(): AppIcon = when (this) {
     Notice.Saved, Notice.Removed -> AppIcon.Save
     Notice.ListeningUnavailable -> AppIcon.Reciter
+    Notice.RadioFailed, Notice.RadioNeedsConnection -> AppIcon.OnAir
     Notice.Copied, Notice.CopiedMany -> AppIcon.Done
 }
 

@@ -18,6 +18,7 @@ import app.albayt.core.domain.MobileData
 import app.albayt.core.domain.MushafOrder
 import app.albayt.core.domain.Notes
 import app.albayt.core.domain.PageTheme
+import app.albayt.core.domain.Radio
 import app.albayt.core.domain.ReadMushaf
 import app.albayt.core.domain.ReaderPage
 import app.albayt.core.domain.ReaderSettings
@@ -29,6 +30,7 @@ import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.NotePlace
 import app.albayt.core.model.PlaybackState
+import app.albayt.core.model.RadioState
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.navigation.MushafKey
@@ -60,6 +62,10 @@ import kotlin.time.Duration
  *
  * «استمع حتى» and «مؤقت النوم» are the player's ([ListeningSettings]): the reader shows what the player holds and
  * hands it each choice.
+ *
+ * While the radio plays ([Radio]) the reader holds its dock, lights the ayah on air and turns with it, by the rule
+ * it follows a recitation with ([turnWith]); it lights nothing while that ayah is not known
+ * (docs/specs/screens/reader.md, "The radio on the Mushaf page").
  */
 @Suppress("LongParameterList") // where it opens, and one for each thing the reader asks of the app
 class MushafViewModel(
@@ -74,6 +80,7 @@ class MushafViewModel(
     private val screenReader: ScreenReader,
     private val notes: Notes,
     private val analytics: Analytics,
+    private val radio: Radio,
 ) : ScreenViewModel<MushafUiState, MushafIntent, MushafEffect>(MushafUiState()) {
 
     private val mushafFonts = downloads.fonts
@@ -87,6 +94,13 @@ class MushafViewModel(
     private var collectingJob: Job? = null
     private val fontJobs = mutableMapOf<Int, Job>()
 
+    /**
+     * The ayah last lit for the radio in this listening: where the reader was following from. It is kept while the
+     * sound is on its way, so that the page still turns when the air comes back on the next page or in the next
+     * surah; it goes when the radio is over.
+     */
+    private var airWas: AyahKey? = null
+
     init {
         open()
         launch { mushafFonts.progress.collect { setState { copy(fontsProgress = it) } } }
@@ -96,6 +110,8 @@ class MushafViewModel(
         followFont(BASMALA_PAGE)
         launch { mushafFonts.surahNames().collect { setState { copy(surahNames = it) } } }
         launch { listening.state.collect(::played) }
+        launch { radio.state.collect { onRadio(it) } }
+        launch { radio.ayahOnAir.collect(::airMoved) }
         launch {
             combine(settings.margins, settings.theme, settings.hideBars, settings.keepScreenOn, ::ReadingLook)
                 .collect { setState { copy(look = it) } }
@@ -134,12 +150,14 @@ class MushafViewModel(
             PlayerControl.Stop -> listening.stop()
         }
         MushafIntent.Followed -> setState { copy(follow = null) }
+        MushafIntent.StopRadio -> radio.stop()
+        MushafIntent.OpenRadio -> sendEffect(MushafEffect.OpenRadio)
     }
 
     /**
-     * The recitation moved: the mini player shows it and its ayah is lit. The reader turns with it only while the
-     * reader is on the page being recited (following along); a reader opened elsewhere, or turned away, stays where
-     * it is. A recitation that could not be fetched says listening is not available yet, and the player is cleared.
+     * The recitation moved: the mini player shows it and its ayah is lit, and the reader turns with it by the
+     * following rule ([turnWith]). A recitation that could not be fetched says listening is not available yet, and
+     * the player is cleared.
      */
     private fun played(playback: PlaybackState) {
         val before = currentState.playback
@@ -155,10 +173,55 @@ class MushafViewModel(
             if (current.surah != before.current?.surah) {
                 listening.surahName(current.surah)?.let { name -> setState { copy(playingSurah = name) } }
             }
-            val page = listening.pageOf(current)
-            val following = before.current?.let { listening.pageOf(it) } == currentState.current
-            if (page != null && following && page != currentState.current) setState { copy(follow = page) }
+            turnWith(before.current, current)
         }
+    }
+
+    /**
+     * The following rule, the one there is, for a recitation and for the radio: the ayah that is heard moved from
+     * [before] to [now]. The reader turns with it only while it is on the page of [before] (following along); a
+     * reader opened elsewhere, or turned away by hand, stays where it is. Following is taken up again by turning
+     * back to the page of the ayah that is heard: the next ayah on another page then turns the reader.
+     */
+    private suspend fun turnWith(before: AyahKey?, now: AyahKey) {
+        val page = listening.pageOf(now)
+        val following = before?.let { listening.pageOf(it) } == currentState.current
+        if (page != null && following && page != currentState.current) setState { copy(follow = page) }
+    }
+
+    /**
+     * The radio said what it does. While the wish to hear it holds, its dock stands in the player bar's slot: its
+     * sound on its way, or the surah on air once it is heard. A radio that is off has no dock; one that failed while
+     * this page had its dock says so in the line at the page's foot, in the words of the radio's own page, since
+     * nothing else on this page would.
+     */
+    private suspend fun onRadio(now: RadioState) {
+        val had = currentState.radio != null
+        val dock = when (now) {
+            is RadioState.Loading -> RadioOnPage()
+            is RadioState.Playing -> RadioOnPage(heard = true, surah = radio.surahName(now.onAir.surah))
+            RadioState.Off, is RadioState.Failed, is RadioState.NoConnection -> null
+        }
+        val said = when (now) {
+            is RadioState.Failed -> Notice.RadioFailed
+            is RadioState.NoConnection -> Notice.RadioNeedsConnection
+            RadioState.Off, is RadioState.Loading, is RadioState.Playing -> null
+        }
+        if (dock == null) airWas = null
+        setState { copy(radio = dock, notice = said.takeIf { had } ?: notice) }
+    }
+
+    /**
+     * The ayah on air moved, or is no longer known (null): it is lit, or nothing is. The reader turns with it by
+     * the following rule, from the ayah that was last lit: a gap in the sound, or the next surah, does not end
+     * the following.
+     */
+    private fun airMoved(ayah: AyahKey?) {
+        setState { copy(onAirAyah = ayah) }
+        val now = ayah ?: return
+        val before = airWas
+        airWas = now
+        if (before != null && before != now) launch { turnWith(before, now) }
     }
 
     private fun selecting(intent: MushafIntent.Selecting) = when (intent) {

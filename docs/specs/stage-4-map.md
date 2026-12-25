@@ -52,6 +52,13 @@
   - **In the design system:** `SegmentedControl` can be told what a screen reader hears for each segment («١٥ دقيقة» for «١٥ د»). Nothing else was needed: the picture `radioSettings` of version 4 had drawn the sheet from the pieces that exist.
   - **Not seen or heard on a phone.** `tooling/flows/radio-settings.yaml` is written for the main session to run.
 
+- The radio on the Mushaf page is built (26 December 2026), which settles open point 20. What it does is in [the reader's page](screens/reader.md), "The radio on the Mushaf page". What changes on this page:
+  - **Q4b's row and version 8:** the radio's dock is in the reader's slot when the radio is what plays. The reader draws it itself (`RadioDock` in `feature/mushaf`, over the design system's `OnAirDock`), on the page's side, and `dockShowsOn` still answers no for the Mushaf page, for both sounds: the page holds each sound's own control.
+  - **R1's row and version 10:** «افتح السورة التي تُتلى» now leads to a page that follows the air. The radio's player says the ayah that is heard (`RadioPlayer.ayahOnAir`), to the Mushaf page alone and only while it is the ayah on air; its state still holds nothing finer than the surah.
+  - **Point 10's number is used once more:** an ayah is lit only while this phone's sound is within those 2 seconds of the air.
+  - **A phone whose clock was never corrected lights nothing** (every surah it plays downloaded, and no answer of the `recitation` function since the app started): ADR 0052 leaves that phone on its own clock, and an ayah is not said to be on air from a clock that may be wrong. The radio plays and its dock shows. This is the first thing to hear on a phone in the stage's proof (version 14).
+  - **Not heard or seen on a phone.** Proven on the JVM, over a sound that makes no noise, and in the pictures.
+
 All the rest is as the agent read it.
 
 **What this rests on**
@@ -182,7 +189,7 @@ Nothing here is decided.
 
     With version 12 the switch «أوقفها عند بدء البث» is not drawn: there is no live. Its question, and what comes back, stay open for stage 5.
 
-20. **The radio on the Mushaf page.** The answers say that on the Mushaf page "the radio's dock sits in that same slot" as the player bar. `AppScaffold.kt` draws no dock while the Mushaf is on top, and `MushafScreen.kt` draws its player only for a recitation (`state.playback.active`). «افتح السورة التي تُتلى» says «في المصحف ، لتتابع بعينك». No document says whether the page then lights the ayah on air and turns with it, as it does for a recitation, or only opens the surah. And a press on «استمع» there starts a recitation, which stops the radio the person came to follow.
+20. ~~**The radio on the Mushaf page.** The answers say that on the Mushaf page "the radio's dock sits in that same slot" as the player bar. `AppScaffold.kt` draws no dock while the Mushaf is on top, and `MushafScreen.kt` draws its player only for a recitation (`state.playback.active`). «افتح السورة التي تُتلى» says «في المصحف ، لتتابع بعينك». No document says whether the page then lights the ayah on air and turns with it, as it does for a recitation, or only opens the surah. And a press on «استمع» there starts a recitation, which stops the radio the person came to follow.~~ Settled by the owner on 26 December 2026 ("ayah on air lit in the reader") and built the same day: while the radio plays the reader holds the radio's dock in its player bar's slot, lights the ayah on air as a recited ayah is lit, and turns the page with it by the rule it follows a recitation with; nothing is lit while that ayah is not known; «استمع» starts a recitation and that stops the radio, as everywhere. What it does is in [the reader's page](screens/reader.md), "The radio on the Mushaf page".
 
 21. ~~**The radio's dock is not drawn.** Q4b draws the recitation's dock and W2e the live's. The radio's is words only: "the station, the surah on air, «على الهواء», and stop". Not said: whether the round button is the stop, what a tap on the words opens, and whether the dock leaves when the radio stops. Since ADR 0051 the recitation's dock has close at its end, which stops the sound and takes the dock away; whether the radio's stop is that same close is part of this point. The tracking plan lists `dock` among the `from` values of `radio_play`, which needs a dock that can start it.~~ Settled with version 8: the words open R1, stop is the round button at the dock's end, and the dock leaves when the radio stops. It cannot start the radio, so `dock` is not a `from` of `radio_play` today.
 

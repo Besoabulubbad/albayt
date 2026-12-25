@@ -61,6 +61,14 @@ class Radio(
      */
     suspend fun verseOnAir(): AyahKey? = player.verseOnAir(FIRST_STATION)
 
+    /**
+     * The ayah on air while the radio is heard, for the Mushaf page, which lights it and turns with it
+     * (docs/specs/screens/reader.md, "The radio on the Mushaf page"). Null whenever it is not known: while the
+     * sound is on its way, while this phone is off the air, and until the radio's clock has been corrected
+     * (ADR 0052). An ayah is never guessed. Never shown as a number, and never sent.
+     */
+    val ayahOnAir: Flow<AyahKey?> = player.ayahOnAir
+
     /** «مؤقت النوم», the radio's own: off until the person chooses. */
     val sleepTimer: Flow<SleepTimer> = choices.sleepTimer
 

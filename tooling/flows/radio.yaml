@@ -2,7 +2,10 @@
 # stops (ADR 0051, ADR 0052). Needs a connection or downloaded surahs. Run with tooling/flows/run.sh radio.
 appId: app.albayt
 ---
-- launchApp
+# It starts from a fresh install's state: the radio's own choices (it may start by itself when ذِكر opens) would
+# otherwise carry over from another drive.
+- launchApp:
+    clearState: true
 - runFlow:
     when:
       visible: "حسنًا"
