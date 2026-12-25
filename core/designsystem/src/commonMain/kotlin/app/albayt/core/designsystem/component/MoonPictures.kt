@@ -56,12 +56,29 @@ internal data class MoonKey(val side: Int, val lit: Int, val waxing: Boolean, va
  *   yet. Before the surface has been read at all, once after the app starts, it is the moon with its phase and
  *   its tones on an even ground.
  *
- * Asked and filled on the main thread only, as composing is; only reading the file and sizing the surface, which
- * happen where pictures are made, are locked.
+ * In the app it is asked and filled on the main thread, as composing is. What is kept is locked all the same
+ * ([held]): it is one object for the whole process, and tests that follow each other in one process each have a
+ * main thread of their own, so a picture finished for one test met the next test's reading of the same map (found
+ * on 26 December 2026, as a journey that failed on a loaded machine). Reading the file and sizing the surface, which
+ * happen where pictures are made, have their own locks.
  */
 internal object MoonPictures {
     private val kept = LinkedHashMap<MoonKey, ImageBitmap>()
     private var keptBytes = 0L
+
+    /** Guards [kept] and [keptBytes]. Held for a few map operations only, so waiting for it is a spin, not a sleep. */
+    private val keeping = Mutex()
+
+    private inline fun <T> held(work: () -> T): T {
+        while (!keeping.tryLock()) {
+            // Another thread is inside its few map operations.
+        }
+        try {
+            return work()
+        } finally {
+            keeping.unlock()
+        }
+    }
 
     private val reading = Mutex()
 
@@ -79,13 +96,16 @@ internal object MoonPictures {
     private val roughGrounds = HashMap<Int, ByteArray>()
 
     /** The picture of [key] if it is kept; asking for it makes it the last one to be let go. */
-    fun kept(key: MoonKey): ImageBitmap? = kept.remove(key)?.also { kept[key] = it }
+    fun kept(key: MoonKey): ImageBitmap? = held { kept.remove(key)?.also { kept[key] = it } }
 
     /** The moon of [key] as a small picture, made here and now ([MoonKey.small]). */
     fun standIn(key: MoonKey): ImageBitmap {
         val small = key.small()
         kept(small)?.let { return it }
-        val ground = surface?.let { read -> roughGrounds.getOrPut(small.side) { read.roughly(small.side) } }
+        val ground = surface?.let { read ->
+            held { roughGrounds[small.side] }
+                ?: read.roughly(small.side).also { made -> held { roughGrounds[small.side] = made } }
+        }
         val picture = pictureOf(moonPixels(small.side, small.sun, ground, small.southernSky), small.side)
         // One made before the surface was read is not the moon's picture, and is made again next time.
         return if (ground == null) picture else keep(small, picture)
@@ -101,7 +121,7 @@ internal object MoonPictures {
         return keep(key, picture)
     }
 
-    private fun keep(key: MoonKey, picture: ImageBitmap): ImageBitmap {
+    private fun keep(key: MoonKey, picture: ImageBitmap): ImageBitmap = held {
         kept.remove(key)?.let { keptBytes -= it.bytes() }
         kept[key] = picture
         keptBytes += picture.bytes()
@@ -110,7 +130,7 @@ internal object MoonPictures {
             keptBytes -= eldest.next().value.bytes()
             eldest.remove()
         }
-        return picture
+        picture
     }
 
     /**
@@ -154,7 +174,7 @@ internal object MoonPictures {
     val bytes: Long get() = keptBytes
 
     /** What is kept is let go: a test starts from nothing. The surface stays read. */
-    fun forget() {
+    fun forget() = held {
         kept.clear()
         keptBytes = 0
     }
