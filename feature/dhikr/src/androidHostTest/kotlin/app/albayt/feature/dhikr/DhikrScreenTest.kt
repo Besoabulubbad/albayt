@@ -63,6 +63,7 @@ class DhikrScreenTest {
     private val sent = mutableListOf<DhikrIntent>()
     private var state by mutableStateOf(DhikrUiState())
     private var textScale by mutableStateOf(1f)
+    private var onScreen by mutableStateOf(true)
 
     private val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
     private val quiet = SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription)
@@ -77,7 +78,7 @@ class DhikrScreenTest {
     }
 
     private fun show() {
-        compose.setContent { Scaled { AppTheme { DhikrScreen(state, { sent += it }) } } }
+        compose.setContent { Scaled { AppTheme { if (onScreen) DhikrScreen(state, { sent += it }) } } }
         compose.waitForIdle()
     }
 
@@ -172,6 +173,19 @@ class DhikrScreenTest {
         state = DhikrUiState(soon = false)
         compose.waitForIdle()
         compose.onAllNodes(saidByItself).assertCountEquals(0)
+    }
+
+    @Test
+    fun a_page_left_while_soon_shows_takes_the_line_down_so_it_is_not_there_on_return() {
+        state = DhikrUiState(soon = true)
+        show()
+        compose.onAllNodes(saidByItself).assertCountEquals(1)
+        assertEquals(emptyList(), sent)
+
+        // The person goes to another page before the line's time is over: the timer goes with the page.
+        onScreen = false
+        compose.waitForIdle()
+        assertEquals(listOf<DhikrIntent>(DhikrIntent.SoonShown), sent, "the page said the line is done as it left")
     }
 
     @Test

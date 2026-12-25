@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,6 +86,8 @@ fun DhikrScreen(state: DhikrUiState, onIntent: (DhikrIntent) -> Unit, modifier: 
                 delay(SOON_MS)
                 onIntent(DhikrIntent.SoonShown)
             }
+            // A page that is left while the line shows takes it down, or the line would be there again on return.
+            DisposableEffect(Unit) { onDispose { onIntent(DhikrIntent.SoonShown) } }
             Toast(
                 text = soon,
                 icon = AppIcon.Locked,
