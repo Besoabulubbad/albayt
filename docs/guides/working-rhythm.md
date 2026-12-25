@@ -18,6 +18,36 @@ How work reaches people: small versions, often, each one checked as far as it ca
 - **What the weekly check finds is fixed that week,** before new work. The iPhone app is built from the same code, so it may fall a week behind in being checked, never in being built.
 - A change that touches only iPhone code runs the weekly check before it is merged.
 
+## As far as the change reaches
+
+The owner, 25 December 2026: "I'm not seeking to cut cost, I'm seeking optimization, run things when needed, if we changed small thing it should run on smaller test not full test, and details like that that will not effect quality ... I want to see more work shipping." Nothing below lowers what a version must pass. It changes when each thing runs.
+
+**What was measured first** (25 December, this Mac, nothing else running):
+
+| | |
+|---|---|
+| The whole check, everything built and run again from nothing | 4 min 47 s |
+| The whole check when little changed | 30 to 45 s |
+| The whole-Mushaf page check alone | 2 min 54 s |
+| Of the whole check, the shell's journeys (`:app:shared`), which run alone at the end | 4 min 7 s |
+| Of those, the journeys through the Quran's own screens | 3 min 10 s |
+| The same day, what a piece of work waited for "its check" | about 25 min |
+
+The check was never the slow part. Three and four helpers queued for one build slot, and each added the page check and the iPhone's pictures to a change that touched neither.
+
+**The rules:**
+
+- **A change runs `tooling/check/reach.sh`.** It reads what the change touched and says, before it runs, what it will check and why:
+  - only documents and scripts: nothing is built;
+  - a foundation (`core:designsystem`, `core:ui`, `core:common`, `core:model`, `core:navigation`, `core:localization`, `core:testing`, the build itself, the design's tokens): the whole check;
+  - anything else: the whole check of each changed module and of each module that names it, the journeys in the real app, the architecture rules, and the app built. A change that touches nothing the Quran's screens stand on leaves their journeys to the version's check. One changed feature is checked in one to two minutes.
+  - The whole-Quran search proofs and the whole-Mushaf page check are added by the script when the change touches what they prove, and not otherwise. Nobody adds them "to be safe".
+- **The whole check runs on the commit a version is tagged on,** with the page check. What a change's check left out is seen there, before anyone gets the version.
+- **Pictures:** a change records the pictures of what it changed, on Android. The iPhone's pictures are recorded by the weekly check, not by each change.
+- **Trying a version is scripted.** Each thing a person does is written once as a flow in `tooling/flows/` (a note, a mark, the radio, the city) and run against the published file; `tooling/release/kept.sh` proves an update keeps what a person saved. A new screen brings its flow in the same change. What a script cannot judge (how it looks, how it sounds) is looked at once, from the pictures the flows take.
+- **Who does the work.** Small and medium changes are made in the main session. A helper is for a large piece that stands apart; it is given a short brief, not the whole rule book, and it does not run a check another helper is waiting behind. Two builds may run at once while no emulator is running.
+- **Tried and not kept:** running the shell's journeys in four JVMs side by side took them from 247 to 85 seconds, and in five runs one journey timed out once and one run hung. It is not used until the reason is found.
+
 ## What a version holds
 
 - **What belongs together, to try in one sitting** (owner, 24 December 2026: "give me more with each release"): the screens of one place that are ready together, a fix, a behaviour. It was "one thing a person can try in two minutes" for the first nine versions.

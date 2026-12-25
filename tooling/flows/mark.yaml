@@ -1,0 +1,22 @@
+# An ayah is marked from its bar and is under «علاماتي» on the shelf. Run with tooling/flows/run.sh mark.
+appId: app.albayt
+---
+- launchApp
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+- tapOn: "قُرآن"
+- tapOn: "البقرة"
+- extendedWaitUntil:
+    visible: "البقرة ، الآية ٢،.*"
+    timeout: 20000
+- tapOn: "البقرة ، الآية ٢،.*"
+- tapOn: "علامة"
+- back
+- back
+- tapOn: "المرجعيات"
+- assertVisible: "علاماتي"
+- assertVisible: "البقرة ٢"
+- takeScreenshot: shots/mark-on-the-shelf

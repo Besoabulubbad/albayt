@@ -1,0 +1,24 @@
+# The radio starts from ذِكر, says what is on air, shows on the main page and nowhere it has its own control, and
+# stops (ADR 0051, ADR 0052). Needs a connection or downloaded surahs. Run with tooling/flows/run.sh radio.
+appId: app.albayt
+---
+- launchApp
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+- tapOn: "ذِكر"
+- assertVisible: "تلاوة اليوم"
+- tapOn: "شغّل الإذاعة"
+- extendedWaitUntil:
+    visible: "الآن: سورة .*"
+    timeout: 30000
+- assertVisible: "أوقف الإذاعة"
+- takeScreenshot: shots/radio-on-air
+- back
+- assertVisible: "على الهواء ، الآن: سورة .*"
+- takeScreenshot: shots/radio-on-the-main-page
+- tapOn: "أوقف الإذاعة"
+- assertNotVisible: "على الهواء.*"
+- assertVisible: "ذِكر"

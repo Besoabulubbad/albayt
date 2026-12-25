@@ -2,6 +2,8 @@ package app.albayt.app.shared
 
 import android.content.Context
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -408,9 +410,11 @@ class MoonJourneyTest {
         assertEquals("الأحد ٢٧ ديسمبر ، ٩:٤٩ م ، بينهما ٢٫٩°", jupiter.text)
         assertEquals("2026-12-27T14:3", jupiter.at.toString().take(15))
         // Pressed again, the bell is off and its reminder is taken back. The reminder is in the phone's store a moment
-        // before the row knows its bell is on, and a press in that moment sets it again instead of taking it back:
-        // on a loaded machine this journey used to press there and wait in vain. So the row is let settle first.
-        compose.waitForIdle()
+        // before the row knows its bell is on, and a press in that moment sets it again instead of taking it back.
+        // Letting the screen go idle was not enough (it failed three more times on 25 December 2026, on a loaded
+        // machine): the journey waits, as a person would, until the row itself says its bell is on.
+        val bellOn = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "مفعّل")
+        compose.waitUntil(WAIT) { compose.onAllNodes(bellOn).fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithText("القمر قرب المشتري")[0].performClick()
         waitFor { set.all.none { it.id.startsWith("moment-") } }
     }

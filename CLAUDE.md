@@ -43,11 +43,14 @@ This file is the contract between the codebase and any AI agent (Claude Code, th
 ./gradlew :app:shared:linkDebugFrameworkIosSimulatorArm64   # iOS framework (needs Xcode)
 tooling/check/change.sh                               # what every change passes before it is merged: format, then every check but the iPhone tests
 tooling/check/weekly.sh                               # the weekly look at the iPhone app: its tests, screenshots and build
+tooling/check/reach.sh                                # a change, checked as far as it reaches (docs/guides/working-rhythm.md); --plan says what it would run
+tooling/check/change.sh --no-format -PpageCheck=true   # the whole check, on the commit a version is tagged on
 ./gradlew check buildHealth                           # everything at once, as GitHub will run it again from stage 7
 ./gradlew :core:quran:testAndroidHostTest -PsearchProof=true   # the whole-Quran search proofs (not run on GitHub)
 QPC_WOFF_DIR=<fonts> ./gradlew :app:shared:testAndroidHostTest -PpageCheck=true --tests "app.albayt.app.shared.pagecheck.*"   # the page check on all 604 pages (docs/testing/quran.md)
 ./gradlew :tooling:benchmark:connectedBenchmarkAndroidTest    # the speed tests, on a connected phone (docs/testing/README.md)
 tooling/flows/run.sh                                          # the scripted flows, on a connected phone or emulator
+tooling/release/kept.sh v0.14.0                               # an update from the published version keeps a person's data (emulator)
 tooling/release/trial.sh v0.1.1                               # tries a published candidate on the emulator (docs/guides/release.md)
 ```
 

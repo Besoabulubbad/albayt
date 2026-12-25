@@ -1,0 +1,34 @@
+# A note is written on an ayah from «المزيد», is kept without a save button, and is on the shelf after the app was
+# closed (docs/specs/screens.md, "Notes"). As a person does it. Run with tooling/flows/run.sh notes.
+appId: app.albayt
+---
+- launchApp
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+- tapOn: "قُرآن"
+- tapOn: "البقرة"
+- extendedWaitUntil:
+    visible: "البقرة ، الآية ٣.*"
+    timeout: 20000
+- tapOn: "البقرة ، الآية ٣.*"
+- tapOn: "المزيد"
+- tapOn: "ملاحظة"
+- assertVisible: "البقرة ٣"
+- inputText: "note one"
+- assertVisible: "note one"
+- takeScreenshot: shots/notes-written
+- stopApp
+- launchApp
+- tapOn: "قُرآن"
+- tapOn: "المرجعيات"
+- assertVisible: "ملاحظاتي"
+- assertVisible: "note one"
+- takeScreenshot: shots/notes-on-the-shelf
+- tapOn: "note one"
+- assertVisible: "البقرة ٣"
+- back
+- back
+- assertVisible: "البيت"

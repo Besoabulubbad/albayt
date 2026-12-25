@@ -84,6 +84,13 @@ What the trials showed, to know what to expect:
 - GitHub needs up to a minute and a half before it serves a release that was just published, promoted or changed. A check made in that minute says «تعذّر الفحص»; the flow asks again until the version is found.
 - Play Protect offers to scan a file the first time it sees it, and not again.
 
+## What the person kept, and the drives
+
+Before a version is offered to anyone, two more things run against the candidate's own file, on the emulator:
+
+- **`tooling/release/kept.sh v0.14.0`** installs the version that is the newest for everyone, as published, makes a person's things in it as a person does (an ayah marked, a note written, a city chosen), installs the candidate over it, and looks for them again. It takes under two minutes and builds nothing. It fails with "KEPT DATA WAS LOST".
+- **The drives of what the version brings:** `tooling/flows/run.sh notes` (and `mark`, `radio`, `city`, and each new screen's own flow) do what a person does and take pictures (`~/.maestro/tests/<time>/`), which are looked at once. Each takes under a minute. Before 25 December 2026 this was done by hand, a tap at a time, and took most of an hour for a version.
+
 ## Making a version required
 
 `albayt.lowestAllowed` in `gradle.properties` is the lowest version that may still run. A phone on an older one shows only the update (U4) until it updates.

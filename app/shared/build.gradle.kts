@@ -87,6 +87,12 @@ kotlin {
 val PAGE_FORKS = 5
 val pageCheck = providers.gradleProperty("pageCheck").map(String::toBoolean).orElse(false)
 
+// The journeys through the Quran's own screens (the search drawn and typed, the arriving page timed, the pages laid
+// out) are three quarters of this module's test time: 190 of 245 seconds, measured on 25 December 2026. They always
+// run in the whole check. A change that touches nothing they stand on leaves them to it with -PquranJourneys=false,
+// which only tooling/check/reach.sh passes, and only after reading what the change touched.
+val quranJourneys = providers.gradleProperty("quranJourneys").map(String::toBoolean).orElse(true)
+
 // The page check draws with the real page fonts when QPC_WOFF_DIR names a folder of them (never committed, ADR 0013).
 // The arriving page is also timed with the surah-names font, when SURAH_NAMES_WOFF names its file.
 val qpcWoffDir = providers.environmentVariable("QPC_WOFF_DIR").orElse("")
@@ -98,6 +104,7 @@ tasks.withType<Test>().configureEach {
     inputs.property("surahNamesWoff", surahNamesWoff)
     environment("SURAH_NAMES_WOFF", surahNamesWoff.get())
     inputs.property("pageCheck", pageCheck)
+    inputs.property("quranJourneys", quranJourneys)
     // The whole run's classes refuse to run without this, so one that slips past the filter below fails loudly.
     systemProperty("albayt.pageCheck", pageCheck.get())
     if (pageCheck.get()) {
@@ -110,6 +117,13 @@ tasks.withType<Test>().configureEach {
         // The whole package, whatever its classes are called. A pattern on class names once let two search proofs run
         // with every check (core/quran/build.gradle.kts).
         filter { excludeTestsMatching("app.albayt.app.shared.pagecheck.whole.*") }
+        if (!quranJourneys.get()) {
+            filter {
+                excludeTestsMatching("app.albayt.app.shared.Search*")
+                excludeTestsMatching("app.albayt.app.shared.ArrivingPageSpeedTest")
+                excludeTestsMatching("app.albayt.app.shared.pagecheck.*")
+            }
+        }
     }
 }
 
