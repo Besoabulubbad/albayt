@@ -59,11 +59,15 @@ private fun LiveState.counted(ayah: Ayah, subject: SubjectId): Verdict =
         thoseWhoRun(Notice.QuestionsAre(ayah, subject, questions.count { it.ayah == ayah && it.subject == subject })),
     )
 
-/** "From moderators only, at most one in ten seconds each, delivered to the reciter only." */
+/**
+ * "From moderators only, at most one in ten seconds each, delivered to the reciter only." An owner who recites holds
+ * a moderator's tools in his own live, but a nudge is to the reciter, and he does not nudge himself.
+ */
 private fun LiveState.nudge(by: Asker, ask: PlaceAsk.Nudge): Verdict {
     val last = nudges[by.id]
     return when {
         !by.role.moderates -> no(Refusal.NotAModerator)
+        isReciter(by.id) -> no(Refusal.NotForTheReciter)
         phase != Phase.Reciting -> no(Refusal.NotDuringBreak)
         last != null && asOf - last.at < numbers.nudgeEvery -> no(Refusal.TooSoon)
         else -> yes(
@@ -77,6 +81,7 @@ private fun LiveState.takeBackNudge(by: Asker): Verdict {
     val last = nudges[by.id]
     return when {
         !by.role.moderates -> no(Refusal.NotAModerator)
+        isReciter(by.id) -> no(Refusal.NotForTheReciter)
         last == null || last.takenBack -> no(Refusal.NothingThere)
         asOf - last.at > numbers.takeBackWithin -> no(Refusal.TooLate)
         else -> yes(

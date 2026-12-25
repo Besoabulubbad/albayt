@@ -23,7 +23,7 @@ enum class Refusal {
     /** Only this live's reciter may. */
     NotTheReciter,
 
-    /** The person does not hold the reciter's role, or no longer does. */
+    /** The person holds no role that may recite (a «قارئ», an owner), or no longer does. */
     NotAReciter,
 
     /** Only a moderator may (or, where the rules say so, the reciter). */
@@ -56,7 +56,7 @@ enum class Refusal {
     /** The seat is on another of this person's phones. */
     SeatOnAnotherPhone,
 
-    /** The reciter keeps his seat and his open microphone. */
+    /** The reciter keeps his seat and his open microphone, and does not nudge himself. */
     NotForTheReciter,
 
     /** Nobody mutes, takes down, stops or removes the reciter. */

@@ -180,5 +180,6 @@ class ReadingSettingsModelTest {
         FakeScreenReader(),
         notes(quran),
         Analytics(sent),
+        silentRadio(),
     )
 }

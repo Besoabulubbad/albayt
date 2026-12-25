@@ -56,6 +56,7 @@ class FailedSoundTest {
             FakeScreenReader(),
             notes(quran),
             Analytics(RecordingSink()),
+            silentRadio(),
         )
     }
 

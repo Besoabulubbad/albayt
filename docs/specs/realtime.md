@@ -83,7 +83,7 @@ The lives on air and the ones to come, as cards: enough to draw ذِكر's card 
 - **Its state is one of four:** not here (this build has no service: nothing of a live is drawn), loading, known, or unknown with its cause and what was last known. "Unknown" is E3 with no connection and «الخدمة لا تستجيب الآن» for a service that does not answer (the map's point 31); the two are told apart by the cause, never guessed.
 - **«ذكّرني» is this phone's,** not the account's: a visitor asks for it too. So is "tell me of every live", off until asked (ADR 0054). The leave to notify is the phone's own and is asked before either.
 - **A reminder for a live that has begun is refused,** and one for a live that is over or was never there.
-- **A reciter sets a live** here, for a moment or to begin now. Only a «قارئ» may (the rules' `openLive`).
+- **A live is set** here, for a moment or to begin now, by a «قارئ» or by an owner, who is then its reciter and an owner still (the owner, 26 December 2026; the rules' `openLive`). Nobody else may.
 
 Behind it, Firebase: the schedule is read from Firestore, with its own offline copy as "what was last known". «ذكّرني» subscribes the phone to that live's messages, and "every live" to all of them (Cloud Messaging); a message "names the reciter and what was announced" and "never names a verse being recited". Setting a live is a function.
 
@@ -128,7 +128,7 @@ Behind it, Firebase: "a pass that a function makes after checking the person's r
 - **It decides nothing.** Every request is handed to the rules of `:core:live` (`decide`, `openLive`, `changeRole`, `decideRequest`, and the account's and the owner's page's rules), so what it refuses is what the service will refuse, for the same reason. What it adds is the keeping the rules leave to the service: who exists, what was written, who asked to be reminded.
 - **It is deterministic.** It has no clock and no chance of its own. Time passes when it is told (`pass`), and what is drawn (an account's number) is drawn from a seed. `keepTime` lets time pass by itself, for a developer's build.
 - **It starts with people** (`Cast`): one top owner, an owner, two «مشرف أول», two moderators, two reciters and four members, one of whom joined today and hid their email; and two people with no account yet, one of whom the provider names and one it does not.
-- **It starts with a schedule:** a live twenty minutes on, one every dawn, one every Friday; and with «دراسة» open for everyone.
+- **It starts with a schedule:** a live twenty minutes on, one every dawn, and one every Friday that an owner set and recites; and with «دراسة» open for everyone.
 - **One live is scripted** (`script`): fourteen steps, from ten minutes before its hour to the end of its kept chat, taken one at a time by people of the cast. Each step is a request to the rules or time passing. A step the rules refuse, because someone at a real phone acted first, is named and not forced.
 - **A phone** (`phone(name)`) is the whole seam as one phone has it. Any number of them share the house, so a test is a moderator and a listener at once. A phone can lose its connection and have it back.
 - **It can be told to fail,** with each of the nine causes: every request then fails with it, and every schedule says it cannot be known. **It can be told to be slow:** every request waits, and the state under way (signing in, joining, asking for a pass) shows while it does.

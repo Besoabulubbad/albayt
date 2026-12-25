@@ -19,9 +19,12 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.min
@@ -70,7 +73,7 @@ import kotlin.time.TimeSource
  * **What it says** ([state]): that it is loading, from the tap to the first sound and again whenever no sound comes;
  * the surah on air and the one after it while it plays; that it failed; that there is no connection. It never says
  * an ayah in its state. [verseOnAir] works one out when it is asked, for the one control that opens the Mushaf
- * there.
+ * there, and [ayahOnAir] says the ayah that is heard, for the Mushaf page alone, which lights it.
  *
  * It plays at the reciter's own speed whatever the recitation was last set to.
  *
@@ -96,7 +99,9 @@ import kotlin.time.TimeSource
  * when a recitation is asked for, the radio is stopped: [state] is off. Given no [OneSound], it plays alone.
  */
 @Suppress(
-    "LongParameterList", // the station and the sound's three parts, the tick, names, two clocks, one sound, the domain
+    // The station and the sound's three parts, the tick, names, two clocks, one sound, the domain, and whether
+    // the clock is known to be right.
+    "LongParameterList",
     "TooManyFunctions", // one player: joining, following, its timer and its counts are one state
 )
 class RadioPlayer(
@@ -115,6 +120,25 @@ class RadioPlayer(
     private val radio = MutableStateFlow<RadioState>(RadioState.Off)
 
     val state: StateFlow<RadioState> = radio.asStateFlow()
+
+    /** The ayah the last look found this phone's sound in, while that sound was on the air. */
+    private val heardAyah = MutableStateFlow<AyahKey?>(null)
+
+    /**
+     * The ayah on air while the station is heard, for the Mushaf page, which lights it and turns with it
+     * (docs/specs/screens/reader.md, "The radio on the Mushaf page"). It is the ayah this phone's sound is in, by the
+     * timings the surah's file came with, and it is said while sound is heard ([RadioState.Playing]): not while it
+     * loads, and never once the radio is off or failed.
+     *
+     * It is what THIS phone sounds, which is what the person follows with their eyes. It does not wait for the clock
+     * to be corrected, nor for the phone to be on the air to the second: a phone that plays a few seconds from the
+     * air, or on a clock no server has answered since the app started, still knows exactly which ayah it is
+     * sounding. (Until 0.14.1 it waited for both, and on the owner's phone nothing was ever lit: found on
+     * 26 December 2026.) Otherwise it is null and nothing is lit: an ayah is never guessed. It is never sent, and
+     * the radio's own screens never show it.
+     */
+    val ayahOnAir: Flow<AyahKey?> =
+        combine(radio, heardAyah) { state, ayah -> ayah.takeIf { state is RadioState.Playing } }.distinctUntilChanged()
 
     private val sleepIn = MutableStateFlow<Duration?>(null)
 
@@ -511,9 +535,17 @@ class RadioPlayer(
         }
         // Sound is heard: a file lost after this is one more that may be opened anew.
         triedAgain = false
+        // Said before the state, so that whoever reads the two together never has a new surah with an old ayah.
+        heardAyah.value = ayahHeard(seen.at)
         radio.value = RadioState.Playing(station.id, seen.place.onAir())
         return !off
     }
+
+    /**
+     * The ayah the sound is in, by the timings the held file came with; what is recited before a surah's first
+     * ayah counts as its first ayah. Null when the timings are not the held file's own.
+     */
+    private fun ayahHeard(at: EnginePosition): AyahKey? = heldFile?.takeIf { it.surah == held }?.ayahAt(at.ms)?.key
 
     /** Asks the source for the next surah a little before its time, so the change waits for the file alone. */
     private fun askAhead(place: RadioPlace) {

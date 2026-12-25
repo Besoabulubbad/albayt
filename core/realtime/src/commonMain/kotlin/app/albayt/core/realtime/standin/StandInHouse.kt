@@ -86,8 +86,9 @@ class StandInHouse(
             ),
         )
         seed(Cast.otherReciter, Plan("تلاوة الفجر", Portion.Hizb(1), day + 1, DAWN, Repeat.Daily))
+        // An owner recites too, with no other role (the owner, 26 December 2026): Friday's live is an owner's.
         seed(
-            Cast.reciter,
+            Cast.owner,
             Plan("تلاوة الجمعة", Portion.Surah(FRIDAY_SURAH), day.next(Weekday.Friday), EVENING, FRIDAYS),
         )
         script = LiveScript(this, scriptedLive)

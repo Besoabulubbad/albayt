@@ -425,10 +425,20 @@ private val schedulePromises = listOf(
         assertFalse(member.known().everyLive)
         assertEquals(ScheduleRefusal.NoSuchLive, visitor.schedule.remind(LiveId("no-such-live"), true).refusalOrNull())
     },
-    Promise("only a reciter sets a live") {
+    Promise("a live is set by a reciter or an owner, who is then its reciter, and by nobody else") {
         assertEquals(Refusal.NeedsAccount, phone(Who.Visitor).schedule.set(PLAN, null).refusalOrNull())
-        for (who in SIGNED_IN - Who.Reciter) {
-            assertEquals(Refusal.NotAReciter, phone(who).schedule.set(PLAN, null).refusalOrNull(), "$who")
+        for (who in SIGNED_IN) {
+            val phone = phone(who)
+            val answer = phone.schedule.set(PLAN, null)
+            if (phone.me().role.recites) {
+                val live = answer.done()
+                assertEquals(phone.me().face, phone.known().lives.first { it.id == live }.reciter, "$who")
+                phone.lives.ask(live, StateAsk.Begin).done()
+                assertTrue(phone.seen().view.me.isReciter, "$who is the reciter of the live they set")
+                assertEquals(phone.me().role, phone.seen().view.me.role, "$who keeps the role they hold")
+            } else {
+                assertEquals(Refusal.NotAReciter, answer.refusalOrNull(), "$who")
+            }
         }
     },
     Promise("the lives on air come first, and a live that began has nothing left to be reminded of") {

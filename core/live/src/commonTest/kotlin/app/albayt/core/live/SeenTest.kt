@@ -15,7 +15,8 @@ class SeenTest {
 
     private val everyView = Phase.entries.flatMap { phase -> Kind.entries.map { Triple(phase, it, view(phase, it)) } }
 
-    private fun view(phase: Phase, kind: Kind): LiveView = Worlds.of(phase).seenBy(kind.asker)
+    /** Each kind in the live it is asked in: an owner who recites is seen in his own. */
+    private fun view(phase: Phase, kind: Kind): LiveView = Worlds.of(phase, kind).seenBy(kind.asker)
 
     @Test
     fun `nothing a phone is sent names who asked who reported or who set a place`() {
@@ -36,7 +37,7 @@ class SeenTest {
     @Test
     fun `a view shows a place only while reciting or in a break and it is the one that was set`() {
         for ((phase, kind, view) in everyView) {
-            val live = Worlds.of(phase)
+            val live = Worlds.of(phase, kind)
             assertEquals(live.shownToListeners, view.place, "$kind in $phase")
             if (!phase.running) assertNull(view.place, "$kind in $phase")
         }
@@ -80,8 +81,10 @@ class SeenTest {
 
     @Test
     fun `only the reciter and the moderators inside are sent what running the live needs`() {
+        val reciters = setOf(Kind.Reciter, Kind.RecitingOwner)
         val runners = setOf(
             Kind.Reciter,
+            Kind.RecitingOwner,
             Kind.Moderator,
             Kind.ModeratorOnStage,
             Kind.SeniorModerator,
@@ -91,8 +94,9 @@ class SeenTest {
         for (kind in Kind.entries) {
             val view = view(Phase.Break, kind)
             assertEquals(kind in runners, view.running != null, "$kind")
+            // An owner who recites loses nothing an owner may do: he is the reciter and moderates too.
             assertEquals(kind in runners - Kind.Reciter, view.me.moderates, "$kind")
-            assertEquals(kind == Kind.Reciter, view.me.isReciter, "$kind")
+            assertEquals(kind in reciters, view.me.isReciter, "$kind")
         }
         val running = assertNotNull(view(Phase.Break, Kind.Moderator).running)
         assertEquals(listOf(Kind.HandUp.id), running.hands.map { it.person })
@@ -103,6 +107,7 @@ class SeenTest {
         assertEquals(setOf(Kind.Removed.id), running.removed)
         // While the reciter is away he runs nothing, and the moderators still do.
         assertNull(view(Phase.ReciterAway, Kind.Reciter).running)
+        assertNull(view(Phase.ReciterAway, Kind.RecitingOwner).running, "an owner who is away keeps nothing open")
         assertNotNull(view(Phase.ReciterAway, Kind.Moderator).running)
     }
 
@@ -173,10 +178,11 @@ class SeenTest {
                     !phase.running -> Refusal.NotBegun
                     kind in out -> Refusal.NotInTheLive
                     // The reciter who is away is in the live from no phone.
-                    kind == Kind.Reciter && phase == Phase.ReciterAway -> Refusal.NotInTheLive
+                    kind in setOf(Kind.Reciter, Kind.RecitingOwner) && phase == Phase.ReciterAway ->
+                        Refusal.NotInTheLive
                     else -> null
                 }
-                assertEquals(expected, Worlds.of(phase).voiceRefusal(kind.asker), "$kind in $phase")
+                assertEquals(expected, Worlds.of(phase, kind).voiceRefusal(kind.asker), "$kind in $phase")
             }
         }
     }

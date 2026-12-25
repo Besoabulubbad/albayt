@@ -9,6 +9,7 @@ import app.albayt.core.live.Kind.OtherReciter
 import app.albayt.core.live.Kind.Outsider
 import app.albayt.core.live.Kind.Owner
 import app.albayt.core.live.Kind.Reciter
+import app.albayt.core.live.Kind.RecitingOwner
 import app.albayt.core.live.Kind.Removed
 import app.albayt.core.live.Kind.SeniorModerator
 import app.albayt.core.live.Kind.Speaker
@@ -134,6 +135,12 @@ class LiveTableTest {
     /** Those with a moderator's tools: a «مشرف», a «مشرف أول» and, proposed, an owner. */
     private val moderators = setOf(Moderator, ModeratorOnStage, SeniorModerator, Owner, TopOwner)
 
+    /**
+     * This live's reciter: a «قارئ», or an owner who set it (the owner, 26 December 2026: "Owner can"). Every row
+     * is the same for the two but the nudge's.
+     */
+    private val reciters = setOf(Reciter, RecitingOwner)
+
     /** Signed in, inside, with no tool. */
     private val plain = setOf(Listener, HandUp, Stopped, Speaker, OtherReciter)
     private val onStage = setOf(Speaker, ModeratorOnStage)
@@ -167,24 +174,24 @@ class LiveTableTest {
         row(Name.entries.toSet(), setOf(Ended), everyone, Refusal.LiveEnded)
 
         // Before it begins only its reciter can do anything: begin it.
-        row(Name.Begin, setOf(Scheduled, AboutToBegin), setOf(Reciter))
-        row(Name.Begin, setOf(Scheduled, AboutToBegin), everyone - Reciter, Refusal.NotTheReciter)
+        row(Name.Begin, setOf(Scheduled, AboutToBegin), reciters)
+        row(Name.Begin, setOf(Scheduled, AboutToBegin), everyone - reciters, Refusal.NotTheReciter)
         row(Name.entries.toSet() - Name.Begin, setOf(Scheduled, AboutToBegin), everyone, Refusal.NotBegun)
 
         // "A removed person's later requests are all refused."
         row(Name.entries.toSet(), running + AfterChat, setOf(Removed), Refusal.Removed)
 
-        row(Name.Begin, running, setOf(Reciter), Refusal.AlreadySo)
-        row(Name.Begin, running, everyone - Reciter - Removed, Refusal.NotTheReciter)
+        row(Name.Begin, running, reciters, Refusal.AlreadySo)
+        row(Name.Begin, running, everyone - reciters - Removed, Refusal.NotTheReciter)
         row(Name.Begin, setOf(AfterChat), everyone - Removed, Refusal.LiveEnded)
 
         // Coming and going. Anyone may enter, a visitor too; a phone that is in already changes nothing.
         val inside = plain + moderators + Visitor
         row(Name.EnterInside, running, inside, Refusal.AlreadySo)
         row(Name.EnterInside, running, setOf(CardListener, Outsider))
-        row(Name.EnterInside, withReciter, setOf(Reciter), Refusal.AlreadySo)
-        row(Name.EnterInside, setOf(ReciterAway), setOf(Reciter))
-        row(Name.EnterCard, running, inside + Outsider + Reciter)
+        row(Name.EnterInside, withReciter, reciters, Refusal.AlreadySo)
+        row(Name.EnterInside, setOf(ReciterAway), reciters)
+        row(Name.EnterCard, running, inside + Outsider + reciters)
         row(Name.EnterCard, running, setOf(CardListener), Refusal.AlreadySo)
         row(Name.Leave, running, everyone - Outsider - Removed)
         row(Name.Leave, running, setOf(Outsider), Refusal.NotInTheLive)
@@ -193,15 +200,15 @@ class LiveTableTest {
         row(insideAsks, running, setOf(Visitor), Refusal.NeedsAccount)
         row(insideAsks, running, setOf(CardListener), Refusal.ListeningOnly)
         row(insideAsks, running, setOf(Outsider), Refusal.NotInTheLive)
-        row(insideAsks, setOf(ReciterAway), setOf(Reciter), Refusal.NotInTheLive)
+        row(insideAsks, setOf(ReciterAway), reciters, Refusal.NotInTheLive)
 
         // "Only the reciter changes between تلاوة and استراحة, and ends the live."
-        row(Name.StartBreak, setOf(Reciting), setOf(Reciter))
-        row(Name.StartBreak, setOf(Break), setOf(Reciter), Refusal.AlreadySo)
-        row(Name.Resume, setOf(Break), setOf(Reciter))
-        row(Name.Resume, setOf(Reciting), setOf(Reciter), Refusal.AlreadySo)
+        row(Name.StartBreak, setOf(Reciting), reciters)
+        row(Name.StartBreak, setOf(Break), reciters, Refusal.AlreadySo)
+        row(Name.Resume, setOf(Break), reciters)
+        row(Name.Resume, setOf(Reciting), reciters, Refusal.AlreadySo)
         row(setOf(Name.StartBreak, Name.Resume), running, plain + moderators, Refusal.NotTheReciter)
-        row(Name.End, withReciter, setOf(Reciter))
+        row(Name.End, withReciter, reciters)
         row(Name.End, running, plain, Refusal.NotTheReciter)
         // "A moderator may end it only while the reciter is away."
         row(Name.End, withReciter, moderators, Refusal.ReciterIsHere)
@@ -211,15 +218,15 @@ class LiveTableTest {
         row(Name.RaiseHand, running, plain + moderators - onStage - HandUp)
         row(Name.RaiseHand, running, setOf(HandUp), Refusal.AlreadySo)
         row(Name.RaiseHand, running, onStage, Refusal.AlreadyOnTheStage)
-        row(Name.RaiseHand, withReciter, setOf(Reciter), Refusal.AlreadyOnTheStage)
+        row(Name.RaiseHand, withReciter, reciters, Refusal.AlreadyOnTheStage)
         row(Name.TakeBackHand, running, setOf(HandUp))
         row(Name.TakeBackHand, running, plain + moderators - HandUp, Refusal.NoSuchRequest)
-        row(Name.TakeBackHand, withReciter, setOf(Reciter), Refusal.NoSuchRequest)
+        row(Name.TakeBackHand, withReciter, reciters, Refusal.NoSuchRequest)
 
         // "Join requests: can be sent; answered in the break", by the reciter and the moderators.
         row(setOf(Name.Accept, Name.Decline), running, plain, Refusal.NotAModerator)
-        row(setOf(Name.Accept, Name.Decline), setOf(Reciting), moderators + Reciter, Refusal.NotDuringRecitation)
-        row(setOf(Name.Accept, Name.Decline), setOf(Break), moderators + Reciter)
+        row(setOf(Name.Accept, Name.Decline), setOf(Reciting), moderators + reciters, Refusal.NotDuringRecitation)
+        row(setOf(Name.Accept, Name.Decline), setOf(Break), moderators + reciters)
         row(setOf(Name.Accept, Name.Decline), setOf(ReciterAway), moderators)
 
         // The microphone. "In تلاوة every microphone but the reciter's is closed, and an open request is refused."
@@ -229,62 +236,64 @@ class LiveTableTest {
         row(Name.OpenMic, setOf(Reciting), onStage, Refusal.OnlyTheReciterIsHeard)
         row(Name.OpenMic, breaks, onStage)
         row(Name.CloseMic, running, onStage, Refusal.AlreadySo)
-        row(Name.OpenMic, withReciter, setOf(Reciter), Refusal.AlreadySo)
-        row(setOf(Name.ComeDown, Name.CloseMic), withReciter, setOf(Reciter), Refusal.NotForTheReciter)
+        row(Name.OpenMic, withReciter, reciters, Refusal.AlreadySo)
+        row(setOf(Name.ComeDown, Name.CloseMic), withReciter, reciters, Refusal.NotForTheReciter)
 
         // Muting: the other speaker's microphone is open in a break, and closed by the recitation itself.
         row(Name.Mute, running, plain, Refusal.NotAModerator)
-        row(Name.Mute, setOf(Reciting), moderators + Reciter, Refusal.AlreadySo)
-        row(Name.Mute, setOf(Break), moderators + Reciter)
+        row(Name.Mute, setOf(Reciting), moderators + reciters, Refusal.AlreadySo)
+        row(Name.Mute, setOf(Break), moderators + reciters)
         row(Name.Mute, setOf(ReciterAway), moderators)
 
         // What the reciter and the moderators do to a person or a message, in the live and in its kept chat.
         row(actsOfThoseWhoRun, running + AfterChat, plain, Refusal.NotAModerator)
         row(actsOfThoseWhoRun, running + AfterChat, moderators)
-        row(actsOfThoseWhoRun, withReciter + AfterChat, setOf(Reciter))
+        row(actsOfThoseWhoRun, withReciter + AfterChat, reciters)
         row(Name.TakeDown, running, plain, Refusal.NotAModerator)
         row(Name.TakeDown, running, moderators)
-        row(Name.TakeDown, withReciter, setOf(Reciter))
+        row(Name.TakeDown, withReciter, reciters)
 
         // The chat's switch is the reciter's; the moderators hold it while he is away, and in the kept chat.
         row(setOf(Name.OpenChat, Name.CloseChat), withReciter, plain, Refusal.NotTheReciter)
         row(setOf(Name.OpenChat, Name.CloseChat), withReciter, moderators, Refusal.ReciterIsHere)
         row(setOf(Name.OpenChat, Name.CloseChat), setOf(ReciterAway, AfterChat), plain, Refusal.NotAModerator)
-        row(Name.OpenChat, withReciter + AfterChat, setOf(Reciter), Refusal.AlreadySo)
+        row(Name.OpenChat, withReciter + AfterChat, reciters, Refusal.AlreadySo)
         row(Name.OpenChat, setOf(ReciterAway, AfterChat), moderators, Refusal.AlreadySo)
-        row(Name.CloseChat, withReciter + AfterChat, setOf(Reciter))
+        row(Name.CloseChat, withReciter + AfterChat, reciters)
         row(Name.CloseChat, setOf(ReciterAway, AfterChat), moderators)
 
         // Writing, reporting and blocking are anyone's who is signed in and inside.
         val anyoneInside = plain + moderators
         row(Name.Write, running + AfterChat, anyoneInside - Stopped)
         row(Name.Write, running + AfterChat, setOf(Stopped), Refusal.StoppedFromWriting)
-        row(Name.Write, withReciter + AfterChat, setOf(Reciter))
+        row(Name.Write, withReciter + AfterChat, reciters)
         val forAnyone = setOf(Name.ReportMessage, Name.ReportPerson, Name.Block)
         row(forAnyone, running + AfterChat, anyoneInside)
-        row(forAnyone, withReciter + AfterChat, setOf(Reciter))
+        row(forAnyone, withReciter + AfterChat, reciters)
         // Nobody among those who ask has reported anything, so there is nothing of theirs to take back.
         val takeBack = setOf(Name.TakeBackMessageReport, Name.TakeBackPersonReport)
         row(takeBack, running + AfterChat, anyoneInside, Refusal.NothingThere)
-        row(takeBack, withReciter + AfterChat, setOf(Reciter), Refusal.NothingThere)
+        row(takeBack, withReciter + AfterChat, reciters, Refusal.NothingThere)
 
         // The place is moved by the reciter or a moderator, while reciting; the shown ayah is the reciter's.
         row(Name.MovePlace, running, plain, Refusal.NotAModerator)
-        row(Name.MovePlace, setOf(Reciting), moderators + Reciter)
-        row(Name.MovePlace, setOf(Break), moderators + Reciter, Refusal.PlaceHeldInBreak)
+        row(Name.MovePlace, setOf(Reciting), moderators + reciters)
+        row(Name.MovePlace, setOf(Break), moderators + reciters, Refusal.PlaceHeldInBreak)
         row(Name.MovePlace, setOf(ReciterAway), moderators, Refusal.PlaceHeldInBreak)
         row(Name.ShowAyah, running, anyoneInside, Refusal.NotTheReciter)
-        row(Name.ShowAyah, withReciter, setOf(Reciter))
+        row(Name.ShowAyah, withReciter, reciters)
 
         // Questions: "can be sent" in both states, by anyone signed in.
         row(Name.AskAbout, running, anyoneInside)
-        row(Name.AskAbout, withReciter, setOf(Reciter))
+        row(Name.AskAbout, withReciter, reciters)
         row(Name.TakeBackQuestion, running, anyoneInside, Refusal.NothingThere)
-        row(Name.TakeBackQuestion, withReciter, setOf(Reciter), Refusal.NothingThere)
+        row(Name.TakeBackQuestion, withReciter, reciters, Refusal.NothingThere)
 
         // "Nudges: from moderators only", while he recites.
         row(setOf(Name.Nudge, Name.TakeBackNudge), running, plain, Refusal.NotAModerator)
         row(setOf(Name.Nudge, Name.TakeBackNudge), withReciter, setOf(Reciter), Refusal.NotAModerator)
+        // An owner who recites has a moderator's tools, but a nudge is to the reciter: he does not nudge himself.
+        row(setOf(Name.Nudge, Name.TakeBackNudge), withReciter, setOf(RecitingOwner), Refusal.NotForTheReciter)
         row(Name.Nudge, setOf(Reciting), moderators)
         row(Name.Nudge, breaks, moderators, Refusal.NotDuringBreak)
         row(Name.TakeBackNudge, running, moderators, Refusal.NothingThere)
@@ -297,9 +306,9 @@ class LiveTableTest {
             live,
             Refusal.LiveEnded,
         )
-        row(Name.EnterInside, setOf(AfterChat), inside + Reciter, Refusal.AlreadySo)
+        row(Name.EnterInside, setOf(AfterChat), inside + reciters, Refusal.AlreadySo)
         row(Name.EnterInside, setOf(AfterChat), setOf(CardListener, Outsider))
-        row(Name.Leave, setOf(AfterChat), inside + Reciter)
+        row(Name.Leave, setOf(AfterChat), inside + reciters)
         row(Name.Leave, setOf(AfterChat), setOf(CardListener, Outsider), Refusal.NotInTheLive)
         row(keptChatAsks, setOf(AfterChat), setOf(Visitor), Refusal.NeedsAccount)
         row(keptChatAsks, setOf(AfterChat), setOf(CardListener, Outsider), Refusal.NotInTheLive)
@@ -314,32 +323,23 @@ class LiveTableTest {
         assertEquals(Name.entries.size, asks.size)
     }
 
+    private fun <T> everyCombination(of: List<T>): List<Triple<T, Phase, Kind>> =
+        of.flatMap { one -> Phase.entries.flatMap { phase -> Kind.entries.map { Triple(one, phase, it) } } }
+
     @Test
     fun `every request in every phase by every kind has one row`() {
-        val all = Name.entries.flatMap { name ->
-            Phase.entries.flatMap { phase ->
-                Kind.entries.map {
-                    Triple(
-                        name,
-                        phase,
-                        it,
-                    )
-                }
-            }
-        }
-        val wrong = all.mapNotNull { (name, phase, kind) ->
+        val wrong = everyCombination(Name.entries).mapNotNull { (name, phase, kind) ->
             val rows = rowsFor(name, phase, kind).size
             "$name in $phase by $kind has $rows rows".takeIf { rows != 1 }
         }
         assertTrue(wrong.isEmpty(), wrong.joinToString("\n"))
     }
 
-    /** What is wrong with the answer to [ask] in [phase] by [kind], or nothing. */
-    private fun wrongAnswer(ask: Ask, phase: Phase, kind: Kind): String? {
-        val live = Worlds.of(phase)
+    /** What is wrong with the answer to [ask] by [kind] in [live], or nothing. */
+    private fun wrongAnswer(ask: Ask, kind: Kind, live: LiveState): String? {
         val outcome = live.ask(kind.asker, ask)
-        val expected = rowsFor(nameOf(ask), phase, kind).single().refused
-        val what = "${nameOf(ask)} in $phase by $kind"
+        val expected = rowsFor(nameOf(ask), live.phase, kind).single().refused
+        val what = "${nameOf(ask)} in ${live.phase} by $kind"
         return when {
             outcome.refusal() != expected ->
                 "$what: expected ${expected ?: "granted"}, was ${outcome.refusal() ?: "granted"}"
@@ -351,29 +351,42 @@ class LiveTableTest {
 
     @Test
     fun `the rules answer every request in every phase by every kind as the table says`() {
-        val all = asks.flatMap { ask -> Phase.entries.flatMap { phase -> Kind.entries.map { Triple(ask, phase, it) } } }
+        val all = everyCombination(asks)
         assertEquals(Name.entries.size * Phase.entries.size * Kind.entries.size, all.size)
-        val wrong = all.mapNotNull { (ask, phase, kind) -> wrongAnswer(ask, phase, kind) }
+        val wrong = all.mapNotNull { (ask, phase, kind) -> wrongAnswer(ask, kind, Worlds.of(phase, kind)) }
         assertTrue(wrong.isEmpty(), "${wrong.size} of ${all.size}:\n" + wrong.joinToString("\n"))
     }
 
     @Test
+    fun `in a live an owner recites everyone else is answered as in a reciter's`() {
+        val others = everyCombination(asks).filter { (_, _, kind) -> kind !in reciters }
+        assertEquals(Name.entries.size * Phase.entries.size * (Kind.entries.size - 2), others.size)
+        val wrong = others.mapNotNull { (ask, phase, kind) -> wrongAnswer(ask, kind, Worlds.ofAnOwner.of(phase)) }
+        assertTrue(wrong.isEmpty(), "${wrong.size} of ${others.size}:\n" + wrong.joinToString("\n"))
+    }
+
+    @Test
     fun `the worlds the table is walked over are what it says they are`() {
-        for (phase in Phase.entries) assertEquals(phase, Worlds.of(phase).phase)
-        val live = Worlds.onBreak
-        assertTrue(live.chat.open)
-        assertEquals(
-            setOf(Reciter.id, Speaker.id, ModeratorOnStage.id, Others.speaker.id),
-            live.stage.map { it.person }.toSet(),
-        )
-        assertEquals(listOf(Reciter.id, Others.speaker.id), live.stage.filter { it.micOpen }.map { it.person })
-        assertEquals(listOf(HandUp.id), live.hands.map { it.person })
-        assertEquals(setOf(Stopped.id), live.chat.stopped)
-        assertEquals(setOf(Removed.id), live.removed)
-        assertEquals(FIRST_AYAH, live.shownToListeners)
-        assertEquals(listOf(Reciter.id), Worlds.reciting.stage.filter { it.micOpen }.map { it.person })
-        assertTrue(Worlds.reciting.chat.open)
-        assertTrue(Worlds.afterChat.stage.isEmpty())
-        assertTrue(CardListener.id !in Worlds.afterChat.people)
+        for (phase in Phase.entries) for (kind in reciters) assertEquals(phase, Worlds.of(phase, kind).phase)
+        for (reciter in reciters) {
+            val live = Worlds.of(Break, reciter)
+            assertEquals(reciter.id, live.reciter)
+            assertTrue(live.chat.open)
+            assertEquals(
+                setOf(reciter.id, Speaker.id, ModeratorOnStage.id, Others.speaker.id),
+                live.stage.map { it.person }.toSet(),
+            )
+            assertEquals(listOf(reciter.id, Others.speaker.id), live.stage.filter { it.micOpen }.map { it.person })
+            assertEquals(listOf(HandUp.id), live.hands.map { it.person })
+            assertEquals(setOf(Stopped.id), live.chat.stopped)
+            assertEquals(setOf(Removed.id), live.removed)
+            assertEquals(FIRST_AYAH, live.shownToListeners)
+            val reciting = Worlds.of(Reciting, reciter)
+            assertEquals(listOf(reciter.id), reciting.stage.filter { it.micOpen }.map { it.person })
+            assertTrue(reciting.chat.open)
+            assertTrue(Worlds.of(AfterChat, reciter).stage.isEmpty())
+            assertTrue(CardListener.id !in Worlds.of(AfterChat, reciter).people)
+            assertTrue((reciters - reciter).single().id !in live.people)
+        }
     }
 }

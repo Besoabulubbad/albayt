@@ -70,7 +70,7 @@ Built 25 December 2026 (stage 4, version 7 of [its map](../stage-4-map.md)), in 
 - **Three rows,** the same in every state:
   - **«المحطة»** with «علي جابر ، حفص عن عاصم». There is one station, so the row says which and opens nothing: it has no arrow and is not a button. The list of stations (R2) comes with a second station.
   - **«مؤقت النوم»,** the radio's own ("One sound" above). The row says what is chosen in the radio's own words, «مطفأ», «١٥ د», «٣٠ د» or «ساعة», and while a timer counts the time left, in whole minutes with the one under way counted («بقيت ١٢ دقيقة»), then «حتى نهاية الآية» while the ayah on air is heard out. A press opens the radio's settings, the same sheet the gear opens, where the timer is chosen: **the sheet is the one place it is chosen.** The row had a sheet of its own for the four choices until R3 was built (26 December 2026); that sheet is gone. It is not drawn until the kept choice is read.
-  - **«افتح السورة التي تُتلى»** with «في المصحف ، لتتابع بعينك». It opens the Mushaf at the ayah on air at that moment, over this page; Back returns here. **The radio is not touched:** it plays on in the reader, or stays off. The reader starts no recitation by being opened, and shows no bar and no dock for the radio in this version (the map's point 20 stays open): the page does not light the ayah or turn with the air. «استمع» there starts a recitation, which ends the radio ("One sound"). It works while the radio is stopped too: the air goes on whether or not anyone listens.
+  - **«افتح السورة التي تُتلى»** with «في المصحف ، لتتابع بعينك». It opens the Mushaf at the ayah on air at that moment, over this page; Back returns here. **The radio is not touched:** it plays on in the reader, or stays off. The reader starts no recitation by being opened. While the radio plays, the reader holds the radio's dock in its player bar's slot, lights the ayah on air and turns the page with it ([the reader](reader.md), "The radio on the Mushaf page"; since 26 December 2026). «استمع» there starts a recitation, which ends the radio ("One sound"). It works while the radio is stopped too: the air goes on whether or not anyone listens, and the page then opens at that ayah, lit as the verse of any jump is, with no dock.
 - **Under the rows:** «كل محطة تقرأ القرآن من أوله إلى آخره ، والجميع يسمع اللحظة نفسها. لا تقديم ولا ترجيع.»
 - **Never an ayah's number** on this page, in any state.
 - **A screen reader hears** the dial's button as on the card («شغّل الإذاعة», «أوقف الإذاعة», its state «يُحمَّل الصوت» or «تحتاج اتصالًا»); the lines as they are written; «المحطة ، علي جابر ، حفص عن عاصم» as one thing that is not a button; the timer's row with what a press does, «تغيير الاختيار»; the gear as «إعدادات الإذاعة». The words that say the radio could not be had are said by themselves when they come. What is on air, and the time left, are not: they would be spoken over the recitation.
@@ -82,14 +82,13 @@ Built 25 December 2026 (stage 4, version 7 of [its map](../stage-4-map.md)), in 
 
 - **The stations' sheet (R2).**
 - **Three of the settings' four switches** ("The radio's settings (R3)" says why each waits).
-- **The radio in the reader:** its dock in the reader's slot, the ayah on air lit and the page turning with it (the map's point 20).
 - **Outside the app:** the notification, the lock screen and the headset's buttons as N1 and G3 draw them (versions 9 and 13).
 
 **Checked by**
 
 - `RadioScreenTest`, which lays the real page out and reads it: the head in each of the five states, the gear in each, the three rows, what a screen reader is told, every target's size, the page at 320 dp at the largest text, and every row reached by scrolling on a phone on its side at 200%.
 - `RadioViewModelTest`, over the radio's real player: every state, the timer chosen, kept, counting and stopping the radio at the ayah's end, the Mushaf opened at the ayah on air with the radio playing and stopped and without timings, and what is counted.
-- In the real shell, over the app's own table and loop: `RadioJourneyTest`.
+- In the real shell, over the app's own table and loop: `RadioJourneyTest`, which also follows «افتح السورة التي تُتلى» into the reader ([the reader](reader.md), "The radio on the Mushaf page").
 - Pictures on Android: every state in light and dark at 100, 130 and 200%; stopped, on air and without a connection also at 320 dp; on air also on a phone on its side and on a tablet. Every one of them changed on 26 December 2026, by the gear.
 - Not seen or heard on a phone or an emulator.
 
@@ -146,21 +145,21 @@ Built 26 December 2026 (stage 4, version 12 of [its map](../stage-4-map.md); the
 Built 25 December 2026 (stage 4, version 8 of [its map](../stage-4-map.md)). The design gives it in words alone ("the station, the surah on air, «على الهواء», and stop"); its drawing is ours ([design-requests.md](../../design-requests.md), "Decided, not asked").
 
 - **It shows while the radio plays:** on air, and while its sound is on its way. A radio that is stopped, or that failed, has no dock: there is nothing to stop, and its page says what happened.
-- **It shows on the main page, and today nowhere else** (ADR 0051; decided 25 December 2026, after the first build drew it on ذِكر's pages too).
-  - **A page that holds the sound's own control shows no dock:** the reader for the recitation, ذِكر and the radio's page for the radio. On ذِكر the card's dial stops the radio, on the radio's page its own dial does; a dock under either was a second control for the same thing, and a screen reader met «أوقف الإذاعة» twice.
+- **It shows on the main page and on the Mushaf page, and today nowhere else** (ADR 0051; decided 25 December 2026, after the first build drew it on ذِكر's pages too; the Mushaf page since 26 December 2026).
+  - **A page that holds the sound's own control shows no dock under it:** the reader for the recitation, ذِكر and the radio's page for the radio. On ذِكر the card's dial stops the radio, on the radio's page its own dial does; a dock under either was a second control for the same thing, and a screen reader met «أوقف الإذاعة» twice.
   - ذِكر's pages are still the radio's own place: a page of ذِكر with no dial of its own, when one is built, shows the dock.
-  - It does not show on قُرآن's pages, the Moon's, حسابي, الإعدادات and the pages under them.
-- **In the reader the radio plays on with no bar of its own** in this version. The design answers put the radio's dock in the reader's slot; what the page does then is still open (the map's point 20).
+  - It does not show on قُرآن's other pages, the Moon's, حسابي, الإعدادات and the pages under them.
+- **On the Mushaf page it stands in the reader's player bar's slot,** as the design answers say ("the radio's dock sits in that same slot"). There it is the reader's own: the reader draws it between the page and its page bar, on the page's side, and it is that page's one control of the radio, so the shell draws none under it. It is the same dock, with the same words, the same stop and the same tap; the page over it lights the ayah on air ([the reader](reader.md), "The radio on the Mushaf page").
 - **The two docks never show together.** Only one sound plays at a time; the shell asks for the dock of the one that plays, and of no other.
 - **Its words are at its start:** the station, by its reciter's name, «علي جابر», over the line the radio's own page has, «على الهواء ، الآن: سورة الكهف», with the on-air dot before it. While the sound is on its way the line is «يُحمَّل الصوت» and there is no dot. Each is one line, cut with «…».
-- **A tap on the words opens the radio's own page,** where the dock is not.
+- **A tap on the words opens the radio's own page,** where the dock is not. From the Mushaf page it opens on top of the page, and Back returns to it.
 - **Stop is at its end,** where the recitation's dock has close: what ends the sound and takes the dock away is at the dock's end in both. It is the dock's round button with the two bars, and its only control. It stops the radio, as the dial does, and the dock goes. A screen reader hears «أوقف الإذاعة», and «يُحمَّل الصوت» as its state while the sound is on its way.
 - **It never says an ayah.**
 - **One function says where each sound's dock shows** (`dockShowsOn` in `app/shared`), with a line for every page of the app for each sound: a page added without them does not compile.
-- **Counted:** its stop is the listening's one `radio_stop`, with `user`. The page it opens is counted as reached through the dock (`screen_view` of `radio` from `dock`). It cannot start the radio, so no `radio_play` comes from it.
+- **Counted:** its stop is the listening's one `radio_stop`, with `user`. The page it opens is counted as reached through the dock (`screen_view` of `radio` from `dock`), from the main page and from the Mushaf page alike. It cannot start the radio, so no `radio_play` comes from it.
 
 **Checked by**
 
-- `OnAirDockTest` (the words and stop as two whole targets at every text size at 320 dp, the words heard whole, one control, the same frame as the recitation's dock); `DockJourneyTest`, which walks every page of the app for each sound and reads on each whether that sound's dock is there, and that never more than one control on a page stops the radio; it stops the radio from its dock on the main page, and starts each sound over the other; `RadioJourneyTest` (no dock on ذِكر or on the radio's page; on the main page the dock opens the radio's page and stops the radio).
+- `OnAirDockTest` (the words and stop as two whole targets at every text size at 320 dp, the words heard whole, one control, the same frame as the recitation's dock); `DockJourneyTest`, which walks every page of the app for each sound and reads on each whether that sound's dock is there, and that never more than one control on a page stops the radio; it stops the radio from its dock on the main page, and starts each sound over the other; `RadioJourneyTest` (no dock on ذِكر or on the radio's page; on the main page the dock opens the radio's page and stops the radio; in the reader it does the same, and is the only one there).
 - Pictures of the dock on air, loading and with a long name, in light and dark at the three sizes and at 320 dp.
 - Not seen on a phone or an emulator.

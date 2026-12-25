@@ -8,7 +8,7 @@ Changed 25 December 2026 (ADR [0051](../../adr/0051-the-player-closes-from-its-c
 
 - **It has play or pause, the words, and close at its end.** The words are the ayah being recited with the reciter under it; a tap on them opens the Mushaf at that ayah. The next ayah is no longer here: it is one tap away, in the reader, with every other control.
 - **Close stops the recitation, and the dock goes,** whether the recitation was playing or paused. It is the same act as the close of the reader's player bar, and is counted the same: one `audio_stop` with the reason `user`. Its drawing is small and quiet (the × at 16, in `textMuted`), its target a whole 48, and a screen reader hears «أغلق المشغّل».
-- **It shows on the main page and on every page of قُرآن:** the index with the shelf as its third tab, the search, «التنزيلات», a collection's own page, the page a note is written on, and the study pages when they come. On the Mushaf page the reader's own player bar takes that slot, so the two never stack.
+- **It shows on the main page and on every page of قُرآن:** the index with the shelf as its third tab, the search, «التنزيلات», a collection's own page, the page a note is written on, and the study pages when they come. On the Mushaf page the reader's own player bar takes that slot, so the two never stack. While the radio plays, the slot on the Mushaf page is the radio's dock's, drawn by the reader ([the reader](reader.md), "The radio on the Mushaf page").
 - **It shows nowhere else:** not on the Moon's pages, حسابي, الإعدادات, «ما نحفظه عنك», «عن البيت», the sources, or the page of a required update. **The sound goes on there.** The nearest control is then one Back away, on the main page; on Android the phone's notification and lock screen hold play, pause and stop as well. This is the part the owner was unsure of, and the first thing to look at if he turns it back.
 - **One function says where it shows** (`dockShowsOn` in `app/shared`), with a line for every page of the app: a page added without one does not compile. Turning the decision back is a change to that function alone.
 - It shows while a recitation is under way, playing or paused, and takes the app's look.
@@ -24,7 +24,7 @@ Changed 25 December 2026 (ADR [0051](../../adr/0051-the-player-closes-from-its-c
   - **On the iPhone** a call pauses it (AVPlayer pauses itself). The app adds nothing when the call is over: if AVPlayer plays on by itself the recitation goes on, and if not it stands paused until the person plays on. Which of the two it does is to be heard on an iPhone.
   - None of these is an end, and none is counted as one. The silent time is not counted as listening.
   - Read in Media3's documents and source for the version in use, and in Apple's; not yet watched on a phone.
-- The radio takes the same slot with its own dock ("The radio's dock" below). **A page that holds the sound's own control shows no dock** (ADR 0051): the reader for the recitation, ذِكر and the radio's page for the radio. A live will take the slot with its stage. Only one sound plays at a time ("One sound" below), so the two docks never show together.
+- The radio takes the same slot with its own dock ("The radio's dock" below). **A page that holds the sound's own control shows no dock** (ADR 0051): the reader for the recitation, ذِكر and the radio's page for the radio, and the reader for the radio too, where the radio's dock is the reader's own, in its player bar's slot. A live will take the slot with its stage. Only one sound plays at a time ("One sound" below), so the two docks never show together.
 
 ### The player bar in the reader (Q4)
 
@@ -115,12 +115,17 @@ Built 25 December 2026, and since the same day started by the radio's card, its 
   - **playing,** with the surah on air and the one after it. It is said once sound is heard: the engine no longer waits and its place moves;
   - **failed,** when the station or a surah's sound cannot be fetched;
   - **no connection,** when that is why. It is known only when a request fails: nothing tells the app beforehand that there is no connection. A connection lost while a file plays is said as loading.
-  - **Never the ayah.** What it says holds nothing finer than the surah.
+  - **Never the ayah.** What it says holds nothing finer than the surah. The ayah is said apart, to the Mushaf page alone ("The ayah that is heard", below).
 - **The ayah on air** is worked out when it is asked for, for «افتح السورة التي تُتلى» alone ("The radio's own page" below): the place the schedule gives, read against the timings the surah's file comes with, the same ones the reader's recitation follows.
   - What is recited before a surah's first ayah counts as its first ayah.
   - When those timings are not on the phone and cannot be fetched, it is the first ayah of the surah on air.
   - It is the air's ayah, not this phone's sound's, which may be a moment off it; and it is worked out whether or not the radio plays.
   - It is never shown as a number on the radio's screens, and never sent.
+- **The ayah that is heard** is said while the radio plays, for the Mushaf page alone, which lights it and turns with it ([the reader](reader.md), "The radio on the Mushaf page"; built 26 December 2026).
+  - **It is the ayah this phone's sound is in,** by the timings the surah's file came with, looked at ten times a second with the sound. What is recited before a surah's first ayah counts as its first ayah.
+  - **It is said while sound is heard,** and it is what this phone sounds: it does not wait for the clock to be corrected or for the phone to be on the air to the second (changed in 0.14.1; [the reader](reader.md), "The radio on the Mushaf page"). With no sound none is said: an ayah is never guessed.
+  - **So it can differ from the ayah «افتح السورة التي تُتلى» opens at,** which is the air's own ayah, worked out from the schedule whether or not the radio plays. The two are the same ayah while this phone is on the air, which it is kept within 2 seconds of; a phone left off the air until a surah's end lights what it sounds.
+  - It is never shown as a number, and never sent.
 - **A file lost in its middle is opened anew by itself, once** (the owner, 25 December 2026: "whenever possible to solve we should solve it"; [errors.md](../errors.md), row L2). When the phone's player gives up on a file while it sounds, the radio says that it loads, opens the file again and joins the present: the listening goes on, and what was on air meanwhile is not heard. It is tried once for each loss: after sound has been heard again, a later loss is mended the same way.
 - **A sound that cannot be had ends the radio, and says so.** That is: a surah that cannot be fetched; a file the phone's player cannot open; and a file that was lost, opened anew, and gave up again before any sound came. Then the radio is over, once: nothing sounds and nothing more is tried until the person asks. It says «no connection» when that is what the source said, and «failed» otherwise: the phone's player does not say why it gave up on a file, so that is never said to be the connection.
 - **«مؤقت النوم», the radio's own.** It is another choice than the recitation's, kept apart on the phone; neither changes the other ("One sound" below).

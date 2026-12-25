@@ -31,6 +31,8 @@ data class CastMember(
  */
 object Cast {
     val topOwner = member("abdullah", Role.TopOwner, "عبد الله", "عبد الله الأمين", picture = 3, days = 400)
+
+    /** An owner who recites: the schedule starts with a live she set, as an owner may with no other role. */
     val owner = member("fatima", Role.Owner, "فاطمة", "فاطمة الزهراء", picture = 20, days = 380)
     val seniorModerator = member("yusuf", Role.SeniorModerator, "يوسف", "يوسف الحسن", picture = 7, days = 300)
     val otherSeniorModerator = member("maryam", Role.SeniorModerator, "مريم", "مريم الصالح", picture = 22, days = 250)

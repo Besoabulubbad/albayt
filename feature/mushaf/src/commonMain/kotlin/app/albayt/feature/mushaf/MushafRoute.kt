@@ -16,9 +16,12 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-/** The reader with its ViewModel and navigation; [MushafScreen] is the stateless part. */
+/**
+ * The reader with its ViewModel and navigation; [MushafScreen] is the stateless part. [openRadio] opens the radio's
+ * own page, from the words of the radio's dock.
+ */
 @Composable
-fun MushafRoute(key: MushafKey, navigator: Navigator) {
+fun MushafRoute(key: MushafKey, navigator: Navigator, openRadio: () -> Unit) {
     val viewModel: MushafViewModel = koinViewModel { parametersOf(key) }
     val share = koinInject<ShareSheet>()
     val motion = koinInject<MotionSettings>()
@@ -31,6 +34,7 @@ fun MushafRoute(key: MushafKey, navigator: Navigator) {
             MushafEffect.Back -> navigator.back()
             is MushafEffect.Open -> navigator.goTo(effect.key)
             MushafEffect.OpenDownloads -> navigator.goTo(DownloadsKey)
+            MushafEffect.OpenRadio -> openRadio()
             is MushafEffect.Share -> share.shareText(effect.text)
             is MushafEffect.Copy -> clipboard.setText(AnnotatedString(effect.text))
         }

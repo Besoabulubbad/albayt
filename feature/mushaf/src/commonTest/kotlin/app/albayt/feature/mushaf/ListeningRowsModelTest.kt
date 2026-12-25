@@ -331,6 +331,7 @@ class ListeningRowsModelTest {
             FakeScreenReader(),
             notes(quran),
             Analytics(sent),
+            silentRadio(),
         )
     }
 }

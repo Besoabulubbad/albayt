@@ -47,6 +47,7 @@ class MoreNoteModelTest {
         FakeScreenReader(),
         notes(quran, written),
         Analytics(sent),
+        silentRadio(),
     )
 
     @Test

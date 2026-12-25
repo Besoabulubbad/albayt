@@ -36,13 +36,15 @@ class LiveRulesTest {
     }
 
     @Test
-    fun `only a reciter sets a live`() {
+    fun `a reciter sets a live and so does an owner and nobody else`() {
         for (role in Role.entries) {
             val opening = openLive(LiveId("x"), Asker(PersonId("p"), role, DeviceId("d")), PLAN, null, START, SUBJECTS)
             when (role) {
-                Role.Reciter -> assertIs<Opening.Opened>(opening)
+                Role.Reciter, Role.Owner, Role.TopOwner -> assertIs<Opening.Opened>(opening)
                 Role.Visitor -> assertEquals(Opening.Refused(Refusal.NeedsAccount), opening)
-                else -> assertEquals(Opening.Refused(Refusal.NotAReciter), opening)
+                // Whether a «مشرف أول» or a «مشرف» may recite was not asked: they may not.
+                Role.Member, Role.Moderator, Role.SeniorModerator ->
+                    assertEquals(Opening.Refused(Refusal.NotAReciter), opening)
             }
         }
     }
@@ -359,6 +361,122 @@ class LiveRulesTest {
         assertNull(again.ask(moderator, StateAsk.End()).refusal())
     }
 
+    // An owner who recites (the owner, 26 December 2026: "Owner can").
+
+    private val owner = Kind.RecitingOwner.asker
+
+    @Test
+    fun `an owner begins a live he set and is its reciter without the reciter's role`() {
+        for (host in listOf(owner, Kind.TopOwner.asker)) {
+            val live = begun(by = host).with(moderator, listener)
+            assertEquals(Phase.Reciting, live.phase)
+            assertTrue(live.isReciter(host.id))
+            assertEquals(host.role, live.people.getValue(host.id).role)
+            assertEquals(listOf(Seat(host.id, host.device, micOpen = true)), live.stage)
+            // He is not among its listeners, and he alone has its button.
+            assertEquals(2, live.listeners)
+            val onBreak = live.go(host, StateAsk.StartBreak).go(host, ChatAsk.OpenChat)
+            assertEquals(
+                Phase.Reciting,
+                onBreak.go(host, PlaceAsk.ShowAyah(FIRST_AYAH)).go(host, StateAsk.Resume).phase,
+            )
+            assertEquals(Phase.AfterChat, onBreak.go(host, StateAsk.End(keepChat = true)).phase)
+        }
+        // Another owner in his live is a moderator there, and not its reciter.
+        val another = Kind.Owner.asker
+        val live = begun(by = owner).with(another)
+        assertEquals(Refusal.NotTheReciter, live.ask(another, StateAsk.StartBreak).refusal())
+        assertEquals(Refusal.ReciterIsHere, live.ask(another, StateAsk.End()).refusal())
+        assertEquals(Refusal.NotTheReciter, opened(by = owner).ask(another, StateAsk.Begin).refusal())
+    }
+
+    @Test
+    fun `an owner who recites keeps a moderator's acts and is nudged but does not nudge`() {
+        val live = Worlds.ofAnOwner.onBreak
+        val acts = listOf(
+            StageAsk.Accept(Kind.HandUp.id),
+            StageAsk.Mute(Others.speaker.id),
+            StageAsk.TakeDown(Others.speaker.id),
+            StageAsk.Remove(Others.writer.id),
+            ChatAsk.DeleteMessage(Others.plain),
+            ChatAsk.StopWriting(Others.writer.id),
+            ChatAsk.Keep(Reported.AMessage(Others.reported)),
+        )
+        for (ask in acts) assertNull(live.ask(owner, ask).refusal(), "$ask")
+        // The nudge is to him: the moderators' reaches him alone, and he has none to give.
+        val reciting = Worlds.ofAnOwner.reciting
+        assertEquals(Refusal.NotForTheReciter, reciting.ask(owner, PlaceAsk.Nudge(FIRST_AYAH)).refusal())
+        assertEquals(Refusal.NotForTheReciter, reciting.ask(owner, PlaceAsk.TakeBackNudge).refusal())
+        val nudged = reciting.ask(moderator, PlaceAsk.Nudge(FIRST_AYAH))
+        assertEquals(listOf(Tell(Audience.TheReciter, Notice.Nudged(FIRST_AYAH, null))), nudged.tell)
+        // Nobody mutes, takes down, stops or removes him, another owner neither.
+        for (ask in listOf(
+            StageAsk.Mute(owner.id),
+            StageAsk.TakeDown(owner.id),
+            StageAsk.Remove(owner.id),
+            ChatAsk.StopWriting(owner.id),
+        )) {
+            for (who in listOf(moderator, Kind.Owner.asker, Kind.TopOwner.asker)) {
+                assertEquals(Refusal.NotTheReciterEver, live.ask(who, ask).refusal(), "$ask by ${who.role}")
+            }
+        }
+        // His microphone stays open and his seat is his, as any reciter's.
+        assertEquals(Refusal.NotForTheReciter, live.ask(owner, StageAsk.CloseMic).refusal())
+        assertEquals(Refusal.NotForTheReciter, live.ask(owner, StageAsk.ComeDown).refusal())
+    }
+
+    @Test
+    fun `an owner who recites and goes away is a reciter who is away`() {
+        val members = (1..3).map { member("m$it") }
+        val live = begun(by = owner).with(moderator, *members.toTypedArray()).drop(owner)
+        assertEquals(Phase.Reciting, live.wait(9.seconds).phase)
+        val away = live.wait(10.seconds)
+        assertEquals(Phase.ReciterAway, away.phase)
+        // A moderator holds it open, holds the chat's switch and may end it; when he returns it is a break.
+        assertEquals(Phase.ReciterAway, away.wait(24.hours).phase)
+        assertTrue(away.go(moderator, ChatAsk.OpenChat).chat.open)
+        assertEquals(EndReason.ByAModerator, away.go(moderator, StateAsk.End()).endReason)
+        val back = away.ask(owner, PresenceAsk.Enter())
+        assertEquals(Phase.Break, back.done().phase)
+        assertTrue(everyone(Notice.ReciterIsBack) in back.tell)
+        // He does not count as the moderator who keeps his own live open: with no other, it ends by itself.
+        val alone = begun(by = owner).with(*members.toTypedArray()).drop(owner)
+        assertEquals(Phase.ReciterAway, alone.wait(10.minutes - 1.seconds).phase)
+        assertEquals(EndReason.ReciterAway, alone.wait(10.minutes).endReason)
+    }
+
+    @Test
+    fun `an owner who is made a member while he recites is away from that second`() {
+        val live = begun(by = owner).with(moderator, listener)
+        val outcome = live.decide(Event.RoleChanged(owner.id, Role.Member, live.asOf))
+        assertEquals(Phase.ReciterAway, outcome.state.phase)
+        val member = owner.copy(role = Role.Member)
+        assertEquals(Refusal.NotTheReciter, outcome.state.ask(member, StateAsk.Resume).refusal())
+        // He has lost the owner's tools with the role, and his seat stays a seat.
+        assertEquals(Refusal.NotAModerator, outcome.state.ask(member, StageAsk.Remove(listener.id)).refusal())
+        assertTrue(outcome.state.seatOf(owner.id) != null)
+        // Before it began, the same change leaves a live he cannot begin.
+        val unbegun = opened(by = owner).decide(Event.RoleChanged(owner.id, Role.Member, START)).state
+        assertEquals(Refusal.NotAReciter, unbegun.ask(member, StateAsk.Begin).refusal())
+    }
+
+    @Test
+    fun `a reciter the server makes an owner stays his live's reciter and one made a moderator does not`() {
+        val live = begun().with(moderator, listener)
+        val promoted = live.decide(Event.RoleChanged(reciter.id, Role.Owner, live.asOf)).state
+        assertEquals(Phase.Reciting, promoted.phase)
+        val asOwner = reciter.copy(role = Role.Owner)
+        assertTrue(promoted.isReciter(reciter.id))
+        assertEquals(Phase.Break, promoted.go(asOwner, StateAsk.StartBreak).phase)
+        // Whether a «مشرف أول» may recite was not asked: a reciter made one is a reciter no longer.
+        val moved = live.decide(Event.RoleChanged(reciter.id, Role.SeniorModerator, live.asOf)).state
+        assertEquals(Phase.ReciterAway, moved.phase)
+        assertEquals(
+            Refusal.NotTheReciter,
+            moved.ask(reciter.copy(role = Role.SeniorModerator), StateAsk.Resume).refusal(),
+        )
+    }
+
     // Roles inside a live.
 
     @Test
@@ -524,7 +642,8 @@ class LiveRulesTest {
 
     @Test
     fun `the kept chat closes when nobody who holds its switch is in it`() {
-        val holders = Kind.entries.filter { it.role.moderates || it == Kind.Reciter }.map { it.asker }
+        val holders = Kind.entries.filter { it.role.moderates && it != Kind.RecitingOwner || it == Kind.Reciter }
+            .map { it.asker }
         val last = holders.dropLast(1).fold(Worlds.afterChat) { live, who -> live.go(who, PresenceAsk.Leave) }
         assertEquals(Phase.AfterChat, last.phase)
         assertEquals(Phase.Ended, last.go(holders.last(), PresenceAsk.Leave).phase)

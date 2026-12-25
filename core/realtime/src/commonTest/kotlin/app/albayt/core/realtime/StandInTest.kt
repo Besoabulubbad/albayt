@@ -4,9 +4,11 @@ import app.albayt.core.common.Cause
 import app.albayt.core.live.ChatAsk
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.LiveNumbers
+import app.albayt.core.live.LocalDay
 import app.albayt.core.live.MessageId
 import app.albayt.core.live.Notice
 import app.albayt.core.live.Phase
+import app.albayt.core.live.Plan
 import app.albayt.core.live.Portion
 import app.albayt.core.live.PresenceAsk
 import app.albayt.core.live.Refusal
@@ -48,6 +50,8 @@ class StandInTest {
     private fun StandInPhone.view() = assertIs<LiveLink.In>(lives.state.value).seen.view
 
     private fun StandInPhone.known() = assertIs<ScheduleState.Known>(schedule.state.value)
+
+    private fun StandInPhone.faces() = assertIs<LiveLink.In>(lives.state.value).seen.faces
 
     @Test
     fun `the house starts with a few people of each role each with a number of their own`() = runTest {
@@ -127,6 +131,38 @@ class StandInTest {
         assertEquals(Cast.reciter.name, lives.first().reciter.name)
         assertTrue(lives.all { it.phase == Phase.Scheduled && it.listeners == 0 })
         assertEquals(lives.map { it.at }, lives.map { it.at }.sortedBy { it?.ms })
+        // One of them is an owner's, who recites with no other role.
+        assertEquals(listOf(Cast.reciter.id, Cast.otherReciter.id, Cast.owner.id), lives.map { it.reciter.id })
+    }
+
+    @Test
+    fun `an owner begins the live she set and is its reciter and an owner still`() = runTest {
+        val house = StandInHouse()
+        val owner = house.phone("owner").apply { signInAs(Cast.owner) }
+        val listener = house.phone("sara").apply { signInAs(Cast.sara) }
+        val friday = owner.known().lives.single { it.reciter.id == Cast.owner.id }
+        assertEquals(Answer.Done(Unit), owner.lives.ask(friday.id, StateAsk.Begin))
+        listener.lives.ask(friday.id, PresenceAsk.Enter())
+        val view = owner.view()
+        assertEquals(Phase.Reciting, view.phase)
+        assertTrue(view.me.isReciter)
+        assertTrue(view.me.moderates, "she loses nothing an owner may do")
+        assertEquals(Role.Owner, view.me.role)
+        assertEquals(listOf(Cast.owner.id), view.stage.filter { it.micOpen }.map { it.person })
+        assertEquals(Cast.owner.name, listener.faces().getValue(listener.view().reciter).name)
+        assertEquals(Answer.Done(Unit), owner.lives.ask(friday.id, StateAsk.StartBreak))
+        assertEquals(Phase.Break, listener.view().phase)
+        // The owner's page is hers all the while, and a «قارئ» has no hand in her live.
+        assertNotNull(owner.house.everyone().valueOrNull())
+        val reciter = house.phone("ahmad").apply { signInAs(Cast.reciter) }
+        assertEquals(Answer.Refused(Refusal.NotInTheLive), reciter.lives.ask(friday.id, StateAsk.Resume))
+        // Another owner sets one of his own; a «مشرف أول», a moderator and a member cannot.
+        val plan = Plan("تلاوة", Portion.Hizb(2), LocalDay(0), minute = 0)
+        assertNotNull(house.phone("top").apply { signInAs(Cast.topOwner) }.schedule.set(plan, null).valueOrNull())
+        for (member in listOf(Cast.seniorModerator, Cast.moderator, Cast.sara)) {
+            val phone = house.phone(member.id.value + "-2").apply { signInAs(member) }
+            assertEquals(Answer.Refused(Refusal.NotAReciter), phone.schedule.set(plan, null), "${member.role}")
+        }
     }
 
     @Test

@@ -64,10 +64,20 @@ data class MushafUiState(
      */
     val listening: ListeningRows? = null,
     val choosing: ListeningRow? = null,
-    /** The recitation, the playing surah's name for the mini player, and a page to turn to as it moves on. */
+    /**
+     * The recitation, the playing surah's name for the mini player, and a page to turn to as it moves on, or as
+     * the radio does.
+     */
     val playback: PlaybackState = PlaybackState(),
     val playingSurah: String? = null,
     val follow: Int? = null,
+    /**
+     * The radio while the wish to hear it holds (docs/specs/screens/reader.md, "The radio on the Mushaf page"): its
+     * dock stands in the player bar's slot. Null while it is off or has failed. [onAirAyah] is the ayah on air
+     * while the radio is heard and its place is known, lit as a recited ayah is; null whenever it is not known.
+     */
+    val radio: RadioOnPage? = null,
+    val onAirAyah: AyahKey? = null,
     /**
      * The reading settings as kept on the device; null until they are read. The reader draws nothing before, so a
      * page never opens in one look and jumps to another.
@@ -80,6 +90,14 @@ data class MushafUiState(
     val barHidden: Boolean = false,
     val screenReader: Boolean = false,
 ) : UiState {
+    /**
+     * The ayah that is lit on its page: the one being recited; while the radio plays, the one on air, or none when
+     * its place is not known; and with no sound under way, the verse a jump landed on. While a sound is under way
+     * the arrival verse is not lit: a still ayah beside a sound that moves reads as the ayah being heard.
+     */
+    val lit: AyahKey?
+        get() = playback.current ?: if (radio != null) onAirAyah else highlight
+
     val sheetOpen: Boolean
         get() = settingsOpen || askMobileData || moreOpen && note != null || collecting != null
 
@@ -121,6 +139,12 @@ data class NewName(val text: String = "", val taken: Boolean = false) {
     /** Whether the collection can be made: something of the name shows, and no collection has it. */
     val usable: Boolean get() = !taken && CollectionNames.kept(text) != null
 }
+
+/**
+ * The radio as its dock in the reader says it: [heard] once sound comes, and until then its sound is on its way;
+ * [surah] is the name of the surah on air, null while it is not heard or its name cannot be read. Never an ayah.
+ */
+data class RadioOnPage(val heard: Boolean = false, val surah: String? = null)
 
 /** A tap outside the words with nothing selected: it hides the bar if it shows, and shows it if hidden. */
 internal fun MushafUiState.barTapped(): MushafUiState = if (barHeld) this else copy(barHidden = !barHidden)
@@ -197,9 +221,10 @@ data class ListeningRows(
 
 /**
  * The line of confirmation after an action (design v10 Q3c). [Saved] offers «أضف إلى مجموعة» and stays five
- * seconds; the others say what happened and stay four.
+ * seconds; the others say what happened and stay four. [RadioFailed] and [RadioNeedsConnection] say why the radio
+ * that was playing under the page is over, in the words of its own page (R1).
  */
-enum class Notice { Saved, Removed, Copied, CopiedMany, ListeningUnavailable }
+enum class Notice { Saved, Removed, Copied, CopiedMany, ListeningUnavailable, RadioFailed, RadioNeedsConnection }
 
 sealed interface MushafIntent : UiIntent {
     /** [page] is on screen; [turned] when the reader swiped to it (it then becomes the reading's place). */
@@ -256,8 +281,14 @@ sealed interface MushafIntent : UiIntent {
     data object PlaySelection : Listen
     data class Player(val control: PlayerControl) : Listen
 
-    /** The page turned to follow the recitation. */
+    /** The page turned to follow the recitation, or the radio. */
     data object Followed : Listen
+
+    /** Stop on the radio's dock: the radio ends, and the dock goes. */
+    data object StopRadio : Listen
+
+    /** A tap on the words of the radio's dock: the radio's own page. */
+    data object OpenRadio : Listen
 
     /** «أضف إلى مجموعة» (Q3d), which the line that says an ayah was saved opens. */
     sealed interface Collect : MushafIntent
@@ -305,6 +336,9 @@ sealed interface MushafEffect : UiEffect {
     /** Open [key] on top of the reader; back returns to the page. */
     data class Open(val key: AppNavKey) : MushafEffect
     data object OpenDownloads : MushafEffect
+
+    /** The radio's own page (R1), from the words of the radio's dock. */
+    data object OpenRadio : MushafEffect
     data class Share(val text: String) : MushafEffect
     data class Copy(val text: String) : MushafEffect
 }

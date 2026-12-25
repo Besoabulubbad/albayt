@@ -42,6 +42,13 @@ enum class Role {
      */
     val holdsARole: Boolean get() = signedIn && this != Member
 
+    /**
+     * May set and begin a live, and is then that live's reciter: a «قارئ», and an owner, who needs no other role for
+     * it and loses nothing an owner may do (the owner, 26 December 2026: "Owner can"). Nobody else: whether a
+     * «مشرف أول» or a «مشرف» may recite was not asked.
+     */
+    val recites: Boolean get() = this == Reciter || isOwner
+
     /** May give and take the reciter's role, so also reads and answers the requests for it (ADR 0054). */
     val givesTheRecitersRole: Boolean get() = this == SeniorModerator || isOwner
 
