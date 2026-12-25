@@ -16,6 +16,7 @@ kotlin {
             implementation(project(":core:data"))
             implementation(project(":core:quran"))
             implementation(project(":core:audio"))
+            implementation(libs.kotlinx.datetime) // the test clock's time zone
         }
         // The reader's interaction tests (docs/testing/quran.md): real swipes through Compose's test rule.
         named("androidHostTest").dependencies {

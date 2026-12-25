@@ -14,15 +14,20 @@ import app.albayt.core.domain.AyahActions
 import app.albayt.core.domain.CollectionNames
 import app.albayt.core.domain.Downloads
 import app.albayt.core.domain.Listening
+import app.albayt.core.domain.ListeningSettings
 import app.albayt.core.domain.MobileData
 import app.albayt.core.domain.MushafOrder
 import app.albayt.core.domain.PageTheme
 import app.albayt.core.domain.ReadMushaf
 import app.albayt.core.domain.ReaderSettings
+import app.albayt.core.domain.UntilAnswer
+import app.albayt.core.domain.settingValue
 import app.albayt.core.model.AyahKey
+import app.albayt.core.model.ListenUntil
 import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.PlaybackState
+import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
@@ -37,6 +42,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import kotlin.time.Duration
 
 /**
  * Opens at the key's verse or page, or where the Mushaf reading was left (docs/specs/screens.md §4). Pages load around
@@ -45,6 +51,9 @@ import kotlinx.coroutines.launch
  * What is done with the selected ayahs is counted (tracking plan, Q4 and Q6): that an ayah was selected, which action
  * of the bar was used, a bookmark set or taken off, a collection made and an ayah put in one. Never which ayah, which
  * surah, or a collection's name. So is a reading setting that changed (Q12): which one, and the choice's code.
+ *
+ * «استمع حتى» and «مؤقت النوم» are the player's ([ListeningSettings]): the reader shows what the player holds and
+ * hands it each choice.
  */
 @Suppress("LongParameterList") // where it opens, and one for each thing the reader asks of the app
 class MushafViewModel(
@@ -54,6 +63,7 @@ class MushafViewModel(
     private val network: NetworkInfo,
     private val settings: ReaderSettings,
     private val listening: Listening,
+    private val listeningSettings: ListeningSettings,
     private val downloads: Downloads,
     private val screenReader: ScreenReader,
     private val analytics: Analytics,
@@ -81,6 +91,7 @@ class MushafViewModel(
             combine(settings.margins, settings.theme, settings.hideBars, settings.keepScreenOn, ::ReadingLook)
                 .collect { setState { copy(look = it) } }
         }
+        viewModelScope.launch { listeningRows().collect { setState { copy(listening = it) } } }
         viewModelScope.launch { screenReader.on.collect { on -> setState { copy(screenReader = on) } } }
         // What holds the top bar on screen also brings it back: when it lets go, the bar is there and waits again.
         viewModelScope.launch {
@@ -177,8 +188,9 @@ class MushafViewModel(
     private fun used(action: AyahAction) = analytics.log(AnalyticsEvent.AyahActionTap(action))
 
     private fun reading(intent: MushafIntent.Reading) = when (intent) {
-        is MushafIntent.Settings -> setState { copy(settingsOpen = intent.open) }
+        is MushafIntent.Settings -> setState { copy(settingsOpen = intent.open, choosing = null) }
         is MushafIntent.Choose -> choose(intent.choice)
+        is MushafIntent.ListeningChoices -> setState { copy(choosing = intent.row.takeIf { settingsOpen }) }
         is MushafIntent.AnswerMobileData -> {
             setState { copy(askMobileData = false) }
             viewModelScope.launch { downloads.allowMobileData(intent.allow) }
@@ -200,6 +212,7 @@ class MushafViewModel(
     private fun choose(choice: ReadingChoice) {
         val look = currentState.look ?: return
         when (choice) {
+            is ReadingChoice.Listening -> return chooseListening(choice)
             is ReadingChoice.Margins -> Unit
             is ReadingChoice.Theme -> counted(Setting.PageColour, choice.theme.code(), choice.theme != look.theme)
             is ReadingChoice.KeepScreenOn ->
@@ -212,6 +225,49 @@ class MushafViewModel(
                 is ReadingChoice.Theme -> settings.setTheme(choice.theme)
                 is ReadingChoice.KeepScreenOn -> settings.setKeepScreenOn(choice.on)
                 is ReadingChoice.HideBars -> settings.setHideBars(choice.on)
+                is ReadingChoice.Listening -> Unit
+            }
+        }
+    }
+
+    /**
+     * The two listening rows as the player holds them. The time left on a counting timer is given in whole minutes,
+     * so the row changes once a minute and not every second; a timer that was just turned off has none.
+     */
+    private fun listeningRows() = combine(
+        listeningSettings.until,
+        listeningSettings.sleepTimer,
+        listeningSettings.sleepLeft.map { it?.wholeMinutesLeft() }.distinctUntilChanged(),
+    ) { until, timer, left ->
+        ListeningRows(
+            until = until,
+            untilSurah = (until as? ListenUntil.Ayah)?.let { listening.surahName(it.key.surah) },
+            sleepTimer = timer,
+            sleepMinutesLeft = left.takeIf { timer != SleepTimer.Off },
+        )
+    }
+
+    /**
+     * «استمع حتى» or «مؤقت النوم» was chosen in its row's sheet: the player keeps it, a recitation under way takes
+     * it, and «إعدادات القراءة» shows again. The rows then say what the player holds, not what was pressed.
+     *
+     * One that the player kept and that differs from what it held is counted (tracking plan, `setting_change`). A
+     * timer chosen again still goes to the player, which starts the time of one that is counting again.
+     */
+    private fun chooseListening(choice: ReadingChoice.Listening) {
+        val held = currentState.listening ?: return
+        setState { copy(choosing = null) }
+        viewModelScope.launch {
+            when (choice) {
+                is ReadingChoice.Until -> {
+                    val until = choice.end.until
+                    val kept = listeningSettings.setUntil(until) == UntilAnswer.Kept
+                    counted(Setting.ListenUntil, until.settingValue, kept && until != held.until)
+                }
+                is ReadingChoice.Sleep -> {
+                    listeningSettings.setSleepTimer(choice.timer)
+                    counted(Setting.SleepTimer, choice.timer.settingValue, choice.timer != held.sleepTimer)
+                }
             }
         }
     }
@@ -509,3 +565,11 @@ class MushafViewModel(
     private fun parseVerse(text: String): AyahKey? =
         text.split(':').mapNotNull { it.toIntOrNull() }.takeIf { it.size == 2 }?.let { AyahKey(it[0], it[1]) }
 }
+
+/**
+ * The time left on a timer in whole minutes, the minute under way counted: 61 seconds are 2 minutes, 60 are 1, and
+ * only no time at all is 0.
+ */
+internal fun Duration.wholeMinutesLeft(): Int = ((inWholeSeconds + SECONDS_PER_MINUTE - 1) / SECONDS_PER_MINUTE).toInt()
+
+private const val SECONDS_PER_MINUTE = 60L

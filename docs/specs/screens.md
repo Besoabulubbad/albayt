@@ -49,10 +49,11 @@ Built 24 December 2026, as the board draws it.
 - Where the bar is 420 dp wide or more (a phone on its side, a tablet) the caption sits beside the controls on one row.
 - **× replaces the long press** that used to stop the recitation: nothing in the reader's player exists only as a long press any more (brief, "Removed").
 - The speed's text follows the text size only as far as its target holds it, so a sixth control is never pushed off the bar.
+- **It takes the page's side** (25 December 2026): where «لون الصفحة» sets the page apart from the app, the bar is dark on a dark page and light on a light one, like everything else that stands on the paper («إعدادات القراءة», below). The dock under the other pages keeps the app's look.
 
 **«استمع حتى» and «مؤقت النوم»: what the player does (Q5's two listening rows)**
 
-The player's part is built, 24 December 2026. The two rows themselves are not drawn yet: they join the sheet of reading settings, and until then both settings hold what the design gives them before anyone chooses.
+The player's part is built, 24 December 2026. The two rows are in the sheet of reading settings since 25 December 2026 («إعدادات القراءة», "The two listening rows", below); until the person chooses there, both settings hold what the design gives them.
 
 - **«استمع حتى» says where a recitation that runs on stops by itself:** نهاية السورة (until the person chooses), نهاية الحزب, نهاية الربع, or آية أختارها. The surah, the hizb or the quarter is the one the ayah being recited is in. Before this, «استمع» on one ayah ran on from surah to surah, to the end of the Mushaf.
   - **It governs the recitation of one selected ayah,** which runs on from it. Several selected ayahs are recited exactly, and end with their last one, whatever the setting says.
@@ -78,12 +79,11 @@ The player's part is built, 24 December 2026. The two rows themselves are not dr
   - **Changed while a recitation plays,** the new time counts from the moment of the choice, and «متوقف» ends the count.
   - **The time left** can be read for the row, in whole seconds. It is zero while the last ayah is heard out, and there is none while no timer counts.
 - **Both are kept on the phone only.**
-- **Counted** ([tracking plan](../analytics/tracking-plan.md), "When listening is counted"): `audio_play` when a recitation starts and `audio_stop` when it is over, with `finished`, `sleep_timer`, `user` or `error` and the time it sounded. The two `setting_change` events are sent by the rows, when they are drawn.
+- **Counted** ([tracking plan](../analytics/tracking-plan.md), "When listening is counted"): `audio_play` when a recitation starts and `audio_stop` when it is over, with `finished`, `sleep_timer`, `user` or `error` and the time it sounded. The two `setting_change` events are sent by the rows.
 
 **Not built yet**
 
-- **The two rows,** and the place where each choice is made: the design ends them in arrows and draws no further (stage 2 map, open point 13).
-- **Choosing the ayah** for «آية أختارها». The player takes any ayah; no screen offers one yet.
+- **Choosing the ayah** for «آية أختارها». The player takes any ayah; no screen offers one yet. An ayah is best picked on the page itself: it will be chosen from the ayah's own «المزيد», in a later version.
 - **`other_sound`** as a reason: nothing in the app stops a recitation for another sound until the radio exists.
 
 **The reader's bars (Q2)**
@@ -139,18 +139,18 @@ Built 24 December 2026, by point B.6 of the design's answers. Where that point i
 
 **«إعدادات القراءة» (Q5)**
 
-Built 24 December 2026, as the board draws it, without its two listening rows (below). Where the board is silent, what was chosen is in [design-requests.md](../design-requests.md), "Decided, not asked".
+Built 24 December 2026, as the board draws it; its two listening rows on 25 December 2026. Where the board is silent, what was chosen is in [design-requests.md](../design-requests.md), "Decided, not asked".
 
 - **The reader's ⋮ opens it,** and nothing else does in this version: it is the reader's own sheet, and the index's menu does not hold it.
-- **What it holds, in order:** the title; «لون الصفحة» (كالتطبيق، فاتح، داكن); «الهوامش» (ضيقة، عادية); then one list of three rows: «أبقِ الشاشة مضيئة» with its switch, «أخفِ الأشرطة وحدها» with «بعد ٤ ثوانٍ» and its switch, and «التنزيلات» with one line that says where the Mushaf's pages are, and an arrow.
+- **What it holds, in order:** the title; «لون الصفحة» (كالتطبيق، فاتح، داكن); «الهوامش» (ضيقة، عادية); then one list of five rows: «استمع حتى» and «مؤقت النوم», each with what is chosen under its name and an arrow ("The two listening rows", below); «أبقِ الشاشة مضيئة» with its switch; «أخفِ الأشرطة وحدها» with «بعد ٤ ثوانٍ» and its switch; and «التنزيلات» with one line that says where the Mushaf's pages are, and an arrow.
   - «الهوامش» is not on the board. It is built, so it stays (design answers, "One printing"), right after «لون الصفحة», with the page's other look.
   - A switch is its whole row. A screen reader hears the row's name and «مفعّل» or «مغلق»; each label over a choice is a heading, and the chosen part says that it is chosen.
-- **Every change applies at once and is kept on the device** (`ReaderSettings`). Choosing does not close the sheet.
+- **Every change applies at once and is kept on the device** (`ReaderSettings`; the two listening rows in the player's own settings, `ListeningSettings`). Choosing does not close the sheet.
 - **The look is read before the reader draws anything:** its page never opens in one look and jumps to another. The page's colour is read before the app draws at all, with the app's own look.
 - **«لون الصفحة» changes the Mushaf page's own colours, and nothing of the app's look.** «كالتطبيق» is the default: the page is light in a light app and dark in a dark one. «فاتح» and «داكن» give the page its light or dark set whatever the app's look (`mushafPage`, eight colours a side).
   - **With the page:** its paper and ink, the bands behind a selected and a recited ayah, the surah band, the frame of pages 1 and 2, the line over the page, the page bar, the line of the fonts' progress, and the top bar's icons, which are drawn on the paper.
-  - **On the page's side too,** since they stand on the paper with no ground of their own, or are filled with the ink of the ground under them: the words and the button of a page that could not be opened, the focus ring of the top bar's controls, the ayah bar and the line of confirmation. On a dark page in a light app they look as they do in a dark app.
-  - **The app's look, as everywhere:** every sheet, «إعدادات القراءة» itself included, and the player bar. They have a ground of their own.
+  - **On the page's side too,** since they stand on the paper: the words and the button of a page that could not be opened, the focus ring of the top bar's controls, the ayah bar and the line of confirmation, which are filled with the ink of the ground under them, and the reader's player bar, which stands in the page's own column between the page and its page bar. On a dark page in a light app they look as they do in a dark app: a dark page does not carry a white player bar.
+  - **The app's look, as everywhere:** every sheet, «إعدادات القراءة» itself included. A sheet comes over the scrim, not on the paper. The dock under every other page is the app's too.
   - **Behind the phone's own bars,** in the reader, the ground is the page's paper in that colour, and the bars' icons are light on a dark page and dark on a light one. Outside the reader both are the app's, as before. On the iPhone the icons do not follow the page yet (below).
 - **«أبقِ الشاشة مضيئة» is on until the person turns it off.** While it is on, the phone does not dim or lock by itself as long as the reader is the screen in front.
   - It is let go the moment the reader is left (Back, or another page opened over it, such as the search or «التنزيلات»), the moment the app goes to the background, and the moment the switch is turned off. It is held again when the reader comes back to the front.
@@ -162,12 +162,33 @@ Built 24 December 2026, as the board draws it, without its two listening rows (b
 - **What left the sheet:** «تنزيل الخط» with its line, its size and the choice «Wi-Fi فقط» or «أي شبكة». They are in «التنزيلات», which holds the app's one choice of networks. The reader's one question on mobile data now says so, in the words of Q10b: «نزّل صفحات المصحف», «نحو ٥١ م.ب تُنزَّل مرة واحدة ، لترى الصفحة كما طُبعت. ويمكنك تغيير ذلك من التنزيلات.»
 - **Its size.** The sheet is as tall as what it holds and never more than nine tenths of the screen; on a short screen or at large text its content scrolls inside it (Z5). It has no main button, so nothing is pinned.
 - **Other states.** Everything here is on the phone: nothing loads, nothing needs a connection or an account, and there is no empty form. A choice cannot fail in a way a person could act on.
-- **Counted** (tracking plan, `setting_change`): `page_colour` (`app`, `light`, `dark`), `keep_screen_on` and `hide_bars` (`on`, `off`), once each time the setting changes. A choice made again is no change and sends nothing. «الهوامش» is not in the plan and sends nothing.
+- **Counted** (tracking plan, `setting_change`): `page_colour` (`app`, `light`, `dark`), `keep_screen_on` and `hide_bars` (`on`, `off`), `listen_until` (`surah_end`, `hizb_end`, `quarter_end`) and `sleep_timer` (`off`, `15`, `30`, `60`), once each time the setting changes. A choice made again is no change and sends nothing. «الهوامش» is not in the plan and sends nothing.
+
+**The two listening rows (Q5)**
+
+Built 25 December 2026. What the player does with the two settings is in "«استمع حتى» and «مؤقت النوم»: what the player does", above; this is the rows. The board draws each as a row that ends in an arrow, and does not draw where the choice is made: what was chosen is in [design-requests.md](../design-requests.md), "Decided, not asked".
+
+- **The rows** stand first in the sheet's list, as the board orders them: the row's name, under it what is chosen in the row's quiet second line, and the arrow at the row's end. A long value goes onto a second line of its own; the name is never cut and the arrow keeps its place.
+  - They say what the player holds, read from its own settings, not what was last pressed. Until those are read the two rows are not drawn.
+  - A screen reader hears the row's name, then what is chosen, and that it is a button whose press is «تغيير الاختيار».
+- **A press opens the row's choices in a sheet that takes the place of «إعدادات القراءة».** It is the sheet of «أضف إلى مجموعة»: the row's name as its head, one list, and a still check on the choice that holds, which a screen reader hears as selected.
+  - **A press on a choice** chooses it and comes back to «إعدادات القراءة», where the row says it.
+  - **Back, or a tap beside the sheet,** comes back to «إعدادات القراءة» with nothing changed. So does a press on the choice that already holds, so there is always a way back on the sheet itself. One more Back closes the settings.
+  - With reduced motion the two sheets change places at once, as every sheet does.
+- **«استمع حتى» offers** نهاية السورة (until the person chooses), نهاية الحزب and نهاية الربع: the ends that need no picking. None of them can be refused by the player, whatever it is doing, so the sheet has no error to show.
+  - **«آية أختارها» is not offered here.** An ayah is best picked on the page itself: it will be chosen from the ayah's own «المزيد», in a later version.
+  - **If the player holds a chosen ayah all the same** (it can, and nothing in the app sets one yet), the row says it by its name, «آل عمران ، الآية ٢٠٠», and the sheet shows it as a fourth choice, «آية أختارها» with that name and the check. A press on it only goes back. Any of the three ends takes its place.
+- **«مؤقت النوم» offers** متوقف (until the person chooses), ١٥ دقيقة, ٣٠ دقيقة and ٦٠ دقيقة.
+  - **While a timer counts, the row says the time left** in place of what is chosen: «بقيت ١٢ دقيقة», in whole minutes, the minute under way counted («بقيت دقيقة واحدة» for the last sixty seconds). Once the time is up and the ayah being recited is heard to its end, it says «حتى نهاية الآية». The sheet says nothing else of the timer.
+  - The row changes once a minute, never every second, and is not announced by a screen reader as it changes.
+  - When the count ends (the timer stopped the recitation, the person stopped it, or the timer was turned off), the row says what is chosen again.
+  - **The time chosen again while it counts starts its time again,** as any change of the timer counts from the moment of the choice. It is not a change of the setting.
+- **Other states.** Both settings are on the phone: nothing loads, nothing needs a connection or an account, and there is nothing to be empty.
 
 **Not built yet**
 
 - **«الضغط على آية يفتح»** (أدوات الآية، الدراسة مباشرة): its second choice is «دراسة» (stage 3), and a choice of one is not a choice. Until then a tap on an ayah opens its tools, and `tap_opens` is not sent.
-- **The rows «استمع حتى» and «مؤقت النوم».** What the player does with them is built ("«استمع حتى» and «مؤقت النوم»: what the player does"); the rows, and the place where each choice is made, are still to come. They stand first in the list, over «أبقِ الشاشة مضيئة», as the board orders them.
+- **Picking an ayah for «استمع حتى»** («آية أختارها»): from the ayah's own «المزيد» on the page, in a later version. `chosen_ayah` is not sent until then.
 - **The row in the index's ⋮ menu** (the brief gives that menu «إعدادات القراءة» too). The sheet is in the reader's part of the app.
 - **The iPhone's status bar in the reader** keeps the app's side when «لون الصفحة» sets the page apart: its icons can be dark on a dark page. The iPhone gives the app the side of its whole window, not of its bars alone, and turning the window would turn the app's look with it.
 - **The reader's question on mobile data in Q10b's look** (the two buttons as the board draws them), and the line of progress under the top bar: only its words changed here.

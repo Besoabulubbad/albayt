@@ -150,7 +150,7 @@ internal fun CollectionSheets(
 
 /** The head of a sheet of the reader (the board's `t-sub` over the list of Q3d), a heading for a screen reader. */
 @Composable
-private fun SheetHead(text: String) {
+internal fun SheetHead(text: String) {
     BasicText(
         text,
         style = AppTheme.text.subhead.copy(color = AppTheme.colors.text),
@@ -223,7 +223,7 @@ private fun NameAsking(name: NewName, asking: Boolean, format: AppFormatter, onI
 
 /** [value], or the last one there was. */
 @Composable
-private fun <T : Any> lastOf(value: T?): T? {
+internal fun <T : Any> lastOf(value: T?): T? {
     val kept = remember { arrayOfNulls<Any>(1) }
     if (value != null) kept[0] = value
     @Suppress("UNCHECKED_CAST")

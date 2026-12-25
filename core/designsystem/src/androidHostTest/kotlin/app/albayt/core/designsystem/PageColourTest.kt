@@ -2,11 +2,13 @@ package app.albayt.core.designsystem
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.junit4.createComposeRule
+import app.albayt.core.designsystem.component.LocalReducedMotion
 import app.albayt.core.designsystem.tokens.AppPalette
 import app.albayt.core.designsystem.tokens.DarkPalette
 import app.albayt.core.designsystem.tokens.LightPalette
 import app.albayt.core.designsystem.tokens.MushafPaper
 import app.albayt.core.designsystem.tokens.MushafPapers
+import app.albayt.core.model.TextForm
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,6 +61,18 @@ class PageColourTest {
         show(ThemeMode.Dark, PageColor.Light)
         assertEquals(Seen(DarkPalette, MushafPapers.light, dark = true, darkPage = false), seen)
         assertEquals(Seen(LightPalette, MushafPapers.light, dark = false, darkPage = false), onPaper)
+    }
+
+    @Test
+    fun what_is_on_the_paper_changes_its_side_and_keeps_what_the_person_asked_for() {
+        var kept: Pair<TextForm, Boolean>? = null
+        compose.setContent {
+            AppTheme(ThemeMode.Light, pageColor = PageColor.Dark, textForm = TextForm.Bare, reducedMotion = true) {
+                OnPaper { kept = AppTheme.textForm to LocalReducedMotion.current }
+            }
+        }
+        compose.waitForIdle()
+        assertEquals(TextForm.Bare to true, kept, "the form of Quran text, and less motion")
     }
 
     private fun show(mode: ThemeMode, page: PageColor) {

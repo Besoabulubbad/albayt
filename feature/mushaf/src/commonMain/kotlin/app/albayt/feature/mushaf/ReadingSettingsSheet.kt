@@ -43,19 +43,19 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * «إعدادات القراءة» (design v10 Q5), the sheet the reader's ⋮ opens. In the board's order: «لون الصفحة», then
  * «الهوامش» with it, as the page's other look (the board does not draw it; it stays since it is built), then one list:
- * «أبقِ الشاشة مضيئة», «أخفِ الأشرطة وحدها» and «التنزيلات» with where the Mushaf's pages are. Every change applies at
- * once and is kept on the device.
+ * «استمع حتى» and «مؤقت النوم», each opening its choices ([ListeningRowsOfSettings]), «أبقِ الشاشة مضيئة», «أخفِ
+ * الأشرطة وحدها» and «التنزيلات» with where the Mushaf's pages are. Every change applies at once and is kept on the
+ * device.
  *
- * Not drawn yet: «الضغط على آية يفتح», whose second choice is «دراسة» (stage 3), and the rows «استمع حتى» and «مؤقت
- * النوم», which wait for the place where each choice is made (docs/specs/screens.md, «إعدادات القراءة»).
+ * Not drawn yet: «الضغط على آية يفتح», whose second choice is «دراسة» (stage 3; docs/specs/screens.md, «إعدادات
+ * القراءة»).
  */
 @Composable
 internal fun ReadingSettingsSheet(
     look: ReadingLook,
-    pages: PagesStatus,
+    rows: SettingsRows,
     format: AppFormatter,
-    onChoose: (ReadingChoice) -> Unit,
-    onDownloads: () -> Unit,
+    onIntent: (MushafIntent) -> Unit,
 ) {
     // The board's own gaps, where a sheet's parts are 12 apart: 8 under the title, 6 under a label, 10 between parts.
     Column(Modifier.fillMaxWidth()) {
@@ -73,7 +73,7 @@ internal fun ReadingSettingsSheet(
                 stringResource(Res.string.reader_theme_dark),
             ),
             selected = themes.indexOf(look.theme),
-            onSelect = { onChoose(ReadingChoice.Theme(themes[it])) },
+            onSelect = { onIntent(MushafIntent.Choose(ReadingChoice.Theme(themes[it]))) },
         )
         val margins = PageMargins.entries
         Choice(
@@ -83,10 +83,10 @@ internal fun ReadingSettingsSheet(
                 stringResource(Res.string.reader_margins_normal),
             ),
             selected = margins.indexOf(look.margins),
-            onSelect = { onChoose(ReadingChoice.Margins(margins[it])) },
+            onSelect = { onIntent(MushafIntent.Choose(ReadingChoice.Margins(margins[it]))) },
             modifier = Modifier.padding(top = Space.s10),
         )
-        Rows(look, pages, format, onChoose, onDownloads)
+        Rows(look, rows, format, onIntent)
     }
 }
 
@@ -109,18 +109,17 @@ private fun Choice(
     }
 }
 
-/** The sheet's list: the two switches, each a whole row to press, and the way to «التنزيلات». */
+/**
+ * The sheet's list: the two listening rows, the two switches, each a whole row to press, and the way to
+ * «التنزيلات».
+ */
 @Composable
-private fun Rows(
-    look: ReadingLook,
-    pages: PagesStatus,
-    format: AppFormatter,
-    onChoose: (ReadingChoice) -> Unit,
-    onDownloads: () -> Unit,
-) {
+private fun Rows(look: ReadingLook, rows: SettingsRows, format: AppFormatter, onIntent: (MushafIntent) -> Unit) {
     val on = stringResource(Res.string.reader_switch_on)
     val off = stringResource(Res.string.reader_switch_off)
+    val onChoose = { choice: ReadingChoice -> onIntent(MushafIntent.Choose(choice)) }
     RowList(Modifier.padding(top = Space.s10), inSheet = true) {
+        ListeningRowsOfSettings(rows.listening, format) { onIntent(MushafIntent.ListeningChoices(it)) }
         ListRow(
             stringResource(Res.string.reader_keep_screen_on),
             trailing = RowTrailing.Toggle(look.keepScreenOn, { onChoose(ReadingChoice.KeepScreenOn(it)) }, on, off),
@@ -134,9 +133,9 @@ private fun Rows(
         Divider()
         ListRow(
             stringResource(Res.string.reader_downloads),
-            subtitle = pages.words(format),
+            subtitle = rows.pages.words(format),
             trailing = RowTrailing.Chevron,
-            onClick = onDownloads,
+            onClick = { onIntent(MushafIntent.OpenDownloads) },
         )
     }
 }

@@ -10,9 +10,11 @@ import app.albayt.core.domain.PageTheme
 import app.albayt.core.domain.Passage
 import app.albayt.core.domain.ReaderPage
 import app.albayt.core.model.AyahKey
+import app.albayt.core.model.ListenUntil
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.PlaybackState
 import app.albayt.core.model.RecitationDownloads
+import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.SurahNameFont
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.navigation.AppNavKey
@@ -55,6 +57,13 @@ data class MushafUiState(
     val mobileData: MobileData = MobileData.NotAsked,
     val surahNames: SurahNameFont? = null,
     val settingsOpen: Boolean = false,
+    /**
+     * «استمع حتى» and «مؤقت النوم» as the player holds them (Q5); null until they are read, and their rows are not
+     * drawn before. [choosing] is the row whose choices stand in the place of «إعدادات القراءة», which is still
+     * open under them ([settingsOpen]).
+     */
+    val listening: ListeningRows? = null,
+    val choosing: ListeningRow? = null,
     /** The recitation, the playing surah's name for the mini player, and a page to turn to as it moves on. */
     val playback: PlaybackState = PlaybackState(),
     val playingSurah: String? = null,
@@ -145,7 +154,45 @@ sealed interface ReadingChoice {
     data class Theme(val theme: PageTheme) : ReadingChoice
     data class KeepScreenOn(val on: Boolean) : ReadingChoice
     data class HideBars(val on: Boolean) : ReadingChoice
+
+    /** A choice of one of the two listening rows, made in the row's own sheet: the settings show again after it. */
+    sealed interface Listening : ReadingChoice
+    data class Until(val end: ListenEnd) : Listening
+
+    /** A timer chosen again while it counts starts its time again; that is no change of the setting. */
+    data class Sleep(val timer: SleepTimer) : Listening
 }
+
+/** The two listening rows of «إعدادات القراءة» (design v10 Q5): each opens its own choices. */
+enum class ListeningRow { Until, SleepTimer }
+
+/**
+ * The ends «استمع حتى» offers here: the ones that need no picking. The surah, the hizb or the quarter is the one the
+ * ayah being recited is in. «آية أختارها» is not among them: an ayah is picked on the page, which is not built yet
+ * (docs/specs/screens.md, «إعدادات القراءة»), so nothing here can ask the player for an ayah it would refuse.
+ */
+enum class ListenEnd(val until: ListenUntil) {
+    Surah(ListenUntil.SurahEnd),
+    Hizb(ListenUntil.HizbEnd),
+    Quarter(ListenUntil.QuarterEnd),
+}
+
+/**
+ * The two listening rows as the player holds them: where a recitation that runs on stops ([until]) and the sleep
+ * timer ([sleepTimer]), both kept on the device.
+ *
+ * - [untilSurah] is the name of the surah of a chosen ayah, which the player may hold though no screen offers one
+ *   yet: the row says which ayah it is.
+ * - [sleepMinutesLeft] is the time left on a timer that is counting, in whole minutes with the minute under way
+ *   counted, and 0 while the last ayah is heard out; null while none counts. It changes once a minute, so a screen
+ *   reader is not told every second.
+ */
+data class ListeningRows(
+    val until: ListenUntil = ListenUntil.Default,
+    val untilSurah: String? = null,
+    val sleepTimer: SleepTimer = SleepTimer.Off,
+    val sleepMinutesLeft: Int? = null,
+)
 
 /**
  * The line of confirmation after an action (design v10 Q3c). [Saved] offers «أضف إلى مجموعة» and stays five
@@ -232,6 +279,12 @@ sealed interface MushafIntent : UiIntent {
     data class Choose(val choice: ReadingChoice) : Reading
 
     /**
+     * A listening row was pressed: the choices of [row] take the place of «إعدادات القراءة». With null they close
+     * without a choice, and the settings show again.
+     */
+    data class ListeningChoices(val row: ListeningRow?) : Reading
+
+    /**
      * The reader's one question about downloading the Mushaf's pages on mobile data (ADR 0013) was answered. The
      * answer is the app's choice of networks, which is changed afterwards in «التنزيلات».
      */
@@ -259,3 +312,6 @@ sealed interface MushafEffect : UiEffect {
  * ([progress], null until it is read), and what the rest waits for when they are not coming ([mobileData]).
  */
 internal data class PagesStatus(val progress: FontsProgress?, val mobileData: MobileData)
+
+/** What the list of «إعدادات القراءة» says beside the look: the two listening rows, and where the pages are. */
+internal data class SettingsRows(val listening: ListeningRows?, val pages: PagesStatus)

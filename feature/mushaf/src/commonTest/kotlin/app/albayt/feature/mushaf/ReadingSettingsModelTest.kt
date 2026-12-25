@@ -175,6 +175,7 @@ class ReadingSettingsModelTest {
         Network(metered = false),
         ReaderSettings(prefs),
         Listening(RecitationPlayer(Recitations(), Engine(), backgroundScope, tickMs = 100), quran),
+        listeningSettings(),
         Kept(Fonts()),
         FakeScreenReader(),
         Analytics(sent),

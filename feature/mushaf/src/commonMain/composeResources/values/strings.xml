@@ -60,6 +60,21 @@
     <!-- What a screen reader hears of a switch -->
     <string name="reader_switch_on">مفعّل</string>
     <string name="reader_switch_off">مغلق</string>
+    <!-- The two listening rows (Q5). The ends and «متوقف» are the board's and the brief's words; the time left and what a screen reader is told a press does are ours (design-requests, "Decided, not asked"). -->
+    <string name="reader_listen_until">استمع حتى</string>
+    <string name="reader_until_surah">نهاية السورة</string>
+    <string name="reader_until_hizb">نهاية الحزب</string>
+    <string name="reader_until_quarter">نهاية الربع</string>
+    <string name="reader_until_ayah">آية أختارها</string>
+    <string name="reader_sleep_timer">مؤقت النوم</string>
+    <string name="reader_sleep_off">متوقف</string>
+    <string name="reader_sleep_minutes">%1$s دقيقة</string>
+    <string name="reader_sleep_left_one">بقيت دقيقة واحدة</string>
+    <string name="reader_sleep_left_two">بقيت دقيقتان</string>
+    <string name="reader_sleep_left_few">بقيت %1$s دقائق</string>
+    <string name="reader_sleep_left_many">بقيت %1$s دقيقة</string>
+    <string name="reader_sleep_ending">حتى نهاية الآية</string>
+    <string name="reader_choice_change">تغيير الاختيار</string>
     <!-- Under «التنزيلات»: where the Mushaf's pages are, in the words of their row on that page -->
     <string name="reader_pages_here">الصفحات كلها على جهازك</string>
     <string name="reader_pages_coming">يُنزَّل ، %1$s من %2$s</string>

@@ -141,10 +141,14 @@ fun AppTheme(
  * - what has no ground of its own, so that it is read on that paper: the words and the button of a page that could
  *   not be opened, the focus ring of a control of the reader's top bar;
  * - what is filled with the ink of the ground under it, so that it stands out from that paper: the ayah bar and the
- *   line of confirmation, which are `text` with `bg` words.
+ *   line of confirmation, which are `text` with `bg` words;
+ * - the reader's player bar, which stands in the page's own column, between the page and its page bar: a dark page
+ *   does not carry a white bar.
  *
- * What has a ground of its own (a sheet over its scrim, the player bar with its fill and its outline) is not on
- * paper and keeps the app's look.
+ * A sheet comes over its scrim, not on the paper, and keeps the app's look. So does the dock under every other
+ * page, which is the app's.
+ *
+ * Only the side changes: the form of Quran text and the wish for less motion are the person's, and stay.
  */
 @Composable
 fun OnPaper(content: @Composable () -> Unit) {
@@ -152,7 +156,12 @@ fun OnPaper(content: @Composable () -> Unit) {
     if (dark == AppTheme.dark) {
         content()
     } else {
-        AppTheme(mode = if (dark) ThemeMode.Dark else ThemeMode.Light, content = content)
+        AppTheme(
+            mode = if (dark) ThemeMode.Dark else ThemeMode.Light,
+            textForm = AppTheme.textForm,
+            reducedMotion = LocalReducedMotion.current,
+            content = content,
+        )
     }
 }
 
