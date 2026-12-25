@@ -264,6 +264,30 @@ Every failure in the app is said in that shape. The first line is the task's own
 - **No blame, no exclamation mark, no emoji, and no verse or hadith** in any line (`copy-and-accessibility.md` §3).
 - **A failure in the middle of a page does not take the page.** A sound that fails keeps its player with the reason in it; a save that fails keeps the sheet and what was typed.
 
+### Solve it first, say it only when it cannot be solved
+
+The owner, 25 December 2026, on reading the list of causes: **"For the problems. Whenever possible to solve we should solve it."** So saying a failure well is the second thing, not the first. For every row of part 1 the order is:
+
+1. **The app solves it by itself, and says nothing,** when that is quick and sure: it tries again, fetches the file again, goes on from where it stopped.
+2. **If solving takes time, it says that it is being solved,** in the design's own words («انقطع الاتصال ، نعيد المحاولة.», «يُكمل وحده حين يعود الاتصال»), keeps the person's place, and goes on by itself when it can. Nothing is ended while it can still be solved.
+3. **Only when it cannot be solved by the app** does it say the cause's line and what the person can do, with the button.
+
+What solving means, cause by cause. Each version of part 4 builds this for its rows, and its tests prove the solving before the saying (the failure planted, then lifted, and the work goes on with no press):
+
+| Cause | What the app does by itself | When it stops trying and says so |
+|---|---|---|
+| `offline` | Waits for the connection and then does what was asked, with no second press: a search, a page's fonts, a recitation about to start, the update's question. What is on the phone is used first | At once on a page that can do nothing without a connection, with «أعد المحاولة»; and still goes on by itself when the connection is back |
+| `lost` | Keeps the place (the ayah and its moment, the bytes of a download) and goes on from it when the connection is back. A recitation is held, not ended: the bar stays, with «انقطع الاتصال ، نعيد المحاولة.» | When the person stops it, or after a wait long enough that going on by itself would surprise them (a recitation: a few minutes, the number set with its version); then «انقطع الاتصال ، فتوقفت التلاوة.» with «أعد المحاولة», which goes on from the same ayah |
+| `service` | Tries again a few times, each wait longer than the last, quietly. Uses what it holds already (a surah's address fetched before, an older answer that is still true) | After the tries; and never tries faster than the service allows (`429`) |
+| `storage` | Clears what it may clear without asking: its own temporary files and a half-fetched file that will be fetched again. Never deletes what the person downloaded or made | At once, for the rest: only the person can make room |
+| `file` | Deletes the damaged file and fetches it again, once, without a word. A file already kept on the phone that turns out damaged is fetched again by itself when a connection is there | When the second copy is damaged too: then the fault is at the source, and waiting or trying again is said truthfully |
+| `permission` | Nothing: a leave is the person's. It offers the way that needs no leave where there is one (the city from the list in place of the phone's place) | At once, with the way to the phone's settings |
+| `unexpected` | Tries the same work once more, where doing it twice can do no harm | When the second try fails; and it is reported (part 3) |
+| `gone` | Goes to the nearest thing that is still there (the shelf in place of a deleted collection; the list of cities) and says in one line why | Always says it, once, since the person asked for something by name |
+| `kept` | A damaged database: the app tries to read what can still be read into a new one before anything else, sets the damaged file aside and never deletes it. A newer version's file: nothing is touched | When rows could not be saved, it says how much was brought over and that the old file is kept aside. A newer version's file: at once, with «حدّث» |
+
+**What follows for the saved data (stage-3 map, points 34 and 35), decided the same day by engineering:** a damaged database is never deleted; it is set aside under a dated name, what can be read is carried into a new one, and the person is told. A newer version's file locks nothing but itself: the app opens on a page that says so with «حدّث», and does not close. A write that fails closes nothing: the thing stays on screen with «تعذّر الحفظ» and its cause.
+
 ### The nine causes
 
 | Cause, and its code | When | The line | From | The button |
