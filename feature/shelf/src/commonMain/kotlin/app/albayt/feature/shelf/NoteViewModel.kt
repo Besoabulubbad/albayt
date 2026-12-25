@@ -47,8 +47,9 @@ import kotlin.time.Duration.Companion.milliseconds
  *
  * What goes wrong (docs/specs/errors.md, rows H5 to H7). A page that cannot be read says its cause's line with
  * «أعد المحاولة». Once the field shows, a failure never takes the page, since the page holds what the person typed:
- * a keeping or a deleting that failed is said in a row over the field, with «أعد المحاولة», and the words stay in
- * the field. Work of this page that throws what nothing caught is answered the same two ways ([failed]).
+ * a keeping or a deleting that failed is said in a row under the field, with «أعد المحاولة», and the words stay in
+ * the field. Work of this page that throws what nothing caught takes the page only before the field shows
+ * ([failed]).
  */
 class NoteViewModel(
     private val place: NotePlace,
@@ -85,9 +86,6 @@ class NoteViewModel(
 
     /** How many times in a row the page could not be read: the second says more than the first. */
     private var failures = 0
-
-    /** What the page is doing with the note on the device now, so that a failure nothing caught is said as it. */
-    private var doing: NoteFailure? = null
 
     init {
         read()
@@ -177,18 +175,15 @@ class NoteViewModel(
     /**
      * What nothing caught, in any work of this page.
      * - Before the field shows, the page says so and «أعد المحاولة» reads it anew.
-     * - Once it shows, the page stays, with what was typed in its field. If the note was being kept or deleted, the
-     *   row over the field says which, with «أعد المحاولة»; other work (a page font being followed) says nothing
-     *   here, and is written down all the same.
+     * - Once it shows, the page stays as it is, with what was typed in its field, and the failure is written down.
+     *   A keeping or a deleting that fails does not come here: each answers by itself ([Notes.keep],
+     *   [Notes.delete]) and is said in the row under the field. What is left is a page font being followed, and a
+     *   verse without its font is drawn with the fallback.
      */
     override fun failed(cause: Cause) {
-        if (currentState.note !is ScreenState.Content) {
-            unread(ScreenState.Error(AppError.Unexpected()), Problem.of(cause, again()))
-            return
-        }
-        val undone = doing ?: return
-        doing = null
-        setState { copy(failed = undone) }
+        // A reading that has said it failed says it once, however many of its pieces failed with it.
+        if (currentState.note is ScreenState.Content || currentState.problem != null) return
+        unread(ScreenState.Error(AppError.Unexpected()), Problem.of(cause, again()))
     }
 
     /** The field's words, kept to a note's length. They are kept on the device a moment after. */
@@ -219,10 +214,7 @@ class NoteViewModel(
     /** Keeps what the field holds now, and says on the page whether it could. */
     private suspend fun keep() {
         val text = currentState.text
-        doing = NoteFailure.Keep
-        val result = notes.keep(place, text)
-        doing = null
-        when (result) {
+        when (val result = notes.keep(place, text)) {
             is AppResult.Success -> {
                 val did = result.value
                 val there = did != NoteKept.Removed && did != NoteKept.Nothing
@@ -248,10 +240,7 @@ class NoteViewModel(
         waiting?.cancel()
         waiting = null
         launch {
-            doing = NoteFailure.Delete
-            val result = notes.delete(place)
-            doing = null
-            when (result) {
+            when (notes.delete(place)) {
                 is AppResult.Success -> {
                     // The field is emptied with the note, so closing the page keeps nothing in its place.
                     onDevice = null
@@ -273,9 +262,14 @@ class NoteViewModel(
             firstFonts.getOrPut(page) {
                 CompletableDeferred<PageFont>().also { first ->
                     launch {
-                        look.font(page).collect { font ->
-                            setState { copy(fonts = fonts + (page to font)) }
-                            first.complete(font)
+                        try {
+                            look.font(page).collect { font ->
+                                setState { copy(fonts = fonts + (page to font)) }
+                                first.complete(font)
+                            }
+                        } finally {
+                            // A following that ended before its first font is begun anew by the next reading.
+                            if (!first.isCompleted) firstFonts.remove(page)
                         }
                     }
                 }

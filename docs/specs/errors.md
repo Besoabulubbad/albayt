@@ -165,7 +165,7 @@ In the reader a page whose font is not here is drawn in Digital Khatt, and the l
 
 ### H. The shelf
 
-Notes are not built: there is no field today in which a note being typed could be lost. The quality bar's line "nothing the user typed is ever lost" will first be tested by the note's sheet (stage 3). The names of collections are the only words a person types into the shelf today.
+Notes are built (25 December 2026; [screens](screens.md), "Notes"), and their rows are H5 to H8. The note's page is the first field in which words being typed could be lost, and the quality bar's line "nothing the user typed is ever lost" is tested there: what is typed is kept as it is typed, a keeping that fails leaves the words in the field and says so, and a failure never takes a page whose field shows. The names of collections are the other words a person types into the shelf.
 
 | # | Where | What fails, and how the code learns of it | The person sees today | Try again | Recorded today | Marks |
 |---|---|---|---|---|---|---|
@@ -173,6 +173,10 @@ Notes are not built: there is no field today in which a note being typed could b
 | H2 | `Shelf.collection`; `feature/shelf/CollectionViewModel.kt` `read` | A collection cannot be read: the same two causes | «تعذّر فتح المجموعة.» with «أعد المحاولة» | The button | `screen_state` `collection` `error` | G |
 | H3 | `CollectionViewModel.show(null)`; `Shelf.opened` | The collection is no longer there: deleted, or the history was brought back after the app was ended and its collection had gone | The page closes by itself, with no word | None; there is nothing to open | Nothing | S |
 | H4 | `ShelfViewModel.nameDone`; `CollectionViewModel` (`shelf.move`, `shelf.remove`, `shelf.rename`, `shelf.delete`); point 4 | A write fails: a new collection, a new name, a move, an ayah taken out, a collection deleted | The app closes; the name being typed is lost with its sheet | Opening the app again | A crash report | C L |
+| H5 | `core/domain/Notes.kt` `open` (`runCatchingApp`); `feature/shelf/NoteViewModel.kt` `read`, `failed` | The note's page cannot be read: the same two causes as H1, or work of the page throws what nothing caught before its field shows | «تعذّر فتح الملاحظة.», then the cause's line, today «حدث خلل لم نتوقعه.» for both causes, with «أعد المحاولة»; no field and no ⋮ | The button, which reads the page anew | `screen_state` `note` `error`, once in a visit; the cause is handed to the one place | G |
+| H6 | `Notes.keep` (`runCatchingApp`); `NoteViewModel.keep` | What was typed cannot be kept: no room on the phone, or the person's database does not write | A row under the field: «تعذّر حفظ الملاحظة.» with «أعد المحاولة». The words stay in the field, and the next key tries again by itself | The button, and every key | The cause is handed to the one place; nothing is counted | G |
+| H7 | `Notes.delete`; `NoteViewModel.answerDelete` | The note cannot be deleted | The same row: «تعذّر حذف الملاحظة.» with «أعد المحاولة»; the note and its page stay | The button | The same | G |
+| H8 | `Notes.keepAfterLeaving`, from `NoteViewModel.onCleared` | The page was closed and its last keeping, which outlives it, fails | Nothing: there is no page left to say it on. What was typed since the last keeping that succeeded is not on the phone; the note as it was last kept stays | None | The cause is handed to the one place | Q L |
 
 ### I. The Moon and the city
 
@@ -590,7 +594,7 @@ Small versions that separate people could build, by [the working rhythm](../guid
 
 ### Version 6. What a person keeps
 
-- **Mends:** A1 to A3, F3, G7, H1 to H4, K1, K2, I4.
+- **Mends:** A1 to A3, F3, G7, H1 to H4, K1, K2, I4; and of the note's page (H5 to H8, built after this was written): the cause's own line in the row under the field, so that a full phone is told from the rest, and a last keeping that failed after its page closed said where the person next stands.
 - **Builds:** every write to the person's database answers a result; a full phone keeps the sheet and what was typed and says «تعذّر الحفظ»; a database from a newer version has its page, with the update reachable from it; a collection or a city that is gone says so.
 - **Before it is built, the owner answers** the stage-3 map's points 34 and 35: what a person is told of a newer version's file, and whether a damaged file is set aside and for how long.
 - **Tests:** `KeptSchemaTest`'s newer file, now opened by the app's shell: the page and its words, not an end of the process; a driver that refuses every write: each write of the reader, the shelf, the search's history and الإعدادات keeps its sheet and says the line; a damaged file is not deleted without its word; `KeptDataTest` still reads every published version's file whole.

@@ -240,9 +240,15 @@ internal class ShelfFonts : VerseFonts {
     val asked = mutableListOf<Int>()
     private val here = MutableStateFlow<Map<Int, PageFont>>(emptyMap())
 
+    /** While set, following a page's font throws it: a failure nothing in a page's code catches. */
+    var breaks: Exception? = null
+
     override fun font(page: Int): Flow<PageFont> {
         asked += page
-        return here.map { it[page] ?: PageFont.Fallback }.distinctUntilChanged()
+        return here.map { fonts ->
+            breaks?.let { throw it }
+            fonts[page] ?: PageFont.Fallback
+        }.distinctUntilChanged()
     }
 
     fun arrive(page: Int): PageFont = PageFont.Exact(page, bytes = byteArrayOf()).also { here.value += page to it }

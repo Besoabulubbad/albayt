@@ -28,6 +28,8 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.albayt.core.common.AppError
+import app.albayt.core.common.Cause
+import app.albayt.core.common.Problem
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.domain.NoteWords
 import app.albayt.core.domain.OpenNote
@@ -222,12 +224,22 @@ class NoteScreenTest {
     fun a_place_that_cannot_be_read_says_so_with_no_field_and_no_menu() {
         show(NoteUiState(ScreenState.Error(AppError.Unexpected())))
         compose.onNodeWithText("تعذّر فتح الملاحظة.").assertExists()
+        // Why, in the cause's own line from the app's one set of failure words.
+        compose.onNodeWithText("حدث خلل لم نتوقعه.").assertExists()
         compose.onAllNodes(hasSetTextAction()).assertCountEquals(0)
         compose.onAllNodes(hasContentDescription("خيارات الملاحظة")).assertCountEquals(0)
         // Until its place is read the bar says what the page is.
         compose.onNodeWithText("ملاحظة").assert(isHeading())
         compose.onNodeWithText("أعد المحاولة").performClick()
         assertEquals(listOf<NoteIntent>(NoteIntent.Retry), sent)
+    }
+
+    @Test
+    fun a_place_that_failed_again_says_more() {
+        val error = ScreenState.Error(AppError.Unexpected())
+        show(NoteUiState(error, problem = Problem.NeedsPerson(Cause.Unexpected, again = true)))
+        compose.onNodeWithText("حدث خلل لم نتوقعه. إن تكرّر ، أغلق البيت وافتحه من جديد.").assertExists()
+        compose.onNodeWithText("أعد المحاولة").assertExists()
     }
 
     @Test

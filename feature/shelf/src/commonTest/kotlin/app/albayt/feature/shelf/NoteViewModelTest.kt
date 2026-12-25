@@ -5,6 +5,8 @@ import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.albayt.core.analytics.Analytics
+import app.albayt.core.common.Cause
+import app.albayt.core.common.Problem
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.NoteWords
 import app.albayt.core.domain.Notes
@@ -16,6 +18,7 @@ import app.albayt.core.model.PageFont
 import app.albayt.core.model.TextForm
 import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.TestDispatcherProvider
+import app.albayt.core.testing.expectingFailure
 import app.albayt.core.testing.runAppTest
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.dataOrNull
@@ -295,6 +298,55 @@ class NoteViewModelTest {
         model.onIntent(NoteIntent.Retry)
         idle()
         assertEquals(listOf(AyahKey(2, 255)), model.open.verses.map { it.ayah.key })
+    }
+
+    @Test
+    fun a_place_that_cannot_be_read_says_why_and_says_more_when_trying_again_fails() = runAppTest { d ->
+        quran.broken = true
+        val model = page(kursi, d)
+        assertEquals(Problem.NeedsPerson(Cause.Unexpected), model.state.value.problem, "the cause's line, its button")
+        model.onIntent(NoteIntent.Retry)
+        idle()
+        assertEquals(Problem.NeedsPerson(Cause.Unexpected, again = true), model.state.value.problem)
+        quran.broken = false
+        model.onIntent(NoteIntent.Retry)
+        idle()
+        assertNull(model.state.value.problem, "a page that shows says no failure")
+    }
+
+    @Test
+    fun work_that_throws_before_the_field_shows_says_the_unexpected_words_and_does_not_end_the_app() = runAppTest { d ->
+        fonts.breaks = IllegalStateException("the font's file does not read")
+        val model = expectingFailure { failures ->
+            page(kursi, d).also {
+                val handed = failures.seen.map { it.message }
+                assertEquals(listOf(fonts.breaks?.message), handed, "handed to the one place")
+            }
+        }
+        assertIs<ScreenState.Error>(model.state.value.note)
+        assertEquals(Problem.NeedsPerson(Cause.Unexpected), model.state.value.problem)
+        assertEquals(listOf(ERROR), sent.events)
+        // «أعد المحاولة» reads the page anew.
+        fonts.breaks = null
+        model.onIntent(NoteIntent.Retry)
+        idle()
+        assertEquals(listOf(AyahKey(2, 255)), model.open.verses.map { it.ayah.key })
+        assertNull(model.state.value.problem)
+    }
+
+    @Test
+    fun work_that_throws_once_the_field_shows_leaves_the_page_and_what_was_typed() = runAppTest { d ->
+        val model = page(kursi, d)
+        model.onIntent(NoteIntent.Typed("ما كُتب يبقى"))
+        fonts.breaks = IllegalStateException("the font's file does not read")
+        expectingFailure {
+            fonts.arrive(42)
+            idle()
+        }
+        assertIs<ScreenState.Content<OpenNote>>(model.state.value.note, "the page is not taken")
+        assertNull(model.state.value.problem)
+        assertEquals("ما كُتب يبقى", model.state.value.text)
+        assertEquals("ما كُتب يبقى", kept.at(kursi), "and it was kept all the same")
     }
 
     @Test

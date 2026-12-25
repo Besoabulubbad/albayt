@@ -407,7 +407,8 @@ Built 25 December 2026 (stage 3, version 5 of [its map](stage-3-map.md)). The ow
 - **On the page of the Mushaf nothing marks a noted ayah.** The board draws no mark.
 - **Other states.** Everything here is on the phone: nothing speaks of a connection or an account.
   - **While a note's page is read,** grey blocks in the shape of a verse's row, only once the wait has lasted 400 ms.
-  - **If it cannot be read** the page says «تعذّر فتح الملاحظة.» with «أعد المحاولة», and has no field and no ⋮.
+  - **If it cannot be read** the page says «تعذّر فتح الملاحظة.», under it the cause's own line from the app's one set of failure words ([errors.md](errors.md), row H5; today «حدث خلل لم نتوقعه.», and «إن تكرّر ، أغلق البيت وافتحه من جديد.» with it once trying again has failed too), and «أعد المحاولة». It has no field and no ⋮.
+  - **A failure never takes a page whose field shows** ([errors.md](errors.md), rows H6 to H8): the page holds what the person typed. A keeping or a deleting that failed is the row under the field; anything else that fails then is written down and the page stays as it is.
   - **If what is typed cannot be kept** the line «تعذّر حفظ الملاحظة.» stands under the field with «أعد المحاولة». The words stay in the field, and the next key tries again. A note that cannot be deleted says «تعذّر حذف الملاحظة.» the same way.
   - A note's page has no empty form: a place with no note opens ready to write one.
 - **Shapes.** In the column of 560 like every page. On a phone on its side the ayahs and the field scroll under the top bar. At large text nothing is cut: the place in the top bar is one line, as every top bar's title is.
