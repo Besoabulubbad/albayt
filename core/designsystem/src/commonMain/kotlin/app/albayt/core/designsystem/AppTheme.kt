@@ -147,6 +147,8 @@ fun AppTheme(
  *
  * A sheet comes over its scrim, not on the paper, and keeps the app's look. So does the dock under every other
  * page, which is the app's.
+ *
+ * Only the side changes: the form of Quran text and the wish for less motion are the person's, and stay.
  */
 @Composable
 fun OnPaper(content: @Composable () -> Unit) {
@@ -154,7 +156,12 @@ fun OnPaper(content: @Composable () -> Unit) {
     if (dark == AppTheme.dark) {
         content()
     } else {
-        AppTheme(mode = if (dark) ThemeMode.Dark else ThemeMode.Light, content = content)
+        AppTheme(
+            mode = if (dark) ThemeMode.Dark else ThemeMode.Light,
+            textForm = AppTheme.textForm,
+            reducedMotion = LocalReducedMotion.current,
+            content = content,
+        )
     }
 }
 
