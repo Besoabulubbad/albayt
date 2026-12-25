@@ -9,7 +9,10 @@
 # Written 26 December 2026, not yet run. Run with tooling/flows/run.sh radio-in-reader.
 appId: app.albayt
 ---
-- launchApp
+# It starts from a fresh install's state: the radio's own choices (it may start by itself when ذِكر opens) would
+# otherwise carry over from another drive.
+- launchApp:
+    clearState: true
 - runFlow:
     when:
       visible: "حسنًا"
