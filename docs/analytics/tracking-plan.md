@@ -280,12 +280,12 @@ Kept current with every version that changes it; the dated sections after it say
 - **From the app's shell:** `screen_view` for every screen, with its door (`launch`, `back`, `notification`, `dock`, or the screen before it), and the user properties.
 - **The main page:** `locked_tap`. **The Moon:** `moon_city`.
 - **الإعدادات:** `setting_change` for `theme`, `text_size`, `month_start` and `early_versions`.
-- **«إعدادات القراءة»:** `setting_change` for `page_colour`, `keep_screen_on` and `hide_bars`, each time the setting changes; a choice made again sends nothing. `tap_opens` waits for its control, which waits for «دراسة».
+- **«إعدادات القراءة»:** `setting_change` for `page_colour`, `keep_screen_on`, `hide_bars`, `listen_until` (`surah_end`, `hizb_end`, `quarter_end`) and `sleep_timer` (`off`, `15`, `30`, `60`), each time the setting changes; a choice made again sends nothing, and neither does a timer's time chosen again to start it over. `chosen_ayah` waits for the way to pick an ayah. `tap_opens` waits for its control, which waits for «دراسة».
 - **The index:** `index_tab`, and `screen_state` when it cannot be read.
 - **Downloads:** `download` with all four results, from wherever a download is asked; `screen_state` for «التنزيلات».
 - **The reader's ayah bar:** `ayah_select`, `ayah_action` (all but `note` and `study`), `bookmark_set`, `collection_create`, `collection_add` (`saved_line`).
 - **The recitation:** `audio_play` and `audio_stop`, with every reason but `other_sound`.
-- **Not yet:** the search's events, the player's `media_control` and `audio_error`, the `setting_change` of «استمع حتى» and «مؤقت النوم» (with their rows), the radio's and the live's come as their screens are built in the new look; `permission_answer` is owed where a leave is asked; `search_zero` waits for its separate place. Nothing is sent on the iPhone.
+- **Not yet:** the search's events, the player's `media_control` and `audio_error`, the radio's and the live's come as their screens are built in the new look; `permission_answer` is owed where a leave is asked; `search_zero` waits for its separate place. Nothing is sent on the iPhone.
 - **Nobody signs in yet, so nobody is known to hold a role: until accounts exist the owner's own phone is counted like any other,** unless its switch is off.
 
 ## Changes in v3.3 (24 December 2026, with the recitation's limit and its timer)
