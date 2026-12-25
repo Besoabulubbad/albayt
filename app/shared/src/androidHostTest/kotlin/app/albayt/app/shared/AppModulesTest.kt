@@ -9,14 +9,23 @@ import app.albayt.core.navigation.SearchDoor
 import app.albayt.feature.mushaf.MushafViewModel
 import app.albayt.feature.quran.SearchViewModel
 import app.albayt.feature.shelf.NoteViewModel
+import app.albayt.core.realtime.NoService
+import app.albayt.core.realtime.Realtime
+import app.albayt.core.realtime.Schedule
+import app.albayt.core.realtime.ScheduleState
+import app.albayt.core.realtime.Session
+import app.albayt.core.realtime.SessionState
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineScope
+import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.koin.test.verify.definition
 import org.koin.test.verify.injectedParameters
 import org.koin.test.verify.verify
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertSame
 
 /** The Koin graph has no holes: every definition's dependencies are declared in [appModules] (Koin `verify()`). */
 class AppModulesTest {
@@ -45,5 +54,19 @@ class AppModulesTest {
                 definition<NoteViewModel>(NotePlace::class),
             ),
         )
+    }
+
+    /**
+     * "The app says only what is true of its build" (ADR 0048; the map of stage 5, point 29). The app's own modules
+     * bind the seam to the service to nothing: nobody is signed in, no way to sign in is offered, and there is no
+     * schedule. A build shows an account or a live only when it brings a service of its own after these modules.
+     */
+    @Test
+    fun `the app as it is published has no session at all`() {
+        // Nothing is made but what is asked for: the rest of the app needs a phone under it.
+        val app = koinApplication(createEagerInstances = false) { modules(appModules) }.koin
+        assertSame<Realtime>(NoService, app.get<Realtime>())
+        assertEquals(SessionState.SignedOut(offered = emptySet()), app.get<Session>().state.value)
+        assertEquals(ScheduleState.NotHere, app.get<Schedule>().state.value)
     }
 }

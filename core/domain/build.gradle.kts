@@ -10,6 +10,8 @@ kotlin {
             api(project(":core:analytics")) // UsageCounting is the switch over Analytics
             api(project(":core:quran")) // the Quran engine's readers (QuranReader, QuranStudy)
             api(project(":core:audio")) // Listening wraps the recitation player (ADR 0024)
+            api(project(":core:realtime")) // the seam to the service: RoleHeld follows its session
+            implementation(project(":core:live")) // whether a role is one that is never counted
             api(project(":core:model"))
             api(project(":core:common"))
             api(libs.kotlinx.datetime) // LocalDate in the public API (reading time, the week)

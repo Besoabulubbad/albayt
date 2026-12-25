@@ -21,6 +21,7 @@ import app.albayt.core.firebase.firebaseModule
 import app.albayt.core.platform.EarlyVersions
 import app.albayt.core.platform.platformModule
 import app.albayt.core.quran.quranModule
+import app.albayt.core.realtime.realtimeModule
 import app.albayt.feature.account.accountModule
 import app.albayt.feature.dhikr.dhikrModule
 import app.albayt.feature.home.homeModule
@@ -45,13 +46,17 @@ val appModule: Module = module {
     // Counting is on until the person turns it off (ADR 0039); what they chose is read before anything is counted,
     // from the place apart from their database first: a database that was lost never turns counting on again
     // (tracking plan, rule 1). A problem met behind the pages waits in that same place until the app is opened.
+    // A person who held a role when the app last knew is not counted from this first moment either, whatever the
+    // switch says and before any service has answered (tracking plan, rule 6).
     single {
-        val switch = get<UsageStore>().read()
+        val store = get<UsageStore>()
+        val switch = store.read()
         Analytics(
             sink = get(),
             initialConsent = if (switch.off) AnalyticsConsent.Denied else AnalyticsConsent.Unknown,
             waiting = KeptWaitingProblems(get()),
             switchReadApart = switch.apart,
+            heldRole = store.heldRole(),
         )
     }
     single { ScreenViews(get()) }
@@ -70,6 +75,9 @@ val appModules: List<Module> = listOf(
     audioModule,
     astronomyModule,
     databaseModule,
+    // The seam to the service, bound to nothing: a build has no session, no schedule and no live unless it brings a
+    // service of its own after these (docs/specs/realtime.md, "What is bound").
+    realtimeModule,
     dataModule,
     domainModule,
     homeModule,

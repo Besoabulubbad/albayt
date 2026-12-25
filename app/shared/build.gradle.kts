@@ -32,6 +32,7 @@ kotlin {
             implementation(project(":core:database"))
             implementation(project(":core:data"))
             implementation(project(":core:domain"))
+            implementation(project(":core:realtime")) // the seam to the service, bound to nothing by default
             implementation(project(":core:model")) // the ayah the dock names
             // Features, as they land.
             implementation(project(":feature:home"))
