@@ -27,6 +27,7 @@ import app.albayt.core.navigation.AboutKey
 import app.albayt.core.navigation.AccountKey
 import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.navigation.CollectionKey
+import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.DownloadsKey
 import app.albayt.core.navigation.HomeKey
 import app.albayt.core.navigation.MoonCrescentKey
@@ -74,8 +75,9 @@ import kotlin.time.Instant
 /**
  * The dock as a person meets it (ADR 0051), in the real shell over the real Quran; only the sound is not real. A
  * recitation is started in the reader. The person then walks to every page of the app: the dock is on the main page
- * and on every page of قُرآن, the reader keeps its own bar, and no other page has it, while the sound goes on. On
- * the main page the dock is closed, and with that the recitation is over, playing or paused, and is counted once.
+ * and on every page of قُرآن, the reader keeps its own bar, and no other page has it, while the sound goes on: not
+ * ذِكر either, which is the radio's place and not the recitation's. On the main page the dock is closed, and with
+ * that the recitation is over, playing or paused, and is counted once.
  *
  * The pages walked are the keys the app saves and restores ([appNavSerializersModule], which a Konsist test holds to
  * every key there is), and what each page must show is said here key by key ([place]), with no page left to a
@@ -164,6 +166,12 @@ class DockJourneyTest {
         walk(Walk.Moon)
     }
 
+    @Test
+    fun the_recitations_dock_is_not_on_dhikr_which_is_the_radios_place_and_the_sound_goes_on() {
+        startARecitation()
+        walk(Walk.Dhikr)
+    }
+
     // ---- Closing it
 
     @Test
@@ -214,17 +222,24 @@ class DockJourneyTest {
 
     // ---- The walk
 
-    /** Which of the three walks a page is seen on: they are split so that no one of them is long. */
-    private enum class Walk { Quran, Account, Moon }
+    /** Which of the four walks a page is seen on: they are split so that no one of them is long. */
+    private enum class Walk { Quran, Account, Moon, Dhikr }
 
     /** One press on the way to a page: on what says [label], or on what a screen reader is told [label] of. */
     private data class Step(val label: String, val scrolledTo: Boolean = false)
 
     /**
      * A page of the app: the [walk] it is seen on, the [way] to it from the main page, [landmark], which only it
-     * shows, and whether ADR 0051 gives it the [dock].
+     * shows, and whether ADR 0051 gives it the [dock]. A page that no control opens yet has no way of presses: it
+     * is [opened] by its key, over the main page.
      */
-    private data class Place(val walk: Walk, val way: List<Step>, val landmark: String, val dock: Boolean)
+    private data class Place(
+        val walk: Walk,
+        val way: List<Step>,
+        val landmark: String,
+        val dock: Boolean,
+        val opened: AppNavKey? = null,
+    )
 
     private fun quran(landmark: String, dock: Boolean, vararg way: String) =
         Place(Walk.Quran, way.map(::Step), landmark, dock)
@@ -246,6 +261,9 @@ class DockJourneyTest {
         // A collection opened from the shelf, which is the index's third tab.
         is CollectionKey -> quran("خيارات المجموعة", dock = true, QURAN, "المرجعيات", COLLECTION)
         is MushafKey -> quran(OF_ALL, dock = false, QURAN, FIRST_SURAH)
+        // ذِكر is the radio's place: the recitation's dock is not there. Its row on the main page is closed until
+        // the radio can play, so the page is opened by its key.
+        DhikrKey -> Place(Walk.Dhikr, way = emptyList(), landmark = "تلاوة اليوم", dock = false, opened = key)
         MoonKey -> moon("غيّر المدينة", MOON)
         MoonMonthKey -> moon("الليلة ١٥ ، البدر", MOON, "الشهر")
         MoonCrescentKey -> moon("هلال محرم", MOON, "الهلال القادم")
@@ -286,6 +304,7 @@ class DockJourneyTest {
         pages.forEach { key ->
             val place = place(key)
             place.way.forEach(::press)
+            place.opened?.let { AppEntry.open(listOf(it)) }
             see(place.landmark)
             assertEquals(place.dock, dockShows(), "the dock on the page of $key")
             if (key is MushafKey) {

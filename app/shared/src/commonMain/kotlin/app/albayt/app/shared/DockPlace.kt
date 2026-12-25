@@ -4,6 +4,7 @@ import app.albayt.core.navigation.AboutKey
 import app.albayt.core.navigation.AccountKey
 import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.navigation.CollectionKey
+import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.DownloadsKey
 import app.albayt.core.navigation.HomeKey
 import app.albayt.core.navigation.MoonCrescentKey
@@ -45,6 +46,9 @@ internal fun dockShowsOn(key: AppNavKey): Boolean = when (key) {
     is CollectionKey -> true
     // The reader has its own player bar in that slot, so the two never stack (Q4b).
     is MushafKey -> false
+    // ذِكر is the radio's place, not the recitation's: this dock, which is the recitation's, does not show there.
+    // The radio's own dock shows there when it is built (the map of stage 4, version 8).
+    DhikrKey -> false
     // The Moon's pages.
     MoonKey -> false
     MoonMonthKey -> false

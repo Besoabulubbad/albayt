@@ -3,6 +3,7 @@ package app.albayt.app.shared
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.Entry
 import app.albayt.core.navigation.AccountKey
+import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.HomeKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.MoonMonthKey
@@ -128,6 +129,23 @@ class ScreenViewsTest {
         assertEquals("large", textScaleCode(1.5f).code)
         assertEquals("largest", textScaleCode(1.75f).code)
         assertEquals("largest", textScaleCode(2f).code)
+    }
+
+    @Test
+    fun the_page_of_dhikr_is_counted_under_the_plans_name_for_it() {
+        assertEquals("dhikr", screenName(DhikrKey).code)
+        // Nothing on a screen opens it yet; opened as a link opens a page, it is counted like any other.
+        views.moved(listOf(HomeKey))
+        views.through(Entry.Notification) { listOf(HomeKey, DhikrKey) }
+        views.moved(listOf(HomeKey))
+        assertEquals(
+            listOf(
+                "screen_view{screen_name=main, from=launch}",
+                "screen_view{screen_name=dhikr, from=notification}",
+                "screen_view{screen_name=main, from=back}",
+            ),
+            sent.events,
+        )
     }
 
     @Test

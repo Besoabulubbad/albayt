@@ -18,6 +18,7 @@ import app.albayt.core.platform.EarlyVersions
 import app.albayt.core.platform.platformModule
 import app.albayt.core.quran.quranModule
 import app.albayt.feature.account.accountModule
+import app.albayt.feature.dhikr.dhikrModule
 import app.albayt.feature.home.homeModule
 import app.albayt.feature.moon.moonModule
 import app.albayt.feature.mushaf.mushafModule
@@ -66,6 +67,7 @@ val appModules: List<Module> = listOf(
     quranHubModule,
     mushafModule,
     shelfModule,
+    dhikrModule,
 )
 
 /**

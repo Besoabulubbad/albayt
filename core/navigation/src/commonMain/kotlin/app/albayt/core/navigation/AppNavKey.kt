@@ -86,3 +86,9 @@ enum class SearchDoor { Index, Reader }
  * collection's own, as the device keeps it; a collection that has since been deleted closes its page.
  */
 @Serializable data class CollectionKey(val id: String) : AppNavKey
+
+/**
+ * ذِكر (W2c): the page of the radio and, with its stage, of the live. Nothing on a screen opens it until the radio
+ * can play; the main page's row stays closed till then.
+ */
+@Serializable data object DhikrKey : AppNavKey

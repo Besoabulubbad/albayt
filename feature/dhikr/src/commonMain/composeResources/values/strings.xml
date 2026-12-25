@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ذِكر, the page's frame (design v10 W2c, E3). Words follow design/v10/COPY.md. Where a word is not COPY.md's, the line over it says whose it is (docs/design-requests.md, "Decided, not asked"). -->
+<resources>
+    <string name="dhikr_title">الذكر</string>
+    <!-- The top bar's back, as every page says it to a screen reader -->
+    <string name="dhikr_back">رجوع</string>
+
+    <!-- «تلاوة اليوم»: its card keeps the place until the daily reading is built (W2c) -->
+    <string name="dhikr_daily">تلاوة اليوم</string>
+    <!-- W2c's word for what is not there yet. It is also the radio card's line and the answer to a press on it, until the radio can play: the board's «اضغط للاستماع» would promise what a press cannot do yet. -->
+    <string name="dhikr_soon">قريبًا</string>
+
+    <!-- The radio's card (W2c): its title, and the one station there is, by its reciter's name -->
+    <string name="dhikr_radio">القرآن</string>
+    <string name="dhikr_station">علي جابر</string>
+
+    <!-- What the dial's button says to a screen reader. The board has no words for it. «شغّل» and «أوقف» are the dock's, with the name the board gives the radio (R1), so the button says what it starts. -->
+    <string name="dhikr_dial_play">شغّل الإذاعة</string>
+    <!-- The next three are not heard yet: the dial is stopped for as long as the radio cannot play. They are its words for the version that plays. «يُحمَّل الصوت» is the player's own word; «تحتاج اتصالًا» is E3's. -->
+    <string name="dhikr_dial_stop">أوقف الإذاعة</string>
+    <string name="dhikr_dial_loading">يُحمَّل الصوت</string>
+    <string name="dhikr_dial_off">تحتاج اتصالًا</string>
+</resources>

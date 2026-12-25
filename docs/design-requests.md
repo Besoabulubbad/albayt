@@ -441,6 +441,17 @@ Also decided while building, where the package is silent:
     - For a screen reader: «خيارات المجموعة» for the page's ⋮ and «خيارات الفاتحة ٢» for a row's.
     - The index's own words for the same things are used again: «الصفحة ٢٣», «السورة ٢», the counts of ayahs, «رجوع»; and the reader's for a new collection's name.
   - **Asked of the owner, not decided:** E1's sentence speaks of writing a note, and notes cannot be written yet. It is kept as the designer wrote it; the other reading is «علّم آية ، فتجدها هنا.» until notes exist.
+- **ذِكر, the page's frame (W2c, E3),** built 25 December 2026 (stage 4, version 5 of [its map](specs/stage-4-map.md); `docs/specs/screens.md`, "ذِكر, the page's frame"). The radio cannot play yet: where "now" comes from is the owner's to decide. The board draws no page for that, so these are ours.
+  - **The radio's card is the stopped card of W2b,** with the dial's play, no on-air dot and no outline, and the station's name. It says nothing of a surah: the app does not know what is on air.
+  - **Its line is «قريبًا»,** not the board's «اضغط للاستماع». A press cannot play yet, and a line must not promise what the press will not do. «قريبًا» is W2c's own word, on the card beside it, for what is not there yet.
+  - **A press on the card or on its dial** is answered as a closed place of the main page is: the line of confirmation «قريبًا» with the lock, for four seconds, said to a screen reader by itself. No new pattern was made; the shell's page for a place not built was not used, since the page is built and only its sound is missing.
+  - **The card and its dial stay two targets,** though both give the same answer for now, so nothing about where a finger lands changes when the radio plays.
+  - **The dial's words for a screen reader.** The board has none. «شغّل الإذاعة»: the dock's «شغّل» with the name the board gives the radio's page (R1), so that the button says what it starts; a bare «شغّل» beside a card that is itself a button would not. For the states the page cannot reach yet, kept ready and not heard: «أوقف الإذاعة» (the dock's «أوقف»; the map's point 22 may change it), «يُحمَّل الصوت» (the player's word), «تحتاج اتصالًا» (E3's).
+  - **Nothing under the two cards (the map's point 31).** No heading «البث المباشر» over an empty place, and no card that says a live is coming: nothing in the app knows of one. The page is two cards until the live is built.
+  - **No line «لا اتصال الآن» (E3).** The page plays nothing and fetches nothing yet, so it does not say that a connection is missing. E3's form joins with the radio.
+  - **The recitation's dock does not show on the page.** ADR 0051 keeps a dock to its sound's own place and the main page, and ذِكر is the radio's place. A recitation started in قُرآن goes on while the person is here, with no control on the screen, as on the Moon's pages; the radio's own dock comes with its version.
+  - **The main page's row stays closed** in this version, so none of this is seen in a version that is handed out until the radio plays.
+
 
 ### Still owed to the designer by engineering
 

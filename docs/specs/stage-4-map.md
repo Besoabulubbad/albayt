@@ -22,6 +22,16 @@
   - **Point 19:** until it is decided, nothing returns. The switch «أوقفها عند بدء البث» has no meaning yet.
   - **Point 25:** a recitation the radio stops is counted with the plan's own `other_sound`. No radio event is sent; the player does not yet measure how long the radio sounded, which `radio_stop` will need (version 7).
   - **Point 34:** the recitation's sleep timer ends with a recitation the radio stops, and does not stop the radio. Whether there is one timer or two stays open.
+- Version 5, the ذِكر page's frame, is built (25 December 2026): the module `:feature:dhikr`, the key `DhikrKey`, its name `dhikr` in `screenName`, and its line in `dockShowsOn`. The page is the top bar with «الذكر» and the two cards of version 4, the radio's card stopped. What it does is in [screens.md](screens.md), "ذِكر, the page's frame". What changes on this page:
+  - **W2c's row:** the page, its folder and its key now exist. Still missing: everything the radio and the live bring to it.
+  - **H1's row stands as it is:** the main page's row is closed and no intent opens the page. `AppEntry.open` in `app/shared` opens a path of keys over the main page, as a notification's tap does; the journey tests reach the page through it. Version 7 opens the row.
+  - **The radio's card says nothing about the air.** Its line is «قريبًا» and a press on it or on its dial is answered with «قريبًا», as a closed place of the main page answers. Version 7 gives the card «اضغط للاستماع», the line on air, and its two acts; the screen already tells the two presses apart (`DhikrIntent.PlayRadio`, `DhikrIntent.OpenRadio`).
+  - **`dockShowsOn(DhikrKey)` is false.** The function decides for the recitation's dock, the only dock there is, and ADR 0051 keeps a dock to its sound's own place: ذِكر is the radio's. Version 8 gives the radio its dock here, as its entry below says ("ذِكر's pages join `dockShowsOn` with this version"), and with it the function has to know which sound it is asked about. `DockJourneyTest` holds today's answer.
+  - **Point 31:** nothing stands under the two cards, and no heading is drawn there. The point stays open for stage 5.
+  - **Point 33, the first half:** «تلاوة اليوم» is not a button, and a screen reader hears its title and «قريبًا» as one (decided with version 4, and so built). The announcement line stays open.
+  - **Point 25:** the page's `screen_view` is sent by the shell like any other, under `dhikr`. No event is sent for a press on the radio's card: the plan has none, and `locked_tap` has no value for it.
+  - **The dial's words for a screen reader** are ours until the designer gives some: «شغّل الإذاعة», and for the states that cannot be reached yet «أوقف الإذاعة», «يُحمَّل الصوت», «تحتاج اتصالًا». Point 22 (stop or pause) may change the second.
+  - **The feature uses no use case yet,** so the root build file excuses it from one of the dependencies every feature is given (`:core:domain`). Version 7 uses it and takes the excuse out.
 
 All the rest is as the agent read it.
 
