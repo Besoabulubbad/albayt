@@ -60,7 +60,7 @@ Android and iPhone move together: a stage is done on both. Inside a stage the wo
 ### 1. The theme and the main page
 
 - Tokens of v10 in both themes; the shared pieces (top bar, rows, sheets, buttons); the lit-door icon, splash and notification icon. Done.
-- One history with the main page at its root; no tab bar; one dock at the bottom of every screen for whichever sound is playing. Done.
+- One history with the main page at its root; no tab bar; one dock for whichever sound is playing, at the bottom of the main page and of the sound's own place (ADR 0051, 25 December 2026; until then, of every screen). Done.
 - The main page (H1, H1c). Done. H1b, the row that is on air, is drawn and waits for the live (stage 5).
 - The theme follows the final package: every size by its name in the token file, the pressed and focused states, the corners (ADR 0042). Done.
 - The Moon page, in full (H4 to H10, with the city H4b and the reminders H4c): tonight, the month night by night, the next crescent, where the moon is now, the moon with the sun, why it changes, notable moments. Always dark. The head of the main page names the month. Built after stage 1b, so the app to hand out comes right after the main page (owner, 2026-12-23).
@@ -105,7 +105,7 @@ What is built and what is left, frame by frame, with a proposed cut into small v
 - The index (Q1, Q1b) and search (Q6, Q6b, Q6c) as a compact flat list, each ayah in its printed shape at the sizes of the answers file.
 - Advanced search as built, in the new look, with «طابق التشكيل» as its last row (Q7).
 - The reader (Q2, Q3, Q3b, Q3c, Q3d, Q5): «قراءة» and «دراسة», the floating ayah bar and «المزيد», hiding the bars, the page's colour, reading settings.
-- Listening (Q4, Q4b): the player bar as redrawn after the designer's tests (a caption line, then six controls of 48 each; one row from 420 dp of width), the lit ayah, «استمع حتى», the sleep timer, the dock outside the page.
+- Listening (Q4, Q4b): the player bar as redrawn after the designer's tests (a caption line with close at its end, then five controls of 48 each around play; one row from 420 dp of width; ADR 0051), the lit ayah, «استمع حتى», the sleep timer, the dock outside the page.
 - **The printed shape outside the page,** by the four rules measured with the real fonts (ADR 0042): the gap between words, the line height, page 1 at 4/3 (page 2 measured first), and the end-of-verse mark kept with its last word.
 - **The player says that it is loading** (owner, 2026-12-23): from the tap on «استمع» until the first sound, the player bar and the dock show that the recitation is being fetched, so a slow connection never looks like a dead button. The same holds for the radio (stage 4) and the live (stage 5).
 - «التنزيلات» (Q10, Q10b), reached from the index's menu and from reading settings.
