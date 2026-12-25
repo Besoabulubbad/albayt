@@ -1,10 +1,16 @@
 package app.albayt.core.audio
 
+import app.albayt.core.common.net
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.PlayScope
 import app.albayt.core.model.RecitationRepeat
+import app.albayt.core.testing.expectingFailure
 import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
@@ -182,6 +188,40 @@ class RecitationPlayerTest {
         assertEquals(AyahKey(3, 1), player.state.value.current)
         at(engine, TEN_S)
         assertEquals(false, engine.playing, "stops at 3:1's end")
+    }
+
+    @Test
+    fun what_the_net_takes_under_the_player_ends_the_recitation_as_failed_once() = runAppTest {
+        val engine = Engine()
+        val usage = Usage()
+        // The scope as the app gives it: the net under it, which tells the player.
+        lateinit var player: RecitationPlayer
+        val net = net { player.unexpected() }
+        val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler) + net)
+        player = RecitationPlayer(Source(), engine, scope, tickMs = TICK, clock = Clock(testScheduler), usage = usage)
+        player.playAyah(AyahKey(1, 1))
+        runCurrent()
+        assertTrue(player.state.value.playing)
+
+        engine.unreachable = IllegalStateException("the media session cannot be reached")
+        expectingFailure { failures ->
+            player.pause()
+            runCurrent()
+            assertEquals(listOf("the media session cannot be reached"), failures.seen.map { it.message })
+        }
+        assertTrue(player.state.value.failed, "the player has no screen: its state says that it failed")
+        assertEquals(false, player.state.value.playing)
+        assertEquals(false, player.state.value.loading)
+        assertEquals(listOf("started ayah", "stopped Error 0m"), usage.told, "the recitation is over, once")
+        assertEquals(1, engine.stops, "the engine is emptied, so nothing sounds with nobody following it")
+
+        // The scope lives on: the next recitation plays.
+        engine.unreachable = null
+        player.playAyah(AyahKey(1, 2))
+        runCurrent()
+        assertTrue(player.state.value.playing)
+        assertEquals(false, player.state.value.failed)
+        scope.cancel()
     }
 
     @Test

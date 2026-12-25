@@ -1,6 +1,5 @@
 package app.albayt.feature.moon
 
-import androidx.lifecycle.viewModelScope
 import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.domain.ChosenMoment
 import app.albayt.core.domain.CityChoice
@@ -13,7 +12,6 @@ import app.albayt.core.domain.MomentsAhead
 import app.albayt.core.domain.MoonReminderKind
 import app.albayt.core.ui.ScreenViewModel
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.time.Instant
 
@@ -25,14 +23,14 @@ class MoonCrescentViewModel(
 ) : ScreenViewModel<MoonCrescentUiState, MoonCrescentIntent, MoonPageEffect>(MoonCrescentUiState()) {
 
     init {
-        viewModelScope.launch {
+        launch {
             choice.city.collectLatest { city ->
                 val crescent = city?.let { withContext(dispatchers.default) { getCrescent(it) } }
                 setState { copy(crescent = crescent, unavailable = crescent == null) }
             }
         }
         if (reminding.supported) {
-            viewModelScope.launch {
+            launch {
                 reminding.choices.collect { setState { copy(remind = MoonReminderKind.Crescent in it.kinds) } }
             }
         }
@@ -42,7 +40,7 @@ class MoonCrescentViewModel(
         when (intent) {
             MoonCrescentIntent.Back -> sendEffect(MoonPageEffect.Back)
             is MoonCrescentIntent.Remind ->
-                viewModelScope.launch { reminding.set(MoonReminderKind.Crescent, intent.on) }
+                launch { reminding.set(MoonReminderKind.Crescent, intent.on) }
         }
     }
 }
@@ -56,7 +54,7 @@ class MoonMomentsViewModel(
 ) : ScreenViewModel<MoonMomentsUiState, MoonMomentsIntent, MoonPageEffect>(MoonMomentsUiState()) {
 
     init {
-        viewModelScope.launch {
+        launch {
             choice.city.collectLatest { city ->
                 val moments = city?.let { withContext(dispatchers.default) { getMoments(it) } }
                 val bells = if (moments != null && reminding.supported) {
@@ -68,7 +66,7 @@ class MoonMomentsViewModel(
             }
         }
         if (reminding.supported) {
-            viewModelScope.launch {
+            launch {
                 reminding.choices.collect { choices ->
                     val rung = choices.moments.map { it.key }.toSet()
                     setState { copy(rung = rung) }
@@ -94,7 +92,7 @@ class MoonMomentsViewModel(
 
     private fun ring(bell: MoonMomentsIntent.Bell) {
         val at = currentState.bells[bell.key] ?: return
-        viewModelScope.launch {
+        launch {
             if (bell.on) {
                 reminding.choose(ChosenMoment(bell.key, at, bell.title, bell.text))
             } else {
@@ -111,7 +109,7 @@ class MoonSunViewModel(
 ) : ScreenViewModel<MoonSunUiState, MoonPageIntent, MoonPageEffect>(MoonSunUiState()) {
 
     init {
-        viewModelScope.launch {
+        launch {
             choice.city.collectLatest { city ->
                 val sun = city?.let { withContext(dispatchers.default) { getSun(it) } }
                 setState { copy(sun = sun, unavailable = sun == null) }
@@ -131,7 +129,7 @@ class MoonWhyViewModel(
 ) : ScreenViewModel<MoonWhyUiState, MoonPageIntent, MoonPageEffect>(MoonWhyUiState()) {
 
     init {
-        viewModelScope.launch {
+        launch {
             choice.city.collectLatest { city ->
                 val road = city?.let { withContext(dispatchers.default) { getRoad(it) } }
                 setState { copy(road = road, unavailable = road == null) }

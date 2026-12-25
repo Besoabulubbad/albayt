@@ -2,6 +2,8 @@ package app.albayt.core.platform
 
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
 import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
 import androidx.core.content.pm.PackageInfoCompat
@@ -43,6 +45,30 @@ internal class AndroidScreenReader(context: Context) : ScreenReader {
 internal class AndroidNetworkInfo(private val context: Context) : NetworkInfo {
     /** A VPN counts as what carries it: Wi-Fi behind a VPN is not mobile data ([Connections]). */
     override fun metered(): Boolean = Connections.metered(context)
+
+    /**
+     * Android tells of each network that reaches the internet as it comes and as it goes ([Connections.any], a VPN
+     * included); the phone is connected while at least one is there. What it is now is asked first, since Android
+     * says nothing at all when no such network exists.
+     */
+    override val connected: Flow<Boolean> = callbackFlow {
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        val here = mutableSetOf<Network>()
+        val listener = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                here += network
+                trySend(true)
+            }
+
+            override fun onLost(network: Network) {
+                here -= network
+                trySend(here.isNotEmpty())
+            }
+        }
+        trySend(Connections.connected(context))
+        connectivity?.registerNetworkCallback(Connections.any(), listener)
+        awaitClose { connectivity?.unregisterNetworkCallback(listener) }
+    }.distinctUntilChanged()
 }
 
 actual val platformModule: Module = module {

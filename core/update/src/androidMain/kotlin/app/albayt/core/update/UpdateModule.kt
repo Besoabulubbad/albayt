@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import androidx.work.WorkerFactory
 import app.albayt.core.common.DispatcherProvider
+import app.albayt.core.common.net
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.EarlyVersions
 import app.albayt.core.platform.runningVersion
@@ -29,7 +30,10 @@ fun updateModule(feed: String, early: String = ""): Module = module {
         val client = HttpClient(OkHttp)
         val file = PhoneAppFile(client, folder, PackageSigner(context), dispatchers)
         val chosen = get<EarlyVersions>()
-        SelfUpdates(
+        // The net under the update's work: what nothing caught does not end the app; the update says that it failed.
+        lateinit var updates: SelfUpdates
+        val net = net { updates.unexpected() }
+        updates = SelfUpdates(
             running = context.runningVersion(),
             ports = UpdatePorts(
                 feed = HttpReleaseFeed(client, feed, dispatchers),
@@ -39,10 +43,11 @@ fun updateModule(feed: String, early: String = ""): Module = module {
                 early = early.takeIf { it.isNotBlank() }
                     ?.let { EarlyPlace(HttpReleaseFeed(client, it, dispatchers), chosen::chosen) },
             ),
-            scope = CoroutineScope(SupervisorJob() + dispatchers.default),
+            scope = CoroutineScope(SupervisorJob() + dispatchers.default + net),
             clock = get(),
             android = Build.VERSION.SDK_INT,
         )
+        updates
     }
     // The app's screens know it by its contract; the notification's own buttons need the cycle itself.
     single<AppUpdates> { get<SelfUpdates>() }

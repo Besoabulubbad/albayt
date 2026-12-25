@@ -7,6 +7,7 @@ import app.albayt.core.audio.radio.RadioPlayer
 import app.albayt.core.audio.radio.RadioStations
 import app.albayt.core.common.CorrectedClock
 import app.albayt.core.common.SteadyTime
+import app.albayt.core.common.net
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -43,24 +44,31 @@ val audioModule: Module = module {
     single { RecitationDownloader(get(), get<FunctionRecitationSource>(), get(), get(), get()) }
     single { OneSound() }
     single {
-        RecitationPlayer(
+        // The net under the player's work: what nothing caught does not end the app; the recitation says it failed.
+        lateinit var player: RecitationPlayer
+        val net = net { player.unexpected() }
+        player = RecitationPlayer(
             source = get(),
             engine = get(),
-            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main + net),
             names = get(),
             choices = get(),
             clock = get(),
             usage = get(),
             sound = get(),
         )
+        player
     }
     single<RadioStations> { OnAirStations() }
     single {
-        RadioPlayer(
+        // The same net under the radio's work: its state says that it failed.
+        lateinit var radio: RadioPlayer
+        val net = net { radio.unexpected() }
+        radio = RadioPlayer(
             stations = get(),
             source = get(),
             engine = get(),
-            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main),
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Main + net),
             names = get(),
             clock = get<CorrectedClock>(),
             sound = get(),
@@ -68,5 +76,6 @@ val audioModule: Module = module {
             choices = get(),
             steady = get(),
         )
+        radio
     }
 }

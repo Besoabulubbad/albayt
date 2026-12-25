@@ -1,6 +1,7 @@
 package app.albayt.core.update
 
 import app.albayt.core.common.AppClock
+import app.albayt.core.common.net
 import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.CheckOutcome
@@ -8,10 +9,15 @@ import app.albayt.core.platform.InstallStart
 import app.albayt.core.platform.LastCheck
 import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
+import app.albayt.core.testing.expectingFailure
 import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
@@ -40,6 +46,39 @@ class SelfUpdatesTest {
     private fun TestScope.updates(): SelfUpdates {
         val ports = UpdatePorts(place, memory, phone, installer, EarlyPlace(earlier) { chosen })
         return SelfUpdates(running, ports, backgroundScope, clock, ANDROID)
+    }
+
+    // The net under the update's own work (docs/specs/errors.md, version 1)
+
+    @Test
+    fun what_the_net_takes_under_the_update_says_it_failed_for_a_cause_the_app_did_not_expect() = runAppTest {
+        // The scope as the app gives it: the net under it, which tells the update.
+        lateinit var updates: SelfUpdates
+        val net = net { updates.unexpected() }
+        val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler) + net)
+        val ports = UpdatePorts(place, memory, phone, installer, EarlyPlace(earlier) { chosen })
+        updates = SelfUpdates(running, ports, scope, clock, ANDROID)
+        // With nothing on offer there is nothing to say.
+        updates.unexpected()
+        assertEquals(UpdateState.UpToDate, updates.state.value)
+
+        place.latest = next
+        updates.check()
+        phone.breaks = IllegalStateException("the fetched file cannot be read")
+        expectingFailure { failures ->
+            updates.download()
+            testScheduler.advanceUntilIdle()
+            assertEquals(listOf("the fetched file cannot be read"), failures.seen.map { it.message })
+        }
+        val failed = UpdateState.Failed(next, required = false, failure = UpdateFailure.Unexpected)
+        assertEquals(failed, updates.state.value, "the update has no screen: its state says that it failed, and why")
+
+        // «أعد المحاولة» is a download like any other, and the scope lives on to run it.
+        phone.breaks = null
+        updates.download()
+        testScheduler.advanceUntilIdle()
+        assertEquals(UpdateState.Ready(next, required = false), updates.state.value)
+        scope.cancel()
     }
 
     // Learning of a version
@@ -671,7 +710,11 @@ class SelfUpdatesTest {
             return held?.await() ?: fetches.removeFirstOrNull() ?: Fetched.Whole
         }
 
+        /** While set, the fetched file cannot be read to be checked: it throws this. */
+        var breaks: Exception? = null
+
         override suspend fun check(release: AppRelease): Boolean {
+            breaks?.let { throw it }
             checked += release
             if (passes) here = release
             return passes

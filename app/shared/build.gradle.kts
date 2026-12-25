@@ -22,6 +22,7 @@ kotlin {
             implementation(project(":core:localization")) // AppTheme reads the UI language (ADR 0014)
             implementation(project(":core:navigation"))
             implementation(project(":core:common"))
+            implementation(project(":core:ui")) // the shared words of a failure, for the update's line
             implementation(project(":core:platform"))
             implementation(project(":core:analytics"))
             implementation(project(":core:firebase")) // where usage counts go (ADR 0048)
@@ -72,7 +73,6 @@ kotlin {
             implementation(libs.kotlinx.datetime) // the Moon's journey holds the clock in a city's own time
             // The dock's journey reads every page of the app from the registry its keys are saved with.
             implementation(libs.kotlinx.serialization.core)
-            implementation(project(":core:ui")) // the page check hands the reader its page as a ScreenState
             implementation(libs.robolectric)
             implementation(libs.robolectric.annotations)
             implementation(libs.robolectric.shadowsFramework)

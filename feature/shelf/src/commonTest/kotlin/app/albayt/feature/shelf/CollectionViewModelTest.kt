@@ -1,6 +1,8 @@
 package app.albayt.feature.shelf
 
 import app.albayt.core.analytics.Analytics
+import app.albayt.core.common.Cause
+import app.albayt.core.common.Problem
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.AyahActions
 import app.albayt.core.domain.OpenCollection
@@ -11,6 +13,7 @@ import app.albayt.core.model.PageFont
 import app.albayt.core.model.TextForm
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.testing.RecordingSink
+import app.albayt.core.testing.expectingFailure
 import app.albayt.core.testing.runAppTest
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.dataOrNull
@@ -249,6 +252,42 @@ class CollectionViewModelTest {
         model.onIntent(CollectionIntent.Retry)
         idle()
         assertEquals(listOf(sabr), model.order)
+    }
+
+    @Test
+    fun a_collection_that_cannot_be_read_says_why_and_says_more_when_trying_again_fails() = runAppTest {
+        val id = collection(sabr)
+        quran.broken = true
+        val model = viewModel(id)
+        assertEquals(Problem.NeedsPerson(Cause.Unexpected), model.state.value.problem, "the cause's line, its button")
+        model.onIntent(CollectionIntent.Retry)
+        idle()
+        assertEquals(Problem.NeedsPerson(Cause.Unexpected, again = true), model.state.value.problem)
+        quran.broken = false
+        model.onIntent(CollectionIntent.Retry)
+        idle()
+        assertNull(model.state.value.problem, "a collection that shows says no failure")
+    }
+
+    @Test
+    fun work_that_throws_what_nothing_caught_shows_the_unexpected_words_and_does_not_end_the_app() = runAppTest {
+        val model = viewModel(collection(sabr, kursi))
+        collections.breaks = IllegalStateException("the phone has no room")
+        expectingFailure { failures ->
+            model.onIntent(CollectionIntent.Move(sabr, down = true))
+            idle()
+            val handed = failures.seen.map { it.message }
+            assertEquals(listOf(collections.breaks?.message), handed, "handed to the one place, once")
+        }
+        assertIs<ScreenState.Error>(model.state.value.collection)
+        assertEquals(Problem.NeedsPerson(Cause.Unexpected), model.state.value.problem)
+        assertEquals(listOf("screen_state{screen_name=collection, state=error}"), sent.events)
+        // «أعد المحاولة» reads the collection anew, as it was left: nothing was moved.
+        collections.breaks = null
+        model.onIntent(CollectionIntent.Retry)
+        idle()
+        assertEquals(listOf(sabr, kursi), model.order)
+        assertNull(model.state.value.problem)
     }
 
     @Test

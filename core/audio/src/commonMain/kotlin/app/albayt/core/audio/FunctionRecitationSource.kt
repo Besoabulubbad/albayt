@@ -3,6 +3,7 @@ package app.albayt.core.audio
 import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
 import app.albayt.core.common.CorrectedClock
+import app.albayt.core.common.unexpected
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahTiming
 import app.albayt.core.model.SurahRecitation
@@ -71,7 +72,7 @@ internal class FunctionRecitationSource(
     } catch (@Suppress("SwallowedException") e: IOException) { // no connection: said as Offline, not a fault
         AppResult.Failure(AppError.Offline)
     } catch (e: IllegalArgumentException) {
-        AppResult.Failure(AppError.Unexpected(e)) // an answer that is not a recitation
+        AppResult.Failure(unexpected(e)) // an answer that is not a recitation
     }
 
     companion object {

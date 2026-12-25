@@ -188,6 +188,26 @@ class RadioPlayer(
     }
 
     /**
+     * The net under the radio's scope took what nothing caught (docs/specs/errors.md, version 1). The radio has no
+     * screen of its own, so its state says it: the listening is over, once, as failed, and not for lack of a
+     * connection, which nothing here knows. The engine is emptied, so that nothing sounds with nobody following it;
+     * if emptying it is what throws, the net takes that too and there is nothing more to say. With no listening
+     * under way there is nothing to say.
+     */
+    fun unexpected() {
+        val station = when (val now = radio.value) {
+            is RadioState.Loading -> now.station
+            is RadioState.Playing -> now.station
+            RadioState.Off, is RadioState.Failed, is RadioState.NoConnection -> return
+        }
+        cancel()
+        endRun(RadioStop.Error)
+        held = null
+        radio.value = RadioState.Failed(station)
+        scope.launch { engine.stop() }
+    }
+
+    /**
      * «مؤقت النوم» was changed: for a listening under way the new time counts from now, and «off» ends the count.
      * One that starts later asks for it then.
      */

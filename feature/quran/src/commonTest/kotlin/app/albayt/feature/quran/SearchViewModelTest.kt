@@ -3,6 +3,8 @@ package app.albayt.feature.quran
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
+import app.albayt.core.common.Cause
+import app.albayt.core.common.Problem
 import app.albayt.core.data.PreferencesRepository
 import app.albayt.core.data.SearchHistoryRepository
 import app.albayt.core.domain.AdvancedSearch
@@ -52,6 +54,7 @@ import app.albayt.core.quran.WordForms
 import app.albayt.core.quran.WordsMatch
 import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.TestDispatcherProvider
+import app.albayt.core.testing.expectingFailure
 import app.albayt.core.testing.runAppTest
 import app.cash.turbine.test
 import kotlinx.coroutines.flow.Flow
@@ -97,6 +100,9 @@ class SearchViewModelTest {
 
         /** Whether the search cannot be run at all. */
         var broken = false
+
+        /** While set, a search throws it: a failure nothing in the page's code catches. */
+        var breaks: Exception? = null
         private val found = AyahMatch(AyahKey(1, 2), listOf(WordRange(AyahKey(1, 2), 1, 1)))
         override suspend fun words(query: String, limit: Int): AppResult<SearchResult> = error("unused")
         override suspend fun jump(text: String, pageWords: Set<String>, surahWords: Set<String>): AppResult<Jump?> =
@@ -110,6 +116,7 @@ class SearchViewModelTest {
             everyCount: Boolean,
         ): AppResult<SmartResult> {
             smartCalls += text to typing
+            breaks?.let { throw it }
             if (broken) return AppResult.Failure(AppError.Unexpected())
             val counts = mapOf(SearchStep.AsWritten to 1, SearchStep.AllWords to 2)
             if (reference is Reference.Ayah) return AppResult.Success(SmartResult.NOTHING)
@@ -391,6 +398,43 @@ class SearchViewModelTest {
         model.onIntent(SearchIntent.Back)
         assertTrue(model.state.value.failed)
         assertEquals(listOf("screen_state{screen_name=search, state=error}"), sent.events)
+    }
+
+    @Test
+    fun a_search_that_cannot_be_run_says_why_and_says_more_when_trying_again_fails() = runAppTest {
+        val search = Search().apply { broken = true }
+        val model = viewModel(search)
+        model.onIntent(SearchIntent.Type("الحمد"))
+        testScheduler.advanceUntilIdle()
+        assertEquals(Problem.NeedsPerson(Cause.Unexpected), model.state.value.problem, "the cause's line, its button")
+        // «أعد المحاولة» is the search's own key.
+        model.onIntent(SearchIntent.Submit)
+        testScheduler.advanceUntilIdle()
+        assertEquals(Problem.NeedsPerson(Cause.Unexpected, again = true), model.state.value.problem)
+        search.broken = false
+        model.onIntent(SearchIntent.Submit)
+        testScheduler.advanceUntilIdle()
+        assertNull(model.state.value.problem, "a search that answered says no failure")
+        assertTrue(model.state.value.shown.isNotEmpty())
+    }
+
+    @Test
+    fun a_search_that_throws_what_nothing_caught_shows_the_unexpected_words_and_does_not_end_the_app() = runAppTest {
+        val search = Search().apply { breaks = IllegalStateException("the index cannot be read") }
+        val model = viewModel(search)
+        expectingFailure { failures ->
+            model.onIntent(SearchIntent.Type("الحمد"))
+            testScheduler.advanceUntilIdle()
+            val handed = failures.seen.map { it.message }
+            assertEquals(listOf(search.breaks?.message), handed, "handed to the one place, once")
+        }
+        assertEquals(Problem.NeedsPerson(Cause.Unexpected), model.state.value.problem)
+        assertEquals(listOf("screen_state{screen_name=search, state=error}"), sent.events)
+        search.breaks = null
+        model.onIntent(SearchIntent.Submit)
+        testScheduler.advanceUntilIdle()
+        assertNull(model.state.value.problem)
+        assertTrue(model.state.value.shown.isNotEmpty(), "«أعد المحاولة» searches again")
     }
 
     @Test

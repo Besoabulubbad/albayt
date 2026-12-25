@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import app.albayt.core.common.Cause
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.ListRow
@@ -36,6 +37,7 @@ import app.albayt.core.model.MonthCount
 import app.albayt.core.model.TextForm
 import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
+import app.albayt.core.ui.lines
 import app.albayt.feature.account.resources.Res
 import app.albayt.feature.account.resources.account_back
 import app.albayt.feature.account.resources.early_versions
@@ -375,6 +377,8 @@ private fun FoundRow(
                     UpdateFailure.NoConnection -> Res.string.update_no_connection
                     UpdateFailure.NoSpace -> Res.string.update_no_space
                     UpdateFailure.BadFile -> Res.string.update_bad_file
+                    // From the shared words of a failure; the three above join them with the update's own version.
+                    UpdateFailure.Unexpected -> Cause.Unexpected.lines().line
                 },
             ),
             icon = AppIcon.Warning,

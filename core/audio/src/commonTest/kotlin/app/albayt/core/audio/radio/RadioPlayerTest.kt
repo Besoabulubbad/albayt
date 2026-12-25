@@ -32,6 +32,33 @@ class RadioPlayerTest {
     // The same moment for everyone (ADR 0031's own confirmation)
 
     @Test
+    fun what_the_net_takes_under_the_radio_ends_the_listening_as_failed_once() = runAppTest {
+        val engine = runningEngine()
+        val told = RadioTold()
+        val player = radio(engine, usage = told)
+        // Off: there is nothing to say.
+        player.unexpected()
+        assertEquals(RadioState.Off, player.state.value)
+
+        player.start(ID)
+        pass(2_000)
+        assertEquals(RadioState.Playing(ID, first), player.state.value)
+        val emptied = engine.stops
+        // The net under the radio's scope calls this when work of the radio threw what nothing caught.
+        player.unexpected()
+        runCurrent()
+        assertEquals(RadioState.Failed(ID), player.state.value, "not for lack of a connection, which nothing knows")
+        assertEquals(listOf("stopped Error 0m"), told.told, "the listening is over, once")
+        assertEquals(emptied + 1, engine.stops, "the engine is emptied, so nothing sounds with nobody following it")
+
+        // Said once: a second failure while it stands failed changes nothing.
+        player.unexpected()
+        runCurrent()
+        assertEquals(listOf("stopped Error 0m"), told.told)
+        assertEquals(emptied + 1, engine.stops)
+    }
+
+    @Test
     fun two_players_started_at_different_moments_are_at_the_same_place_at_the_same_moment() = runAppTest {
         val one = runningEngine()
         val other = runningEngine()

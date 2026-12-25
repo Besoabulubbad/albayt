@@ -32,6 +32,12 @@ enum class UpdateFailure {
 
     /** «الملف لم يجتز الفحص ، سننزّله من جديد.»: the wrong size, the wrong checksum, or not signed by us. */
     BadFile,
+
+    /**
+     * «حدث خلل لم نتوقعه.»: the update's own work threw what nothing caught, and the net under it took it
+     * (docs/specs/errors.md, version 1). Never said for a cause one of the others names.
+     */
+    Unexpected,
 }
 
 /** Where the app's own update stands (design v10 U1 to U5). */

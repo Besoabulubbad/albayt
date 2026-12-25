@@ -48,6 +48,7 @@ import app.albayt.app.shared.resources.shell_soon_body
 import app.albayt.app.shared.resources.shell_soon_title
 import app.albayt.core.analytics.Entry
 import app.albayt.core.common.AppClock
+import app.albayt.core.common.underNet
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.Dock
 import app.albayt.core.designsystem.component.DockLabels
@@ -112,12 +113,14 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
     // The exact Mushaf page fonts start downloading on Wi-Fi from the first launch (ADR 0013), and the surahs asked for
     // go on (ADR 0034); the platform carries on in the background. (With first launch this moves to its end.)
     val downloads = koinInject<Downloads>()
-    LaunchedEffect(downloads) { downloads.begin() }
+    // The shell's own work runs under the net (docs/specs/errors.md, version 1): it is work behind the pages, so
+    // what it throws is written down and nothing is said; no page is taken for it.
+    LaunchedEffect(downloads) { underNet { downloads.begin() } }
     // Once the first screen is drawn, القرآن is made ready behind it.
     val prepareQuran = koinInject<PrepareQuran>()
     LaunchedEffect(prepareQuran) {
         repeat(FRAMES_FIRST) { withFrameNanos { } }
-        prepareQuran()
+        underNet(twiceIsSafe = true) { prepareQuran() }
     }
 
     // The app's own update (ADR 0041): asked for each time the app comes to the front, and never more often than
@@ -146,7 +149,7 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
         val now = clock.now()
         if (asked.let { it == null || now - it >= CHECK_GAP }) {
             asked = now
-            scope.launch { updates.check() }
+            scope.launch { underNet { updates.check() } }
         }
         if (leaveAsked) {
             leaveAsked = false
@@ -346,7 +349,9 @@ internal fun RecitationDock(navigator: Navigator, stack: List<NavKey>, views: Sc
     val playback by listening.state.collectAsState()
     val current = playback.current
     if (!playback.active || current == null) return
-    val surah by produceState<String?>(null, current.surah) { value = listening.surahName(current.surah) }
+    val surah by produceState<String?>(null, current.surah) {
+        underNet(twiceIsSafe = true) { value = listening.surahName(current.surah) }
+    }
     val name = surah ?: return
     val language = LocalAppLanguage.current
     val format = remember(language) { AppFormatter(language) }

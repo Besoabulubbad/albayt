@@ -18,5 +18,15 @@ kotlin {
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.turbine)
         }
+        named("androidHostTest").dependencies {
+            // The words of a failure are read as the app reads them, from its resources.
+            implementation(libs.robolectric)
+            implementation(libs.robolectric.annotations)
+            implementation(libs.junit)
+        }
     }
+}
+
+compose.resources {
+    packageOfResClass = "app.albayt.core.ui.resources"
 }

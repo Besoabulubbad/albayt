@@ -34,6 +34,16 @@ object Connections {
     }
 
     /**
+     * Whether the phone has, now, a network that reaches the internet and was seen to: what [any] waits for. A VPN
+     * counts. False without any network, and when Android cannot be asked.
+     */
+    fun connected(context: Context): Boolean {
+        val connectivity = context.getSystemService(ConnectivityManager::class.java) ?: return false
+        val active = connectivity.activeNetwork?.let(connectivity::getNetworkCapabilities) ?: return false
+        return active.hasCapability(NET_CAPABILITY_INTERNET) && active.hasCapability(NET_CAPABILITY_VALIDATED)
+    }
+
+    /**
      * The rule itself, over what Android says of the network in use ([active]) and of every network the phone is
      * connected to ([connected], asked only for a VPN).
      */

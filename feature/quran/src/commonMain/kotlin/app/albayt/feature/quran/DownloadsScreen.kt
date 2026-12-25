@@ -38,7 +38,10 @@ import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.RecitationDownloads
 import app.albayt.core.model.Surah
+import app.albayt.core.ui.ProblemButton
 import app.albayt.core.ui.ScreenState
+import app.albayt.core.ui.problem
+import app.albayt.core.ui.words
 import app.albayt.feature.quran.resources.Res
 import app.albayt.feature.quran.resources.downloads_all
 import app.albayt.feature.quran.resources.downloads_back
@@ -74,7 +77,6 @@ import app.albayt.feature.quran.resources.downloads_question_title
 import app.albayt.feature.quran.resources.downloads_question_wifi
 import app.albayt.feature.quran.resources.downloads_recitation
 import app.albayt.feature.quran.resources.downloads_reciter
-import app.albayt.feature.quran.resources.downloads_retry
 import app.albayt.feature.quran.resources.downloads_stop
 import app.albayt.feature.quran.resources.downloads_title
 import app.albayt.feature.quran.resources.downloads_used
@@ -236,12 +238,16 @@ private fun LazyListScope.surahs(state: DownloadsUiState, onIntent: (DownloadsIn
                 }
             }
         }
+        // What could not be done, then why and what the person can do, then the one button (the board's U5).
         is ScreenState.Error, is ScreenState.Offline -> item {
+            val words = (state.problem ?: surahs.problem())?.words()
             EmptyState(
                 title = stringResource(Res.string.downloads_error),
-                body = null,
-                action = stringResource(Res.string.downloads_retry),
-                onAction = { onIntent(DownloadsIntent.Retry) },
+                body = words?.body,
+                action = words?.action(ProblemButton.Retry, ProblemButton.Back),
+                onAction = {
+                    onIntent(if (words?.button == ProblemButton.Back) DownloadsIntent.Back else DownloadsIntent.Retry)
+                },
             )
         }
         ScreenState.Loading, ScreenState.Empty -> Unit
