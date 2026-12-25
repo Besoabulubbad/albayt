@@ -47,6 +47,8 @@ ICONS = [
     "ellipsis-vertical",
     # «أضف إلى مجموعة» (Q3d): a collection.
     "layers",
+    # «ملاحظة» (Q3b, Q1c): a note.
+    "pen-line",
 ]
 
 

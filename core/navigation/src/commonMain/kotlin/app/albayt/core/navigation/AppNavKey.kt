@@ -87,6 +87,13 @@ enum class SearchDoor { Index, Reader }
  */
 @Serializable data class CollectionKey(val id: String) : AppNavKey
 
+/**
+ * The page a note is written on (docs/specs/screens.md, "Notes"): the note of the ayahs [fromAyah] to [toAyah] of
+ * [surah], which are one ayah when the two are equal. It is opened from «المزيد» in the reader, from the shelf and
+ * from a collection's page. The key says where the note is and nothing of what it says.
+ */
+@Serializable data class NoteKey(val surah: Int, val fromAyah: Int, val toAyah: Int) : AppNavKey
+
 /** ذِكر (W2c): the page of the radio and, with its stage, of the live. The main page's row «ذِكر» opens it. */
 @Serializable data object DhikrKey : AppNavKey
 

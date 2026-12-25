@@ -16,6 +16,7 @@ import app.albayt.core.domain.Listening
 import app.albayt.core.domain.ListeningSettings
 import app.albayt.core.domain.MobileData
 import app.albayt.core.domain.MushafOrder
+import app.albayt.core.domain.Notes
 import app.albayt.core.domain.PageTheme
 import app.albayt.core.domain.ReadMushaf
 import app.albayt.core.domain.ReaderPage
@@ -26,11 +27,13 @@ import app.albayt.core.model.AyahKey
 import app.albayt.core.model.ListenUntil
 import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
+import app.albayt.core.model.NotePlace
 import app.albayt.core.model.PlaybackState
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
+import app.albayt.core.navigation.NoteKey
 import app.albayt.core.navigation.SearchDoor
 import app.albayt.core.platform.NetworkInfo
 import app.albayt.core.platform.ScreenReader
@@ -48,8 +51,12 @@ import kotlin.time.Duration
  * the one on screen. A page the reader turned to becomes the reading's place; the opening page of a jump does not.
  *
  * What is done with the selected ayahs is counted (tracking plan, Q4 and Q6): that an ayah was selected, which action
- * of the bar was used, a bookmark set or taken off, a collection made and an ayah put in one. Never which ayah, which
- * surah, or a collection's name. So is a reading setting that changed (Q12): which one, and the choice's code.
+ * of the bar was used, a bookmark set or taken off, a collection made and an ayah put in one, and «ملاحظة» pressed in
+ * «المزيد». Never which ayah, which surah, a collection's name or a note's words. So is a reading setting that
+ * changed (Q12): which one, and the choice's code.
+ *
+ * «المزيد» (Q3b) holds «ملاحظة»: the note of the selection's place, which is written on a page of its own
+ * ([NoteKey]). The reader follows that note's first line while the selection lasts, to show it under the row.
  *
  * «استمع حتى» and «مؤقت النوم» are the player's ([ListeningSettings]): the reader shows what the player holds and
  * hands it each choice.
@@ -65,11 +72,15 @@ class MushafViewModel(
     private val listeningSettings: ListeningSettings,
     private val downloads: Downloads,
     private val screenReader: ScreenReader,
+    private val notes: Notes,
     private val analytics: Analytics,
 ) : ScreenViewModel<MushafUiState, MushafIntent, MushafEffect>(MushafUiState()) {
 
     private val mushafFonts = downloads.fonts
     private var savedJob: Job? = null
+
+    /** The following of the selection's note, which ends with the selection. */
+    private var noteJob: Job? = null
 
     /** Whether this selection was already counted as more than one ayah. */
     private var severalCounted = false
@@ -81,7 +92,6 @@ class MushafViewModel(
         launch { mushafFonts.progress.collect { setState { copy(fontsProgress = it) } } }
         launch { askAboutMobileData() }
         launch { mushafFonts.network.collect { setState { copy(mobileData = it) } } }
-        launch { downloads.recitation.collect { setState { copy(recitation = it) } } }
         // Every surah's basmala is drawn in page 1's font (the printed basmala), so page 1 is followed from the start.
         followFont(BASMALA_PAGE)
         launch { mushafFonts.surahNames().collect { setState { copy(surahNames = it) } } }
@@ -164,9 +174,12 @@ class MushafViewModel(
     private fun sheet(intent: MushafIntent.SheetAction) = when (intent) {
         MushafIntent.CloseSheet -> close()
         is MushafIntent.More -> {
-            if (intent.open) used(AyahAction.More)
-            setState { copy(moreOpen = intent.open) }
+            // It opens only over a selection that has a place for a note: the sheet holds nothing else.
+            val open = intent.open && currentState.note != null
+            if (open) used(AyahAction.More)
+            setState { copy(moreOpen = open) }
         }
+        MushafIntent.OpenNote -> openNote()
         MushafIntent.ToggleSave -> toggleSave()
         is MushafIntent.Share -> {
             used(AyahAction.Share)
@@ -179,7 +192,6 @@ class MushafViewModel(
             // The line is on the page, under any sheet: «المزيد» closes so that it is seen.
             setState { copy(notice = if (many) Notice.CopiedMany else Notice.Copied, moreOpen = false) }
         }
-        MushafIntent.DownloadRecitation -> downloadRecitation()
         MushafIntent.NoticeShown -> setState { copy(notice = null) }
     }
 
@@ -329,11 +341,7 @@ class MushafViewModel(
             close()
             return
         }
-        setState { copy(tapped = key, about = null, moreOpen = false) }
-        launch {
-            val about = (actions.about(key) as? AppResult.Success)?.value
-            if (currentState.tapped == key) setState { copy(about = about) }
-        }
+        setState { copy(tapped = key, moreOpen = false) }
         // Counted once, when a selection begins. Moving it to another ayah is the same selection: a count for each
         // ayah touched would be a count of what is read.
         if (currentState.selection == null) analytics.log(AnalyticsEvent.AyahSelect(SelectionCount.One))
@@ -357,14 +365,29 @@ class MushafViewModel(
         selectSpan(span)
     }
 
-    /** Selects [span]: its ayahs' words for copy and share, and whether they all have their bookmark, live. */
+    /**
+     * Selects [span]: its ayahs' words for copy and share; whether they all have their bookmark, live; and, when
+     * they are of one surah, the place a note on them is written at, with that note's first line, live.
+     */
     private fun selectSpan(span: AyahSpan) {
-        setState { copy(selection = span, passage = null, notice = notice.ofThisSelection()) }
+        setState { copy(selection = span, passage = null, note = null, notice = notice.ofThisSelection()) }
         savedJob?.cancel()
+        noteJob?.cancel()
         savedJob = launch {
             val passage = (actions.passage(span.from, span.to) as? AppResult.Success)?.value ?: return@launch
             if (currentState.selection != span) return@launch
-            setState { copy(passage = passage) }
+            // The place comes with the words, in one change, so the bar takes its full shape at once.
+            val place = NotePlace.of(span.from, span.to)?.let { SelectionNote(it, passage.names.getValue(it.surah)) }
+            setState { copy(passage = passage, note = place) }
+            if (place != null) {
+                // A piece of work of its own (the base class's `launch` does not end with the work it is started
+                // in), so it is held and ended with the selection it follows.
+                noteJob = launch {
+                    notes.firstLine(place.place).collect { line ->
+                        setState { copy(note = place.copy(firstLine = line)) }
+                    }
+                }
+            }
             val keys = passage.ayahs.map { it.key }.take(MAX_SAVED_WATCHED)
             combine(keys.map(actions::saved)) { all -> all.all { it } }
                 .collect { saved -> setState { copy(saved = saved) } }
@@ -382,14 +405,15 @@ class MushafViewModel(
     private fun close() {
         severalCounted = false
         savedJob?.cancel()
+        noteJob?.cancel()
         collectingJob?.cancel()
         setState {
             copy(
                 selection = null,
                 tapped = null,
-                about = null,
                 passage = null,
                 saved = false,
+                note = null,
                 moreOpen = false,
                 collecting = null,
                 notice = notice.ofThisSelection(),
@@ -508,17 +532,15 @@ class MushafViewModel(
         else -> CountBucket.SixOrMore
     }
 
-    /** Asks for the selection's surahs, or opens «التنزيلات» when they are here or on their way. */
-    private fun downloadRecitation() {
-        val surahs = currentState.selection?.surahs ?: return
-        val known = currentState.recitation
-        if (surahs.all { it in known.present || it in known.queue }) {
-            handle(MushafIntent.OpenDownloads)
-            return
-        }
-        val waits = network.metered() && currentState.mobileData != MobileData.Allowed
-        launch { downloads.download(surahs) }
-        setState { copy(notice = if (waits) Notice.DownloadWaitsForWifi else Notice.Downloading, moreOpen = false) }
+    /**
+     * «ملاحظة» in «المزيد»: the page of the note of the selection's place opens over the reader, and the sheet
+     * closes. The selection stays, so Back from the note returns to the ayahs it is on.
+     */
+    private fun openNote() {
+        val place = currentState.note?.place ?: return
+        used(AyahAction.Note)
+        setState { copy(moreOpen = false) }
+        sendEffect(MushafEffect.Open(NoteKey(place.surah, place.fromAyah, place.toAyah)))
     }
 
     private fun open() {

@@ -1,12 +1,9 @@
 package app.albayt.feature.shelf
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
@@ -15,21 +12,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
-import app.albayt.core.designsystem.component.Button
-import app.albayt.core.designsystem.component.ButtonKind
 import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.MenuItem
 import app.albayt.core.designsystem.component.MenuSheet
-import app.albayt.core.designsystem.component.ModalSheet
-import app.albayt.core.designsystem.component.PageFontFamilies
-import app.albayt.core.designsystem.component.ResultRow
-import app.albayt.core.designsystem.component.ResultVerse
-import app.albayt.core.designsystem.component.SheetText
+import app.albayt.core.designsystem.component.RowNote
 import app.albayt.core.designsystem.component.TextLink
 import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarAction
 import app.albayt.core.designsystem.component.TopBarBack
-import app.albayt.core.designsystem.component.VerseList
 import app.albayt.core.designsystem.component.VerseRowBlocks
 import app.albayt.core.designsystem.component.rememberLoadingBlocksShown
 import app.albayt.core.designsystem.component.rememberPageFontFamilies
@@ -40,8 +30,6 @@ import app.albayt.core.domain.OpenCollection
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.model.AyahKey
-import app.albayt.core.model.PageFont
-import app.albayt.core.model.TextForm
 import app.albayt.core.ui.ProblemButton
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.dataOrNull
@@ -58,18 +46,16 @@ import app.albayt.feature.shelf.resources.shelf_delete_body
 import app.albayt.feature.shelf.resources.shelf_delete_title
 import app.albayt.feature.shelf.resources.shelf_delete_yes
 import app.albayt.feature.shelf.resources.shelf_empty_title
-import app.albayt.feature.shelf.resources.shelf_keep
 import app.albayt.feature.shelf.resources.shelf_move_down
 import app.albayt.feature.shelf.resources.shelf_move_up
+import app.albayt.feature.shelf.resources.shelf_note
 import app.albayt.feature.shelf.resources.shelf_open_mushaf
-import app.albayt.feature.shelf.resources.shelf_page
 import app.albayt.feature.shelf.resources.shelf_remove
 import app.albayt.feature.shelf.resources.shelf_remove_body
 import app.albayt.feature.shelf.resources.shelf_remove_title
 import app.albayt.feature.shelf.resources.shelf_remove_yes
 import app.albayt.feature.shelf.resources.shelf_rename
 import app.albayt.feature.shelf.resources.shelf_rename_save
-import app.albayt.feature.shelf.resources.shelf_surah_number
 import app.albayt.feature.shelf.resources.shelf_verse_menu
 import org.jetbrains.compose.resources.stringResource
 
@@ -107,12 +93,13 @@ internal fun CollectionContent(
     val format = remember(language) { AppFormatter(language) }
     val open = state.collection.dataOrNull
     // Each page's font is read once and held while the ayahs are on screen, not once for each row.
-    val fonts = rememberPageFontFamilies(state.fonts.values)
+    val families = rememberPageFontFamilies(state.fonts.values)
+    val look = remember(state.form, state.fonts, families) { VerseLook(state.form, state.fonts, families) }
     Box(modifier.fillMaxSize()) {
         Column {
             Head(open, format, onIntent)
             LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = Space.s16)) {
-                rows(state, blocks, format, fonts, onIntent)
+                rows(state, blocks, format, look, onIntent)
             }
         }
         if (open != null) Sheets(state, open, format, onIntent, reducedMotion)
@@ -139,7 +126,7 @@ private fun LazyListScope.rows(
     state: CollectionUiState,
     blocks: Boolean,
     format: AppFormatter,
-    fonts: PageFontFamilies,
+    look: VerseLook,
     onIntent: (CollectionIntent) -> Unit,
 ) {
     when (val collection = state.collection) {
@@ -154,7 +141,7 @@ private fun LazyListScope.rows(
             }
         } else {
             items(collection.data.verses, key = { it.ayah.key.toString() }, contentType = { state.form }) { verse ->
-                Verse(verse, state, format, fonts, onIntent)
+                Verse(verse, collection.data.notes[verse.ayah.key], look, format, onIntent)
             }
         }
         ScreenState.Loading -> if (blocks) item(key = "blocks") { VerseRowBlocks() }
@@ -177,40 +164,32 @@ private fun LazyListScope.rows(
 }
 
 /**
- * An ayah of the collection: the whole verse in the form the person chose, then where it is, «السورة ٢ ، البقرة ٤٥ ،
- * الصفحة ٧», and its ⋮. A screen reader hears where it is and then the verse's own words with their marks, whichever
- * form is drawn; the ⋮ is a button of its own, «خيارات البقرة ٤٥».
+ * An ayah of the collection ([ListVerse]): a press opens the Mushaf at it; its ⋮ is a button of its own, «خيارات
+ * البقرة ٤٥»; and where the ayah has a note of the person's own, the note's first line stands under it, a button of
+ * its own that opens the note's page and is heard as «ملاحظة» and then the line.
  */
 @Composable
 private fun Verse(
     found: FoundAyah,
-    state: CollectionUiState,
+    note: String?,
+    look: VerseLook,
     format: AppFormatter,
-    fonts: PageFontFamilies,
     onIntent: (CollectionIntent) -> Unit,
 ) {
-    val ayah = found.ayah
-    val verse = when (state.form) {
-        TextForm.Bare -> ResultVerse.Text(found.bare.words, found.bare.lit)
-        TextForm.Marked -> ResultVerse.Text(found.marked.words, found.marked.lit)
-        TextForm.Printed ->
-            ResultVerse.Printed(ayah.words, found.highlighted, ayah.page, state.fonts[ayah.page] ?: PageFont.Fallback)
-    }
-    val reference = format.reference(found.surahName, ayah.key.ayah)
-    ResultRow(
-        verse = verse,
-        place = format.parts(
-            stringResource(Res.string.shelf_surah_number, format.digits(ayah.key.surah)),
-            reference,
-            stringResource(Res.string.shelf_page, format.digits(ayah.page)),
-        ),
-        spoken = remember(found) { found.marked.words.joinToString(" ") },
-        onClick = { onIntent(CollectionIntent.OpenAyah(ayah.key)) },
-        fonts = fonts,
+    val key = found.ayah.key
+    val reference = format.reference(found.surahName, key.ayah)
+    val named = stringResource(Res.string.shelf_note)
+    ListVerse(
+        found = found,
+        look = look,
+        format = format,
+        onClick = { onIntent(CollectionIntent.OpenAyah(key)) },
         menu = TextLink(stringResource(Res.string.shelf_verse_menu, reference)) {
-            onIntent(CollectionIntent.VerseMenu(ayah.key))
+            onIntent(CollectionIntent.VerseMenu(key))
         },
-        list = VerseList.Collection,
+        note = note?.let { line ->
+            RowNote(line, spoken = format.parts(named, line)) { onIntent(CollectionIntent.OpenNote(key)) }
+        },
     )
 }
 
@@ -268,8 +247,9 @@ private fun Sheets(
 }
 
 /**
- * The menu of an ayah's row: «حرّك لأعلى» unless it is the first, «حرّك لأسفل» unless it is the last, and «أزل من
- * المجموعة». Moving is by the menu and not by a pull on the row: it works the same for a finger and a screen reader.
+ * The menu of an ayah's row: «ملاحظة», which opens the ayah's note to write or go on writing; «حرّك لأعلى» unless
+ * it is the first, «حرّك لأسفل» unless it is the last; and «أزل من المجموعة». Moving is by the menu and not by a
+ * pull on the row: it works the same for a finger and a screen reader.
  */
 @Composable
 private fun VerseMenuSheet(
@@ -299,38 +279,6 @@ private fun verseMenu(key: AyahKey, open: OpenCollection, onIntent: (CollectionI
         onIntent(CollectionIntent.Move(key, down = true))
     }
     val remove = MenuItem(null, stringResource(Res.string.shelf_remove)) { onIntent(CollectionIntent.AskRemove(key)) }
-    return listOfNotNull(up.takeIf { at > 0 }, down.takeIf { at < open.verses.lastIndex }, remove)
-}
-
-/**
- * A question before something is taken away, in a sheet: what will happen, in a title and one line, then the answer
- * that does it, in the look of a deletion, over «أبقِها». Leaving the sheet without an answer keeps everything.
- */
-@Composable
-private fun Question(
-    visible: Boolean,
-    title: String,
-    text: String,
-    yes: String,
-    onAnswer: (Boolean) -> Unit,
-    reducedMotion: Boolean,
-) {
-    ModalSheet(
-        visible = visible,
-        onDismiss = { onAnswer(false) },
-        reducedMotion = reducedMotion,
-        actions = {
-            Column(Modifier.padding(top = Space.s4), verticalArrangement = Arrangement.spacedBy(Space.s8)) {
-                Button(yes, { onAnswer(true) }, Modifier.fillMaxWidth(), kind = ButtonKind.Danger)
-                Button(
-                    stringResource(Res.string.shelf_keep),
-                    { onAnswer(false) },
-                    Modifier.fillMaxWidth(),
-                    kind = ButtonKind.Secondary,
-                )
-            }
-        },
-    ) {
-        SheetText(title = title, text = text)
-    }
+    val note = MenuItem(null, stringResource(Res.string.shelf_note)) { onIntent(CollectionIntent.OpenNote(key)) }
+    return listOfNotNull(note, up.takeIf { at > 0 }, down.takeIf { at < open.verses.lastIndex }, remove)
 }

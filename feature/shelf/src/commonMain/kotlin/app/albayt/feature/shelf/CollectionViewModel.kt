@@ -16,6 +16,7 @@ import app.albayt.core.model.AyahKey
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.TextForm
 import app.albayt.core.navigation.MushafKey
+import app.albayt.core.navigation.NoteKey
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.ScreenViewModel
 import app.albayt.core.ui.dataOrNull
@@ -29,6 +30,8 @@ import kotlinx.coroutines.awaitAll
  *
  * - Its ayahs are drawn in the form chosen in الإعدادات ([VerseListLook], ADR 0050); for «رسم المصحف» the font of
  *   each ayah's page is in hand before the ayah is shown, so a verse is drawn once.
+ * - An ayah that has a note of its own shows the note's first line under it; a press on the line, or «ملاحظة» in
+ *   the ayah's menu, opens the note's page. The note is the ayah's, not the collection's.
  * - A collection that is no longer there (it was deleted, here or before the app was killed) closes its page.
  * - Taking an ayah out and deleting the collection each ask first. Neither takes a bookmark off.
  *
@@ -76,6 +79,10 @@ class CollectionViewModel(
             CollectionIntent.Retry -> read()
             is CollectionIntent.OpenAyah ->
                 sendEffect(CollectionEffect.Navigate(MushafKey(verseKey = intent.key.toString())))
+            is CollectionIntent.OpenNote -> {
+                setState { copy(verseMenu = null) }
+                sendEffect(CollectionEffect.Navigate(NoteKey(intent.key.surah, intent.key.ayah, intent.key.ayah)))
+            }
             CollectionIntent.OpenMushaf -> sendEffect(CollectionEffect.Navigate(MushafKey()))
             is CollectionIntent.Menu -> setState { copy(menu = intent.open) }
             is CollectionIntent.VerseMenu -> setState { copy(verseMenu = intent.key) }

@@ -4,10 +4,11 @@ import app.albayt.core.common.AppResult
 import app.albayt.core.common.map
 import app.albayt.core.common.unexpected
 import app.albayt.core.data.CollectionsRepository
+import app.albayt.core.data.NotesRepository
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.KeptVerse
+import app.albayt.core.model.Note
 import app.albayt.core.model.VerseCollection
-import app.albayt.core.quran.PlainVerse
 import app.albayt.core.quran.QuranReader
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -16,7 +17,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
-import kotlinx.coroutines.flow.map
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
@@ -69,29 +69,37 @@ object BookmarkRuns {
 data class BookmarkRow(val run: BookmarkRun, val surahName: String, val page: Int)
 
 /**
- * What the shelf holds (design v10 Q1c): the [collections] the person named, the last made first, and their
- * [bookmarks], the last kept first. «العلامات» is not one of the collections: its ayahs are the bookmarks.
+ * What the shelf holds (design v10 Q1c): the [collections] the person named, the last made first; their
+ * [bookmarks], the last kept first; and their [notes], the last changed first, written on [notedAyahs] different
+ * ayahs in all. «العلامات» is not one of the collections: its ayahs are the bookmarks.
  */
-data class ShelfContent(val collections: List<VerseCollection>, val bookmarks: List<BookmarkRow>) {
-    /** Nothing is kept yet: no bookmark and no collection (design v10 E1). */
-    val isEmpty: Boolean get() = collections.isEmpty() && bookmarks.isEmpty()
+data class ShelfContent(
+    val collections: List<VerseCollection>,
+    val bookmarks: List<BookmarkRow>,
+    val notes: List<NoteRow> = emptyList(),
+    val notedAyahs: Int = 0,
+) {
+    /** Nothing is kept yet: no bookmark, no collection and no note (design v10 E1). */
+    val isEmpty: Boolean get() = collections.isEmpty() && bookmarks.isEmpty() && notes.isEmpty()
 }
 
 /**
  * One of the person's collections, opened (design v10 Q9): its name, and its ayahs in the person's own order, each
  * ready to draw in any form of a list's verses ([FoundAyah], ADR 0050) with nothing lit. [otherNames] are the names
- * of the person's other collections: the ones this one cannot be renamed to.
+ * of the person's other collections: the ones this one cannot be renamed to. [notes] is the first line of the note
+ * on each of its ayahs that has one of its own: a note belongs to the ayah, so it shows wherever the ayah is.
  */
 data class OpenCollection(
     val id: String,
     val name: String,
     val verses: List<FoundAyah>,
     val otherNames: List<String> = emptyList(),
+    val notes: Map<AyahKey, String> = emptyMap(),
 )
 
 /**
  * The shelf, «المرجعيات» (design v10 Q1c, Q9, E1): what a person kept, read live from the device, and what they do
- * with a collection. Notes are not here yet.
+ * with a collection. A note is written on its own page ([Notes]); the shelf lists them.
  *
  * - A bookmark and a collection are apart ([AyahActions]): deleting a collection, or taking an ayah out of one,
  *   never takes a bookmark off.
@@ -102,15 +110,13 @@ class Shelf(
     private val quran: QuranReader,
     private val collections: CollectionsRepository,
     private val actions: AyahActions,
+    private val notes: NotesRepository,
 ) {
     /** The page each bookmark's first ayah is printed on, once read: it never changes. */
     private val pages = HashMap<AyahKey, Int>()
 
     /** The ayahs of a collection as they are drawn, once read: a move reads none again. */
-    private val drawn = HashMap<AyahKey, FoundAyah>()
-
-    /** The first ayah's words: what the text's file writes before a surah's first ayah, and is not of that ayah. */
-    private var basmala: List<String>? = null
+    private val verses = ListVerses(quran)
 
     /** The whole shelf, and again each time something in it changes. What cannot be read is said as a failure. */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -119,7 +125,7 @@ class Shelf(
             val named = all.filterNot { it.isDefault }.asReversed()
             val saved = all.firstOrNull { it.isDefault }
             val kept = if (saved == null) flowOf(emptyList<KeptVerse>()) else collections.kept(saved.id)
-            kept.map { verses -> rows(BookmarkRuns.of(verses)).map { ShelfContent(named, it) } }
+            combine(kept, notes.notes()) { verses, written -> gathered(named, BookmarkRuns.of(verses), written) }
         }
         .catch { emit(AppResult.Failure(unexpected(it))) }
 
@@ -128,17 +134,22 @@ class Shelf(
      * collection: it was deleted. «العلامات» is not a collection, and is never given.
      */
     fun collection(id: String): Flow<AppResult<OpenCollection?>> =
-        combine(actions.collections(), collections.verses(id)) { all, verses -> opened(id, all, verses.map { it.key }) }
-            .catch { emit(AppResult.Failure(unexpected(it))) }
+        combine(actions.collections(), collections.verses(id), notes.notes()) { all, verses, written ->
+            opened(id, all, verses.map { it.key }, written)
+        }.catch { emit(AppResult.Failure(unexpected(it))) }
 
     private suspend fun opened(
         id: String,
         all: List<VerseCollection>,
         keys: List<AyahKey>,
+        written: List<Note>,
     ): AppResult<OpenCollection?> {
         val collection = all.firstOrNull { it.id == id } ?: return AppResult.Success(null)
         val others = all.filterNot { it.id == id }.map { it.name.orEmpty() }
-        return drawn(keys).map { OpenCollection(id, collection.name.orEmpty(), it, others) }
+        // An ayah's own note: the one written on that ayah alone, not one on a run it stands in.
+        val own = written.filter { it.place.single && it.place.first in keys }
+            .associate { it.place.first to NoteWords.firstLine(it.words) }
+        return verses.of(keys).map { OpenCollection(id, collection.name.orEmpty(), it, others, own) }
     }
 
     /**
@@ -176,37 +187,18 @@ class Shelf(
     }
 
     @Suppress("ReturnCount") // one early failure exit per data source, via orReturn
-    private suspend fun rows(runs: List<BookmarkRun>): AppResult<List<BookmarkRow>> {
-        if (runs.isEmpty()) return AppResult.Success(emptyList())
+    private suspend fun gathered(
+        named: List<VerseCollection>,
+        runs: List<BookmarkRun>,
+        written: List<Note>,
+    ): AppResult<ShelfContent> {
+        if (runs.isEmpty() && written.isEmpty()) return AppResult.Success(ShelfContent(named, emptyList()))
         val names = quran.surahs().orReturn { return it }.associate { it.number to it.name }
-        return AppResult.Success(
-            runs.map { run ->
-                val page = pages[run.first]
-                    ?: quran.position(run.first).orReturn { return it }.page.also { pages[run.first] = it }
-                BookmarkRow(run, names.getValue(run.first.surah), page)
-            },
-        )
-    }
-
-    @Suppress("ReturnCount") // one early failure exit per data source, via orReturn
-    private suspend fun drawn(keys: List<AyahKey>): AppResult<List<FoundAyah>> {
-        val unread = keys.filterNot { it in drawn }
-        if (unread.isNotEmpty()) {
-            val names = quran.surahs().orReturn { return it }.associate { it.number to it.name }
-            val opening = basmala ?: quran.ayah(AyahKey(1, 1)).orReturn { return it }.tanzilText.split(' ')
-                .also { basmala = it }
-            unread.forEach { key ->
-                val ayah = quran.ayah(key).orReturn { return it }
-                val marked = PlainVerse.of(key, ayah.tanzilText, opening, ranges = emptyList())
-                drawn[key] = FoundAyah(
-                    ayah = ayah,
-                    surahName = names.getValue(key.surah),
-                    highlighted = emptySet(),
-                    marked = marked.toLitWords(),
-                    bare = marked.withoutMarks().toLitWords(),
-                )
-            }
+        val bookmarks = runs.map { run ->
+            val page = pages[run.first]
+                ?: quran.position(run.first).orReturn { return it }.page.also { pages[run.first] = it }
+            BookmarkRow(run, names.getValue(run.first.surah), page)
         }
-        return AppResult.Success(keys.map(drawn::getValue))
+        return AppResult.Success(ShelfContent(named, bookmarks, written.asRows(names), written.ayahsNoted()))
     }
 }

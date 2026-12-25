@@ -29,7 +29,7 @@
 | The live's rules | A voice heard during the recitation; a role taken without being given | Rules tested for every sequence, then attacked from outside | [live.md](live.md) |
 | Privacy | A recording, a kept message, a name beside a question, usage data sent after the person turned it off or about what they read | Checks on the service, the logs and the network | [live.md](live.md), [verse-tracking.md](verse-tracking.md) |
 | Roles and opened features | A role held without being given; a closed part shown to someone it is not open for; an open part lost because the network went | Rule tests on the service; the access list tested closed, open for one, open for all, and offline | [live.md](live.md), ADR 0040 |
-| A person's own shelf | A lost bookmark, note or collection | Every schema a published version made is kept in the tree and never altered; each is made into a real file with a person's rows, opened by today's app and read back through today's repositories, after an update and after a killed process; a file from a newer version is refused and left as it is | [Changing what the app keeps](#changing-what-the-app-keeps); `KeptSchemaTest` in `core:database`, `KeptDataTest` in `core:data`, `KeptValuesTest` in `core:domain` |
+| A person's own shelf | A lost bookmark, note or collection; a note's words left on the phone after it was deleted; words typed and not kept | Every schema a published version made is kept in the tree and never altered; each is made into a real file with a person's rows, opened by today's app and read back through today's repositories, after an update, after a killed process and after a kill in the middle of a migration; a file from a newer version is refused and left as it is; a deleted note's words are looked for in the bytes of the database's files, in every way SQLite keeps a journal; a note being typed is walked through a turned phone and a killed app | [Changing what the app keeps](#changing-what-the-app-keeps); `KeptSchemaTest` and `ErasingTest` in `core:database`, `KeptDataTest` in `core:data`, `KeptValuesTest` in `core:domain`, `NotesJourneyTest` and `NotesKilledJourneyTest` in `app:shared` |
 | The app's own update | A file we did not sign installed; a broken version left running; an update that cannot finish; an early version offered to a person who did not choose it, or kept on offer after they left | The file's checksum and its signer checked before it is offered; a required update that cannot be passed; the two places tested in every order of answers; the whole cycle run end to end on the emulator before each release | ADR 0041; `core:update` tests (the cycle, the file, the signer, the installer, the background check, the notification in each state and the download behind its button), `UpdateJourneyTest` in `app:shared`, `check…StoreRules` on every `play` build, and the trial of each candidate on the emulator before it is promoted ([the release guide](../guides/release.md)) |
 | Secrets | A key in the repository or the app | Secret scanning on push; a search of the built app | CI, release checks |
 
@@ -111,14 +111,27 @@ A phone that has the app holds a file a published version made: `user.db`, with 
 |---|---|---|
 | `1.db` | v0.1.0 to v0.8.0 | Schema version 1: `collection`, `collection_verse` and its index, `preference`, `reading_position`, `recent_page`, `reading_time`, `search_history` |
 | `as-v0.9.0-made-it/1.db` | v0.9.0, v0.10.0 | The same tables, columns, defaults and index. One comment inside `reading_position` was reworded, and SQLite keeps a table's comments, so both forms are on phones |
+| `2.db` | the version that brings notes (25 December 2026) | Schema version 2: version 1 and the table `note`, a person's notes, with its key's own index |
 
-No published version changed a table, a column, an index or a default: versions 0.1.0 to 0.10.0 all made schema version 1, and there is no migration yet. A phone that was updated holds the form its first version made.
+Versions 0.1.0 to 0.12.1 all made schema version 1: none of them changed a table, a column, an index or a default. A phone that was updated holds the form its first version made.
+
+**The migrations**
+
+| File | Carries | What it does to what is kept |
+|---|---|---|
+| `migrations/1.sqm` | 1 to 2 | Adds the empty table `note`. No row of any other table is moved or changed. The old column `collection_verse.note` stays, unused: a column is not dropped |
+
+The table is made with the same words by the migration and by `Notes.sq`, with no comment inside them, so a phone that was updated and one that began with this version hold one form of schema 2 (`KeptSchemaTest`).
 
 **What guards it**, with every change:
 
 - `verifyCommonMainUserDatabaseMigration`, part of `check`: SQLDelight carries each kept schema forward by the migrations and compares the result with what the `.sq` files describe.
 - `KeptSchemaTest` (`core:database`): each kept file is opened by the app's own driver, over a real file with Android's SQLite, and must end with today's tables; the kept files are the ones in its register, unchanged byte for byte; every version of the schema has its kept file; a database already at today's schema opens with not a byte written; a file from a newer version is refused. It also tries its own comparison on seventeen kinds of change, so that it is known to see each.
-- `KeptDataTest` (`core:data`): each kept schema becomes a phone's file under the app's own name, with a person's rows in every table as the published versions wrote them. The app is wired as it is today and every row is read back through today's repositories: at once, after more is kept, after the process is killed with nothing closed, and after a kill in the middle of a write. A row marked deleted stays hidden and stays in the file.
+- `KeptDataTest` (`core:data`): each kept schema becomes a phone's file under the app's own name, with a person's rows in every table as the published versions wrote them. The app is wired as it is today and every row is read back through today's repositories: at once, after more is kept, after the process is killed with nothing closed, and after a kill in the middle of a write. A row marked deleted by the old design stays hidden and stays in the file.
+  - **Migration 1:** a phone at schema 1, in each of its two kept forms, opens with every old row as it was, row for row, an empty table of notes and the file marked as schema 2; a note written from then on is kept through a kill. A phone at schema 2 has its notes.
+  - **A kill in the middle of the migration:** the app's own opening of a schema 1 file is stopped where the table of notes is made and the file is not yet marked, with its journal beside the file as a phone keeps one. The next start finds that disk, and opens with every row as it was, the file whole (`integrity_check`), and the migration done.
+  - **A deleted note:** written, changed and deleted through today's repositories, its words are then looked for in the bytes of every file of the database, and are in none; nor after the next start.
+- `ErasingTest` (`core:database`): what makes a deleted note's words leave the files ("A deleted note leaves the file", below), over a real file in every journal SQLite has.
 - `KeptValuesTest` (`core:domain`): the words a setting was kept as are still read as the same choice.
 
 **To change a table, a column, an index or a default:**
@@ -131,6 +144,21 @@ No published version changed a table, a column, an index or a default: versions 
 
 Editing a table in a `.sq` file alone fails the build (`verifyCommonMainUserDatabaseMigration`) and fails `KeptSchemaTest`, whose message gives these steps. A query added or changed in a `.sq` file is not a change of schema and needs none of this. A comment inside a `CREATE TABLE` is best left as it is: SQLite keeps it in the file, so a reworded one makes one more form of the same schema on new phones.
 
+**A deleted note leaves the file** (25 December 2026; the stage-3 map, point 15). A note is a person's own words, so deleting one is not hiding it.
+
+- **The row is deleted,** not marked. There is no flag on a note.
+- **What SQLite does by itself.** It takes the row out of its table and lists the room it had as free. The bytes stay where they were, on the page or on a page set free, until something is written over them. And the pages as they were before the change stand beside the file for a while: in the change's journal, which is cut at each commit on Android as it is shipped (`TRUNCATE`) and kept after it where a phone's maker chose so (`PERSIST`), or in a log of recent writes (`-wal`) until that log is next reset.
+- **What the app asks for** (`Erasing` in `core:database`), in the transaction that deletes a note or changes its words:
+  - `secure_delete`: what a row leaves is overwritten with zeros, on its page and on any page it sets free. Android's own SQLite does this by default (the test's does, and says so); the app asks all the same, each time, and is tested from a SQLite that does not.
+  - `journal_size_limit = 0`: a journal kept after a commit is cut to nothing at that commit.
+  - After a delete, outside the transaction, `wal_checkpoint(TRUNCATE)`: a log of writes is written into the file and cut to nothing.
+- **A `VACUUM` is not used.** It writes the whole database anew and needs as much free room again; and what it leaves behind is a file the phone no longer lists, not bytes written over.
+- **What it costs.** The pages a deleted note sets free are written with zeros, where they would only have been listed as free: a page or two. One writing of the log into the file and one sync, at the moment a note is deleted. From then on, on that connection, a kept journal is cut at each commit, which is what Android's own setting does anyway.
+- **Proven** by reading the bytes of every file SQLite keeps for the database (`ErasingTest`), in each of its six journals and as the app's own driver opens it: the words of a note that was written, changed and deleted are in none of them. The same reading first finds them where nothing erases them, so that finding none means something. `KeptDataTest` reads the same through the app's own wiring.
+- **Out of reach:** what the phone's storage does with a block that a file no longer uses; and a copy of the file in the phone's own backup, until its next backup.
+- **Words taken out of a note that is kept** leave the file at once, and may stay in a log of writes until that log is next reset. Only a delete empties it.
+- **Not proven:** on a phone (which journal a given phone keeps was read in Android's sources, not looked at on one), and on the iPhone, where the same statements are asked through the same code and no test reads a file.
+
 **A value kept in a new form is the same kind of change**, though no table changes: a setting's key, the word a choice is kept as (the name of an `enum` is such a word), the form of a recent search. A phone holds the old form. Either the app goes on reading it, or a migration rewrites it; and the old form joins the rows of `KeptDataTest` and `KeptValuesTest`.
 
 **A file from a newer version** (an older version put back over a newer one, or a newer version's backup restored) is refused: `NewerUserDatabaseException`, before anything is read, and the file is left as it is for the newer version to read again. No screen says so yet; the app stops, as it did before with the platform's own error.
@@ -138,7 +166,7 @@ Editing a table in a `.sq` file alone fails the build (`verifyCommonMainUserData
 **Not proven yet**
 
 - The iPhone's driver. The schema and the migrations are the same code, and its driver also refuses a newer file without deleting it (read in its source, SQLiter 1.3.3), but no test opens a kept file on an iPhone.
-- A kill in the middle of a migration. Android runs a migration inside one transaction, and the kill tests above cover a write cut short; the first migration brings its own test of this.
+- A kill in the very middle of a migration's commit. Android runs a migration inside one transaction; `KeptDataTest` kills it before the commit, with the journal on the disk. A kill between the commit's own writes is SQLite's to mend from its journal, and is not made here: it needs a phone, or a file system that can be stopped between two writes.
 - A file SQLite reports as damaged. The platform's answer is to delete it and start empty, and the app has not changed that (the stage-3 map, open point 35).
 
 ## The gate of each stage

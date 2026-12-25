@@ -15,6 +15,7 @@ import app.albayt.core.domain.ReaderSettings
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahPosition
 import app.albayt.core.model.MushafPosition
+import app.albayt.core.model.NotePlace
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.PlayScope
 import app.albayt.core.model.RevelationPlace
@@ -132,6 +133,7 @@ class MushafViewModelTest {
         listeningSettings(),
         downloads,
         screenReader,
+        notes(quran),
         Analytics(sent),
     )
 
@@ -151,27 +153,6 @@ class MushafViewModelTest {
     }
 
     @Test
-    fun the_selection_s_recitation_is_asked_for_once_and_then_leads_to_the_downloads() = runAppTest {
-        val fonts = Fonts()
-        val downloads = Kept(fonts)
-        val model = model(MushafKey(page = 40), Reading(), downloads = downloads, metered = true)
-        val effects = mutableListOf<MushafEffect>()
-        backgroundScope.launch { model.effects.collect(effects::add) }
-        testScheduler.advanceUntilIdle()
-        model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
-        testScheduler.runCurrent()
-        model.onIntent(MushafIntent.DownloadRecitation)
-        testScheduler.runCurrent()
-        assertEquals(listOf(2), downloads.asked)
-        assertEquals(Notice.DownloadWaitsForWifi, model.state.value.notice, "on mobile data it says what it waits for")
-
-        model.onIntent(MushafIntent.DownloadRecitation)
-        testScheduler.runCurrent()
-        assertEquals(listOf(2), downloads.asked, "not asked for twice")
-        assertEquals(listOf<MushafEffect>(MushafEffect.OpenDownloads), effects)
-    }
-
-    @Test
     fun a_tap_moves_the_selection_and_a_tap_on_the_selected_ayah_unselects_it() = runAppTest {
         val model = model(MushafKey(page = 40), Reading())
         testScheduler.advanceUntilIdle()
@@ -179,7 +160,7 @@ class MushafViewModelTest {
         model.onIntent(MushafIntent.TapWord(page = 41, line = 0, word = 0))
         testScheduler.advanceUntilIdle()
         assertEquals(AyahSpan(AyahKey(2, 41), AyahKey(2, 41)), model.state.value.selection)
-        assertEquals(AyahKey(2, 41), model.state.value.about?.ayah?.key)
+        assertEquals(NotePlace(2, 41, 41), model.state.value.note?.place)
         assertEquals(listOf("ayah_select{count=one}"), sent.events, "moved, it is still one selection: counted once")
 
         model.onIntent(MushafIntent.TapWord(page = 41, line = 0, word = 0))
@@ -476,7 +457,7 @@ class MushafViewModelTest {
         model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
         testScheduler.advanceUntilIdle()
         assertEquals(AyahKey(2, 40), model.state.value.selection?.from)
-        assertEquals("البقرة", model.state.value.about?.surahName)
+        assertEquals("البقرة", model.state.value.note?.surahName)
 
         model.onIntent(MushafIntent.ToggleSave)
         testScheduler.advanceUntilIdle()

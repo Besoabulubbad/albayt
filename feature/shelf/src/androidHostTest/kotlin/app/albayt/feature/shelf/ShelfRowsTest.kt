@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
@@ -24,6 +25,7 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.model.AyahKey
+import app.albayt.core.model.NotePlace
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.ui.ScreenState
 import kotlinx.datetime.DayOfWeek
@@ -57,7 +59,11 @@ class ShelfRowsTest {
         ShelfBookmark(AyahKey(2, 153), AyahKey(2, 153), "البقرة", 23, KeptDay.Today),
         ShelfBookmark(AyahKey(67, 1), AyahKey(67, 5), "الملك", 562, KeptDay.Weekday(DayOfWeek.FRIDAY)),
     )
-    private val kept = ShelfUiState(ScreenState.Content(ShelfShown(collections, bookmarks)))
+    private val notes = listOf(
+        ShelfNote(NotePlace(2, 152, 152), "البقرة", LONG, KeptDay.Today),
+        ShelfNote(NotePlace(67, 10, 12), "الملك", "على ثلاث آيات", KeptDay.Yesterday),
+    )
+    private val kept = ShelfUiState(ScreenState.Content(ShelfShown(collections, bookmarks, notes, notedAyahs = 6)))
 
     private var state by mutableStateOf(ShelfUiState())
     private var composed = false
@@ -134,15 +140,68 @@ class ShelfRowsTest {
     fun what_is_not_built_is_not_drawn() {
         show(kept)
         // The chips, the rows of «ادرس» and the «الكل» beside «علاماتي» wait for their places.
-        listOf("الكل", "العلامات", "المجموعات", "الملاحظات", "ادرس", "ملاحظاتي", "الآيات المتشابهة", "البحث المتقدّم")
+        listOf("الكل", "العلامات", "المجموعات", "الملاحظات", "ادرس", "الآيات المتشابهة", "البحث المتقدّم")
             .forEach { compose.onAllNodesWithText(it).assertCountEquals(0) }
+    }
+
+    @Test
+    fun the_notes_are_the_third_part_under_the_bookmarks_with_their_count_in_the_board_s_words() {
+        show(kept)
+        val bookmarks = compose.onNodeWithText("علاماتي").getUnclippedBoundsInRoot()
+        val heading = compose.onNodeWithText("ملاحظاتي")
+        heading.assert(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading))
+        assertTrue(heading.getUnclippedBoundsInRoot().top > bookmarks.bottom, "under the bookmarks")
+        compose.onNodeWithText("ملاحظتان على ٦ آيات ، لك وحدك").assertExists()
+    }
+
+    @Test
+    fun the_count_says_one_two_few_and_many_as_arabic_does() {
+        fun counted(notes: Int, ayahs: Int): ShelfUiState {
+            val rows = List(notes) { this.notes.first().copy(place = NotePlace(2, it + 1, it + 1)) }
+            return kept.copy(shelf = ScreenState.Content(ShelfShown(collections, bookmarks, rows, ayahs)))
+        }
+        show(counted(1, 1))
+        compose.onNodeWithText("ملاحظة واحدة على آية واحدة ، لك وحدك").assertExists()
+        show(counted(2, 2))
+        compose.onNodeWithText("ملاحظتان على آيتين ، لك وحدك").assertExists()
+        show(counted(7, 5))
+        compose.onNodeWithText("٧ ملاحظات على ٥ آيات ، لك وحدك").assertExists()
+        show(counted(12, 30))
+        compose.onNodeWithText("١٢ ملاحظة على ٣٠ آية ، لك وحدك").assertExists()
+    }
+
+    @Test
+    fun a_note_is_one_button_that_says_its_place_its_first_line_and_its_day_and_opens_its_page() {
+        show(kept)
+        val row = compose.onNode(hasText("البقرة ١٥٢") and clickable)
+        row.assert(hasText(LONG)).assert(hasText("اليوم")).assertHeightIsAtLeast(TARGET)
+        row.performClick()
+        assertEquals(listOf<ShelfIntent>(ShelfIntent.OpenNote(NotePlace(2, 152, 152))), sent)
+    }
+
+    @Test
+    fun a_note_on_a_run_of_ayahs_is_named_as_the_board_names_a_run() {
+        show(kept)
+        val row = compose.onNode(hasText("الملك ١٠ إلى ١٢") and clickable)
+        row.assert(hasText("على ثلاث آيات")).assert(hasText("أمس"))
+        row.performClick()
+        assertEquals(listOf<ShelfIntent>(ShelfIntent.OpenNote(NotePlace(67, 10, 12))), sent)
+    }
+
+    @Test
+    fun a_long_first_line_makes_its_row_no_taller_than_a_short_one() {
+        show(kept)
+        val long = compose.onNode(hasText("البقرة ١٥٢") and clickable).getUnclippedBoundsInRoot()
+        val short = compose.onNode(hasText("على ثلاث آيات") and clickable).getUnclippedBoundsInRoot()
+        assertEquals(short.bottom - short.top, long.bottom - long.top, "the first line is kept to one line")
     }
 
     @Test
     fun the_empty_shelf_says_the_board_s_words_and_its_button_opens_the_mushaf() {
         show(ShelfUiState(ScreenState.Empty))
         compose.onNodeWithText("لا شيء هنا بعد").assertExists()
-        compose.onNodeWithText("علّم آية ، فتجدها هنا.").assertExists()
+        compose.onNodeWithText("علّم آية أو اكتب ملاحظة ، فتجدها هنا.").assertExists()
+        compose.onAllNodesWithText("ملاحظاتي").assertCountEquals(0)
         compose.onAllNodesWithText("علاماتي").assertCountEquals(0)
         compose.onNodeWithText("افتح المصحف").performClick()
         assertEquals(listOf<ShelfIntent>(ShelfIntent.OpenMushaf), sent)
@@ -158,6 +217,19 @@ class ShelfRowsTest {
         show(ShelfUiState(ScreenState.Content(ShelfShown(emptyList(), bookmarks))))
         compose.onNodeWithText("اجمع آيات تدرسها في مجموعة ، فتجدها هنا.").assertExists()
         compose.onNode(hasText("جديدة") and clickable).assertExists()
+        // No note yet: the part is there, with what will stand in it, and no count of nothing.
+        compose.onNodeWithText("ملاحظاتي").assertExists()
+        compose.onNodeWithText("اكتب ملاحظة على آية في المصحف ، فتجدها هنا.").assertExists()
+        compose.onAllNodes(hasText("لك وحدك", substring = true)).assertCountEquals(0)
+    }
+
+    @Test
+    fun a_shelf_with_notes_alone_still_has_its_three_parts() {
+        show(ShelfUiState(ScreenState.Content(ShelfShown(emptyList(), emptyList(), notes, notedAyahs = 6))))
+        compose.onNodeWithText("اجمع آيات تدرسها في مجموعة ، فتجدها هنا.").assertExists()
+        compose.onNodeWithText("علّم آية في المصحف ، فتجدها هنا.").assertExists()
+        compose.onNode(hasText("البقرة ١٥٢") and clickable).assertExists()
+        compose.onAllNodesWithText("لا شيء هنا بعد").assertCountEquals(0)
     }
 
     @Test
@@ -184,5 +256,7 @@ class ShelfRowsTest {
     private companion object {
         val TARGET = 48.dp
         val clickable = SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)
+        const val LONG = "هذه الآية أعود إليها كلما ضاق صدري ، " +
+            "وأكتب هنا ما فهمته منها وما أريد أن أتذكره في كل مرة أقرؤها"
     }
 }

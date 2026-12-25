@@ -14,6 +14,7 @@ import app.albayt.core.model.AyahKey
 import app.albayt.core.model.ListenUntil
 import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
+import app.albayt.core.model.NotePlace
 import app.albayt.core.model.PlayScope
 import app.albayt.core.model.PlaybackState
 import app.albayt.core.model.QuranWord
@@ -35,6 +36,9 @@ import kotlin.time.Instant
  * a line with nothing to press; the sheet of collections, with a check on the one that holds the ayah, and before the
  * person has any; and «مجموعة جديدة» asking for its name, with a name typed and with one that is taken. The ayah bar
  * stands over the selected ayah while no sheet is open, saying «محفوظة».
+ *
+ * Then «المزيد» (Q3b) over the selected ayah: its head and its one row, «ملاحظة», before a note is written, with a
+ * note's first line, and for a run of ayahs.
  *
  * Then «إعدادات القراءة» (Q5) over the page, as it opens the first time, and its two listening rows: with the longest
  * values they can hold (a chosen ayah by its name, a timer that counts), the ends «استمع حتى» offers in the sheet's
@@ -63,6 +67,15 @@ internal val mushafSnapshots = listOf(
     },
     SnapshotCase("reader_collection_name_taken") {
         MushafScreen(selected.copy(collecting = naming(NewName("الصبر", taken = true))), {})
+    },
+    // «المزيد» (Q3b): before a note is written; with a note's first line, longer than its row; and over ayahs that
+    // follow each other, whose place is a run.
+    SnapshotCase("reader_more", fullMatrix = true) { MushafScreen(selected.copy(moreOpen = true), {}) },
+    SnapshotCase("reader_more_note", fullMatrix = true) {
+        MushafScreen(selected.copy(moreOpen = true, note = SelectionNote(NotePlace(1, 2, 2), surah.name, LONG)), {})
+    },
+    SnapshotCase("reader_more_run") {
+        MushafScreen(selected.copy(moreOpen = true, note = SelectionNote(NotePlace(1, 2, 4), surah.name)), {})
     },
     SnapshotCase("reader_settings", fullMatrix = true) { MushafScreen(settings, {}) },
     SnapshotCase("reader_settings_listening", fullMatrix = true) {
@@ -174,7 +187,11 @@ private val selected = reading.copy(
         names = mapOf(1 to surah.name),
     ),
     saved = true,
+    note = SelectionNote(NotePlace(1, 2, 2), surah.name),
 )
+
+/** A note's first line, longer than the row it is shown in. */
+private const val LONG = "هذه الآية أعود إليها كلما ضاق صدري ، وأكتب هنا ما فهمته منها وما أريد أن أتذكره"
 
 /** The board's three collections (Q3d); the first holds the selected ayah. */
 private val collections = listOf("الصبر" to 4, "الشكر" to 3, "آيات الدعاء" to 12).mapIndexed { index, (name, verses) ->

@@ -3,10 +3,12 @@ package app.albayt.app.shared
 import android.content.Context
 import app.albayt.core.analytics.AnalyticsConsent
 import app.albayt.core.domain.PlaceWords
+import app.albayt.core.model.NotePlace
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.SearchDoor
 import app.albayt.feature.mushaf.MushafViewModel
 import app.albayt.feature.quran.SearchViewModel
+import app.albayt.feature.shelf.NoteViewModel
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineScope
@@ -39,6 +41,8 @@ class AppModulesTest {
                 definition<SearchViewModel>(String::class, SearchDoor::class, PlaceWords::class),
                 // The reader takes the key it opens with.
                 definition<MushafViewModel>(MushafKey::class),
+                // A note's page takes the place its note is at.
+                definition<NoteViewModel>(NotePlace::class),
             ),
         )
     }

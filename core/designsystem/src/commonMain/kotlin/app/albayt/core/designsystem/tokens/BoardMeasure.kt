@@ -84,6 +84,9 @@ internal object BoardMeasure {
     val indexName: TextUnit = 21.sp
     const val INDEX_NAME_LINE: Float = 1.5f
 
+    /** A5: a field of several lines is at least this tall. */
+    val tallField: Dp = 132.dp
+
     /** `.sk`: how tall a grey block of a loading state is. */
     val block: Dp = 14.dp
 

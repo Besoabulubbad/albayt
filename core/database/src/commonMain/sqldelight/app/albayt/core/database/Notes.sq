@@ -1,0 +1,37 @@
+-- A person's notes (docs/specs/screens.md, "Notes"), on the device. A note belongs to an ayah, or to a run of ayahs
+-- that follow each other in one surah (from_ayah to to_ayah; the two are equal for one ayah). Each place has one
+-- note, and a single ayah inside a noted run is a place of its own. `words` is plain text; times are epoch ms.
+--
+-- A deleted note is a deleted row: there is no flag, since a person's own words must not stay behind one, and no
+-- sync to keep them for. What the row leaves in the file is overwritten (`Erasing`).
+--
+-- Made by migration 1 (migrations/1.sqm), with these very words: the statement here and the one there are kept the
+-- same letter for letter, and neither has a comment inside it, so a phone that was updated and a phone that began
+-- with this version hold one form of the table.
+
+CREATE TABLE note (
+    surah INTEGER NOT NULL,
+    from_ayah INTEGER NOT NULL,
+    to_ayah INTEGER NOT NULL,
+    words TEXT NOT NULL,
+    written_at INTEGER NOT NULL,
+    changed_at INTEGER NOT NULL,
+    PRIMARY KEY (surah, from_ayah, to_ayah)
+);
+
+-- Every note, the last changed first: the shelf's «ملاحظاتي».
+notes:
+SELECT surah, from_ayah, to_ayah, words, written_at, changed_at FROM note
+ORDER BY changed_at DESC, surah, from_ayah, to_ayah;
+
+noteAt:
+SELECT words, written_at, changed_at FROM note WHERE surah = ? AND from_ayah = ? AND to_ayah = ?;
+
+insertNote:
+INSERT INTO note (surah, from_ayah, to_ayah, words, written_at, changed_at) VALUES (?, ?, ?, ?, ?, ?);
+
+changeNote:
+UPDATE note SET words = ?, changed_at = ? WHERE surah = ? AND from_ayah = ? AND to_ayah = ?;
+
+deleteNote:
+DELETE FROM note WHERE surah = ? AND from_ayah = ? AND to_ayah = ?;

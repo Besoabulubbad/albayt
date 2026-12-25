@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -151,6 +152,33 @@ class CollectionScreenTest {
     }
 
     @Test
+    fun an_ayah_that_has_a_note_shows_its_first_line_as_a_button_of_its_own_that_opens_the_note() {
+        val noted = OpenCollection("c1", "آيات الصبر", verses, notes = mapOf(fifth to LONG))
+        show(CollectionUiState(ScreenState.Content(noted)))
+        val line = compose.onNodeWithContentDescription("ملاحظة ، $LONG")
+        line.assertHeightIsAtLeast(TARGET).assertHasClickAction()
+        // It stands under its own ayah, over the next, and is not part of what the ayah's row says.
+        val bounds = line.getUnclippedBoundsInRoot()
+        assertTrue(bounds.top >= row("٥").getUnclippedBoundsInRoot().top, "under the fifth ayah's verse")
+        assertTrue(bounds.bottom <= row("٧").getUnclippedBoundsInRoot().top, "over the seventh")
+        // The other ayahs have no such line.
+        compose.onAllNodes(hasContentDescription("ملاحظة ،", substring = true)).assertCountEquals(1)
+
+        line.performClick()
+        assertEquals(listOf<CollectionIntent>(CollectionIntent.OpenNote(fifth)), sent, "the note, not the Mushaf")
+    }
+
+    @Test
+    fun an_ayah_s_menu_begins_with_the_way_to_its_note() {
+        show(open.copy(verseMenu = fifth))
+        val note = compose.onNodeWithText("ملاحظة")
+        val up = compose.onNodeWithText("حرّك لأعلى")
+        assertTrue(note.getUnclippedBoundsInRoot().bottom <= up.getUnclippedBoundsInRoot().top, "the first row")
+        note.performClick()
+        assertEquals(listOf<CollectionIntent>(CollectionIntent.OpenNote(fifth)), sent)
+    }
+
+    @Test
     fun deleting_asks_by_the_collection_s_name_says_the_bookmarks_stay_and_takes_either_answer() {
         show(open.copy(deleting = true))
         compose.onNodeWithText("حذف «آيات الصبر»").assertExists()
@@ -224,5 +252,7 @@ class CollectionScreenTest {
 
     private companion object {
         val TARGET = 48.dp
+        const val LONG = "هذه الآية أعود إليها كلما ضاق صدري ، " +
+            "وأكتب هنا ما فهمته منها وما أريد أن أتذكره في كل مرة أقرؤها"
     }
 }

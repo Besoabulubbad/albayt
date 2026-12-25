@@ -46,6 +46,7 @@ import app.albayt.core.designsystem.resources.ic_message_circle_question
 import app.albayt.core.designsystem.resources.ic_mic
 import app.albayt.core.designsystem.resources.ic_minus
 import app.albayt.core.designsystem.resources.ic_pause
+import app.albayt.core.designsystem.resources.ic_pen_line
 import app.albayt.core.designsystem.resources.ic_play
 import app.albayt.core.designsystem.resources.ic_plus
 import app.albayt.core.designsystem.resources.ic_radio
@@ -111,6 +112,7 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     Share(Res.drawable.ic_share_2),
     Copy(Res.drawable.ic_copy),
     Collection(Res.drawable.ic_layers), // one of the person's collections of ayahs (Q3d)
+    Note(Res.drawable.ic_pen_line), // a person's note on an ayah (Q3b, Q1c)
 
     // Listening
     Play(Res.drawable.ic_play), // media play never mirrors; only chevrons and arrows do
