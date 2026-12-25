@@ -555,6 +555,18 @@ Also decided while building, where the package is silent:
   - **The design's own files are not edited:** the board, `COPY.md` and `ICONS.md` still show the four places. The owner's word wins over them (CLAUDE.md, "Before you change anything").
   - **For the designer:** how the main page of two places should look on a phone on its side, and whether its upright form wants anything in the room under the one row.
 
+- **الإعدادات by place** (A3; the owner, 26 December 2026: "settings looks crowded. Let's rethink it. You are okay if you want to move each page settings in it screen. Or organise them for easier use you do it."; ruled by engineering on his leave, `docs/specs/screens/account.md`). The board's A3 is one page with every control on it. Decided, not asked:
+  - **The rows are drawn as the rows of حسابي and «عن البيت» are** (A1, A8): an icon, the name in `label`, one line in `meta`, the chevron. «الخصوصية» and «التحديث» keep the board's own rows, without icons.
+  - **The line of a row says its present choice, in the words of the choices themselves.** «المظهر»: «حسب الجهاز ، حجم الخط ١٠٠٪». «عرض الآيات وأسماء السور»: the chosen form, «رسم المصحف». «القمر»: «بداية الشهر من الهلال ، التنبيهات متوقفة».
+  - **Two new phrases:** «التنبيهات متوقفة» while the moon reminds of nothing, and «التنبيهات مفعّلة» once one of its three reminders or a notable moment's bell is on. Both words are the app's own (the sheet's «كلها متوقفة», a switch's «مفعّل»). A build that cannot remind says the count alone.
+  - **«القمر» names the row and its page.** On that page the group «التنبيهات» keeps its row as it was, also named «القمر», with its line «ليلة الهلال ، والبدر ، والخسوف والكسوف»: the owner's and the board's words were not changed to avoid the repeat.
+  - **«المظهر» has no heading over its control** on its own page: the page's title names it. «حجم الخط» keeps its heading and its number.
+  - **The icons are the nearest the app's set holds.** «المظهر»: `sun` (the app's icon for the light look); `ICONS.md` lists `contrast` for the appearance, which is on no screen and not in the set. «عرض الآيات وأسماء السور»: `book-open-text`, in الإعدادات and in the index's menu; `ICONS.md` lists `type` for text, which is not in the set either. «القمر»: `calendar`, the month's own icon on the Moon page; the moon itself is a drawing, not an icon. The row on the month's page: `settings`.
+  - **The Moon's way in is on the month's page,** a row «بداية الشهر» with the present choice under it, below the line that says how the count is made. That is where the count shows and where a person asks why tonight has the number it has. Tonight's page already has the bell, which opens the reminders themselves; a second way to them was not added there. Where no month can be counted (no city, or days without a sunset) the row is not shown, and the page of settings is reached from الإعدادات.
+  - **The Moon's page of settings is in the look the person chose,** not always dark as the Moon's pages are: it is a page of الإعدادات, and it is the same page whichever way it is opened.
+  - **The index's way in** is a second row of its ⋮ menu, under «التنزيلات», named as the row of الإعدادات is.
+  - **The row «الإعدادات» on حسابي keeps its line,** «المظهر ، حجم الخط ، التحديث».
+
 ### Still owed to the designer by engineering
 
 - The five screens of round 1's point 2 (Q6, Q8, Q9, L3a, L4a) from the app itself, as each is built.

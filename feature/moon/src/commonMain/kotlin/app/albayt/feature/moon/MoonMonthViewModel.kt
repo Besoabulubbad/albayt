@@ -3,15 +3,18 @@ package app.albayt.feature.moon
 import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.domain.CityChoice
 import app.albayt.core.domain.GetMoonMonth
+import app.albayt.core.domain.MonthCountChoice
 import app.albayt.core.model.City
 import app.albayt.core.ui.ScreenViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
 import kotlin.time.Instant
 
 class MoonMonthViewModel(
     private val getMonth: GetMoonMonth,
     private val choice: CityChoice,
+    private val count: MonthCountChoice,
     private val dispatchers: DispatcherProvider,
 ) : ScreenViewModel<MoonMonthUiState, MoonMonthIntent, MoonMonthEffect>(MoonMonthUiState()) {
 
@@ -19,8 +22,10 @@ class MoonMonthViewModel(
     private var reading: Job? = null
 
     init {
+        // Another city, or another way to count the month (chosen on the page the row «بداية الشهر» opens), shows
+        // the month now, counted anew.
         launch {
-            choice.city.collect { chosen ->
+            combine(choice.city, count.count) { chosen, _ -> chosen }.collect { chosen ->
                 city = chosen
                 show(at = null)
             }
@@ -36,6 +41,7 @@ class MoonMonthViewModel(
             }
             MoonMonthIntent.Earlier -> currentState.month?.earlier?.let(::show)
             MoonMonthIntent.Later -> currentState.month?.later?.let(::show)
+            MoonMonthIntent.OpenSettings -> sendEffect(MoonMonthEffect.OpenSettings)
         }
     }
 

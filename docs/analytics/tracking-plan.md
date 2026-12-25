@@ -2,7 +2,7 @@
 
 What «البيت» collects about its use, and how that becomes decisions (ADR [0008](../adr/0008-analytics-and-crash-reporting.md), [0020](../adr/0020-analytics-v7.md), [0039](../adr/0039-usage-data-v10.md)). It exists so the app can be improved from what people do, without waiting for a report or a review. **Every event the app sends is listed here, and each answers a question below. No question, no event.** What Firebase adds by itself is listed too. Owned by the analysis agent (`.claude/agents/analytics-analyst.md`); changed only through a reviewed PR.
 
-- **Status:** v3.11, 2026-12-25 (v3 of 2026-12-23, amended eleven times: "Changes in v3.1" to "Changes in v3.11"), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
+- **Status:** v3.12, 2026-12-26 (v3 of 2026-12-23, amended twelve times: "Changes in v3.1" to "Changes in v3.12"), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
 
 ## What we want to know
 
@@ -228,7 +228,7 @@ The words of a search that found nothing are the clearest sign of what people lo
 
 | Parameter | Events | Values |
 |---|---|---|
-| `screen_name` | `screen_view` | `main`, `moon`, `moon_month`, `moon_crescent`, `moon_moments`, `moon_sun`, `moon_why`, `moon_now`, `index`, `search`, `advanced_search`, `reader`, `study`, `similar_verses`, `reading_settings`, `downloads`, `collections`, `collection`, `note`, `dhikr`, `radio`, `stations`, `radio_settings`, `live`, `live_people`, `live_ended`, `account`, `my_questions`, `settings`, `sign_in`, `feedback`, `rules`, `about`, `sources`, `what_we_keep`, `blocked` |
+| `screen_name` | `screen_view` | `main`, `moon`, `moon_month`, `moon_crescent`, `moon_moments`, `moon_sun`, `moon_why`, `moon_now`, `index`, `search`, `advanced_search`, `reader`, `study`, `similar_verses`, `reading_settings`, `downloads`, `collections`, `collection`, `note`, `dhikr`, `radio`, `stations`, `radio_settings`, `live`, `live_people`, `live_ended`, `account`, `my_questions`, `settings`, `appearance_settings`, `text_form_settings`, `moon_settings`, `sign_in`, `feedback`, `rules`, `about`, `sources`, `what_we_keep`, `blocked` |
 | `screen_name` | `screen_state` | any `screen_name` of the row above, or `shelf` |
 | `from` | `screen_view` | any `screen_name` (the screen that led here), or `launch`, `notification`, `widget`, `shortcut`, `link`, `dock`, `back` |
 | `from` | `search` | `index`, `reader`, `shelf`, `widget`, `shortcut` |
@@ -335,7 +335,7 @@ Kept current with every version that changes it; the dated sections after it say
 
 - **From the app's shell:** `screen_view` for every screen, with its door (`launch`, `back`, `notification`, `dock`, or the screen before it), and the user properties. `dhikr` is reached from `main`, and `radio` from `dhikr` or through the radio's `dock`.
 - **The main page:** nothing of its own. `locked_tap` is no longer sent since v3.11: nothing is locked on the main page. **The Moon:** `moon_city`.
-- **الإعدادات:** `setting_change` for `theme`, `text_size`, `text_form`, `month_start` and `early_versions`.
+- **الإعدادات and its pages:** `setting_change` for `theme` and `text_size` (from «المظهر»), `text_form` (from «عرض الآيات وأسماء السور»), `month_start` (from «القمر») and `early_versions` (from الإعدادات itself). Each page is a `screen_view` of its own (`appearance_settings`, `text_form_settings`, `moon_settings`), whose `from` says which way in was taken: `settings`, or the place itself (`index` for the form of text, `moon_month` for the moon's).
 - **«إعدادات القراءة»:** `setting_change` for `page_colour`, `keep_screen_on`, `hide_bars`, `listen_until` (`surah_end`, `hizb_end`, `quarter_end`) and `sleep_timer` (`off`, `15`, `30`, `60`), each time the setting changes; a choice made again sends nothing, and neither does a timer's time chosen again to start it over. `chosen_ayah` waits for the way to pick an ayah. `tap_opens` waits for its control, which waits for «دراسة».
 - **The index:** `index_tab` (`surah`, `juz`, `shelf`), and `screen_state` when it cannot be read.
 - **The shelf:** `shelf_open_item` (`bookmark`, `collection`, `note`) and `collection_create` from its tab; `screen_view` of `collection`; `screen_state` of `shelf` and of `collection`, each with `error` and `empty`, each once in a visit.
@@ -348,6 +348,18 @@ Kept current with every version that changes it; the dated sections after it say
 - **The radio:** `radio_play` (`dhikr`, `radio`), `radio_stop` (`user`, `sleep_timer`, `other_sound`, `error`) and `radio_open_surah`, as "When the radio is counted" says. `station_change` waits for a second station, and the radio's four `setting_change` codes for its settings (R3).
 - **Not yet:** the player's `media_control` (the owner, 25 December 2026: it waits for the radio's stage; until then nothing measures whether people reach for a control on the pages where the dock no longer shows, ADR 0051), and the live's events, come as their screens are built in the new look; `permission_answer` is owed where a leave is asked; `search_zero` waits for its separate place. Nothing is sent on the iPhone.
 - **Nobody signs in yet, so nobody is known to hold a role: until accounts exist the owner's own phone is counted like any other,** unless its switch is off.
+
+## Changes in v3.12 (26 December 2026, with الإعدادات by place)
+
+**Not yet read by the analysis agent.**
+
+- **الإعدادات became a short list** (the owner, 26 December 2026: "settings looks crowded. Let's rethink it. You are okay if you want to move each page settings in it screen. Or organise them for easier use"). Each place's settings have a page of their own, opened from الإعدادات and from the place itself: «المظهر», «عرض الآيات وأسماء السور» (also from the ⋮ menu of the index) and «القمر» (also from the month's page of the Moon). The update stays on الإعدادات.
+- **Three values of `screen_name` were added,** in the style of `reading_settings` and `radio_settings`: `appearance_settings`, `text_form_settings` and `moon_settings`. They are `screen_view`s that phones send, and each can be a `from` and a `screen_name` of `screen_state` like any other screen, though none of the three has a dead end to say.
+- **They answer Q1 and Q2 for the settings, which one page could not:** which settings people go to, and through which door. `text_form_settings` from `index` against from `settings`, and `moon_settings` from `moon_month` against from `settings`, say whether a place's own way in is used.
+- **`setting_change` is not changed:** the same settings, codes and rule (a choice made again sends nothing). Only the page each is changed on moved. `early_versions` is still changed on الإعدادات.
+- **`settings` now counts the list alone.** Until this version a `screen_view` of `settings` was a visit to every control at once; from it on, a person who changes the appearance sends `settings` and then `appearance_settings`. The two are never summed, and `settings` before and after this version is not one series.
+- **The moon's reminders are reached one page deeper from الإعدادات:** `moon` with `from` `moon_settings`, where it was `from` `settings`.
+- No event and no parameter was added.
 
 ## Changes in v3.11 (25 December 2026, with the main page of two places)
 

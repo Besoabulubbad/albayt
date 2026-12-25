@@ -1,16 +1,16 @@
 package app.albayt.feature.account
 
 import app.albayt.core.analytics.Analytics
-import app.albayt.core.analytics.AnalyticsEvent
 import app.albayt.core.analytics.Setting
 import app.albayt.core.analytics.SettingValue
 import app.albayt.core.common.AppClock
 import app.albayt.core.domain.AppSettings
-import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.MonthCountChoice
-import app.albayt.core.domain.TextSteps
-import app.albayt.core.model.MonthCount
-import app.albayt.core.model.TextForm
+import app.albayt.core.domain.MoonReminderSettings
+import app.albayt.core.navigation.SettingsAppearanceKey
+import app.albayt.core.navigation.SettingsMoonKey
+import app.albayt.core.navigation.SettingsTextFormKey
+import app.albayt.core.navigation.WhatWeKeepKey
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.LastCheck
 import app.albayt.core.platform.Reminders
@@ -18,27 +18,47 @@ import app.albayt.core.ui.ScreenViewModel
 import kotlinx.coroutines.flow.combine
 import kotlinx.datetime.toLocalDateTime
 
+/**
+ * الإعدادات: what each row's line says is read from the device, the rows open their pages, and the update's row
+ * follows the update. The settings themselves are changed on their own pages
+ * ([AppearanceSettingsViewModel], [TextFormSettingsViewModel], [MoonSettingsViewModel]); «النسخ المبكرة» is changed
+ * here, beside the update it belongs to.
+ */
 class SettingsViewModel(
     private val settings: AppSettings,
     private val updates: AppUpdates,
     private val clock: AppClock,
-    private val month: MonthCountChoice,
+    month: MonthCountChoice,
+    moonReminders: MoonReminderSettings,
     private val analytics: Analytics,
     reminders: Reminders,
 ) : ScreenViewModel<SettingsUiState, SettingsIntent, SettingsEffect>(
-    SettingsUiState(update = UpdateRow(updates.running, updates.supported), reminders = reminders.supported),
+    SettingsUiState(update = UpdateRow(updates.running, updates.supported)),
 ) {
 
     init {
-        // Read together, so each control is drawn once, where it stands.
+        // Read together, so each row is drawn once, with the line it stands at.
         launch {
-            combine(settings.look, settings.earlyVersions, settings.textForm) { look, early, form ->
-                Triple(look, early, form)
-            }.collect { (look, early, form) ->
-                setState { copy(look = look, earlyVersions = early, textForm = form) }
-            }
+            combine(
+                settings.look,
+                settings.earlyVersions,
+                month.count,
+                moonReminders.choices,
+            ) { look, early, count, asked ->
+                // A reminder of the moon is one of its three kinds, or the bell of a notable moment.
+                val reminding = asked.kinds.isNotEmpty() || asked.moments.isNotEmpty()
+                val read: SettingsUiState.() -> SettingsUiState = {
+                    copy(
+                        look = look,
+                        earlyVersions = early,
+                        textForm = look.textForm,
+                        monthCount = count,
+                        moonReminders = reminding.takeIf { reminders.supported },
+                    )
+                }
+                read
+            }.collect { setState(it) }
         }
-        launch { month.count.collect { setState { copy(monthCount = it) } } }
         launch {
             combine(
                 updates.state,
@@ -54,30 +74,14 @@ class SettingsViewModel(
     override fun handle(intent: SettingsIntent) {
         when (intent) {
             SettingsIntent.Back -> sendEffect(SettingsEffect.Back)
-            SettingsIntent.OpenMoonReminders -> sendEffect(SettingsEffect.OpenMoonReminders)
-            SettingsIntent.OpenWhatWeKeep -> sendEffect(SettingsEffect.OpenWhatWeKeep)
-            is SettingsIntent.ChooseMonthCount -> {
-                counted(Setting.MonthStart, intent.count.code(), changed = intent.count != currentState.monthCount)
-                launch { month.choose(intent.count) }
-            }
-            is SettingsIntent.ChooseAppearance -> {
-                val changed = intent.appearance != currentState.look?.appearance
-                counted(Setting.Theme, intent.appearance.code(), changed)
-                launch { settings.setAppearance(intent.appearance) }
-            }
-            is SettingsIntent.ChooseTextStep -> {
-                val step = intent.index.coerceIn(TextSteps.indices)
-                counted(Setting.TextSize, TEXT_SIZES[step], changed = TextSteps[step] != currentState.look?.textScale)
-                launch { settings.setTextScale(TextSteps[step]) }
-            }
-            is SettingsIntent.ChooseTextForm -> {
-                counted(Setting.TextForm, intent.form.code(), changed = intent.form != currentState.textForm)
-                launch { settings.setTextForm(intent.form) }
-            }
+            SettingsIntent.OpenAppearance -> sendEffect(SettingsEffect.Open(SettingsAppearanceKey))
+            SettingsIntent.OpenTextForm -> sendEffect(SettingsEffect.Open(SettingsTextFormKey))
+            SettingsIntent.OpenMoon -> sendEffect(SettingsEffect.Open(SettingsMoonKey))
+            SettingsIntent.OpenWhatWeKeep -> sendEffect(SettingsEffect.Open(WhatWeKeepKey))
             SettingsIntent.CheckNow -> launch { updates.check() }
             is SettingsIntent.ChooseEarlyVersions -> launch {
                 val value = if (intent.on) SettingValue.On else SettingValue.Off
-                counted(Setting.EarlyVersions, value, changed = intent.on != currentState.earlyVersions)
+                analytics.counted(Setting.EarlyVersions, value, changed = intent.on != currentState.earlyVersions)
                 settings.setEarlyVersions(intent.on)
                 // Asked at once: turned on, it finds what the earlier place has; turned off, what was heard of
                 // only there is taken back.
@@ -88,14 +92,6 @@ class SettingsViewModel(
         }
     }
 
-    /**
-     * Which setting was changed and to which of its choices, as codes (tracking plan, Q12). A choice made again is
-     * no change, and is not counted.
-     */
-    private fun counted(setting: Setting, value: SettingValue, changed: Boolean) {
-        if (changed) analytics.log(AnalyticsEvent.SettingChange(setting, value))
-    }
-
     private fun checkedAt(last: LastCheck): CheckedAt = if (last.reached) {
         val at = last.at.toLocalDateTime(clock.timeZone)
         CheckedAt.At(at.time, at.date, clock.today())
@@ -103,30 +99,3 @@ class SettingsViewModel(
         CheckedAt.Unreachable
     }
 }
-
-private fun Appearance.code(): SettingValue = when (this) {
-    Appearance.System -> SettingValue.System
-    Appearance.Light -> SettingValue.Light
-    Appearance.Dark -> SettingValue.Dark
-}
-
-private fun TextForm.code(): SettingValue = when (this) {
-    TextForm.Printed -> SettingValue.Printed
-    TextForm.Marked -> SettingValue.WithMarks
-    TextForm.Bare -> SettingValue.Plain
-}
-
-private fun MonthCount.code(): SettingValue = when (this) {
-    MonthCount.Crescent -> SettingValue.Crescent
-    MonthCount.FullMoon -> SettingValue.FullMoon
-}
-
-/** The steps of «حجم الخط» as their codes, in the order of [TextSteps]. */
-private val TEXT_SIZES = listOf(
-    SettingValue.Size100,
-    SettingValue.Size115,
-    SettingValue.Size130,
-    SettingValue.Size150,
-    SettingValue.Size175,
-    SettingValue.Size200,
-)

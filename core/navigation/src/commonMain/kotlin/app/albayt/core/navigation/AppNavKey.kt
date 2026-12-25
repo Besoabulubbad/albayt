@@ -42,14 +42,33 @@ sealed interface MoonPageKey : AppNavKey
 /** Where the moon is now, with the phone's compass (H7). */
 @Serializable data object MoonNowKey : MoonPageKey
 
-/** Tonight's page with the sheet of the moon's reminders open over it (H4c), as الإعدادات opens it. */
+/** Tonight's page with the sheet of the moon's reminders open over it (H4c), as the Moon's settings open it. */
 @Serializable data object MoonRemindersKey : MoonPageKey
 
 /** حسابي (A1), also for a visitor. */
 @Serializable data object AccountKey : AppNavKey
 
-/** الإعدادات (A3), with the update's row (U7). */
+/**
+ * الإعدادات (A3): a short list of rows, each of which opens the page of one place's settings, with the update's row
+ * (U7) under them (owner, 26 December 2026).
+ */
 @Serializable data object SettingsKey : AppNavKey
+
+/** «المظهر»: the appearance and the text size. A page of الإعدادات. */
+@Serializable data object SettingsAppearanceKey : AppNavKey
+
+/**
+ * «عرض الآيات وأسماء السور»: the form of Quran text outside the Mushaf's page (ADR 0050). One page, opened from
+ * الإعدادات and from the ⋮ menu of قُرآن's index.
+ */
+@Serializable data object SettingsTextFormKey : AppNavKey
+
+/**
+ * «القمر»: how the month is counted, and the way to the moon's reminders. One page, opened from الإعدادات and from
+ * the month's page of the Moon. It is a page of الإعدادات, in the look the person chose: not one of the always-dark
+ * moon pages.
+ */
+@Serializable data object SettingsMoonKey : AppNavKey
 
 /** «عن البيت» (A8). */
 @Serializable data object AboutKey : AppNavKey

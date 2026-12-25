@@ -122,6 +122,10 @@
     <string name="moon_night_sets">يغرب %1$s</string>
     <string name="moon_night_lit">مضيء %1$s</string>
     <string name="moon_night_unseen">لا يُرى القمر هذه الليلة</string>
+    <!-- The way to the Moon's page of settings (owner, 26 December 2026): the words of «بداية الشهر» in الإعدادات -->
+    <string name="moon_month_start">بداية الشهر</string>
+    <string name="moon_month_start_crescent">من الهلال</string>
+    <string name="moon_month_start_full">من البدر</string>
     <string name="moon_month_count">العدّ بحساب القمر في %1$s: الليلة ١ أول مساء يغرب فيه القمر بعد الشمس. واسم الشهر بترتيبه في السنة ، لا بالتقويم الهجري.</string>
 
     <!-- The next crescent (H6) -->

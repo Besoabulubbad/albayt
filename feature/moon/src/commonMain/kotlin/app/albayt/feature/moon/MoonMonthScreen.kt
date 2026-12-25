@@ -12,9 +12,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.ThemeMode
+import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.MonthCell
 import app.albayt.core.designsystem.component.MonthGrid
 import app.albayt.core.designsystem.component.NightCard
+import app.albayt.core.designsystem.component.RowList
+import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarAction
 import app.albayt.core.designsystem.component.TopBarBack
@@ -33,6 +36,9 @@ import app.albayt.feature.moon.resources.moon_month_count
 import app.albayt.feature.moon.resources.moon_month_count_full
 import app.albayt.feature.moon.resources.moon_month_earlier
 import app.albayt.feature.moon.resources.moon_month_later
+import app.albayt.feature.moon.resources.moon_month_start
+import app.albayt.feature.moon.resources.moon_month_start_crescent
+import app.albayt.feature.moon.resources.moon_month_start_full
 import app.albayt.feature.moon.resources.moon_night_began
 import app.albayt.feature.moon.resources.moon_night_begins
 import app.albayt.feature.moon.resources.moon_night_crescent
@@ -57,6 +63,8 @@ import kotlin.math.roundToInt
  * - A night's rise and set are those of the moon seen in its dark hours; on a night the moon is never up in the
  *   dark the card says «لا يُرى القمر هذه الليلة».
  * - One line under the card says how the count is made, and that it can differ by a day from the official calendar.
+ * - Under it the row «بداية الشهر» says which way the month is counted, and opens the Moon's page of settings,
+ *   where that is chosen. It is the same page الإعدادات opens.
  */
 @Composable
 fun MoonMonthScreen(state: MoonMonthUiState, onIntent: (MoonMonthIntent) -> Unit, modifier: Modifier = Modifier) {
@@ -134,6 +142,22 @@ private fun Nights(month: MoonMonth, selected: Int, format: AppFormatter, onInte
             style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted),
             modifier = Modifier.padding(start = Space.s20, end = Space.s20, top = Space.s6),
         )
+        // The way to the Moon's page of settings, from where the count shows (owner, 26 December 2026): the row
+        // says how the month is counted now, and opens the page where that is chosen.
+        RowList(Modifier.padding(top = Space.s10)) {
+            ListRow(
+                title = stringResource(Res.string.moon_month_start),
+                subtitle = stringResource(
+                    when (month.count) {
+                        MonthCount.Crescent -> Res.string.moon_month_start_crescent
+                        MonthCount.FullMoon -> Res.string.moon_month_start_full
+                    },
+                ),
+                icon = AppIcon.Settings,
+                trailing = RowTrailing.Chevron,
+                onClick = { onIntent(MoonMonthIntent.OpenSettings) },
+            )
+        }
     }
 }
 

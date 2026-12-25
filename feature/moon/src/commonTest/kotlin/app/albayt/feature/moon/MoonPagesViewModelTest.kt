@@ -1,6 +1,7 @@
 package app.albayt.feature.moon
 
 import app.albayt.core.common.AppClock
+import app.albayt.core.data.MonthCountStore
 import app.albayt.core.data.SkyRepository
 import app.albayt.core.domain.ChosenMoment
 import app.albayt.core.domain.CityChoice
@@ -10,11 +11,13 @@ import app.albayt.core.domain.GetMoonWithSun
 import app.albayt.core.domain.GetNextCrescent
 import app.albayt.core.domain.GetNotableMoments
 import app.albayt.core.domain.MomentReminderTime
+import app.albayt.core.domain.MonthCountChoice
 import app.albayt.core.domain.MoonReminderKind
 import app.albayt.core.domain.MoonReminderSettings
 import app.albayt.core.domain.NightName
 import app.albayt.core.model.HijriMonth
 import app.albayt.core.model.LunarNight
+import app.albayt.core.model.MonthCount
 import app.albayt.core.model.MoonPhaseName
 import app.albayt.core.model.MoonState
 import app.albayt.core.model.NotableMoment
@@ -95,7 +98,7 @@ class MoonPagesViewModelTest {
     // ---- The month
 
     private fun month(dispatchers: TestDispatcherProvider, calendar: BoardCalendar = BoardCalendar()) =
-        MoonMonthViewModel(GetMoonMonth(calendar, clock), choice, dispatchers)
+        MoonMonthViewModel(GetMoonMonth(calendar, clock), choice, MonthCountChoice(MonthCountStore(prefs)), dispatchers)
 
     @Test
     fun the_month_opens_on_tonight_with_every_night_of_it() = runAppTest { dispatchers ->
@@ -142,6 +145,27 @@ class MoonPagesViewModelTest {
         assertEquals(15, page.state.value.month?.tonight, "back in the month now, tonight is marked again")
         assertEquals(14, page.state.value.selected)
     }
+
+    @Test
+    fun the_row_of_the_count_opens_the_moons_settings_and_a_changed_count_shows_the_month_now() =
+        runAppTest { dispatchers ->
+            choice.choose(amman)
+            val page = month(dispatchers)
+            testScheduler.advanceUntilIdle()
+            page.effects.test {
+                page.onIntent(MoonMonthIntent.OpenSettings)
+                assertEquals(MoonMonthEffect.OpenSettings, awaitItem())
+            }
+            // Another month is on the page when the count is changed on the page the row opened.
+            page.onIntent(MoonMonthIntent.Later)
+            testScheduler.advanceUntilIdle()
+            assertNull(page.state.value.month?.tonight)
+            MonthCountChoice(MonthCountStore(prefs)).choose(MonthCount.FullMoon)
+            testScheduler.advanceUntilIdle()
+            // The month is counted anew, and it is the month now, open on tonight.
+            assertEquals(15, page.state.value.month?.tonight)
+            assertEquals(14, page.state.value.selected)
+        }
 
     @Test
     fun an_arrow_towards_a_month_that_cannot_be_counted_does_nothing() = runAppTest { dispatchers ->

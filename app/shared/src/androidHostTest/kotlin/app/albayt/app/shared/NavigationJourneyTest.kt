@@ -15,6 +15,7 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.PrepareQuran
+import app.albayt.core.model.TextForm
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -110,8 +111,9 @@ class NavigationJourneyTest {
     fun حسابي_leads_to_the_settings_and_to_the_sources_and_back_walks_out() {
         tap(ACCOUNT)
         see("عن البيت")
-        tap("الإعدادات")
-        listOf("المظهر", "حجم الخط", "التحديث").forEach(::see)
+        tap(SETTINGS)
+        // الإعدادات is a short list: a row for each place's settings, then the privacy and the update.
+        listOf(LOOK, TEXT_FORM, "القمر", "الخصوصية", "ما نحفظه عنك", "التحديث").forEach(::see)
         back()
 
         tap("عن البيت")
@@ -127,9 +129,69 @@ class NavigationJourneyTest {
     }
 
     @Test
+    fun each_row_of_the_settings_opens_its_own_page_and_then_says_what_was_chosen_there() {
+        tap(ACCOUNT)
+        tap(SETTINGS)
+        // Each row says where its settings stand, in words: here, as the app starts.
+        listOf("حسب الجهاز ، حجم الخط ١٠٠٪", "رسم المصحف", "بداية الشهر من الهلال ، التنبيهات متوقفة").forEach(::see)
+
+        tap(LOOK)
+        see("يُضاف إلى حجم الخط في هاتفك ، حتى ٢٠٠٪. صفحة المصحف تبقى كما طُبعت.")
+        tap("داكن")
+        back()
+        see("داكن ، حجم الخط ١٠٠٪")
+
+        tap(TEXT_FORM)
+        see(TEXT_FORM_NOTE)
+        tap("نص مشكول")
+        back()
+        gone(TEXT_FORM_NOTE)
+        see("نص مشكول")
+
+        tap("القمر")
+        see("اسم الشهر بترتيبه في السنة: الشهر الثاني عشر ذو الحجة. وليس هذا التقويم الهجري.")
+        tap("من البدر")
+        back()
+        see("بداية الشهر من البدر ، التنبيهات متوقفة")
+
+        // Back walks out the way it came in: الإعدادات, then حسابي, then the main page.
+        back()
+        see("عن البيت")
+        back()
+        see(QURAN)
+    }
+
+    @Test
+    fun the_index_menu_opens_the_same_page_of_how_verses_and_surah_names_are_shown() {
+        tap(QURAN)
+        see(FIRST_SURAH)
+        compose.onNodeWithContentDescription(MENU).performClick()
+        tap(TEXT_FORM)
+        see(TEXT_FORM_NOTE)
+        tap("نص بلا تشكيل")
+        val settings = GlobalContext.get().get<AppSettings>()
+        compose.waitUntil(WAIT) { runBlocking { settings.textForm.first() } == TextForm.Bare }
+        // Back returns to the index, where it was opened from, with the menu closed behind it.
+        back()
+        see(FIRST_SURAH)
+        gone(TEXT_FORM)
+        back()
+
+        // It is the one page of that setting: the row of الإعدادات says what was chosen from the index.
+        tap(ACCOUNT)
+        tap(SETTINGS)
+        see("نص بلا تشكيل")
+        tap(TEXT_FORM)
+        see(TEXT_FORM_NOTE)
+        back()
+        see("الخصوصية")
+    }
+
+    @Test
     fun the_look_chosen_in_the_settings_is_kept_on_the_device() {
         tap(ACCOUNT)
-        tap("الإعدادات")
+        tap(SETTINGS)
+        tap(LOOK)
         tap("داكن")
         val settings = GlobalContext.get().get<AppSettings>()
         compose.waitUntil(WAIT) { runBlocking { settings.look.first().appearance } == Appearance.Dark }
@@ -202,6 +264,13 @@ class NavigationJourneyTest {
         const val DOWNLOADS = "التنزيلات"
         const val SEARCH = "ابحث ، أو اكتب سورة وآية"
         const val SOON = "قريبًا"
+        const val SETTINGS = "الإعدادات"
+
+        /** Two of the rows of الإعدادات, and the line that is on the second one's page alone. */
+        const val LOOK = "المظهر"
+        const val TEXT_FORM = "عرض الآيات وأسماء السور"
+        const val TEXT_FORM_NOTE =
+            "كيف تُعرض أسماء السور، والآيات في نتائج البحث وفي القوائم. صفحة المصحف تبقى كما طُبعت."
 
         /** The title of ذِكر's own page; the main page's row is «ذِكر». */
         const val DHIKR_PAGE = "الذكر"

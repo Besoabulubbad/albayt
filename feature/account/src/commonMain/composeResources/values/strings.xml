@@ -19,6 +19,14 @@
     <string name="settings_text_size_note">يُضاف إلى حجم الخط في هاتفك ، حتى ٢٠٠٪. صفحة المصحف تبقى كما طُبعت.</string>
     <string name="settings_text_size_phone_large">حجم الخط في هاتفك كبير بالفعل</string>
 
+    <!-- The rows of الإعدادات (owner, 26 December 2026): each says its present choice in one line, made of the
+         words of the choices themselves. «القمر» names the row and its page. -->
+    <string name="settings_line_text_size">حجم الخط %1$s</string>
+    <string name="settings_moon">القمر</string>
+    <string name="settings_line_month">بداية الشهر %1$s</string>
+    <string name="settings_line_reminders_on">التنبيهات مفعّلة</string>
+    <string name="settings_line_reminders_off">التنبيهات متوقفة</string>
+
     <!-- The update's row and its six states (U7, U8) -->
     <string name="settings_update">التحديث</string>
     <string name="update_current">البيت محدَّث</string>

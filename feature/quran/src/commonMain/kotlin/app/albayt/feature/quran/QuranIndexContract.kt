@@ -36,6 +36,9 @@ sealed interface QuranIndexIntent : UiIntent {
 
     /** «التنزيلات», a row of the menu. */
     data object OpenDownloads : QuranIndexIntent
+
+    /** «عرض الآيات وأسماء السور», a row of the menu: the page of that setting, the same one الإعدادات opens. */
+    data object OpenTextForm : QuranIndexIntent
     data class OpenPage(val page: Int) : QuranIndexIntent
     data object Retry : QuranIndexIntent
 }

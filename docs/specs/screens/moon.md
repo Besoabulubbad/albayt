@@ -66,15 +66,16 @@ By the owner's word of 24 December 2026 (ADR 0047), which replaces the board's m
 
 - **The twelve Arabic names go by their order in the year:** محرم is January's, رمضان September's, ذو الحجة December's, every year.
 - **A month of the moon takes the name of the calendar month most of its nights fall in,** whichever way the month is counted. So 23 December 2026 in Amman is «الليلة ١٥ من ذو الحجة», where the board, by the Islamic calendar, has «من رجب».
-- **This is not the Islamic calendar,** whose months move through the seasons, and the app says so: the month's page ends «واسم الشهر بترتيبه في السنة ، لا بالتقويم الهجري.», and الإعدادات has «اسم الشهر بترتيبه في السنة: الشهر الثاني عشر ذو الحجة. وليس هذا التقويم الهجري.»
+- **This is not the Islamic calendar,** whose months move through the seasons, and the app says so: the month's page ends «واسم الشهر بترتيبه في السنة ، لا بالتقويم الهجري.», and the Moon's page of settings has «اسم الشهر بترتيبه في السنة: الشهر الثاني عشر ذو الحجة. وليس هذا التقويم الهجري.»
 - **Now and then** two months in a row carry one name, or a name is passed over, since a year has twelve or thirteen months of the moon.
 - Wherever this page still writes رجب or شعبان for the board's evening, the app now shows ذو الحجة and محرم.
 
-### How the month is counted («بداية الشهر», in الإعدادات)
+### How the month is counted («بداية الشهر», on the Moon's page of settings)
 
 Built 24 December 2026 (ADR 0046), at the owner's word. The board has no such choice.
 
-- **Two ways,** chosen in الإعدادات under «بداية الشهر»: «من الهلال», the app's own and the default, or «من البدر».
+- **Two ways,** chosen under «بداية الشهر» on the Moon's page of settings: «من الهلال», the app's own and the default, or «من البدر».
+- **The page of settings «القمر»** (26 December 2026, when الإعدادات became a short list; [account.md](account.md)) holds «بداية الشهر» and the way to the reminders. It opens two ways, and it is the same page: from الإعدادات, by the row «القمر»; and from the month's page, by the row «بداية الشهر» under its line about the count ("The moon's month, night by night", below). The month's page was chosen for the Moon's own way in because the count shows there; tonight's page has the bell, which opens the reminders themselves.
 - **«من الهلال»:** night 1 is the first evening the moon sets after the sun. The line under the choice says so.
 - **«من البدر»:** night 1 begins at the first sunset after the moment the moon is fullest, so the moon wanes through all of night 1 and the fullest moon is in the month's last night. The month is named as every month is here, by its order in the year. The line says «الليلة ١ أول ليلة بعد اكتمال القمر.»
 - **Either way the line ends** «أوقات القمر نفسها لا تتغير ، العدّ وحده يتغير.»
@@ -87,7 +88,7 @@ Built 24 December 2026 (ADR 0046), at the owner's word. The board has no such ch
 
 Built 24 December 2026, as the board draws it. How they are kept and set is ADR 0045.
 
-- **The sheet «نبّهني»** has three reminders, each off until the person turns it on, and the line «كلها متوقفة حتى تشغّلها.» It opens from the bell on tonight's page, and from الإعدادات, the row «القمر» under «التنبيهات», which opens the Moon page with the sheet over it.
+- **The sheet «نبّهني»** has three reminders, each off until the person turns it on, and the line «كلها متوقفة حتى تشغّلها.» It opens from the bell on tonight's page, and from the Moon's page of settings (الإعدادات, «القمر»), the row «القمر» under «التنبيهات», which opens the Moon page with the sheet over it.
 - **What each sends,** quietly, on the channel «القمر», in the city's own time:
   - «ليلة الهلال», at the sunset of the first night of each month: «الليلة ١ من شعبان», then «يغرب القمر ٦:١٩ م ، بعد الشمس بـ ٣١ دقيقة.»
   - «البدر», at the sunset of the night the moon is full in, which is the night the month's page names «البدر»: «الليلة بدر», then «أشرق القمر ٤:٤٩ م من الشمال الشرقي.» A moon still to rise at that sunset «يشرق».
@@ -127,6 +128,7 @@ Built 24 December 2026, as the board draws it.
 - **A night's rise and set** are those of the moon seen in its dark hours. On a night the moon is never up in the dark the card says «لا يُرى القمر هذه الليلة».
 - The page opens on tonight. Another month opens on its first night.
 - **One line under the card** says how the count is made and that it can differ by a day from the official calendar, naming the city.
+- **The row «بداية الشهر»** under that line (26 December 2026) says which way the month is counted, «من الهلال» or «من البدر», and opens the Moon's page of settings, where it is chosen ("How the month is counted", above). Back from there is this page, counted anew if the choice changed, open on tonight. Where the month cannot be counted the page holds only its bar, and no row.
 
 ### The next crescent (H6)
 

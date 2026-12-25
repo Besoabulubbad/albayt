@@ -6,14 +6,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import app.albayt.core.common.Cause
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.Divider
@@ -21,20 +17,14 @@ import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.SectionHeader
-import app.albayt.core.designsystem.component.SegmentedControl
-import app.albayt.core.designsystem.component.StepSlider
 import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
-import app.albayt.core.designsystem.tokens.TextScales
-import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.Look
-import app.albayt.core.domain.TextSteps
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.model.MonthCount
-import app.albayt.core.model.TextForm
 import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
 import app.albayt.core.ui.lines
@@ -44,30 +34,16 @@ import app.albayt.feature.account.resources.early_versions
 import app.albayt.feature.account.resources.early_versions_text
 import app.albayt.feature.account.resources.keep_title
 import app.albayt.feature.account.resources.settings_appearance
-import app.albayt.feature.account.resources.settings_appearance_dark
-import app.albayt.feature.account.resources.settings_appearance_light
-import app.albayt.feature.account.resources.settings_appearance_system
 import app.albayt.feature.account.resources.settings_form
-import app.albayt.feature.account.resources.settings_form_about
-import app.albayt.feature.account.resources.settings_form_bare
-import app.albayt.feature.account.resources.settings_form_marked
-import app.albayt.feature.account.resources.settings_form_printed
 import app.albayt.feature.account.resources.settings_keep_about
-import app.albayt.feature.account.resources.settings_month
-import app.albayt.feature.account.resources.settings_month_crescent
-import app.albayt.feature.account.resources.settings_month_crescent_about
-import app.albayt.feature.account.resources.settings_month_full
-import app.albayt.feature.account.resources.settings_month_full_about
-import app.albayt.feature.account.resources.settings_month_names
+import app.albayt.feature.account.resources.settings_line_month
+import app.albayt.feature.account.resources.settings_line_reminders_off
+import app.albayt.feature.account.resources.settings_line_reminders_on
+import app.albayt.feature.account.resources.settings_line_text_size
+import app.albayt.feature.account.resources.settings_moon
 import app.albayt.feature.account.resources.settings_off
 import app.albayt.feature.account.resources.settings_on
 import app.albayt.feature.account.resources.settings_privacy
-import app.albayt.feature.account.resources.settings_reminders
-import app.albayt.feature.account.resources.settings_reminders_moon
-import app.albayt.feature.account.resources.settings_reminders_moon_about
-import app.albayt.feature.account.resources.settings_text_size
-import app.albayt.feature.account.resources.settings_text_size_note
-import app.albayt.feature.account.resources.settings_text_size_phone_large
 import app.albayt.feature.account.resources.settings_title
 import app.albayt.feature.account.resources.settings_update
 import app.albayt.feature.account.resources.update_available
@@ -95,18 +71,23 @@ import app.albayt.feature.account.resources.update_version
 import app.albayt.feature.account.resources.update_yesterday
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.minus
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * الإعدادات (design v10 A3). Of its groups, the ones whose part of the app exists: the appearance, the text size,
- * the form of verses in lists and of surah names («عرض الآيات وأسماء السور», ADR 0050), the way to «ما نحفظه عنك»
- * under «الخصوصية», and, last, the update (U7, U8). The other notifications, the people blocked and «احذف حسابي»
- * join with what they switch.
+ * الإعدادات (design v10 A3, as the owner asked for it on 26 December 2026: "settings looks crowded … move each page
+ * settings in it screen. Or organise them for easier use"). A short list that fits one screen at ordinary text size:
  *
- * - **«النسخ المبكرة»** is a switch under the update's row, in the app that updates itself only (ADR 0043).
- *   It is drawn as the board's switch rows are: its words and the switch, no icon.
- * - **The text size** adds on top of the phone's own, and the two together never pass 200%. When the phone is
- *   already there, the slider stays at its first step and says so.
+ * - **A row for each place's settings,** drawn as the rows of حسابي and «عن البيت» are (A1, A8): an icon, the name,
+ *   one line that says the present choice in words, and the chevron. Each opens a page of its own, where the controls
+ *   have room and keep their explanations ([AppearanceSettingsScreen], [TextFormSettingsScreen],
+ *   [MoonSettingsScreen]). The same pages open from the places themselves.
+ * - **«الخصوصية»** keeps its one row, the way to «ما نحفظه عنك».
+ * - **«التحديث»,** last, is as it was (U7, U8): its row in each of its states, what a found version brings, and the
+ *   switch «النسخ المبكرة» in the app that updates itself only (ADR 0043), drawn as the board's switch rows are: its
+ *   words and the switch, no icon. The scripted trial of every version drives these rows by their words
+ *   (`tooling/release/update-flow.yaml`).
+ * - Nothing is drawn before the settings are read, so no row is seen changing its line.
  * - [reducedMotion] holds the turning ring still.
  */
 @Composable
@@ -121,23 +102,20 @@ fun SettingsScreen(
             title = stringResource(Res.string.settings_title),
             back = TopBarBack(stringResource(Res.string.account_back)) { onIntent(SettingsIntent.Back) },
         )
-        // Nothing is drawn before the settings are read, so no control is seen changing its place.
+        // Nothing is drawn before the settings are read, so no row is seen changing its line.
         val look = state.look ?: return@Column
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.s24)) {
-            AppearanceGroup(look, onIntent)
-            TextSizeGroup(look, onIntent)
-            TextFormGroup(state.textForm, onIntent)
-            MonthCountGroup(state.monthCount, onIntent)
-            if (state.reminders) {
-                SectionHeader(stringResource(Res.string.settings_reminders), Modifier.sectionSpace())
-                RowList {
-                    ListRow(
-                        title = stringResource(Res.string.settings_reminders_moon),
-                        subtitle = stringResource(Res.string.settings_reminders_moon_about),
-                        icon = AppIcon.Reminders,
-                        trailing = RowTrailing.Chevron,
-                        onClick = { onIntent(SettingsIntent.OpenMoonReminders) },
-                    )
+            RowList(Modifier.padding(top = Space.s4)) {
+                PlaceRow(Res.string.settings_appearance, appearanceLine(look), AppIcon.ThemeLight) {
+                    onIntent(SettingsIntent.OpenAppearance)
+                }
+                Divider()
+                PlaceRow(Res.string.settings_form, stringResource(state.textForm.words()), AppIcon.MushafAndListening) {
+                    onIntent(SettingsIntent.OpenTextForm)
+                }
+                Divider()
+                PlaceRow(Res.string.settings_moon, moonLine(state.monthCount, state.moonReminders), AppIcon.Calendar) {
+                    onIntent(SettingsIntent.OpenMoon)
                 }
             }
             SectionHeader(stringResource(Res.string.settings_privacy), Modifier.sectionSpace())
@@ -162,114 +140,38 @@ fun SettingsScreen(
     }
 }
 
-/**
- * «بداية الشهر» (owner, 24 December 2026): how the nights of the moon's month are counted. Two choices, with one
- * line that says what night 1 is by the one chosen, and one that says the moon's own times do not change with it.
- */
+/** The row of one place's settings: its [name], the [line] that says the present choice, and the chevron. */
 @Composable
-private fun MonthCountGroup(count: MonthCount, onIntent: (SettingsIntent) -> Unit) {
-    SectionHeader(stringResource(Res.string.settings_month), Modifier.sectionSpace())
-    val choices = listOf(
-        MonthCount.Crescent to stringResource(Res.string.settings_month_crescent),
-        MonthCount.FullMoon to stringResource(Res.string.settings_month_full),
-    )
-    SegmentedControl(
-        options = choices.map { it.second },
-        selected = choices.indexOfFirst { it.first == count },
-        onSelect = { onIntent(SettingsIntent.ChooseMonthCount(choices[it].first)) },
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Space.screenGutter),
-    )
-    val about = when (count) {
-        MonthCount.Crescent -> Res.string.settings_month_crescent_about
-        MonthCount.FullMoon -> Res.string.settings_month_full_about
-    }
-    BasicText(
-        stringResource(about),
-        style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted),
-        modifier = Modifier.padding(start = Space.s20, end = Space.s20, top = Space.s8),
-    )
-    // The names are the owner's (24 December 2026): by their order in the year. One line says it is not the calendar.
-    BasicText(
-        stringResource(Res.string.settings_month_names),
-        style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted),
-        modifier = Modifier.padding(start = Space.s20, end = Space.s20, top = Space.s4),
+private fun PlaceRow(name: StringResource, line: String, icon: AppIcon, onOpen: () -> Unit) {
+    ListRow(
+        title = stringResource(name),
+        subtitle = line,
+        icon = icon,
+        trailing = RowTrailing.Chevron,
+        onClick = onOpen,
     )
 }
 
-/**
- * «عرض الآيات وأسماء السور» (owner, 24 December 2026; ADR 0050): the form Quran text has outside the Mushaf's
- * page, in the search's results, in every other list of verses, and wherever a surah is named. Three choices, the
- * first the one the app starts with, and one line that says what they change and what they leave as it is.
- *
- * They are rows of a list, the chosen one checked, not the segments of one control: their words are too long to
- * stand three abreast on a narrow phone or at large text, where a segment would break a word in two.
- */
+/** «حسب الجهاز ، حجم الخط ١٠٠٪»: the appearance, and the step of the text size as its own page says it. */
 @Composable
-private fun TextFormGroup(form: TextForm, onIntent: (SettingsIntent) -> Unit) {
-    SectionHeader(stringResource(Res.string.settings_form), Modifier.sectionSpace())
-    val choices = listOf(
-        TextForm.Printed to stringResource(Res.string.settings_form_printed),
-        TextForm.Marked to stringResource(Res.string.settings_form_marked),
-        TextForm.Bare to stringResource(Res.string.settings_form_bare),
-    )
-    RowList {
-        choices.forEachIndexed { i, (choice, words) ->
-            if (i > 0) Divider()
-            ListRow(
-                title = words,
-                modifier = Modifier.semantics { selected = choice == form },
-                trailing = if (choice == form) RowTrailing.Check else RowTrailing.None,
-                onClick = { onIntent(SettingsIntent.ChooseTextForm(choice)) },
-            )
-        }
-    }
-    BasicText(
-        stringResource(Res.string.settings_form_about),
-        style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted),
-        modifier = Modifier.padding(start = Space.s20, end = Space.s20, top = Space.s8),
-    )
-}
-
-@Composable
-private fun AppearanceGroup(look: Look, onIntent: (SettingsIntent) -> Unit) {
-    SectionHeader(stringResource(Res.string.settings_appearance), Modifier.sectionSpace())
-    val choices = listOf(
-        Appearance.System to stringResource(Res.string.settings_appearance_system),
-        Appearance.Light to stringResource(Res.string.settings_appearance_light),
-        Appearance.Dark to stringResource(Res.string.settings_appearance_dark),
-    )
-    SegmentedControl(
-        options = choices.map { it.second },
-        selected = choices.indexOfFirst { it.first == look.appearance },
-        onSelect = { onIntent(SettingsIntent.ChooseAppearance(choices[it].first)) },
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Space.screenGutter),
-    )
-}
-
-@Composable
-private fun TextSizeGroup(look: Look, onIntent: (SettingsIntent) -> Unit) {
+private fun appearanceLine(look: Look): String {
     val format = formatter()
-    // The phone's own text size, before the app's step is added to it.
-    val phone = LocalDensity.current.fontScale / look.textScale
-    val phoneIsLarge = phone >= TextScales.max
-    val step = if (phoneIsLarge) 0 else TextSteps.indexOf(look.textScale).coerceAtLeast(0)
-    val percent = format.percent((TextSteps[step] * PERCENT).toInt())
-    val title = stringResource(Res.string.settings_text_size)
-    SectionHeader(title, Modifier.sectionSpace(), value = percent)
-    StepSlider(
-        steps = TextSteps.size,
-        selected = step,
-        onSelect = { if (!phoneIsLarge) onIntent(SettingsIntent.ChooseTextStep(it)) },
-        label = title,
-        valueText = percent,
-        modifier = Modifier.padding(horizontal = Space.screenGutter),
-    )
-    val note = if (phoneIsLarge) Res.string.settings_text_size_phone_large else Res.string.settings_text_size_note
-    BasicText(
-        stringResource(note),
-        style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted),
-        modifier = Modifier.padding(horizontal = Space.s20).padding(bottom = Space.s4),
-    )
+    val size = stringResource(Res.string.settings_line_text_size, format.percent(textStep(look).percent))
+    return format.parts(stringResource(look.appearance.words()), size)
+}
+
+/**
+ * «بداية الشهر من الهلال ، التنبيهات متوقفة»: how the month is counted, and whether the moon reminds of anything.
+ * A build that cannot remind ([reminders] null) says the count alone.
+ */
+@Composable
+private fun moonLine(count: MonthCount, reminders: Boolean?): String {
+    val month = stringResource(Res.string.settings_line_month, stringResource(count.words()))
+    return when (reminders) {
+        null -> month
+        true -> formatter().parts(month, stringResource(Res.string.settings_line_reminders_on))
+        false -> formatter().parts(month, stringResource(Res.string.settings_line_reminders_off))
+    }
 }
 
 /** The update's row in the state it is in (U8). */
@@ -406,12 +308,12 @@ private fun checked(at: CheckedAt, format: AppFormatter): String = when (at) {
 }
 
 @Composable
-private fun formatter(): AppFormatter {
+internal fun formatter(): AppFormatter {
     val language = LocalAppLanguage.current
     return remember(language) { AppFormatter(language) }
 }
 
 /** The room above and below a group's title (the board's `.sec`). */
-private fun Modifier.sectionSpace(): Modifier = padding(top = Space.s8, bottom = Space.s6)
+internal fun Modifier.sectionSpace(): Modifier = padding(top = Space.s8, bottom = Space.s6)
 
-private const val PERCENT = 100
+internal const val PERCENT = 100

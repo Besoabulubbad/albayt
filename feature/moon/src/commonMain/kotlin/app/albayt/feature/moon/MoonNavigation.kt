@@ -18,6 +18,7 @@ import app.albayt.core.navigation.MoonSunKey
 import app.albayt.core.navigation.MoonWhyKey
 import app.albayt.core.navigation.Navigator
 import app.albayt.core.navigation.PageMeta
+import app.albayt.core.navigation.SettingsMoonKey
 import app.albayt.core.platform.LocationPermission
 import app.albayt.core.platform.MotionSettings
 import app.albayt.core.platform.rememberLocationPermissionRequester
@@ -52,7 +53,7 @@ fun MoonRoute(navigator: Navigator, reminders: Boolean = false, viewModel: MoonV
     val state by viewModel.state.collectAsStateWithLifecycle()
     val remind = rememberReminderLeave()
     val reducedMotion = koinInject<MotionSettings>().reduceMotion
-    // Opened from الإعدادات: the sheet of the reminders is open over the page, once.
+    // Opened from the Moon's page of settings: the sheet of the reminders is open over the page, once.
     LaunchedEffect(reminders) { if (reminders) viewModel.onIntent(MoonIntent.OpenReminders) }
     val leave = rememberLocationPermissionRequester { answer ->
         // "Not asked" is no answer: the phone says it when nothing was decided.
@@ -103,6 +104,7 @@ fun MoonMonthRoute(navigator: Navigator, viewModel: MoonMonthViewModel = koinVie
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             MoonMonthEffect.Back -> navigator.back()
+            MoonMonthEffect.OpenSettings -> navigator.goTo(SettingsMoonKey)
         }
     }
     MoonMonthScreen(state, viewModel::onIntent)

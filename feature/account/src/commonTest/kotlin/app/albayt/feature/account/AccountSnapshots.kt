@@ -14,8 +14,9 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 
 /**
- * حسابي and its pages (design v10 A1 as a visitor, A3, A8, the sources), the six states of the update's row (U8),
- * and the switch «النسخ المبكرة» under it, off and on. Light and dark at 100, 130 and 200 %, also at 320 dp.
+ * حسابي and its pages (design v10 A1 as a visitor, A3, A8, the sources): الإعدادات as a short list, the three pages
+ * its rows open, the six states of the update's row (U8), and the switch «النسخ المبكرة» under it, off and on.
+ * Light and dark at 100, 130 and 200 %, also at 320 dp.
  */
 internal val accountSnapshots = listOf(
     SnapshotCase("account", fullMatrix = true) { AccountScreen({}, {}, {}) },
@@ -26,19 +27,47 @@ internal val accountSnapshots = listOf(
     SnapshotCase("settings_dark_large") {
         SettingsScreen(settings(row(checked = CheckedAt.Unreachable), Look(Appearance.Dark, 1.5f)), {})
     },
-    // «بداية الشهر» with the count from the full moon chosen.
-    SnapshotCase("settings_month_from_full_moon", fullMatrix = true) {
-        SettingsScreen(settings(row(checked = today)).copy(monthCount = MonthCount.FullMoon), {})
+    // Each row's line with another choice than the one the app starts with, and a reminder of the moon turned on.
+    SnapshotCase("settings_other_choices", fullMatrix = true) {
+        val chosen = settings(row(checked = today), Look(Appearance.Light, 1.3f)).copy(
+            textForm = TextForm.Bare,
+            monthCount = MonthCount.FullMoon,
+            moonReminders = true,
+        )
+        SettingsScreen(chosen, {})
+    },
+    // A build that cannot remind (the iPhone app, for now): the moon's row says the count alone.
+    SnapshotCase("settings_no_reminders") {
+        SettingsScreen(SettingsUiState(Look(), row(checked = today)), {})
+    },
+    // «المظهر»: the appearance and the text size. At 200% the phone's own text is already as large as text gets
+    // here, and the slider says so.
+    SnapshotCase("settings_appearance", fullMatrix = true, screen = SnapshotScreen.Page) {
+        AppearanceSettingsScreen(AppearanceSettingsUiState(Look()), {})
+    },
+    SnapshotCase("settings_appearance_dark_large") {
+        AppearanceSettingsScreen(AppearanceSettingsUiState(Look(Appearance.Dark, 1.5f)), {})
+    },
+    SnapshotCase("settings_appearance_before_read") { AppearanceSettingsScreen(AppearanceSettingsUiState(), {}) },
+    // «عرض الآيات وأسماء السور» with each of its three choices (ADR 0050); the first is the page as it opens.
+    SnapshotCase("settings_text_form", fullMatrix = true, screen = SnapshotScreen.Page) {
+        TextFormSettingsScreen(TextFormSettingsUiState(TextForm.Printed), {})
+    },
+    SnapshotCase("settings_text_form_marked") {
+        TextFormSettingsScreen(TextFormSettingsUiState(TextForm.Marked), {})
+    },
+    SnapshotCase("settings_text_form_bare") { TextFormSettingsScreen(TextFormSettingsUiState(TextForm.Bare), {}) },
+    SnapshotCase("settings_text_form_before_read") { TextFormSettingsScreen(TextFormSettingsUiState(), {}) },
+    // «القمر»: «بداية الشهر» with each of its two choices, and the way to the moon's reminders.
+    SnapshotCase("settings_moon", fullMatrix = true, screen = SnapshotScreen.Page) {
+        MoonSettingsScreen(MoonSettingsUiState(MonthCount.Crescent, reminders = true), {})
+    },
+    SnapshotCase("settings_moon_from_full_moon", fullMatrix = true) {
+        MoonSettingsScreen(MoonSettingsUiState(MonthCount.FullMoon, reminders = true), {})
     },
     // A build that cannot remind (the iPhone app, for now) has no «التنبيهات».
-    // «عرض الآيات وأسماء السور» with each of its other two choices (ADR 0050); the first is the page as it opens.
-    SnapshotCase("settings_form_marked", fullMatrix = true) {
-        SettingsScreen(settings(row(checked = today)).copy(textForm = TextForm.Marked), {})
-    },
-    SnapshotCase("settings_form_bare", fullMatrix = true) {
-        SettingsScreen(settings(row(checked = today)).copy(textForm = TextForm.Bare), {})
-    },
-    SnapshotCase("settings_no_reminders") { SettingsScreen(SettingsUiState(Look(), row(checked = today)), {}) },
+    SnapshotCase("settings_moon_no_reminders") { MoonSettingsScreen(MoonSettingsUiState(MonthCount.Crescent), {}) },
+    SnapshotCase("settings_moon_before_read") { MoonSettingsScreen(MoonSettingsUiState(reminders = true), {}) },
     SnapshotCase("settings_before_read") { SettingsScreen(SettingsUiState(update = row()), {}) },
     SnapshotCase("settings_checking") { SettingsScreen(settings(row(checking = true)), {}, reducedMotion = true) },
     SnapshotCase("settings_available") {
@@ -90,5 +119,5 @@ private fun row(
     checked: CheckedAt? = null,
 ) = UpdateRow(running, selfUpdating = true, update, checking, checked)
 
-/** As on a phone that can remind: the group «التنبيهات» is there. */
-private fun settings(update: UpdateRow, look: Look = Look()) = SettingsUiState(look, update, reminders = true)
+/** As on a phone that can remind, with every reminder of the moon off, as they start. */
+private fun settings(update: UpdateRow, look: Look = Look()) = SettingsUiState(look, update, moonReminders = false)

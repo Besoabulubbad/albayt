@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.domain.PrepareQuran
 import kotlinx.coroutines.runBlocking
@@ -104,6 +105,35 @@ class ScreenShapesJourneyTest {
         assertInTheColumn(bounds(compose.onNodeWithContentDescription(MENU)))
     }
 
+    @Test
+    fun the_settings_and_each_of_their_pages_keep_to_the_column() {
+        tap(ACCOUNT)
+        tap(SETTINGS)
+        // A row is as wide as its list, so a list that ran past the column would take its rows with it.
+        see("التحديث")
+        listOf("المظهر", TEXT_FORM, "القمر", "ما نحفظه عنك").forEach { row ->
+            assertInTheColumn(bounds(compose.onNodeWithText(row).performScrollTo()))
+        }
+
+        compose.onNodeWithText("المظهر").performScrollTo().performClick()
+        see("فاتح")
+        listOf("حسب الجهاز", "داكن").forEach { assertInTheColumn(bounds(compose.onNodeWithText(it))) }
+        back()
+
+        see("التحديث")
+        compose.onNodeWithText(TEXT_FORM).performScrollTo().performClick()
+        see("نص مشكول")
+        listOf("رسم المصحف", "نص بلا تشكيل").forEach { assertInTheColumn(bounds(compose.onNodeWithText(it))) }
+        back()
+
+        see("التحديث")
+        compose.onNodeWithText("القمر").performScrollTo().performClick()
+        see("من البدر")
+        listOf("من الهلال", "من البدر").forEach { assertInTheColumn(bounds(compose.onNodeWithText(it))) }
+        // The page scrolls on a phone on its side: the way to the reminders is under the count's two lines.
+        assertInTheColumn(bounds(compose.onNode(hasText(REMINDERS_ROW)).performScrollTo()))
+    }
+
     private fun assertInTheColumn(box: Rect) =
         assertTrue("inside the column of 560: $box", box.left >= SIDE - HAIR && box.right <= SIDE + COLUMN + HAIR)
 
@@ -138,6 +168,11 @@ class ScreenShapesJourneyTest {
         const val FIRST_SURAH = "الفاتحة"
         const val MENU = "خيارات أخرى"
         const val READING_SETTINGS = "إعدادات القراءة"
+        const val SETTINGS = "الإعدادات"
+        const val TEXT_FORM = "عرض الآيات وأسماء السور"
+
+        /** The row of the moon's reminders on the Moon's page of settings, by its line. */
+        const val REMINDERS_ROW = "ليلة الهلال ، والبدر ، والخسوف والكسوف"
         const val WIFI_ONLY = "على Wi-Fi فقط"
         const val SCREEN = 800f
         const val COLUMN = 560f

@@ -21,7 +21,10 @@ import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.NoteKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.navigation.RadioKey
+import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsKey
+import app.albayt.core.navigation.SettingsMoonKey
+import app.albayt.core.navigation.SettingsTextFormKey
 import app.albayt.core.navigation.SourcesKey
 import app.albayt.core.navigation.WhatWeKeepKey
 
@@ -79,6 +82,9 @@ private fun recitationsDockShowsOn(key: AppNavKey): Boolean = when (key) {
     // حسابي, الإعدادات and the pages under them.
     AccountKey -> false
     SettingsKey -> false
+    SettingsAppearanceKey -> false
+    SettingsTextFormKey -> false
+    SettingsMoonKey -> false
     AboutKey -> false
     SourcesKey -> false
     WhatWeKeepKey -> false
@@ -113,6 +119,9 @@ private fun radiosDockShowsOn(key: AppNavKey): Boolean = when (key) {
     // حسابي, الإعدادات and the pages under them.
     AccountKey -> false
     SettingsKey -> false
+    SettingsAppearanceKey -> false
+    SettingsTextFormKey -> false
+    SettingsMoonKey -> false
     AboutKey -> false
     SourcesKey -> false
     WhatWeKeepKey -> false

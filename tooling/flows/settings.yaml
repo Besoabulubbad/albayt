@@ -1,0 +1,107 @@
+# الإعدادات is a short list: each row says its present choice and opens the page of one place's settings, and the same
+# page opens from the place itself («عرض الآيات وأسماء السور» from the ⋮ of قُرآن's index, the Moon's from its
+# month's page). Every setting is put back as the app starts with it. The Moon's own way in needs a city, which the
+# flow chooses when none is. Run with tooling/flows/run.sh settings.
+appId: app.albayt
+---
+- launchApp
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+
+# From الإعدادات: the list, then each row's page and back.
+- tapOn: "حسابي"
+- tapOn: "الإعدادات"
+- assertVisible: "المظهر"
+- assertVisible: "عرض الآيات وأسماء السور"
+- assertVisible: "القمر"
+- assertVisible: "ما نحفظه عنك"
+- assertVisible: "التحديث"
+- takeScreenshot: shots/settings-list
+
+- tapOn: "المظهر"
+- assertVisible: "حجم الخط"
+- tapOn: "داكن"
+- takeScreenshot: shots/settings-appearance-dark
+- back
+- assertVisible: "داكن ، حجم الخط .*"
+- tapOn: "المظهر"
+- tapOn: "حسب الجهاز"
+- back
+- assertVisible: "حسب الجهاز ، حجم الخط .*"
+
+- tapOn: "عرض الآيات وأسماء السور"
+- assertVisible: "كيف تُعرض أسماء السور.*"
+- tapOn: "نص مشكول"
+- takeScreenshot: shots/settings-text-form
+- back
+- assertVisible: "نص مشكول"
+
+- tapOn: "القمر"
+- assertVisible: "بداية الشهر"
+- tapOn: "من البدر"
+- assertVisible: "الليلة ١ أول ليلة بعد اكتمال القمر.*"
+- takeScreenshot: shots/settings-moon
+# The row of the reminders is pressed by its line: its name, «القمر», is the page's own too. It opens tonight's page
+# with the sheet over it; the first Back closes the sheet, the second returns to this page.
+- tapOn: "ليلة الهلال ، والبدر ، والخسوف والكسوف"
+- assertVisible: "نبّهني"
+- assertVisible: "كلها متوقفة حتى تشغّلها."
+- back
+- back
+- assertVisible: "بداية الشهر"
+- back
+- assertVisible: "بداية الشهر من البدر.*"
+- back
+- back
+
+# From قُرآن: the index's ⋮ opens the same page, which shows what was chosen from الإعدادات.
+- tapOn: "قُرآن"
+- tapOn: "خيارات أخرى"
+- tapOn: "عرض الآيات وأسماء السور"
+- assertVisible: "كيف تُعرض أسماء السور.*"
+- tapOn: "رسم المصحف"
+- back
+- assertVisible: "خيارات أخرى"
+- assertNotVisible: "كيف تُعرض أسماء السور.*"
+- takeScreenshot: shots/settings-back-in-the-index
+- back
+
+# From the Moon: the month's page says how it is counted, and that row opens the same page.
+- tapOn: ".*افتح صفحة القمر"
+- runFlow:
+    when:
+      visible: "اختر مدينتك لترى الشروق والغروب"
+    commands:
+      - tapOn: "اختر مدينتك لترى الشروق والغروب"
+      - tapOn: "ابحث عن مدينة"
+      - inputText: "Cairo"
+      - tapOn: "القاهرة"
+      - assertVisible: "يشرق"
+- scrollUntilVisible:
+    element: "الشهر"
+- tapOn: "الشهر"
+- scrollUntilVisible:
+    element: "بداية الشهر"
+- assertVisible: "من البدر"
+- takeScreenshot: shots/settings-from-the-month
+- tapOn: "بداية الشهر"
+- assertVisible: "التنبيهات"
+- tapOn: "من الهلال"
+- assertVisible: "الليلة ١ أول مساء يغرب فيه القمر بعد الشمس.*"
+- back
+# The month's page again, counted anew, and its row says the crescent.
+- scrollUntilVisible:
+    element: "بداية الشهر"
+- assertVisible: "من الهلال"
+- back
+- back
+
+# الإعدادات says what the places changed.
+- tapOn: "حسابي"
+- tapOn: "الإعدادات"
+- assertVisible: "رسم المصحف"
+- assertVisible: "بداية الشهر من الهلال.*"
+- takeScreenshot: shots/settings-as-it-started

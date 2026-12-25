@@ -6,10 +6,17 @@ import app.albayt.core.data.MonthCountStore
 import app.albayt.core.data.PreferencesRepository
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.Appearance
+import app.albayt.core.domain.ChosenMoment
 import app.albayt.core.domain.Look
 import app.albayt.core.domain.MonthCountChoice
+import app.albayt.core.domain.MoonReminderKind
+import app.albayt.core.domain.MoonReminderSettings
 import app.albayt.core.model.MonthCount
 import app.albayt.core.model.TextForm
+import app.albayt.core.navigation.SettingsAppearanceKey
+import app.albayt.core.navigation.SettingsMoonKey
+import app.albayt.core.navigation.SettingsTextFormKey
+import app.albayt.core.navigation.WhatWeKeepKey
 import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.AppVersion
@@ -27,7 +34,6 @@ import app.albayt.core.testing.runAppTest
 import app.cash.turbine.test
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -38,7 +44,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
 
-/** الإعدادات over the real settings (kept in memory here) and an updater the test moves by hand. */
+/**
+ * الإعدادات over the real settings (kept in memory here) and an updater the test moves by hand: what its rows say,
+ * where they lead, and the update. The settings themselves are changed on their pages ([SettingsPagesViewModelTest]).
+ */
 class SettingsViewModelTest {
 
     private val running = AppVersion(1000, "0.1.0")
@@ -53,144 +62,119 @@ class SettingsViewModelTest {
         override fun now(): Instant = Instant.parse("2026-12-23T06:41:00Z")
     }
 
+    private val can = object : Reminders {
+        override val supported = true
+        override fun replace(channel: ReminderChannel, reminders: List<Reminder>) = Unit
+    }
+
     private fun viewModel(updates: AppUpdates = this.updates, reminders: Reminders = NoReminders) =
         SettingsViewModel(
             AppSettings(preferences),
             updates,
             clock,
             MonthCountChoice(MonthCountStore(preferences)),
+            MoonReminderSettings(preferences),
             Analytics(sent),
             reminders,
         )
 
+    // ---- What each row's line is made of
+
     @Test
-    fun the_form_of_quran_text_is_chosen_and_kept_and_a_change_of_it_is_counted() = runAppTest {
+    fun nothing_is_shown_before_the_settings_are_read_and_then_every_row_has_its_start() = runAppTest {
+        val viewModel = viewModel(reminders = can)
+        assertNull(viewModel.state.value.look, "nothing is shown before it is read")
+        testScheduler.runCurrent()
+        val state = viewModel.state.value
+        assertEquals(Look(Appearance.System, 1f), state.look)
+        assertEquals(TextForm.Printed, state.textForm, "the printed shape, until chosen")
+        assertEquals(MonthCount.Crescent, state.monthCount, "the app's own count, until chosen")
+        assertEquals(false, state.moonReminders, "every reminder is off until turned on")
+        assertEquals(false, state.earlyVersions)
+    }
+
+    @Test
+    fun a_row_follows_what_its_page_changed() = runAppTest {
+        val viewModel = viewModel(reminders = can)
+        testScheduler.runCurrent()
+        // Each is changed where its own page changes it: the settings kept on the device.
+        val settings = AppSettings(preferences)
+        settings.setAppearance(Appearance.Dark)
+        settings.setTextScale(1.3f)
+        settings.setTextForm(TextForm.Bare)
+        MonthCountChoice(MonthCountStore(preferences)).choose(MonthCount.FullMoon)
+        testScheduler.runCurrent()
+        val state = viewModel.state.value
+        assertEquals(Look(Appearance.Dark, 1.3f, TextForm.Bare), state.look)
+        assertEquals(TextForm.Bare, state.textForm)
+        assertEquals(MonthCount.FullMoon, state.monthCount)
+
+        // Another start of the app finds what was chosen.
+        val again = viewModel(reminders = can)
+        testScheduler.runCurrent()
+        assertEquals(state.copy(update = again.state.value.update), again.state.value)
+    }
+
+    @Test
+    fun the_moons_row_says_whether_it_reminds_of_anything() = runAppTest {
+        val asked = MoonReminderSettings(preferences)
+        val viewModel = viewModel(reminders = can)
+        testScheduler.runCurrent()
+        assertEquals(false, viewModel.state.value.moonReminders)
+
+        // One of the three kinds is a reminder.
+        asked.set(MoonReminderKind.FullMoon, on = true)
+        testScheduler.runCurrent()
+        assertEquals(true, viewModel.state.value.moonReminders)
+        asked.set(MoonReminderKind.FullMoon, on = false)
+        testScheduler.runCurrent()
+        assertEquals(false, viewModel.state.value.moonReminders)
+
+        // So is the bell of a notable moment.
+        asked.choose(ChosenMoment("moment", clock.now(), "القمر قرب المشتري", "الأحد ٢٧ ديسمبر"))
+        testScheduler.runCurrent()
+        assertEquals(true, viewModel.state.value.moonReminders)
+        asked.drop("moment")
+        testScheduler.runCurrent()
+        assertEquals(false, viewModel.state.value.moonReminders)
+    }
+
+    @Test
+    fun a_build_that_cannot_remind_says_nothing_of_reminders() = runAppTest {
+        MoonReminderSettings(preferences).set(MoonReminderKind.Crescent, on = true)
         val viewModel = viewModel()
         testScheduler.runCurrent()
-        assertEquals(TextForm.Printed, viewModel.state.value.textForm, "the printed shape, until chosen")
-        // The form a person starts with is never sent, also when it is chosen again.
-        viewModel.onIntent(SettingsIntent.ChooseTextForm(TextForm.Printed))
-        testScheduler.runCurrent()
-        assertEquals(emptyList(), sent.events)
+        assertNull(viewModel.state.value.moonReminders)
+    }
 
-        listOf(TextForm.Bare, TextForm.Bare, TextForm.Marked, TextForm.Printed).forEach { form ->
-            viewModel.onIntent(SettingsIntent.ChooseTextForm(form))
-            testScheduler.runCurrent()
-            assertEquals(form, viewModel.state.value.textForm)
+    @Test
+    fun each_row_opens_its_page() = runAppTest {
+        val viewModel = viewModel()
+        viewModel.effects.test {
+            viewModel.onIntent(SettingsIntent.OpenAppearance)
+            assertEquals(SettingsEffect.Open(SettingsAppearanceKey), awaitItem())
+            viewModel.onIntent(SettingsIntent.OpenTextForm)
+            assertEquals(SettingsEffect.Open(SettingsTextFormKey), awaitItem())
+            viewModel.onIntent(SettingsIntent.OpenMoon)
+            assertEquals(SettingsEffect.Open(SettingsMoonKey), awaitItem())
+            viewModel.onIntent(SettingsIntent.OpenWhatWeKeep)
+            assertEquals(SettingsEffect.Open(WhatWeKeepKey), awaitItem())
         }
-        assertEquals(TextForm.Printed, AppSettings(preferences).textForm.first(), "kept on the phone")
-        assertEquals(
-            listOf(
-                "setting_change{setting=text_form, value=plain}",
-                "setting_change{setting=text_form, value=with_marks}",
-                "setting_change{setting=text_form, value=printed}",
-            ),
-            sent.events,
-        )
+        assertTrue(sent.events.isEmpty(), "opening a page changes no setting")
     }
 
-    @Test
-    fun a_changed_setting_is_counted_by_its_name_and_the_choice_as_codes() = runAppTest {
-        val viewModel = viewModel()
-        testScheduler.runCurrent()
-        viewModel.onIntent(SettingsIntent.ChooseAppearance(Appearance.Dark))
-        viewModel.onIntent(SettingsIntent.ChooseTextStep(2))
-        viewModel.onIntent(SettingsIntent.ChooseMonthCount(MonthCount.FullMoon))
-        viewModel.onIntent(SettingsIntent.ChooseEarlyVersions(true))
-        testScheduler.runCurrent()
-        assertEquals(
-            listOf(
-                "setting_change{setting=theme, value=dark}",
-                "setting_change{setting=text_size, value=130}",
-                "setting_change{setting=month_start, value=full_moon}",
-                "setting_change{setting=early_versions, value=on}",
-            ),
-            sent.events,
-        )
-    }
+    // ---- The update, which stays on this page
 
     @Test
-    fun a_choice_made_again_is_not_counted_as_a_change() = runAppTest {
+    fun early_versions_are_counted_when_they_change_and_not_when_chosen_again() = runAppTest {
         val viewModel = viewModel()
         testScheduler.runCurrent()
-        viewModel.onIntent(SettingsIntent.ChooseAppearance(Appearance.System))
-        viewModel.onIntent(SettingsIntent.ChooseTextStep(0))
-        viewModel.onIntent(SettingsIntent.ChooseMonthCount(MonthCount.Crescent))
         viewModel.onIntent(SettingsIntent.ChooseEarlyVersions(false))
         testScheduler.runCurrent()
         assertTrue(sent.events.isEmpty(), sent.events.toString())
-    }
-
-    @Test
-    fun the_row_of_what_we_keep_opens_its_page() = runAppTest {
-        val viewModel = viewModel()
-        viewModel.effects.test {
-            viewModel.onIntent(SettingsIntent.OpenWhatWeKeep)
-            assertEquals(SettingsEffect.OpenWhatWeKeep, awaitItem())
-        }
-    }
-
-    @Test
-    fun the_month_is_counted_the_apps_own_way_until_the_other_is_chosen_and_the_choice_is_kept() = runAppTest {
-        val viewModel = viewModel()
+        viewModel.onIntent(SettingsIntent.ChooseEarlyVersions(true))
         testScheduler.runCurrent()
-        assertEquals(MonthCount.Crescent, viewModel.state.value.monthCount)
-
-        viewModel.onIntent(SettingsIntent.ChooseMonthCount(MonthCount.FullMoon))
-        testScheduler.runCurrent()
-        assertEquals(MonthCount.FullMoon, viewModel.state.value.monthCount)
-        // Another start of the app finds what was chosen.
-        val again = viewModel()
-        testScheduler.runCurrent()
-        assertEquals(MonthCount.FullMoon, again.state.value.monthCount)
-
-        again.onIntent(SettingsIntent.ChooseMonthCount(MonthCount.Crescent))
-        testScheduler.runCurrent()
-        assertEquals(MonthCount.Crescent, again.state.value.monthCount)
-    }
-
-    @Test
-    fun the_moons_row_is_there_where_the_app_can_remind_and_opens_its_reminders() = runAppTest {
-        assertEquals(false, viewModel().state.value.reminders, "a build that cannot remind has no row")
-        val can = object : Reminders {
-            override val supported = true
-            override fun replace(channel: ReminderChannel, reminders: List<Reminder>) = Unit
-        }
-        val viewModel = viewModel(reminders = can)
-        assertEquals(true, viewModel.state.value.reminders)
-        viewModel.effects.test {
-            viewModel.onIntent(SettingsIntent.OpenMoonReminders)
-            assertEquals(SettingsEffect.OpenMoonReminders, awaitItem())
-        }
-    }
-
-    @Test
-    fun the_look_is_read_from_the_device_and_a_choice_is_kept() = runAppTest {
-        val viewModel = viewModel()
-        assertNull(viewModel.state.value.look, "nothing is shown before it is read")
-        testScheduler.runCurrent()
-        assertEquals(Look(Appearance.System, 1f), viewModel.state.value.look)
-
-        viewModel.onIntent(SettingsIntent.ChooseAppearance(Appearance.Dark))
-        viewModel.onIntent(SettingsIntent.ChooseTextStep(2))
-        testScheduler.runCurrent()
-        assertEquals(Look(Appearance.Dark, 1.3f), viewModel.state.value.look)
-
-        // Another start of the app finds what was chosen.
-        val again = viewModel()
-        testScheduler.runCurrent()
-        assertEquals(Look(Appearance.Dark, 1.3f), again.state.value.look)
-    }
-
-    @Test
-    fun a_step_outside_the_slider_is_held_to_its_ends() = runAppTest {
-        val viewModel = viewModel()
-        viewModel.onIntent(SettingsIntent.ChooseTextStep(99))
-        testScheduler.runCurrent()
-        assertEquals(2f, viewModel.state.value.look?.textScale)
-        viewModel.onIntent(SettingsIntent.ChooseTextStep(-3))
-        testScheduler.runCurrent()
-        assertEquals(1f, viewModel.state.value.look?.textScale)
+        assertEquals(listOf("setting_change{setting=early_versions, value=on}"), sent.events)
     }
 
     @Test

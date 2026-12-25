@@ -7,6 +7,8 @@
     <string name="quran_search_placeholder">ابحث ، أو اكتب سورة وآية</string>
     <!-- What a screen reader says of the ⋮ in the top bar -->
     <string name="quran_menu">خيارات أخرى</string>
+    <!-- The way to the page of that setting (owner, 26 December 2026): the words of its row in الإعدادات -->
+    <string name="quran_menu_text_form">عرض الآيات وأسماء السور</string>
     <string name="quran_tab_surahs">سورة</string>
     <string name="quran_tab_juz">الجزء</string>
     <string name="quran_tab_shelf">المرجعيات</string>

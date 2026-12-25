@@ -14,6 +14,7 @@ import app.albayt.core.navigation.DownloadsKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.SearchDoor
+import app.albayt.core.navigation.SettingsTextFormKey
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.ScreenViewModel
 
@@ -43,6 +44,10 @@ class QuranIndexViewModel(
         QuranIndexIntent.OpenDownloads -> {
             setState { copy(menu = false) }
             sendEffect(QuranIndexEffect.Navigate(DownloadsKey))
+        }
+        QuranIndexIntent.OpenTextForm -> {
+            setState { copy(menu = false) }
+            sendEffect(QuranIndexEffect.Navigate(SettingsTextFormKey))
         }
         is QuranIndexIntent.OpenPage -> sendEffect(QuranIndexEffect.Navigate(MushafKey(page = intent.page)))
         QuranIndexIntent.Retry -> load()

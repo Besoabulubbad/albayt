@@ -299,7 +299,8 @@ class ArrivingPageSpeedTest {
      *   history changes, the page is composed, what it read arrives, and two as the page that left is taken down),
      *   6 for the search, 8 for the reader, whose two pages beside the open one follow it. Three more are let pass.
      * - [statements]: the statements SQLite runs, the middle of the ten runs. Then: none for the index, the main
-     *   page and حسابي; 2 for the search, 26 for the reader, 3 for the Moon page, 6 for الإعدادات.
+     *   page and حسابي; 2 for the search, 26 for the reader, 3 for the Moon page, 6 for الإعدادات (7 since
+     *   26 December 2026, when its moon row began to say whether anything reminds).
      * - [ms]: the fastest of the ten runs on the machine this was measured on, at about four times what it
      *   took there while the machine was busy with other work. A run is slowed by what else the machine does and
      *   never made faster; elsewhere the times are printed and not held.

@@ -21,6 +21,7 @@ import app.albayt.core.navigation.DownloadsKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.SearchDoor
+import app.albayt.core.navigation.SettingsTextFormKey
 import app.albayt.core.quran.ContentReader
 import app.albayt.core.quran.ManualQuery
 import app.albayt.core.quran.QuranReader
@@ -192,6 +193,19 @@ class QuranIndexViewModelTest {
             model.onIntent(QuranIndexIntent.OpenMenu)
             model.onIntent(QuranIndexIntent.OpenDownloads)
             assertEquals(QuranIndexEffect.Navigate(DownloadsKey), awaitItem())
+            assertFalse(model.state.value.menu, "the menu is closed behind the page it opened")
+        }
+    }
+
+    @Test
+    fun the_menu_leads_to_the_page_of_how_verses_and_surah_names_are_shown() = runAppTest {
+        val model = model()
+        testScheduler.advanceUntilIdle()
+        model.effects.test {
+            model.onIntent(QuranIndexIntent.OpenMenu)
+            model.onIntent(QuranIndexIntent.OpenTextForm)
+            // The same page الإعدادات opens: the setting has one page, reached from both.
+            assertEquals(QuranIndexEffect.Navigate(SettingsTextFormKey), awaitItem())
             assertFalse(model.state.value.menu, "the menu is closed behind the page it opened")
         }
     }
