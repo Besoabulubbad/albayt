@@ -124,7 +124,7 @@ Nothing here is decided.
 12. **A note or a bookmark on several ayahs.** Q3b keeps «ملاحظة» for a selection of several. Q1c draws one bookmark row for «الملك ١ إلى ٥». The storage is ayah by ayah: `MushafViewModel` calls `AyahActions.toggleSaved` for each, and nothing remembers that they were kept together. And the words differ: COPY.md writes «١ إلى ٥»; the guide §2 and `AppFormatter.range` write an en dash with no spaces.
 13. **Writing a note** is not drawn: a sheet or a page, its limit, whether it is kept as typed or by a button. The quality bar asks that "nothing the user typed is ever lost: drafts survive rotation, process death and leaving the screen".
 14. **Deleting, renaming, taking out, sharing.** None is drawn and COPY.md has no words for them. ADR 0012 (S1) promised sharing a collection as plain text; the guide says a verse is shared as the verse and its reference "and nothing else". No v10 document speaks of sharing or exporting a collection or a note.
-15. **A deleted note stays in the file.** `removeVerse` and `deleteVersesOf` set `deleted = 1` and leave the row with its note; the head of `Collections.sq` says the flag is there "so Phase 7 can sync". No document says when such rows are cleared, or that v10 still plans a sync: `screens.md` §9 (history) describes one, `overview.md` and A9 say the shelf is on the phone.
+15. **A deleted note stays in the file.** `removeVerse` and `deleteVersesOf` set `deleted = 1` and leave the row with its note; the head of `Collections.sq` says the flag is there "so Phase 7 can sync". No document says when such rows are cleared, or that v10 still plans a sync: `screens.md` §9 (history) describes one, `overview.md` and A9 say the shelf is on the phone. Version 1 of the cut left this as it is and tests it: after an update and after a killed process, a row marked deleted stays hidden and stays in the file (`KeptDataTest`). The point itself is still open.
 16. **"On your phone only", and the phone's backup.** A9 and Q9 say the shelf stays on the phone. The manifest allows backup, and `backup_rules.xml` and `data_extraction_rules.xml` leave out `usage.xml` alone. As I read them, the person's database goes with Android's cloud backup and with a move to another phone; I did not try it. No document says whether that agrees with the words, or which the owner wants: notes that survive a lost phone, or notes that never leave it. **Settled, 24 December 2026:** the owner chose to keep the phone's backup and to make the words true. «ما نحفظه عنك» is to say the shelf is on the phone and in the phone's own backup when that is on, and never reaches us; built 25 December 2026.
 
 **Bookmarks, collections, the shelf**
@@ -157,7 +157,9 @@ Nothing here is decided.
 30. **What the exit's proof must prove.** The plan: "every root shown is found by the search (proof)". There is a proof that every one of the 1,642 roots, however typed, finds all its words and nothing else (`ManualSearchProofs.kt`), and `MorphologyTest` pins a few counts both ways. No test starts from what «دراسة» shows, each word's root in each of the 6,236 ayahs, written as the board writes it («ذ ك ر»), and checks that the search finds that word there. And two counts exist: `rootUsage` counts the Mushaf's words, the search counts content words by the rules page. `search.md` lists no such proof.
 31. **When this stage needs the search proofs.** `search.md` names the engine, the oracle, their tests, the rules page, the sources and "the build of the database". A change to how similar verses are found changes that build. A screen that only reads is not named.
 32. **No number for these screens.** `CLAUDE.md`: accuracy and performance "each has bars that are numbers". `docs/testing/README.md` and `quran.md` give numbers for the start, the search and a page turn. None is given for opening «دراسة», for a root's list or for the shelf.
-33. **Which versions the kept data is tested from.** `docs/testing/README.md`: "every stored-data change tested from each shipped version". Versions 0.1.0 to 0.10.0 are out, some only to early versions. `core/database` keeps no copy of any version's schema and has no migration file; its build file says every change after the first release adds one. No document says which versions count.
+33. ~~**Which versions the kept data is tested from.**~~ `docs/testing/README.md`: "every stored-data change tested from each shipped version". Versions 0.1.0 to 0.10.0 are out, some only to early versions. `core/database` keeps no copy of any version's schema and has no migration file; its build file says every change after the first release adds one. No document says which versions count. **Settled, 24 December 2026:** every version that was ever published counts, the early ones too (owner). Versions 0.1.0 to 0.10.0 all made schema version 1: no table, column, index or default changed between them, only a comment inside `reading_position` at v0.9.0, which SQLite keeps. Both forms are kept under `core/database/src/commonMain/sqldelight/databases/`, and the steps are in [the testing page](../testing/README.md#changing-what-the-app-keeps).
+34. **A file from a newer version has no screen.** Today's app refuses a database a newer version made and leaves it as it is (`NewerUserDatabaseException`); the app then stops, as it did before with the platform's own error. It can happen when an older version is put back over a newer one, or a newer version's backup is restored. No frame says what the person is told.
+35. **A file SQLite reports as damaged is deleted.** The platform's own answer to a damaged database is to delete the file and start empty, and the app has not changed it: a person would lose the shelf without a word. No document says whether the damaged file should be set aside instead, for how long, whether «ما نحفظه عنك» then names it, and what the person is told. Found while building version 1; not tried.
 
 ## 4. A proposed cut into versions
 
@@ -169,12 +171,13 @@ Four pieces of stage 2 are needed here and are not out: the printed verse outsid
 
 The kept data first, then the shelf, then notes, then «دراسة», then the lock.
 
-**1. The kept data cannot be lost** (no frame; the plan's exit)
-- Needs first: open point 33.
-- Adds: a kept copy of the schema that is out, the check of migrations, and tests over a real file: opened again, after a killed process, and from each shipped schema.
-- Replaces: nothing.
+**1. The kept data cannot be lost** (no frame; the plan's exit). **Built, 24 December 2026.**
+- ~~Needs first: open point 33.~~ Settled: every published version counts.
+- ~~Adds: a kept copy of the schema that is out, the check of migrations, and tests over a real file: opened again, after a killed process, and from each shipped schema.~~ Done: the two forms of schema version 1 that v0.1.0 to v0.10.0 made, `verifyMigrations` in `check`, `KeptSchemaTest`, `KeptDataTest` and `KeptValuesTest` ([the testing page](../testing/README.md#changing-what-the-app-keeps)). It also added what the map had not asked for: a file from a newer version is refused and left as it is.
+- Replaces: nothing. No migration was needed: no published version changed a table.
 - Could break: opening `user.db` on a phone that has one.
-- Guards: `CollectionsRepositoryTest` (in memory today), `SearchHistoryRepositoryTest`, `PreferencesTest`.
+- Guards: `KeptSchemaTest`, `KeptDataTest`, `KeptValuesTest`, with `CollectionsRepositoryTest` (in memory), `SearchHistoryRepositoryTest`, `PreferencesTest`.
+- Left open: points 34 and 35; the iPhone's driver is not run against a kept file.
 - Search: no.
 
 **2. The answer to "is it open"** (ADR 0040; no frame yet)
@@ -246,8 +249,8 @@ Open points 29, 31 and 32 belong to every version: each says which events it add
 - **Where the tracks still meet:** the sheet of «المزيد» (5 and 6 each add a row); Q8's part «ملاحظاتي» (version 9); Q1c's rows that lead to «دراسة» and their lock (3, 8, 11); `core/navigation/.../AppNavKey.kt`; `icon/AppIcon.kt`; `component/Containers.kt`, `component/Chips.kt` and `component/Verse.kt`; the strings file of `feature/mushaf`; `NavigationJourneyTest` and `ScreenViewsTest`; the tracking plan and `AnalyticsCodes.kt` if point 29 adds a name; `modules.md`, `screens.md`, `STATUS.md`.
 
 **What the stage's exit asks for and the tree does not have**
-- A test that the shelf survives an app update: `core/database` has no migration file and no kept schema of a shipped version.
-- A test over a real file that is closed and opened again, and one after a killed process: every test of the shelf runs on a database kept in memory (`inMemoryUserDatabase`).
+- ~~A test that the shelf survives an app update: `core/database` has no migration file and no kept schema of a shipped version.~~ Version 1: `KeptSchemaTest`, `KeptDataTest`.
+- ~~A test over a real file that is closed and opened again, and one after a killed process: every test of the shelf runs on a database kept in memory (`inMemoryUserDatabase`).~~ Version 1: `KeptDataTest`. The older tests of the shelf still run in memory.
 - Notes at all, beyond a column and `setNote`.
 - The proof that every root shown is found by the search (open point 30).
 - Behind the exit, from `docs/testing/README.md`: the tests of the access list; a journey of the shelf and of «دراسة» (the journeys in `app/shared` cover search, the reader's bars, navigation, the shapes of screen, the moon, the update and usage).

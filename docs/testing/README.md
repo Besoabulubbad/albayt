@@ -29,7 +29,7 @@
 | The live's rules | A voice heard during the recitation; a role taken without being given | Rules tested for every sequence, then attacked from outside | [live.md](live.md) |
 | Privacy | A recording, a kept message, a name beside a question, usage data sent after the person turned it off or about what they read | Checks on the service, the logs and the network | [live.md](live.md), [verse-tracking.md](verse-tracking.md) |
 | Roles and opened features | A role held without being given; a closed part shown to someone it is not open for; an open part lost because the network went | Rule tests on the service; the access list tested closed, open for one, open for all, and offline | [live.md](live.md), ADR 0040 |
-| A person's own shelf | A lost bookmark, note or collection | Every stored-data change tested from each shipped version; restart and killed-process tests | `core:database`, `core:data` tests |
+| A person's own shelf | A lost bookmark, note or collection | Every schema a published version made is kept in the tree and never altered; each is made into a real file with a person's rows, opened by today's app and read back through today's repositories, after an update and after a killed process; a file from a newer version is refused and left as it is | [Changing what the app keeps](#changing-what-the-app-keeps); `KeptSchemaTest` in `core:database`, `KeptDataTest` in `core:data`, `KeptValuesTest` in `core:domain` |
 | The app's own update | A file we did not sign installed; a broken version left running; an update that cannot finish; an early version offered to a person who did not choose it, or kept on offer after they left | The file's checksum and its signer checked before it is offered; a required update that cannot be passed; the two places tested in every order of answers; the whole cycle run end to end on the emulator before each release | ADR 0041; `core:update` tests (the cycle, the file, the signer, the installer, the background check, the notification in each state and the download behind its button), `UpdateJourneyTest` in `app:shared`, `check…StoreRules` on every `play` build, and the trial of each candidate on the emulator before it is promoted ([the release guide](../guides/release.md)) |
 | Secrets | A key in the repository or the app | Secret scanning on push; a search of the built app | CI, release checks |
 
@@ -64,6 +64,46 @@ Three rhythms (ADR 0043, [the working rhythm](../guides/working-rhythm.md)): eve
 - A bar is read only from a real phone, in the middle of the range, with the release build.
 - Each stage adds the measurements and the flows of its own screens; a flow that follows a screen is rewritten when that screen is.
 - The two-device setup for a reciter and a listener is built with the live's first trial (plan, stage 5).
+
+## Changing what the app keeps
+
+A phone that has the app holds a file a published version made: `user.db`, with the shelf (bookmarks, collections, notes), the place in the Mushaf, the recent searches and the small settings. The next version does not get a new file. It opens that one, and everything in it must still be there. Every version that was ever published counts, the early versions too (owner, 24 December 2026).
+
+**What is kept in the tree.** `core/database/src/commonMain/sqldelight/databases/` holds every schema a published version made, written by SQLDelight from that version's own sources and never by hand. A file is named by the schema's version; a folder holds a second form of the same version.
+
+| File | Made by | What it is |
+|---|---|---|
+| `1.db` | v0.1.0 to v0.8.0 | Schema version 1: `collection`, `collection_verse` and its index, `preference`, `reading_position`, `recent_page`, `reading_time`, `search_history` |
+| `as-v0.9.0-made-it/1.db` | v0.9.0, v0.10.0 | The same tables, columns, defaults and index. One comment inside `reading_position` was reworded, and SQLite keeps a table's comments, so both forms are on phones |
+
+No published version changed a table, a column, an index or a default: versions 0.1.0 to 0.10.0 all made schema version 1, and there is no migration yet. A phone that was updated holds the form its first version made.
+
+**What guards it**, with every change:
+
+- `verifyCommonMainUserDatabaseMigration`, part of `check`: SQLDelight carries each kept schema forward by the migrations and compares the result with what the `.sq` files describe.
+- `KeptSchemaTest` (`core:database`): each kept file is opened by the app's own driver, over a real file with Android's SQLite, and must end with today's tables; the kept files are the ones in its register, unchanged byte for byte; every version of the schema has its kept file; a database already at today's schema opens with not a byte written; a file from a newer version is refused. It also tries its own comparison on seventeen kinds of change, so that it is known to see each.
+- `KeptDataTest` (`core:data`): each kept schema becomes a phone's file under the app's own name, with a person's rows in every table as the published versions wrote them. The app is wired as it is today and every row is read back through today's repositories: at once, after more is kept, after the process is killed with nothing closed, and after a kill in the middle of a write. A row marked deleted stays hidden and stays in the file.
+- `KeptValuesTest` (`core:domain`): the words a setting was kept as are still read as the same choice.
+
+**To change a table, a column, an index or a default:**
+
+1. Write the change as a migration, `core/database/src/commonMain/sqldelight/migrations/<n>.sqm`, where `n` is the version it leaves (the first is `1.sqm`). It carries every row forward. A table that holds a person's things is never dropped and made again.
+2. Change the `.sq` file to describe the same result, with the columns in the order the migration leaves them.
+3. Keep the new schema: `./gradlew :core:database:generateCommonMainUserDatabaseSchema` writes `databases/<n+1>.db`. Commit it and add its line to the register in `KeptSchemaTest`. A file that is already there is never edited, regenerated or removed.
+4. In `KeptDataTest`, say what each old row becomes after the migration, and give the new table or column its rows.
+5. Run the check. The pull request says which kept schemas it was tested from.
+
+Editing a table in a `.sq` file alone fails the build (`verifyCommonMainUserDatabaseMigration`) and fails `KeptSchemaTest`, whose message gives these steps. A query added or changed in a `.sq` file is not a change of schema and needs none of this. A comment inside a `CREATE TABLE` is best left as it is: SQLite keeps it in the file, so a reworded one makes one more form of the same schema on new phones.
+
+**A value kept in a new form is the same kind of change**, though no table changes: a setting's key, the word a choice is kept as (the name of an `enum` is such a word), the form of a recent search. A phone holds the old form. Either the app goes on reading it, or a migration rewrites it; and the old form joins the rows of `KeptDataTest` and `KeptValuesTest`.
+
+**A file from a newer version** (an older version put back over a newer one, or a newer version's backup restored) is refused: `NewerUserDatabaseException`, before anything is read, and the file is left as it is for the newer version to read again. No screen says so yet; the app stops, as it did before with the platform's own error.
+
+**Not proven yet**
+
+- The iPhone's driver. The schema and the migrations are the same code, and its driver also refuses a newer file without deleting it (read in its source, SQLiter 1.3.3), but no test opens a kept file on an iPhone.
+- A kill in the middle of a migration. Android runs a migration inside one transaction, and the kill tests above cover a write cut short; the first migration brings its own test of this.
+- A file SQLite reports as damaged. The platform's answer is to delete it and start empty, and the app has not changed that (the stage-3 map, open point 35).
 
 ## The gate of each stage
 

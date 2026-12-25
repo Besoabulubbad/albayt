@@ -1,0 +1,479 @@
+package app.albayt.core.data
+
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
+import app.albayt.core.common.AppClock
+import app.albayt.core.common.DispatcherProvider
+import app.albayt.core.database.UserDatabase
+import app.albayt.core.database.databaseModule
+import app.albayt.core.model.AyahKey
+import app.albayt.core.model.CollectedVerse
+import app.albayt.core.model.MonthCount
+import app.albayt.core.model.MushafPosition
+import app.albayt.core.model.VerseCollection
+import app.albayt.core.model.WordRange
+import app.albayt.core.quran.Join
+import app.albayt.core.quran.SearchQuery
+import app.albayt.core.quran.SearchScope
+import app.albayt.core.quran.SearchTerm
+import app.albayt.core.quran.TermMode
+import app.albayt.core.testing.runAppTest
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.datetime.TimeZone
+import org.koin.dsl.koinApplication
+import org.koin.dsl.module
+import org.robolectric.RuntimeEnvironment
+import java.io.File
+import kotlin.test.AfterTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotSame
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Instant
+
+/**
+ * What a person kept is still theirs after an update (docs/testing/README.md, "Changing what the app keeps").
+ *
+ * Each schema a published version made is kept under `:core:database`. Here each becomes a phone's real file, in the
+ * place and under the name the app uses, holding what the published versions wrote in every table. The app then
+ * opens it as it is wired today (the two Koin modules, nothing replaced but the clock and the threads), and every
+ * row is read back through today's repositories: at once, after more is kept, and after the process is killed
+ * without anything being closed.
+ */
+class KeptDataTest : PlatformTest() {
+
+    private val context: Context get() = RuntimeEnvironment.getApplication()
+    private val file: File get() = context.getDatabasePath(USER_DATABASE)
+
+    /** The app's one running process, and the database the last one opened. */
+    private var running: App? = null
+    private var lastOpened: UserDatabase? = null
+
+    @AfterTest
+    fun theProcessEnds() = kill()
+
+    // ---- What the next version must find
+
+    @Test
+    fun everything_a_person_kept_is_there_when_today_s_app_opens_it() = onEveryKeptSchema { kept ->
+        val app = aPhoneAt(kept).openedByTodaysApp()
+        app.holdsAllThatWasKept(kept)
+    }
+
+    @Test
+    fun opening_the_file_changes_no_row_of_it() = onEveryKeptSchema { kept ->
+        aPhoneAt(kept)
+        val before = rows()
+        openedByTodaysApp().collections.collections().first()
+        assertEquals(
+            before,
+            rows(),
+            "Opening a phone at $kept changed what it holds. While no migration moves a row, every row stays as it " +
+                "was; a migration that does move rows says here, row by row, what each becomes.",
+        )
+    }
+
+    @Test
+    fun a_row_marked_deleted_stays_hidden_and_stays_in_the_file() = onEveryKeptSchema { kept ->
+        val app = aPhoneAt(kept).openedByTodaysApp()
+
+        // Hidden: the deleted collection, its verse, and the verse taken out of «دراسة» with its note.
+        assertEquals(listOf(SAVED, STUDY), app.collections.collections().first().map { it.id })
+        assertEquals(emptyList(), app.collections.verses(GONE).first())
+        assertEquals(listOf(NUR, KURSI), app.collections.verses(STUDY).first().map { it.key })
+        assertEquals(emptyList(), app.collections.placesOf(TAKEN_OUT).first())
+        assertEquals(emptyList(), app.collections.placesOf(OF_THE_GONE).first())
+
+        // Still in the file, as the published versions left them (the stage-3 map, open point 15).
+        assertEquals(listOf(listOf("قديمة")), rows("SELECT name FROM collection WHERE deleted = 1"))
+        assertEquals(
+            listOf(listOf(GONE, "1", "1", null), listOf(STUDY, "94", "5", "ملاحظة قديمة")),
+            rows("SELECT collection_id, surah, ayah, note FROM collection_verse WHERE deleted = 1 ORDER BY surah"),
+        )
+    }
+
+    @Test
+    fun a_phone_that_kept_nothing_opens_empty_and_keeps_from_then_on() = onEveryKeptSchema { kept ->
+        val app = aPhoneAt(kept, rows = emptyList()).openedByTodaysApp()
+        assertEquals(emptyList(), app.collections.collections().first())
+        assertNull(app.reading.mushafPosition().first())
+        assertEquals(emptyList(), app.searches.recent().first())
+
+        val saved = app.collections.ensureDefault()
+        app.collections.setMembership(KURSI, setOf(saved))
+        assertEquals(listOf(KURSI), killedAndStartedAgain().collections.verses(saved).first().map { it.key })
+    }
+
+    // ---- After the update, and after a kill
+
+    @Test
+    fun what_is_kept_after_the_update_joins_what_was_kept_before_it() = onEveryKeptSchema { kept ->
+        val app = aPhoneAt(kept).openedByTodaysApp()
+        app.keepsMore()
+        app.holdsWhatWasKeptAfter()
+
+        // The process is killed with nothing closed, and the app starts again on what the disk held.
+        val again = killedAndStartedAgain()
+        again.holdsWhatWasKeptAfter()
+        assertEquals("ok", rows("PRAGMA integrity_check").single().single())
+    }
+
+    @Test
+    fun after_a_killed_process_everything_is_still_there() = onEveryKeptSchema { kept ->
+        aPhoneAt(kept).openedByTodaysApp().holdsAllThatWasKept(kept)
+        killedAndStartedAgain().holdsAllThatWasKept(kept)
+        // And again: the second start is not the one that loses it.
+        killedAndStartedAgain().holdsAllThatWasKept(kept)
+    }
+
+    @Test
+    fun a_kill_in_the_middle_of_a_write_loses_that_write_alone() = onEveryKeptSchema { kept ->
+        val app = aPhoneAt(kept).openedByTodaysApp()
+        app.collections.collections().first()
+
+        // The disk as it is while a write is half done: the collection is made, its verse is not yet in.
+        var disk = emptyMap<String, ByteArray>()
+        app.database.transaction {
+            app.database.collectionsQueries.insertCollection("half", "نصف", 0, 9, NOW, NOW)
+            disk = onTheDisk()
+            app.database.collectionsQueries.putVerse("half", 1, 1, null, null, 1, NOW, NOW)
+        }
+
+        val again = startedAgainOn(disk)
+        again.holdsAllThatWasKept(kept)
+        assertEquals("ok", rows("PRAGMA integrity_check").single().single())
+        assertEquals(emptyList(), rows("SELECT id FROM collection WHERE id = 'half'"))
+    }
+
+    // ---- What the published versions wrote, and how today's app reads it
+
+    private suspend fun App.holdsAllThatWasKept(kept: File) {
+        val told = "A phone at ${kept.parentFile?.name}/${kept.name}"
+
+        // The shelf: «محفوظاتي» with its two bookmarks, then «دراسة» with a quote and its note.
+        assertEquals(
+            listOf(
+                VerseCollection(SAVED, null, isDefault = true, verseCount = 2, changedAt = at(5_200)),
+                VerseCollection(STUDY, "دراسة", isDefault = false, verseCount = 2, changedAt = at(6_300)),
+            ),
+            collections.collections().first(),
+            told,
+        )
+        assertEquals(SAVED, collections.ensureDefault(), "$told: «محفوظاتي» was made a second time")
+        assertEquals(
+            listOf(CollectedVerse(KURSI, null, null), CollectedVerse(IKHLAS, null, null)),
+            collections.verses(SAVED).first(),
+            told,
+        )
+        assertEquals(
+            listOf(CollectedVerse(NUR, WordRange(NUR, 1, 6), "أعود إليها"), CollectedVerse(KURSI, null, null)),
+            collections.verses(STUDY).first(),
+            told,
+        )
+        assertEquals(listOf(SAVED, STUDY), collections.placesOf(KURSI).first().map { it.collectionId }, told)
+        assertEquals(listOf("أعود إليها"), collections.placesOf(NUR).first().map { it.note }, told)
+
+        // The place in the Mushaf and the last pages, newest first.
+        assertEquals(MushafPosition(42, KURSI), reading.mushafPosition().first(), told)
+        assertEquals(listOf(42, 604, 1), reading.recentPages().first(), told)
+
+        // The recent searches, newest first, each part of each as it was asked.
+        assertEquals(SEARCHES.reversed().map { it.second }, searches.recent().first(), told)
+
+        // Every small value, under its key, word for word; and the two that this module reads itself.
+        PREFERENCES.forEach { (key, value) -> assertEquals(value, preferences.get(key), "$told: $key") }
+        assertEquals(MonthCount.FullMoon, monthCount.current(), told)
+        assertTrue(usage.turnedOff(), "$told: the person had turned the counts off")
+        assertTrue(usage.told.first(), told)
+
+        // What no screen reads any more is not thrown away either (the hizb's place, the time with the Quran).
+        val hizb = rows("SELECT surface, hizb, page FROM reading_position WHERE hizb IS NOT NULL")
+        assertEquals(listOf(listOf("hizb", "3", "22")), hizb, told)
+        assertEquals(listOf(listOf("2026-12-23", "600")), rows("SELECT day, seconds FROM reading_time"), told)
+    }
+
+    /** The person goes on using the app after the update: one of each kind of thing is kept or changed. */
+    private suspend fun App.keepsMore() {
+        collections.setMembership(FALAQ, setOf(SAVED, STUDY))
+        collections.setNote(STUDY, FALAQ, "ملاحظة جديدة")
+        collections.rename(STUDY, "دراستي")
+        val made = collections.create("للحفظ")
+        collections.setMembership(IKHLAS, setOf(SAVED, made))
+        collections.move(STUDY, FALAQ, 0)
+        reading.saveMushafPosition(MushafPosition(604, FALAQ))
+        reading.pageOpened(300)
+        searches.record(SearchQuery(listOf(SearchTerm("الفلق"))))
+        preferences.put("reader.theme", "Light")
+        preferences.put("reader.hideBars", "off")
+    }
+
+    private suspend fun App.holdsWhatWasKeptAfter() {
+        val all = collections.collections().first()
+        assertEquals(listOf(null, "دراستي", "للحفظ"), all.map { it.name })
+        assertEquals(listOf(3, 3, 1), all.map { it.verseCount })
+        assertEquals(listOf(KURSI, IKHLAS, FALAQ), collections.verses(SAVED).first().map { it.key })
+        assertEquals(
+            listOf(
+                CollectedVerse(FALAQ, null, "ملاحظة جديدة"),
+                CollectedVerse(NUR, WordRange(NUR, 1, 6), "أعود إليها"),
+                CollectedVerse(KURSI, null, null),
+            ),
+            collections.verses(STUDY).first(),
+        )
+        assertEquals(listOf(IKHLAS), collections.verses(all.last().id).first().map { it.key })
+        assertEquals(MushafPosition(604, FALAQ), reading.mushafPosition().first())
+        assertEquals(listOf(300, 42, 604, 1), reading.recentPages().first())
+        assertEquals(
+            listOf(SearchQuery(listOf(SearchTerm("الفلق")))) + SEARCHES.reversed().map { it.second },
+            searches.recent().first(),
+        )
+        assertEquals("Light", preferences.get("reader.theme"))
+        assertEquals("off", preferences.get("reader.hideBars"))
+        assertEquals("Narrow", preferences.get("reader.margins"))
+    }
+
+    // ---- A phone, the app on it, and the kill
+
+    /** A phone whose database a published version made: the kept schema under the app's own name, with [rows]. */
+    private fun aPhoneAt(kept: File, rows: List<Row> = ROWS): KeptDataTest {
+        kill()
+        putOnTheDisk(emptyMap())
+        kept.copyTo(file)
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE).use { db ->
+            db.version = kept.nameWithoutExtension.toInt()
+            rows.forEach { (sql, values) -> db.execSQL(sql, values.toTypedArray()) }
+        }
+        return this
+    }
+
+    private fun openedByTodaysApp(): App {
+        kill()
+        val app = App(context)
+        assertNotSame(lastOpened, app.database, "The new process was handed the dead one's open database.")
+        lastOpened = app.database
+        running = app
+        return app
+    }
+
+    /**
+     * The process dies. Everything it held in memory is let go of, the open database among it, and nothing is
+     * closed: no connection is shut, and nothing the app might do on its way out is done.
+     */
+    private fun kill() {
+        running?.forgotten()
+        running = null
+    }
+
+    /** Every file of the database as the disk holds it at this moment, closed or not. */
+    private fun onTheDisk(): Map<String, ByteArray> =
+        file.parentFile?.listFiles { found -> found.name.startsWith(USER_DATABASE) }.orEmpty()
+            .associate { it.name to it.readBytes() }
+
+    /**
+     * The process is killed: nothing is closed, nothing is flushed by the app, and the next process finds the files
+     * as the disk held them.
+     */
+    private fun killedAndStartedAgain(): App = startedAgainOn(onTheDisk())
+
+    /**
+     * A new process on [disk]. The dead one still holds the old files open inside this test's own process, so the
+     * new one is given the same bytes in files of their own: it meets the disk, and never the dead process.
+     */
+    private fun startedAgainOn(disk: Map<String, ByteArray>): App {
+        kill()
+        putOnTheDisk(disk)
+        return openedByTodaysApp()
+    }
+
+    private fun putOnTheDisk(disk: Map<String, ByteArray>) {
+        val folder = checkNotNull(file.parentFile).also { it.mkdirs() }
+        folder.listFiles { found -> found.name.startsWith(USER_DATABASE) }?.forEach { it.delete() }
+        disk.forEach { (name, bytes) -> File(folder, name).writeBytes(bytes) }
+    }
+
+    /** Today's app over the phone's file: the database and the repositories as `:app:shared` wires them. */
+    private class App(context: Context) {
+        private val graph = koinApplication {
+            modules(
+                module {
+                    single<Context> { context }
+                    single<AppClock> { Clock }
+                    single<DispatcherProvider> { SameThread }
+                },
+                databaseModule,
+                dataModule,
+            )
+        }
+        private val koin = graph.koin
+        val database: UserDatabase = koin.get()
+        val collections: CollectionsRepository = koin.get()
+        val reading: ReadingRepository = koin.get()
+        val searches: SearchHistoryRepository = koin.get()
+        val preferences: PreferencesRepository = koin.get()
+        val monthCount: MonthCountStore = koin.get()
+        val usage: UsageStore = koin.get()
+
+        /**
+         * Lets go of every object of the graph without closing any. A Koin module keeps what it has made, so
+         * without this the next process would be handed this one's open database instead of opening the file.
+         */
+        fun forgotten() = graph.close()
+    }
+
+    private object Clock : AppClock {
+        override val timeZone: TimeZone = TimeZone.UTC
+        override fun now(): Instant = at(NOW)
+    }
+
+    /** Every read and write happens where it is asked for, so a row is on the disk when its call returns. */
+    private object SameThread : DispatcherProvider {
+        override val main: CoroutineDispatcher get() = Dispatchers.Unconfined
+        override val io: CoroutineDispatcher get() = Dispatchers.Unconfined
+        override val default: CoroutineDispatcher get() = Dispatchers.Unconfined
+    }
+
+    private fun onEveryKeptSchema(body: suspend (File) -> Unit) = runAppTest {
+        val kept = keptSchemas()
+        assertTrue(kept.isNotEmpty(), "No kept schema was found under :core:database")
+        kept.forEach { body(it) }
+    }
+
+    /** The rows of [sql], or of every table of the person's own, read from the file beside the app. */
+    private fun rows(sql: String? = null): List<List<String?>> =
+        SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+            fun read(query: String) = db.rawQuery(query, null).use { cursor ->
+                buildList {
+                    while (cursor.moveToNext()) add(List(cursor.columnCount) { i -> cursor.getString(i) })
+                }
+            }
+            if (sql != null) {
+                read(sql)
+            } else {
+                TABLES.flatMap { table -> read("SELECT * FROM $table").map { listOf(table) + it }.sortedBy { "$it" } }
+            }
+        }
+
+    private data class Row(val sql: String, val values: List<Any?>)
+
+    private companion object {
+        /** The file's name on every phone since v0.1.0. Renaming it would leave a person's data behind. */
+        const val USER_DATABASE = "user.db"
+
+        const val NOW = 20_000L
+
+        // Ids as the app makes them.
+        const val SAVED = "0b0e7a52-5d0c-4d43-9d55-2f3f0a6f1c01"
+        const val STUDY = "7c1d9f1e-8a34-4c0b-b1a2-6e5d4c3b2a02"
+        const val GONE = "e2f4a6c8-1b3d-4f5a-8c7e-9d0b1a2c3e03"
+
+        val KURSI = AyahKey(2, 255)
+        val IKHLAS = AyahKey(112, 1)
+        val NUR = AyahKey(24, 35)
+        val FALAQ = AyahKey(113, 1)
+        val TAKEN_OUT = AyahKey(94, 5)
+        val OF_THE_GONE = AyahKey(1, 1)
+
+        val TABLES = listOf(
+            "collection",
+            "collection_verse",
+            "preference",
+            "reading_position",
+            "reading_time",
+            "recent_page",
+            "search_history",
+        )
+
+        fun at(millis: Long): Instant = Instant.fromEpochMilliseconds(millis)
+
+        /** The searches a person made, oldest first, as LocalSearchHistoryRepository has stored them since v0.1.0. */
+        val SEARCHES = listOf(
+            """{"terms":[{"text":"الصبر","mode":"Letters","join":"And"}],"scope":"quran"}""" to
+                SearchQuery(listOf(SearchTerm("الصبر"))),
+            """{"terms":[{"text":"رحم","mode":"Root","join":"And"},""" +
+                """{"text":"الزكاة","mode":"Lemma","join":"Not"}],"scope":"surah","a":[2]}""" to
+                SearchQuery(
+                    listOf(SearchTerm("رحم", TermMode.Root), SearchTerm("الزكاة", TermMode.Lemma, Join.Not)),
+                    SearchScope.Surah(2),
+                ),
+            """{"terms":[{"text":"كلمة أخرى","mode":"Phrase","join":"Or"}],"scope":"range","a":[2,1,3,9]}""" to
+                SearchQuery(
+                    listOf(SearchTerm("كلمة أخرى", TermMode.Phrase, Join.Or)),
+                    SearchScope.Range(AyahKey(2, 1), AyahKey(3, 9)),
+                ),
+            """{"terms":[{"text":"نور","mode":"Letters","join":"And"}],"scope":"juz","a":[30]}""" to
+                SearchQuery(listOf(SearchTerm("نور")), SearchScope.Juz(30)),
+        )
+
+        /**
+         * Every key a published version has written (v0.1.0 to v0.10.0), with a value in the form that version
+         * wrote. `downloads.invitation` was written until v0.9.0 and is read by nothing since v0.10.0.
+         */
+        val PREFERENCES = mapOf(
+            "app.appearance" to "Dark",
+            "app.textScale" to "1.3",
+            "app.earlyVersions" to "on",
+            "app.updateLeaveAsked" to "on",
+            "reader.margins" to "Narrow",
+            "reader.theme" to "Dark",
+            "fonts.mobileData" to "WifiOnly",
+            "tadhkira.current" to "t5",
+            "tadhkira.seen" to "1798000000000",
+            "tadhkira.bag" to "t3,t7,t1",
+            "downloads.invitation" to "closed",
+            "moon.city" to "108410",
+            "moon.remind.kinds" to "Crescent,FullMoon",
+            "moon.remind.moments" to "moment-1\u001F1798761600000\u001Fالقمر\u001Fالليلة",
+            "moon.count" to "FullMoon",
+            "usage.off" to "yes",
+            "usage.told" to "yes",
+        )
+
+        private const val COLLECTION =
+            "INSERT INTO collection (id, name, is_default, position, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)"
+        private const val VERSE = "INSERT INTO collection_verse (collection_id, surah, ayah, first_word, last_word, " +
+            "position, note, added_at, updated_at, deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        private const val PLACE =
+            "INSERT INTO reading_position (surface, hizb, page, surah, ayah, updated_at) VALUES (?, ?, ?, ?, ?, ?)"
+
+        /** One phone's rows in every table, written with the statements the published versions used. */
+        val ROWS: List<Row> = listOf(
+            // «محفوظاتي» (no name of its own) with two bookmarks; «دراسة» with a quote and its note, then a verse.
+            Row(COLLECTION, listOf(SAVED, null, 1, 1, 1_000, 5_200)),
+            Row(COLLECTION, listOf(STUDY, "دراسة", 0, 2, 2_000, 6_300)),
+            Row(VERSE, listOf(SAVED, 2, 255, null, null, 1, null, 5_100, 5_100, 0)),
+            Row(VERSE, listOf(SAVED, 112, 1, null, null, 2, null, 5_200, 5_200, 0)),
+            Row(VERSE, listOf(STUDY, 24, 35, 1, 6, 1, "أعود إليها", 6_100, 6_300, 0)),
+            Row(VERSE, listOf(STUDY, 2, 255, null, null, 2, null, 6_200, 6_200, 0)),
+            // A verse taken out of «دراسة» with its note, and a collection deleted with its verse: marked, not
+            // removed.
+            Row(VERSE, listOf(STUDY, 94, 5, null, null, 3, "ملاحظة قديمة", 6_250, 6_400, 1)),
+            Row(COLLECTION, listOf(GONE, "قديمة", 0, 3, 3_000, 7_000)),
+            Row("UPDATE collection SET deleted = 1 WHERE id = ?", listOf(GONE)),
+            Row(VERSE, listOf(GONE, 1, 1, null, null, 1, null, 3_100, 7_000, 1)),
+            // The place in the Mushaf and the last pages. No published version wrote a hizb's place or the time
+            // with the Quran, though their tables were made: a row of each is here so that neither is thrown away.
+            Row(PLACE, listOf("mushaf", null, 42, 2, 255, 8_000)),
+            Row(PLACE, listOf("hizb", 3, 22, 2, 142, 8_100)),
+            Row("INSERT INTO recent_page (page, opened_at) VALUES (?, ?)", listOf(1, 6_000)),
+            Row("INSERT INTO recent_page (page, opened_at) VALUES (?, ?)", listOf(604, 7_000)),
+            Row("INSERT INTO recent_page (page, opened_at) VALUES (?, ?)", listOf(42, 8_000)),
+            Row("INSERT INTO reading_time (day, seconds) VALUES (?, ?)", listOf("2026-12-23", 600)),
+        ) + SEARCHES.mapIndexed { i, (stored, _) ->
+            Row("INSERT INTO search_history (query, searched_at) VALUES (?, ?)", listOf(stored, 9_000 + i))
+        } + PREFERENCES.map { (key, value) ->
+            Row("INSERT INTO preference (key, value) VALUES (?, ?)", listOf(key, value))
+        }
+
+        /** Every kept schema under `:core:database`, found as SQLDelight's own check finds them, oldest first. */
+        fun keptSchemas(): List<File> = generateSequence(File("").absoluteFile) { it.parentFile }
+            .map { File(it, "core/database/src/commonMain/sqldelight/databases") }
+            .first { it.isDirectory }
+            .walk()
+            .filter { it.isFile && it.extension == "db" }
+            .sortedWith(compareBy<File> { it.nameWithoutExtension.toInt() }.thenBy { it.path })
+            .toList()
+    }
+}
