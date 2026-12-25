@@ -221,7 +221,7 @@ Files are under `core/designsystem/src/commonMain/kotlin/app/albayt/core/designs
 | Piece (board style) | Needed by | What it is |
 |---|---|---|
 | A person's circle (`.av`, `.av.s`, `.av.l`) | every frame with a person | A circle with a `line` outline and the name's first letter, at 32, 40 and 52 (the tokens' `avatarSmall`, `avatar`, `avatarLarge`); with a picture the outline goes. The speaker's ring: 2 of `bg` then 2 of `accent` (`.av.sp`) |
-| The 36 pictures | A1c, A1d, and every circle | Drawings in six tones that keep their meaning in dark (the tokens' `avatarDisc`, `avatarLine`, `avatarDark`, `avatarLight`, `avatarFace`, `avatarAccent`). `ICONS.md`'s rule for the launcher icon is a test that keeps the app's copies the same as the design's files; the same fits here |
+| The 36 pictures | A1c, A1d, and every circle | Drawings in six tones that keep their meaning in dark (the tokens' `avatarDisc`, `avatarLine`, `avatarDark`, `avatarLight`, `avatarFace`, `avatarAccent`). For the launcher icon "a test keeps the app's copies the same as the design's files" (`design-requests.md`, round 4, point 5); the same fits here |
 | The picker (`.avg`, `.avc`) | A1c | Four columns, a cell at least 64, the picture at 56, a ring on the chosen one, a spoken name for each |
 | The account's head (`.r12`) | A1, A1b, O4, O4c | The circle at 52, the name with its tag, two lines under it, a chip at the end |
 | Role tag (`.tag`) | A1b, O3, O4, L4a, M5, M7, A6 | A small pill in the accent tint. `Badge` is another thing: a count, in `text` |
@@ -326,7 +326,7 @@ Nothing here is decided. Where a point says *proposed*, it is engineering's prop
 
 32. **The live's sound.** ADR 0038: "The radio, the recitation and a live never play together. One dock, one notification and one lock-screen control show whichever plays." `OneSound` seats a sound and stops the others, and both players today share one `AudioEngine` and one Media3 session over one ExoPlayer (`PlaybackService`). A live's sound comes from the voice library, not from that engine or that player. No document says how L7's control («اكتم الصوت», «غادر») is shown by a session built around a player, what Android service a speaker's open microphone runs under (the manifest declares `mediaPlayback` only), or what a headset's button does in a live. Not checked against Media3's or Android's documentation. The radio's switch «أوقفها عند بدء البث» (the map of stage 4, point 19) meets this: a live cannot play with the radio whatever the switch says.
 
-33. **The live's dock, and opening without a gap.** W2e: "the dock at the bottom of every other screen shows the live". ADR 0051, later, keeps a dock to "its sound's own place and the main page", and `dockShowsOn` has a line for every page. The two disagree for a live. And «افتح البث» opens the live "without a gap in the sound", so listening from the card and being inside are one connection with two faces. *Proposed:* ADR 0051's rule: the main page and ذِكر's pages that hold no control of the live; the live's own screen and ذِكر (whose card has «أوقف») show none.
+33. **The live's dock, and opening without a gap.** W2e: "the dock at the bottom of every other screen shows the live". ADR 0051, later: "The dock shows in the sound's own place and on the main page, and nowhere else", "The radio and the live will follow the same rule with their stages: ذِكر's pages and the main page", and "A page that holds the sound's own control shows no dock". So the caption is the older word and the ADR holds: the live's dock shows on the main page and on the radio's own page, and not on ذِكر (whose card has «أوقف») or on the live's own screen; `dockShowsOn` gains a line for every page, and `Sound` a third value. And «افتح البث» opens the live "without a gap in the sound", so listening from the card and being inside are one connection with two faces: that is a demand on the interface to the server, to be held by a test.
 
 34. **Who is a listener.** «١٬٤٢٠ يستمعون» is on every frame; the rule for a reciter who is away ends a live "as soon as fewer than 3 listeners remain". No document says whether the people on the stage, the moderators and the reciter are among the listeners, or how a phone that lost its connection is counted and for how long. The number that ends a live must be defined to be tested.
 
@@ -370,6 +370,267 @@ Nothing here is decided. Where a point says *proposed*, it is engineering's prop
 
 51. **Three small things on S3 to S7.** S7 opens "from ⋯ or by holding the play button": the top bar of S3 and S4 draws two chips and no ⋯, and an act that exists only as a hold was removed everywhere (answers, point 11). The three places of the break are reached by "a swipe left or right" too, on a page that itself turns by a swipe. And the clock in the top bar («٠٠:١٢:٤٠») is the live's time or the state's; not said.
 
-52. **The tracking plan.** It has the listener's events and the names `live`, `live_people`, `live_ended`, `account`, `my_questions`, `sign_in`, `feedback`, `rules`, `blocked`. It has no name for A1c (the pictures) or A4b, no `part` of `problem` for the live or for an account, and no `reason` of `live_leave` for a live that another sound stopped. `sign_in_prompt` has `account` for the main page's «دخول». Every change to the plan is the analysis agent's to review, and no event is added that the plan does not list.
+52. **The tracking plan.** It has the listener's events and the names `live`, `live_people`, `live_ended`, `account`, `my_questions`, `sign_in`, `feedback`, `rules`, `blocked`. It has no name for A1c (the pictures) or A4b, no `part` of `problem` for the live or for an account, and no `reason` of `live_leave` for a live that another sound stopped. `sign_in_prompt` has `account` for the main page's «دخول». "The screens only a moderator, a reciter or an owner sees have no `screen_name`", while `screenName` (`app/shared/.../UsageCounts.kt`) gives every key a name and a key without one does not compile: the function needs a way to say "none" that cannot be reached by forgetting. Every change to the plan is the analysis agent's to review, and no event is added that the plan does not list.
 
 53. **Where this stage ends.** The stage's exit includes rehearsals that "start on time from a reminder", and the plan puts notifications in stage 6 and push messages in stage 7. With point 5's proposal the reminder of a rehearsal is the phone's alarm. If that is not taken, a part of stage 6 is needed inside stage 5.
+
+## What is the owner's to decide or do, and what can start without him
+
+### His decisions
+
+Nine, written so that several can be answered at once. Each says what the documents already hold, what engineering recommends, and what waits for the answer. Nothing below waits for all of them: the last column of the list under "What can start now" needs none.
+
+**1. How a person signs in.**
+- *The documents:* Google and Apple, and nothing else: no password of ours, no phone number (brief, section 8; A4).
+- *Recommended:* yes to both and to nothing else. Google is built first, on Android, where the handed-out app is; Apple comes with the iPhone app.
+- *From him:* a yes to making the sign-in's client in the Google project he already holds (`quran-community-380a5`); as far as I know it asks for the app's name, an email of his and a page that says what is kept (not checked). If the third trial shows that Apple's sign-in needs the paid developer account or an address of ours, then that account and the domain now, not "before stage 7" (open point 3).
+- *Waits for it:* the real sign-in sheet (A4). Everything behind it is built against a stand-in meanwhile.
+
+**2. Where accounts and roles live, and what that costs.**
+- *The documents:* our own small service, on his MacBook for now (ADR 0036, ADR 0040); Firebase was refused for roles; "no cloud bill while the live is being built".
+- *What it costs, in plain words:* no money. But an account can be made or read only while the MacBook is awake and reachable. And the names and sign-in emails of real people will sit in a file on his laptop: its disk should be encrypted and the file backed up somewhere safe, and he is the one who holds that data. Moving it to real hosting is stage 7.
+- *The other way,* for comparison: Google's own sign-in and database in the Firebase project. Always on, and free at this size as far as I know (not checked). It reverses two accepted ADRs, puts every account with Google, and the iPhone app has no Firebase at all yet.
+- *Recommended:* stay with the ADRs. The third trial shows it working before anything is built on it.
+- *Waits for it:* the service; the real sign-in; the owner's page for real.
+
+**3. Where the voice server runs, and who can reach it.**
+- *The documents:* the MacBook, with test phones on the same Wi-Fi; "testers outside that network need a tunnel or a hosted server; that is a later step" (brief, 7.12); a laptop is "for tens of listeners" (ADR 0036). The plan asks him, before stage 5, for "a mid-range Android phone and an iPhone".
+- *What the trials need:* the MacBook awake, on a Wi-Fi that lets its devices see each other (some guest networks do not); the two phones; a headset; and him for about an hour, to speak into one phone and listen on the other.
+- *The question:* will the first rehearsals have people outside that Wi-Fi? If yes, something must be rented or opened to the internet, which is a cost and a new decision.
+- *Recommended:* the MacBook and one Wi-Fi through the trials and a first rehearsal with people in one place. Decide the rest when a rehearsal with people elsewhere is wanted. Until then the versions that are handed out carry no server's address, so friends see no change in حسابي or in ذِكر (open point 29).
+- *Waits for it:* nothing that can be built; only who can try it.
+
+**4. The first owners.**
+- *The documents:* more than one owner; they are named on the server only; the first cannot be removed (ADR 0040, ADR 0041). The plan asks for "the accounts of the other owners".
+- *From him:* how many, who, and for each the email they will sign in with; and which email is his own, as the first.
+- *Recommended:* himself alone to begin, or one more person he would trust with every account's name and email, since an owner sees them all. A «مشرف أول» is enough for the daily work of naming reciters and moderators, and sees no email.
+- *Waits for it:* the first role anyone is given.
+
+**5. What other people see of a person.**
+- *The documents:* everyone sees the name the person chose, their picture or letter, and a role's tag. No page of a person is drawn for others: a tap on someone in a live offers «بلّغ» and «احجب». Moderators also see how long someone has been a member (M5). A «مشرف أول» also sees the full name; owners also see the email. The account number is shown to the person, to give to an owner.
+- *Recommended:* exactly that and nothing more, with «ما نحفظه عنك» saying all of it (open points 4 and 20). And the pictures without eyes, as drawn: the designer's reason is that they "stay calm in a list", and the set with eyes is ready if he prefers it.
+- *Waits for it:* nothing; the words of one page.
+
+**6. What a lawyer reads, and when.** None of this is legal advice.
+- *The documents:* "Before the first store upload the owner has a lawyer read" the risks of ADR 0039 (the plan, stage 7). That section is about usage counts.
+- *What stage 5 adds to read:* names and sign-in emails are kept, and owners can read them; a person's questions about ayahs are kept with their account, in an app whose use already says something about religion (ADR 0039's own words); people's voices are sent live to strangers, and not recorded; a chat, which is deleted, with reports and blocks; children, in an app with no age limit and a group of pictures named «صغار»; all of it on a personal laptop, which may be in another country than the person; how an account is deleted; and whether the words of the sign-in sheet and of «ما نحفظه عنك» are enough (open points 4, 7, 14, 15, 16).
+- *Recommended:* the lawyer reads it before the first person who is neither an owner nor a tester he named signs in, which is the first rehearsal with invited people, and not only before the stores. Until then sign-in is for people he names, told in words what is kept.
+- *Waits for it:* no building; the first rehearsal with people from outside.
+
+**7. A reciter for the tracking trial, and people for the rehearsals.**
+- *The documents:* "reciters willing to record a hizb each for the tracking tests" (the plan's owner actions); each "needs consent", and "the recordings stay on the owner's machine, outside the repository, and are never uploaded" ([testing/verse-tracking.md](../testing/verse-tracking.md)). The stage ends with rehearsals: "a real reciter, a moderator and listeners on real phones".
+- *Recommended:* the first trial begins with the radio's reciter, whose ayah times are already checked; one reciter of ours, recording a hizb on his own phone, joins when found.
+- *Waits for it:* the second half of the first trial; later, the rehearsals.
+
+**8. Three places where the app's words must change to stay true.**
+- The sign-in sheet says «نحفظ اسمك وأسئلتك فقط» and more than that is kept (open point 4).
+- «ما نحفظه عنك» says reminders are kept with us, and they are kept on the phone (open point 5).
+- Many lines are written for a woman or for a man, and the app does not know which (open point 11).
+- *Recommended:* the lines are corrected as proposed in those points and sent to the designer as round 5; he confirms the Arabic.
+- *Waits for it:* the versions that show those lines.
+
+**9. Reminders of a live in this stage.**
+- *The documents:* the phone's own alarm serves «ذكّرني» (ADR 0045); messages pushed from a server are decided with real hosting (ADR 0036) and built in stages 6 and 7.
+- *What it means for a person:* in stage 5 a reminder comes at the hour a live was scheduled for. Nothing tells them that a live began early, late or with no schedule, that the reciter showed their ayah, or that they were given a role, until they open the app.
+- *Recommended:* yes to that for stage 5 (open points 5 and 53).
+- *Waits for it:* «ذكّرني»; the words of A3's switches.
+
+### What can start now, with no answer from him and no server
+
+The plan's own order allows it: "the live's rules as shared code ... tested without a server" is its second step, and the brief asks that "everything that talks to the server" stay "behind one interface ... so the server can be swapped". A stand-in behind that interface is the first thing swapped in.
+
+| What | Why it needs nothing | Where |
+|---|---|---|
+| The live's rules: the state, the events, who may do what in each state, the roles and who gives them | Pure Kotlin, no network (`modules.md`). The rules are written in the brief (7.1 to 7.8, 7.11), the answers (points 11 to 17) and [testing/live.md](../testing/live.md), layer 1. Where they are silent (open points 9, 18, 34 to 36) the code takes the proposal and says so | `:core:live`, new |
+| The tracking rules, by hand first | "Pure code with no clock, no audio and no network" ([testing/verse-tracking.md](../testing/verse-tracking.md), layer 2). The engine's events are an input | `:core:tracking`, new |
+| A person's circle, the 36 pictures, the picker, the role's tag, the account's head | The files and the tokens are in the design. With or without eyes changes the files, not the code | `core:designsystem` |
+| The microphone's permission and its sheet (X2) | The phone's own; X1's sheet is its pattern | `core:platform`, `core:designsystem` |
+| The interface to the server, and a stand-in behind it that keeps accounts, roles, a schedule and one scripted live in memory, running the real rules | It is the seam the brief asks for. The stand-in is bound in tests and in a developer's build only | `:core:realtime`, new; `core:domain` |
+| حسابي as a signed-in person has it: A1, A1b, the «عدّل» sheet, A1c, A4b, A2 and E4, A7, A9's missing groups, «المحجوبون», A5 | Each is a screen over the interface. Their words are the board's | `feature:account` |
+| The owner's page as screens: O1 to O7 | The rules of roles are in `:core:live`; the stand-in answers | `feature:account` |
+| ذِكر's lower part (W2, W2b, W2c, E3), the main page's row on air (H1b), and the listener's first screens over the scripted live | The wheel moved by hand needs no sound to be drawn, tested and pictured | `feature:dhikr`, `feature:home`, `:feature:live`, new |
+| The documents each of those starts in: a page for the live among the screens' pages; the rows of `errors.md` for sign-in, «رأيك», أسئلتي and «احذف حسابي» ("written when their pages are"); the tracking plan's missing names, through the analysis agent | Documents | `docs/` |
+
+**None of it is handed out before its server exists.** "The app says only what is true of its build" (ADR 0048): a chip that says «دخول» when nothing signs in "would not be true" (`screens/account.md`). So these screens are reached in tests, pictures and a developer's build, and a published version shows them when the service is there to answer (open point 29).
+
+### The three trials
+
+The plan: "three short trials, each ending in a written result in `docs/research/` and an ADR". `docs/research/` holds none of them yet. The lengths below are engineering's estimates of working days, not promises. The second and third can run side by side; the first needs the second's server for its last question.
+
+**Trial 1. Tilawa's tracking**
+
+- **What it must answer.**
+  1. Are its words ours? Its reference against our verse data, for all 6,236 ayahs: the count and the letters of the words of each, and every difference listed (layer 1).
+  2. How accurate is it on real recitation, against the starting bars of [testing/verse-tracking.md](../testing/verse-tracking.md): the longest wrong stretch, the wrong-ayah time, false jumps, the time to the first place, recovery, following time, the ayah's delay. On a fixed sample of the radio's reciter (some long surahs, the last juz, the refrains), and on one recording made with a phone's microphone.
+  3. Does it run in real time on a phone: the owner's, the mid-range Android, and the iPhone, where the brief's open question 4 asks whether it runs at all. "Emulator numbers do not count."
+  4. What does it make of the sound as listeners receive it, after the voice server's compression and with packets lost?
+  5. What does it send by itself, can that be turned off and shown to be off, where does its model come from, and under what licences are its code, its model and its reference?
+- **What it needs.** A Mac. The library at the version the testing page read (2.5.1), with its model and its reference, pinned by checksum. Recorded recitation: the radio's reciter's files, whose ayah times are already checked (ADR 0025); and a hizb by a reciter of ours on his own phone (decision 7). The phones of decision 3. For question 4, the server of trial 2. No account.
+  - Not said anywhere: whether fetching Quran Foundation's files to a Mac for a test is within their terms, which ADR 0007 sums up as audio "streamed, or downloaded when the person asks".
+- **The owner's presence.** An hour or two with the phones; finding the reciter.
+- **How long.** Three days: one for the words and a first scoring tool (`tooling/tracking-check`, which `modules.md` names); one for the phones; one for the sound through the voice server and the writing.
+- **What is decided from it.** Where tracking listens, in its ADR, and with it whether S2b and S2c exist and what the app gains in size. Whether the automatic mode is built in this stage or the live ships by hand and tracking follows as its own piece. The first thresholds of the tracking rules. Whether the word-by-word wheel of L3a can be met at all, from the word's delay.
+
+**Trial 2. The voice server on the MacBook**
+
+- **What it must answer.**
+  1. Does the candidate (LiveKit, self-hosted; ADR 0036) start on the MacBook with one command and carry one voice to two phones on the Wi-Fi? How late is the sound, and is joining under three seconds ([testing/live.md](../testing/live.md), layer 6)?
+  2. Is "only the reciter is heard" held by the server and not by the app: a client made to send sound without leave is refused, and a mute lands within a second (layer 3)?
+  3. Nine speakers and simulated listeners, as the plan says. The stage's own bar is 50 listeners for 60 minutes; the trial writes down what the MacBook's processor and memory do on the way there.
+  4. Is nothing recorded: are the recording features off in its settings, where a test can read them?
+  5. How does shared code drive it on both platforms: the Android library, and the Swift one behind a bridge (`modules.md`)? What does each add to the app: its size, its permissions, anything it sends by itself (`CLAUDE.md`: an SDK that sends data needs an ADR)?
+  6. Does the sound go on in the background on both platforms, with the control L7 draws, and does it give way to the radio and the recitation and they to it (open point 32)?
+  7. Does the live's state travel in the server's own messages or beside them (open point 28), and what does each do with a message that is late, repeated or lost (layer 4)?
+- **What it needs.** The MacBook on a Wi-Fi whose devices can reach each other, and macOS's leave for incoming connections. An Android phone and an iPhone, and a headset. The simulated speakers and listeners run on the Mac. No account: the server's own test keys, in build settings and never in the repository.
+- **The owner's presence.** About an hour, to speak and to listen. The rest needs nobody.
+- **How long.** Three days: one to stand it up with two phones; one for the rules tried from outside and the load; one for the iPhone's bridge and the writing.
+- **What is decided from it.** The voice server, in its ADR, or the next candidate. The shape of the interface in `:core:realtime`. How the state travels. Whether the iPhone moves with Android in this stage or a week behind it. The number of listeners a MacBook was seen to carry. The two-device setup that [testing/README.md](../testing/README.md) says "is built with the live's first trial".
+
+**Trial 3. The small service: accounts and roles**
+
+- **What it must answer.**
+  1. A sign-in from its first tap to its end with one provider on Android: the provider's answer checked by the service, an account made with its eight digits, a pass given to the phone, kept, refused when it is old, and taken back (open points 1, 2, 6).
+  2. Roles: an owner from the server's own list (open point 17); a role given and taken by an owner; and every refusal ADR 0040's confirmation lists, tried from outside.
+  3. The pass into the voice server: to listen only, to speak, and the leave to speak taken away in the middle.
+  4. The rules of `:core:live` running inside the service on the JVM, the same code the phone runs (open point 27).
+  5. What it stores its accounts in, how that is backed up, and that its log holds no name, no email and no message.
+  6. One command that starts it beside the voice server, and what a phone is told while it sleeps (open point 31).
+  7. The schedule and a question, as two plain requests, to see the shape of the rest.
+- **What it needs.** The MacBook. A sign-in client made in the Google project (decision 1), which is the owner's to make or to allow. One Android phone with a Google account. His own sign-in email, for the list of owners. Apple's side only if its account exists.
+- **The owner's presence.** A quarter of an hour in Google's console, and one sign-in.
+- **How long.** Four days.
+- **What is decided from it.** The service, in its ADR: what it is written in, what it stores in, what a pass is. How sign-in is checked, and whether Apple's waits. Decision 2, confirmed with something that runs, or put back to the owner with what stood in its way.
+
+## 4. A proposed cut into versions
+
+Before any of it, as plain changes with nothing to try:
+- **A module joins with its first code** (`ModulesTest` fails on a module that holds none): `:core:live`, `:core:tracking`, `:core:realtime`, `:feature:live`, `:server`. Their rows in `modules.md` are already written.
+- **`Sound` gains its third value** and `dockShowsOn` a line for every page (open point 33); the compiler asks for both in one change.
+- **A page for the live** joins the screens' pages (`docs/specs/screens/`), and each version below writes its section there first.
+
+The rules first, since they need no answer; then what a person is, behind a stand-in; then the service, which needs the owner; then the live, one role at a time; automatic tracking last, and only if it meets its bars. A version here is a piece of work with its tests. What reaches people, and when, follows the working rhythm and open point 29.
+
+**1. The live's rules** (`:core:live`)
+- Needs first: nothing.
+- What it is: the state of the brief's 7.11; the events; for each role in each state, what may be asked and what is refused; the stage of nine; the chat's switch; reports and blocks; the reciter away; questions and their undo; nudges; removal; roles on five levels and who gives them; the list of accounts and who may ask for it. Time is an event (open point 36), and every number is a field (open point 35).
+- Replaces: nothing.
+- Could break: nothing that exists. `ArchitectureTest` and `ModulesTest` meet a new module.
+- Guards (new): layer 1 of [testing/live.md](../testing/live.md), rule by rule: every sequence a small live can produce (a reciter, two moderators, a few members, a visitor), and generated sequences for larger ones. ADR 0040's and 0041's confirmations: no sequence gives a role that was not granted; nobody changes their own; only the top owner removes an owner.
+
+**2. The tracking rules, by hand first** (`:core:tracking`)
+- Needs first: nothing for the mode by hand. The thresholds for a far jump come from the first trial.
+- What it is: the mode, the range, a person's corrections, and what listeners see for each engine state; in يدوي the engine changes nothing.
+- Could break: nothing that exists.
+- Guards (new): layer 2 of [testing/verse-tracking.md](../testing/verse-tracking.md): the shown place changes only on a lock or by a person's act; the shown word exists in the shown ayah; events that arrive twice, late or out of order give the same result.
+
+**3. A person's circle and the pictures** (`core:designsystem`)
+- Needs first: nothing. Decision 5 (eyes) changes files only.
+- What it is: the circle at its sizes with a letter or a picture, the speaker's ring, the 36 pictures in the six tones, the picker's grid, the role's tag, the account's head.
+- Could break: the main page's head, if its circle is redrawn (`HomeHeadTest`, `HomeScreenshots`); `AppIconTest` if a picture is made an icon.
+- Guards (new): pictures of all 36 in both themes; a test that each has its spoken name from `avatars.json` and that the app's shapes are the design's; the picker's cell is a target of 64 with a spoken choice.
+
+**4. The interface to the server, and its stand-in** (`:core:realtime`, `core:domain`)
+- Needs first: version 1.
+- What it is: one interface (sign in and out, the account, its role, the schedule, enter and leave, the microphone, the state and its events), the use cases the features see, and the stand-in. `Analytics.setHoldsRole` is called from here, with the last answer kept (open point 22).
+- Replaces: `UserProperty.SignedIn(false)` and the three `open_` properties as fixed values (`UsageCounts.kt`).
+- Could break: `AppModulesTest` (the Koin graph); `AnalyticsTest` and `ScreenViewsTest`, which hold that a person with a role is never counted; `UsageJourneyTest`.
+- Guards (new): a person who holds a role is not counted, also with no connection and after a restart; a role lost starts the counting again only with the switch on.
+
+**5. حسابي, signed in** (A1, A1b, A1c, A4b, the «عدّل» sheet, A7, A9, خروج; H1's head)
+- Needs first: versions 3 and 4. Open points 4, 8, 11 and 12 for words; each has a proposal to build on.
+- Replaces: `AccountScreen`'s two rows; the head's chip «حسابي» for a signed-in person; A9's second line in الإعدادات.
+- Could break: `SettingsViewModelTest`, `WhatWeKeepViewModelTest`, `AccountScreenshots`, `HomeViewModelTest`, `NavigationJourneyTest` (it reaches every built screen), `ScreenViewsTest` (new keys need names; A1c's and A4b's wait on the tracking plan, open point 52).
+- Guards: those; new ViewModel tests for every state of each page (signed out, signed in, loading, the service silent); pictures at 320 and 390, three text sizes, both themes; a journey from the head to a chosen picture and a changed name.
+
+**6. The service, and the real sign-in** (A4; `:server`)
+- Needs first: trial 3; decisions 1, 2 and 4; its ADR.
+- What it is: the service with accounts, roles and the pass; the sheet A4 on Android; the stand-in swapped for the real thing in a build that has the server's address.
+- Replaces: nothing a published version shows.
+- Could break: the store build's rules (`check…StoreRules`), if a sign-in library asks for something the `play` build may not hold; the dependency check.
+- Guards (new): the service's own tests; layer 2 begun, a client that plays each role and sends what it may not; `sign_in_prompt` and `sign_in_result` in `TrackingPlanTest`; a test that searches the built app for the server's secret ([testing/live.md](../testing/live.md), "Privacy checks").
+
+**7. What an account holds** (A2, E4, A5, A6, A6b, «المحجوبون», «احذف حسابي»)
+- Needs first: versions 5 and 6. Open points 7, 14 and 15.
+- Could break: nothing beyond version 5's list.
+- Guards: ViewModel tests; A5 kept and sent later with no connection and after the app is closed; a deleted account leaves nothing on the service but what open point 7 settles, proven from outside.
+
+**8. The owner's page** (O1 to O5 and H1e; then O6, O7, O8)
+- Needs first: version 6 for real use; version 4 is enough to build the screens. Open points 17 to 26.
+- Could break: `SettingsViewModelTest` (a row on top of الإعدادات); the main page's order of lines (`UnansweredLineJourneyTest`, `UpdateJourneyTest`).
+- Guards: the test client asks for the list of accounts as each role and is refused in all but the allowed; a «مشرف أول» never receives an email; access tests for O6 (closed, open for one, open for all, kept offline, closed at the next answer; ADR 0040).
+
+**9. The live's pieces** (`core:designsystem`)
+- Needs first: version 3. Open point 47 for the wheel by hand.
+- What it is: the strip and the grid of the stage, the wheel, the fixed ayah's card, a message and the composer, the round button's three looks, the bottom row, the tool row, the warning line, the reciter's foot, the live's card, the reciter's strip, the five icons.
+- Could break: `AppIconTest`; the verse drawing shared with the search results (`SearchDrawingTest`, `ResultRow`'s pictures), if `PrintedVerse` is changed for the wheel; the whole-Mushaf page check, if `PrintedPage` gains a word's mark or an outline.
+- Guards (new): pictures in both themes at 320 and 390 and three text sizes, with Z3, Z4, Z7 and Z8 as named cases; every round button a target of 48; the wheel's ayah is never cut at 200%. The quotes' build-time test holds wherever a verse is shown.
+
+**10. ذِكر's live part and the schedule** (W2, W2b, W2c, E3, X1, H1b, the announcement line)
+- Needs first: versions 4 and 9; for real, version 6. Open points 5, 25, 31, 42 and 44.
+- Replaces: the empty place under the two cards.
+- Could break: `DhikrViewModelTest`, `DhikrScreenTest`, `DhikrScreenshots`, `RadioJourneyTest`, `HomeViewModelTest`; `AndroidRemindersTest` if a reminder's channel is added.
+- Guards: those; a time shown in the phone's own zone, across midnight and a change of clocks; a reminder dropped when its live is gone.
+
+**11. Entering and listening** (L6, L3a, L3c, L3d, L3h, L5, L6a, L6b; W2d, W2e, L7)
+- Needs first: trial 2 and its ADR; versions 1, 2, 4, 9 and 10. Open points 10, 32 to 34, 47 and 48.
+- What it is: the voice behind the interface; the live as the third sound; its dock; its control outside the app; the wheel following a place moved by hand.
+- Replaces: `PlaybackService` as the only thing that plays in the background.
+- Could break: the recitation and the radio, through `OneSound` and the notification (`RecitationPlayerTest`, `RadioPlayerTest`, `DockJourneyTest`, `RadioJourneyTest`, `ReaderJourneyTest`); the dock's rule (`DockTest`).
+- Guards: those; new: each order of starting the three sounds; a late joiner shows the present place at once; the pill, the wheel and the buttons in each state of the answers' point 13; `live_join` and `live_leave` in `TrackingPlanTest`; on two phones, by hand and written down: the screen off, a call, a headset pulled.
+
+**12. Asking, and the hand** (L3e, L3f, L3g, L4c, X2)
+- Needs first: version 11; version 6 (a member is needed). Open points 9 and 12.
+- Could break: nothing beyond version 11's list.
+- Guards: one question for each person, ayah and subject; «تراجع» inside five seconds and not after; a seat taken, left, and taken away; the microphone refused once at each step; layer 3: a member's app made to send sound during the recitation is not heard.
+
+**13. The chat** (L4a, L4b, L4d, L3i, L3j, L4e, L6c, L6d; reports and blocks)
+- Needs first: version 12. Open points 37 to 41.
+- Guards: the chat's rules from outside (writing while it is off, 301 characters, one message reported many times by one person); after a live ends the service holds no message, and no log holds one; the keyboard's forms (L4b, Z4).
+
+**14. The reciter** (S0 to S7, with a live that repeats)
+- Needs first: versions 11 to 13; open points 43, 45, 49 to 51.
+- Could break: the reader's page, if it is shared (`ReaderJourneyTest`, `PageChangeJourneyTest`, the whole-Mushaf page check).
+- Guards: the reciter's journey of [testing/live.md](../testing/live.md), layer 5, with a second device as the listener; a repeat across a change of clocks; a lost connection and a return.
+
+**15. The moderator** (M1, M2, M2b with S3c, M3 by hand, M4, M5, M6, M7, M8)
+- Needs first: versions 13 and 14.
+- Guards: the moderator's journey on three devices; a nudge reaches the reciter only; the live held and ended while the reciter is away, and not while he is present.
+
+**16. The iPhone's side** (the voice, the microphone, sign-in, the background)
+- Needs first: trials 2 and 3 for what it takes; then beside versions 6 and 11, a week behind at most (ADR 0043).
+- Could break: the recitation on the iPhone.
+- Guards: the weekly iPhone check; by hand on an iPhone, written down.
+
+**17. Automatic tracking** (M3's modes, M3b, L3h, S2's rows, S2b and S2c)
+- Needs first: trial 1 and its ADR; version 2; `tooling/tracking-check`; the recordings.
+- What it is: the engine behind `:core:tracking`'s seam, where the trial put it; the word in the wheel; the automatic mode behind a switch that stays off.
+- Guards: layers 1, 3, 4 and 5 of [testing/verse-tracking.md](../testing/verse-tracking.md). It is switched on only by that page's list, written in the stage's PR; "until then the live ships with tracking by hand".
+
+**18. The stage's proof**
+- Needs first: everything above.
+- What it is: layers 2 to 6 of [testing/live.md](../testing/live.md) complete (the service from outside, the voice, staying in step, the screens by role, 9 speakers and 50 simulated listeners for 60 minutes), then the rehearsals: two in a row with nothing new to fix, and five for tracking if it is to be switched on.
+- Guards: this is the guard.
+
+**Not versions of this stage:** the desktop (D1, D2); the notifications that need a message from a server, and the three switches of A3 (stage 6; open point 5); real hosting, the privacy policy and the stores (stage 7).
+
+**In parallel**
+- **The rules:** 1, then 2. Files: new modules only.
+- **The design system:** 3, then 9. Files: new files under `component/`, `icon/AppIcon.kt`, the pictures' lists.
+- **The account:** 4, then 5, 7 and the screens of 8. Files: `core/realtime` (new), `core/domain`, `feature/account`, `feature/home`, `AppNavKey.kt`.
+- **The service:** trial 3, then 6, then the service's half of 7, 8 and 10. Files: `server` (new), the build's conventions for a JVM target, the ADRs.
+- **The voice:** trial 2, then the real thing behind `:core:realtime`, then 11 and 16. Files: `core/realtime`, `core/audio` (`OneSound`, the service that plays), `iosApp`.
+- **The live's screens:** 10, then 11 to 15, over the stand-in first. Files: `feature/live` (new), `feature/dhikr`.
+- **Tracking:** trial 1, then `tooling/tracking-check`, then 17. Files: `core/tracking`, `tooling/`.
+- **At once, side by side, with no answer from the owner:** 1 with 3; then 2 beside 4; then 5 beside 9; the three trials beside all of them, as his hours allow.
+- **Where the tracks meet:** the interface in `:core:realtime`; `AppNavKey.kt`, `DockPlace.kt`, `UsageCounts.kt` (`screenName`), `AppScaffold.kt` and `AppModules.kt` in the shell; `Sound` and `OneSound`; `HomeContract.kt`; `PrintedVerse` and `PrintedPage`; and the documents: `modules.md`, the tracking plan, `errors.md`, the screens' pages, `design-requests.md`, `THIRD_PARTY.md`, `STATUS.md`.
+
+**What the stage's exit asks for and the tree does not have**
+- The three written results and their ADRs.
+- A JVM target for the shared rules, and a service to run them.
+- A client that plays every role and sends what it may not (layer 2).
+- Simulated speakers and listeners, and a listener that records what it hears (layers 3, 4 and 6).
+- A way to drive two or three devices in one journey. `tooling/flows` drives one.
+- `tooling/tracking-check`, and the recordings it scores: sets B, C and D.
+- Anything for a microphone, on either platform; background sound on the iPhone.
+- A test that searches the built app for the server's secret.
+- People: a reciter, a moderator and listeners, for the rehearsals.
