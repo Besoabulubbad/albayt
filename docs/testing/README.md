@@ -65,6 +65,23 @@ Three rhythms (ADR 0043, [the working rhythm](../guides/working-rhythm.md)): eve
 - Each stage adds the measurements and the flows of its own screens; a flow that follows a screen is rewritten when that screen is.
 - The two-device setup for a reciter and a listener is built with the live's first trial (plan, stage 5).
 
+## Speed on the developer's machine
+
+Two tests time the app on the machine that runs the check, with every change. They guard against a change that quietly makes something slower or heavier. Neither is a phone's bar: a phone's is read from a phone.
+
+- **`SearchSpeedTest`** (`app:shared`): a search's first page of results ([search.md](search.md), "Speed").
+- **`ArrivingPageSpeedTest`** (`app:shared`): **the arriving page,** what a page costs as it takes the place of another ([screens.md](../specs/screens.md), "One page gives way to the next").
+  - **What it does.** The real shell over the real Quran, with the clock held. A page is asked for, and the frames are then run one by one until the page is there and nothing changes any more: the main page → قُرآن's index, back to the main page, the index → the search, the index → the reader at a page, the main page → the Moon page, the main page → حسابي, حسابي → الإعدادات. Each is walked three times unread and ten times read.
+  - **What it reads, frame by frame:** how long the main thread worked; whether the screen was composed again; how many statements SQLite ran, in the Quran's database and the person's own; how many resource files were read. And once per arrival, what drawing the arrived page costs when its drawing commands are only listed.
+  - **Held on every machine:** in how many frames an arrival is composed, and how many statements it runs (arriving at the index, the main page and حسابي runs none).
+  - **Held on the machine it was measured on** (a Mac with Apple's chip): the fastest of the ten runs, at about four times what it took there on 25 December 2026 while the machine was busy with other work. A run is slowed by whatever else the machine does and never made faster.
+  - **With the Mushaf's own fonts** (`SURAH_NAMES_WOFF` naming the surah-names font and `QPC_WOFF_DIR` the pages' folder, neither ever in the repository) it times the arrivals as most people have them, and prints them; the check has no surah-names font, so those are held to no bar.
+  - **What it cannot say:**
+    - **Whether a phone drops a frame.** A frame here is composing, measuring and laying out on a JVM. Nothing is drawn to a screen and no graphics processor works; the machine is several times faster than a phone; and the motion's own cost (two pages, each fading in its own layer) is not in it at all.
+    - **Fonts read from files** are not counted: Android's font code gives no place to count from. The one such fault found (below, in screens.md) was found by sampling the main thread's stack during the heavy frames.
+    - **The statements** are counted from inside the test's own Android, which a phone does not allow.
+  - **On a phone,** the same arrivals are read from the phone's own frame times, with the release build (`adb shell dumpsys gfxinfo <package> framestats`, or the benchmark's frame timing), which also say which frame of a change was late.
+
 ## Changing what the app keeps
 
 A phone that has the app holds a file a published version made: `user.db`, with the shelf (bookmarks, collections, notes), the place in the Mushaf, the recent searches and the small settings. The next version does not get a new file. It opens that one, and everything in it must still be there. Every version that was ever published counts, the early versions too (owner, 24 December 2026).

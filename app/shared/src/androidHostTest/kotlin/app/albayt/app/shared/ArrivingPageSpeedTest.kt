@@ -42,8 +42,8 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.assertTrue
 
 /**
- * What a page costs as it arrives (docs/testing/README.md, "The arriving page"; docs/specs/screens.md, "One page
- * gives way to the next"). The real shell over the real Quran, with the clock held: a page is asked for, and the
+ * What a page costs as it arrives (docs/testing/README.md, "Speed on the developer's machine"; docs/specs/screens.md,
+ * "One page gives way to the next"). The real shell over the real Quran, with the clock held: a page is asked for, and the
  * frames are then run one by one until the page is there and nothing changes any more. For each frame it reads how
  * long this machine's main thread worked, whether the screen was composed again, how many statements SQLite ran and
  * how many resource files were read.
@@ -52,8 +52,8 @@ import kotlin.test.assertTrue
  *   does not draw, and it is several times faster than a phone. The numbers are for comparing before with after, and
  *   for finding which frames are heavy. Whether a phone drops frames is measured on a phone.
  * - **What it guards.** A change that quietly makes a page arrive in more frames, read the database where it did
- *   not, or take several times longer, fails here. The counts are bars on every machine; the times, on the machine
- *   they were measured on, with room for whatever else it is doing.
+ *   not, or take several times longer, fails here ([Bars]). The counts are bars on every machine; the times, on
+ *   the machine they were measured on, with room for whatever else it is doing.
  * - Each frame is given a few real milliseconds before the next, so that what was read on other threads comes back
  *   into a frame as it does on a phone; that wait is not counted.
  */
@@ -282,30 +282,44 @@ class ArrivingPageSpeedTest {
         val left: String,
         val bars: Bars,
     ) {
-        Index("main → قُرآن (the index)", QURAN, FIRST_SURAH, DHIKR, Bars()),
-        Main("قُرآن → main (back)", "", DHIKR, MENU, Bars()),
-        Search("the index → search", SEARCH, ADVANCED, MENU, Bars()),
-        Reader("the index → the reader at a page", THIRD_SURAH, OF_ALL, MENU, Bars()),
-        Moon("main → the Moon page", MOON, NO_CITY, DHIKR, Bars()),
-        Account("main → حسابي", ACCOUNT, ABOUT, DHIKR, Bars()),
-        Settings("حسابي → الإعدادات", SETTINGS, LOOK, ABOUT, Bars()),
+        Index("main → قُرآن (the index)", QURAN, FIRST_SURAH, DHIKR, Bars(composedIn = 8, statements = 0, fastestMs = 60)),
+        Main("قُرآن → main (back)", "", DHIKR, MENU, Bars(composedIn = 8, statements = 0, fastestMs = 60)),
+        Search("the index → search", SEARCH, ADVANCED, MENU, Bars(composedIn = 9, statements = 4, fastestMs = 80)),
+        Reader(
+            "the index → the reader at a page",
+            THIRD_SURAH,
+            OF_ALL,
+            MENU,
+            Bars(composedIn = 11, statements = 34, fastestMs = 180),
+        ),
+        Moon("main → the Moon page", MOON, NO_CITY, DHIKR, Bars(composedIn = 8, statements = 6, fastestMs = 70)),
+        Account("main → حسابي", ACCOUNT, ABOUT, DHIKR, Bars(composedIn = 8, statements = 0, fastestMs = 60)),
+        Settings("حسابي → الإعدادات", SETTINGS, LOOK, ABOUT, Bars(composedIn = 8, statements = 9, fastestMs = 80)),
     }
 
-    /** The most an arrival may cost. Set from what was measured; see the numbers beside each arrival. */
-    private class Bars(
-        private val composedIn: Int = Int.MAX_VALUE,
-        private val statements: Int = Int.MAX_VALUE,
-        private val fastestMs: Double = Double.MAX_VALUE,
-    ) {
+    /**
+     * The most an arrival may cost, from what it cost on 25 December 2026 (docs/specs/screens.md, "One page gives
+     * way to the next", has the numbers).
+     *
+     * - [composedIn]: the frames in which the screen is composed, the middle of the ten runs. Then: 5 for most (the
+     *   history changes, the page is composed, what it read arrives, and two as the page that left is taken down),
+     *   6 for the search, 8 for the reader, whose two pages beside the open one follow it. Three more are let pass.
+     * - [statements]: the statements SQLite runs, the middle of the ten runs. Then: none for the index, the main
+     *   page and حسابي; 2 for the search, 26 for the reader, 3 for the Moon page, 6 for الإعدادات.
+     * - [fastestMs]: the fastest of the ten runs on the machine this was measured on, at about four times what it
+     *   took there while the machine was busy with other work. A run is slowed by what else the machine does and
+     *   never made faster; elsewhere the times are printed and not held.
+     */
+    private class Bars(private val composedIn: Int, private val statements: Int, private val fastestMs: Int) {
         fun broken(arrival: Arrival, runs: List<Run>): String? {
             val composed = median(runs.map { it.composed.size })
             val asked = runs.mapNotNull { it.statements }.takeIf { it.isNotEmpty() }?.let { median(it) } ?: 0
-            val fastest = runs.minOf { it.nanos } / NANOS_IN_MS
+            val fastest = runs.minOf { it.nanos }
             return listOfNotNull(
                 "composed in $composed frames, over $composedIn".takeIf { composed > composedIn },
                 "$asked statements, over $statements".takeIf { asked > statements },
-                "the fastest run took ${ms(runs.minOf { it.nanos })} ms, over $fastestMs"
-                    .takeIf { onTheMachineMeasured() && fastest > fastestMs },
+                "the fastest run took ${ms(fastest)} ms, over $fastestMs"
+                    .takeIf { onTheMachineMeasured() && fastest > fastestMs * NANOS_IN_MS },
             ).takeIf { it.isNotEmpty() }?.joinToString("; ", prefix = "${arrival.title}: ")
         }
     }
