@@ -1,0 +1,157 @@
+# Screens: The shell: failures, page changes, shapes of screen, the update
+
+Part of [the screens' page](../screens.md), which lists every part and where it is. Each screen's decisions are written here when it is built; the board draws it, and these are the decisions on top of the board.
+
+### A failure no page answers: the shell's line
+
+Built 25 December 2026 ([errors.md](../errors.md), "Nothing the net takes is silent"). The board has no frame for it; it is the board's line of confirmation, used as it is.
+
+- **When.** A press on a page starts work, the work throws what nothing caught, and the page has no words of its own for it. The app does not close (errors.md, version 1); and so that the press is not met with silence, the shell says the cause's line over whatever page is in front: «حدث خلل لم نتوقعه.» for what nothing foresaw.
+- **How.** The design system's `Toast`, at the bottom of the page's column, above the dock, with the page's own 16 at its sides. No icon and no button: the shell cannot do the page's work again, and the page under it is as it was, so the person presses again there.
+- **How long.** The line's usual four seconds, then it goes by itself.
+- **One at a time.** A failure that comes while a line stands takes its place, and its time starts over: three that fail at once are one line.
+- **For a screen reader** it is a polite live region: said once, when it appears.
+- **Never a second line.** A page that says its own failure (today «التنزيلات», a collection, and the search while words are in its field) is not answered for. The search with an empty field shows its recent searches and has no place for a failure's words, so there the shell says it.
+- **Not for work behind the pages:** what the app does by itself at its start or while it is open (the downloads' start, making القرآن ready, the check for a newer version) is written down and never shown.
+- **Counted** ([tracking plan](../../analytics/tracking-plan.md), "When a problem is counted"): `problem` with the cause and the part `app`, once in a run for each different cause.
+
+### One page gives way to the next
+
+Built 24 December 2026. The owner, that day: "our motion in app was designed before the shape of the [app's] idea. I think we need to reset it, I don't like exit screen motion, does not feel that it blends. This app must be very wise for performance and feel." He was shown what the app did and three other ways, side by side, and took the first: "all cool for the new motion implement it."
+
+- **What it was.** The app had never set this motion. It was the navigation library's own: on Android both pages faded through each other for 700 ms, so that two half-clear pages were seen at once; on the iPhone the same step was a 500 ms slide. Neither used the design's times, and neither stood still for a person who turned motion off.
+- **Going in:** the page that leaves fades out first, in `motion.fast` with the `leaving` easing. The page that arrives then fades in over `motion.base` with the `standard` easing, moving a short step into its place. The two are never seen through each other. The whole change takes `motion.slow`, the design's time for "a page sliding".
+- **Coming back** is the same, turned round: the page on top fades out with the same short step, and the page before fades in, still.
+- **Which way.** A deeper page lies towards the end of the line: to the left in Arabic. It comes from there and goes back there.
+- **Back under the finger** (Android's back gesture, the iPhone's swipe from the edge): the page before is there at once, underneath, and the page on top goes evenly as the finger moves, over `motion.slow`. A person sees where they are going and can change their mind.
+- **Reduced motion:** the page changes at once. Nothing fades and nothing moves.
+- **The same on Android and the iPhone,** in every place of the app: there is one history (above), so there is one motion.
+- It lives in the design system (`PageChange`), and the shell hands it to the navigation's display. A screen never sets it.
+
+**The other movements, read again the same day.** Sheets, the reader's bars, the turning ring and the on-air dot already took the design's times and stood still with reduced motion. Five did not stand still, and now do: a switch's thumb, a chip filling, the wash of a press, the reader turning by itself to the page being recited, and a scrolled page bringing the recited line into view. The last two also take `motion.slow` in place of the library's own spring. The theme hands the answer down (`LocalReducedMotion`), so a small movement inside a component needs no screen to pass it along.
+
+**What a page costs as it arrives** (measured and worked on, 25 December 2026). The bar is `docs/guides/quality-bar.md`'s: "any screen transition: no dropped frames".
+
+- **On the emulator** (version 0.11.0, the published build, nothing else running; the emulator's numbers, not a phone's): from the main page into قُرآن and back, twenty times, twice. 13.7% and 13.9% of frames took longer than a frame, about three at each change; median 19 ms, 90th percentile 30 ms, 99th 44 and 40 ms. Scrolling the index: 3.1%, median 17 ms, 99th 26 ms. The second round was no better than the first, so each change does real work in its first frames.
+- **On the developer's machine,** `ArrivingPageSpeedTest` now reads seven arrivals frame by frame ([testing/README.md](../../testing/README.md), "Speed on the developer's machine"). Its times are that machine's main thread composing, measuring and laying out; nothing is drawn. They compare before with after and show which frames are heavy. They are not a phone's times.
+- **Every arrival has one shape.** The press; a frame in which the history changes; **the frame in which the arriving page is composed and laid out, which is the heavy one,** and falls inside the leaving page's fade; a frame in which what the page read arrives; then about twenty frames in which only the motion runs (a tenth of a millisecond to one, each); and, when the change is over, a frame in which the page that left is taken down (2 to 5 ms there).
+- **What an arrival asks for:** the index, the main page and حسابي run no statement and read no file as they arrive: the index is kept from the first time it is built, and the words of the screens are kept once read. The search runs 2 statements, the Moon page 3, الإعدادات 6, the reader 26; none on the main thread.
+
+**Found and removed**
+
+- **A downloaded font was read from its file again by every screen that drew with it,** on the main thread, as the screen was composed: the surahs' names in the index, and in the reader each page's own font, the first page's (for the basmala) and the surahs' names, once for each of its three pages. A font's file is now read once and the family kept (`KeptFamilies`, Android): the surahs' names for as long as the app runs, and the eight pages asked for last, about a megabyte of files held open. In the index's heavy frame the reading alone was a fifteenth of the main thread's samples; none are left.
+- **The reader laid out three pages where one is seen.** The pages beside the open one are kept ready for a swipe, and were laid out in the same frame as the open page. The reader now arrives with its open page alone; the two beside it follow once it has arrived, after the time a page takes to arrive and each in a frame of its own, the next one first. A page that is moved before that, by a finger or by the recitation, has them at once, so a swipe never meets an empty page.
+- **The reader laid a page out twice when its font was on the phone:** first in Digital Khatt, then, a moment later, in its own font. A page is now shown together with the first word about its font, so it is laid out once, in the font it keeps, and never changes its letters after it is seen.
+
+**The numbers, before and after** (that machine, busy with other work; before and after run in turn, twice; each number is the middle of ten arrivals, in milliseconds; with the Mushaf's own fonts on the device, as most people have them)
+
+| Arrival | All its frames, before | Its heaviest frame, before | All its frames, after | Its heaviest frame, after |
+|---|---|---|---|---|
+| main page → قُرآن's index | 23.9, 21.2 | 8.7, 6.6 | 19.4, 16.4 | 5.2, 4.7 |
+| قُرآن → main page (back) | 22.3, 21.7 | 7.2, 6.9 | 21.5, 20.6 | 6.3, 5.4 |
+| the index → the search | 24.6, 20.1 | 6.5, 6.0 | 32.4, 30.7 | 9.4, 6.8 |
+| the index → the reader at a page | 51.1, 53.7 | 15.6, 18.9 | 54.8, 45.4 | 11.4, 9.8 |
+| main page → the Moon page | 17.2, 16.5 | 3.1, 2.7 | 17.9, 19.6 | 3.3, 3.2 |
+| main page → حسابي | 19.6, 19.4 | 3.8, 4.8 | 22.4, 21.9 | 5.2, 4.4 |
+| حسابي → الإعدادات | 25.6, 24.5 | 5.9, 5.8 | 26.0, 24.2 | 6.1, 5.5 |
+
+- **What these show.** Two runs of the same code differ by up to a third on a busy machine: the search, which nothing here changed, read 20 to 32 ms. So only two differences are ones the measure can show. The reader's heavy work no longer falls in the leaving page's fade: before, two frames in a row there took 15 to 19 ms and 9 to 12 ms; after, one takes 6 to 9 ms, and the two pages beside follow after the change in frames of 6 to 11 ms each. Without the Mushaf's fonts, where three pages in Digital Khatt were fitted in one frame, the reader's heaviest frame went from 23.4 and 22.8 ms to 15.4 and 13.9 ms. The index's heavy frame is lighter by about a third. The same machine at rest reads about half of every number here.
+- **The reader does the same work in all as before, in more frames:** it is composed in 8 frames where it was 7, and none is as heavy as its heaviest was.
+
+**The moon's new drawing** (25 December 2026; "The Moon page" below says how it is made). The moon is now a picture shaded from its surface, in the head of the main page and on the Moon page, the two pages this measure walks. What it must not do is make either arrive heavier.
+
+- **What an arrival does for its moon:** it finds the kept picture, and draws it. From the main page the Moon page's picture is made ahead, off the main thread, so the Moon page finds it. A moon whose picture is not kept draws a small picture made at once: 0.02 ms for the Moon page's, 0.16 ms for a month's thirty together, on that machine. Shading a picture takes 0.06 ms at the head's size and 0.8 ms at the Moon page's there, off the main thread (`MoonPicturesTest` prints them).
+- **Held, and unchanged:** each of the two is composed in 5 frames, as before; the Moon page runs 3 statements and the main page none; neither reads a file as it arrives. The picture's arrival composes nothing.
+- **The times, before and after in turn, twice** (that machine, busier than on the morning of the table above, with other builds waiting their turn; the middle of ten arrivals, in milliseconds; each cell is without the Mushaf's fonts, then with them):
+
+| Arrival | All its frames, before | Its heaviest frame, before | All its frames, after | Its heaviest frame, after |
+|---|---|---|---|---|
+| main page → the Moon page, first round | 16.6, 23.9 | 3.4, 5.0 | 21.6, 23.8 | 4.4, 4.0 |
+| main page → the Moon page, second round | 23.0, 20.9 | 4.6, 3.8 | 22.4, 28.0 | 4.7, 7.2 |
+| قُرآن → main page (back), first round | 13.2, 29.4 | 3.5, 8.8 | 40.9, 24.6 | 12.7, 8.7 |
+| قُرآن → main page (back), second round | 34.4, 23.2 | 10.4, 8.3 | 35.3, 25.4 | 11.5, 8.9 |
+| main page → قُرآن's index, which nothing here changed, first round | 14.1, 33.0 | 5.3, 14.6 | 33.4, 29.8 | 9.2, 11.2 |
+| the same, second round | 30.9, 32.8 | 7.9, 12.9 | 33.4, 26.1 | 9.7, 11.3 |
+
+- **What these show.** The very first walk met a quiet machine: the index, which this change does not touch, read 14.1 ms there and 30.9 to 33.4 ms in the three walks after it. Past that walk no arrival differs by more than the index does. The fastest of each ten, which other work can only slow: the Moon page 12.1, 11.7, 16.0 and 13.7 ms before, 11.2, 11.5, 15.8 and 16.3 ms after. The measure shows no cost. It could not show one under a millisecond.
+
+**Found and left**
+
+- **The arriving page's own first composition** is what is left of the heavy frame: the index's is a dozen rows and some forty-five pieces of text, composed and laid out in one frame. Nothing in it was found to be done twice or without need. Making it lighter means composing a page before it is asked for or over several frames, which is a change to how pages are built, not a repair.
+- **The page that left is taken down in one frame** after the change. It is the navigation's own work.
+- **Settings are read from the database at each arrival** (الإعدادات, the reader's look, the Moon page), off the main thread, and arrive a frame after the page. Keeping them in memory would put that frame's work into the heavy frame, not remove it, so they are left.
+- **The reader fits a page by measuring each of its words** on the main thread, about 150 on a full page: two fifths of the frame in which a page is laid out. A cheaper measure that gives the same widths is possible; it is the page's own fitting, which the whole-Mushaf page check guards, and is a change of its own.
+- **Each reader reads the basmala's words again** (up to 6 of its 26 statements), off the main thread.
+
+**Not known until it is measured on a phone:** whether a frame is dropped. The developer's machine draws nothing: what the two pages cost the graphics processor while each fades in a layer of its own, and what the arriving page's first drawing costs when it becomes visible, are in none of the numbers above. On a real phone, in the middle of the range, with the release build: the same seven arrivals, twenty times each, read from the phone's own frame times, and which frame of a change is late (the one the page is composed in, the first one it is seen in, or the one the page that left is taken down in).
+
+### Every shape of screen: the column, the phone on its side, sheets (Z1, Z5, Z6)
+
+Built 24 December 2026, on what the app has today. The rules are the design's (the answers file, "Sizes"); these are the decisions on top of them. Their numbers are the token file's: `size.columnMaxWidth` and `size.sheetMaxWidth` (560), `size.shortHeightBelow` (480), `share.sheetMaxHeight` (nine tenths).
+
+**The column**
+
+- **Every page but the reader keeps the phone layout, in a column in the middle, at most 560 dp wide.** The sides stay empty. The app's shell does it for every page, in one place, so a new page is in its column without doing anything. On a phone held upright the column is the whole screen and nothing changes.
+- **The reader fills the width,** as before: its page says so to the shell.
+- **The sides show the ground of the page:** the app's own, and the Moon pages' dark under a Moon page, where they come and go with the page.
+- **The dock keeps to the column** under every page that has it (Z6: the bottom bar stays at the bottom of the column). The page of a required update (U4) is in the column too.
+- **No screen is locked to one direction.**
+
+**A short screen: under 480 dp of height**
+
+- **The height that counts is the room a page has:** under the status bar, over the dock and over the keyboard. So a phone upright with its keyboard open is short too, as the design says.
+- **The main page puts قُرآن beside ذِكر (Z1, for the page of two places; 25 December 2026):** the square at the start in its own size, 164 by 164; the row 12 from it, as high as a row is anywhere (72 at least), in the middle of the square's height; 6 under the head. Neither is stretched to the other: the board's Z1 has three rows that share the height of a square 190 wide, and one row as tall as that would be a second square (design-requests.md, "The main page of two places"). With the head, all of it fits a phone on its side without scrolling. Nothing else is rearranged.
+- **It needs width as well as shortness:** the square stands beside its row only where the row keeps at least the width a 320 dp phone gives it, which is from 496 dp. A room that is short and narrow (a small split window) keeps the upright layout and scrolls.
+- **At large text the square stays beside its row** on a short screen; it does not lie down as a row there. It is 164 at least and grows to what its name needs, so a name is never cut.
+- **With a line under the head** (an update, the word about counting) the page may be taller than a phone on its side, and then it scrolls.
+- **No other page has a short form of its own yet:** each keeps its layout in the column and scrolls under its top bar. الإعدادات and the Moon pages are pictured that way; the search, the downloads, حسابي, «عن البيت», the sources and «ما نحفظه عنك» are in the column by the same rule and have no picture on a phone on its side yet. The index has its short form: see "The index, سورة and الجزء" above.
+
+**Sheets**
+
+- **A sheet is never taller than nine tenths of its room,** so the page under it always shows.
+- **What is taller scrolls inside the sheet, and the sheet's main button stays at its bottom (Z5).** This holds for every sheet without its doing anything: the sheet's content scrolls by itself. The sheets with answers keep them in place: before Android's question on installing (U3), before the phone's question on notifications (the update's and the moon's), the question on mobile data (the reader's and the downloads'), and deleting a surah's recitation.
+- **A sheet whose content is a list that scrolls by itself** (the cities, the places of the advanced search) keeps its head in place over the list. **On a short screen the city sheet lets all of it scroll,** the row for the phone's place, the search and the cities together under the title, so the cities are not left a sliver.
+- **A sheet is at most 560 dp wide, in the middle,** over the reader as well. **Its scrim covers the whole width,** the empty sides of the column too, and a tap anywhere on it closes the sheet.
+- **Its scrim reaches the top of the screen,** behind the phone's status bar (25 December 2026). In version 0.11.0 the strip behind the status bar stayed light over a dimmed page, seen with «إعدادات القراءة» open on the emulator: the shell keeps a page under the status bar, a sheet is part of its page, and its scrim was as tall as the page. The shell now tells a page how tall that strip is, and the scrim covers it, on every page. A page that reaches the top itself (the Moon page) had it right. Under the sheet nothing changed: the sheet stands over the dock and over the strip behind the phone's navigation bar, which are not dimmed.
+
+**Checked by**
+
+- Tests that lay the real components out and read where everything is: the main page on five shapes of screen, a sheet's height, width, scrolling and pinned button, a tap on the scrim beside the column, the scrim's own bounds under a strip the height of a status bar; and the real shell on a phone on its side, where the pages keep to the column, a sheet is 560 in the middle and the reader fills the width. The real shell on a phone with a status bar (`SheetScrimJourneyTest`): the test's phone has none, so the window is told of one as Android tells it, the page is first seen to stand under it, and then the scrim of a sheet of the index and of «إعدادات القراءة» begins at the very top. The pictures have no status bar, so none of them shows the strip and none changed.
+- Pictures on Android, as the board draws the two shapes: a phone on its side at 800 by 360 (light and dark, at 100, 130 and 200%) and a tablet upright at 800 by 1140 (light and dark). They are drawn for the pages whose layout answers to the shape: the main page (alone, and with a line under its head), الإعدادات, each Moon page, the Moon page's two sheets, and a sheet with two answers.
+
+**Not built yet**
+
+- **A page's top bar does not scroll away on a short screen.** The design lets the top bar of a page with nothing pinned leave with the page and come back on the first pull down. Today every top bar stays, as it does upright.
+- The short forms of the live (Z3, Z4) come with the live. The reader on its side (Z2) is as built before.
+
+### The app's own update (U1 to U6)
+
+Built 23 December 2026, for the app handed out as a file (ADR 0041); the notification's states on 24 December. The store build and the iPhone app show none of it.
+
+- **The line under the main page's head** carries the update: «تحديث متوفر» with «حدّث» (U1), «يُنزَّل التحديث ، ٤٠٪» with its bar (U2), «التحديث جاهز» with «ثبّت», and «تعذّر التحديث» with its reason and «أعد المحاولة» (U5). It is on the main page only, stays until the person updates, and never blocks the page.
+- **A fourth reason** (25 December 2026, [errors.md](../errors.md), version 1): when the update's own work throws what nothing caught, the app does not close; the line, the row in الإعدادات and the notification say «تعذّر التحديث» with «حدث خلل لم نتوقعه.» and «أعد المحاولة», which goes on from what is already on the phone. It is never said for a cause one of U5's three names.
+- **The app asks for the latest version** each time it comes to the front, at most once in fifteen minutes, and in the background about twice a day.
+- **«ثبّت» the first time** opens the sheet before Android's question (U3). «تابع» opens Android's screen; back from it, the install goes on by itself if the person allowed it. «ليس الآن» keeps the fetched file and its line.
+- **From «ثبّت» until Android's installer is done** (owner, 24 December 2026: on his phone the installer took a while to show, and the app gave no sign it had heard the press). The line, the row in الإعدادات and the required update's page say «يُثبَّت التحديث» at once, with a turning ring where the button was, and keep saying it through Android's own question and its installing. If the person closes Android's question, or the install stops, «ثبّت» is back; if Android ends the install without telling the app, the app notices that too and does the same. The app's own part of the hand-over was measured on the emulator at a tenth of a second (an 8 MB file copied in 10 ms, Android's question on screen 80 ms after); what a phone adds to that is Android's.
+- **A required update (U4)** takes the whole app: no screen, no dock, and Back opens nothing. While it downloads, the button becomes the bar with «يُنزَّل التحديث ، ٤٠٪» under it. When it stops, the reason takes the place of the page's line and the button says «أعد المحاولة»; the board does not draw this state.
+- **The notification (U6)** is for a person who is not in the app. It is one notification, on its own channel «تحديثات البيت», with no sound and no vibration, and each state takes the place of the one before:
+
+  | State | Title | Line | Button |
+  |---|---|---|---|
+  | A version the background check found | «تحديث متوفر للبيت»; a required update takes U4's «حدّث البيت لتكمل» | The version and its size: «الإصدار ٠٫١٫١ ، ٨٫٤ م.ب» | «حدّث» |
+  | The file is coming | «يُنزَّل تحديث البيت» | The percent, «٤٠٪», and a bar | None |
+  | The file is here and passed its checks | «تحديث البيت جاهز» | «الإصدار ٠٫١٫١. يُغلق البيت أثناء التثبيت.» | «ثبّت» |
+  | It stopped | «تعذّر تحديث البيت» | The reason, one of U5's three | «أعد المحاولة» |
+
+  - **It is told once for each version,** by the background check that found it, and only while the app is not on screen. A version the app learned of while it was open is not told.
+  - **«حدّث» and «أعد المحاولة» fetch the file without opening the app.** The download runs as a foreground service, so it goes on while the app is not on screen; the notification shows its percent, at most once a second, and then how it ended. Pressed in a process that has just started, it first asks for the latest version, which brings back what was found before.
+  - **While the file comes** Android is asked not to let the notification be swiped away. Up to Android 13 it stays; from Android 14 a person may swipe it, and it comes back with the next percent.
+  - **«ثبّت» opens the app, which installs** as its own «ثبّت» does: the sheet before Android's question the first time (U3), then Android's own question. Nothing is installed from the notification itself.
+  - **A tap on the notification itself** opens the app, in every state, as the person left it. That is the main page unless they left the app on another screen. U6 asks for the main page always; that is not built.
+  - **It goes when the app comes to the front,** in every state. A download under way goes on, and the line on the main page carries it from there. It also goes when a check finds that nothing newer is left: the app was updated.
+  - **Nothing is shown** while the app is on screen, to a person who does not allow the app's notifications, or once they turned «تحديثات البيت» off. The app asks for that leave once, the first time «حدّث» is pressed in the app (below).
+  - **A download that is under way when the person leaves the app** is not taken up by the notification: it goes on only as long as Android keeps the app alive, and its end is told by the line the next time the app is opened (requests, round 4, point 8).
+  - **If Android ends the app while the file comes,** the notification goes with it. What was fetched is kept, and the next «حدّث» goes on from there.
+- **At large text (from 150%)** the line's button goes under its words, at the line's end.
+- **After the install** Android closes the app. On some phones it opens again by itself, and on others it stays closed (the owner's Samsung). So the new version says that the update is done, in the update's notification: «اكتمل تحديث البيت», «الإصدار ٠٫١٫٧ ، اضغط لتفتح البيت.»; a tap opens the app. Not shown while the app is on screen, or to a person who does not allow notifications.
+- **Leave to notify** (24 December 2026). From Android 13 an app's notifications are off until the person allows them. The first time «حدّث» is pressed in the app, on the main page's line or in الإعدادات, and that leave is missing, the download starts and a sheet comes up: «نخبرك بتحديثات البيت», «نحتاج إذن الإشعارات لنخبرك حين يتوفر إصدار جديد ، وحين يكتمل تحديثه.», «اسمح» and «ليس الآن». «اسمح» opens the phone's own question. The app asks by itself once: after «ليس الآن», the leave is the person's to give in the phone's settings. The page of a required update does not ask.
