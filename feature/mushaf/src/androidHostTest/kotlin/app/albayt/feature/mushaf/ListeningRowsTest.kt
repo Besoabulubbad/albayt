@@ -203,12 +203,7 @@ class ListeningRowsTest {
             assertTrue(row.left >= screen.left && row.right <= screen.right, "$title is inside the screen: $row")
             listOf(title, value).forEach { words ->
                 val text = compose.onNodeWithText(words, useUnmergedTree = true)
-                val l = layout(words)
-                assertFalse(
-                    l.hasVisualOverflow,
-                    "«$words» is whole: size ${l.size}, paragraph ${l.multiParagraph.width} x ${l.multiParagraph.height}, " +
-                        "w ${l.didOverflowWidth} h ${l.didOverflowHeight} lines ${l.lineCount} max ${l.layoutInput.constraints}",
-                )
+                assertWhole(words)
                 // Right to left: the words start at the right, and the arrow is at the row's left end.
                 val bounds = text.getBoundsInRoot()
                 assertTrue(bounds.left >= row.left + arrow, "«$words» keeps clear of the arrow: $bounds in $row")
@@ -223,7 +218,7 @@ class ListeningRowsTest {
         (ENDS + "آية أختارها").forEach { words ->
             val row = compose.onNode(choice(words)).performScrollTo().assertIsDisplayed().getBoundsInRoot()
             assertTrue(row.left >= screen.left && row.right <= screen.right && row.bottom <= screen.bottom, "$row")
-            assertFalse(layout(words).hasVisualOverflow, "«$words» is whole")
+            assertWhole(words)
         }
     }
 
@@ -234,12 +229,19 @@ class ListeningRowsTest {
         }
     }
 
-    /** How the words [text] were laid out, as the text itself reports it. */
-    private fun layout(text: String): TextLayoutResult {
+    /**
+     * The words [text] are drawn whole, as the text itself reports its layout: no line is wider than the room the
+     * text took, and none is cut below. (Its own word for a cut width does not hold for right-to-left words that
+     * take less than the room offered, so the lines are measured.)
+     */
+    private fun assertWhole(text: String) {
         val node = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
         val results = mutableListOf<TextLayoutResult>()
         node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(results)
-        return results.single()
+        val layout = results.single()
+        val widest = (0 until layout.lineCount).maxOf { layout.getLineRight(it) - layout.getLineLeft(it) }
+        assertTrue(widest <= layout.size.width + 1f, "«$text» is $widest wide in ${layout.size}")
+        assertFalse(layout.didOverflowHeight, "«$text» is cut below")
     }
 
     /** A row of the settings' list, which is pressed as a whole, by its name. */
