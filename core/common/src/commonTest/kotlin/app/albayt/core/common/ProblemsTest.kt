@@ -2,12 +2,14 @@ package app.albayt.core.common
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.test.AfterTest
@@ -154,6 +156,39 @@ class ProblemsTest {
         val fault = AssertionError("a fault under the code")
         assertSame(fault, assertFailsWith<AssertionError> { underNet(twiceIsSafe = true) { throw fault } })
         assertEquals(emptyList(), seen)
+    }
+
+    // What nobody on screen answered
+
+    @Test
+    fun of_the_failures_nobody_answered_only_the_newest_waits_to_be_said() = runTest {
+        val said = mutableListOf<Cause>()
+        // Three fail at once, before the shell has looked.
+        val shell = launch(start = CoroutineStart.LAZY) { Problems.unanswered.collect { said += it } }
+        shell.start()
+        runCurrent()
+        Problems.unanswered(Cause.Unexpected)
+        Problems.unanswered(Cause.Offline)
+        Problems.unanswered(Cause.Storage)
+        advanceUntilIdle()
+        assertEquals(listOf(Cause.Storage), said, "one line, not a pile: the newest takes the others' place")
+        // One at a time, each is said.
+        Problems.unanswered(Cause.Unexpected)
+        advanceUntilIdle()
+        Problems.unanswered(Cause.Unexpected)
+        advanceUntilIdle()
+        assertEquals(listOf(Cause.Storage, Cause.Unexpected, Cause.Unexpected), said)
+        shell.cancel()
+    }
+
+    @Test
+    fun with_no_shell_listening_a_failure_nobody_answered_waits_for_nobody() = runTest {
+        Problems.unanswered(Cause.Unexpected)
+        val said = mutableListOf<Cause>()
+        val shell = launch { Problems.unanswered.collect { said += it } }
+        advanceUntilIdle()
+        assertEquals(emptyList(), said, "a line is for the page in front now, not for a later one")
+        shell.cancel()
     }
 
     // A scope that outlives the screens: net

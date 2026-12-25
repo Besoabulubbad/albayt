@@ -217,6 +217,8 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
                     popTransitionSpec = { change.back() },
                     predictivePopTransitionSpec = { change.backByHand() },
                 )
+                // What a net took and no screen answered is said here, over the page in front and above the dock.
+                UnansweredLine()
             }
             // The dock of the sound that plays, on the main page and in that sound's own place, and nowhere else
             // (ADR 0051). On the Mushaf page the reader's own player bar takes this slot, so the two never stack.

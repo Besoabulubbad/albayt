@@ -1,6 +1,10 @@
 package app.albayt.core.common
 
 import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlin.concurrent.Volatile
 
 /**
@@ -45,7 +49,8 @@ internal const val LOG_TAG = "albayt"
  *
  * The app spreads it once, as it starts ([spread]). From then on an exception that nothing caught, in a screen's
  * work ([underNet]) or in a scope that outlives the screens ([net]), no longer ends the process: it is handed to the
- * one place ([ProblemReport]) and the work's owner says that it failed.
+ * one place ([ProblemReport]) and the work's owner says that it failed. Where a person is in front of the work and
+ * its screen has no words of its own, the shell says it ([unanswered]): nothing the net takes is silent.
  *
  * **Until it is spread, nothing is held back.** A test never spreads it, so an exception that nothing caught fails
  * the test as it always did; a test that plants one on purpose says so (`expectingFailure` in `core:testing`).
@@ -76,6 +81,24 @@ object Problems {
      */
     fun caught(cause: Throwable) {
         place?.unexpected(cause)
+    }
+
+    private val unsaid =
+        MutableSharedFlow<Cause>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+
+    /**
+     * The failures a net took and nobody on screen answered. The app's shell listens, and says each in a line over
+     * whatever page is in front, so that nothing a net takes is silent: a press that did nothing has its sentence.
+     * Only the newest waits to be said: three that fail at once are one line, not a pile.
+     */
+    val unanswered: SharedFlow<Cause> = unsaid.asSharedFlow()
+
+    /**
+     * [cause] was taken by a net for work a person is in front of, and its screen has no words of its own for it.
+     * Never called for work behind the pages, which nobody waits for, nor by a screen that says its own failure.
+     */
+    fun unanswered(cause: Cause) {
+        unsaid.tryEmit(cause)
     }
 }
 

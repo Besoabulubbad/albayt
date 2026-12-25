@@ -477,6 +477,18 @@ Built 24 December 2026, as the board draws them. Selecting is as before: a tap s
 - **Nothing in Q3, Q3c or Q3d only opens the shelf or a collection's page,** so no control was left out for that reason. Left out for theirs: «ادرس», and the switch «قراءة ، دراسة» of the top bar.
 - **What is typed for a name does not outlive the app being killed** while the sheet is open: it is kept with the screen's state, as the selection is, and not in what the phone saves for a killed app.
 
+### A failure no page answers: the shell's line
+
+Built 25 December 2026 ([errors.md](errors.md), "Nothing the net takes is silent"). The board has no frame for it; it is the board's line of confirmation, used as it is.
+
+- **When.** A press on a page starts work, the work throws what nothing caught, and the page has no words of its own for it. The app does not close (errors.md, version 1); and so that the press is not met with silence, the shell says the cause's line over whatever page is in front: «حدث خلل لم نتوقعه.» for what nothing foresaw.
+- **How.** The design system's `Toast`, at the bottom of the page's column, above the dock, with the page's own 16 at its sides. No icon and no button: the shell cannot do the page's work again, and the page under it is as it was, so the person presses again there.
+- **How long.** The line's usual four seconds, then it goes by itself.
+- **One at a time.** A failure that comes while a line stands takes its place, and its time starts over: three that fail at once are one line.
+- **For a screen reader** it is a polite live region: said once, when it appears.
+- **Never a second line.** A page that says its own failure (today «التنزيلات», a collection, and the search while words are in its field) is not answered for. The search with an empty field shows its recent searches and has no place for a failure's words, so there the shell says it.
+- **Not for work behind the pages:** what the app does by itself at its start or while it is open (the downloads' start, making القرآن ready, the check for a newer version) is written down and never shown.
+
 ### One page gives way to the next
 
 Built 24 December 2026. The owner, that day: "our motion in app was designed before the shape of the [app's] idea. I think we need to reset it, I don't like exit screen motion, does not feel that it blends. This app must be very wise for performance and feel." He was shown what the app did and three other ways, side by side, and took the first: "all cool for the new motion implement it."
