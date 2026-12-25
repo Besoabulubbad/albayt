@@ -335,7 +335,7 @@ Built 23 December 2026, as a visitor sees them: accounts come with the live (sta
 - **The app opens in the look that was chosen:** nothing is drawn before it is read from the device, and Android keeps its splash until then.
 - **«عن البيت»:** the mark, the name, the version in use, the one paragraph, «مصادر النص والصوت» and «ما نحفظه عنك». «قواعد البيت» joins with the live.
 - **«ما نحفظه عنك» (A9)**, built 24 December 2026 with what exists today:
-  - **«على هاتفك فقط»**, the board's two rows.
+  - **«على هاتفك»**, the board's two rows, with one line under them: «تبقى على هاتفك ولا تصل إلينا. إن كان النسخ الاحتياطي في هاتفك يعمل ، حُفظت معه لتجدها في هاتفك الجديد.» The board's heading says «على هاتفك فقط». The owner was told on 24 December 2026 that the phone's own backup takes the shelf, the recent searches and the city with it (the app allows backup, and its rules leave out only the install's number), and chose to keep the backup and make the words true.
   - **«ما نعدّه»**, the designer's five rows and closing line (answers, round 3). The switch «ساعدنا بتحسين البيت» is on until the person turns it off. Its second line says which it is now: the board's words while on, and «… متوقف الآن ، وتشغّله من هنا متى شئت.» while off.
   - Turning it off stops the counting at once and forgets what the phone sent before (ADR 0048). Turning it on counts again.
   - Nothing of the switch is drawn before it is read from the device.

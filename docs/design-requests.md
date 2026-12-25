@@ -114,6 +114,7 @@ The final package left three choices to the owner. The owner handed them to engi
   - **The step is 16.** How far the arriving page moves into place, and the leaving page out of it on the way back. Enough to say which way the page lies, too little to be a slide. It is a named size inside the design system, beside the sizes read from the board.
   - **The times are the design's:** `fast` for the page that leaves, `base` for the one that arrives, `slow` in all.
   - **Back under the finger is even,** over `slow`, with the page before already there underneath. The two-step change cannot follow a finger: for a third of the way there would be no page at all.
+- **«على هاتفك فقط» became «على هاتفك», with a line under its rows** (A9; the owner's answer of 24 December 2026, `docs/specs/screens.md`). The word «فقط» was not true while the phone's backup is on. The line's words are ours.
 - **Profile pictures are drawn without eyes or mouths.** The set with eyes is not used.
 - **The moon page's sentences** are the designer's drafts, as written in the answers file.
 - **«قد لا تراه العين»** is said when the crescent is under 5° at sunset or stays under 40 minutes, as on the board.
