@@ -171,6 +171,7 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 26 Dec 2026 | **Version 0.14.1 published** to early versions: the radio's ayah is lit by what the phone sounds (found on the owner's phone) | tag `v0.14.1`, #322 |
 | 26 Dec 2026 | **Version 0.14.0 published and made the newest for everyone,** by the owner's word ("Next release make it for everyone"): the radio in the Mushaf, the radio's settings, الإعدادات as a short list | tag `v0.14.0` |
 | 26 Dec 2026 | The live is mapped (89 frames, 18 versions) and its first decisions made: Firebase for accounts, roles and reminders; asking to become a reciter | #309, #310, #311 |
 | 26 Dec 2026 | How the work is done, measured and changed: a change checked as far as it reaches, a version tried by scripts, lighter pages, tests' temporary files inside the build | #303 to #306 |
