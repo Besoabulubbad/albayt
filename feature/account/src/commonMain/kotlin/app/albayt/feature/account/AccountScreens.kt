@@ -45,6 +45,10 @@ import app.albayt.feature.account.resources.sources_cities_terms
 import app.albayt.feature.account.resources.sources_icons
 import app.albayt.feature.account.resources.sources_icons_from
 import app.albayt.feature.account.resources.sources_icons_terms
+import app.albayt.feature.account.resources.sources_moon
+import app.albayt.feature.account.resources.sources_moon_by
+import app.albayt.feature.account.resources.sources_moon_from
+import app.albayt.feature.account.resources.sources_moon_terms
 import app.albayt.feature.account.resources.sources_open_font
 import app.albayt.feature.account.resources.sources_pages
 import app.albayt.feature.account.resources.sources_pages_from
@@ -166,6 +170,10 @@ private val sources = listOf(
     ),
     Source(Res.string.sources_cities, listOf(Res.string.sources_cities_from, Res.string.sources_cities_terms)),
     Source(Res.string.sources_stars, listOf(Res.string.sources_stars_from, Res.string.sources_stars_by)),
+    Source(
+        Res.string.sources_moon,
+        listOf(Res.string.sources_moon_from, Res.string.sources_moon_by, Res.string.sources_moon_terms),
+    ),
 )
 
 /**

@@ -18,7 +18,11 @@ Built 23 December 2026. The board draws it; these are the decisions on top of th
 
 - **The app opens on the main page,** and it is the bottom of the app's one history. Back there closes the app. There is no tab bar.
 - **The head's line** is the night of the month with the month's known name («الليلة ١٥ من رجب») once a city is chosen on the Moon page, and it follows a new choice at once. Without a city it is the phase's name («تربيع أخير»): a night starts at sunset, so it cannot be counted without a place. The board shows the night always; the data wins.
-- **The moon in the head has light** (owner, 24 December 2026), as on its own page: see "The Moon page" below. South of the equator it is drawn turned round, once the city says so.
+- **The moon in the head is the moon of its own page, small:** its surface, the soft edge of its light, and on the dark look the light around it (owner, 24 and 25 December 2026): see "The Moon page" below. On the light look it has no light around it. South of the equator it is drawn turned round, once the city says so.
+- **The whole head opens the Moon page** (owner, 25 December 2026: "currently on main screen I have to tap on moon to open moon page, make it when we tap on the whole bar"). The moon, the app's name and the line under it are one target with one pressed look. The way to the account keeps its own target, 8 from it, and the two share no room at any text size.
+  - **A screen reader is told one thing for the three:** the name, the phase, the night where it is known, and what the button does («البيت ، القمر: بدر ، الليلة ١٥ من ذو الحجة ، افتح صفحة القمر»; without a city «البيت ، القمر: بدر ، افتح صفحة القمر»). The app's name is still the page's heading.
+  - **Until the moon is known** (a moment after the app starts) the head opens nothing.
+  - **While the head is on screen the Moon page's own moon is made ready,** so the page a press opens has its moon in its first frame.
 - **The moon is read again** each time the page comes back on screen, since a night may have passed.
 - **The head is the visitor's (H1c)** until accounts exist (stage 5). Its chip says «حسابي» and opens حسابي; the board's «دخول» returns with sign-in.
 - **ذِكر is open** (25 December 2026, with the version in which the radio plays), as the board's H1 draws it: its icon in its circle, its name in the colour of the page's words, and nothing at the row's end. A tap opens the ذِكر page (W2c). It was closed, with a lock, until then. Nothing is drawn on the row while the radio plays: no frame gives it a mark for that, and the radio's dock is on this page.
@@ -516,6 +520,23 @@ Built 24 December 2026. The owner, that day: "our motion in app was designed bef
 - **What these show.** Two runs of the same code differ by up to a third on a busy machine: the search, which nothing here changed, read 20 to 32 ms. So only two differences are ones the measure can show. The reader's heavy work no longer falls in the leaving page's fade: before, two frames in a row there took 15 to 19 ms and 9 to 12 ms; after, one takes 6 to 9 ms, and the two pages beside follow after the change in frames of 6 to 11 ms each. Without the Mushaf's fonts, where three pages in Digital Khatt were fitted in one frame, the reader's heaviest frame went from 23.4 and 22.8 ms to 15.4 and 13.9 ms. The index's heavy frame is lighter by about a third. The same machine at rest reads about half of every number here.
 - **The reader does the same work in all as before, in more frames:** it is composed in 8 frames where it was 7, and none is as heavy as its heaviest was.
 
+**The moon's new drawing** (25 December 2026; "The Moon page" below says how it is made). The moon is now a picture shaded from its surface, in the head of the main page and on the Moon page, the two pages this measure walks. What it must not do is make either arrive heavier.
+
+- **What an arrival does for its moon:** it finds the kept picture, and draws it. From the main page the Moon page's picture is made ahead, off the main thread, so the Moon page finds it. A moon whose picture is not kept draws a small picture made at once: 0.02 ms for the Moon page's, 0.16 ms for a month's thirty together, on that machine. Shading a picture takes 0.06 ms at the head's size and 0.8 ms at the Moon page's there, off the main thread (`MoonPicturesTest` prints them).
+- **Held, and unchanged:** each of the two is composed in 5 frames, as before; the Moon page runs 3 statements and the main page none; neither reads a file as it arrives. The picture's arrival composes nothing.
+- **The times, before and after in turn, twice** (that machine, busier than on the morning of the table above, with other builds waiting their turn; the middle of ten arrivals, in milliseconds; each cell is without the Mushaf's fonts, then with them):
+
+| Arrival | All its frames, before | Its heaviest frame, before | All its frames, after | Its heaviest frame, after |
+|---|---|---|---|---|
+| main page → the Moon page, first round | 16.6, 23.9 | 3.4, 5.0 | 21.6, 23.8 | 4.4, 4.0 |
+| main page → the Moon page, second round | 23.0, 20.9 | 4.6, 3.8 | 22.4, 28.0 | 4.7, 7.2 |
+| قُرآن → main page (back), first round | 13.2, 29.4 | 3.5, 8.8 | 40.9, 24.6 | 12.7, 8.7 |
+| قُرآن → main page (back), second round | 34.4, 23.2 | 10.4, 8.3 | 35.3, 25.4 | 11.5, 8.9 |
+| main page → قُرآن's index, which nothing here changed, first round | 14.1, 33.0 | 5.3, 14.6 | 33.4, 29.8 | 9.2, 11.2 |
+| the same, second round | 30.9, 32.8 | 7.9, 12.9 | 33.4, 26.1 | 9.7, 11.3 |
+
+- **What these show.** The very first walk met a quiet machine: the index, which this change does not touch, read 14.1 ms there and 30.9 to 33.4 ms in the three walks after it. Past that walk no arrival differs by more than the index does. The fastest of each ten, which other work can only slow: the Moon page 12.1, 11.7, 16.0 and 13.7 ms before, 11.2, 11.5, 15.8 and 16.3 ms after. The measure shows no cost. It could not show one under a millisecond.
+
 **Found and left**
 
 - **The arriving page's own first composition** is what is left of the heavy frame: the index's is a dozen rows and some forty-five pieces of text, composed and laid out in one frame. Nothing in it was found to be done twice or without need. Making it lighter means composing a page before it is asked for or over several frames, which is a change to how pages are built, not a repair.
@@ -717,7 +738,18 @@ Built 24 December 2026, as the board draws it, with what is written here on top.
 
 - **Always dark,** whatever look the person chose: the page and the phone's own bars over it. No dock shows under the Moon's pages (ADR 0051; "The dock", above).
 - **Every number is computed on the phone** for the chosen city, and read again each minute while the page is on screen, since the moon moves.
-- **The moon** is drawn at its exact lit part, not in steps, and **has light** (owner, 24 December 2026): a soft light of its own colour around its lit part only, stronger the more of it is lit, none at new moon. Its two colours are as the design gives them. South of the equator it is drawn turned round.
+- **The moon is drawn as it is seen in the sky** (owner, 25 December 2026: "add the more details on moon surface to make it look more realistic … when it's dark, details must make it clear not a block of black"; shown a preview with choices: "natural with dark with its surface showing"). The same drawing serves every place a moon at its phase stands: the head of the main page (36), this page (150) and the nights of the month (30).
+  - **Its surface** is NASA's map of the near side, north up (`THIRD_PARTY.md`). The lit part is `moonLit`, darker in the seas (by up to 37%) and as the design gives it on the highlands.
+  - **The unlit part keeps its surface:** `moonDark` lifted by a half, darker in the seas, in the light look as in the dark one. It is never one flat colour.
+  - **The edge between light and shadow is soft,** as on the real moon. So a moon a night past full already differs from a full one, also at the head's size. (With a hard edge, a 97% moon's unlit part was a sliver one dp wide in the head: the owner saw the Moon page's moon change and the head's stand still, though one reading fed both.)
+  - **How much is lit** is drawn to a thousandth, the number this page says («مضيء ٩٩٫٧٪»). The rule for a point of the disc is in `Moon.kt` and `MoonShade.kt`, and `MoonShadeTest` holds it to numbers worked out by hand.
+  - **Its outline** is `line` at about half its strength.
+  - **South of the equator** the whole picture is turned by half a turn, surface and light together.
+  - **It has light** (owner, 24 December 2026): a soft light of its own colour around its lit part only, outside the disc, stronger the more of it is lit, none at new moon. It is drawn on dark grounds: this page always, the head on the dark look. On the light look's ground there is none.
+  - **The same on Android and the iPhone:** one rule shades each pixel on both, from the same file.
+  - **How it is made.** A moon's picture is shaded once, off the main thread, for its size in pixels, its lit part to a thousandth, whether it grows, and the half of the world; then it is kept, and drawing the moon is drawing that picture. Nothing is worked out as a frame is drawn. The pictures asked for last are kept, 4 MB of them at most: on the densest screen tonight's moon is 1.4 MB, the head's 0.1 MB and a month's thirty 1.7 MB together; on most phones about half of that. Beside them the surface itself, under 1 MB.
+  - **A moon's first frame is never empty.** If its picture is kept, that is drawn. If not, the same moon is drawn from a small picture, a quarter the size, made at once (the same phase and tones, less detail), and the picture follows as soon as it is made, without the page being composed again. While this page is open and the lit part moves on a step, the last picture stays until the next is made. For the first moon after the app starts, before the surface's file has been read, the small picture has the phase and the tones on an even ground.
+  - **The small moons inside the pages' drawings** (the crescent over the horizon, the earth and the moon from above) stay signs, in the design's two flat colours.
 - **The moon passes over the top bar** when the page is pushed up (owner, 24 December 2026: "can't we make it overlay the top bar … literally go over it"). It is not cut by the bar: it rides over it and out of the top of the screen, while everything else on the page still ends at the bar. The back arrow and the bell stand beyond the moon's edge and are never covered; the page's name is, for the moment the moon passes it.
 - **Opening another page while the moon is over the bar** (owner, 24 December 2026: "animate this thing and make it blend in"): the moon goes out whole and evenly with its page, before the next one comes in, and comes back whole on the way back ("One page gives way to the next", above). For that the Moon page reaches the top of the screen, behind the status bar, and each of the other moon pages brings the dark strip behind the status bar with it.
 - **Under it:** the night of the month with the month's known name («الليلة ١٥ من رجب»), then the phase in a word, how much is lit to one decimal, and how far it is to the nearest hundred kilometres («بدر ، مضيء ٩٩٫٧٪ ، يبعد ٣٥٧٬٠٠٠ كم»). The engine's distance is good to about 50 km, so the page does not tell it to the kilometre as the board does.
@@ -818,7 +850,7 @@ Built 24 December 2026, as the board draws it.
 Built 24 December 2026, as the board draws it.
 
 - **The bar** names the month by its known name, with no year, and how many nights it has. Two arrows go to the month before and the month after; in Arabic the one that points right goes back in time. An arrow towards a month that cannot be counted is drawn quiet and does nothing.
-- **The grid** has every night with its moon at the sunset the night begins at: six in a row, four from large text. Night 1 is at the start. Tonight has the accent outline. The moons are drawn without their light here, which would run into the numbers.
+- **The grid** has every night with its moon at the sunset the night begins at: six in a row, four from large text. Night 1 is at the start. Tonight has the accent outline. The moons are drawn as tonight's is ("The Moon page" above), with their surface and the soft edge, and without their light here, which would run into the numbers.
 - **Five nights have a name:** night 1 is «الهلال»; the nights the moon is half lit are «التربيع»; the night it is full is «البدر»; the night of the next conjunction is «المحاق». Each is the night its moment falls in, so they are not always nights 8, 15, 22 and 30.
 - **A tap on a night** fills the card under the grid: «الليلة ١٥ ، البدر»; the evening it begins on («بدأت مع غروب الأربعاء ٢٣ ديسمبر ، ٥:٣٧ م», and «تبدأ» for a night still to come); its moonrise and moonset; how much is lit as it begins, in whole percent.
 - **A night's rise and set** are those of the moon seen in its dark hours. On a night the moon is never up in the dark the card says «لا يُرى القمر هذه الليلة».

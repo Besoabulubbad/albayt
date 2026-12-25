@@ -102,6 +102,16 @@ class MoonJourneyTest {
         see(QURAN)
     }
 
+    /** The whole head opens the Moon page, not the moon alone (owner, 25 December 2026): here, the app's name. */
+    @Test
+    fun a_tap_on_the_apps_name_in_the_head_opens_the_moon_page() {
+        see("بدر")
+        compose.onNodeWithText("البيت", useUnmergedTree = true).performClick()
+        see("مضيء ٩٩٫٧٪ ، يبعد ٣٥٧٬٠٠٠ كم")
+        back()
+        see(QURAN)
+    }
+
     @Test
     fun choosing_amman_shows_the_boards_evening_and_the_head_names_the_night() {
         openTheMoon()
