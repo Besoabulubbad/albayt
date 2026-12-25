@@ -2,6 +2,7 @@ package app.albayt.core.domain
 
 import app.albayt.core.common.AppResult
 import app.albayt.core.model.AyahKey
+import app.albayt.core.model.NotePlace
 import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.flow.first
 import kotlin.test.Test
@@ -21,7 +22,8 @@ class ShelfTest {
     private val collections = ShelfCollections(start)
     private val quran = ShelfQuran()
     private val actions = AyahActions(quran, collections)
-    private val shelf = Shelf(quran, collections, actions)
+    private val notes = ShelfNotes(start)
+    private val shelf = Shelf(quran, collections, actions, notes)
 
     private val sabr = AyahKey(2, 153)
     private val kursi = AyahKey(2, 255)
@@ -88,10 +90,65 @@ class ShelfTest {
         actions.toggleSaved(sabr)
         quran.broken = true
         assertIs<AppResult.Failure>(shelf.content().first())
-        assertIs<AppResult.Failure>(Shelf(quran, collections, actions).content().first())
+        assertIs<AppResult.Failure>(Shelf(quran, collections, actions, notes).content().first())
         quran.broken = false
         collections.broken = true
         assertIs<AppResult.Failure>(shelf.content().first(), "the kept data itself cannot be read")
+        collections.broken = false
+        notes.broken = true
+        assertIs<AppResult.Failure>(shelf.content().first(), "the notes cannot be read")
+    }
+
+    @Test
+    fun the_notes_are_rows_the_last_changed_first_each_with_its_place_and_its_first_line() = runAppTest {
+        notes.put(NotePlace.of(sabr), "\n  ملاحظة على الصبر  \nوسطر ثانٍ")
+        notes.now = start + 3.minutes
+        notes.put(NotePlace(67, 1, 5), "على أول الملك")
+        val rows = content().notes
+        assertEquals(listOf(NotePlace(67, 1, 5), NotePlace.of(sabr)), rows.map { it.place })
+        assertEquals(listOf("الملك", "البقرة"), rows.map { it.surahName })
+        assertEquals(listOf("على أول الملك", "ملاحظة على الصبر"), rows.map { it.firstLine })
+        assertEquals(start + 3.minutes, rows.first().changedAt)
+        // A note alone is something kept: the shelf is not empty, though no ayah has a bookmark.
+        assertFalse(content().isEmpty)
+        assertEquals(emptyList(), content().bookmarks)
+    }
+
+    @Test
+    fun the_ayahs_noted_are_counted_once_each_however_many_notes_stand_on_them() = runAppTest {
+        assertEquals(0, content().notedAyahs)
+        notes.put(NotePlace(67, 1, 5), "على الخمس")
+        notes.put(NotePlace(67, 3, 3), "على الثالثة وحدها")
+        notes.put(NotePlace(67, 4, 6), "على ثلاث ، منها واحدة جديدة")
+        notes.put(NotePlace.of(sabr), "في سورة أخرى")
+        assertEquals(4, content().notes.size)
+        assertEquals(7, content().notedAyahs, "الملك ١ إلى ٦ and البقرة ١٥٣")
+        notes.delete(NotePlace(67, 1, 5))
+        assertEquals(5, content().notedAyahs, "الملك ٣ إلى ٦ and البقرة ١٥٣")
+    }
+
+    @Test
+    fun an_ayah_of_a_collection_shows_its_own_note_wherever_the_ayah_is() = runAppTest {
+        shelf.create("الصبر")
+        shelf.create("الدعاء")
+        val (dua, sabrId) = content().collections.map { it.id }
+        actions.setCollected(listOf(sabr, kursi), sabrId, collected = true)
+        actions.setCollected(listOf(sabr), dua, collected = true)
+        assertEquals(emptyMap(), opened(sabrId)?.notes)
+
+        notes.put(NotePlace.of(sabr), "ملاحظتي\nوسطرها الثاني")
+        // A note on a run that holds the ayah is the run's, not the ayah's.
+        notes.put(NotePlace(2, 250, 255), "على آيات تنتهي بآية الكرسي")
+        assertEquals(mapOf(sabr to "ملاحظتي"), opened(sabrId)?.notes)
+        assertEquals(mapOf(sabr to "ملاحظتي"), opened(dua)?.notes, "the note is the ayah's, not a collection's")
+
+        // Taken out of a collection and put back, the ayah still has its note; so has it once the collection is gone.
+        shelf.remove(sabrId, sabr)
+        assertEquals(emptyMap(), opened(sabrId)?.notes)
+        actions.setCollected(listOf(sabr), sabrId, collected = true)
+        assertEquals(mapOf(sabr to "ملاحظتي"), opened(sabrId)?.notes)
+        shelf.delete(sabrId)
+        assertEquals(listOf(NotePlace(2, 250, 255), NotePlace.of(sabr)).toSet(), content().notes.map { it.place }.toSet())
     }
 
     @Test

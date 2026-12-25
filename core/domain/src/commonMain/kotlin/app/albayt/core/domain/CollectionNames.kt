@@ -12,11 +12,7 @@ object CollectionNames {
      * [text] as the field holds it while it is typed: its first [MAX_LENGTH] characters, and never half of a
      * character that is written as two.
      */
-    fun typed(text: String): String {
-        if (text.length <= MAX_LENGTH) return text
-        val cut = if (text[MAX_LENGTH - 1].isHighSurrogate()) MAX_LENGTH - 1 else MAX_LENGTH
-        return text.substring(0, cut)
-    }
+    fun typed(text: String): String = text.firstCharacters(MAX_LENGTH)
 
     /**
      * The name as it is kept: without the spaces around it, and with one space where several were typed. Null when
@@ -32,7 +28,4 @@ object CollectionNames {
         val one = kept(first) ?: return false
         return one.equals(kept(second), ignoreCase = true)
     }
-
-    private fun shows(char: Char): Boolean =
-        !char.isWhitespace() && char.category != CharCategory.FORMAT && char.category != CharCategory.CONTROL
 }
