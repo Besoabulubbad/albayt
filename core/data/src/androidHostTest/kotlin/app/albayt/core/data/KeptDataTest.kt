@@ -10,6 +10,8 @@ import app.albayt.core.model.AyahKey
 import app.albayt.core.model.CollectedVerse
 import app.albayt.core.model.MonthCount
 import app.albayt.core.model.MushafPosition
+import app.albayt.core.model.Note
+import app.albayt.core.model.NotePlace
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.model.WordRange
 import app.albayt.core.quran.Join
@@ -18,6 +20,9 @@ import app.albayt.core.quran.SearchScope
 import app.albayt.core.quran.SearchTerm
 import app.albayt.core.quran.TermMode
 import app.albayt.core.testing.runAppTest
+import app.cash.sqldelight.db.AfterVersion
+import app.cash.sqldelight.db.QueryResult
+import app.cash.sqldelight.driver.android.AndroidSqliteDriver
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -42,6 +47,10 @@ import kotlin.time.Instant
  * opens it as it is wired today (the two Koin modules, nothing replaced but the clock and the threads), and every
  * row is read back through today's repositories: at once, after more is kept, and after the process is killed
  * without anything being closed.
+ *
+ * Schema 1 is carried to schema 2 by migration 1, which adds the table of notes and moves no row: a phone at schema
+ * 1, in either of its kept forms, opens with every old row as it was and no note; a phone killed in the middle of
+ * that migration opens whole. A phone at schema 2 has its notes too.
  */
 class KeptDataTest : PlatformTest() {
 
@@ -51,6 +60,9 @@ class KeptDataTest : PlatformTest() {
     /** The app's one running process, and the database the last one opened. */
     private var running: App? = null
     private var lastOpened: UserDatabase? = null
+
+    /** What a killed process held open, kept so that nothing of it is closed while the test goes on. */
+    private val dead = mutableListOf<Any>()
 
     @AfterTest
     fun theProcessEnds() = kill()
@@ -71,9 +83,110 @@ class KeptDataTest : PlatformTest() {
         assertEquals(
             before,
             rows(),
-            "Opening a phone at $kept changed what it holds. While no migration moves a row, every row stays as it " +
-                "was; a migration that does move rows says here, row by row, what each becomes.",
+            "Opening a phone at $kept changed what it holds. Migration 1 adds the table of notes and moves no row, " +
+                "so every row stays as it was; a migration that does move rows says here, row by row, what each " +
+                "becomes.",
         )
+    }
+
+    // ---- Migration 1: schema 1 gains the table of notes
+
+    @Test
+    fun a_phone_at_schema_1_opens_with_every_row_it_had_and_an_empty_table_of_notes() = onEverySchema(1) { kept ->
+        aPhoneAt(kept)
+        val before = rows()
+        assertEquals(emptyList(), rows("SELECT name FROM sqlite_master WHERE name = 'note'"), "$kept has notes")
+
+        val app = openedByTodaysApp()
+        app.holdsAllThatWasKept(kept)
+
+        assertEquals(before, rows(), "A phone at $kept: the migration changed a row.")
+        assertEquals(listOf(listOf("0")), rows("SELECT count(*) FROM note"))
+        assertEquals(listOf(listOf(TODAY.toString())), rows("PRAGMA user_version"))
+        // The old column of a note inside a collection stays, with what it held: no column is dropped.
+        assertEquals(
+            listOf(listOf("أعود إليها"), listOf("ملاحظة قديمة")),
+            rows("SELECT note FROM collection_verse WHERE note IS NOT NULL ORDER BY added_at"),
+        )
+
+        // And a note written from then on is kept like everything else.
+        app.notes.put(NotePlace.of(KURSI), "أول ملاحظة بعد التحديث")
+        val again = killedAndStartedAgain()
+        again.holdsAllThatWasKept(kept, notes = listOf(Note(NotePlace.of(KURSI), "أول ملاحظة بعد التحديث", NOW_AT, NOW_AT)))
+    }
+
+    @Test
+    fun a_kill_in_the_middle_of_the_migration_leaves_the_file_whole() = onEverySchema(1) { kept ->
+        aPhoneAt(kept)
+        val before = rows()
+
+        // The app's own opening of the file, with its own migration, stopped where the table of notes is made and
+        // the file is not yet marked as carried forward: the disk as a kill at that moment leaves it.
+        var disk = emptyMap<String, ByteArray>()
+        val dying = AndroidSqliteDriver(
+            UserDatabase.Schema,
+            context,
+            USER_DATABASE,
+            callback = AndroidSqliteDriver.Callback(
+                UserDatabase.Schema,
+                AfterVersion(1) { driver ->
+                    val made = driver.executeQuery(
+                        identifier = null,
+                        sql = "SELECT count(*) FROM sqlite_master WHERE name = 'note'",
+                        mapper = { cursor -> QueryResult.Value(if (cursor.next().value) cursor.getLong(0) else null) },
+                        parameters = 0,
+                    ).value
+                    assertEquals(1L, made, "The migration had not made the table when the process was killed.")
+                    disk = onTheDisk()
+                },
+            ),
+        )
+        UserDatabase(dying).preferencesQueries.get("none").executeAsOneOrNull()
+        assertTrue(disk.isNotEmpty(), "The migration did not run: nothing was killed.")
+        dead += dying
+
+        val again = startedAgainOn(disk)
+        again.holdsAllThatWasKept(kept)
+        assertEquals("ok", rows("PRAGMA integrity_check").single().single())
+        assertEquals(before, rows(), "A phone at $kept, killed in the middle of the migration, lost or changed a row.")
+        assertEquals(listOf(listOf("0")), rows("SELECT count(*) FROM note"))
+        assertEquals(listOf(listOf(TODAY.toString())), rows("PRAGMA user_version"))
+
+        // The second start is not the one that loses it, and the phone keeps from then on.
+        again.notes.put(NotePlace.of(KURSI), "بعد الانقطاع")
+        val third = killedAndStartedAgain()
+        third.holdsAllThatWasKept(kept, notes = listOf(Note(NotePlace.of(KURSI), "بعد الانقطاع", NOW_AT, NOW_AT)))
+    }
+
+    @Test
+    fun a_deleted_note_s_words_leave_the_phone_s_files() = onEveryKeptSchema { kept ->
+        val app = aPhoneAt(kept).openedByTodaysApp()
+        val place = NotePlace(67, 1, 5)
+        app.notes.put(place, FIRST_WORDS.joinToString(" "))
+        app.notes.put(place, LATER_WORDS.joinToString(" "))
+        // The reading finds the note while it is kept, so finding nothing afterwards means something.
+        assertTrue(wordsOnTheDisk(LATER_WORDS).size > MOST, "The note is kept, and the reading does not find it.")
+
+        app.notes.delete(place)
+
+        // The row is deleted, not marked; and its bytes are in no file of the database, journal and log included.
+        assertEquals(emptyList(), rows("SELECT words FROM note WHERE surah = 67"))
+        assertEquals(emptyList(), wordsOnTheDisk(FIRST_WORDS + LATER_WORDS), "A phone at $kept: ${onTheDisk().keys}")
+        assertEquals("ok", rows("PRAGMA integrity_check").single().single())
+        app.holdsAllThatWasKept(kept)
+
+        // The next process finds the same: nothing it does on opening brings them back.
+        killedAndStartedAgain().holdsAllThatWasKept(kept)
+        assertEquals(emptyList(), wordsOnTheDisk(FIRST_WORDS + LATER_WORDS))
+    }
+
+    @Test
+    fun a_phone_at_schema_2_has_its_notes() = onEverySchema(2) { kept ->
+        val app = aPhoneAt(kept).openedByTodaysApp()
+        // The last changed first; a run of ayahs and one ayah inside it are two notes.
+        assertEquals(NOTES, app.notes.notes().first())
+        assertEquals(NOTES[1], app.notes.note(NotePlace(1, 1, 3)).first())
+        assertNull(app.notes.note(NotePlace.of(IKHLAS)).first())
     }
 
     @Test
@@ -101,6 +214,7 @@ class KeptDataTest : PlatformTest() {
         assertEquals(emptyList(), app.collections.collections().first())
         assertNull(app.reading.mushafPosition().first())
         assertEquals(emptyList(), app.searches.recent().first())
+        assertEquals(emptyList(), app.notes.notes().first())
 
         val saved = app.collections.ensureDefault()
         app.collections.setMembership(KURSI, setOf(saved))
@@ -150,8 +264,11 @@ class KeptDataTest : PlatformTest() {
 
     // ---- What the published versions wrote, and how today's app reads it
 
-    private suspend fun App.holdsAllThatWasKept(kept: File) {
+    private suspend fun App.holdsAllThatWasKept(kept: File, notes: List<Note> = notesOf(kept)) {
         val told = "A phone at ${kept.parentFile?.name}/${kept.name}"
+
+        // The notes: none on a phone that comes from schema 1, which had no table for them.
+        assertEquals(notes, this.notes.notes().first(), told)
 
         // The shelf: «محفوظاتي» with its two bookmarks, then «دراسة» with a quote and its note.
         assertEquals(
@@ -208,6 +325,11 @@ class KeptDataTest : PlatformTest() {
         searches.record(SearchQuery(listOf(SearchTerm("الفلق"))))
         preferences.put("reader.theme", "Light")
         preferences.put("reader.hideBars", "off")
+        notes.put(NotePlace.of(FALAQ), "ملاحظة جديدة على آية")
+        notes.put(NotePlace(113, 1, 5), "وملاحظة على السورة كلها")
+        notes.put(NotePlace.of(FALAQ), "ملاحظة جديدة على آية ، ثم زيادة")
+        notes.put(NotePlace(114, 1, 6), "تُكتب ثم تُحذف")
+        notes.delete(NotePlace(114, 1, 6))
     }
 
     private suspend fun App.holdsWhatWasKeptAfter() {
@@ -233,12 +355,16 @@ class KeptDataTest : PlatformTest() {
         assertEquals("Light", preferences.get("reader.theme"))
         assertEquals("off", preferences.get("reader.hideBars"))
         assertEquals("Narrow", preferences.get("reader.margins"))
+        assertEquals("ملاحظة جديدة على آية ، ثم زيادة", notes.note(NotePlace.of(FALAQ)).first()?.words)
+        assertEquals("وملاحظة على السورة كلها", notes.note(NotePlace(113, 1, 5)).first()?.words)
+        assertNull(notes.note(NotePlace(114, 1, 6)).first(), "a deleted note came back")
+        assertEquals(emptyList(), rows("SELECT words FROM note WHERE surah = 114"))
     }
 
     // ---- A phone, the app on it, and the kill
 
     /** A phone whose database a published version made: the kept schema under the app's own name, with [rows]. */
-    private fun aPhoneAt(kept: File, rows: List<Row> = ROWS): KeptDataTest {
+    private fun aPhoneAt(kept: File, rows: List<Row> = rowsOf(kept)): KeptDataTest {
         kill()
         putOnTheDisk(emptyMap())
         kept.copyTo(file)
@@ -271,6 +397,29 @@ class KeptDataTest : PlatformTest() {
     private fun onTheDisk(): Map<String, ByteArray> =
         file.parentFile?.listFiles { found -> found.name.startsWith(USER_DATABASE) }.orEmpty()
             .associate { it.name to it.readBytes() }
+
+    /**
+     * Which of [words] stand in any file of the database as the disk holds it now, as SQLite writes text. A long
+     * note is cut over several pages, so it is looked for word by word.
+     */
+    private fun wordsOnTheDisk(words: List<String>): List<String> {
+        val held = onTheDisk().values
+        return words.filter { word ->
+            listOf(Charsets.UTF_8, Charsets.UTF_16LE, Charsets.UTF_16BE).any { form ->
+                val bytes = word.toByteArray(form)
+                held.any { file -> file.holds(bytes) }
+            }
+        }
+    }
+
+    private fun ByteArray.holds(part: ByteArray): Boolean {
+        for (start in 0..size - part.size) {
+            var same = 0
+            while (same < part.size && this[start + same] == part[same]) same++
+            if (same == part.size) return true
+        }
+        return false
+    }
 
     /**
      * The process is killed: nothing is closed, nothing is flushed by the app, and the next process finds the files
@@ -313,6 +462,7 @@ class KeptDataTest : PlatformTest() {
         val reading: ReadingRepository = koin.get()
         val searches: SearchHistoryRepository = koin.get()
         val preferences: PreferencesRepository = koin.get()
+        val notes: NotesRepository = koin.get()
         val monthCount: MonthCountStore = koin.get()
         val usage: UsageStore = koin.get()
 
@@ -341,6 +491,13 @@ class KeptDataTest : PlatformTest() {
         kept.forEach { body(it) }
     }
 
+    /** On each kept form of schema [version]. */
+    private fun onEverySchema(version: Int, body: suspend (File) -> Unit) = runAppTest {
+        val kept = keptSchemas().filter { versionOf(it) == version }
+        assertTrue(kept.isNotEmpty(), "No kept schema of version $version was found under :core:database")
+        kept.forEach { body(it) }
+    }
+
     /** The rows of [sql], or of every table of the person's own, read from the file beside the app. */
     private fun rows(sql: String? = null): List<List<String?>> =
         SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
@@ -352,7 +509,10 @@ class KeptDataTest : PlatformTest() {
             if (sql != null) {
                 read(sql)
             } else {
-                TABLES.flatMap { table -> read("SELECT * FROM $table").map { listOf(table) + it }.sortedBy { "$it" } }
+                // A table the file does not have yet (the notes, before migration 1) has no rows.
+                val there = read("SELECT name FROM sqlite_master WHERE type = 'table'").map { it.single() }
+                TABLES.filter { it in there }
+                    .flatMap { table -> read("SELECT * FROM $table").map { listOf(table) + it }.sortedBy { "$it" } }
             }
         }
 
@@ -379,6 +539,7 @@ class KeptDataTest : PlatformTest() {
         val TABLES = listOf(
             "collection",
             "collection_verse",
+            "note",
             "preference",
             "reading_position",
             "reading_time",
@@ -387,6 +548,18 @@ class KeptDataTest : PlatformTest() {
         )
 
         fun at(millis: Long): Instant = Instant.fromEpochMilliseconds(millis)
+        val NOW_AT: Instant = at(NOW)
+
+        /**
+         * The words of a note that is written, changed and deleted: its first form, and a later one about as long as
+         * a note may be, which SQLite spreads over more than one page. No word of them stands anywhere else in the
+         * file, and none is the Quran's.
+         */
+        val FIRST_WORDS: List<String> = (1..12).map { "مسودة$it" }
+        val LATER_WORDS: List<String> = (100..320).map { "محذوفة$it" }
+
+        /** More than this many of the later form's words are found wherever its bytes are. */
+        const val MOST = 150
 
         /** The searches a person made, oldest first, as LocalSearchHistoryRepository has stored them since v0.1.0. */
         val SEARCHES = listOf(
@@ -465,6 +638,41 @@ class KeptDataTest : PlatformTest() {
             Row("INSERT INTO search_history (query, searched_at) VALUES (?, ?)", listOf(stored, 9_000 + i))
         } + PREFERENCES.map { (key, value) ->
             Row("INSERT INTO preference (key, value) VALUES (?, ?)", listOf(key, value))
+        }
+
+        /** The schema's version today: what every phone is at once today's app has opened it. */
+        val TODAY: Long = UserDatabase.Schema.version
+
+        fun versionOf(kept: File): Int = kept.nameWithoutExtension.toInt()
+
+        /**
+         * The notes of a phone at schema 2, as today's app reads them: the last changed first. Schema 1 had no
+         * table for them.
+         */
+        val NOTES = listOf(
+            Note(NotePlace(2, 255, 255), "أعظم آية ، أحفظها", at(10_000), at(12_000)),
+            Note(NotePlace(1, 1, 3), "ملاحظة على الآيات الثلاث\nفي سطرين", at(11_000), at(11_000)),
+            Note(NotePlace(1, 2, 2), "ملاحظة على الثانية وحدها", at(10_500), at(10_500)),
+        )
+
+        fun notesOf(kept: File): List<Note> = if (versionOf(kept) >= 2) NOTES else emptyList()
+
+        private const val NOTE =
+            "INSERT INTO note (surah, from_ayah, to_ayah, words, written_at, changed_at) VALUES (?, ?, ?, ?, ?, ?)"
+
+        /** A phone's rows at the schema of [kept]: what schema 1 held, and from schema 2 the notes. */
+        fun rowsOf(kept: File): List<Row> = ROWS + notesOf(kept).map { note ->
+            Row(
+                NOTE,
+                listOf(
+                    note.place.surah,
+                    note.place.fromAyah,
+                    note.place.toAyah,
+                    note.words,
+                    note.writtenAt.toEpochMilliseconds(),
+                    note.changedAt.toEpochMilliseconds(),
+                ),
+            )
         }
 
         /** Every kept schema under `:core:database`, found as SQLDelight's own check finds them, oldest first. */
