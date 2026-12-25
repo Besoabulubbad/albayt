@@ -14,6 +14,10 @@
 - **A page arrives lighter** ("this app must be very wise for performance and feel"). What each page costs when it arrives is now measured on the developer's machine, frame by frame, and three faults were removed: a downloaded font was read from its file again on every arrival; the reader composed three pages in one frame where one is seen; a reader's page was laid out twice, first in the stand-in font. Whether a phone still drops a frame is not known: it needs a phone.
 - **A sheet's dimming reaches behind the status bar,** on every page.
 
+**Tried before it was sent** (25 December, the published file on the emulator, light look): an older build updated itself to it; the smoke flow passed; the empty shelf's «افتح المصحف» opened the Mushaf; an ayah was marked and found on the shelf; a recitation was started from an ayah and went on to the next ones, with the bar's five controls and its close; the small player was there on the shelf and on the main page, not on حسابي, and its close ended the recitation.
+
+**Measured again, the same way as 0.11.0** (emulator, published build, nothing else running; main page into قُرآن and back, twenty times, twice): 14.0% and 13.6% of frames slower than a frame, median 20 and 18 ms, 99th percentile 46 and 38 ms; scrolling the index 3.7%. **No better than 0.11.0 for this pair of pages:** what was removed weighed on the reader and on the font, and what is left here is the arriving page's own first composition, its data's frame, and the taking down of the page that left. The bar "no dropped frames" is still not met on the emulator, and a phone has not been measured.
+
 Under the hood: **the radio's player** (stage 4): it joins a station where the air is, follows it from surah to surah and around the loop, and **only one sound plays at a time**. Nothing in the app starts the radio yet.
 
 Before it, **version 0.11.0** (25 December 2026, early morning), built through the night of 24 December while the owner slept ("you decide what to do ... I wake tomorrow with results"). It is the largest so far. What a person sees:
