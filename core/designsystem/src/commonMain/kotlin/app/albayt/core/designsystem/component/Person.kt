@@ -74,7 +74,8 @@ enum class PersonMic { Open, Closed }
 /**
  * A role, as its tag says it (A1b's caption: "«قارئ», «مشرف», «مشرف أول» or «مالك»"; ADR 0040's levels, with the
  * owners of ADR 0041). A member and a visitor hold none and have no tag. The first owner's tag is an owner's: the
- * board draws no other.
+ * board draws no other. A role is named as a role, in one word for everyone who holds it, never as a description
+ * of the person: no «مشرفة», whatever the board writes (the owner, 26 December 2026).
  */
 enum class PersonRole(internal val word: StringResource) {
     Reciter(Res.string.person_role_reciter),
@@ -292,7 +293,7 @@ fun Tag(text: String, modifier: Modifier = Modifier) {
 }
 
 /**
- * A role's tag beside a name (A1b, O3, O4, L4a): [role] in the board's word for it. One word for each role, whoever
+ * A role's tag beside a name (A1b, O3, O4, L4a): [role] in the board's word for it, the same word for everyone who
  * holds it. Whether a person holds a role is the service's to say; this shows the one it is given.
  */
 @Composable

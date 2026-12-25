@@ -3,6 +3,8 @@ package app.albayt.core.designsystem.component
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -45,7 +47,8 @@ class HeadAct(val label: String, val onClick: () -> Unit)
  * under it. It shows what it is given: who may see a full name or an email is the service's to decide, and the
  * screen's to pass on or not.
  *
- * - **[line]**, in `meta`: since when (A1), or the full name (O4).
+ * - **[line]**, in `meta`: since when (A1: «في البيت منذ مارس ٢٠٢٦», which holds for anyone, where the board writes
+ *   «عضوة منذ …»), or the full name (O4).
  * - **[latin]**, in `meta`: the sign-in email (O4, for an owner), set left to right and kept at the start side; a
  *   long one breaks where it must.
  * - **[number]**, in `caption`: the account's number («رقم الحساب …»). With [copy] it ends in the copy mark and the
@@ -122,13 +125,19 @@ private fun HeadCircle(name: String, number: Int?, act: HeadAct?) {
 
 /**
  * A person's name with their role's tag after it, 6 apart: in `title` at the head of a page, in `label` in a row.
- * A long name wraps and the tag stays beside it.
+ * A name too long to leave the tag its room keeps the whole width, and the tag goes under it, at the start: a name
+ * is never squeezed by its tag.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun NameAndTag(name: String, role: PersonRole?, title: Boolean = false) {
     val style = if (title) AppTheme.text.title else AppTheme.text.label
-    Row(horizontalArrangement = Arrangement.spacedBy(Space.s6), verticalAlignment = Alignment.CenterVertically) {
-        BasicText(name, style = style.copy(color = AppTheme.colors.text), modifier = Modifier.weight(1f, fill = false))
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(Space.s6),
+        verticalArrangement = Arrangement.spacedBy(Space.s2),
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicText(name, style = style.copy(color = AppTheme.colors.text))
         if (role != null) RoleTag(role)
     }
 }
@@ -175,7 +184,9 @@ private fun NumberToCopy(number: String, copy: HeadAct) {
             .padding(top = Space.s2)
             .layout { measurable, constraints ->
                 val line = measurable.minIntrinsicHeight(constraints.maxWidth)
-                val target = measurable.measure(constraints.copy(minHeight = Size.tapTarget.roundToPx()))
+                // 48 to touch, or as much of it as there is room to measure in.
+                val least = Size.tapTarget.roundToPx().coerceAtMost(constraints.maxHeight)
+                val target = measurable.measure(constraints.copy(minHeight = least))
                 layout(target.width, line) { target.place(0, (line - target.height) / 2) }
             }
             .tappable(RoundedCornerShape(Radius.small), Role.Button, copy.onClick, does = copy.label),

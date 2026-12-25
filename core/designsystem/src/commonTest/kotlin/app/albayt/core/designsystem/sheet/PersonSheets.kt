@@ -1,7 +1,6 @@
 package app.albayt.core.designsystem.sheet
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -36,19 +35,27 @@ import app.albayt.core.testing.SnapshotScreen
 /**
  * A person, as drawn (design v10 A1, A1b, A1c, A1d, O3, O4, and the people of L3c and M5): the circle in each of its
  * states, the 36 pictures, the role's tag, the picker, the account's head and a person's row. Sample data only: the
- * names, numbers and addresses are the board's own examples. Light and dark at 100, 130 and 200 %, also at 320 dp;
- * the picker also as a whole page on a phone on its side and on a tablet.
+ * names, numbers and addresses are the board's own examples, and no line follows a person's gender (the owner,
+ * 26 December 2026): «في البيت منذ …» where the board writes «عضوة منذ …». Light and dark at 100, 130 and 200 %,
+ * also at 320 dp; the picker also as a whole page on a phone on its side and on a tablet.
+ *
+ * A picture here is never taller than the phone it is drawn on, so nothing is cut out of sight: the pieces are
+ * spread over cases that each fit, and the picker, which is taller than a phone, is drawn as its page opens and
+ * again scrolled to its end.
  */
 internal val personSnapshots = listOf(
     SnapshotCase("personCircles", fullMatrix = true) { CirclesSheet() },
-    // Every picture at the three sizes a circle has: 32 is the smallest a person is shown at.
-    SnapshotCase("personPictures") { PicturesSheet() },
+    // Every picture at each size a circle has: 32 is the smallest a person is shown at.
+    SnapshotCase("personPictures") { PicturesSheet(PersonCircleSize.Small, PersonCircleSize.Medium) },
+    SnapshotCase("personPicturesLarge") { PicturesSheet(PersonCircleSize.Large) },
     SnapshotCase("roleTags", fullMatrix = true) { TagsSheet() },
-    SnapshotCase("picturePicker", fullMatrix = true) { PickerSheet(chosen = CHOSEN) },
+    SnapshotCase("picturePicker", fullMatrix = true, screen = SnapshotScreen.Page) { PickerPageSheet(atItsEnd = false) },
+    SnapshotCase("picturePickerEnd", fullMatrix = true) { PickerPageSheet(atItsEnd = true) },
     // The board's own state: nobody has chosen, and nothing is marked.
-    SnapshotCase("picturePickerLetter") { PickerSheet(chosen = null) },
-    SnapshotCase("picturePickerPage", screen = SnapshotScreen.Page) { PickerPageSheet() },
-    SnapshotCase("accountHead", fullMatrix = true) { HeadsSheet() },
+    SnapshotCase("picturePickerLetter") { PickerPageSheet(atItsEnd = false, chosen = null) },
+    SnapshotCase("accountHead", fullMatrix = true) { OwnHeadsSheet() },
+    SnapshotCase("personHead", fullMatrix = true) { OthersHeadsSheet() },
+    SnapshotCase("accountRows", fullMatrix = true) { AccountsSheet() },
     SnapshotCase("personRows", fullMatrix = true) { RowsOfPeopleSheet() },
 )
 
@@ -106,14 +113,14 @@ private fun CirclesSheet() = Column(
     }
 }
 
-/** All 36, by number, at 32, then at 40, then at 52. */
+/** All 36, by number, at each of [sizes]. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun PicturesSheet() = Column(
+private fun PicturesSheet(vararg sizes: PersonCircleSize) = Column(
     Modifier.padding(Space.s16),
     verticalArrangement = Arrangement.spacedBy(Space.s20),
 ) {
-    PersonCircleSize.entries.forEach { size ->
+    sizes.forEach { size ->
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(Space.s8),
             verticalArrangement = Arrangement.spacedBy(Space.s8),
@@ -139,45 +146,41 @@ private fun TagsSheet() = Column(Modifier.padding(Space.s16), verticalArrangemen
     }
 }
 
+/**
+ * A1c whole: the page's bar and its opening lines, then the picker. It is taller than a phone, so the page scrolls:
+ * it is drawn as it opens, or [atItsEnd].
+ */
 @Composable
-private fun PickerSheet(chosen: Int?) = PicturePicker(
-    name = SALMA,
-    chosen = chosen,
-    onChoose = {},
-    letterTitle = "حرف اسمك",
-    letterLine = "يظهر ما لم تختر صورة",
-)
-
-/** A1c whole: the page's bar and its opening lines, then the picker, scrolling where the screen is short. */
-@Composable
-private fun PickerPageSheet() = BoxWithConstraints {
-    val scroll = if (constraints.hasBoundedHeight) Modifier.verticalScroll(rememberScrollState()) else Modifier
-    Column {
-        TopBar(title = "صورتك", back = TopBarBack("رجوع", noop))
-        Column(scroll) {
-            BasicText(
-                "يراها الناس مع اسمك في المحادثة وعلى المنصة. اختر ما يشبهك ، أو شيئًا تحبه.",
-                style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted),
-                modifier = Modifier.padding(start = Space.s20, end = Space.s20, bottom = Space.s10),
-            )
-            PickerSheet(chosen = CHOSEN)
-        }
+private fun PickerPageSheet(atItsEnd: Boolean, chosen: Int? = CHOSEN) = Column {
+    TopBar(title = "صورتك", back = TopBarBack("رجوع", noop))
+    Column(Modifier.verticalScroll(rememberScrollState(if (atItsEnd) Int.MAX_VALUE else 0))) {
+        BasicText(
+            "يراها الناس مع اسمك في المحادثة وعلى المنصة. اختر ما يشبهك ، أو شيئًا تحبه.",
+            style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted),
+            modifier = Modifier.padding(start = Space.s20, end = Space.s20, bottom = Space.s10),
+        )
+        PicturePicker(
+            name = SALMA,
+            chosen = chosen,
+            onChoose = {},
+            letterTitle = "حرف اسمك",
+            letterLine = "يظهر ما لم تختر صورة",
+        )
     }
 }
 
 /**
- * The head. A1: the person's own, with a letter, the number to copy and «عدّل». A1b: with a picture and a role.
- * O4: another person's, as an owner sees it, with the full name and the sign-in email. O4 as a «مشرف أول» sees it,
- * with no email. Then the longest name a person may choose, with a role.
+ * The person's own head. A1: with a letter, the number to copy and «عدّل». A1b: with a picture and a role. Then the
+ * longest name a person may choose, with a role and a long address, to see every line wrap.
  */
 @Composable
-private fun HeadsSheet() = Column {
+private fun OwnHeadsSheet() = Column {
     val copy = HeadAct("انسخ", noop)
     val picture = HeadAct("صورتك", noop)
     val edit = HeadAct("عدّل", noop)
     AccountHead(
         name = SALMA,
-        line = "عضو منذ مارس ٢٠٢٦",
+        line = "في البيت منذ مارس ٢٠٢٦",
         number = "رقم الحساب ٤٨٢١٧٧٣٠",
         copy = copy,
         picture = picture,
@@ -188,13 +191,31 @@ private fun HeadsSheet() = Column {
         name = SALMA,
         pictureNumber = CHOSEN,
         role = PersonRole.Moderator,
-        line = "عضو منذ مارس ٢٠٢٦",
+        line = "في البيت منذ مارس ٢٠٢٦",
         number = "رقم الحساب ٤٨٢١٧٧٣٠",
         copy = copy,
         picture = picture,
         edit = edit,
     )
     Divider()
+    AccountHead(
+        name = "عبد الرحمن بن عبد العزيز الأول",
+        role = PersonRole.SeniorModerator,
+        line = "في البيت منذ مارس ٢٠٢٦",
+        latin = "abdulrahman.abdulaziz.the.first@mail.example.com",
+        number = "رقم الحساب ٤٨٢١٧٧٣٠",
+        copy = copy,
+        picture = picture,
+        edit = edit,
+    )
+}
+
+/**
+ * Another person's head. O4 as an owner sees it: the full name and the sign-in email. O4 as a «مشرف أول» sees it:
+ * no email. O4c: an owner's.
+ */
+@Composable
+private fun OthersHeadsSheet() = Column {
     AccountHead(
         name = "أبو يوسف",
         pictureNumber = MODERATOR_PICTURE,
@@ -205,48 +226,48 @@ private fun HeadsSheet() = Column {
     )
     Divider()
     AccountHead(
-        name = "عبد الله",
-        role = PersonRole.Owner,
-        line = "عبد الله الحسن",
+        name = "أبو يوسف",
+        pictureNumber = MODERATOR_PICTURE,
+        role = PersonRole.Moderator,
+        line = "أحمد سليم",
         number = "رقم الحساب ٣٣٠٩١٢٤٨ ، منذ مارس ٢٠٢٦",
     )
     Divider()
     AccountHead(
-        name = "عبد الرحمن بن عبد العزيز الأول",
-        role = PersonRole.SeniorModerator,
-        line = "عضو منذ مارس ٢٠٢٦",
-        latin = "abdulrahman.abdulaziz.the.first@mail.example.com",
-        number = "رقم الحساب ٤٨٢١٧٧٣٠",
-        copy = copy,
-        picture = picture,
-        edit = edit,
+        name = "عبد الله",
+        role = PersonRole.Owner,
+        line = "عبد الله الحسن",
+        latin = "abdullah@example.com",
+        number = "رقم الحساب ٣٣٠٩١٢٤٨ ، منذ مارس ٢٠٢٦",
+    )
+}
+
+/** O3, the accounts as an owner sees them: each role, a person with a picture, and a hidden email. */
+@Composable
+private fun AccountsSheet() = RowList {
+    Account("عبد الله", PersonRole.Owner, "عبد الله الحسن", "abdullah@example.com")
+    Divider()
+    Account("ليلى", PersonRole.SeniorModerator, "ليلى منصور", "layla@example.com", picture = CHOSEN)
+    Divider()
+    Account("أبو يوسف", PersonRole.Moderator, "أحمد سليم", "ahmad@example.com", picture = MODERATOR_PICTURE)
+    Divider()
+    Account("عنان المصري", PersonRole.Reciter, "عنان المصري", "anan@example.com")
+    Divider()
+    PersonRow(
+        name = SALMA,
+        lines = listOf("سلمى خالد", "بريد مخفي ، ٤٨٢١٧٧٣٠"),
+        account = true,
+        trailing = RowTrailing.Chevron,
+        onClick = noop,
     )
 }
 
 /**
- * People in lists. O3, the accounts as an owner sees them: each role, a hidden email, a person with a picture. O3b,
- * as a «مشرف أول» finds them: no email. Then the rows of a live's list (M5), in a sheet: a person who asks, with the
- * row's one button, and who is speaking.
+ * O3b, the people a «مشرف أول» finds: no email. Then the rows of a live's list (M5), in a sheet: a person who asks,
+ * with the row's one button; who is speaking, with the ring; and a person on the stage.
  */
 @Composable
 private fun RowsOfPeopleSheet() = Column(verticalArrangement = Arrangement.spacedBy(Space.s12)) {
-    RowList {
-        Account("عبد الله", PersonRole.Owner, "عبد الله الحسن", "abdullah@example.com")
-        Divider()
-        Account("ليلى", PersonRole.SeniorModerator, "ليلى منصور", "layla@example.com", picture = CHOSEN)
-        Divider()
-        Account("أبو يوسف", PersonRole.Moderator, "أحمد سليم", "ahmad@example.com", picture = MODERATOR_PICTURE)
-        Divider()
-        Account("عنان المصري", PersonRole.Reciter, "عنان المصري", "anan@example.com")
-        Divider()
-        PersonRow(
-            name = SALMA,
-            lines = listOf("سلمى خالد", "بريد مخفي ، ٤٨٢١٧٧٣٠"),
-            account = true,
-            trailing = RowTrailing.Chevron,
-            onClick = noop,
-        )
-    }
     RowList {
         Account("أبو يوسف", PersonRole.Moderator, "أحمد سليم", email = null)
         Divider()
@@ -255,7 +276,7 @@ private fun RowsOfPeopleSheet() = Column(verticalArrangement = Arrangement.space
     RowList(Modifier.padding(horizontal = Space.sheetPadding), inSheet = true) {
         PersonRow(
             name = "هدى",
-            lines = listOf("منذ دقيقة ، عضو منذ ٨ أشهر"),
+            lines = listOf("منذ دقيقة ، في البيت منذ ٨ أشهر"),
             trailing = RowTrailing.Button("اقبل", noop, filled = true),
         )
         Divider()

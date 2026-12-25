@@ -349,7 +349,7 @@ class PersonPiecesTest {
         const val HUDA = "هدى"
         const val ASKED = "منذ دقيقة"
         const val ACCEPT = "اقبل"
-        const val SINCE = "عضو منذ مارس ٢٠٢٦"
+        const val SINCE = "في البيت منذ مارس ٢٠٢٦"
         const val NUMBER = "رقم الحساب ٤٨٢١٧٧٣٠"
         const val ACCOUNT = "حسابي"
         const val COPY = "انسخ"

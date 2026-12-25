@@ -48,8 +48,9 @@
     <string name="person_picture_mountain">جبل</string>
     <string name="person_picture_star">نجمة</string>
 
-    <!-- A role's tag (A1b's caption: «قارئ», «مشرف», «مشرف أول» or «مالك»). One word for each role, whoever holds
-         it: the app asks nobody whether they are a man or a woman. -->
+    <!-- A role's tag (A1b's caption: «قارئ», «مشرف», «مشرف أول» or «مالك»). A role is named as a role, in one word
+         for everyone who holds it, never «مشرفة»: no line follows a person's gender (the owner, 26 December 2026;
+         docs/design-requests.md, "Three sets of words rewritten"). -->
     <string name="person_role_reciter">قارئ</string>
     <string name="person_role_moderator">مشرف</string>
     <string name="person_role_senior_moderator">مشرف أول</string>
