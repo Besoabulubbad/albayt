@@ -78,7 +78,6 @@ class NotesKilledJourneyTest {
         }
     }
 
-
     @get:Rule
     val compose = createEmptyComposeRule()
 
