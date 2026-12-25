@@ -46,6 +46,7 @@ val domainModule: Module = module {
     factoryOf(::ReaderSettings)
     factoryOf(::AppSettings)
     singleOf(::UsageCounting) // counts one opening each time the app starts
+    singleOf(::RoleHeld)
     factoryOf(::Listening)
     singleOf(::DeviceListeningChoices) bind ListeningChoices::class // keeps the Mushaf's parts it read
     factoryOf(::ListeningSettings)

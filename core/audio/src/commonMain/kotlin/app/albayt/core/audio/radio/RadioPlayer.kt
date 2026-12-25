@@ -116,7 +116,6 @@ class RadioPlayer(
     private val usage: RadioUsage = RadioUsage.None,
     private val choices: RadioChoices = RadioChoices.Default,
     private val steady: TimeSource.WithComparableMarks = TimeSource.Monotonic,
-    private val timeKnown: () -> Boolean = { true },
 ) {
     private val radio = MutableStateFlow<RadioState>(RadioState.Off)
 
@@ -128,15 +127,15 @@ class RadioPlayer(
     /**
      * The ayah on air while the station is heard, for the Mushaf page, which lights it and turns with it
      * (docs/specs/screens/reader.md, "The radio on the Mushaf page"). It is the ayah this phone's sound is in, by the
-     * timings the surah's file came with, and it is said only while that is the ayah on air:
-     * - while sound is heard ([RadioState.Playing]): not while it loads, and never once the radio is off or failed;
-     * - while this phone's sound is within [OFF_AIR_MAX_MS] of the air, as the schedule gives it: a phone left
-     *   further off until the surah's end hears another moment than the air's;
-     * - while [timeKnown] says the clock is one a server corrected (ADR 0052, "Whose clock"): on the phone's own
-     *   clock, which may be wrong, what this phone plays is not known to be what is on air.
+     * timings the surah's file came with, and it is said while sound is heard ([RadioState.Playing]): not while it
+     * loads, and never once the radio is off or failed.
      *
-     * Otherwise it is null, and nothing is lit: an ayah is never guessed. It is never sent, and the radio's own
-     * screens never show it.
+     * It is what THIS phone sounds, which is what the person follows with their eyes. It does not wait for the clock
+     * to be corrected, nor for the phone to be on the air to the second: a phone that plays a few seconds from the
+     * air, or on a clock no server has answered since the app started, still knows exactly which ayah it is
+     * sounding. (Until 0.14.1 it waited for both, and on the owner's phone nothing was ever lit: found on
+     * 26 December 2026.) Otherwise it is null and nothing is lit: an ayah is never guessed. It is never sent, and
+     * the radio's own screens never show it.
      */
     val ayahOnAir: Flow<AyahKey?> =
         combine(radio, heardAyah) { state, ayah -> ayah.takeIf { state is RadioState.Playing } }.distinctUntilChanged()
@@ -537,20 +536,16 @@ class RadioPlayer(
         // Sound is heard: a file lost after this is one more that may be opened anew.
         triedAgain = false
         // Said before the state, so that whoever reads the two together never has a new surah with an old ayah.
-        heardAyah.value = if (off) null else ayahHeard(seen.at)
+        heardAyah.value = ayahHeard(seen.at)
         radio.value = RadioState.Playing(station.id, seen.place.onAir())
         return !off
     }
 
     /**
      * The ayah the sound is in, by the timings the held file came with; what is recited before a surah's first
-     * ayah counts as its first ayah. Null when the clock is not known to be right, or the timings are not the held
-     * file's own.
+     * ayah counts as its first ayah. Null when the timings are not the held file's own.
      */
-    private fun ayahHeard(at: EnginePosition): AyahKey? {
-        if (!timeKnown()) return null
-        return heldFile?.takeIf { it.surah == held }?.ayahAt(at.ms)?.key
-    }
+    private fun ayahHeard(at: EnginePosition): AyahKey? = heldFile?.takeIf { it.surah == held }?.ayahAt(at.ms)?.key
 
     /** Asks the source for the next surah a little before its time, so the change waits for the file alone. */
     private fun askAhead(place: RadioPlace) {

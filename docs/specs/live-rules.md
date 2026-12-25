@@ -2,7 +2,7 @@
 
 What a live is in, who is in it, and what each of them may ask of it in each state: the rules as `:core:live` builds them, in the form a person can read. The code is the same on the phone, which shows or hides a control, and where it is believed, which refuses ([ADR 0054](../adr/0054-accounts-roles-and-live-reminders-on-firebase.md)). It has no network, no clock of its own and no library.
 
-**Where this comes from.** The brief, sections 3 and 7.1 to 7.8 and 7.11; the answers, points 11 to 17 and round 2; [ADR 0038](../adr/0038-design-v10-answers.md), [ADR 0040](../adr/0040-roles-and-access.md), [ADR 0041](../adr/0041-round-2-and-the-apps-own-update.md) and [ADR 0054](../adr/0054-accounts-roles-and-live-reminders-on-firebase.md); [testing/live.md](../testing/live.md), whose layer 1 is this page's test plan. Where those are silent the code takes a proposal, and every one of them is marked **proposed** here and gathered in [the last part](#proposed). A proposal is engineering's reading, built so that the rules are whole; it is the owner's to change.
+**Where this comes from.** The brief, sections 3 and 7.1 to 7.8 and 7.11; the answers, points 11 to 17 and round 2; [ADR 0038](../adr/0038-design-v10-answers.md), [ADR 0040](../adr/0040-roles-and-access.md), [ADR 0041](../adr/0041-round-2-and-the-apps-own-update.md) and [ADR 0054](../adr/0054-accounts-roles-and-live-reminders-on-firebase.md); [testing/live.md](../testing/live.md), whose layer 1 is this page's test plan. Where those are silent the code takes a proposal, and every one of them is marked **proposed** here and gathered in [the last part](#proposed). A proposal is engineering's reading, built so that the rules are whole; it is the owner's to change, and what he has ruled since is under [Ruled](#ruled).
 
 **Not here.** Any screen, any server, the voice. The rules of verse tracking (its modes, its range, what an unsure engine shows) are `:core:tracking`'s; this page has only the place moved by hand.
 
@@ -42,7 +42,7 @@ A live starts in تلاوة with the chat off and its reciter alone on the stage
 | A member | Signed in, inside. Raises a hand, writes, asks, reports, blocks |
 | On the stage | Holds one of the nine seats, on the phone the request came from |
 | A moderator | A «مشرف» or a «مشرف أول» inside the live, and an owner (**proposed**). One who only listens from the card is not moderating |
-| The reciter | The person who set this live, while he holds the reciter's role. Another reciter in his live is a member |
+| The reciter | The person who set this live: a «قارئ», or an owner (**ruled**, 26 December 2026), while he holds a role that may recite. Another reciter in his live is a member, and another owner a moderator |
 | A removed person | Every request of theirs is refused until the live ends |
 
 A person may be in a live from any number of phones and is one person in it (**proposed**, the map's point 9). The rules know a person's role as the service gave it with the request; a change of role reaches a live at once, also for a person who asks nothing.
@@ -66,7 +66,8 @@ The first that applies is the answer.
 
 | Request | Who | When |
 |---|---|---|
-| Begin | The live's reciter, holding the role | Scheduled, or about to begin. Anyone else: "not the reciter"; without the role: "not a reciter" |
+| Set a live | A «قارئ»; an owner (**ruled**) | At any time. Anyone else: "not a reciter". Whoever sets it is its reciter |
+| Begin | The live's reciter, still a «قارئ» or an owner | Scheduled, or about to begin. Anyone else: "not the reciter"; with neither role any more: "not a reciter" |
 | Stop for a break | The reciter | تلاوة |
 | Play | The reciter | استراحة. In the same step the chat closes and every microphone but his closes |
 | End | The reciter | At any time. With the chat kept for two hours, or not |
@@ -114,6 +115,7 @@ The first that applies is the answer.
 - The messages stay in the live while the chat is off, and go when the live ends: at the end itself, or at the end of the kept chat.
 - No waiting between messages, and no guard against flooding is built.
 - The reciter holds, in his own live, what a moderator holds over people and messages (**proposed**; the documents give it to him over people, L3c, and are silent on messages). The nudge is the one thing he does not hold.
+- An owner who recites loses nothing an owner may do in a live: he holds a moderator's acts as an owner does anywhere, and they are the ones the reciter holds. Nobody mutes, takes down, stops or removes him, another owner neither.
 
 ### The place, the questions and the nudge
 
@@ -123,7 +125,7 @@ The first that applies is the answer.
 | Show an ayah («اعرضها») | The reciter | While reciting it is the fixed ayah of the next break, and nobody is told yet; in a break it is shown at once |
 | Ask about an ayah | Anyone inside | In both states. One for each person, ayah and subject; the subject must be one of the live's |
 | Take a question back | Whoever asked | For five seconds |
-| Nudge | A moderator | While reciting; one in ten seconds for each moderator; told to the reciter alone |
+| Nudge | A moderator | While reciting; one in ten seconds for each moderator; told to the reciter alone. An owner who recites: "not for the reciter" (a nudge is to him, and he does not nudge himself) |
 | Take a nudge back | The moderator | For five seconds; it does not allow another sooner |
 
 - **Listeners never see a guessed verse.** While reciting they are shown the place; in a break, the fixed ayah. Either was set by the reciter or a moderator, or it is nothing: a live has no place until one of them sets one.
@@ -146,7 +148,7 @@ The first that applies is the answer.
 
 **Who is a listener** (**proposed**; the map's point 34 found no definition): every person in the live other than its reciter, inside or from the card, signed in or not, on the stage or not, each counted once whatever the number of their phones.
 
-**A role that changes in the middle of a live** takes effect at once. A moderator who becomes a member loses the tools and keeps the seat. A reciter who loses the role while his live runs is a reciter who is away, from that second, and does not become this live's reciter again if the role returns (**proposed**, the map's point 18).
+**A role that changes in the middle of a live** takes effect at once. A moderator who becomes a member loses the tools and keeps the seat. A reciter who loses the role while his live runs is a reciter who is away, from that second, and does not become this live's reciter again if the role returns (**proposed**, the map's point 18). "The role" is either that may recite: an owner who is made a member while he recites is away from that second, and a «قارئ» whom the server makes an owner goes on reciting.
 
 **A live that repeats.** The hour is the reciter's local hour, so the rules keep his own day and the minute of it; which moment that is belongs to whoever knows his time zone. After a hizb comes the next, after a juz the hizb after its second, after the sixtieth the first (**proposed**). After a surah or a range the next hizb cannot be said without the Quran's data, and the service fills it.
 
@@ -196,6 +198,8 @@ Refused, each with its own reason:
 
 Every change that is given comes with its line for the record (who, to whom, from what, to what, when), and says whether it is quiet: a role lost is one quiet line, a role given is a line and a notification.
 
+**An owner needs no role to recite** (**ruled**): he sets and begins a live as an owner, and this table gives him nothing more for it. A person still holds one role.
+
 **The list of everyone** is the owners'. A «مشرف أول» has no list and finds one person at a time; he sees full names, and only owners see an email.
 
 ## The request to become a reciter
@@ -204,7 +208,7 @@ ADR 0054. Its states: being written, sent, in conversation, accepted, declined, 
 
 | Request | Who | When |
 |---|---|---|
-| Begin writing | A member, for themselves | With no request open; a week after a decline; at once after taking one back. A person who holds a role: refused (**proposed**: a person has one role, and theirs is taken) |
+| Begin writing | A member, for themselves | With no request open; a week after a decline; at once after taking one back. A person who holds a role: refused (**proposed**: a person has one role, and theirs is taken; an owner has no need to ask) |
 | Send | The person | While it is being written |
 | Read | The person; those who may give the reciter's role (an owner, a «مشرف أول») | The person at any time; the others once it is sent. A request still being written is its person's alone (**proposed**) |
 | Write in the conversation | Either side | While it is open (sent, or in conversation). The first message makes it "in conversation". The other side is told only that there is a message |
@@ -215,6 +219,58 @@ ADR 0054. Its states: being written, sent, in conversation, accepted, declined, 
 | Take back | The person | At any moment before an answer. It ends at once, and nothing of it can be read |
 
 Everyone else is refused everything, whatever the state. Nobody answers their own request.
+
+## An account, and the owner's page
+
+Added with the seam to the service ([realtime.md](realtime.md)), so that the stand-in and the service refuse with one reason.
+
+| Rule | What it says |
+|---|---|
+| The name people see (`nameRefusal`) | 2 to 30 characters (the answers, round 2), counted once the spaces around it are gone and every run of spaces inside it is one. It need not be unique. Nothing else is refused: what else a name may hold is not decided (the map's point 12) |
+| The picture (`pictureRefusal`) | None, or one of the 36 by its number |
+| The account number (`AccountNumber`) | Eight digits, the first not a zero (**proposed**, the map's point 6). Drawing it, at random and never twice, is the service's |
+| Deleting one's own account (`deleteRefusal`) | Anyone signed in but an owner, whose ownership is given up first (**proposed**, the map's point 7). So nobody removes the top owner this way either |
+| Holding a role (`holdsARole`) | A reciter, a moderator, a «مشرف أول», an owner, the top owner: the people who are never counted (ADR 0039) |
+
+**The owner's page** (`houseRefusal`): who may ask what of «إدارة البيت». Giving and taking a role is `changeRole`'s, above.
+
+| Ask | Who |
+|---|---|
+| The list of everyone | Owners |
+| Finding one person | Owners, and a «مشرف أول» |
+| The record of changes | Owners |
+| What is open, and opening or closing a part | Owners ("only owners see «مفتوح له»", O4) |
+
+Anyone else is refused: "needs an account" for someone signed out, "not for your role" otherwise.
+
+**A part of the app** is closed, open for the people named, or open for everyone (ADR 0040; `PartAccess`). "The people named ... must be signed in", so for someone signed out a part is open only when it is open for everyone. The parts are the service's data.
+
+## What a phone is sent
+
+The service holds the whole live. A phone is sent its cut for one person on one phone (`LiveState.seenBy`), and the cut is a rule like any other, made by the same function where it is believed.
+
+- **It cannot carry** who asked a question, who reported, or who set a place: none of its types has a field for them.
+- **Everyone is sent** the state, the count of listeners, the stage, the place as listeners are shown it, the ayat shown in the breaks, and how they themselves are in the live (their way in, their seat and whether it is on this phone, their raised hand, a stop on their writing, their removal, their own questions).
+- **The chat** is sent to a phone that is inside, a visitor's too (**proposed**, the map's point 10): without the hidden messages, and without those of the people this account blocked. A person's own report of a message is theirs to see. A phone listening from the card is sent none.
+- **Those who run the live** (the reciter and the moderators, inside and connected) are also sent the raised hands, the questions as counts by ayah and subject, the reported messages with how many reported each, the people reported and by how many, who was stopped from writing and who was removed.
+- **The ayah the reciter chose** for the next break is his alone until the break.
+
+**Who hears what is told** (`hears`): everyone in the live; those who run it; the reciter alone; one person. What is for the people who asked to be reminded, or for the service itself, is told outside the live.
+
+## The pass into the voice
+
+Who is given the pass into a live's sound (`voiceRefusal`): a phone the live holds, while it runs. Refused before it begins ("not begun"), for a removed person ("removed"), for a phone that is not in it or has dropped ("not in the live"), and once it ended, its kept chat included, which has no sound ("ended"). The pass into the room of a request to recite is the request's own rule, "enter the room".
+
+## Ruled
+
+What the owner has answered since the rules were first built. Each replaced a proposal, and the rules and their tests follow it.
+
+1. **An owner can recite** (26 December 2026: "Owner can"). Proposal 11 said that only a «قارئ» sets and begins a live, so that an owner, holding one role, could not recite. Now:
+   - An owner, the top owner among them, sets and begins a live without holding «قارئ», and is then that live's reciter, with everything the reciter may do: the button between تلاوة and استراحة, the end with its choice of the kept chat, the chat's switch, «اعرضها», the seat nobody takes and the microphone that stays open.
+   - He loses nothing an owner may do. In his own live that is a moderator's acts over people and messages, which the reciter holds too; the one thing left is the nudge, which is to the reciter and which he does not give himself.
+   - When his connection drops he is a reciter who is away: a break after ten seconds, the moderators hold his switch and may end the live, and with no other moderator in it the live ends by itself as any does. He is not the moderator who keeps his own live open.
+   - If he is made a member while he recites, he is away from that second and does not become that live's reciter again (the map's point 18, as for a «قارئ»).
+   - **Not asked, and so not given:** a «مشرف أول» and a «مشرف» cannot set or begin a live. A «قارئ» who is made one of them while he recites is a reciter no longer.
 
 ## Proposed
 
@@ -231,24 +287,29 @@ From the map of stage 5:
 7. **Point 37,** in part. The kept chat has no stage and no sound; the reciter and the moderators hold its switch; it ends at two hours, when one of them closes it, or when none of them is left in it.
 8. **Point 42,** in part. A scheduled live is about to begin, and reminded, ten minutes before its hour.
 9. **Point 43,** in part. The next portion of a repeating live is the hizb after the last one recited, the first when there is none.
+10. **Point 6,** in part. An account number is eight digits, the first not a zero.
+11. **Point 7,** in part. An owner's account is not deleted from the app.
+12. **Point 10,** in part. A visitor who is inside a live is sent its chat.
 
 This page's own:
 
-10. **An owner moderates a live he is in,** as a «مشرف أول» does by the brief's words.
-11. **Only a «قارئ» sets and begins a live.** A person holds one role, so an owner cannot recite: whether he should is a question for him.
-12. **The reciter holds a moderator's acts** over people and messages in his own live, but not the nudge.
-13. **A moderator's end keeps no chat.**
-14. **A reciter who leaves** without ending is a reciter whose connection dropped.
-15. **A reciter whose role was taken** does not become this live's reciter again if it returns.
-16. **In a break the place is not moved;** it is where the recitation left it.
-17. **A live nobody began** ends an hour after its hour, so that one that repeats goes on to its next time.
-18. **After the sixtieth hizb** comes the first.
-19. **The moderators a reciter names** in S1 are the people he asked to attend; the list gives nobody a tool.
-20. **Only a member asks to become a reciter,** and a request still being written is read by its person alone.
+13. **An owner moderates a live he is in,** as a «مشرف أول» does by the brief's words.
+14. ~~**Only a «قارئ» sets and begins a live.** A person holds one role, so an owner cannot recite: whether he should is a question for him.~~ Ruled on 26 December 2026: an owner can ([Ruled](#ruled), 1). A «قارئ» and an owner set and begin a live, and nobody else.
+15. **The reciter holds a moderator's acts** over people and messages in his own live, but not the nudge.
+16. **A moderator's end keeps no chat.**
+17. **A reciter who leaves** without ending is a reciter whose connection dropped.
+18. **A reciter whose role was taken** does not become this live's reciter again if it returns.
+19. **In a break the place is not moved;** it is where the recitation left it.
+20. **A live nobody began** ends an hour after its hour, so that one that repeats goes on to its next time.
+21. **After the sixtieth hizb** comes the first.
+22. **The moderators a reciter names** in S1 are the people he asked to attend; the list gives nobody a tool.
+23. **Only a member asks to become a reciter,** and a request still being written is read by its person alone.
+24. **The record of changes and the parts are the owners' to read;** a «مشرف أول» finds a person and reads neither.
+25. **No pass into the voice before a live begins,** its reciter's check before going live included: what S2 needs of the microphone is the phone's own.
 
 ## Left for the pieces that follow
 
 - The place the listening engine finds, and everything of its modes and its range: `:core:tracking`, which hands the live a place only when it is sure.
 - Whether an ayah exists in the Quran: the rules hold none of the Quran's data, and a place is checked where the text is.
-- What a phone is sent of a live: who asked a question, who reported and who set a place stay with the service (layer 2 of [testing/live.md](../testing/live.md)).
+- That the service sends a phone only its cut, proven from outside (layer 2 of [testing/live.md](../testing/live.md)). The cut itself is above, and the seam that carries it is [realtime.md](realtime.md).
 - What a name may be (the map's point 12), a visitor's pass (point 10), what a blocked person's voice does (point 40), and a guard against flooding the chat: not decided, not built.

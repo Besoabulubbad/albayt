@@ -37,7 +37,7 @@ Built in `:core:live`, with the rules themselves written out in [live-rules.md](
 
 Checked for every sequence of events a small live can produce (a reciter, two moderators, a few members, a visitor), and by generated sequences for larger ones:
 
-- **State:** only the reciter changes between تلاوة and استراحة, and ends the live.
+- **State:** only the reciter changes between تلاوة and استراحة, and ends the live. The reciter is whoever set the live: a «قارئ», or an owner, who needs no other role for it (the owner, 26 December 2026); every rule here is tested for both.
 - **Microphones:** in تلاوة every microphone but the reciter's is closed, and an open request is refused. Moving to تلاوة closes them all in the same step.
 - **The stage:** never more than nine with the reciter. A person joins it only after an accepted request. A moderator cannot mute or remove the reciter.
 - **Chat:** off until the reciter turns it on, in a break or while reciting. Pressing play turns it off. Nobody can write while it is off. A message is at most 300 characters. A person stopped from writing stays stopped until the live ends.
@@ -50,7 +50,13 @@ Checked for every sequence of events a small live can produce (a reciter, two mo
 - **Roles:** a visitor can listen and nothing else. A role is given only by an owner or by a moderator who holds the right to choose people; that right is given by an owner only; nobody changes their own role (ADR 0040).
 - **The list of accounts** is answered only to the roles allowed to see it.
 
+**What a phone is sent** is a rule too, and is tested here (`SeenTest`): for every kind of person in every state, the cut carries no name of who asked, who reported or who set a place; only a phone inside is sent the chat; only those who run the live are sent what running it needs; and the pass into the voice is for a phone that a running live holds. The account's rules and the owner's page are in `AccountsTest`, every role against every ask.
+
+**The seam to the service** ([realtime.md](../specs/realtime.md)) stands on these rules. Its contract (`RealtimeContract`, 36 promises) is asked of the stand-in on every PR, and a walk of ten phones holds every value of every state flow to the promises above. Neither is a test of the service: that is layer 2.
+
 ### 2. The service from outside
+
+The real service is first held to the seam's own contract, the same 36 promises the stand-in keeps, over its test house; then to what follows.
 
 A test client plays each role in each state and sends what that role may not send: open a microphone during the recitation, write while the chat is off, write more than 300 characters, report one message many times, accept its own request, nudge as a member, end the live while the reciter is present, act after being removed, ask who sent a question or a report, use an expired or borrowed pass.
 

@@ -55,15 +55,12 @@ internal fun pageOf(key: AyahKey): Int = when (key.surah) {
  *   ayah ten seconds long. When a test begins البقرة is on air, [intoMs] in: with nothing said, five seconds into
  *   its ayah 40, which is on page 40.
  * - **The clock** is the test's own time, and so is the sound's place while it plays.
- * - **[known]** says whether the radio's clock has been corrected (ADR 0052): while it has not, the radio plays
- *   and says no ayah.
  */
 internal class OnAirKit(scope: TestScope, intoMs: Long = (FIRST_AYAH - 1) * AYAH_MS + AYAH_MS / 2) {
     val sent = RecordingSink()
     val engine = RunningEngine(scope.testScheduler)
     val source = TenSecondAyahs()
     val quran = onePageAnAyah()
-    var known = true
 
     private val clock = SchedulerClock(scope.testScheduler)
     private val one = OneSound()
@@ -85,7 +82,6 @@ internal class OnAirKit(scope: TestScope, intoMs: Long = (FIRST_AYAH - 1) * AYAH
         usage = counts,
         choices = choices,
         steady = scope.testScheduler.timeSource,
-        timeKnown = { known },
     )
 
     val radio = Radio(player, SurahNames { NAMES[it] }, counts, choices)

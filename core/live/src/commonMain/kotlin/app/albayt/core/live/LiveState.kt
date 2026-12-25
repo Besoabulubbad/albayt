@@ -109,7 +109,7 @@ data class LiveState(
     /** The moment of the plan's day and minute, or null for a live that begins now. */
     val at: Moment?,
     val reciter: PersonId,
-    /** False once the reciter's role was taken from him (point 18): he is then a person like any other. */
+    /** False once he holds no role that may recite ([Role.recites], point 18): he is then a person like any other. */
     val reciterHolds: Boolean = true,
     val subjects: Set<SubjectId>,
     val numbers: LiveNumbers = LiveNumbers(),
