@@ -6,15 +6,15 @@
 
 ## Now
 
-**Version 0.12.0 is the newest early version** (25 December 2026). Three things the owner asked for on 24 December, built while he slept:
+**Version 0.12.0 is the newest early version** (25 December 2026). The shelf, and three things the owner asked for on 24 December, built while he slept:
+
+- **The shelf, «المرجعيات»** (Q1c, E1, and one collection of Q9): the index's third tab. The person's collections as cards, with «جديدة»; their bookmarks, newest first, each with its page and its day, and ayahs marked together shown as one row; the empty shelf with «افتح المصحف». A collection opens on its own page: its ayahs in the form the person chose for verses in lists, each with a menu to move it up or down or take it out, and the page's menu to rename or delete the collection. Deleting a collection never removes a bookmark. Not in it yet: notes, dragging, the chips, and a way in from حسابي. Decided by engineering that night, all logged under "Decided, not asked".
 
 - **The player** (ADR 0051; his words: "player design is not the best, with the x button. Also I can't stop player outside quran. Also player must not go with you outside quran too much I feel"). The reader's bar has five controls around play, and close sits small in its corner. The small player outside the reader has close in place of the next ayah. It shows on the main page and inside قُرآن only; on the Moon pages, حسابي and الإعدادات the sound goes on without it. **The cost:** the reader's bar is 98 dp tall on a phone where it was 75, since close has a whole target of its own; on the smallest phones the page's letters are about 6% smaller while a recitation plays. The shape is engineering's, and his to turn back.
 - **A page arrives lighter** ("this app must be very wise for performance and feel"). What each page costs when it arrives is now measured on the developer's machine, frame by frame, and three faults were removed: a downloaded font was read from its file again on every arrival; the reader composed three pages in one frame where one is seen; a reader's page was laid out twice, first in the stand-in font. Whether a phone still drops a frame is not known: it needs a phone.
 - **A sheet's dimming reaches behind the status bar,** on every page.
 
 Under the hood: **the radio's player** (stage 4): it joins a station where the air is, follows it from surah to surah and around the loop, and **only one sound plays at a time**. Nothing in the app starts the radio yet.
-
-**Being built:** the shelf, «المرجعيات», as the index's third tab, with one collection's page.
 
 Before it, **version 0.11.0** (25 December 2026, early morning), built through the night of 24 December while the owner slept ("you decide what to do ... I wake tomorrow with results"). It is the largest so far. What a person sees:
 
