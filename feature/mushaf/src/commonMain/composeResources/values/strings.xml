@@ -100,7 +100,7 @@
     <string name="reader_repeat_ayah">تكرار الآية</string>
     <string name="reader_repeat_surah">تكرار السورة</string>
     <string name="reader_speed">السرعة</string>
-    <string name="reader_stop_listening">إيقاف التلاوة</string>
+    <string name="reader_close_player">أغلق المشغّل</string>
     <string name="reader_speed_1">١×</string>
     <string name="reader_speed_125">١٫٢٥×</string>
     <string name="reader_speed_15">١٫٥×</string>

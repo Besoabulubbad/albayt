@@ -2,8 +2,14 @@ package app.albayt.core.designsystem.component
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -11,6 +17,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import app.albayt.core.designsystem.AppTheme
@@ -20,13 +28,17 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.math.abs
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The player bar (design v10 Q4, Z2, Z10), laid out for real and read from the semantics tree: six controls, each a
- * whole 48 target that shares its room with no other, on the narrowest phone and at the largest text; the caption on
- * its own line, or beside the controls from 420 of width; and × stops.
+ * The player bar (design v10 Q4, Z2, Z10, as ADR 0051 changed them), laid out for real and read from the semantics
+ * tree: five controls along one line with play in the middle; close apart from them, at the end of the caption's
+ * line; every one of the six a whole 48 target that shares its room with no other, on the narrowest phone and at the
+ * largest text; a caption that never runs under the close and is still heard whole; the caption beside the controls
+ * from 420 of width, with close last on that row; and close alone closes.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -42,7 +54,7 @@ class PlayerBarTest {
         onNext = { pressed += NEXT },
         onRepeat = { pressed += REPEAT },
         onSpeed = { pressed += SPEED },
-        onStop = { pressed += STOP },
+        onClose = { pressed += CLOSE },
     )
     private val labels = PlayerBarLabels(
         play = "شغّل",
@@ -55,14 +67,19 @@ class PlayerBarTest {
         repeatAyah = "تكرار الآية",
         repeatSurah = "تكرار السورة",
         speed = SPEED,
-        stop = STOP,
+        close = CLOSE,
     )
 
     /** The longest speed there is, so the widest the speed's control can ask to be. */
-    private val state = PlayerBarState(TITLE, RECITER, playing = true, RepeatMode.Off, speed = LONGEST_SPEED)
+    private fun state(title: String = TITLE) =
+        PlayerBarState(title, RECITER, playing = true, RepeatMode.Off, speed = LONGEST_SPEED)
 
-    private fun show(textScale: Float = 1f) {
-        compose.setContent { Scaled(textScale) { AppTheme { PlayerBar(state, actions, labels) } } }
+    /** The text size the bar is shown at: changed, the same bar is laid out again. */
+    private var scale by mutableFloatStateOf(1f)
+
+    private fun show(textScale: Float = 1f, title: String = TITLE) {
+        scale = textScale
+        compose.setContent { Scaled(scale) { AppTheme { PlayerBar(state(title), actions, labels) } } }
     }
 
     @Composable
@@ -71,73 +88,158 @@ class PlayerBarTest {
         CompositionLocalProvider(LocalDensity provides Density(density.density, textScale), content = content)
     }
 
-    /** The six controls in the board's order: by what they say, or by the speed's own text. */
+    /** The recitation's five controls in their order along the line: by what they say, or by the speed's own text. */
     private fun controls(): List<SemanticsNodeInteraction> = listOf(
         compose.onNodeWithContentDescription(REPEAT),
         compose.onNodeWithContentDescription(PREVIOUS),
         compose.onNodeWithContentDescription(PAUSE),
         compose.onNodeWithContentDescription(NEXT),
         compose.onNodeWithText(LONGEST_SPEED),
-        compose.onNodeWithContentDescription(STOP),
     )
+
+    private fun close(): SemanticsNodeInteraction = compose.onNodeWithContentDescription(CLOSE)
+
+    private fun SemanticsNodeInteraction.place(): Rect = getBoundsInRoot().rect()
 
     private fun DpRect.rect() = Rect(left.value, top.value, right.value, bottom.value)
 
-    /** Every control is a whole 48 target, inside the screen, and no two share a point. */
-    private fun assertSixWholeTargets() {
-        val screen = compose.onRoot().getBoundsInRoot().rect()
-        val targets = controls().map { it.getBoundsInRoot().rect() }
+    /** The five controls and close: each a whole 48 target, inside the screen, and no two share a point. */
+    private fun assertWholeTargetsThatShareWithNone() {
+        val screen = compose.onRoot().place()
+        val targets = (controls() + close()).map { it.place() }
         targets.forEachIndexed { index, target ->
-            assertTrue(target.width >= WHOLE && target.height >= WHOLE, "control $index is $target")
-            assertTrue(target.left >= screen.left && target.right <= screen.right, "control $index leaves the screen")
+            assertTrue(target.width >= WHOLE && target.height >= WHOLE, "target $index is $target")
+            assertTrue(target.left >= screen.left && target.right <= screen.right, "target $index leaves the screen")
         }
         for (a in targets.indices) {
             for (b in a + 1 until targets.size) {
                 assertTrue(
                     !targets[a].overlaps(targets[b]),
-                    "controls $a and $b share room: ${targets[a]} ${targets[b]}",
+                    "targets $a and $b share room: ${targets[a]} ${targets[b]}",
                 )
             }
         }
     }
 
-    @Test
-    @Config(sdk = [36], qualifiers = "w320dp-h640dp-xxhdpi")
-    fun on_the_narrowest_phone_six_whole_targets_fit_under_the_caption() {
-        show()
-        assertSixWholeTargets()
-        val title = compose.onNodeWithText(TITLE).getBoundsInRoot().rect()
-        val first = controls().first().getBoundsInRoot().rect()
-        assertTrue(title.bottom <= first.top, "the caption has its own line above the controls")
-        compose.onNodeWithText(RECITER).assertExists()
+    /**
+     * Five controls on one line, in their order from the start of the line (the right, in Arabic) to its end, the
+     * same room between each two, and play in the middle of the bar.
+     */
+    private fun assertFiveInOrderAroundPlay(spreadOverTheBar: Boolean) {
+        val five = controls().map { it.place() }
+        assertEquals(1, five.map { it.center.y }.distinct().size, "one line: $five")
+        val fromTheStart = five.map { it.center.x }
+        assertEquals(fromTheStart.sortedDescending(), fromTheStart, "repeat, previous, play, next, the speed")
+        val gaps = five.zipWithNext { nearer, further -> nearer.left - further.right }
+        assertTrue(gaps.all { abs(it - gaps.first()) <= PIXEL }, "the same room between each two: $gaps")
+        if (spreadOverTheBar) {
+            val screen = compose.onRoot().place()
+            assertTrue(gaps.first() >= COMFORTABLE, "the controls do not touch: $gaps")
+            assertEquals(screen.center.x, five[2].center.x, PIXEL, "play is the middle of the bar")
+        }
+    }
+
+    /** The caption's words end before the close begins, and all of the title is given to a screen reader. */
+    private fun assertTheCaptionKeepsClearOfTheClose(title: String) {
+        val close = close().place()
+        val words = listOf(compose.onNodeWithText(title), compose.onNodeWithText(RECITER))
+        words.forEach { word ->
+            val place = word.place()
+            // Arabic: the line runs from the right, and the close is at its end, on the left.
+            assertTrue(place.left >= close.right, "the caption runs under the close: $place, close $close")
+        }
+        val heard = compose.onNodeWithText(title).fetchSemanticsNode().config.getOrNull(SemanticsProperties.Text)
+        assertEquals(listOf(title), heard?.map { it.text }, "the title is heard whole")
     }
 
     @Test
     @Config(sdk = [36], qualifiers = "w320dp-h640dp-xxhdpi")
-    fun at_the_largest_text_the_six_targets_still_fit_the_narrowest_phone() {
+    fun on_the_narrowest_phone_five_controls_sit_under_the_caption_and_close_is_at_the_end_of_its_line() {
+        show()
+        assertWholeTargetsThatShareWithNone()
+        assertFiveInOrderAroundPlay(spreadOverTheBar = true)
+        val title = compose.onNodeWithText(TITLE).place()
+        val row = controls().first().place()
+        val close = close().place()
+        assertTrue(title.bottom <= row.top, "the caption has its own line above the controls")
+        assertTrue(close.bottom <= row.top, "close is not in the row of controls: $close over $row")
+        assertTrue(title.top >= close.top && title.bottom <= close.bottom, "close is on the caption's line")
+        // The end of the line: nothing of the bar is further that way than the close's target.
+        val furthest = controls().minOf { it.place().left }
+        assertEquals(furthest, close.left, PIXEL, "close is at the bar's end")
+        compose.onNodeWithText(RECITER).assertExists()
+        assertTheCaptionKeepsClearOfTheClose(TITLE)
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w320dp-h640dp-xxhdpi")
+    fun at_the_largest_text_the_targets_still_fit_the_narrowest_phone() {
         show(textScale = 2f)
-        assertSixWholeTargets()
+        assertWholeTargetsThatShareWithNone()
+        assertFiveInOrderAroundPlay(spreadOverTheBar = true)
         // The speed's text stopped growing where its target ends: it is not wider than 48.
-        val speed = compose.onNodeWithText(LONGEST_SPEED).getBoundsInRoot().rect()
+        val speed = compose.onNodeWithText(LONGEST_SPEED).place()
         assertEquals(TARGET, speed.width, HAIR, "the speed keeps to one target")
     }
 
     @Test
+    @Config(sdk = [36], qualifiers = "w320dp-h640dp-xxhdpi")
+    fun one_of_the_widest_captions_there_are_fits_the_narrowest_phone_whole_at_every_text_size() {
+        show(title = LONGEST_TITLE)
+        listOf(1f, 1.3f, 2f).forEach { size ->
+            scale = size
+            compose.waitForIdle()
+            assertWholeTargetsThatShareWithNone()
+            assertTheCaptionKeepsClearOfTheClose(LONGEST_TITLE)
+            assertFalse(isCut(LONGEST_TITLE), "at $size the title is drawn whole")
+        }
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w320dp-h640dp-xxhdpi")
+    fun a_caption_too_long_for_its_line_ends_in_an_ellipsis_before_the_close_and_is_heard_whole() {
+        show(title = TOO_LONG_TITLE)
+        listOf(1f, 1.3f, 2f).forEach { size ->
+            scale = size
+            compose.waitForIdle()
+            assertWholeTargetsThatShareWithNone()
+            assertTheCaptionKeepsClearOfTheClose(TOO_LONG_TITLE)
+            // The line cannot hold these words at any size: they were cut, which is what this test is about.
+            assertTrue(isCut(TOO_LONG_TITLE), "at $size the title ends in an ellipsis")
+        }
+    }
+
+    /** Whether the one line of [title] ends in an ellipsis, as the text engine laid it out. */
+    private fun isCut(title: String): Boolean {
+        val layout = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(title).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layout) }
+        return layout.single().isLineEllipsized(0)
+    }
+
+    @Test
     @Config(sdk = [36], qualifiers = "w844dp-h390dp-land-xxhdpi")
-    fun from_420_of_width_the_caption_sits_beside_the_controls() {
+    fun from_420_of_width_the_caption_sits_beside_the_controls_and_close_is_last_on_the_row() {
         show()
-        assertSixWholeTargets()
-        val title = compose.onNodeWithText(TITLE).getBoundsInRoot().rect()
-        val row = controls().first().getBoundsInRoot().rect()
+        assertWholeTargetsThatShareWithNone()
+        assertFiveInOrderAroundPlay(spreadOverTheBar = false)
+        val title = compose.onNodeWithText(TITLE).place()
+        val row = controls().first().place()
+        val close = close().place()
         assertTrue(title.top >= row.top && title.bottom <= row.bottom, "one row: $title beside $row")
+        assertEquals(row.center.y, close.center.y, PIXEL, "close is on that row")
+        assertTrue(controls().all { it.place().left >= close.right }, "and is the last thing on it")
+        assertTheCaptionKeepsClearOfTheClose(TITLE)
     }
 
     @Test
     @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
-    fun each_control_does_its_own_thing_and_the_x_stops() {
+    fun each_control_does_its_own_thing_and_close_alone_closes() {
         show()
         controls().forEach { it.performClick() }
-        assertEquals(listOf(REPEAT, PREVIOUS, PAUSE, NEXT, SPEED, STOP), pressed)
+        assertEquals(listOf(REPEAT, PREVIOUS, PAUSE, NEXT, SPEED), pressed)
+        close().performClick()
+        assertEquals(CLOSE, pressed.last())
+        assertEquals(1, pressed.count { it == CLOSE })
     }
 
     private companion object {
@@ -146,7 +248,19 @@ class PlayerBarTest {
         /** Bounds are read back from whole pixels, so a 48 target may read a hair under 48. */
         const val HAIR = 0.01f
         const val WHOLE = TARGET - HAIR
+
+        /** A pixel, at 3 pixels a dp, and a little for rounding. */
+        const val PIXEL = 0.4f
+
+        /** The least room between two controls for them to sit comfortably: the bar's own gap in its one-row form. */
+        const val COMFORTABLE = 8f
         const val TITLE = "البقرة ١٥٢"
+
+        /** One of the widest captions the app has: a long surah name with an ayah of three digits. */
+        const val LONGEST_TITLE = "المؤمنون ١١٨"
+
+        /** A caption longer than any the app has, so that the line cannot hold it: the bar takes any words. */
+        const val TOO_LONG_TITLE = "البقرة ١٥٢ ، آل عمران ٢٠٠ ، المؤمنون ١١٨"
         const val RECITER = "علي جابر"
         const val LONGEST_SPEED = "١٫٢٥×"
         const val PAUSE = "أوقف"
@@ -154,6 +268,6 @@ class PlayerBarTest {
         const val NEXT = "الآية التالية"
         const val REPEAT = "التكرار"
         const val SPEED = "السرعة"
-        const val STOP = "إيقاف التلاوة"
+        const val CLOSE = "أغلق المشغّل"
     }
 }

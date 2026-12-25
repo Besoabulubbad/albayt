@@ -35,21 +35,31 @@ Built 23 December 2026. The board draws it; these are the decisions on top of th
 
 **The dock (Q4b)**
 
-- It shows at the bottom of every screen while a recitation is under way, playing or paused, except on the Mushaf page, where the reader's own player bar takes that slot.
-- It has play or pause, the ayah being recited with the reciter under it, and the next ayah. A tap on the words opens the Mushaf at that ayah.
+Changed 25 December 2026 (ADR [0051](../adr/0051-the-player-closes-from-its-corner-and-the-dock-keeps-to-its-place.md)). The owner, from his phone, 24 December 2026: "Also I can't stop player outside quran. Also player must not go with you outside quran too much I feel. I'm not sure about this." The board's Q4b is no longer what is drawn.
+
+- **It has play or pause, the words, and close at its end.** The words are the ayah being recited with the reciter under it; a tap on them opens the Mushaf at that ayah. The next ayah is no longer here: it is one tap away, in the reader, with every other control.
+- **Close stops the recitation, and the dock goes,** whether the recitation was playing or paused. It is the same act as the close of the reader's player bar, and is counted the same: one `audio_stop` with the reason `user`. Its drawing is small and quiet (the × at 16, in `textMuted`), its target a whole 48, and a screen reader hears «أغلق المشغّل».
+- **It shows on the main page and on every page of قُرآن:** the index, the search, «التنزيلات», and the study pages and the shelf when they come. On the Mushaf page the reader's own player bar takes that slot, so the two never stack.
+- **It shows nowhere else:** not on the Moon's pages, حسابي, الإعدادات, «ما نحفظه عنك», «عن البيت», the sources, or the page of a required update. **The sound goes on there.** The nearest control is then one Back away, on the main page; on Android the phone's notification and lock screen hold play, pause and stop as well. This is the part the owner was unsure of, and the first thing to look at if he turns it back.
+- **One function says where it shows** (`dockShowsOn` in `app/shared`), with a line for every page of the app: a page added without one does not compile. Turning the decision back is a change to that function alone.
+- It shows while a recitation is under way, playing or paused, and takes the app's look.
 - **While the sound is being fetched** (owner, 23 December 2026), here and in the reader's player bar: from the tap until the first sound, a ring turns around the play button, and again whenever the sound stops to fetch more, or the next surah's file is on its way. The button is the pause for as long as the wish is to play, so a press while it loads pauses: what was being fetched stays ready and does not start by itself. A screen reader hears «يُحمَّل الصوت» as the button's state. With reduced motion the ring is still. A recitation that cannot be fetched says so as before, and the ring goes.
-- The radio and the live take the same slot with their stages. Only one sound plays at a time ("One sound" below).
+- The radio and the live take the same slot with their stages, each in its own place: ذِكر's pages and the main page. Only one sound plays at a time ("One sound" below).
 
 **The player bar in the reader (Q4)**
 
-Built 24 December 2026, as the board draws it.
+Built 24 December 2026 as the board draws it; changed 25 December 2026 (ADR [0051](../adr/0051-the-player-closes-from-its-corner-and-the-dock-keeps-to-its-place.md)). The owner, from his phone, 24 December 2026: "Also player design is not the best, with the x button." The board's Q4 is no longer what is drawn.
 
 - A caption says what is playing: the surah and the ayah («البقرة ١٥٢») and the reciter («علي جابر»).
-- Under it are six controls, each a whole 48 target, spread over the bar: repeat (off, the ayah, the surah), previous, play or pause, next, the speed (١×، ١٫٢٥×، ١٫٥×، ٠٫٧٥×), and × to stop and close. On the narrowest phone (320 dp) the six fit exactly, at every text size.
-- Where the bar is 420 dp wide or more (a phone on its side, a tablet) the caption sits beside the controls on one row.
-- **× replaces the long press** that used to stop the recitation: nothing in the reader's player exists only as a long press any more (brief, "Removed").
-- The speed's text follows the text size only as far as its target holds it, so a sixth control is never pushed off the bar.
-- **It takes the page's side** (25 December 2026): where «لون الصفحة» sets the page apart from the app, the bar is dark on a dark page and light on a light one, like everything else that stands on the paper («إعدادات القراءة», below). The dock under the other pages keeps the app's look.
+- **Under it are five controls, the recitation's alone,** each a whole 48 target, spread over the bar with play in the middle: repeat (off, the ayah, the surah), previous, play or pause, next, the speed (١×، ١٫٢٥×، ١٫٥×، ٠٫٧٥×). On the narrowest phone (320 dp) 13 lie between each two.
+- **Close is not in the row.** It sits at the end of the caption's line, in the bar's corner: the × drawn small and quiet (16, in `textMuted`), in a whole 48 target that shares its room with no other. It stops the recitation and closes the bar, as × did. A screen reader hears «أغلق المشغّل».
+- **The caption's line is 48 tall,** as tall as the close's target: a target of 48 in the corner cannot lie over the speed's target under it. So the bar is 98 tall at every text size (measured on its pictures); it was 75 at 100%, 82 at 130% and 93 at 200%. The page over it has that much less height while a recitation is under way. Measured at 100% ([quran.md](../testing/quran.md), "The page check"): on the two ordinary phones the page's own letters keep their size and its lines stand closer; on the narrowest phone (320 by 568) they are 6% smaller than under the bar before; a tablet and a phone on its side have the one-row bar, which is as tall as it was.
+- **The caption never runs under the close.** A title too long for its line ends in an ellipsis before it; a screen reader still hears it whole.
+- Where the bar is 420 dp wide or more (a phone on its side, a tablet) the caption sits beside the controls on one row, and close is the last thing on that row.
+- **Nothing in the reader's player exists only as a long press** (brief, "Removed"): close is a control of its own.
+- **No gesture closes the player.** A pull on the bar would sit beside the page's own swipes, and a recitation ended by a slip of the thumb is worse than one more button.
+- The speed's text follows the text size only as far as its target holds it, so it never takes the room of the control beside it.
+- **It takes the page's side** (25 December 2026): where «لون الصفحة» sets the page apart from the app, the bar is dark on a dark page and light on a light one, like everything else that stands on the paper («إعدادات القراءة», below). The dock keeps the app's look.
 
 **«استمع حتى» and «مؤقت النوم»: what the player does (Q5's two listening rows)**
 
@@ -204,7 +214,7 @@ Built 24 December 2026, as the board draws it; its two listening rows on 25 Dece
 - **«لون الصفحة» changes the Mushaf page's own colours, and nothing of the app's look.** «كالتطبيق» is the default: the page is light in a light app and dark in a dark one. «فاتح» and «داكن» give the page its light or dark set whatever the app's look (`mushafPage`, eight colours a side).
   - **With the page:** its paper and ink, the bands behind a selected and a recited ayah, the surah band, the frame of pages 1 and 2, the line over the page, the page bar, the line of the fonts' progress, and the top bar's icons, which are drawn on the paper.
   - **On the page's side too,** since they stand on the paper: the words and the button of a page that could not be opened, the focus ring of the top bar's controls, the ayah bar and the line of confirmation, which are filled with the ink of the ground under them, and the reader's player bar, which stands in the page's own column between the page and its page bar. On a dark page in a light app they look as they do in a dark app: a dark page does not carry a white player bar.
-  - **The app's look, as everywhere:** every sheet, «إعدادات القراءة» itself included. A sheet comes over the scrim, not on the paper. The dock under every other page is the app's too.
+  - **The app's look, as everywhere:** every sheet, «إعدادات القراءة» itself included. A sheet comes over the scrim, not on the paper. The dock is the app's too.
   - **Behind the phone's own bars,** in the reader, the ground is the page's paper in that colour, and the bars' icons are light on a dark page and dark on a light one. Outside the reader both are the app's, as before. On the iPhone the icons do not follow the page yet (below).
 - **«أبقِ الشاشة مضيئة» is on until the person turns it off.** While it is on, the phone does not dim or lock by itself as long as the reader is the screen in front.
   - It is let go the moment the reader is left (Back, or another page opened over it, such as the search or «التنزيلات»), the moment the app goes to the background, and the moment the switch is turned off. It is held again when the reader comes back to the front.
@@ -334,7 +344,7 @@ Built 24 December 2026, on what the app has today. The rules are the design's (t
 - **Every page but the reader keeps the phone layout, in a column in the middle, at most 560 dp wide.** The sides stay empty. The app's shell does it for every page, in one place, so a new page is in its column without doing anything. On a phone held upright the column is the whole screen and nothing changes.
 - **The reader fills the width,** as before: its page says so to the shell.
 - **The sides show the ground of the page:** the app's own, and the Moon pages' dark under a Moon page, where they come and go with the page.
-- **The dock keeps to the column** under every page (Z6: the bottom bar stays at the bottom of the column). The page of a required update (U4) is in the column too.
+- **The dock keeps to the column** under every page that has it (Z6: the bottom bar stays at the bottom of the column). The page of a required update (U4) is in the column too.
 - **No screen is locked to one direction.**
 
 **A short screen: under 480 dp of height**
@@ -511,7 +521,7 @@ Built 24 December 2026, in v10's look. What downloads, and how, is as before (AD
 
 Built 24 December 2026, as the board draws it, with what is written here on top. It is the first of the Moon pages. The month (H5), the next crescent (H6) and the notable moments (H10) followed the same day, then the moon with the sun (H8) and why it changes (H9), then where the moon is now (H7) and the reminders (H4c); each is written under it. With those the Moon page is whole.
 
-- **Always dark,** whatever look the person chose: the page, the phone's own bars over it, and the dock under it.
+- **Always dark,** whatever look the person chose: the page and the phone's own bars over it. No dock shows under the Moon's pages (ADR 0051; "The dock", above).
 - **Every number is computed on the phone** for the chosen city, and read again each minute while the page is on screen, since the moon moves.
 - **The moon** is drawn at its exact lit part, not in steps, and **has light** (owner, 24 December 2026): a soft light of its own colour around its lit part only, stronger the more of it is lit, none at new moon. Its two colours are as the design gives them. South of the equator it is drawn turned round.
 - **The moon passes over the top bar** when the page is pushed up (owner, 24 December 2026: "can't we make it overlay the top bar … literally go over it"). It is not cut by the bar: it rides over it and out of the top of the screen, while everything else on the page still ends at the bar. The back arrow and the bell stand beyond the moon's edge and are never covered; the page's name is, for the moment the moon passes it.

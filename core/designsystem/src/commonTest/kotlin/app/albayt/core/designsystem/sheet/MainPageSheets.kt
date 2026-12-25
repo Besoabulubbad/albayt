@@ -96,12 +96,28 @@ private fun MarkMessageSheet() = Column(verticalArrangement = Arrangement.spaced
 }
 
 private val dockLabels =
-    DockLabels(play = "شغّل", pause = "أوقف", next = "الآية التالية", loading = "يُحمَّل الصوت")
+    DockLabels(play = "شغّل", pause = "أوقف", close = "أغلق المشغّل", loading = "يُحمَّل الصوت")
 
+/** The dock (Q4b, ADR 0051) playing, and paused with no second line: play or pause, the words, and close. */
 @Composable
 private fun DockSheet() = Column {
-    Dock("البقرة ، الآية ١٥٢", playing = true, dockLabels, noop, noop, noop, line = "علي جابر ، تلاوة")
-    Dock("آل عمران ، الآية ٢٠٠", playing = false, dockLabels, noop, noop, noop)
+    Dock(
+        title = "البقرة ، الآية ١٥٢",
+        playing = true,
+        labels = dockLabels,
+        onPlayPause = noop,
+        onOpen = noop,
+        onClose = noop,
+        line = "علي جابر ، تلاوة",
+    )
+    Dock(
+        title = "آل عمران ، الآية ٢٠٠",
+        playing = false,
+        labels = dockLabels,
+        onPlayPause = noop,
+        onOpen = noop,
+        onClose = noop,
+    )
 }
 
 /** The sound is being fetched: the ring around the play button, held still so the picture is the same every time. */
@@ -112,8 +128,8 @@ private fun DockLoadingSheet() = Column {
         playing = true,
         labels = dockLabels,
         onPlayPause = noop,
-        onNext = noop,
         onOpen = noop,
+        onClose = noop,
         line = "علي جابر ، تلاوة",
         loading = true,
         reducedMotion = true,

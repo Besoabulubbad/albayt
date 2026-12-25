@@ -87,6 +87,25 @@ Run for the first time on 24 December 2026, it found three kinds of fault on rea
 - **The narrowest phone and the 560 column,** where every page is fitted to its height: every page still, by less at 200% (the narrowest phone, the page's own font: 57 pixels become 53; under the old bars 60 became 44).
 - **At 100% the page's lines have 21 dp less height** than under the old bars, measured on pages 3, 50, 300 and 585 on four screens. On the two ordinary phones the letters are the same size as before, in both fonts, and the lines stand closer. On the narrowest phone the letters are 2.5 to 4.6% smaller, and 3.1% in the 560 column.
 
+**With the player bar of ADR 0051** (25 December 2026). On a phone the bar is 98 tall at every text size, since the line of its caption is as tall as the target of its close; it was 75 at 100%, 82 at 130% and 93 at 200%. Its one-row form, from 420 of width, has the height it had (58 at 100%). A whole run with the real fonts found the same one kind of fault and nothing else:
+
+- **The list grew in four places, all with the player open:** the stand-in font at 130% on the design's phone (590 pages, from 570) and on the owner's phone class (592, from 585), and at 200% on the design's phone (602, from 599); and, new, the pages' own fonts at 130% on the owner's phone class (602 pages). Nothing left the list.
+- **What the taller bar costs the page at 100%,** measured on pages 3 and 300, in the check's pixels (3 to a dp); the letters with no recitation, under the bar before, and under the bar now:
+
+  | Screen | Letters | No recitation | The bar before | The bar now |
+  |---|---|---|---|---|
+  | 320 by 568 | the page's own font | 56.86 | 46.88 | 43.96 (6.2% smaller than before) |
+  | 320 by 568 | the stand-in font | 38.45 | 31.37 | 29.30 (6.6% smaller) |
+  | 360 by 780 | the page's own font | 70.20 | 70.20 | 70.20 (the same; a line's share of the height is 110, was 116) |
+  | 360 by 780 | the stand-in font | 57.09 and 52.85 | 50.10 | 48.06 (4.1% smaller) |
+  | 390 by 844 | the page's own font | 76.33 | 76.33 | 76.33 (the same; a line's share is 124, was 127) |
+  | 390 by 844 | the stand-in font | 62.95 and 58.24 | 55.96 | 53.91 (3.7% smaller) |
+  | 560 by 800 | both | | | as before: the bar is in its one-row form |
+
+- **At larger text with the player open,** the pages' own fonts, on the same two pages: on the owner's phone class 70.20 at 100%, 70.02 at 130% and 67.10 at 200%; on the design's phone 76.33, 76.33 and 75.35; on the narrowest phone 43.96, 42.67 and 39.74.
+- **How "the bar before" was measured.** That bar is no longer in the tree. Its page is the page with no bar on a screen shorter by the room that bar took (232 pixels, read from its pictures). The same way gives the new bar's page exactly (300 pixels), letter for letter, on the three phones, so it is the layout that was measured and not an estimate. The probe that did it was not kept.
+- **None of this was looked at on a phone.**
+
 The check passes only while what it finds is exactly what is listed: a fault that is not listed fails it, and so does a listed fault that is gone, so mending one means taking it off the list. None of this has been looked at on a phone that showed the fault.
 
 **Its teeth**
