@@ -44,8 +44,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The app killed while a note is typed (docs/guides/quality-bar.md: "nothing the user typed is ever lost"), in the
- * real shell over the real Quran and the app's own database file.
+ * The phone turned, and the app killed, while a note is typed (docs/guides/quality-bar.md: "nothing the user typed
+ * is ever lost: drafts survive rotation, process death and leaving the screen"), in the real shell over the real
+ * Quran and the app's own database file. Leaving the screen is walked in `NotesJourneyTest`.
+ *
+ * A turned phone is Android's own doing, done here as Android does it: the screen is saved, destroyed and made anew,
+ * and what the app holds in memory across a turn is handed to the new screen.
  *
  * A process cannot be killed inside a test, so its death is made of what a death is:
  * - **Nothing of the dead process reaches the disk after the kill.** The database's files are taken as the disk
@@ -72,6 +76,30 @@ class NotesKilledJourneyTest {
     fun close() {
         screen?.let { runCatching { it.pause().stop().destroy() } }
         runCatching { stopKoin() }
+    }
+
+    @Test
+    fun turning_the_phone_while_a_note_is_typed_loses_nothing_of_it() {
+        start()
+        openTheNoteOfTheSecondAyah()
+        field().performTextInput(TYPED)
+
+        // The phone is turned in the middle of a sentence, before the moment after the last key has passed.
+        turned()
+
+        // The same page, with what was typed in its field, and typing goes on from there.
+        see(WRITE)
+        assertEquals("الفاتحة ٢", title())
+        assertEquals(TYPED, typed())
+        field().performTextInput(" $MORE")
+        pass(NoteViewModel.KEEP_AFTER.inWholeMilliseconds + MARGIN)
+        until { onDisk() == "$TYPED $MORE" }
+        // Back leaves the note's page for the reader, as before the turn; and turned again there, it stays there.
+        back()
+        see(OF_ALL)
+        turned()
+        see(OF_ALL)
+        assertEquals("$TYPED $MORE", onDisk())
     }
 
     @Test
@@ -154,6 +182,17 @@ class NotesKilledJourneyTest {
         runBlocking { GlobalContext.get().get<PrepareQuran>()() }
     }
 
+    /**
+     * The phone is turned: Android saves the screen, destroys it and makes it anew, and hands the new one what the
+     * app holds across a turn (its ViewModels). The app then draws itself again.
+     */
+    private fun turned() {
+        val controller = checkNotNull(screen).recreate()
+        controller.get().setContent { App() }
+        screen = controller
+        compose.waitForIdle()
+    }
+
     /** The app goes behind another: it is paused, Android saves what it keeps of the screen, and it is stopped. */
     private fun leftForAnotherApp(): Bundle {
         val saved = Bundle()
@@ -206,7 +245,7 @@ class NotesKilledJourneyTest {
         compose.onNode(ayah).performSemanticsAction(SemanticsActions.OnClick)
         tap("المزيد")
         tap("ملاحظة")
-        see("اكتب ملاحظة على هذه الآية")
+        see(WRITE)
         until { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size == 1 }
     }
 
@@ -263,6 +302,7 @@ class NotesKilledJourneyTest {
         const val WIFI_ONLY = "على Wi-Fi فقط"
         const val OF_ALL = "من ٦٠٤"
         const val NOTE_MENU = "خيارات الملاحظة"
+        const val WRITE = "اكتب ملاحظة على هذه الآية"
 
         /** What the person was typing. */
         const val TYPED = "ما كنت أكتبه حين انقطع كل شيء"

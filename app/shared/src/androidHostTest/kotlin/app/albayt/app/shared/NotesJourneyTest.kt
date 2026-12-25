@@ -3,7 +3,6 @@ package app.albayt.app.shared
 import android.content.Context
 import android.os.Looper
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -17,7 +16,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
-import androidx.compose.ui.test.printToString
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.analytics.AnalyticsSink
 import app.albayt.core.data.NotesRepository
@@ -53,10 +51,9 @@ import kotlin.test.assertTrue
  * own kept data. An ayah is selected in the reader, «المزيد» leads to «ملاحظة», a note is typed with no button to
  * keep it, and the page is left; the shelf then shows it, it is opened and changed there, and deleted after its
  * question, and is gone from the shelf and from «المزيد». The same for a run of ayahs, with an ayah inside the run
- * keeping a note of its own; a note on an ayah of a collection, seen and written from the collection's page; and
- * the phone turned while a note is being typed.
+ * keeping a note of its own; and a note on an ayah of a collection, seen and written from the collection's page.
  *
- * The app killed while a note is typed is `NotesKilledJourneyTest`.
+ * The phone turned, and the app killed, while a note is typed are `NotesKilledJourneyTest`.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
@@ -285,38 +282,6 @@ class NotesJourneyTest {
         see(NOTES)
         noteRow("الفاتحة ٢", FIRST).assertExists()
         see("آيتان")
-    }
-
-    @Test
-    fun turning_the_phone_while_a_note_is_typed_loses_nothing_of_it() {
-        openTheFirstPage()
-        select(ayah = 2)
-        tap(MORE)
-        tap(NOTE)
-        see(WRITE_ONE)
-        field().performTextInput(FIRST)
-
-        // The phone is turned: Android makes the screen anew, and the app draws itself again from what it holds.
-        compose.activityRule.scenario.recreate()
-        compose.activityRule.scenario.onActivity { it.setContent { App() } }
-        compose.waitForIdle()
-
-        // The same page, with what was typed in its field; and typing goes on from there.
-        try {
-            until { shows(FIRST) }
-        } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
-            val roots = compose.onAllNodes(androidx.compose.ui.test.isRoot())
-            val seen = (0 until roots.fetchSemanticsNodes().size).joinToString("\n") { roots[it].printToString() }
-            throw AssertionError("after the turn the screen shows:\n$seen", e)
-        }
-        assertEquals(FIRST, typed())
-        field().performTextInput(" $SECOND")
-        aMomentPasses()
-        until { kept(NotePlace(1, 2, 2)) == "$FIRST $SECOND" }
-        // Back leaves the note's page for the reader, as before the turn.
-        back()
-        see(OF_ALL)
-        assertEquals(1, sent.events.count { it.startsWith("screen_view{screen_name=note") }, "one page, drawn twice")
     }
 
     // ---- The steps
