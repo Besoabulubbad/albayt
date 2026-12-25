@@ -3,8 +3,8 @@ package app.albayt.core.domain
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.AnalyticsConsent
 import app.albayt.core.analytics.AnalyticsEvent
+import app.albayt.core.analytics.IndexTabCode
 import app.albayt.core.analytics.KeptWaitingProblems
-import app.albayt.core.analytics.LockedPlace
 import app.albayt.core.analytics.ProblemPart
 import app.albayt.core.common.Cause
 import app.albayt.core.data.PreferencesRepository
@@ -65,7 +65,7 @@ class UsageCountingTest {
         assertFalse(usage.on.first())
         assertEquals(false, sent.enabled)
         assertEquals(1, sent.forgotten)
-        analytics.log(AnalyticsEvent.LockedTap(LockedPlace.Diyaa))
+        analytics.log(AnalyticsEvent.IndexTab(IndexTabCode.Shelf))
         assertTrue(sent.events.isEmpty(), "nothing is sent once it is off")
 
         val next = RecordingSink()
@@ -86,7 +86,7 @@ class UsageCountingTest {
 
         assertEquals(false, sent.enabled, "the counting stopped first")
         assertEquals(1, sent.forgotten)
-        analytics.log(AnalyticsEvent.LockedTap(LockedPlace.Diyaa))
+        analytics.log(AnalyticsEvent.IndexTab(IndexTabCode.Shelf))
         analytics.problem(Cause.Storage, ProblemPart.Settings)
         assertTrue(sent.events.isEmpty(), "and nothing is sent about the switch, not even that keeping it failed")
     }

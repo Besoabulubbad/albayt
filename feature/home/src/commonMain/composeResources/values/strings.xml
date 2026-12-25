@@ -33,11 +33,7 @@
     <!-- The way to حسابي. The board's «دخول» (H1c) comes with sign-in (stage 5): until then nothing signs in. -->
     <string name="home_account">حسابي</string>
 
-    <!-- The places -->
+    <!-- The two places (the owner, 25 December 2026: ضِياء and فُرقان left the main page) -->
     <string name="home_quran">قُرآن</string>
     <string name="home_dhikr">ذِكر</string>
-    <string name="home_diyaa">ضِياء</string>
-    <string name="home_furqan">فُرقان</string>
-    <string name="home_locked">مقفل</string>
-    <string name="home_soon">قريبًا</string>
 </resources>

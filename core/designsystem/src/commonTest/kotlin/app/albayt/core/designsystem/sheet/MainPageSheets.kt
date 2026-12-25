@@ -56,14 +56,13 @@ internal val homeSnapshots = listOf(
 private val noop: () -> Unit = {}
 private val moon = HeadMoon(lit = 0.31f, waxing = false, label = "القمر: هلال متناقص", onClick = noop)
 
-/** H1b with a signed-in head: the square, a row that is on air, an open row and a closed one. */
+/** H1b with a signed-in head: the square, and the row as it is on air and as it is on any other day. */
 @Composable
 private fun MainPageSheet() = Column(verticalArrangement = Arrangement.spacedBy(Space.s12)) {
     MainHead("البيت", moon, HeadAccount.Initials("س", "حسابي", noop), line = "الليلة ٢٥ من الشهر")
     MainSquare("قُرآن", AppIcon.Quran, noop)
     MainRow("ذِكر", AppIcon.OnAir, noop, mark = PlaceMark.OnAir("مباشر"))
-    MainRow("ضِياء", AppIcon.Diyaa, noop)
-    MainRow("فُرقان", AppIcon.Furqan, noop, mark = PlaceMark.Locked("مقفل"))
+    MainRow("ذِكر", AppIcon.OnAir, noop)
 }
 
 /** The head for a visitor (H1c), without a place, and before the moon is known. */

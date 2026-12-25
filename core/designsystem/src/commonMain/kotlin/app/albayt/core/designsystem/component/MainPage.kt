@@ -160,9 +160,6 @@ fun MainHead(
 sealed interface PlaceMark {
     data object None : PlaceMark
 
-    /** Closed for now: a lock. [label] is what a screen reader adds («مقفل»). */
-    data class Locked(val label: String) : PlaceMark
-
     /** A live is on: «مباشر» with the on-air dot, and a stronger outline around the row. */
     data class OnAir(val label: String) : PlaceMark
 }
@@ -177,8 +174,9 @@ data class MainPlace(
 
 /**
  * The main page's layout (the board's H1; Z1 on a short screen): the [head], the one [line] under it when something
- * wants the place, then [first] (قُرآن) as the one square over the [others] as rows. It scrolls when it is taller
- * than its room.
+ * wants the place, then [first] (قُرآن) as the one square over the [others] as rows. The page has two places since
+ * 25 December 2026 (the owner: قُرآن and ذِكر), so [others] is one row today. It scrolls when it is taller than its
+ * room.
  *
  * On a short screen (under `size.shortHeightBelow` of height, a phone on its side) the square stands beside the
  * rows, so the first screen is whole; nothing else is rearranged (design answers, "Sizes"). That needs width too:
@@ -214,22 +212,29 @@ fun MainPage(
 
 /** Whether a room of [width] by [height] puts the square beside the rows (the board's Z1). */
 internal fun besideTheRows(width: Dp, height: Dp): Boolean =
-    height < Size.shortHeightBelow && width >= Size.minWidth + Space.s12 + BoardMeasure.mainSquareBeside
+    height < Size.shortHeightBelow && width >= Size.minWidth + Space.s12 + Measure.mainSquare
 
 /**
- * Z1: the square at the start, as tall as the rows beside it, 12 from them; the rows share the height, 10 apart.
- * The square keeps its shape at every text size here, since it grows with the rows.
+ * Z1, for the page of two places: the square at the start, in its own size (the board's `.hsq`, 164), and the rows
+ * 12 from it, each as high as a row is anywhere (72 at least), 10 apart, in the middle of the square's height.
+ *
+ * The board draws Z1 with three rows: the square 190 wide and as tall as the three, which share its height. One row
+ * as tall as the square would be a second, wider square, and a square as low as one row is no square; so each keeps
+ * the size the board gives it by itself (docs/design-requests.md, "Decided, not asked"). The square is never lower
+ * than what stands beside it nor than its own words: where either needs more than 164, at any text size, it grows
+ * to that, so its name is never cut and it does not lie down as a row here.
  */
 @Composable
 private fun PlacesSideBySide(first: MainPlace, others: List<MainPlace>) {
     Row(
         modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min).padding(horizontal = Space.s16),
         horizontalArrangement = Arrangement.spacedBy(Space.s12),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        val beside = Modifier.width(BoardMeasure.mainSquareBeside).fillMaxHeight()
+        val beside = Modifier.width(Measure.mainSquare).heightIn(min = Measure.mainSquare).fillMaxHeight()
         PlaceSquare(first.name, first.icon, first.onClick, beside)
-        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(Space.s10)) {
-            others.forEach { PlaceRow(it.name, it.icon, it.onClick, Modifier.weight(1f), it.mark) }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.s10)) {
+            others.forEach { PlaceRow(it.name, it.icon, it.onClick, Modifier, it.mark) }
         }
     }
 }
@@ -270,8 +275,8 @@ private fun PlaceSquare(name: String, icon: AppIcon, onClick: () -> Unit, modifi
 
 /**
  * A place on the main page (the board's `.hrow`): at least 72 high, `surface` with a `lineSoft` outline, radius
- * `mainRow`; its icon in a circle, its name in `title`, and its [mark] at the end. Locked, its name is `textMuted`.
- * On air, the outline is `accentInk` at 1.5.
+ * `mainRow`; its icon in a circle, its name in `title`, and its [mark] at the end. On air, the outline is `accentInk`
+ * at 1.5.
  */
 @Composable
 fun MainRow(
@@ -290,7 +295,6 @@ private fun PlaceRow(name: String, icon: AppIcon, onClick: () -> Unit, modifier:
     val onAir = mark is PlaceMark.OnAir
     val state = when (mark) {
         PlaceMark.None -> Modifier
-        is PlaceMark.Locked -> Modifier.semantics { stateDescription = mark.label }
         is PlaceMark.OnAir -> Modifier.semantics { stateDescription = mark.label }
     }
     Row(
@@ -310,14 +314,9 @@ private fun PlaceRow(name: String, icon: AppIcon, onClick: () -> Unit, modifier:
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PlaceIcon(icon)
-        BasicText(
-            name,
-            style = AppTheme.text.title.copy(color = if (mark is PlaceMark.Locked) colors.textMuted else colors.text),
-            modifier = Modifier.weight(1f),
-        )
+        BasicText(name, style = AppTheme.text.title.copy(color = colors.text), modifier = Modifier.weight(1f))
         when (mark) {
             PlaceMark.None -> Unit
-            is PlaceMark.Locked -> Icon(AppIcon.Locked, contentDescription = null, colors.textMuted, Size.iconMedium)
             is PlaceMark.OnAir -> OnAirPill(mark.label)
         }
     }

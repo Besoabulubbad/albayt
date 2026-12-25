@@ -26,10 +26,11 @@ Built 23 December 2026. The board draws it; these are the decisions on top of th
 - **The moon is read again** each time the page comes back on screen, since a night may have passed.
 - **The head is the visitor's (H1c)** until accounts exist (stage 5). Its chip says «حسابي» and opens حسابي; the board's «دخول» returns with sign-in.
 - **ذِكر is open** (25 December 2026, with the version in which the radio plays), as the board's H1 draws it: its icon in its circle, its name in the colour of the page's words, and nothing at the row's end. A tap opens the ذِكر page (W2c). It was closed, with a lock, until then. Nothing is drawn on the row while the radio plays: no frame gives it a mark for that, and the radio's dock is on this page.
-- **ضِياء and فُرقان are closed, with a lock,** until their stages.
-- **A tap on a closed place** says «قريبًا» in a line of confirmation for four seconds, and goes nowhere. If the person leaves the main page before the four seconds are over, the line goes with the page and is not there on return (mended 25 December 2026: it used to come back for its whole time).
-- **At 200% text** قُرآن's square lies down as a row like the others, as the board draws it.
-- **On a phone on its side** قُرآن stands beside the three rows, so the first screen is whole (Z1): see "Every shape of screen" below.
+- **The main page has two places: قُرآن, its square, and ذِكر, its row** (the owner, 25 December 2026: "Also remove فرقان و ضياء tabs please keep quran and ذكر"). The board's other two rows, ضِياء and فُرقان, were drawn closed, with a lock, until that day; they left the main page and are not in the app. Whether and where they return is the owner's to say.
+- **Nothing on the main page is closed,** so nothing on it says «قريبًا»: the line of confirmation that answered a tap on a closed place left with the closed rows, and so did the count of such a tap (`locked_tap`; tracking plan v3.11). ذِكر's own page keeps its «قريبًا» for «تلاوة اليوم».
+- **Upright, the page is the head, the square, then the row,** by the board's own gaps; the room under the row is empty.
+- **At 200% text** قُرآن's square lies down as a row like the other, as the board draws it: two rows.
+- **On a phone on its side** قُرآن stands beside ذِكر, each in its own size, so the first screen is whole (Z1): see "Every shape of screen" below.
 - **A place whose screen is not built yet** says so, with the way back. No place leads to a dead end. (Every place the main page opens today is built.)
 
 **One history**
@@ -575,10 +576,10 @@ Built 24 December 2026, on what the app has today. The rules are the design's (t
 **A short screen: under 480 dp of height**
 
 - **The height that counts is the room a page has:** under the status bar, over the dock and over the keyboard. So a phone upright with its keyboard open is short too, as the design says.
-- **The main page puts قُرآن beside the three rows (Z1):** the square 190 wide at the start, as tall as the rows; the rows 12 from it, sharing the height, 10 apart; 6 under the head. With the head, all of it fits a phone on its side without scrolling. Nothing else is rearranged.
-- **It needs width as well as shortness:** the square stands beside the rows only where the rows keep at least the width a 320 dp phone gives them, which is from 522 dp. A room that is short and narrow (a small split window) keeps the upright layout and scrolls.
-- **At large text the square stays beside the rows** on a short screen, and grows with them; it does not lie down as a row there, since it is no longer a fixed square that a long name could leave.
-- **With a line under the head** (an update, the word about counting) the page is taller than a phone on its side and scrolls.
+- **The main page puts قُرآن beside ذِكر (Z1, for the page of two places; 25 December 2026):** the square at the start in its own size, 164 by 164; the row 12 from it, as high as a row is anywhere (72 at least), in the middle of the square's height; 6 under the head. Neither is stretched to the other: the board's Z1 has three rows that share the height of a square 190 wide, and one row as tall as that would be a second square (design-requests.md, "The main page of two places"). With the head, all of it fits a phone on its side without scrolling. Nothing else is rearranged.
+- **It needs width as well as shortness:** the square stands beside its row only where the row keeps at least the width a 320 dp phone gives it, which is from 496 dp. A room that is short and narrow (a small split window) keeps the upright layout and scrolls.
+- **At large text the square stays beside its row** on a short screen; it does not lie down as a row there. It is 164 at least and grows to what its name needs, so a name is never cut.
+- **With a line under the head** (an update, the word about counting) the page may be taller than a phone on its side, and then it scrolls.
 - **No other page has a short form of its own yet:** each keeps its layout in the column and scrolls under its top bar. الإعدادات and the Moon pages are pictured that way; the search, the downloads, حسابي, «عن البيت», the sources and «ما نحفظه عنك» are in the column by the same rule and have no picture on a phone on its side yet. The index has its short form: see "The index, سورة and الجزء" above.
 
 **Sheets**

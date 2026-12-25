@@ -37,7 +37,11 @@ enum class Entry(val code: String) {
     Dock("dock"), Back("back"),
 }
 
-/** A place that shows a lock. A tap on it says how much it is wanted. */
+/**
+ * A part that can be closed (ADR 0040): its code names the user property that says whether it is open on this phone
+ * (`open_…`). A tap on a closed one was counted (`locked_tap`) until the tracking plan's v3.11: no part is drawn
+ * closed.
+ */
 enum class LockedPlace(val code: String) { Diyaa("diyaa"), Furqan("furqan"), Study("study") }
 
 enum class ScreenStateCode(val code: String) { Error("error"), Offline("offline"), Empty("empty") }

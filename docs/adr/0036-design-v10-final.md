@@ -38,6 +38,8 @@ No tab bar. The main page (H1) holds four places, the moon and حسابي:
 | ذِكر | The Quran radio and one live recitation room | Built now, without the daily reading |
 | ضِياء، فُرقان | Study rooms | Locked rows, «قريبًا» |
 
+**Amended (25 December 2026, by the owner): the main page has two places.** "Also remove فرقان و ضياء tabs please keep quran and ذكر." The main page holds قُرآن and ذِكر, the moon and حسابي. The rows of ضِياء and فُرقان are not drawn, closed or otherwise, and the two are not in the app; whether and where they return is his to say. What the page is now is in [screens.md](../specs/screens.md) ("The main page"); the design's own files still show four places and are not edited.
+
 What is built now, what is later and what is removed is the brief's section 0, and the order of work is [the plan](../plan.md).
 
 ### The owner's rulings that differ from the brief

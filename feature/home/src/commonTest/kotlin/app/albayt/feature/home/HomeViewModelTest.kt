@@ -1,7 +1,5 @@
 package app.albayt.feature.home
 
-import app.albayt.core.analytics.Analytics
-import app.albayt.core.analytics.LockedPlace
 import app.albayt.core.common.AppClock
 import app.albayt.core.data.CityRepository
 import app.albayt.core.data.PreferencesRepository
@@ -21,7 +19,6 @@ import app.albayt.core.navigation.AccountKey
 import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.QuranHubKey
-import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import app.cash.turbine.test
@@ -31,9 +28,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Instant
 
@@ -74,11 +69,9 @@ class HomeViewModelTest {
     private val sydney = city(2147714, "سيدني", Place(-33.868, 151.207))
     private val prefs = Prefs()
     private val choice = CityChoice(prefs, Cities(amman, sydney), clock)
-    private val sent = RecordingSink()
-    private val analytics = Analytics(sent)
 
     private fun viewModel(dispatchers: TestDispatcherProvider) =
-        HomeViewModel(GetMoonToday(sky, clock), choice, dispatchers, analytics)
+        HomeViewModel(GetMoonToday(sky, clock), choice, dispatchers)
 
     @Test
     fun the_head_shows_the_moon_without_a_place_and_without_a_night() = runAppTest { dispatchers ->
@@ -127,8 +120,9 @@ class HomeViewModelTest {
         assertEquals(true, home.state.value.moon?.waxing)
     }
 
+    /** The page has two places, قُرآن and ذِكر, and both are open; the head opens the Moon and حسابي. */
     @Test
-    fun each_open_place_opens_on_top_of_the_main_page() = runAppTest { dispatchers ->
+    fun each_place_opens_on_top_of_the_main_page() = runAppTest { dispatchers ->
         val home = viewModel(dispatchers)
         home.effects.test {
             home.onIntent(HomeIntent.OpenQuran)
@@ -140,37 +134,6 @@ class HomeViewModelTest {
             home.onIntent(HomeIntent.OpenAccount)
             assertEquals(HomeEffect.Navigate(AccountKey), awaitItem())
         }
-    }
-
-    @Test
-    fun a_closed_place_says_soon_and_goes_nowhere() = runAppTest { dispatchers ->
-        val home = viewModel(dispatchers)
-        home.effects.test {
-            home.onIntent(HomeIntent.OpenClosed(LockedPlace.Diyaa))
-            assertTrue(home.state.value.soon)
-            home.onIntent(HomeIntent.SoonShown)
-            assertFalse(home.state.value.soon)
-            expectNoEvents()
-        }
-    }
-
-    @Test
-    fun a_tap_on_a_locked_place_is_counted_by_the_places_name() = runAppTest { dispatchers ->
-        val home = viewModel(dispatchers)
-        home.onIntent(HomeIntent.OpenClosed(LockedPlace.Diyaa))
-        home.onIntent(HomeIntent.OpenClosed(LockedPlace.Furqan))
-        assertEquals(listOf("locked_tap{place=diyaa}", "locked_tap{place=furqan}"), sent.events)
-    }
-
-    @Test
-    fun dhikr_is_open_it_says_nothing_of_soon_and_is_not_counted_as_a_locked_place() = runAppTest { dispatchers ->
-        val home = viewModel(dispatchers)
-        home.effects.test {
-            home.onIntent(HomeIntent.OpenDhikr)
-            assertEquals(HomeEffect.Navigate(DhikrKey), awaitItem())
-        }
-        assertFalse(home.state.value.soon)
-        assertEquals(emptyList(), sent.events)
     }
 
     private fun city(id: Long, name: String, place: Place) =

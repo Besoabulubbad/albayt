@@ -22,9 +22,6 @@ internal object BoardMeasure {
     /** `.hmoon`: the moon in the main page's head. */
     val headMoon: Dp = 36.dp
 
-    /** Z1: the main page's square where it stands beside the rows, on a short screen. It is as tall as they are. */
-    val mainSquareBeside: Dp = 190.dp
-
     /** H4: the moon at the head of its own page. */
     val pageMoon: Dp = 150.dp
 

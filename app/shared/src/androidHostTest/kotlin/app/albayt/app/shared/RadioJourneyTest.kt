@@ -145,9 +145,7 @@ class RadioJourneyTest {
     /** The main page's row is open: it has no lock, says no «قريبًا», and opens ذِكر, where nothing plays yet. */
     private fun dhikrOpensFromTheMainPage() {
         see(DHIKR)
-        // A screen reader is told «مقفل» of a closed place, and nothing of the kind of ذِكر.
-        compose.onNode(hasText(MAIN_PAGE))
-            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, LOCKED))
+        // A screen reader is told the row's name and nothing of its state: nothing on the main page is closed.
         compose.onNode(hasText(DHIKR)).assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription))
         tap(DHIKR)
         see(DHIKR_PAGE)
@@ -512,11 +510,8 @@ class RadioJourneyTest {
         const val FIRST_SURAH = "الفاتحة"
         const val WIFI_ONLY = "على Wi-Fi فقط"
 
-        /** A closed place of the main page: only the main page shows it. */
-        const val MAIN_PAGE = "ضِياء"
-
-        /** What a screen reader is told of a closed place of the main page. */
-        const val LOCKED = "مقفل"
+        /** The main page's row: only the main page shows it (ذِكر's own page is titled «الذكر»). */
+        const val MAIN_PAGE = DHIKR
 
         const val DHIKR_PAGE = "الذكر"
         const val RADIO_CARD = "القرآن"

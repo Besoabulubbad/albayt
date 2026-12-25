@@ -58,17 +58,19 @@ class ScreenShapesJourneyTest {
     fun close() = stopKoin()
 
     @Test
-    fun the_main_page_keeps_to_its_column_with_the_square_beside_the_rows() {
+    fun the_main_page_keeps_to_its_column_with_the_square_beside_its_row() {
         see(QURAN)
         val screen = screen()
         assertEquals("the test's screen is 800 wide", SCREEN, screen.width, HAIR)
         val square = bounds(compose.onNodeWithText(QURAN))
-        val rows = listOf("ذِكر", "ضِياء", "فُرقان").map { bounds(compose.onNodeWithText(it)) }
-        (rows + square).forEach { assertInTheColumn(it) }
-        rows.forEach { assertTrue("the square is beside the row: $square, $it", square.left >= it.right) }
-        assertEquals(rows.first().top, square.top, HAIR)
-        assertEquals(rows.last().bottom, square.bottom, HAIR)
-        assertTrue("the first screen is whole", rows.last().bottom <= screen.bottom)
+        val row = bounds(compose.onNodeWithText("ذِكر"))
+        listOf(row, square).forEach { assertInTheColumn(it) }
+        assertTrue("the square is beside the row: $square, $row", square.left >= row.right)
+        // Each in its own size: the square a square, the row a row in the middle of the square's height.
+        assertEquals(square.width, square.height, HAIR)
+        assertTrue("the row is lower than the square: $row, $square", row.height < square.height)
+        assertEquals(square.center.y, row.center.y, HAIR)
+        assertTrue("the first screen is whole", square.bottom <= screen.bottom)
         // The head ends where the column does.
         assertInTheColumn(bounds(compose.onNodeWithText(ACCOUNT)))
     }

@@ -32,7 +32,6 @@ sealed class AnalyticsEvent(
     /** Not `notification_open`: Firebase keeps that name for itself and would drop ours. */
     class NotificationTap(category: NotificationCategory) :
         AnalyticsEvent("notification_tap", mapOf("category" to category.code))
-    class LockedTap(place: LockedPlace) : AnalyticsEvent("locked_tap", mapOf("place" to place.code))
 
     // Q3: do people find what they search for
     /** A search that settled (tracking plan, "When a search is counted"). Only a text search has a [step]. */

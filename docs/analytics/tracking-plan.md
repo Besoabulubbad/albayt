@@ -2,7 +2,7 @@
 
 What «البيت» collects about its use, and how that becomes decisions (ADR [0008](../adr/0008-analytics-and-crash-reporting.md), [0020](../adr/0020-analytics-v7.md), [0039](../adr/0039-usage-data-v10.md)). It exists so the app can be improved from what people do, without waiting for a report or a review. **Every event the app sends is listed here, and each answers a question below. No question, no event.** What Firebase adds by itself is listed too. Owned by the analysis agent (`.claude/agents/analytics-analyst.md`); changed only through a reviewed PR.
 
-- **Status:** v3.10, 2026-12-25 (v3 of 2026-12-23, amended ten times: "Changes in v3.1" to "Changes in v3.10"), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
+- **Status:** v3.11, 2026-12-25 (v3 of 2026-12-23, amended eleven times: "Changes in v3.1" to "Changes in v3.11"), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
 
 ## What we want to know
 
@@ -42,7 +42,7 @@ The reading is fixed in advance, so a number leads to an action and not to a deb
   - fewer than 30 started the task (success).
 - **When each can be read.** Reach and success need two weeks. Return needs five: the week, and the four after it.
 - **Who is counted:** everyone who has not turned the switch off, except people who hold a role. That is nearly everyone, so shares can be trusted; totals still leave out those who turned it off.
-- **A part that can be closed** (ADR 0040) is read among the counted people for whom it is open (`open_study`, `open_diyaa`, `open_furqan`), not among everyone. While it is open for fewer than 30 of them its line is blank. Taps on a closed part (`locked_tap`) say how much it is wanted before it opens.
+- **A part that can be closed** (ADR 0040) is read among the counted people for whom it is open (`open_study`, `open_diyaa`, `open_furqan`), not among everyone. While it is open for fewer than 30 of them its line is blank. Taps on a closed part (`locked_tap`) said how much it is wanted before it opens; no part is drawn closed since v3.11, so they are not counted: see "Changes in v3.11".
 - **One change at a time.** A change made because of a number is checked against the same number once it can be read again. There are no A/B tests.
 
 ### The switch, and what people are told
@@ -96,7 +96,7 @@ The switch's words say «لا موقع». A country and a region are not a perso
 | # | Question | Events (parameters) |
 |---|---|---|
 | Q1 | Which places and screens are opened, by how many, and for how long? | `screen_view` (`screen_name`, `from`); time on a screen comes from `user_engagement` |
-| Q2 | Through which door do people reach each screen, which doors are never used, and are the locked places wanted? | `screen_view` `from`; `index_tab` (`tab`); `widget_open` (`widget`, `link`); `shortcut_open` (`shortcut`); `notification_tap` (`category`); `locked_tap` (`place`) |
+| Q2 | Through which door do people reach each screen, and which doors are never used? | `screen_view` `from`; `index_tab` (`tab`); `widget_open` (`widget`, `link`); `shortcut_open` (`shortcut`); `notification_tap` (`category`) |
 | Q3 | Do people find what they search for? | `search` (`kind`, `step`, `results_bucket`, `from`), once per finished query, never per key; `search_open_result` (`kind`, `rank`); `search_option` (`option`); `search_zero` (below) |
 | Q4 | Is the ayah bar understood: which actions are used, and how often is an ayah selected and nothing done? | `ayah_select` (`count`); `ayah_action` (`action`) |
 | Q5 | Which parts of «دراسة» are used, and does it lead anywhere? | Opening it is a `screen_view` of the study screen; `study_tab` (`tab`); `study_follow` (`target`) |
@@ -275,7 +275,6 @@ The words of a search that found nothing are the clearest sign of what people lo
 | `widget` | `widget_open` | `quran`, `radio`, `moon` |
 | `link` | `widget_open` | `search`, `index`, `juz`, `shelf`, `surah`, `play`, `moon` |
 | `shortcut` | `shortcut_open` | `search`, `index`, `radio` |
-| `place` | `locked_tap` | `diyaa`, `furqan`, `study` |
 | `permission` | `permission_answer` | `notifications`, `microphone` |
 | `answer` | `permission_answer` | `allow`, `not_now`, `denied` |
 | `state` | `screen_state` | `error`, `offline`, `empty` |
@@ -335,7 +334,7 @@ These hold no phone and no person, so they are not part of the switch:
 Kept current with every version that changes it; the dated sections after it say what changed and when.
 
 - **From the app's shell:** `screen_view` for every screen, with its door (`launch`, `back`, `notification`, `dock`, or the screen before it), and the user properties. `dhikr` is reached from `main`, and `radio` from `dhikr` or through the radio's `dock`.
-- **The main page:** `locked_tap`. **The Moon:** `moon_city`.
+- **The main page:** nothing of its own. `locked_tap` is no longer sent since v3.11: nothing is locked on the main page. **The Moon:** `moon_city`.
 - **الإعدادات:** `setting_change` for `theme`, `text_size`, `text_form`, `month_start` and `early_versions`.
 - **«إعدادات القراءة»:** `setting_change` for `page_colour`, `keep_screen_on`, `hide_bars`, `listen_until` (`surah_end`, `hizb_end`, `quarter_end`) and `sleep_timer` (`off`, `15`, `30`, `60`), each time the setting changes; a choice made again sends nothing, and neither does a timer's time chosen again to start it over. `chosen_ayah` waits for the way to pick an ayah. `tap_opens` waits for its control, which waits for «دراسة».
 - **The index:** `index_tab` (`surah`, `juz`, `shelf`), and `screen_state` when it cannot be read.
@@ -349,6 +348,18 @@ Kept current with every version that changes it; the dated sections after it say
 - **The radio:** `radio_play` (`dhikr`, `radio`), `radio_stop` (`user`, `sleep_timer`, `other_sound`, `error`) and `radio_open_surah`, as "When the radio is counted" says. `station_change` waits for a second station, and the radio's four `setting_change` codes for its settings (R3).
 - **Not yet:** the player's `media_control` (the owner, 25 December 2026: it waits for the radio's stage; until then nothing measures whether people reach for a control on the pages where the dock no longer shows, ADR 0051), and the live's events, come as their screens are built in the new look; `permission_answer` is owed where a leave is asked; `search_zero` waits for its separate place. Nothing is sent on the iPhone.
 - **Nobody signs in yet, so nobody is known to hold a role: until accounts exist the owner's own phone is counted like any other,** unless its switch is off.
+
+## Changes in v3.11 (25 December 2026, with the main page of two places)
+
+**Not yet read by the analysis agent.**
+
+- **ضِياء and فُرقان left the main page** (the owner, 25 December 2026: "remove فرقان و ضياء tabs please keep quran and ذكر"). The page has قُرآن and ذِكر, and both are open. Nothing on it is closed, and no part of the app is drawn closed.
+- **`locked_tap` is struck,** from the plan's questions, from its values and from the code, as `audio_error` was in v3.10: nothing can send it. It was sent from the first version that counted (v3.1) until this one, only from the main page, with `place` `diyaa` or `furqan`; `study` was among its values and was never sent. What phones sent stays in Firebase and can be read as it was: how often each of the two closed rows was pressed while it was drawn.
+- **Q2 no longer asks whether the locked places are wanted.** It is the question of the doors alone. "A part that can be closed" keeps its rule for reading an open part, and says that taps on a closed one are not counted.
+- **It comes back with the first part that is drawn closed.** The map of stage 3 gives «دراسة» closed (Q8L) `locked_tap` with `study`. Whoever builds that puts the event, its row of values and its part of Q2 back, in the version that draws it.
+- **The user properties are not changed.** `open_diyaa`, `open_furqan` and `open_study` are still set, each to `no`, on every phone. Whether the first two stay while their parts are not in the app is a question for the analysis agent.
+- **The main page sends nothing of its own.** Its `screen_view` is the shell's, as before.
+- No event, no parameter and no value was added.
 
 ## Changes in v3.10 (25 December 2026, with problems that are counted)
 
