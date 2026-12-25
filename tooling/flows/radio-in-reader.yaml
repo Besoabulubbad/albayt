@@ -1,0 +1,74 @@
+# The radio on the Mushaf page (docs/specs/screens/reader.md, "The radio on the Mushaf page"): «افتح السورة التي تُتلى»
+# opens the Mushaf, where the radio's dock stands in the player bar's slot and the ayah on air is lit; the dock's
+# words open the radio's own page and Back returns to the Mushaf; «استمع» on an ayah starts a recitation, which stops
+# the radio (one sound). Needs a connection: an ayah is lit only once an answer of the server has corrected the
+# radio's clock, which a surah fetched over the internet does. With every surah downloaded and no answer yet, the
+# dock shows and nothing is lit.
+# A flow cannot see which ayah is lit: look at the two pictures a minute apart, and listen. The lit ayah is the one
+# that is heard; after a minute it has moved on, and the page has turned with it if the ayah left the page.
+# Written 26 December 2026, not yet run. Run with tooling/flows/run.sh radio-in-reader.
+appId: app.albayt
+---
+- launchApp
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+- tapOn: "ذِكر"
+- assertVisible: "تلاوة اليوم"
+- tapOn: "شغّل الإذاعة"
+- extendedWaitUntil:
+    visible: "الآن: سورة .*"
+    timeout: 30000
+# The card's words open the radio's own page.
+- tapOn: "الآن: سورة .*"
+- assertVisible: "إذاعة القرآن"
+- tapOn: "افتح السورة التي تُتلى"
+# On mobile data the reader asks once about the Mushaf's own pages.
+- runFlow:
+    when:
+      visible: "على Wi-Fi فقط"
+    commands:
+      - tapOn: "على Wi-Fi فقط"
+- extendedWaitUntil:
+    visible: "من ٦٠٤"
+    timeout: 20000
+# The radio's dock in the reader: the station, the surah on air, and stop. No player bar with it.
+- assertVisible: "على الهواء ، الآن: سورة .*"
+- assertVisible: "أوقف الإذاعة"
+- assertNotVisible: "أغلق المشغّل"
+- takeScreenshot: shots/radio-in-reader-lit
+# A minute of listening: the page bar does not leave, so this only waits.
+- extendedWaitUntil:
+    notVisible: "من ٦٠٤"
+    timeout: 60000
+    optional: true
+- assertVisible: "على الهواء ، الآن: سورة .*"
+- takeScreenshot: shots/radio-in-reader-a-minute-on
+# The dock's words open the radio's own page, over the reader; Back returns to the page, still on air.
+- tapOn: "على الهواء ، الآن: سورة .*"
+- assertVisible: "إذاعة القرآن"
+- assertVisible: "المحطة"
+- back
+- assertVisible: "من ٦٠٤"
+- assertVisible: "أوقف الإذاعة"
+# «استمع» on an ayah of the page: a recitation starts, and the radio is over. The reader's own bar has the slot.
+- tapOn:
+    text: ".* ، الآية .*،.*"
+    index: 0
+- tapOn: "استمع"
+- extendedWaitUntil:
+    visible: "أغلق المشغّل"
+    timeout: 30000
+- assertNotVisible: "أوقف الإذاعة"
+- assertNotVisible: "على الهواء.*"
+- takeScreenshot: shots/radio-in-reader-recitation
+- tapOn: "أغلق المشغّل"
+- assertNotVisible: "أغلق المشغّل"
+# Out to the main page: neither sound plays, so no dock is under it.
+- back
+- back
+- back
+- assertVisible: "ذِكر"
+- assertNotVisible: "على الهواء.*"

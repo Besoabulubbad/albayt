@@ -48,6 +48,10 @@ import kotlin.time.Instant
  * the page alone, the sheet over it with every control in its other state and the pages still coming, the player
  * bar over it, and a page that failed to open. What is on the paper takes the page's side, the player bar too; the
  * sheet keeps the app's.
+ *
+ * Then the radio on the Mushaf page: its dock under the page with the ayah on air lit, at every size; its sound on
+ * its way; the ayah on air not known; the dock on a page set apart from the app; and the line of a radio that
+ * failed.
  */
 internal val mushafSnapshots = listOf(
     SnapshotCase("reader_page", fullMatrix = true) { MushafScreen(reading, {}) },
@@ -113,6 +117,17 @@ internal val mushafSnapshots = listOf(
         PageApart { MushafScreen(reading.copy(highlight = null, playback = playing, playingSurah = surah.name), {}) }
     },
     SnapshotCase("reader_saved_apart") { PageApart { MushafScreen(selected.copy(notice = Notice.Saved), {}) } },
+    // The radio on the Mushaf page: its dock in the player bar's slot and the ayah on air lit, not the verse the
+    // page was opened at; the dock while the sound is on its way and while the ayah on air is not known, with
+    // nothing lit; on a page set apart from the app, where the dock takes the page's side; and the line that says
+    // the radio could not go on. The dot and the ring are held still, so a picture is the same every time.
+    SnapshotCase("reader_on_air", fullMatrix = true) { MushafScreen(onAir, {}, reducedMotion = true) },
+    SnapshotCase("reader_on_air_loading") {
+        MushafScreen(onAir.copy(radio = RadioOnPage(heard = false), onAirAyah = null), {}, reducedMotion = true)
+    },
+    SnapshotCase("reader_on_air_unknown") { MushafScreen(onAir.copy(onAirAyah = null), {}, reducedMotion = true) },
+    SnapshotCase("reader_on_air_apart") { PageApart { MushafScreen(onAir, {}, reducedMotion = true) } },
+    SnapshotCase("reader_radio_failed") { MushafScreen(reading.copy(notice = Notice.RadioFailed), {}) },
     SnapshotCase("reader_error_apart") {
         PageApart { MushafScreen(MushafUiState(failed = true, look = ReadingLook()), {}) }
     },
@@ -164,6 +179,12 @@ private val reading = MushafUiState(
     pages = mapOf(1 to ScreenState.Content(page)),
     highlight = AyahKey(1, 2),
 )
+
+/**
+ * The radio heard under the page, in الفاتحة: the ayah on air is the third, the one after the verse the page was
+ * opened at, so the pictures show that the one on air is lit and the arrival verse is not.
+ */
+private val onAir = reading.copy(radio = RadioOnPage(heard = true, surah = surah.name), onAirAyah = AyahKey(1, 3))
 
 /** «إعدادات القراءة» as it opens the first time: every page here, nothing chosen for listening. */
 private val settings = reading.copy(

@@ -31,7 +31,8 @@ internal expect val audioEngineModule: Module
  * [CorrectedClock]: the phone's clock, corrected by the time of the `recitation` function's answers, which
  * [FunctionRecitationSource] hands it, and held against [SteadyTime]. Only the radio reads that clock; the
  * recitation's timer and everything else stay on the phone's own. The domain gives the radio its timer's choice and
- * its usage counts.
+ * its usage counts. The radio says which ayah is on air, for the Mushaf page, only once that clock has been
+ * corrected: until then what this phone plays is not known to be what is on air.
  */
 val audioModule: Module = module {
     includes(audioEngineModule)
@@ -64,17 +65,20 @@ val audioModule: Module = module {
         // The same net under the radio's work: its state says that it failed.
         lateinit var radio: RadioPlayer
         val net = net { radio.unexpected() }
+        val clock = get<CorrectedClock>()
         radio = RadioPlayer(
             stations = get(),
             source = get(),
             engine = get(),
             scope = CoroutineScope(SupervisorJob() + Dispatchers.Main + net),
             names = get(),
-            clock = get<CorrectedClock>(),
+            clock = clock,
             sound = get(),
             usage = get(),
             choices = get(),
             steady = get(),
+            // An ayah is said to be on air only once an answer has corrected the clock (ADR 0052, "Whose clock").
+            timeKnown = { clock.corrected },
         )
         radio
     }

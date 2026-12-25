@@ -16,6 +16,8 @@ import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.Sound
 import app.albayt.core.model.SurahRecitation
 import app.albayt.core.testing.runAppTest
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -29,7 +31,8 @@ import kotlin.time.Duration.Companion.seconds
 
 /**
  * A listening to the radio, for the counts and for its timer ([RadioPlayer]): when one begins and when it is over,
- * why, and how long it sounded; «مؤقت النوم»; and the ayah on air.
+ * why, and how long it sounded; «مؤقت النوم»; the ayah on air; and the ayah that is heard, which the Mushaf page
+ * lights.
  *
  * The station here is one long surah after another (an hour each, unless said), so nothing changes by itself while
  * a test listens; every surah's file has ayahs of ten seconds, as the source of the kit gives them.
@@ -456,6 +459,147 @@ class RadioListeningTest {
         val stations = Stations(station()).apply { error = AppError.NotFound("x") }
         val player = RadioPlayer(stations, Source(), runningEngine(), backgroundScope, tickMs = TICK)
         assertNull(player.verseOnAir("x"))
+    }
+
+    // The ayah that is heard, for the Mushaf page
+
+    /** What [RadioPlayer.ayahOnAir] said last. */
+    private class Lit(var ayah: AyahKey? = null, var said: Int = 0)
+
+    private fun TestScope.lit(player: RadioPlayer): Lit {
+        val lit = Lit()
+        backgroundScope.launch {
+            player.ayahOnAir.collect {
+                lit.ayah = it
+                lit.said++
+            }
+        }
+        runCurrent()
+        return lit
+    }
+
+    @Test
+    fun while_it_is_heard_the_ayah_on_air_is_said_and_it_moves_with_the_sound_into_the_next_surah() = runAppTest {
+        val player = radio(runningEngine(), station(30, 20, 40))
+        val lit = lit(player)
+        assertNull(lit.ayah, "off: nothing is on this phone's air")
+
+        // Five seconds into the first surah, whose ayahs are ten seconds each.
+        player.start(ID)
+        runCurrent()
+        assertNull(lit.ayah, "its sound is on its way: no ayah is said for a sound that is not heard")
+        pass(SECOND)
+        assertEquals(AyahKey(1, 1), lit.ayah)
+        pass(4 * SECOND)
+        assertEquals(AyahKey(1, 2), lit.ayah, "ten seconds in: the second ayah")
+        pass(TEN_S)
+        assertEquals(AyahKey(1, 3), lit.ayah)
+        // The schedule's change, 25 seconds after the start: the next surah, from its first ayah.
+        pass(TEN_S + SECOND)
+        assertEquals(AyahKey(2, 1), lit.ayah, "the next surah's first ayah")
+        pass(TEN_S)
+        assertEquals(AyahKey(2, 2), lit.ayah)
+
+        player.stop()
+        runCurrent()
+        assertNull(lit.ayah, "stopped: nothing is lit for a radio that is off")
+    }
+
+    @Test
+    fun what_is_recited_before_a_surahs_first_ayah_is_said_as_its_first_ayah() = runAppTest {
+        val player = radio(runningEngine(), station(HOUR_S), LateAyahs())
+        val lit = lit(player)
+        player.start(ID)
+        pass(SECOND)
+        assertEquals(AyahKey(1, 1), lit.ayah, "six seconds into a file whose first ayah begins at a minute")
+        pass(2 * MINUTE)
+        assertEquals(AyahKey(1, 2), lit.ayah)
+    }
+
+    @Test
+    fun while_the_sound_is_on_its_way_no_ayah_is_said_and_it_is_said_again_when_sound_is_back() = runAppTest {
+        val engine = runningEngine()
+        val player = radio(engine, longSurahs(), Source(ayahs = 400))
+        val lit = lit(player)
+        player.start(ID)
+        pass(SECOND)
+        assertEquals(AyahKey(1, 1), lit.ayah)
+
+        // The sound stops to fetch more, for less than the two seconds a phone is left alone for.
+        engine.stalled = true
+        pass(SECOND)
+        assertTrue(player.state.value is RadioState.Loading)
+        assertNull(lit.ayah, "no sound is heard: nothing is lit")
+        engine.stalled = false
+        pass(SECOND)
+        assertEquals(RadioState.Playing(ID, first), player.state.value)
+        assertEquals(AyahKey(1, 1), lit.ayah, "the sound is back, a second behind the air")
+
+        // The sound is a second behind: its ayah changes a second after the air's, with what is heard.
+        pass(2 * SECOND)
+        assertEquals(AyahKey(1, 2), player.verseOnAir(ID), "ten seconds into the surah, the air is in its second ayah")
+        assertEquals(AyahKey(1, 1), lit.ayah, "and this phone still hears the first one out")
+        pass(SECOND + TICK)
+        assertEquals(AyahKey(1, 2), lit.ayah)
+    }
+
+    @Test
+    fun until_the_clock_is_corrected_no_ayah_is_said_though_the_radio_plays() = runAppTest {
+        var corrected = false
+        val player = radio(runningEngine(), longSurahs(), Source(ayahs = 400), timeKnown = { corrected })
+        val lit = lit(player)
+        player.start(ID)
+        pass(TEN_S)
+        assertEquals(RadioState.Playing(ID, first), player.state.value, "it plays, on the phone's own clock")
+        assertNull(lit.ayah, "what this phone plays is not known to be what is on air")
+        assertEquals(1, lit.said, "and nothing was said meanwhile")
+
+        // An answer of the server corrects the clock: from the next look the ayah is said.
+        corrected = true
+        pass(TICK)
+        assertEquals(AyahKey(1, 2), lit.ayah)
+    }
+
+    @Test
+    fun a_phone_left_off_the_air_says_no_ayah_until_it_is_on_the_air_again() = runAppTest {
+        val engine = runningEngine()
+        val player = radio(engine, station(40, 40, 40), Source(ayahs = 4))
+        val lit = lit(player)
+        player.start(ID)
+        pass(SECOND)
+        assertEquals(AyahKey(1, 1), lit.ayah)
+
+        // The sound stops for six seconds, and the one try to bring it back lands five seconds short: it is left
+        // where it is until the surah's end.
+        engine.stalled = true
+        pass(6 * SECOND)
+        engine.seekShortMs = 5 * SECOND
+        engine.stalled = false
+        pass(5 * SECOND)
+        assertEquals(RadioState.Playing(ID, first), player.state.value, "it is heard, five seconds behind the air")
+        assertNull(lit.ayah, "another moment than the air's: no ayah is said to be on air")
+
+        // At the surah's end it joins the air anyway, in the next surah.
+        engine.seekShortMs = 0
+        pass(30 * SECOND)
+        assertEquals(RadioState.Playing(ID, RadioOnAir(surah = 2, next = 3)), player.state.value)
+        assertEquals(2, lit.ayah?.surah)
+    }
+
+    @Test
+    fun a_radio_that_failed_says_no_ayah() = runAppTest {
+        val engine = runningEngine()
+        val player = radio(engine, longSurahs(), Source(ayahs = 400))
+        val lit = lit(player)
+        player.start(ID)
+        pass(SECOND)
+        assertEquals(AyahKey(1, 1), lit.ayah)
+        // The engine gives up on the file, and on the one that is opened anew.
+        engine.opens = false
+        engine.broken = true
+        pass(SECOND)
+        assertEquals(RadioState.Failed(ID), player.state.value)
+        assertNull(lit.ayah)
     }
 
     /** A surah whose two ayahs begin a minute into its file, each a minute long. */

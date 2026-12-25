@@ -32,6 +32,7 @@ internal fun TestScope.radio(
     clock: AppClock = Clock(testScheduler),
     usage: RadioUsage = RadioUsage.None,
     choices: RadioChoices = RadioChoices.Default,
+    timeKnown: () -> Boolean = { true },
 ) = RadioPlayer(
     Stations(station),
     source,
@@ -43,6 +44,7 @@ internal fun TestScope.radio(
     choices = choices,
     // The timer and the time that sounded are counted on a steady clock: here, the test's own time.
     steady = testScheduler.timeSource,
+    timeKnown = timeKnown,
 )
 
 /** What the radio's player told for the counts, in order: `stopped User 2m`. */
