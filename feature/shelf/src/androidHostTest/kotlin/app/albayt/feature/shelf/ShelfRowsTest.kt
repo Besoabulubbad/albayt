@@ -61,7 +61,7 @@ class ShelfRowsTest {
     )
     private val notes = listOf(
         ShelfNote(NotePlace(2, 152, 152), "البقرة", LONG, KeptDay.Today),
-        ShelfNote(NotePlace(67, 1, 5), "الملك", "على أول السورة", KeptDay.Yesterday),
+        ShelfNote(NotePlace(67, 10, 12), "الملك", "على ثلاث آيات", KeptDay.Yesterday),
     )
     private val kept = ShelfUiState(ScreenState.Content(ShelfShown(collections, bookmarks, notes, notedAyahs = 6)))
 
@@ -182,17 +182,17 @@ class ShelfRowsTest {
     @Test
     fun a_note_on_a_run_of_ayahs_is_named_as_the_board_names_a_run() {
         show(kept)
-        val row = compose.onNode(hasText("الملك ١ إلى ٥") and hasText("على أول السورة") and clickable)
-        row.assert(hasText("أمس"))
+        val row = compose.onNode(hasText("الملك ١٠ إلى ١٢") and clickable)
+        row.assert(hasText("على ثلاث آيات")).assert(hasText("أمس"))
         row.performClick()
-        assertEquals(listOf<ShelfIntent>(ShelfIntent.OpenNote(NotePlace(67, 1, 5))), sent)
+        assertEquals(listOf<ShelfIntent>(ShelfIntent.OpenNote(NotePlace(67, 10, 12))), sent)
     }
 
     @Test
     fun a_long_first_line_makes_its_row_no_taller_than_a_short_one() {
         show(kept)
         val long = compose.onNode(hasText("البقرة ١٥٢") and clickable).getUnclippedBoundsInRoot()
-        val short = compose.onNode(hasText("على أول السورة") and clickable).getUnclippedBoundsInRoot()
+        val short = compose.onNode(hasText("على ثلاث آيات") and clickable).getUnclippedBoundsInRoot()
         assertEquals(short.bottom - short.top, long.bottom - long.top, "the first line is kept to one line")
     }
 

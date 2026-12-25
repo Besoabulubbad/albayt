@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
@@ -16,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -145,6 +148,7 @@ private fun Written(note: OpenNote, state: NoteUiState, format: AppFormatter, on
     val families = rememberPageFontFamilies(state.fonts.values)
     val look = remember(state.form, state.fonts, families) { VerseLook(state.form, state.fonts, families) }
     val focus = remember { FocusRequester() }
+    val sight = remember { BringIntoViewRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     // Asked for once: not again when the phone is turned or the page comes back from under another.
     var asked by rememberSaveable { mutableStateOf(false) }
@@ -152,6 +156,9 @@ private fun Written(note: OpenNote, state: NoteUiState, format: AppFormatter, on
         if (!asked && note.words == null) {
             focus.requestFocus()
             keyboard?.show()
+            // Under ayahs longer than the screen the field is below it: once it is laid out, it is brought up.
+            withFrameNanos { }
+            sight.bringIntoView()
         }
         asked = true
     }
@@ -163,7 +170,10 @@ private fun Written(note: OpenNote, state: NoteUiState, format: AppFormatter, on
             placeholder = stringResource(
                 if (note.place.single) Res.string.shelf_note_write else Res.string.shelf_note_write_run,
             ),
-            modifier = Modifier.padding(horizontal = Space.screenGutter).padding(top = Space.s12),
+            modifier = Modifier
+                .padding(horizontal = Space.screenGutter)
+                .padding(top = Space.s12)
+                .bringIntoViewRequester(sight),
             note = if (state.full) {
                 stringResource(Res.string.shelf_collection_name_limit, format.digits(NoteWords.MAX_LENGTH))
             } else {

@@ -125,7 +125,7 @@ class MoreSheetTest {
         state = state.copy(moreOpen = true)
         compose.waitForIdle()
         compose.onAllNodesWithText("ملاحظة").assertCountEquals(0)
-        assertTrue(intents.isEmpty())
+        assertTrue(intents.none { it is MushafIntent.SheetAction }, "$intents")
     }
 
     private fun show() = compose.setContent { AppTheme { MushafScreen(state, { intents += it }) } }

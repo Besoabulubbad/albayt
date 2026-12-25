@@ -169,7 +169,7 @@ class MushafViewModelTest {
         model.onIntent(MushafIntent.More(open = true))
         assertTrue(model.state.value.moreOpen)
         model.onIntent(MushafIntent.OpenNote)
-        testScheduler.advanceUntilIdle()
+        testScheduler.runCurrent()
 
         assertEquals(listOf<MushafEffect>(MushafEffect.Open(NoteKey(2, 40, 40))), effects)
         assertFalse(model.state.value.moreOpen, "the sheet closes under the note's page")
@@ -192,12 +192,12 @@ class MushafViewModelTest {
         assertEquals("السطر الأول", model.state.value.note?.firstLine)
 
         // A run that begins at that ayah is another place, with a note of its own or none.
-        model.onIntent(MushafIntent.LongPressWord(page = 42, line = 0, word = 0))
+        model.onIntent(MushafIntent.LongPressWord(page = 41, line = 0, word = 0))
         testScheduler.advanceUntilIdle()
-        assertEquals(SelectionNote(NotePlace(2, 40, 42), "البقرة"), model.state.value.note)
-        written.put(NotePlace(2, 40, 42), "على الآيات الثلاث")
+        assertEquals(SelectionNote(NotePlace(2, 40, 41), "البقرة"), model.state.value.note)
+        written.put(NotePlace(2, 40, 41), "على الآيتين")
         testScheduler.advanceUntilIdle()
-        assertEquals("على الآيات الثلاث", model.state.value.note?.firstLine, "written while the ayahs are selected")
+        assertEquals("على الآيتين", model.state.value.note?.firstLine, "written while the ayahs are selected")
 
         // Back to the one ayah: its own note again; and gone from the row once it is deleted.
         model.onIntent(MushafIntent.LongPressWord(page = 40, line = 0, word = 0))
@@ -231,6 +231,7 @@ class MushafViewModelTest {
         model.onIntent(MushafIntent.More(open = true))
         model.onIntent(MushafIntent.OpenNote)
         testScheduler.advanceUntilIdle()
+        testScheduler.runCurrent()
         assertFalse(model.state.value.moreOpen)
         assertEquals(emptyList(), effects)
         assertFalse(sent.events.any { "more" in it || "note" in it }, "${sent.events}")

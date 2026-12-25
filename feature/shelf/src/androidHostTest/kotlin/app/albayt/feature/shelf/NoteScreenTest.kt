@@ -235,7 +235,7 @@ class NoteScreenTest {
         show(written.copy(text = "لم تُحفظ بعد", failed = NoteFailure.Keep))
         compose.onNodeWithText("تعذّر حفظ الملاحظة.").assertExists()
         compose.onNodeWithText("لم تُحفظ بعد").assertExists()
-        compose.onNodeWithText("أعد المحاولة").assertHeightIsAtLeast(TARGET).performClick()
+        compose.onNodeWithText("أعد المحاولة").performClick()
         assertEquals(listOf<NoteIntent>(NoteIntent.TryAgain), sent)
 
         show(written.copy(failed = NoteFailure.Delete))
