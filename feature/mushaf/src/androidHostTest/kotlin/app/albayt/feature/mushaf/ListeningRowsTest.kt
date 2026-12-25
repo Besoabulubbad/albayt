@@ -251,7 +251,7 @@ class ListeningRowsTest {
 
     private fun changesTheChoice() = SemanticsMatcher("says a press changes the choice") { node ->
         val press = node.config.getOrNull(SemanticsActions.OnClick)
-        press?.label == "تغيير الاختيار" && press.action != null
+        press != null && press.label == "تغيير الاختيار" && press.action != null
     }
 
     private fun isHeading() = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
