@@ -38,6 +38,12 @@ sealed interface CollectionIntent : UiIntent {
     /** An ayah's row: the Mushaf opens at it. */
     data class OpenAyah(val key: AyahKey) : CollectionIntent
 
+    /**
+     * The note of an ayah: a press on its first line under the ayah, or «ملاحظة» in the ayah's menu, which also
+     * opens the page of an ayah that has no note yet, to write one.
+     */
+    data class OpenNote(val key: AyahKey) : CollectionIntent
+
     /** «افتح المصحف» of a collection with no ayah yet. */
     data object OpenMushaf : CollectionIntent
 

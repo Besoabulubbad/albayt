@@ -50,6 +50,22 @@ import app.albayt.feature.shelf.resources.shelf_error
 import app.albayt.feature.shelf.resources.shelf_new
 import app.albayt.feature.shelf.resources.shelf_no_bookmarks
 import app.albayt.feature.shelf.resources.shelf_no_collections
+import app.albayt.feature.shelf.resources.shelf_no_notes
+import app.albayt.feature.shelf.resources.shelf_noted_few
+import app.albayt.feature.shelf.resources.shelf_noted_many
+import app.albayt.feature.shelf.resources.shelf_noted_one
+import app.albayt.feature.shelf.resources.shelf_noted_other
+import app.albayt.feature.shelf.resources.shelf_noted_two
+import app.albayt.feature.shelf.resources.shelf_noted_zero
+import app.albayt.feature.shelf.resources.shelf_notes
+import app.albayt.feature.shelf.resources.shelf_notes_few
+import app.albayt.feature.shelf.resources.shelf_notes_many
+import app.albayt.feature.shelf.resources.shelf_notes_on
+import app.albayt.feature.shelf.resources.shelf_notes_one
+import app.albayt.feature.shelf.resources.shelf_notes_other
+import app.albayt.feature.shelf.resources.shelf_notes_two
+import app.albayt.feature.shelf.resources.shelf_notes_yours
+import app.albayt.feature.shelf.resources.shelf_notes_zero
 import app.albayt.feature.shelf.resources.shelf_open_mushaf
 import app.albayt.feature.shelf.resources.shelf_page
 import app.albayt.feature.shelf.resources.shelf_retry
@@ -100,11 +116,13 @@ internal fun shelfList(
 
 /**
  * The shelf's lines (design v10 Q1c): «مجموعاتي للدراسة» with «جديدة» and the collections as cards, two to a line,
- * then «علاماتي» and the bookmarks as one list. With nothing kept, the empty shelf's words and «افتح المصحف» (E1).
+ * then «علاماتي» and the bookmarks as one list, then «ملاحظاتي» and the notes as one list. With nothing kept, the
+ * empty shelf's words and «افتح المصحف» (E1).
  * While it is read, grey blocks once the wait has lasted; if it cannot be read, that is said with «أعد المحاولة».
  *
  * The board's chips are not drawn: only «الكل» is on it, and no document says what the others would show. Nor are
- * the rows of «ادرس» and the «الكل» beside «علاماتي»: their places are not built (docs/specs/screens.md).
+ * the rows of «ادرس» and the «الكل» beside «علاماتي»: their places are not built (docs/specs/screens.md). The
+ * board's row «ملاحظاتي» of «ادرس» leads to a page of the notes; here the notes are on the shelf itself.
  */
 private fun LazyListScope.shelfRows(
     state: ShelfUiState,
@@ -147,7 +165,7 @@ private fun LazyListScope.kept(shown: ShelfShown, format: AppFormatter, onIntent
         )
     }
     if (shown.collections.isEmpty()) {
-        item(key = "shelf:no-collections") { PartEmpty(stringResource(Res.string.shelf_no_collections)) }
+        item(key = "shelf:no-collections") { PartLine(stringResource(Res.string.shelf_no_collections)) }
     }
     items(shown.collections.chunked(CARDS_IN_LINE), key = { "shelf:c${it.first().id}" }, contentType = { CARDS }) {
         CollectionCardLine(
@@ -160,7 +178,7 @@ private fun LazyListScope.kept(shown: ShelfShown, format: AppFormatter, onIntent
         SectionHeader(stringResource(Res.string.shelf_bookmarks), Modifier.sectionSpace())
     }
     if (shown.bookmarks.isEmpty()) {
-        item(key = "shelf:no-bookmarks") { PartEmpty(stringResource(Res.string.shelf_no_bookmarks)) }
+        item(key = "shelf:no-bookmarks") { PartLine(stringResource(Res.string.shelf_no_bookmarks)) }
     }
     val last = shown.bookmarks.lastIndex
     itemsIndexed(shown.bookmarks, { _, row -> "shelf:b${row.first}" }, { _, _ -> BOOKMARK }) { index, row ->
@@ -174,6 +192,50 @@ private fun LazyListScope.kept(shown: ShelfShown, format: AppFormatter, onIntent
                 icon = AppIcon.Save,
                 trailing = RowTrailing.Chevron,
                 onClick = { onIntent(ShelfIntent.OpenBookmark(row.first)) },
+            )
+        }
+    }
+    notes(shown, format, onIntent)
+}
+
+/**
+ * «ملاحظاتي», the shelf's third part: one line that says how many notes stand on how many ayahs, in the board's
+ * words for it (Q1c: «٧ ملاحظات على ٥ آيات ، لك وحدك»), then the notes as one list, the last changed first: the
+ * note's icon, its place («البقرة ١٥٣», or «الملك ١ إلى ٥» for a run), the note's first line, cut to one line, and
+ * under it the day it last changed. A row opens the note's page.
+ */
+private fun LazyListScope.notes(shown: ShelfShown, format: AppFormatter, onIntent: (ShelfIntent) -> Unit) {
+    item(key = "shelf:notes") {
+        SectionHeader(stringResource(Res.string.shelf_notes), Modifier.padding(top = Space.s8).sectionSpace())
+    }
+    if (shown.notes.isEmpty()) {
+        item(key = "shelf:no-notes") { PartLine(stringResource(Res.string.shelf_no_notes)) }
+        return
+    }
+    item(key = "shelf:notes-count") {
+        val count = shown.notes.size
+        PartLine(
+            format.parts(
+                stringResource(
+                    Res.string.shelf_notes_on,
+                    pluralString(NotesCounted, count, format.digits(count)),
+                    pluralString(AyahsNoted, shown.notedAyahs, format.digits(shown.notedAyahs)),
+                ),
+                stringResource(Res.string.shelf_notes_yours),
+            ),
+        )
+    }
+    val last = shown.notes.lastIndex
+    itemsIndexed(shown.notes, { _, row -> "shelf:n${row.place}" }, { _, _ -> NOTE }) { index, row ->
+        RowListPart(first = index == 0, last = index == last) {
+            ListRow(
+                title = placeTitle(row.place, row.surahName, format),
+                subtitle = row.firstLine,
+                icon = AppIcon.Note,
+                trailing = RowTrailing.Chevron,
+                note = keptDay(row.day, format),
+                subtitleOnOneLine = true,
+                onClick = { onIntent(ShelfIntent.OpenNote(row.place)) },
             )
         }
     }
@@ -200,12 +262,12 @@ private fun card(
 )
 
 /**
- * One part of the shelf with nothing in it yet, while the other part has: one line that says what will stand here,
- * in `meta`, in line with the headings. The way to it is on the page already: «جديدة» for a collection, the Mushaf
- * for a bookmark.
+ * One line under a part's heading, in `meta`, in line with the headings. For a part with nothing in it yet, while
+ * another part has, it says what will stand here: the way to it is on the page already, «جديدة» for a collection,
+ * the Mushaf for a bookmark and for a note. For the notes it says how many there are.
  */
 @Composable
-private fun PartEmpty(text: String) {
+private fun PartLine(text: String) {
     BasicText(
         text,
         style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted),
@@ -246,6 +308,27 @@ internal val Ayahs = Plural(
     Res.string.shelf_ayahs_other,
 )
 
+/** «ملاحظة واحدة»، «ملاحظتان»، «٧ ملاحظات»، «١٢ ملاحظة». */
+private val NotesCounted = Plural(
+    Res.string.shelf_notes_zero,
+    Res.string.shelf_notes_one,
+    Res.string.shelf_notes_two,
+    Res.string.shelf_notes_few,
+    Res.string.shelf_notes_many,
+    Res.string.shelf_notes_other,
+)
+
+/** The ayahs after «على»: «آية واحدة»، «آيتين»، «٥ آيات»، «١٢ آية». */
+private val AyahsNoted = Plural(
+    Res.string.shelf_noted_zero,
+    Res.string.shelf_noted_one,
+    Res.string.shelf_noted_two,
+    Res.string.shelf_noted_few,
+    Res.string.shelf_noted_many,
+    Res.string.shelf_noted_other,
+)
+
 private const val CARDS_IN_LINE = 2
 private const val CARDS = "cards"
 private const val BOOKMARK = "bookmark"
+private const val NOTE = "note"

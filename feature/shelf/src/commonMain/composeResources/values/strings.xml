@@ -10,11 +10,12 @@
     <string name="shelf_page">الصفحة %1$s</string>
     <!-- The empty shelf (E1) -->
     <string name="shelf_empty_title">لا شيء هنا بعد</string>
-    <string name="shelf_empty_body">علّم آية ، فتجدها هنا.</string>
+    <string name="shelf_empty_body">علّم آية أو اكتب ملاحظة ، فتجدها هنا.</string>
     <string name="shelf_open_mushaf">افتح المصحف</string>
     <!-- One part of the shelf empty while the other is not: E1's sentence, said of that part alone (ours) -->
     <string name="shelf_no_bookmarks">علّم آية في المصحف ، فتجدها هنا.</string>
     <string name="shelf_no_collections">اجمع آيات تدرسها في مجموعة ، فتجدها هنا.</string>
+    <string name="shelf_no_notes">اكتب ملاحظة على آية في المصحف ، فتجدها هنا.</string>
     <!-- What cannot be read (design answers §24: what went wrong, and «أعد المحاولة»); the sentences are ours, after the index's -->
     <string name="shelf_error">تعذّر فتح المرجعيات.</string>
     <string name="shelf_collection_error">تعذّر فتح المجموعة.</string>
@@ -53,9 +54,41 @@
     <string name="shelf_november">نوفمبر</string>
     <string name="shelf_december">ديسمبر</string>
 
+    <!-- «ملاحظاتي» (Q1c's row, here a part of the tab) and its line «٧ ملاحظات على ٥ آيات ، لك وحدك»: the notes as they are counted («ملاحظة واحدة»، «ملاحظتان»، «٧ ملاحظات»، «١٢ ملاحظة»), and the ayahs after «على» («آية واحدة»، «آيتين»، «٥ آيات»، «١٢ آية») -->
+    <string name="shelf_notes">ملاحظاتي</string>
+    <string name="shelf_notes_on">%1$s على %2$s</string>
+    <string name="shelf_notes_yours">لك وحدك</string>
+    <string name="shelf_notes_zero">لا ملاحظات</string>
+    <string name="shelf_notes_one">ملاحظة واحدة</string>
+    <string name="shelf_notes_two">ملاحظتان</string>
+    <string name="shelf_notes_few">%1$s ملاحظات</string>
+    <string name="shelf_notes_many">%1$s ملاحظة</string>
+    <string name="shelf_notes_other">%1$s ملاحظة</string>
+    <string name="shelf_noted_zero">لا آيات</string>
+    <string name="shelf_noted_one">آية واحدة</string>
+    <string name="shelf_noted_two">آيتين</string>
+    <string name="shelf_noted_few">%1$s آيات</string>
+    <string name="shelf_noted_many">%1$s آية</string>
+    <string name="shelf_noted_other">%1$s آية</string>
+
+    <!-- The page a note is written on. The board draws no such page: «ملاحظة» and «اكتب ملاحظة على هذه الآية» are Q3b's, the count's form is A5's, the limit's words are the name field's, and the rest is ours (docs/design-requests.md, "Decided, not asked") -->
+    <string name="shelf_note">ملاحظة</string>
+    <string name="shelf_note_write">اكتب ملاحظة على هذه الآية</string>
+    <string name="shelf_note_write_run">اكتب ملاحظة على هذه الآيات</string>
+    <string name="shelf_note_count">%1$s / %2$s</string>
+    <string name="shelf_note_error">تعذّر فتح الملاحظة.</string>
+    <string name="shelf_note_not_kept">تعذّر حفظ الملاحظة.</string>
+    <string name="shelf_note_not_deleted">تعذّر حذف الملاحظة.</string>
+    <!-- What a screen reader says of the ⋮ in the note's top bar, and the question before a note is deleted -->
+    <string name="shelf_note_menu">خيارات الملاحظة</string>
+    <string name="shelf_note_delete">احذف الملاحظة</string>
+    <string name="shelf_note_delete_title">حذف الملاحظة</string>
+    <string name="shelf_note_delete_body">تُحذف هذه الملاحظة من جهازك ولا تعود.</string>
+
     <!-- Asking for a collection's name, as «أضف إلى مجموعة» asks in the reader (docs/specs/screens.md) -->
     <string name="shelf_collection_new">مجموعة جديدة</string>
     <string name="shelf_collection_name">اسم المجموعة</string>
+    <!-- Also the line under a note's field once it holds all it may -->
     <string name="shelf_collection_name_limit">حتى %1$s حرفًا.</string>
     <string name="shelf_collection_name_taken">لديك مجموعة بهذا الاسم.</string>
     <string name="shelf_collection_add">أضف</string>

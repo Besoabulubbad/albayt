@@ -15,6 +15,7 @@ import app.albayt.core.domain.ShelfContent
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.MushafKey
+import app.albayt.core.navigation.NoteKey
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.ScreenViewModel
 import app.albayt.core.ui.dataOrNull
@@ -22,10 +23,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /**
- * «المرجعيات» (design v10 Q1c, E1): the person's bookmarks and collections, read from the device and followed as
- * they change. It is made when the index's third tab is first chosen, never before, so the index opens as it did.
+ * «المرجعيات» (design v10 Q1c, E1): the person's bookmarks, collections and notes, read from the device and
+ * followed as they change. It is made when the index's third tab is first chosen, never before, so the index opens as it did.
  *
- * Counted (tracking plan, Q6, Q13): a bookmark or a collection opened from here (`shelf_open_item`), a collection
+ * Counted (tracking plan, Q6, Q13): a bookmark, a collection or a note opened from here (`shelf_open_item`), a collection
  * made here (`collection_create`), and the shelf's two dead ends, each once in a visit (`screen_state` of `shelf`):
  * that it cannot be read, and that nothing is kept on it. A visit lasts as long as this ViewModel, which is as long
  * as the index stays open under whatever is opened from it. Never which ayah or surah, and never a collection's
@@ -46,10 +47,16 @@ class ShelfViewModel(
         read()
     }
 
+    @Suppress("CyclomaticComplexMethod") // one line for each thing the shelf can be asked: the list is the point
     override fun handle(intent: ShelfIntent) = when (intent) {
         is ShelfIntent.OpenBookmark -> {
             analytics.log(AnalyticsEvent.ShelfOpenItem(ShelfItemKind.Bookmark))
             sendEffect(ShelfEffect.Navigate(MushafKey(verseKey = intent.first.toString())))
+        }
+        is ShelfIntent.OpenNote -> {
+            analytics.log(AnalyticsEvent.ShelfOpenItem(ShelfItemKind.Note))
+            val place = intent.place
+            sendEffect(ShelfEffect.Navigate(NoteKey(place.surah, place.fromAyah, place.toAyah)))
         }
         is ShelfIntent.OpenCollection -> {
             analytics.log(AnalyticsEvent.ShelfOpenItem(ShelfItemKind.Collection))
@@ -91,7 +98,7 @@ class ShelfViewModel(
         if (deadEnds.add(state)) analytics.log(AnalyticsEvent.ScreenState(ScreenPart.Shelf, state))
     }
 
-    /** Each bookmark with its day, as it is said now on the phone's own clock. */
+    /** Each bookmark and each note with its day, as it is said now on the phone's own clock. */
     private fun ShelfContent.shown(): ShelfShown {
         val now = clock.now()
         return ShelfShown(
@@ -100,6 +107,10 @@ class ShelfViewModel(
                 val day = KeptDay.of(row.run.keptAt, now, clock.timeZone)
                 ShelfBookmark(row.run.first, row.run.last, row.surahName, row.page, day)
             },
+            notes = notes.map { row ->
+                ShelfNote(row.place, row.surahName, row.firstLine, KeptDay.of(row.changedAt, now, clock.timeZone))
+            },
+            notedAyahs = notedAyahs,
         )
     }
 
