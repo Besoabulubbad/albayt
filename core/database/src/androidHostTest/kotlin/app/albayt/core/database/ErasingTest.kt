@@ -31,6 +31,7 @@ class ErasingTest {
 
     @Test
     fun a_deleted_note_s_words_are_in_no_file_of_the_database() = inEachJournal { opened ->
+        opened.asASqliteThatOverwritesNothingByItself()
         opened.write(FIRST)
         opened.change(LONGER)
         assertTrue(opened.found(LONGER).size > MOST, "The note is kept, and the reading does not find it.")
@@ -44,6 +45,7 @@ class ErasingTest {
 
     @Test
     fun the_words_a_note_had_before_it_was_changed_leave_the_files_once_the_log_is_emptied() = inEachJournal { opened ->
+        opened.asASqliteThatOverwritesNothingByItself()
         opened.write(FIRST)
         opened.emptyTheLog()
         assertTrue(found(FIRST, listOf(opened.file)).size == FIRST.size, "${opened.told}: the note is not in the file")
@@ -116,6 +118,16 @@ class ErasingTest {
         val keepsALog: Boolean get() = text("PRAGMA journal_mode") == "wal"
 
         fun emptyTheLog() = erasing.emptyTheLog()
+
+        /**
+         * Android's own SQLite overwrites what is removed without being asked (the last test of this class). A
+         * phone's maker, or the iPhone, may ship one that does not: the erasing is tested from there, so that what
+         * removes the words is its own asking.
+         */
+        fun asASqliteThatOverwritesNothingByItself() {
+            ask("PRAGMA secure_delete = OFF")
+            assertEquals("0", text("PRAGMA secure_delete"))
+        }
 
         /** A note is written, as the repository writes one. */
         fun write(words: List<String>) = database.notesQueries.insertNote(2, 255, 255, words.joinToString(" "), 1, 1)
