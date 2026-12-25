@@ -10,6 +10,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import app.albayt.core.common.Cause
+import app.albayt.core.common.Problem
 import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.MenuItem
 import app.albayt.core.designsystem.component.MenuSheet
@@ -28,9 +30,12 @@ import app.albayt.core.domain.OpenCollection
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.model.AyahKey
+import app.albayt.core.ui.ProblemButton
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.dataOrNull
 import app.albayt.core.ui.pluralString
+import app.albayt.core.ui.problem
+import app.albayt.core.ui.words
 import app.albayt.feature.shelf.resources.Res
 import app.albayt.feature.shelf.resources.shelf_back
 import app.albayt.feature.shelf.resources.shelf_collection_empty_body
@@ -51,7 +56,6 @@ import app.albayt.feature.shelf.resources.shelf_remove_title
 import app.albayt.feature.shelf.resources.shelf_remove_yes
 import app.albayt.feature.shelf.resources.shelf_rename
 import app.albayt.feature.shelf.resources.shelf_rename_save
-import app.albayt.feature.shelf.resources.shelf_retry
 import app.albayt.feature.shelf.resources.shelf_verse_menu
 import org.jetbrains.compose.resources.stringResource
 
@@ -142,12 +146,18 @@ private fun LazyListScope.rows(
         }
         ScreenState.Loading -> if (blocks) item(key = "blocks") { VerseRowBlocks() }
         // A collection is on the phone: it never speaks of a connection. One with no ayah is content, not this.
+        // What could not be done, then why and what the person can do, then the one button (the board's U5).
         is ScreenState.Error, is ScreenState.Offline, ScreenState.Empty -> item(key = "error") {
+            // A state that names no cause is something the app did not expect.
+            val problem = state.problem ?: collection.problem() ?: Problem.of(Cause.Unexpected)
+            val words = problem.words()
             EmptyState(
                 title = stringResource(Res.string.shelf_collection_error),
-                body = null,
-                action = stringResource(Res.string.shelf_retry),
-                onAction = { onIntent(CollectionIntent.Retry) },
+                body = words?.body,
+                action = words?.action(ProblemButton.Retry, ProblemButton.Back),
+                onAction = {
+                    onIntent(if (words?.button == ProblemButton.Back) CollectionIntent.Back else CollectionIntent.Retry)
+                },
             )
         }
     }

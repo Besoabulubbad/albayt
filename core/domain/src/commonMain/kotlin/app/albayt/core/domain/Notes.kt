@@ -4,6 +4,7 @@ import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
 import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.common.map
+import app.albayt.core.common.net
 import app.albayt.core.common.runCatchingApp
 import app.albayt.core.data.NotesRepository
 import app.albayt.core.model.AyahKey
@@ -132,7 +133,7 @@ class Notes(
     dispatchers: DispatcherProvider,
 ) {
     /** What is kept after its page has gone: this outlives the page, and is never cancelled with it. */
-    private val afterLeaving = CoroutineScope(SupervisorJob() + dispatchers.io)
+    private val afterLeaving = CoroutineScope(SupervisorJob() + dispatchers.io + net())
 
     /** One keeping at a time, in the order asked: the last words asked for are the ones that stay. */
     private val one = Mutex()

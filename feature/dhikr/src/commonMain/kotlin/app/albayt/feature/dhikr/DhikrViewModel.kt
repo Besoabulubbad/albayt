@@ -1,10 +1,8 @@
 package app.albayt.feature.dhikr
 
-import androidx.lifecycle.viewModelScope
 import app.albayt.core.analytics.RadioFrom
 import app.albayt.core.domain.Radio
 import app.albayt.core.ui.ScreenViewModel
-import kotlinx.coroutines.launch
 
 /**
  * The ذِكر page (design v10 W2c). Its radio card plays in place: the dial starts the app's one station where it is
@@ -18,7 +16,7 @@ class DhikrViewModel(private val radio: Radio) :
     ScreenViewModel<DhikrUiState, DhikrIntent, DhikrEffect>(DhikrUiState()) {
 
     init {
-        viewModelScope.launch { radio.air().collect { air -> setState { copy(radio = air) } } }
+        launch { radio.air().collect { air -> setState { copy(radio = air) } } }
     }
 
     override fun handle(intent: DhikrIntent) = when (intent) {

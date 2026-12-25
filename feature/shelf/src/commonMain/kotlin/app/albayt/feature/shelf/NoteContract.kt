@@ -1,5 +1,6 @@
 package app.albayt.feature.shelf
 
+import app.albayt.core.common.Problem
 import app.albayt.core.domain.NoteWords
 import app.albayt.core.domain.OpenNote
 import app.albayt.core.model.PageFont
@@ -21,6 +22,7 @@ import app.albayt.core.ui.UiState
  * - [form] is the form the person chose for a verse in a list (ADR 0050), and [fonts] the page fonts the printed
  *   form draws with, by page.
  * - Over the page, one at a time: its [menu], and the question before the note is deleted ([deleting]).
+ * - [problem] is what the page says, in the cause's own words, when the place cannot be shown.
  */
 data class NoteUiState(
     val note: ScreenState<OpenNote> = ScreenState.Loading,
@@ -31,6 +33,7 @@ data class NoteUiState(
     val fonts: Map<Int, PageFont> = emptyMap(),
     val menu: Boolean = false,
     val deleting: Boolean = false,
+    val problem: Problem? = null,
 ) : UiState {
     /** The field holds all a note may: it takes no more, and the line under it says so. */
     val full: Boolean get() = text.length >= NoteWords.MAX_LENGTH

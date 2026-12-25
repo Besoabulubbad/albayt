@@ -1,11 +1,13 @@
 package app.albayt.feature.quran
 
-import androidx.lifecycle.viewModelScope
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.AnalyticsEvent
 import app.albayt.core.analytics.ScreenName
 import app.albayt.core.analytics.ScreenStateCode
+import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
+import app.albayt.core.common.Cause
+import app.albayt.core.common.Problem
 import app.albayt.core.domain.Downloads
 import app.albayt.core.domain.GetQuranIndex
 import app.albayt.core.domain.MobileData
@@ -15,14 +17,18 @@ import app.albayt.core.model.Surah
 import app.albayt.core.platform.NetworkInfo
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.ScreenViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 
 /**
  * «التنزيلات». It counts what the person asks for and stops here (the tracking plan's `download`, `started` and
  * `stopped`); how a download ends is the downloader's to tell, also while this page is closed, and is not counted
  * from here.
+ *
+ * What goes wrong (docs/specs/errors.md, version 1). The list of surahs that cannot be read is said with its cause's
+ * line and «أعد المحاولة». Work of this page that throws what nothing caught ends the page the same way, as
+ * something the app did not expect, and «أعد المحاولة» starts the page's work anew: the list, and what it follows.
  */
 class DownloadsViewModel(
     private val downloads: Downloads,
@@ -34,43 +40,77 @@ class DownloadsViewModel(
     /** The page's dead end is counted once for each visit (tracking plan, Q13). */
     private var deadEndCounted = false
 
+    /** What the page reads and follows, so that «أعد المحاولة» can start all of it anew. */
+    private var work: List<Job> = emptyList()
+
+    /** How many times in a row the page has failed: the second says more than the first. */
+    private var failures = 0
+
     init {
-        load()
-        viewModelScope.launch {
-            // Whole percents: the page is not drawn again for every piece of a file.
-            downloads.recitation.map { it.copy(fraction = (it.fraction * PERCENT).toInt() / PERCENT) }
-                .distinctUntilChanged()
-                .collect { setState { copy(recitation = it) } }
+        start()
+    }
+
+    override fun handle(intent: DownloadsIntent) {
+        when (intent) {
+            is DownloadsIntent.Download -> download(listOf(intent.surah), all = false)
+            is DownloadsIntent.Cancel -> stop(listOf(intent.surah))
+            DownloadsIntent.DownloadAll -> download(absent(), all = true)
+            DownloadsIntent.StopAll -> stop(currentState.recitation.queue)
+            DownloadsIntent.DownloadPages -> downloadPages()
+            is DownloadsIntent.AskDelete -> setState { copy(deleting = intent.surah) }
+            is DownloadsIntent.AnswerDelete -> answerDelete(intent.delete)
+            is DownloadsIntent.ChooseNetwork -> launch { downloads.allowMobileData(intent.mobileData) }
+            is DownloadsIntent.AnswerNetwork -> answerNetwork(intent.now)
+            DownloadsIntent.CloseQuestion -> setState { copy(question = null) }
+            DownloadsIntent.Retry -> start()
+            DownloadsIntent.Back -> sendEffect(DownloadsEffect.Back)
         }
-        viewModelScope.launch { downloads.fonts.progress.collect { setState { copy(pages = it) } } }
-        viewModelScope.launch { downloads.network.collect { setState { copy(network = it) } } }
     }
 
-    override fun handle(intent: DownloadsIntent) = when (intent) {
-        is DownloadsIntent.Download -> download(listOf(intent.surah), all = false)
-        is DownloadsIntent.Cancel -> stop(listOf(intent.surah))
-        DownloadsIntent.DownloadAll -> download(absent(), all = true)
-        DownloadsIntent.StopAll -> stop(currentState.recitation.queue)
-        DownloadsIntent.DownloadPages -> downloadPages()
-        is DownloadsIntent.AskDelete -> setState { copy(deleting = intent.surah) }
-        is DownloadsIntent.AnswerDelete -> answerDelete(intent.delete)
-        is DownloadsIntent.ChooseNetwork -> launch { downloads.allowMobileData(intent.mobileData) }
-        is DownloadsIntent.AnswerNetwork -> answerNetwork(intent.now)
-        DownloadsIntent.CloseQuestion -> setState { copy(question = null) }
-        DownloadsIntent.Retry -> load()
-        DownloadsIntent.Back -> sendEffect(DownloadsEffect.Back)
+    /**
+     * Reads the list and follows the downloads. All of it is reading, which can be done twice with no harm, so each
+     * part is tried once more by itself before the page says that it failed.
+     */
+    private fun start() {
+        work.forEach(Job::cancel)
+        setState { copy(surahs = ScreenState.Loading, problem = null) }
+        work = listOf(
+            launch(twiceIsSafe = true) { load() },
+            launch(twiceIsSafe = true) {
+                // Whole percents: the page is not drawn again for every piece of a file.
+                downloads.recitation.map { it.copy(fraction = (it.fraction * PERCENT).toInt() / PERCENT) }
+                    .distinctUntilChanged()
+                    .collect { setState { copy(recitation = it) } }
+            },
+            launch(twiceIsSafe = true) { downloads.fonts.progress.collect { setState { copy(pages = it) } } },
+            launch(twiceIsSafe = true) { downloads.network.collect { setState { copy(network = it) } } },
+        )
     }
 
-    private fun load() {
-        setState { copy(surahs = ScreenState.Loading) }
-        launch {
-            val surahs = when (val index = getIndex()) {
-                is AppResult.Success -> ScreenState.Content(index.value.surahs)
-                is AppResult.Failure -> ScreenState.fromError(index.error)
+    private suspend fun load() {
+        when (val index = getIndex()) {
+            is AppResult.Success -> {
+                failures = 0
+                setState { copy(surahs = ScreenState.Content(index.value.surahs), problem = null) }
             }
-            setState { copy(surahs = surahs) }
-            countDeadEnd(surahs)
+            is AppResult.Failure -> fail(index.error)
         }
+    }
+
+    /** The page cannot show its surahs: it says why, in the cause's own line, and counts the dead end. */
+    private fun fail(error: AppError) {
+        val surahs = ScreenState.fromError<List<Surah>>(error)
+        setState { copy(surahs = surahs, problem = Problem.of(error, again = failures > 0)) }
+        failures++
+        countDeadEnd(surahs)
+    }
+
+    /** What nothing caught, in any work of this page: the page says so, and «أعد المحاولة» starts it anew. */
+    override fun failed(cause: Cause) {
+        val surahs = ScreenState.Error(AppError.Unexpected())
+        setState { copy(surahs = surahs, problem = Problem.of(cause, again = failures > 0)) }
+        failures++
+        countDeadEnd(surahs)
     }
 
     private fun countDeadEnd(surahs: ScreenState<List<Surah>>) {
@@ -118,10 +158,6 @@ class DownloadsViewModel(
     private fun absent(): List<Int> {
         val surahs = (currentState.surahs as? ScreenState.Content)?.data.orEmpty().map { it.number }
         return surahs.filter { it !in currentState.recitation.present }
-    }
-
-    private fun launch(block: suspend () -> Unit) {
-        viewModelScope.launch { block() }
     }
 
     private companion object {

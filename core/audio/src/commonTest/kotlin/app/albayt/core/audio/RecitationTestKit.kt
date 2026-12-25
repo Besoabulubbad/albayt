@@ -141,7 +141,12 @@ internal class Engine(private val lengthMs: Long = THIRTY_S) : AudioEngine {
         run()
         playing = true
     }
+
+    /** While set, the engine cannot be reached to be paused: it throws this. */
+    var unreachable: Exception? = null
+
     override suspend fun pause() {
+        unreachable?.let { throw it }
         run()
         playing = false
     }

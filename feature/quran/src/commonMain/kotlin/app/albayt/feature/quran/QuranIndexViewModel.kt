@@ -1,6 +1,5 @@
 package app.albayt.feature.quran
 
-import androidx.lifecycle.viewModelScope
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.AnalyticsEvent
 import app.albayt.core.analytics.IndexTabCode
@@ -17,7 +16,6 @@ import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.SearchDoor
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.ScreenViewModel
-import kotlinx.coroutines.launch
 
 class QuranIndexViewModel(
     private val getIndex: GetQuranIndex,
@@ -31,9 +29,9 @@ class QuranIndexViewModel(
     init {
         load()
         // The search field is on this screen: its index is built before the reader taps it (PrepareQuran began it).
-        viewModelScope.launch { search.prepare() }
+        launch { search.prepare() }
         // The names are drawn in the app's font first, and in the Mushaf's own the moment that font is on the device.
-        viewModelScope.launch { fonts.surahNames().collect { font -> setState { copy(surahNames = font) } } }
+        launch { fonts.surahNames().collect { font -> setState { copy(surahNames = font) } } }
     }
 
     override fun handle(intent: QuranIndexIntent) = when (intent) {
@@ -59,7 +57,7 @@ class QuranIndexViewModel(
 
     private fun load() {
         setState { copy(index = ScreenState.Loading) }
-        viewModelScope.launch {
+        launch {
             val index = when (val result = getIndex()) {
                 is AppResult.Success -> ScreenState.Content(result.value)
                 is AppResult.Failure -> ScreenState.fromError(result.error)

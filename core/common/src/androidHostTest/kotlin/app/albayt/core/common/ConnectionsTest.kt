@@ -1,5 +1,7 @@
 package app.albayt.core.common
 
+import android.content.Context
+import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET
 import android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED
@@ -14,6 +16,7 @@ import android.net.NetworkCapabilities.TRANSPORT_WIFI
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowNetworkCapabilities
@@ -94,6 +97,24 @@ class ConnectionsTest {
         listOf(wifi, mobile, vpn(TRANSPORT_WIFI), vpn(TRANSPORT_CELLULAR)).forEach {
             assertTrue(request.canBeSatisfiedBy(it))
         }
+    }
+
+    // Whether there is a connection at all
+
+    @Test
+    fun the_phone_is_connected_when_its_network_reaches_the_internet_and_was_seen_to() {
+        val context: Context = RuntimeEnvironment.getApplication()
+        val connectivity = context.getSystemService(ConnectivityManager::class.java)
+        val network = checkNotNull(connectivity.activeNetwork)
+        shadowOf(connectivity).setNetworkCapabilities(network, wifi)
+        assertTrue(Connections.connected(context))
+        // A Wi-Fi that answers every address with its own sign-in page was not seen to reach the internet.
+        val unproven = ShadowNetworkCapabilities.newInstance()
+        shadowOf(unproven).addCapability(NET_CAPABILITY_INTERNET)
+        shadowOf(connectivity).setNetworkCapabilities(network, unproven)
+        assertFalse(Connections.connected(context))
+        shadowOf(connectivity).setActiveNetworkInfo(null)
+        assertFalse(Connections.connected(context), "no network at all")
     }
 
     private companion object {

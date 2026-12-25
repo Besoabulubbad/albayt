@@ -27,6 +27,8 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import app.albayt.core.common.Cause
+import app.albayt.core.common.Problem
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.Button
 import app.albayt.core.designsystem.component.ButtonKind
@@ -48,8 +50,11 @@ import app.albayt.core.domain.OpenNote
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.model.NotePlace
+import app.albayt.core.ui.ProblemButton
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.dataOrNull
+import app.albayt.core.ui.problem
+import app.albayt.core.ui.words
 import app.albayt.feature.shelf.resources.Res
 import app.albayt.feature.shelf.resources.shelf_ayah_run
 import app.albayt.feature.shelf.resources.shelf_back
@@ -115,16 +120,27 @@ internal fun NoteContent(
                 is ScreenState.Content -> Written(note.data, state, format, onIntent)
                 ScreenState.Loading -> if (blocks) VerseRowBlocks()
                 // A note is on the phone: its page never speaks of a connection, and is never empty.
-                is ScreenState.Error, is ScreenState.Offline, ScreenState.Empty -> EmptyState(
-                    title = stringResource(Res.string.shelf_note_error),
-                    body = null,
-                    action = stringResource(Res.string.shelf_retry),
-                    onAction = { onIntent(NoteIntent.Retry) },
-                )
+                is ScreenState.Error, is ScreenState.Offline, ScreenState.Empty -> Unread(state, onIntent)
             }
         }
         Sheets(state, onIntent, reducedMotion)
     }
+}
+
+/**
+ * The page that could not be read: what could not be done, then why and what the person can do, then the one button
+ * (the board's U5; docs/specs/errors.md, row H5). A state that names no cause is something the app did not expect.
+ */
+@Composable
+private fun Unread(state: NoteUiState, onIntent: (NoteIntent) -> Unit) {
+    val problem = state.problem ?: state.note.problem() ?: Problem.of(Cause.Unexpected)
+    val words = problem.words()
+    EmptyState(
+        title = stringResource(Res.string.shelf_note_error),
+        body = words?.body,
+        action = words?.action(ProblemButton.Retry, ProblemButton.Back),
+        onAction = { onIntent(if (words?.button == ProblemButton.Back) NoteIntent.Back else NoteIntent.Retry) },
+    )
 }
 
 /** The head: back, the note's place, and ⋮ once there is a note to act on. */

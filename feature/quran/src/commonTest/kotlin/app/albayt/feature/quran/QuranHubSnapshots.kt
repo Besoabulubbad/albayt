@@ -1,6 +1,7 @@
 package app.albayt.feature.quran
 
 import app.albayt.core.common.AppError
+import app.albayt.core.common.Problem
 import app.albayt.core.domain.AdvancedAnswer
 import app.albayt.core.domain.AdvancedSearch
 import app.albayt.core.domain.AyahHit
@@ -68,6 +69,14 @@ internal val quranHubSnapshots = listOf(
     SnapshotCase("search_advanced", fullMatrix = true) { SearchScreen(advanced.copy(panelOpen = true), {}) },
     SnapshotCase("search_advanced_results") { SearchScreen(advanced, {}) },
     SnapshotCase("search_advanced_nothing", fullMatrix = true) { SearchScreen(nothingChosen, {}) },
+    // A search that could not be run (docs/specs/errors.md): the page's own first line, the cause's line, the one
+    // button; and what is said when trying again failed once more.
+    SnapshotCase("search_failed", fullMatrix = true) {
+        SearchScreen(SearchUiState(query = "الحمد", problem = Problem.of(AppError.Unexpected())), {})
+    },
+    SnapshotCase("search_failed_again") {
+        SearchScreen(SearchUiState(query = "الحمد", problem = Problem.of(AppError.Unexpected(), again = true)), {})
+    },
 ) + downloadsSnapshots
 
 private val fatiha = Surah(1, "الفاتحة", 7, RevelationPlace.Meccan, 5, 1)

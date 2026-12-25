@@ -2,7 +2,9 @@ package app.albayt.core.ui
 
 import androidx.compose.runtime.Immutable
 import app.albayt.core.common.AppError
+import app.albayt.core.common.Cause
 import app.albayt.core.common.Loadable
+import app.albayt.core.common.Problem
 
 /**
  * The five states every data screen implements (docs/guides/quality-bar.md). A sealed type, so `when` over it must
@@ -46,6 +48,16 @@ sealed interface ScreenState<out T> {
             }
         }
     }
+}
+
+/**
+ * The problem a failed state stands for, said in its cause's own words (`Problem.lines`): what the page says when
+ * its ViewModel gave it no more than the state. Null for a state that is no failure.
+ */
+fun ScreenState<*>.problem(): Problem? = when (this) {
+    is ScreenState.Error -> Problem.of(error)
+    is ScreenState.Offline -> Problem.of(Cause.Offline)
+    ScreenState.Loading, ScreenState.Empty, is ScreenState.Content -> null
 }
 
 /** The data on screen right now, from Content or cached Offline. */

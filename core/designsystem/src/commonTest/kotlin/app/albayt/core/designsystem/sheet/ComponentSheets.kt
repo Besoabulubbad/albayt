@@ -51,6 +51,9 @@ internal val componentSnapshots = listOf(
     SnapshotCase("settingsPieces") { SettingsPiecesSheet() },
     SnapshotCase("bars") { BarsSheet() },
     SnapshotCase("feedback") { FeedbackSheet() },
+    // The shape of a failure (docs/specs/errors.md, version 1): a failed page with its second line, and a line over
+    // a page with «أعد المحاولة».
+    SnapshotCase("failure", fullMatrix = true) { FailureSheet() },
     // A sheet on its page (U3's words): on a phone on its side and on a tablet it is 560 wide at most, in the middle,
     // never taller than nine tenths of the screen; its words scroll and its two answers stay at its bottom (Z5).
     SnapshotCase("sheetWithAnswers", screen = SnapshotScreen.Page) { SheetWithAnswersSheet() },
@@ -215,6 +218,26 @@ private fun BarsSheet() = Column(verticalArrangement = Arrangement.spacedBy(Spac
             onOptions = noop,
         )
     }
+}
+
+/**
+ * A failure as the components draw it, unchanged: `EmptyState` with what could not be done, why with what the person
+ * can do, and the one button; and `Toast` with the cause's line and the same button. The words are the shared ones
+ * of `core:ui`, typed here as a screen hands them over.
+ */
+@Composable
+private fun FailureSheet() = Column(
+    Modifier.padding(Space.screenGutter),
+    verticalArrangement = Arrangement.spacedBy(Space.s16),
+) {
+    EmptyState(
+        title = "تعذّر فتح الفهرس.",
+        body = "لا مساحة كافية على هاتفك. أفرغ مساحة ، ثم أعد المحاولة.",
+        action = "أعد المحاولة",
+        onAction = noop,
+    )
+    Toast("حدث خلل لم نتوقعه.", action = "أعد المحاولة", onAction = noop)
+    Toast("انقطع الاتصال ، نعيد المحاولة.")
 }
 
 @Composable

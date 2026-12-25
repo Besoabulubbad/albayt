@@ -1,11 +1,13 @@
 package app.albayt.feature.shelf
 
-import androidx.lifecycle.viewModelScope
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.AnalyticsEvent
 import app.albayt.core.analytics.ScreenName
 import app.albayt.core.analytics.ScreenStateCode
+import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
+import app.albayt.core.common.Cause
+import app.albayt.core.common.Problem
 import app.albayt.core.domain.CollectionNames
 import app.albayt.core.domain.OpenCollection
 import app.albayt.core.domain.Shelf
@@ -21,7 +23,6 @@ import app.albayt.core.ui.dataOrNull
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.launch
 
 /**
  * One collection opened (design v10 Q9; docs/specs/screens.md, "«المرجعيات»"): its ayahs, followed as they change,
@@ -36,6 +37,10 @@ import kotlinx.coroutines.launch
  *
  * Counted (tracking plan, Q13): a collection that cannot be read, and one that shows with no ayah in it, each once
  * in a visit (`screen_state`). Nothing about a collection's name, its ayahs, or what is done with them.
+ *
+ * What goes wrong (docs/specs/errors.md, version 1). A collection that cannot be read is said with its cause's line
+ * and «أعد المحاولة». Work of this page that throws what nothing caught ends the page the same way, as something
+ * the app did not expect, and «أعد المحاولة» reads the collection anew.
  */
 class CollectionViewModel(
     private val id: String,
@@ -45,6 +50,12 @@ class CollectionViewModel(
 ) : ScreenViewModel<CollectionUiState, CollectionIntent, CollectionEffect>(CollectionUiState()) {
 
     private var reading: Job? = null
+
+    /** The following of the chosen form, which the ayahs wait for. */
+    private var following: Job? = null
+
+    /** How many times in a row the page has failed: the second says more than the first. */
+    private var failures = 0
 
     /** The form the person chose, once it is read: the ayahs wait for it, so they are drawn once. */
     private val formRead = CompletableDeferred<Unit>()
@@ -58,63 +69,80 @@ class CollectionViewModel(
     private val deadEnds = mutableSetOf<ScreenStateCode>()
 
     init {
-        viewModelScope.launch {
-            look.form.collect { form ->
-                // The fonts first, so the ayahs change their form once.
-                if (form == TextForm.Printed) follow(currentState.collection.dataOrNull)
-                setState { copy(form = form) }
-                formRead.complete(Unit)
-            }
-        }
         read()
     }
 
     @Suppress("CyclomaticComplexMethod") // one line for each thing the page can be asked: the list is the point
-    override fun handle(intent: CollectionIntent) = when (intent) {
-        CollectionIntent.Back -> sendEffect(CollectionEffect.Back)
-        CollectionIntent.Retry -> read()
-        is CollectionIntent.OpenAyah ->
-            sendEffect(CollectionEffect.Navigate(MushafKey(verseKey = intent.key.toString())))
-        is CollectionIntent.OpenNote -> {
-            setState { copy(verseMenu = null) }
-            sendEffect(CollectionEffect.Navigate(NoteKey(intent.key.surah, intent.key.ayah, intent.key.ayah)))
+    override fun handle(intent: CollectionIntent) {
+        when (intent) {
+            CollectionIntent.Back -> sendEffect(CollectionEffect.Back)
+            CollectionIntent.Retry -> read()
+            is CollectionIntent.OpenAyah ->
+                sendEffect(CollectionEffect.Navigate(MushafKey(verseKey = intent.key.toString())))
+            is CollectionIntent.OpenNote -> {
+                setState { copy(verseMenu = null) }
+                sendEffect(CollectionEffect.Navigate(NoteKey(intent.key.surah, intent.key.ayah, intent.key.ayah)))
+            }
+            CollectionIntent.OpenMushaf -> sendEffect(CollectionEffect.Navigate(MushafKey()))
+            is CollectionIntent.Menu -> setState { copy(menu = intent.open) }
+            is CollectionIntent.VerseMenu -> setState { copy(verseMenu = intent.key) }
+            is CollectionIntent.Move -> {
+                setState { copy(verseMenu = null) }
+                launch { shelf.move(id, intent.key, intent.down) }
+            }
+            is CollectionIntent.AskRemove -> setState { copy(verseMenu = null, removing = intent.key) }
+            is CollectionIntent.AnswerRemove -> answerRemove(intent.remove)
+            is CollectionIntent.Rename -> setState {
+                val name = collection.dataOrNull?.name
+                copy(menu = false, renaming = if (intent.asking && name != null) TypedName(name) else null)
+            }
+            is CollectionIntent.NameTyped -> typed(intent.text)
+            CollectionIntent.NameDone -> nameDone()
+            CollectionIntent.AskDelete -> setState { copy(menu = false, deleting = true) }
+            is CollectionIntent.AnswerDelete -> answerDelete(intent.delete)
         }
-        CollectionIntent.OpenMushaf -> sendEffect(CollectionEffect.Navigate(MushafKey()))
-        is CollectionIntent.Menu -> setState { copy(menu = intent.open) }
-        is CollectionIntent.VerseMenu -> setState { copy(verseMenu = intent.key) }
-        is CollectionIntent.Move -> {
-            setState { copy(verseMenu = null) }
-            launch { shelf.move(id, intent.key, intent.down) }
-        }
-        is CollectionIntent.AskRemove -> setState { copy(verseMenu = null, removing = intent.key) }
-        is CollectionIntent.AnswerRemove -> answerRemove(intent.remove)
-        is CollectionIntent.Rename -> setState {
-            val name = collection.dataOrNull?.name
-            copy(menu = false, renaming = if (intent.asking && name != null) TypedName(name) else null)
-        }
-        is CollectionIntent.NameTyped -> typed(intent.text)
-        CollectionIntent.NameDone -> nameDone()
-        CollectionIntent.AskDelete -> setState { copy(menu = false, deleting = true) }
-        is CollectionIntent.AnswerDelete -> answerDelete(intent.delete)
     }
 
-    /** Reads the collection and follows it. One that could not be read is read anew by «أعد المحاولة». */
+    /**
+     * Reads the collection and follows it, in the form the person chose. One that could not be read is read anew by
+     * «أعد المحاولة». Both are reading, which can be done twice with no harm, so each is tried once more by itself
+     * before the page says that it failed.
+     */
     private fun read() {
         reading?.cancel()
-        setState { copy(collection = ScreenState.Loading) }
-        reading = viewModelScope.launch {
+        setState { copy(collection = ScreenState.Loading, problem = null) }
+        if (following?.isActive != true) {
+            following = launch(twiceIsSafe = true) {
+                look.form.collect { form ->
+                    // The fonts first, so the ayahs change their form once.
+                    if (form == TextForm.Printed) follow(currentState.collection.dataOrNull)
+                    setState { copy(form = form) }
+                    formRead.complete(Unit)
+                }
+            }
+        }
+        reading = launch(twiceIsSafe = true) {
             formRead.await()
             shelf.collection(id).collect { result ->
                 when (result) {
                     is AppResult.Success -> show(result.value)
-                    is AppResult.Failure -> {
-                        setState { copy(collection = ScreenState.fromError(result.error)) }
-                        countDeadEnd(ScreenStateCode.Error)
-                    }
+                    is AppResult.Failure -> fail(ScreenState.fromError(result.error), Problem.of(result.error, again()))
                 }
             }
         }
     }
+
+    private fun again() = failures > 0
+
+    /** The page cannot show the collection: it says why, in the cause's own line, and counts the dead end. */
+    private fun fail(state: ScreenState<OpenCollection>, problem: Problem) {
+        setState { copy(collection = state, problem = problem) }
+        failures++
+        countDeadEnd(ScreenStateCode.Error)
+    }
+
+    /** What nothing caught, in any work of this page: the page says so, and «أعد المحاولة» reads it anew. */
+    override fun failed(cause: Cause) = fail(ScreenState.Error(AppError.Unexpected()), Problem.of(cause, again()))
 
     private suspend fun show(collection: OpenCollection?) {
         if (collection == null) {
@@ -123,7 +151,8 @@ class CollectionViewModel(
             return
         }
         if (currentState.form == TextForm.Printed) follow(collection)
-        setState { copy(collection = ScreenState.Content(collection)) }
+        failures = 0
+        setState { copy(collection = ScreenState.Content(collection), problem = null) }
         // With no ayah the page shows its empty words and «افتح المصحف»: a dead end, whoever emptied it.
         if (collection.verses.isEmpty()) countDeadEnd(ScreenStateCode.Empty)
     }
@@ -137,7 +166,7 @@ class CollectionViewModel(
         collection?.verses.orEmpty().map { it.ayah.page }.distinct().map { page ->
             firstFonts.getOrPut(page) {
                 CompletableDeferred<PageFont>().also { first ->
-                    viewModelScope.launch {
+                    launch {
                         look.font(page).collect { font ->
                             setState { copy(fonts = fonts + (page to font)) }
                             first.complete(font)
@@ -188,9 +217,5 @@ class CollectionViewModel(
      */
     private fun countDeadEnd(state: ScreenStateCode) {
         if (deadEnds.add(state)) analytics.log(AnalyticsEvent.ScreenState(ScreenName.Collection, state))
-    }
-
-    private fun launch(block: suspend () -> Unit) {
-        viewModelScope.launch { block() }
     }
 }

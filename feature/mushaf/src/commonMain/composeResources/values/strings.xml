@@ -111,7 +111,7 @@
     <string name="reader_speed_075">٠٫٧٥×</string>
     <string name="reader_listening_unavailable">الاستماع غير متاح بعد</string>
     <string name="reader_error">تعذّر فتح الصفحة.</string>
-    <string name="reader_retry">حاول مجددًا</string>
+    <string name="reader_retry">أعد المحاولة</string>
 
     <!-- The way to «التنزيلات», from «إعدادات القراءة» -->
     <string name="reader_downloads">التنزيلات</string>

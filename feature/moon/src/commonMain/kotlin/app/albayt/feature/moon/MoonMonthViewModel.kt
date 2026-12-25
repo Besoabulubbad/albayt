@@ -1,13 +1,11 @@
 package app.albayt.feature.moon
 
-import androidx.lifecycle.viewModelScope
 import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.domain.CityChoice
 import app.albayt.core.domain.GetMoonMonth
 import app.albayt.core.model.City
 import app.albayt.core.ui.ScreenViewModel
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.time.Instant
 
@@ -21,7 +19,7 @@ class MoonMonthViewModel(
     private var reading: Job? = null
 
     init {
-        viewModelScope.launch {
+        launch {
             choice.city.collect { chosen ->
                 city = chosen
                 show(at = null)
@@ -44,7 +42,7 @@ class MoonMonthViewModel(
     /** The month [at] falls in, or the month now: computed off the main thread, the newest asking wins. */
     private fun show(at: Instant?) {
         reading?.cancel()
-        reading = viewModelScope.launch {
+        reading = launch {
             val month = city?.let { withContext(dispatchers.default) { getMonth(it, at) } }
             setState {
                 if (month == null) {

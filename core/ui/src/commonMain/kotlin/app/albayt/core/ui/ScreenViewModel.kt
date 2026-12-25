@@ -5,6 +5,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.albayt.core.common.Cause
+import app.albayt.core.common.Problem
+import app.albayt.core.common.underNet
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -62,6 +66,36 @@ abstract class ScreenViewModel<S : UiState, I : UiIntent, E : UiEffect>(initial:
     protected fun sendEffect(effect: E) {
         viewModelScope.launch { effectChannel.send(effect) }
     }
+
+    /**
+     * Starts [work] for this screen, under the net (docs/specs/errors.md, version 1). It is the only way a screen's
+     * ViewModel starts work: `viewModelScope` is not used outside this class (Konsist checks it).
+     *
+     * An exception that nothing in [work] caught does not end the app: it is handed to the one place that writes
+     * such failures down (`Problems` in `core:common`), and the screen is told through [failed]. A cancelled job
+     * stays cancelled, and says nothing.
+     *
+     * Where doing the same work twice can do no harm (a read, never a write that would be made twice), the caller
+     * says so with [twiceIsSafe]: the work is then tried once more by itself, in this same job, before anything is
+     * said. The default is not to.
+     *
+     * Inside [work], `launch` is this function again: a second piece of work for the screen, with its own net, which
+     * does not end with the first.
+     */
+    protected fun launch(twiceIsSafe: Boolean = false, work: suspend () -> Unit): Job = viewModelScope.launch {
+        underNet(twiceIsSafe, work)?.let(::failed)
+    }
+
+    /**
+     * Work started with [launch] failed, and nothing caught it. [cause] is [Cause.Unexpected], unless the code that
+     * threw said more (`AppFailure`).
+     *
+     * A screen answers by putting what it shows in its own state, as a [Problem] with its words (`Problem.lines`):
+     * what went wrong, and «أعد المحاولة» where trying again means something. A screen that does not answer shows
+     * nothing; the failure is still written down. Each screen gains its answer with its own version of the
+     * specification's part 4.
+     */
+    protected open fun failed(cause: Cause) = Unit
 }
 
 /**

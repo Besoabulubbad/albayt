@@ -1,6 +1,5 @@
 package app.albayt.feature.account
 
-import androidx.lifecycle.viewModelScope
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.AnalyticsEvent
 import app.albayt.core.analytics.Setting
@@ -17,7 +16,6 @@ import app.albayt.core.platform.LastCheck
 import app.albayt.core.platform.Reminders
 import app.albayt.core.ui.ScreenViewModel
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.launch
 import kotlinx.datetime.toLocalDateTime
 
 class SettingsViewModel(
@@ -33,15 +31,15 @@ class SettingsViewModel(
 
     init {
         // Read together, so each control is drawn once, where it stands.
-        viewModelScope.launch {
+        launch {
             combine(settings.look, settings.earlyVersions, settings.textForm) { look, early, form ->
                 Triple(look, early, form)
             }.collect { (look, early, form) ->
                 setState { copy(look = look, earlyVersions = early, textForm = form) }
             }
         }
-        viewModelScope.launch { month.count.collect { setState { copy(monthCount = it) } } }
-        viewModelScope.launch {
+        launch { month.count.collect { setState { copy(monthCount = it) } } }
+        launch {
             combine(
                 updates.state,
                 updates.checking,
@@ -60,24 +58,24 @@ class SettingsViewModel(
             SettingsIntent.OpenWhatWeKeep -> sendEffect(SettingsEffect.OpenWhatWeKeep)
             is SettingsIntent.ChooseMonthCount -> {
                 counted(Setting.MonthStart, intent.count.code(), changed = intent.count != currentState.monthCount)
-                viewModelScope.launch { month.choose(intent.count) }
+                launch { month.choose(intent.count) }
             }
             is SettingsIntent.ChooseAppearance -> {
                 val changed = intent.appearance != currentState.look?.appearance
                 counted(Setting.Theme, intent.appearance.code(), changed)
-                viewModelScope.launch { settings.setAppearance(intent.appearance) }
+                launch { settings.setAppearance(intent.appearance) }
             }
             is SettingsIntent.ChooseTextStep -> {
                 val step = intent.index.coerceIn(TextSteps.indices)
                 counted(Setting.TextSize, TEXT_SIZES[step], changed = TextSteps[step] != currentState.look?.textScale)
-                viewModelScope.launch { settings.setTextScale(TextSteps[step]) }
+                launch { settings.setTextScale(TextSteps[step]) }
             }
             is SettingsIntent.ChooseTextForm -> {
                 counted(Setting.TextForm, intent.form.code(), changed = intent.form != currentState.textForm)
-                viewModelScope.launch { settings.setTextForm(intent.form) }
+                launch { settings.setTextForm(intent.form) }
             }
-            SettingsIntent.CheckNow -> viewModelScope.launch { updates.check() }
-            is SettingsIntent.ChooseEarlyVersions -> viewModelScope.launch {
+            SettingsIntent.CheckNow -> launch { updates.check() }
+            is SettingsIntent.ChooseEarlyVersions -> launch {
                 val value = if (intent.on) SettingValue.On else SettingValue.Off
                 counted(Setting.EarlyVersions, value, changed = intent.on != currentState.earlyVersions)
                 settings.setEarlyVersions(intent.on)

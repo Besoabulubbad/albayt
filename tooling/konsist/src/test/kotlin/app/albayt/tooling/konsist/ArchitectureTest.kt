@@ -151,6 +151,38 @@ class ArchitectureTest {
         }
     }
 
+    /**
+     * The net under a screen's work (docs/specs/errors.md, version 1). A ViewModel starts its work with the base
+     * class's `launch`, which keeps an exception that nothing caught from ending the app; `viewModelScope` used
+     * anywhere else is work with no net under it.
+     */
+    @Test
+    fun `a view model's scope is used only inside ScreenViewModel`() {
+        scope.files
+            .filterNot { TEST_SOURCE_SETS.any { set -> it.path.contains("/src/$set/") } }
+            .filterNot { it.path.endsWith("/core/ui/src/commonMain/kotlin/app/albayt/core/ui/ScreenViewModel.kt") }
+            .assertFalse(
+                additionalMessage = "Start a screen's work with ScreenViewModel.launch, not viewModelScope.launch.",
+            ) { file ->
+                file.imports.any { it.name == "androidx.lifecycle.viewModelScope" } || "viewModelScope" in file.code()
+            }
+    }
+
+    /**
+     * `AppError.Unexpected`'s cause is logged by being made through `unexpected(cause)`, which hands it to the one
+     * place. Made directly with a cause anywhere else, the cause would be seen by nobody again.
+     */
+    @Test
+    fun `an unexpected failure with a cause is made only through the one place`() {
+        val withCause = Regex("""AppError\.Unexpected\(\s*[^)\s]""")
+        scope.files
+            .filterNot { TEST_SOURCE_SETS.any { set -> it.path.contains("/src/$set/") } }
+            .filterNot { it.path.contains("/core/common/") }
+            .assertFalse(
+                additionalMessage = "Make it with unexpected(cause) from core:common, so its cause is written down.",
+            ) { file -> withCause.containsMatchIn(file.code()) }
+    }
+
     @Test
     fun `a feature with a view model also exposes Route and Screen composables`() {
         featureFiles
@@ -164,6 +196,10 @@ class ArchitectureTest {
     }
 
     private fun ownFeature(path: String): String = path.substringAfter("/feature/").substringBefore("/")
+
+    /** The file's text without its comments: a rule about code is not broken by a sentence that names it. */
+    private fun KoFileDeclaration.code(): String =
+        text.replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), "").replace(Regex("""//[^\n]*"""), "")
 
     private companion object {
         const val FEATURE_PACKAGE = "app.albayt.feature"

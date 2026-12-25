@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.albayt.core.common.AppError
+import app.albayt.core.common.Problem
 import app.albayt.core.designsystem.component.IndexPage
 import app.albayt.core.designsystem.component.IndexTabs
 import app.albayt.core.designsystem.component.SearchEntry
@@ -83,7 +84,8 @@ internal val shelfSnapshots = listOf(
     },
     SnapshotCase("collection_loading") { CollectionContent(CollectionUiState(), blocks = true, onIntent = {}) },
     SnapshotCase("collection_error", fullMatrix = true) {
-        CollectionScreen(CollectionUiState(ScreenState.Error(AppError.Unexpected())), {})
+        val error = AppError.Unexpected()
+        CollectionScreen(CollectionUiState(ScreenState.Error(error), problem = Problem.of(error)), {})
     },
     // An ayah with a note of its own: its first line under it, one longer than its row and a short one.
     SnapshotCase("collection_notes", fullMatrix = true, screen = SnapshotScreen.Page) {

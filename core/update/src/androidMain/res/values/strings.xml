@@ -24,5 +24,7 @@
     <string name="update_no_connection">لا اتصال الآن.</string>
     <string name="update_no_space">لا مساحة كافية على هاتفك.</string>
     <string name="update_bad_file">الملف لم يجتز الفحص ، سننزّله من جديد.</string>
+    <!-- The shared line of a failure the app did not expect (core:ui, problem_unexpected), for the notification -->
+    <string name="update_unexpected">حدث خلل لم نتوقعه.</string>
     <string name="update_retry">أعد المحاولة</string>
 </resources>

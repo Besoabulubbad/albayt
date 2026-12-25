@@ -1,8 +1,8 @@
 package app.albayt.core.domain
 
-import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
 import app.albayt.core.common.map
+import app.albayt.core.common.unexpected
 import app.albayt.core.data.CollectionsRepository
 import app.albayt.core.data.NotesRepository
 import app.albayt.core.model.AyahKey
@@ -127,7 +127,7 @@ class Shelf(
             val kept = if (saved == null) flowOf(emptyList<KeptVerse>()) else collections.kept(saved.id)
             combine(kept, notes.notes()) { verses, written -> gathered(named, BookmarkRuns.of(verses), written) }
         }
-        .catch { emit(AppResult.Failure(AppError.Unexpected(it))) }
+        .catch { emit(AppResult.Failure(unexpected(it))) }
 
     /**
      * The collection [id] with its ayahs, and again each time it changes. Null once the person has no such
@@ -136,7 +136,7 @@ class Shelf(
     fun collection(id: String): Flow<AppResult<OpenCollection?>> =
         combine(actions.collections(), collections.verses(id), notes.notes()) { all, verses, written ->
             opened(id, all, verses.map { it.key }, written)
-        }.catch { emit(AppResult.Failure(AppError.Unexpected(it))) }
+        }.catch { emit(AppResult.Failure(unexpected(it))) }
 
     private suspend fun opened(
         id: String,

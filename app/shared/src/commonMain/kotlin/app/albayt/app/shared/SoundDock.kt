@@ -12,6 +12,7 @@ import app.albayt.app.shared.resources.shell_dock_radio_on_air
 import app.albayt.app.shared.resources.shell_dock_radio_station
 import app.albayt.app.shared.resources.shell_dock_radio_stop
 import app.albayt.core.analytics.Entry
+import app.albayt.core.common.underNet
 import app.albayt.core.designsystem.component.OnAirDock
 import app.albayt.core.designsystem.component.OnAirDockLabels
 import app.albayt.core.designsystem.component.PageColumn
@@ -64,7 +65,9 @@ private fun RadioDock(
     views: ScreenViews,
 ) {
     val onAir = (state as? RadioState.Playing)?.onAir?.surah
-    val surah by produceState<String?>(null, onAir) { value = onAir?.let { radio.surahName(it) } }
+    val surah by produceState<String?>(null, onAir) {
+        underNet(twiceIsSafe = true) { value = onAir?.let { radio.surahName(it) } }
+    }
     val name = surah
     val line = when {
         onAir == null -> stringResource(Res.string.shell_dock_loading)

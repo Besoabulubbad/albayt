@@ -1,5 +1,6 @@
 package app.albayt.feature.quran
 
+import app.albayt.core.common.Problem
 import app.albayt.core.domain.AdvancedAnswer
 import app.albayt.core.domain.AdvancedSearch
 import app.albayt.core.domain.AyahHit
@@ -50,7 +51,7 @@ data class SearchUiState(
     val shown: List<FoundAyah> = emptyList(),
     val form: TextForm = TextForm.Printed,
     val fonts: Map<Int, PageFont> = emptyMap(),
-    val failed: Boolean = false,
+    val problem: Problem? = null,
     val searching: Boolean = false,
     val advanced: AdvancedSearch? = null,
     val found: AdvancedAnswer? = null,
@@ -59,6 +60,9 @@ data class SearchUiState(
     val surahs: List<Surah> = emptyList(),
 ) : UiState {
     val hasMore: Boolean get() = shown.size < hits.size
+
+    /** The search could not be run: [problem] is what the page says of it, in its cause's own words. */
+    val failed: Boolean get() = problem != null
 }
 
 sealed interface SearchIntent : UiIntent {

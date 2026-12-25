@@ -50,6 +50,9 @@ internal class ShelfCollections(var now: Instant = Instant.fromEpochMilliseconds
     /** While set, the collections cannot be read. */
     var broken = false
 
+    /** While set, moving an ayah throws it: a failure nothing in a page's code catches. */
+    var breaks: Exception? = null
+
     override fun collections(): Flow<List<VerseCollection>> = combine(named, held) { named, held ->
         check(!broken) { "the collections cannot be read" }
         named.sortedByDescending { it.isDefault }.map { collection ->
@@ -102,6 +105,7 @@ internal class ShelfCollections(var now: Instant = Instant.fromEpochMilliseconds
     }
 
     override suspend fun move(collectionId: String, key: AyahKey, index: Int) {
+        breaks?.let { throw it }
         val own = held.value.filter { it.collection == collectionId }
         val moving = own.firstOrNull { it.key == key } ?: return
         val moved = (own - moving).toMutableList().apply { add(index.coerceIn(0, size), moving) }

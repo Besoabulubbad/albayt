@@ -1,6 +1,5 @@
 package app.albayt.feature.moon
 
-import androidx.lifecycle.viewModelScope
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.domain.CityChoice
@@ -12,7 +11,6 @@ import app.albayt.core.ui.ScreenViewModel
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
@@ -32,7 +30,7 @@ class MoonNowViewModel(
     private var city: City? = null
 
     init {
-        viewModelScope.launch {
+        launch {
             choice.city.collectLatest { chosen ->
                 city = chosen
                 read()
@@ -43,7 +41,7 @@ class MoonNowViewModel(
 
     override fun handle(intent: MoonNowIntent) {
         when (intent) {
-            MoonNowIntent.Tick -> viewModelScope.launch { read() }
+            MoonNowIntent.Tick -> launch { read() }
             MoonNowIntent.Back -> sendEffect(MoonPageEffect.Back)
         }
     }

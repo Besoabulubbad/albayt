@@ -1,6 +1,5 @@
 package app.albayt.feature.quran
 
-import androidx.lifecycle.viewModelScope
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.AnalyticsEvent
 import app.albayt.core.analytics.RankBucket
@@ -11,7 +10,11 @@ import app.albayt.core.analytics.SearchFrom
 import app.albayt.core.analytics.SearchKind
 import app.albayt.core.analytics.SearchOptionCode
 import app.albayt.core.analytics.SearchStepCode
+import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
+import app.albayt.core.common.Cause
+import app.albayt.core.common.Problem
+import app.albayt.core.common.causeOf
 import app.albayt.core.domain.AdvancedSearch
 import app.albayt.core.domain.AyahHit
 import app.albayt.core.domain.FoundAyah
@@ -33,7 +36,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /**
  * The search, live with every letter (search-rules §5: the last word is a prefix until the reader stops or submits).
@@ -76,38 +78,59 @@ class SearchViewModel(
     /** Whether this visit has said that a search could not be run: it is said once. */
     private var failureCounted = false
 
+    /** How many searches in a row could not be run: the second says more than the first. */
+    private var failures = 0
+
+    /** What the search follows while it is open: the recent searches and the form of a verse. */
+    private var following: List<Job> = emptyList()
+
     init {
-        viewModelScope.launch { search.prepare() }
-        viewModelScope.launch { search.recent().collect { recent -> setState { copy(recent = recent) } } }
-        viewModelScope.launch {
-            look.form.collect { form ->
-                // The fonts first, so the results change their form once.
-                if (form == TextForm.Printed) follow(currentState.shown)
-                setState { copy(form = form) }
-                formRead.complete(Unit)
-            }
-        }
+        launch(twiceIsSafe = true) { search.prepare() }
+        watch()
         if (!initialQuery.isNullOrBlank()) run(typing = false)
     }
 
-    override fun handle(intent: SearchIntent) = when (intent) {
-        is SearchIntent.Type -> type(intent.text)
-        SearchIntent.Submit -> submit()
-        is SearchIntent.Pick -> {
-            setState { copy(query = intent.text) }
-            run(typing = false, remember = true)
+    /**
+     * Follows the recent searches and the chosen form. Both are reading, so each is tried once more by itself if it
+     * throws; one that still ended is started anew when the person searches again, since the results wait for the
+     * form.
+     */
+    private fun watch() {
+        if (following.isNotEmpty() && following.all { it.isActive }) return
+        following.forEach(Job::cancel)
+        following = listOf(
+            launch(twiceIsSafe = true) { search.recent().collect { recent -> setState { copy(recent = recent) } } },
+            launch(twiceIsSafe = true) {
+                look.form.collect { form ->
+                    // The fonts first, so the results change their form once.
+                    if (form == TextForm.Printed) follow(currentState.shown)
+                    setState { copy(form = form) }
+                    formRead.complete(Unit)
+                }
+            },
+        )
+    }
+
+    override fun handle(intent: SearchIntent) {
+        when (intent) {
+            is SearchIntent.Type -> type(intent.text)
+            SearchIntent.Submit -> submit()
+            is SearchIntent.Pick -> {
+                setState { copy(query = intent.text) }
+                run(typing = false, remember = true)
+            }
+            is SearchIntent.Forget -> launch { search.forget(intent.text) }
+            SearchIntent.ForgetRecent -> launch { search.forget() }
+            is SearchIntent.ShowLevel -> showLevel(intent.level)
+            SearchIntent.More -> more()
+            is SearchIntent.OpenAyah -> openAyah(intent.verseKey)
+            SearchIntent.OpenPlace -> openPlace()
+            SearchIntent.Back -> {
+                count()
+                sendEffect(SearchEffect.Back)
+            }
+            is SearchIntent.Advanced -> advanced(intent)
         }
-        is SearchIntent.Forget -> launch { search.forget(intent.text) }
-        SearchIntent.ForgetRecent -> launch { search.forget() }
-        is SearchIntent.ShowLevel -> showLevel(intent.level)
-        SearchIntent.More -> more()
-        is SearchIntent.OpenAyah -> openAyah(intent.verseKey)
-        SearchIntent.OpenPlace -> openPlace()
-        SearchIntent.Back -> {
-            count()
-            sendEffect(SearchEffect.Back)
-        }
-        is SearchIntent.Advanced -> advanced(intent)
     }
 
     /**
@@ -154,7 +177,7 @@ class SearchViewModel(
         found = null,
         hits = emptyList(),
         shown = emptyList(),
-        failed = false,
+        problem = null,
         searching = false,
     )
 
@@ -163,8 +186,9 @@ class SearchViewModel(
         val text = currentState.query.trim()
         if (text.isEmpty()) return
         setState { copy(panelOpen = false, searching = true) }
+        watch()
         running?.cancel()
-        running = viewModelScope.launch {
+        running = launch {
             search.remember(text)
             search(text, typing = false)
             count()
@@ -178,7 +202,7 @@ class SearchViewModel(
         if (text.isEmpty()) return
         setState { copy(searching = true) }
         running?.cancel()
-        running = viewModelScope.launch {
+        running = launch {
             if (remember) search.remember(text)
             search(text, typing)
             if (typing && currentState.foundNothing) {
@@ -197,24 +221,36 @@ class SearchViewModel(
         if (jump != null) return answered(jump, typing)
         when (val found = search.advanced(text, choices, typing)) {
             is AppResult.Success -> showFirst(found.value.hits, typing) {
-                copy(answer = null, placeFacts = null, level = null, found = found.value, failed = false)
+                copy(answer = null, placeFacts = null, level = null, found = found.value)
             }
-            is AppResult.Failure -> fail()
+            is AppResult.Failure -> fail(found.error)
         }
     }
 
-    /** A search that could not be run is not a search that found nothing: the screen says so, and it is counted so. */
-    private fun fail() {
+    /**
+     * A search that could not be run is not a search that found nothing: the screen says so, with the cause's own
+     * line and «أعد المحاولة», and it is counted so. When trying again fails once more, the line says more.
+     */
+    private fun fail(error: AppError) = fail(causeOf(error))
+
+    private fun fail(cause: Cause) {
         answeredFor = null
-        setState { copy(failed = true, searching = false) }
+        setState { copy(problem = Problem.of(cause, again = failures > 0), searching = false) }
+        failures++
         if (failureCounted) return
         failureCounted = true
         analytics.log(AnalyticsEvent.ScreenState(ScreenName.Search, ScreenStateCode.Error))
     }
 
+    /**
+     * What nothing caught, in any work of the search (docs/specs/errors.md, version 1): the page says that something
+     * the app did not expect happened, as it says a search that could not be run, and «أعد المحاولة» searches again.
+     */
+    override fun failed(cause: Cause) = fail(cause)
+
     private suspend fun simple(text: String, typing: Boolean) = when (val result = search.smart(text, typing, words)) {
         is AppResult.Success -> answered(result.value, typing)
-        is AppResult.Failure -> fail()
+        is AppResult.Failure -> fail(result.error)
     }
 
     /**
@@ -226,7 +262,7 @@ class SearchViewModel(
         val hits = verse?.let { listOf(AyahHit(it, emptyList())) } ?: answer.hits
         val facts = answer.place?.let { factsOf(it) }
         showFirst(hits, typing) {
-            copy(answer = answer, placeFacts = facts, level = answer.level, found = null, failed = false)
+            copy(answer = answer, placeFacts = facts, level = answer.level, found = null)
         }
     }
 
@@ -247,10 +283,10 @@ class SearchViewModel(
     private fun showLevel(level: SearchLevel) {
         val text = currentState.query.trim()
         running?.cancel()
-        running = viewModelScope.launch {
+        running = launch {
             when (val hits = search.atLevel(text, level)) {
                 is AppResult.Success -> showFirst(hits.value, typing = false) { copy(level = level) }
-                is AppResult.Failure -> fail()
+                is AppResult.Failure -> fail(hits.error)
             }
         }
     }
@@ -268,13 +304,14 @@ class SearchViewModel(
         formRead.await()
         when (val first = show(hits.take(SCREENFUL))) {
             is AppResult.Success -> {
+                failures = 0
                 setState {
-                    change().copy(hits = hits, shown = first.value)
+                    change().copy(hits = hits, shown = first.value, problem = null)
                         .let { it.copy(searching = typing && it.foundNothing) }
                 }
                 answeredFor = asked()
             }
-            is AppResult.Failure -> return fail()
+            is AppResult.Failure -> return fail(first.error)
         }
         val rest = hits.drop(SCREENFUL).take(PAGE - SCREENFUL)
         if (rest.isEmpty()) return
@@ -295,7 +332,7 @@ class SearchViewModel(
         found.map { it.ayah.page }.distinct().map { page ->
             firstFonts.getOrPut(page) {
                 CompletableDeferred<PageFont>().also { first ->
-                    viewModelScope.launch {
+                    launch {
                         look.font(page).collect { font ->
                             setState { copy(fonts = fonts + (page to font)) }
                             first.complete(font)
@@ -316,7 +353,7 @@ class SearchViewModel(
                 is AppResult.Success -> if (currentState.shown === state.shown) {
                     setState { copy(shown = shown + page.value) }
                 }
-                is AppResult.Failure -> fail()
+                is AppResult.Failure -> fail(page.error)
             }
         }
     }
@@ -385,10 +422,6 @@ class SearchViewModel(
         (getIndex() as? AppResult.Success)?.value?.let(find)?.let { MushafKey(page = it) }
 
     private fun List<IndexPart>.firstPageOf(number: Int): Int? = firstOrNull { it.number == number }?.firstPage
-
-    private fun launch(block: suspend () -> Unit) {
-        viewModelScope.launch { block() }
-    }
 
     /** What was asked: the words and the advanced search's choices. */
     private data class Asked(val text: String, val choices: AdvancedSearch?)

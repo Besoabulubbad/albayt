@@ -1,11 +1,13 @@
 package app.albayt.feature.shelf
 
-import androidx.lifecycle.viewModelScope
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.AnalyticsEvent
 import app.albayt.core.analytics.ScreenName
 import app.albayt.core.analytics.ScreenStateCode
+import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
+import app.albayt.core.common.Cause
+import app.albayt.core.common.Problem
 import app.albayt.core.domain.NoteKept
 import app.albayt.core.domain.NoteWords
 import app.albayt.core.domain.Notes
@@ -21,7 +23,6 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -43,6 +44,11 @@ import kotlin.time.Duration.Companion.milliseconds
  * Counted (tracking plan, Q6 and Q13): `note_save` once in a visit, the first time what was typed is kept, with
  * whether the place had no note when the page opened; and a page that cannot be read, once (`screen_state`).
  * Never the note's words, their length, or where the note is.
+ *
+ * What goes wrong (docs/specs/errors.md, rows H5 to H7). A page that cannot be read says its cause's line with
+ * «أعد المحاولة». Once the field shows, a failure never takes the page, since the page holds what the person typed:
+ * a keeping or a deleting that failed is said in a row over the field, with «أعد المحاولة», and the words stay in
+ * the field. Work of this page that throws what nothing caught is answered the same two ways ([failed]).
  */
 class NoteViewModel(
     private val place: NotePlace,
@@ -71,15 +77,19 @@ class NoteViewModel(
     private var counted = false
     private var failureCounted = false
 
+    /** The following of the chosen form, which the ayahs wait for. */
+    private var following: Job? = null
+
+    /** The reading of the place, while one is under way. */
+    private var reading: Job? = null
+
+    /** How many times in a row the page could not be read: the second says more than the first. */
+    private var failures = 0
+
+    /** What the page is doing with the note on the device now, so that a failure nothing caught is said as it. */
+    private var doing: NoteFailure? = null
+
     init {
-        viewModelScope.launch {
-            look.form.collect { form ->
-                // The fonts first, so the ayahs change their form once.
-                if (form == TextForm.Printed) follow(currentState.note.dataOrNull)
-                setState { copy(form = form) }
-                formRead.complete(Unit)
-            }
-        }
         read()
     }
 
@@ -110,10 +120,25 @@ class NoteViewModel(
         super.onCleared()
     }
 
-    /** Reads the place's ayahs and its note. A page that could not be read is read anew by «أعد المحاولة». */
+    /**
+     * Reads the place's ayahs and its note, in the form the person chose. A page that could not be read is read anew
+     * by «أعد المحاولة». Both are reading, which can be done twice with no harm, so each is tried once more by
+     * itself before the page says that it failed.
+     */
     private fun read() {
-        setState { copy(note = ScreenState.Loading) }
-        viewModelScope.launch {
+        reading?.cancel()
+        setState { copy(note = ScreenState.Loading, problem = null) }
+        if (following?.isActive != true) {
+            following = launch(twiceIsSafe = true) {
+                look.form.collect { form ->
+                    // The fonts first, so the ayahs change their form once.
+                    if (form == TextForm.Printed) follow(currentState.note.dataOrNull)
+                    setState { copy(form = form) }
+                    formRead.complete(Unit)
+                }
+            }
+        }
+        reading = launch(twiceIsSafe = true) {
             formRead.await()
             when (val opened = notes.open(place)) {
                 is AppResult.Success -> {
@@ -121,24 +146,49 @@ class NoteViewModel(
                     if (currentState.form == TextForm.Printed) follow(note)
                     hadNote = hadNote ?: (note.words != null)
                     if (!typed) onDevice = note.words
+                    failures = 0
                     // What the person typed meanwhile is theirs: it is never replaced by what was read.
                     setState {
                         copy(
                             note = ScreenState.Content(note),
+                            problem = null,
                             text = if (typed) text else note.words.orEmpty(),
                             kept = if (typed) kept else note.words != null,
                         )
                     }
                 }
-                is AppResult.Failure -> {
-                    setState { copy(note = ScreenState.fromError(opened.error)) }
-                    if (!failureCounted) {
-                        failureCounted = true
-                        analytics.log(AnalyticsEvent.ScreenState(ScreenName.Note, ScreenStateCode.Error))
-                    }
-                }
+                is AppResult.Failure -> unread(ScreenState.fromError(opened.error), Problem.of(opened.error, again()))
             }
         }
+    }
+
+    private fun again() = failures > 0
+
+    /** The page cannot show its place: it says why, in the cause's own line, and counts the dead end once. */
+    private fun unread(state: ScreenState<OpenNote>, problem: Problem) {
+        setState { copy(note = state, problem = problem) }
+        failures++
+        if (!failureCounted) {
+            failureCounted = true
+            analytics.log(AnalyticsEvent.ScreenState(ScreenName.Note, ScreenStateCode.Error))
+        }
+    }
+
+    /**
+     * What nothing caught, in any work of this page.
+     * - Before the field shows, the page says so and «أعد المحاولة» reads it anew.
+     * - Once it shows, the page stays, with what was typed in its field. If the note was being kept or deleted, the
+     *   row over the field says which, with «أعد المحاولة»; other work (a page font being followed) says nothing
+     *   here, and is written down all the same.
+     */
+    override fun failed(cause: Cause) {
+        if (currentState.note !is ScreenState.Content) {
+            unread(ScreenState.Error(AppError.Unexpected()), Problem.of(cause, again()))
+            return
+        }
+        val undone = doing ?: return
+        doing = null
+        setState { copy(failed = undone) }
     }
 
     /** The field's words, kept to a note's length. They are kept on the device a moment after. */
@@ -150,7 +200,7 @@ class NoteViewModel(
         typed = true
         setState { copy(text = words) }
         if (waiting == null) {
-            waiting = viewModelScope.launch {
+            waiting = launch {
                 delay(KEEP_AFTER)
                 waiting = null
                 keep()
@@ -163,13 +213,16 @@ class NoteViewModel(
         if (!typed) return
         waiting?.cancel()
         waiting = null
-        viewModelScope.launch { keep() }
+        launch { keep() }
     }
 
     /** Keeps what the field holds now, and says on the page whether it could. */
     private suspend fun keep() {
         val text = currentState.text
-        when (val result = notes.keep(place, text)) {
+        doing = NoteFailure.Keep
+        val result = notes.keep(place, text)
+        doing = null
+        when (result) {
             is AppResult.Success -> {
                 val did = result.value
                 val there = did != NoteKept.Removed && did != NoteKept.Nothing
@@ -194,8 +247,11 @@ class NoteViewModel(
         if (!delete) return
         waiting?.cancel()
         waiting = null
-        viewModelScope.launch {
-            when (notes.delete(place)) {
+        launch {
+            doing = NoteFailure.Delete
+            val result = notes.delete(place)
+            doing = null
+            when (result) {
                 is AppResult.Success -> {
                     // The field is emptied with the note, so closing the page keeps nothing in its place.
                     onDevice = null
@@ -216,7 +272,7 @@ class NoteViewModel(
         note?.verses.orEmpty().map { it.ayah.page }.distinct().map { page ->
             firstFonts.getOrPut(page) {
                 CompletableDeferred<PageFont>().also { first ->
-                    viewModelScope.launch {
+                    launch {
                         look.font(page).collect { font ->
                             setState { copy(fonts = fonts + (page to font)) }
                             first.complete(font)

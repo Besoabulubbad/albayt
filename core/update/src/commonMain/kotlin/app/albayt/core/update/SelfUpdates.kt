@@ -228,6 +228,19 @@ class SelfUpdates(
     override fun openInstallPermission() = installer.openPermission()
 
     /**
+     * The net under the update's scope took what nothing caught (docs/specs/errors.md, version 1). The update has no
+     * screen of its own, so its state says it: a download or a hand-over that was under way, or a file that waited
+     * to be installed, stands as failed for a cause the app did not expect, and «أعد المحاولة» starts again from
+     * what is already here. With nothing on offer there is nothing to say.
+     */
+    fun unexpected() {
+        val found = current.value as? UpdateState.Found ?: return
+        if (found is UpdateState.Downloading || found is UpdateState.Ready) {
+            current.value = failed(found.release, UpdateFailure.Unexpected)
+        }
+    }
+
+    /**
      * «ثبّت» on the notification (U6), which opens the app: the app's screens are told ([installAsked]) and install as
      * their own «ثبّت» does. In a process that has just started, what was known before it is read first. The screens
      * are told only while a checked file is here, so a request never waits for a download that ends later.
