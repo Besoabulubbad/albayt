@@ -79,6 +79,9 @@ class MushafViewModel(
     private val mushafFonts = downloads.fonts
     private var savedJob: Job? = null
 
+    /** The following of the selection's note, which ends with the selection. */
+    private var noteJob: Job? = null
+
     /** Whether this selection was already counted as more than one ayah. */
     private var severalCounted = false
     private var collectingJob: Job? = null
@@ -369,6 +372,7 @@ class MushafViewModel(
     private fun selectSpan(span: AyahSpan) {
         setState { copy(selection = span, passage = null, note = null, notice = notice.ofThisSelection()) }
         savedJob?.cancel()
+        noteJob?.cancel()
         savedJob = launch {
             val passage = (actions.passage(span.from, span.to) as? AppResult.Success)?.value ?: return@launch
             if (currentState.selection != span) return@launch
@@ -376,8 +380,9 @@ class MushafViewModel(
             val place = NotePlace.of(span.from, span.to)?.let { SelectionNote(it, passage.names.getValue(it.surah)) }
             setState { copy(passage = passage, note = place) }
             if (place != null) {
-                // It ends with this selection: it is a part of the work that follows the selection.
-                launch {
+                // A piece of work of its own (the base class's `launch` does not end with the work it is started
+                // in), so it is held and ended with the selection it follows.
+                noteJob = launch {
                     notes.firstLine(place.place).collect { line ->
                         setState { copy(note = place.copy(firstLine = line)) }
                     }
@@ -400,6 +405,7 @@ class MushafViewModel(
     private fun close() {
         severalCounted = false
         savedJob?.cancel()
+        noteJob?.cancel()
         collectingJob?.cancel()
         setState {
             copy(
