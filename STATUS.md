@@ -6,7 +6,22 @@
 
 ## Now
 
-**Version 0.12.1 is the newest early version** (25 December 2026): three mends, found the morning after 0.12.0 by reading and by the weekly check, none by a person using the app.
+**Version 0.13.0 is the newest version, for everyone** (25 December 2026). The owner asked for one version with everything the day built ("Send me one version with everything we work on now") and for it to reach everyone ("I want those with the next build for everyone"); it is the first version for everyone since 0.4.1. What a person sees:
+
+- **The Quran radio plays** (ADR 0052; the owner: "something that keep the radio verses moving and whenever someone want to listen, he will get which Surah and verse and reciter and will play it"). ذِكر opens from the main page. A station recites the Quran from its first surah to its last and begins again, and what is on air at any moment is worked out on the phone from the reciter's own timings and a corrected clock: no service runs and nobody is told who listens. The card and the radio's page show the surah on air and the next; «افتح السورة التي تُتلى» opens the Mushaf at the verse; its own sleep timer; only one sound plays at a time; it plays from downloaded surahs with no connection. Not built yet: more stations, the radio's settings, its notification.
+- **Notes** (the owner: "you decide. I will use and see if it's useful"). A note belongs to an ayah, or to a run of ayahs selected together. It is written from the ayah's «المزيد» on a page of its own and is kept as it is typed, with no save button; «ملاحظاتي» is the shelf's third part; deleting a note overwrites its words in the phone's file. «المزيد» is now the board's titled list.
+- **The moon has its surface** (the owner chose "natural with dark with it's surface showing" from a live preview): NASA's map of the near side, a soft edge between light and shadow, the unlit part showing its surface faintly in both looks, the same drawing at every size. The whole head of the main page opens the Moon page.
+- **Problems are solved first and said truly** (the owner: "handle all errors ... whenever possible to solve we should solve it"; [the specification](docs/specs/errors.md), which lists 108 ways the app can fail). In this version: the nine causes and their lines in one set; a net so that what nothing foresaw says «حدث خلل لم نتوقعه.» in place of closing the app; the search, «التنزيلات» and a collection say their cause with «أعد المحاولة»; quiet tries and "when the connection is back" as tools for the rest. The other screens follow, area by area.
+- **Problems that are not crashes are collected,** as the kind of problem and the part of the app, never an error's words; under the same switch, which now also survives a damaged database. «ما نحفظه عنك» and the main page's line say so.
+- **The moon's surface is sharper** (NASA's 2k map; 19 KB more).
+- **The main page has two places,** قُرآن and ذِكر (the owner: "remove فرقان و ضياء tabs please keep quran and ذكر"). Nothing on it is locked any more.
+- **Mended:** the keyboard closed the moment the city's search was pressed (since 0.9.0, on phones of ordinary height; from the owner's phone); a recitation whose sound fails ends and says so (0.12.1).
+
+**Not verified for this version:** a real phone; the radio HEARD (every test runs over a sound that makes no noise: the first sound's lateness, the gap at a surah's change and two phones side by side are unknown); a crash and a problem report watched arriving in Firebase's console; the iPhone beyond compiling and its simulator pictures; TalkBack.
+
+**Not in the app, decided the same day:** the code's licence is now PolyForm Strict 1.0.0 (ADR 0053; `USING.md`): it may be read and run, and any other use is with the project's word. **Next:** Google Play (the owner: "Yes we will do that"): he opens the developer account and finds testers; the store build, the privacy policy and the store page are prepared here; a lawyer's reading, the permanent application id and the third parties' terms come before the first upload.
+
+Before it, **version 0.12.1** (25 December 2026): three mends, found the morning after 0.12.0 by reading and by the weekly check, none by a person using the app.
 
 - **A recitation whose sound fails now ends and says so.** On Android the app took the player's wish to play for sound: when a file failed mid-surah, or a call silenced it, the app still believed it was reciting. Found by the analysis agent while reading how listening is counted (the silent time was being counted as listening, and a failure was never an error). Now only sound is sound: a file the player gives up on ends the recitation with the reader's own line «الاستماع غير متاح بعد», and silent time is not counted. A call still silences the recitation and Media3 plays on after it, as before.
 - **«قريبًا» goes with the page it was said on.** A tap on a closed place, then leaving the main page within four seconds, brought the line back for its whole time on return.
@@ -80,7 +95,7 @@ Before it, **version 0.7.0** (24 December 2026): **the app counts how it is used
 - **People are told:** from the second time the app is opened, a line under the main page's head says counting is on, with «افتح الإعداد» and «حسنًا».
 - **«ما نحفظه عنك»** is a new page, reached from that line, from الإعدادات («الخصوصية») and from «عن البيت», with the switch «ساعدنا بتحسين البيت». Off, the counting stops at once, and the phone forgets.
 - **Nothing for advertising:** the app file asks for no advertising permission, and that is checked on every release.
-- **Not finished, and why a counting version is not for everyone yet:** deleting what a phone sent before needs the function `forgetInstall` to be given the Analytics property's number and leave to delete. Until then a phone that turns the switch off stops being counted at once, and its request to delete waits on the phone.
+- **What held a counting version back from everyone, and is finished since 24 December:** deleting what a phone sent before needed the function `forgetInstall` to be given the Analytics property's number and leave to delete. It has both and is live (seen again on 25 December before 0.13.0 went to everyone).
 
 **Version 0.6.0 is the newest early version** (24 December 2026). Two things, both the owner's: **the moon's months are named by their order in the year** (ADR 0047), so December's month is ذو الحجة every year and tonight reads «الليلة ١٥ من ذو الحجة»; and **the month can be counted from the full moon** (ADR 0046), as a choice in الإعدادات, «بداية الشهر», beside the count from the crescent. The names are the same by either count. The owner chose this naming after being told it does not match the Islamic calendar; the month's page and الإعدادات each say so in one line. It waits for his word to go to everyone. (Early version 0.5.0, an hour before, named the count from the full moon by ديسمبر; 0.6.0 replaces that.)
 
@@ -183,13 +198,13 @@ What a version left for a later one, by the working rhythm's rule (a screen's iP
 |---|---|---|
 | 0 | A clean start | Done |
 | 1 | The theme and the main page | The theme, the main page, the icon, the whole Moon page (0.1.9 to 0.6.0) and the rules for sizes are in. The old design files and the code of what v10 ended have left |
-| 1b | An app to hand out, with its whole update cycle | Done but for one step of the owner's: version 0.4.1 is published for everyone; early versions get each version as it is tried (0.8.0 now), are told of it at once, and say what it brings. Usage counts are in, on Android; deleting an install's counts waits for the Analytics number and leave |
+| 1b | An app to hand out, with its whole update cycle | Done: version 0.13.0 is published for everyone (25 December 2026); early versions get each version as it is tried, are told of it at once, and say what it brings. Usage counts are in, on Android, and an install's counts are deleted when its switch is turned off |
 | 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Six of fifteen pieces are out (0.1.3, 0.1.4, 0.10.0): the player's two, the index's two, the reader's bars, «التنزيلات». Three are being built. Left after them: reading settings and its two listening rows, the search's results in the printed shape, nothing found, the advanced search on its own page, «المزيد». [The map](docs/specs/stage-2-map.md) |
 | 3 | «دراسة» and المرجعيات: words and roots, similar verses, notes, bookmarks, collections | Not started. The data behind them is built |
 | 4 | ذِكر and the radio | Not started |
 | 5 | The live: accounts and the owner's page, the listener, the reciter, the moderator, verse tracking | Not started. Three short trials come first |
 | 6 | Widgets, shortcuts, notifications | Not started |
-| 7 | Release: real hosting, the stores, a lawyer's reading of the usage-data decision, the checks on GitHub restored | Not started |
+| 7 | Release: real hosting, the stores, a lawyer's reading of the usage-data decision, the checks on GitHub restored | Begun for Google Play (25 December): the owner opened the developer account, which is verifying his identity; the store build, the privacy policy and the store page are next. Nothing is uploaded |
 
 Later, not in this version: the reciter's desktop console, the daily reading, ضِياء and فُرقان's content, TikTok, English.
 
@@ -197,10 +212,12 @@ Later, not in this version: the reciter's desktop console, the daily reading, ض
 
 **The owner**
 
+- **Google Play:** when the account is verified, find at least 12 testers for the closed test (the exact rule is read from the console then); say whether the project has or will have a domain, because the application id `app.albayt` cannot change after the first upload; a lawyer reads ADR 0039's risks and ADR 0053's contributor terms and `USING.md` before the first upload.
+- **Three Arabic lines wait for your eye:** the two new lines of «ما نحفظه عنك» and the main page's usage line, which now names «وتقارير الأعطال».
 - **Turn on «النسخ المبكرة»** on your phone once it is on 0.1.2 (حسابي ← الإعدادات), to be offered every version from here on
-- **Say whether 0.10.0 goes to everyone.** What held the counting versions back, deleting a phone's counts, works and is proven (24 December). Everyone is still on 0.4.1.
+- ~~Say whether a counting version goes to everyone.~~ Said on 25 December: 0.13.0 went to everyone by your word.
 - The key file made on 24 December is not needed any more and can be deleted in the Firebase console (Project settings, Service accounts).
-- **Say when a newer version goes to everyone.** 0.4.1 went on 24 December by your word. 0.6.0 (the months by their order, and the count from the full moon) is on early versions; the command is `tooling/release/promote.sh v0.6.0`. Turning on «النسخ المبكرة» on your own phone brings you every version at once, without sending each to everyone
+- **Say when the next version goes to everyone.** 0.13.0 went on 25 December by your word. Turning on «النسخ المبكرة» on your own phone brings you every version at once, without sending each to everyone.
 - **Try «استخدم موقعي التقريبي» on your phone** (القمر ← اختر مدينتك). The emulator has no network location, so only a refusal and a place that cannot be found were seen on a device; a place that is found is held by tests alone
 - Send the designer round 4 of the requests, ten points ([design-requests.md](docs/design-requests.md))
 - The accounts of the other owners, when the live's service is built
@@ -229,6 +246,8 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 25 Dec 2026 | **Version 0.13.0 published and made the newest for everyone,** by the owner's word ("I want those with the next build for everyone"): the radio, notes, the moon's surface, problems solved first and reported, the main page of two places | tag `v0.13.0` |
+| 25 Dec 2026 | The licence is PolyForm Strict 1.0.0: the work may be read and run, and any other use is with the project's word (ADR 0053) | #298 |
 | 24 Dec 2026 | The rules for sizes on what is built: every page but the reader in a column of 560, the main page with قُرآن beside its rows on a phone on its side (Z1), sheets no taller than nine tenths and no wider than 560 with their main button kept at the bottom (Z5); pictures on a phone on its side and on a tablet, 110 new, none of the kept ones changed | #245 |
 | 24 Dec 2026 | **Version 0.6.0 published** to early versions, after the version's check, its scripted trial and the smoke flows; on the file itself tonight reads «الليلة ١٥ من ذو الحجة» | tag `v0.6.0` |
 | 24 Dec 2026 | The moon's months are named by their order in the year, in both counts: ذو الحجة for December (the owner; ADR 0047). The pages say this is not the Hijri calendar | #239 |
@@ -295,7 +314,7 @@ Newest first.
 
 ## What is true of the app today
 
-- It runs on Android and builds for iPhone in the new look. It opens on the main page, with no tabs; قُرآن is open, and ذِكر, ضِياء and فُرقان are closed. حسابي leads to الإعدادات (the appearance, the text size, the update) and to «عن البيت».
+- It runs on Android and builds for iPhone in the new look. It opens on the main page, with no tabs; the main page has two places, قُرآن and ذِكر, both open (ضِياء and فُرقان left it by the owner's word on 25 December 2026). حسابي leads to الإعدادات (the appearance, the text size, the update) and to «عن البيت».
 - Reading the Mushaf, searching it (simple and advanced), listening with the recited ayah lit, changing speed, and downloading surahs all work.
 - Version 0.4.0 is handed out as a file for Android, and updates itself from GitHub. It has the whole Moon page. Nothing is sent anywhere about its use. The iPhone app is built and not handed out.
 - The checks on GitHub are off until stage 7; every change is checked on the developer's machine before it is merged, and every version is tried on the emulator before it becomes the newest.
