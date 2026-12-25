@@ -222,7 +222,7 @@ The update is the one part of the app that already names its causes: `UpdateFail
 
 ### K. حسابي, الإعدادات and the usage counts
 
-Sign-in, «رأيك», «أسئلتي», the blocked list and «احذف حسابي» are not built. Their failures are written when their pages are (stage 5).
+Sign-in, «رأيك», «أسئلتي», the blocked list and «احذف حسابي» are not built. Their failures are written when their pages are (stage 5). What those pages will be handed is fixed since 26 December 2026 by the seam to the service ([realtime.md](realtime.md)): every request answers as done, as refused with the rules' own reason, or as failed with one of the nine causes, so a refusal is never said in a failure's words and a cause is never guessed. A service that does not answer is `service`; a phone with no connection is `offline`; a request the app should not have sent is `unexpected`.
 
 | # | Where | What fails, and how the code learns of it | The person sees today | Try again | Recorded today | Marks |
 |---|---|---|---|---|---|---|

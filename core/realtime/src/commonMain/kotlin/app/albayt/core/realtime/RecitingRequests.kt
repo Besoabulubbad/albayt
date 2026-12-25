@@ -1,0 +1,82 @@
+package app.albayt.core.realtime
+
+import app.albayt.core.live.LocalDay
+import app.albayt.core.live.Moment
+import app.albayt.core.live.PersonId
+import app.albayt.core.live.ReciterRequest
+import app.albayt.core.live.RequestRefusal
+import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * What a person writes to ask to become a reciter (ADR 0054). Every answer is the person's own words: "what they
+ * would like to recite and for whom; what they are looking for in reciting here; the reading they recite in; what
+ * they have recited for others before; the days and hours that suit them, with their time zone taken from the
+ * phone". No phone number, no address, no document.
+ */
+data class RequestForm(
+    val wouldRecite: String = "",
+    val lookingFor: String = "",
+    val riwayah: String = "",
+    val recitedBefore: String = "",
+    val suitableTimes: String = "",
+    val timeZone: String = "",
+)
+
+/** One line of a request's conversation. Text only. */
+data class Said(val by: PersonId, val text: String, val at: Moment)
+
+/**
+ * A request with everything of it: where it stands ([request]), whose it is, what was written, and its one
+ * conversation. [declinedWith] is the sentence a decline may carry.
+ */
+data class RequestPage(
+    val request: ReciterRequest,
+    val person: Face,
+    val memberSince: LocalDay,
+    val form: RequestForm,
+    val conversation: List<Said> = emptyList(),
+    val declinedWith: String? = null,
+)
+
+/**
+ * [mine] is the person's own request, or null when they have none. [toAnswer] are the requests this person may
+ * answer, newest first, or null for someone who answers none (anyone but an owner and a «مشرف أول»).
+ */
+data class RequestsState(val mine: RequestPage? = null, val toAnswer: List<RequestPage>? = null)
+
+/**
+ * The request to become a reciter: written, sent, taken back; its conversation; its answer; and the room its
+ * person is heard in. One request at a time for a person, so a request is named by whose it is.
+ */
+interface RecitingRequests {
+    val state: StateFlow<RequestsState>
+
+    /** Begins a request, with nothing written yet. */
+    suspend fun begin(): Answer<RequestPage, RequestRefusal>
+
+    /** Keeps what is written so far. What was sent is not rewritten. */
+    suspend fun write(form: RequestForm): Answer<RequestPage, RequestRefusal>
+
+    suspend fun send(): Answer<RequestPage, RequestRefusal>
+
+    /** Takes the request back. It and its conversation are deleted at once. */
+    suspend fun takeBack(): Answer<Unit, RequestRefusal>
+
+    /** Writes in the conversation of [of]'s request: its person, or one who answers it. */
+    suspend fun say(of: PersonId, text: String): Answer<RequestPage, RequestRefusal>
+
+    /** Accepts: the person is given the reciter's role, through the rule that gives any role. */
+    suspend fun accept(of: PersonId): Answer<RequestPage, RequestRefusal>
+
+    /** Declines, with a sentence or without one. */
+    suspend fun decline(of: PersonId, with: String? = null): Answer<RequestPage, RequestRefusal>
+
+    /** Opens or closes the room the person is heard in. Only those who answer. */
+    suspend fun openRoom(of: PersonId, open: Boolean): Answer<RequestPage, RequestRefusal>
+
+    /**
+     * Whether this person may enter the room now: the request's person, and those who answer it, while it is
+     * open. The way into its sound is then asked of [VoiceDoor].
+     */
+    suspend fun enterRoom(of: PersonId): Answer<Unit, RequestRefusal>
+}

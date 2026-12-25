@@ -14,6 +14,10 @@ kotlin {
             api(project(":core:platform"))
             // RecordingSink: what the app would have sent.
             api(project(":core:analytics"))
+            // The seam's contract, which the module of every implementation runs (RealtimeContract).
+            api(project(":core:realtime"))
+            api(project(":core:live"))
+            implementation(libs.kotlin.test)
             api(libs.kotlinx.coroutines.test)
             api(libs.kotlinx.coroutines.core)
         }

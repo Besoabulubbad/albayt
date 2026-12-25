@@ -37,6 +37,12 @@ enum class Role {
     val isOwner: Boolean get() = this == Owner || this == TopOwner
 
     /**
+     * Holds one of the five roles: a reciter, a moderator, a «مشرف أول», an owner. Such a person is never counted
+     * by usage counts, whatever their switch says (ADR 0039).
+     */
+    val holdsARole: Boolean get() = signedIn && this != Member
+
+    /**
      * May set and begin a live, and is then that live's reciter: a «قارئ», and an owner, who needs no other role for
      * it and loses nothing an owner may do (the owner, 26 December 2026: "Owner can"). Nobody else: whether a
      * «مشرف أول» or a «مشرف» may recite was not asked.

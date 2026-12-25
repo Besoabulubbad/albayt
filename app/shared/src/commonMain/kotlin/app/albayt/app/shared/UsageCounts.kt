@@ -28,6 +28,7 @@ import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.HeadNotice
 import app.albayt.core.designsystem.component.LineAction
 import app.albayt.core.domain.Appearance
+import app.albayt.core.domain.RoleHeld
 import app.albayt.core.domain.UsageCounting
 import app.albayt.core.model.TextForm
 import app.albayt.core.navigation.AboutKey
@@ -194,6 +195,10 @@ private const val LARGEST = 1.75f
 internal fun countedScreens(stack: List<NavKey>, appearance: Appearance): ScreenViews {
     val views = koinInject<ScreenViews>()
     UsageProperties(koinInject(), appearance)
+    // A person who holds a role is never counted: the session's answer reaches the counting here, for as long as
+    // the app is in front (tracking plan, rule 6).
+    val roleHeld = koinInject<RoleHeld>()
+    LaunchedEffect(roleHeld) { roleHeld.follow() }
     LaunchedEffect(stack, views) { snapshotFlow { stack.toList() }.collect(views::moved) }
     return views
 }

@@ -83,6 +83,22 @@ class UsageStore(private val preferences: PreferencesRepository, private val apa
         }
     }
 
+    /**
+     * Whether the person held a role when the app last knew (tracking plan, rule 6; the map of stage 5, point 22):
+     * kept beside the switch, apart from the database, so that a person who holds a role is not counted from the
+     * app's first moment, before any service has answered and with no connection at all. A place that cannot be
+     * read says "held": not counting is the safe answer.
+     */
+    fun heldRole(): Boolean = try {
+        apart.get(ROLE) == HELD
+    } catch (unreadable: Exception) {
+        Problems.caught(unreadable)
+        true
+    }
+
+    /** Keeps whether the person holds a role, and answers whether that was kept. */
+    fun setHeldRole(held: Boolean): Boolean = apart.put(ROLE, if (held) HELD else null)
+
     /** How many times the app was opened, counted only until the line has been answered. */
     val opens: Flow<Int> = preferences.observe(OPENS).map { it?.toIntOrNull() ?: 0 }
 
@@ -110,6 +126,10 @@ class UsageStore(private val preferences: PreferencesRepository, private val apa
         private const val SWITCH = "switch"
         private const val OFF_APART = "off"
         private const val ON_APART = "on"
+
+        /** That the person holds a role, in the place apart: one word, or nothing. */
+        private const val ROLE = "role"
+        private const val HELD = "held"
         private const val OPENS = "usage.opens"
         private const val TOLD = "usage.told"
         private const val YES = "yes"

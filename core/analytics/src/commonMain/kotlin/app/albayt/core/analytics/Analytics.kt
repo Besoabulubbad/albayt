@@ -100,11 +100,13 @@ class Analytics(
     initialConsent: AnalyticsConsent = AnalyticsConsent.Unknown,
     private val waiting: WaitingProblems = NoWaitingProblems,
     private val switchReadApart: Boolean = false,
+    /** The person held a role when the app last knew: nothing is counted from the first moment (rule 6). */
+    heldRole: Boolean = false,
     private val unlinkedSink: UnlinkedSink = NoUnlinkedSink,
 ) {
 
     private val consentState = MutableStateFlow(initialConsent)
-    private val holdsRole = MutableStateFlow(false)
+    private val holdsRole = MutableStateFlow(heldRole)
 
     /** The reports said in this run of the app: each different one is said once. Remembered here only. */
     private val said = MutableStateFlow(emptySet<ProblemCode>())
