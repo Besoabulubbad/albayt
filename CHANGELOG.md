@@ -4,6 +4,21 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.13.0 is the newest version, for everyone** (25 December 2026). The owner asked for one version with everything the day built ("Send me one version with everything we work on now") and for it to reach everyone ("I want those with the next build for everyone"); it is the first version for everyone since 0.4.1. What a person sees:
+
+- **The Quran radio plays** (ADR 0052; the owner: "something that keep the radio verses moving and whenever someone want to listen, he will get which Surah and verse and reciter and will play it"). ذِكر opens from the main page. A station recites the Quran from its first surah to its last and begins again, and what is on air at any moment is worked out on the phone from the reciter's own timings and a corrected clock: no service runs and nobody is told who listens. The card and the radio's page show the surah on air and the next; «افتح السورة التي تُتلى» opens the Mushaf at the verse; its own sleep timer; only one sound plays at a time; it plays from downloaded surahs with no connection. Not built yet: more stations, the radio's settings, its notification.
+- **Notes** (the owner: "you decide. I will use and see if it's useful"). A note belongs to an ayah, or to a run of ayahs selected together. It is written from the ayah's «المزيد» on a page of its own and is kept as it is typed, with no save button; «ملاحظاتي» is the shelf's third part; deleting a note overwrites its words in the phone's file. «المزيد» is now the board's titled list.
+- **The moon has its surface** (the owner chose "natural with dark with it's surface showing" from a live preview): NASA's map of the near side, a soft edge between light and shadow, the unlit part showing its surface faintly in both looks, the same drawing at every size. The whole head of the main page opens the Moon page.
+- **Problems are solved first and said truly** (the owner: "handle all errors ... whenever possible to solve we should solve it"; [the specification](docs/specs/errors.md), which lists 108 ways the app can fail). In this version: the nine causes and their lines in one set; a net so that what nothing foresaw says «حدث خلل لم نتوقعه.» in place of closing the app; the search, «التنزيلات» and a collection say their cause with «أعد المحاولة»; quiet tries and "when the connection is back" as tools for the rest. The other screens follow, area by area.
+- **Problems that are not crashes are collected,** as the kind of problem and the part of the app, never an error's words; under the same switch, which now also survives a damaged database. «ما نحفظه عنك» and the main page's line say so.
+- **The moon's surface is sharper** (NASA's 2k map; 19 KB more).
+- **The main page has two places,** قُرآن and ذِكر (the owner: "remove فرقان و ضياء tabs please keep quran and ذكر"). Nothing on it is locked any more.
+- **Mended:** the keyboard closed the moment the city's search was pressed (since 0.9.0, on phones of ordinary height; from the owner's phone); a recitation whose sound fails ends and says so (0.12.1).
+
+**Not verified for this version:** a real phone; the radio HEARD (every test runs over a sound that makes no noise: the first sound's lateness, the gap at a surah's change and two phones side by side are unknown); a crash and a problem report watched arriving in Firebase's console; the iPhone beyond compiling and its simulator pictures; TalkBack.
+
+**Not in the app, decided the same day:** the code's licence is now PolyForm Strict 1.0.0 (ADR 0053; `USING.md`): it may be read and run, and any other use is with the project's word. **Next:** Google Play (the owner: "Yes we will do that"): he opens the developer account and finds testers; the store build, the privacy policy and the store page are prepared here; a lawyer's reading, the permanent application id and the third parties' terms come before the first upload.
+
 **Version 0.12.1** (25 December 2026): three mends, found the morning after 0.12.0 by reading and by the weekly check, none by a person using the app.
 
 - **A recitation whose sound fails now ends and says so.** On Android the app took the player's wish to play for sound: when a file failed mid-surah, or a call silenced it, the app still believed it was reciting. Found by the analysis agent while reading how listening is counted (the silent time was being counted as listening, and a failure was never an error). Now only sound is sound: a file the player gives up on ends the recitation with the reader's own line «الاستماع غير متاح بعد», and silent time is not counted. A call still silences the recitation and Media3 plays on after it, as before.
@@ -156,6 +171,9 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 26 Dec 2026 | **Version 0.14.0 published and made the newest for everyone,** by the owner's word ("Next release make it for everyone"): the radio in the Mushaf, the radio's settings, الإعدادات as a short list | tag `v0.14.0` |
+| 26 Dec 2026 | The live is mapped (89 frames, 18 versions) and its first decisions made: Firebase for accounts, roles and reminders; asking to become a reciter | #309, #310, #311 |
+| 26 Dec 2026 | How the work is done, measured and changed: a change checked as far as it reaches, a version tried by scripts, lighter pages, tests' temporary files inside the build | #303 to #306 |
 | 25 Dec 2026 | **Version 0.13.0 published and made the newest for everyone,** by the owner's word ("I want those with the next build for everyone"): the radio, notes, the moon's surface, problems solved first and reported, the main page of two places | tag `v0.13.0` |
 | 25 Dec 2026 | The licence is PolyForm Strict 1.0.0: the work may be read and run, and any other use is with the project's word (ADR 0053) | #298 |
 | 24 Dec 2026 | The rules for sizes on what is built: every page but the reader in a column of 560, the main page with قُرآن beside its rows on a phone on its side (Z1), sheets no taller than nine tenths and no wider than 560 with their main button kept at the bottom (Z5); pictures on a phone on its side and on a tablet, 110 new, none of the kept ones changed | #245 |
