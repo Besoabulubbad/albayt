@@ -1,6 +1,7 @@
 package app.albayt.app.shared
 
 import android.content.Context
+import android.os.Looper
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -33,10 +34,12 @@ import org.koin.dsl.module
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import java.util.concurrent.TimeUnit.MILLISECONDS
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
@@ -222,14 +225,12 @@ class NotesKilledJourneyTest {
         return heading.config[SemanticsProperties.Text].joinToString("") { it.text }
     }
 
-    /** Lets [ms] pass, in the app's own time. */
+    /**
+     * Lets [ms] pass on the phone's own clock, which the test turns by hand: the app waits on that clock before it
+     * keeps what was typed.
+     */
     private fun pass(ms: Long) {
-        var passed = 0L
-        while (passed < ms) {
-            Thread.sleep(STEP)
-            compose.mainClock.advanceTimeBy(STEP)
-            passed += STEP
-        }
+        shadowOf(Looper.getMainLooper()).idleFor(ms, MILLISECONDS)
         compose.waitForIdle()
     }
 
@@ -267,8 +268,7 @@ class NotesKilledJourneyTest {
         const val TYPED = "ما كنت أكتبه حين انقطع كل شيء"
         const val MORE = "وما لم يمضِ عليه لحظة"
 
-        const val STEP = 50L
-        const val MARGIN = 300L
+        const val MARGIN = 100L
         const val WAIT = 30_000L
     }
 }

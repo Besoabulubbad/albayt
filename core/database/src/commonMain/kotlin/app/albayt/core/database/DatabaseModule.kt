@@ -9,15 +9,24 @@ expect val databaseModule: Module
 
 internal const val USER_DATABASE = "user.db"
 
-/** The person's database as it is opened once for the app: its tables, and the driver they are read through. */
-internal class OpenedUserDatabase(driver: SqlDriver) {
-    val database: UserDatabase = UserDatabase(driver)
-    val erasing: Erasing = SqliteErasing(driver)
+/**
+ * The person's database as it is opened once for the app: its tables, and the erasing that goes through the same
+ * driver. It is known to the app's wiring by this face only: the driver is made inside the module, and is no part of
+ * the graph.
+ */
+internal interface OpenedUserDatabase {
+    val database: UserDatabase
+    val erasing: Erasing
+}
+
+private class OpenedThrough(driver: SqlDriver) : OpenedUserDatabase {
+    override val database: UserDatabase = UserDatabase(driver)
+    override val erasing: Erasing = SqliteErasing(driver)
 }
 
 /** What both platforms give: the one opened database, its tables and its erasing. [open] makes the driver. */
 internal fun Module.userDatabase(open: Scope.() -> SqlDriver) {
-    single { OpenedUserDatabase(open()) }
+    single<OpenedUserDatabase> { OpenedThrough(open()) }
     single { get<OpenedUserDatabase>().database }
     single { get<OpenedUserDatabase>().erasing }
 }

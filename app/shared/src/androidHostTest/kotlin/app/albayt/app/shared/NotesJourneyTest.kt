@@ -1,6 +1,7 @@
 package app.albayt.app.shared
 
 import android.content.Context
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.SemanticsActions
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.printToString
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.analytics.AnalyticsSink
 import app.albayt.core.data.NotesRepository
@@ -24,6 +26,7 @@ import app.albayt.core.domain.PrepareQuran
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.NotePlace
 import app.albayt.core.testing.RecordingSink
+import app.albayt.feature.shelf.NoteViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -37,8 +40,10 @@ import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import java.util.concurrent.TimeUnit.MILLISECONDS
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -212,6 +217,8 @@ class NotesJourneyTest {
         see("الفاتحة ٢ إلى ٤")
         assertEquals(ON_THE_RUN, typed())
         field().performTextReplacement("$ON_THE_RUN ، ثم زيادة")
+        // No button, and the page is not left: the moment after the key passes, and it is kept.
+        aMomentPasses()
         until { kept(NotePlace(1, 2, 4)) == "$ON_THE_RUN ، ثم زيادة" }
         compose.onNodeWithContentDescription(NOTE_MENU).performClick()
         tap(DELETE_NOTE)
@@ -295,9 +302,16 @@ class NotesJourneyTest {
         compose.waitForIdle()
 
         // The same page, with what was typed in its field; and typing goes on from there.
-        until { shows(FIRST) }
+        try {
+            until { shows(FIRST) }
+        } catch (e: androidx.compose.ui.test.ComposeTimeoutException) {
+            val roots = compose.onAllNodes(androidx.compose.ui.test.isRoot())
+            val seen = (0 until roots.fetchSemanticsNodes().size).joinToString("\n") { roots[it].printToString() }
+            throw AssertionError("after the turn the screen shows:\n$seen", e)
+        }
         assertEquals(FIRST, typed())
         field().performTextInput(" $SECOND")
+        aMomentPasses()
         until { kept(NotePlace(1, 2, 2)) == "$FIRST $SECOND" }
         // Back leaves the note's page for the reader, as before the turn.
         back()
@@ -391,6 +405,15 @@ class NotesJourneyTest {
         compose.waitForIdle()
     }
 
+    /**
+     * The moment after a key, and a little more, passes on the phone's own clock, which the test turns by hand: the
+     * app waits on that clock before it keeps what was typed.
+     */
+    private fun aMomentPasses() {
+        shadowOf(Looper.getMainLooper()).idleFor(NoteViewModel.KEEP_AFTER.inWholeMilliseconds + MARGIN, MILLISECONDS)
+        compose.waitForIdle()
+    }
+
     private companion object {
         const val QURAN = "قُرآن"
         const val FIRST_SURAH = "الفاتحة"
@@ -419,6 +442,7 @@ class NotesJourneyTest {
 
         /** The ayahs of الفاتحة as the app writes their numbers. */
         val DIGITS = listOf("٠", "١", "٢", "٣", "٤", "٥", "٦", "٧")
+        const val MARGIN = 100L
         const val WAIT = 30_000L
     }
 }
