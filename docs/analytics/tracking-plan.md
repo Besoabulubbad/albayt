@@ -313,7 +313,7 @@ Kept current with every version that changes it; the dated sections after it say
 - **The search:** `search`, `search_open_result` and `search_option`, as "When a search is counted" says, and `screen_state` when a search cannot be run.
 - **The reader's ayah bar:** `ayah_select`, `ayah_action` (all but `note` and `study`), `bookmark_set`, `collection_create`, `collection_add` (`saved_line`).
 - **The recitation:** `audio_play` and `audio_stop`, with every reason but `other_sound`, which is built and waits for a page that can start the radio.
-- **Not yet:** the player's `media_control` and `audio_error`, the radio's and the live's come as their screens are built in the new look; `permission_answer` is owed where a leave is asked; `search_zero` waits for its separate place. Nothing is sent on the iPhone.
+- **Not yet:** the player's `media_control` (the owner, 25 December 2026: it waits for the radio's stage; until then nothing measures whether people reach for a control on the pages where the dock no longer shows, ADR 0051) and `audio_error`, the radio's and the live's come as their screens are built in the new look; `permission_answer` is owed where a leave is asked; `search_zero` waits for its separate place. Nothing is sent on the iPhone.
 - **Nobody signs in yet, so nobody is known to hold a role: until accounts exist the owner's own phone is counted like any other,** unless its switch is off.
 
 ## Changes in v3.7 (25 December 2026, after the analysis agent's review of v3.3 to v3.6)

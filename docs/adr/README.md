@@ -68,6 +68,7 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0049](0049-the-word-that-a-version-is-published.md) | A phone is told at once when a version is published | accepted | 2026-12-24 |
 | [0050](0050-search-results-in-three-forms.md) | A verse in a list and a surah's name are shown in one of three forms, printed by default | accepted | 2026-12-24 |
 | [0051](0051-the-player-closes-from-its-corner-and-the-dock-keeps-to-its-place.md) | The player closes from its corner, and the dock keeps to the sound's own place | accepted | 2026-12-25 |
+| [0052](0052-the-radio-place-is-worked-out-from-a-schedule-and-the-clock.md) | What is on air is worked out from a schedule and the clock, on the phone | accepted | 2026-12-25 |
 
 ## How these were decided
 
