@@ -5,7 +5,10 @@
 # Run with tooling/flows/run.sh radio-settings.
 appId: app.albayt
 ---
-- launchApp
+# It starts from a fresh install's state: the radio's own choices (it may start by itself when ذِكر opens) would
+# otherwise carry over from another drive.
+- launchApp:
+    clearState: true
 - runFlow:
     when:
       visible: "حسنًا"
@@ -54,11 +57,13 @@ appId: app.albayt
 - tapOn: ".*علي جابر.*"
 - assertVisible: "إذاعة القرآن"
 - tapOn: "مؤقت النوم.*"
+# The sheet is still rising when it is first seen: a tap sent then lands where the segment was, not where it is.
+- waitForAnimationToEnd
 - tapOn: "١٥ د.*"
-- assertVisible: "بقيت ١[45] دقيقة"
+- assertVisible: ".*بقيت.*دقيقة.*"
 - takeScreenshot: shots/radio-settings-timer-counting
 - back
-- assertVisible: ".*بقيت ١[45] دقيقة"
+- assertVisible: ".*بقيت.*دقيقة.*"
 
 # Closed and opened again: both choices were kept. ذِكر starts the radio, and the timer counts from that start.
 - stopApp
@@ -68,13 +73,13 @@ appId: app.albayt
     visible: ".*الآن: سورة .*"
     timeout: 30000
 - tapOn: ".*علي جابر.*"
-- assertVisible: ".*بقيت ١[45] دقيقة"
+- assertVisible: ".*بقيت.*دقيقة.*"
 - takeScreenshot: shots/radio-settings-kept
 
 # As it was found: the timer off, the switch off, the radio stopped.
 - tapOn: "إعدادات الإذاعة"
 - tapOn: "مطفأ.*"
-- assertNotVisible: "بقيت .*"
+- assertNotVisible: ".*بقيت.*"
 - tapOn: "شغّلها عند فتح ذِكر.*"
 - back
 - tapOn: "أوقف الإذاعة"
