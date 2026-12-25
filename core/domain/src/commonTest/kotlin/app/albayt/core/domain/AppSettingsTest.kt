@@ -1,6 +1,7 @@
 package app.albayt.core.domain
 
 import app.albayt.core.data.PreferencesRepository
+import app.albayt.core.model.TextForm
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -44,6 +45,20 @@ class AppSettingsTest {
         preferences.put("app.appearance", "Sepia")
         preferences.put("app.textScale", "large")
         assertEquals(Look(Appearance.System, 1f), settings.look.first())
+    }
+
+    @Test
+    fun quran_text_outside_the_page_is_printed_until_another_form_is_chosen_and_the_choice_is_kept() = runTest {
+        assertEquals(TextForm.Printed, settings.textForm.first())
+        assertEquals(TextForm.Printed, settings.look.first().textForm, "the app's look carries it")
+        TextForm.entries.forEach { form ->
+            settings.setTextForm(form)
+            assertEquals(form, AppSettings(preferences).textForm.first())
+            assertEquals(Look(textForm = form), AppSettings(preferences).look.first())
+        }
+        // A value that is no choice, as an older or a newer version might have kept, reads as the default.
+        preferences.put("app.textForm", "Plain")
+        assertEquals(TextForm.Printed, settings.textForm.first())
     }
 
     @Test

@@ -130,7 +130,7 @@ class UsageJourneyTest {
         tap("حسابي")
         tap("عن البيت")
         tap("ما نحفظه عنك")
-        see("على هاتفك فقط")
+        see("على هاتفك")
         see("ما نعدّه")
     }
 
@@ -142,7 +142,7 @@ class UsageJourneyTest {
         tap("حسابي")
         tap("الإعدادات")
         tap("ما نحفظه عنك")
-        see("على هاتفك فقط")
+        see("على هاتفك")
         gone("ما نعدّه")
         assertFalse(compose.onAllNodesWithText("ساعدنا بتحسين البيت").fetchSemanticsNodes().isNotEmpty())
     }

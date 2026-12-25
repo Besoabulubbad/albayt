@@ -31,6 +31,7 @@ import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
+import app.albayt.core.navigation.SearchDoor
 import app.albayt.core.platform.NetworkInfo
 import app.albayt.core.platform.ScreenReader
 import app.albayt.core.ui.ScreenState
@@ -104,7 +105,7 @@ class MushafViewModel(
         is MushafIntent.Shown -> shown(intent.page, intent.turned)
         is MushafIntent.Retry -> load(intent.page, force = true)
         MushafIntent.Back -> sendEffect(MushafEffect.Back)
-        MushafIntent.OpenSearch -> sendEffect(MushafEffect.Open(MushafSearchKey()))
+        MushafIntent.OpenSearch -> sendEffect(MushafEffect.Open(MushafSearchKey(from = SearchDoor.Reader)))
         is MushafIntent.Selecting -> selecting(intent)
         is MushafIntent.Bar -> bar(intent)
         is MushafIntent.SheetAction -> sheet(intent)

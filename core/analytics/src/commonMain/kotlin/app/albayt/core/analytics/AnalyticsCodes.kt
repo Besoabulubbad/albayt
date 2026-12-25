@@ -147,6 +147,7 @@ enum class Setting(val code: String) {
     NotifyLive("notify_live"), NotifyQuestion("notify_question"), NotifyNews("notify_news"),
     RadioStopOnLive("radio_stop_on_live"), RadioDataSaver("radio_data_saver"), RadioAutoplay("radio_autoplay"),
     RadioLockScreen("radio_lock_screen"), MonthStart("month_start"), EarlyVersions("early_versions"),
+    TextForm("text_form"),
 }
 
 /** The choice made in a setting, as a code. Never a number or a word the person typed. */
@@ -158,6 +159,7 @@ enum class SettingValue(val code: String) {
     Minutes15("15"), Minutes30("30"), Minutes60("60"),
     Size100("100"), Size115("115"), Size130("130"), Size150("150"), Size175("175"), Size200("200"),
     Crescent("crescent"), FullMoon("full_moon"),
+    Printed("printed"), WithMarks("with_marks"), Plain("plain"),
 }
 
 /** How a city was given for the moon. Never which city (tracking plan, rule 4). */

@@ -3,6 +3,7 @@ package app.albayt.feature.account
 import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.Look
 import app.albayt.core.model.MonthCount
+import app.albayt.core.model.TextForm
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.UpdateState
 import app.albayt.core.ui.UiEffect
@@ -39,7 +40,8 @@ data class UpdateRow(
  * until it is read from the device, and [earlyVersions] is read with it: whether the person takes every tried
  * version before it becomes the newest for everyone (ADR 0043). [reminders] says whether this build can remind:
  * where it can, the group «التنبيهات» has the row «القمر», which opens the moon's reminders (H4c). [monthCount]
- * is how the person counts the month: the app's own way, from the crescent, or from the full moon.
+ * is how the person counts the month: the app's own way, from the crescent, or from the full moon. [textForm] is
+ * the form of Quran text outside the Mushaf's page: a verse in a list, and a surah's name (ADR 0050).
  */
 data class SettingsUiState(
     val look: Look? = null,
@@ -47,6 +49,7 @@ data class SettingsUiState(
     val earlyVersions: Boolean = false,
     val reminders: Boolean = false,
     val monthCount: MonthCount = MonthCount.Crescent,
+    val textForm: TextForm = TextForm.Printed,
 ) : UiState
 
 sealed interface SettingsIntent : UiIntent {
@@ -68,6 +71,9 @@ sealed interface SettingsIntent : UiIntent {
 
     /** «بداية الشهر»: from the crescent, or from the full moon. */
     data class ChooseMonthCount(val count: MonthCount) : SettingsIntent
+
+    /** «عرض الآيات وأسماء السور»: the printed shape, text with its marks, or text without them. */
+    data class ChooseTextForm(val form: TextForm) : SettingsIntent
 
     /** The row «القمر» under «التنبيهات». */
     data object OpenMoonReminders : SettingsIntent

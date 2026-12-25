@@ -51,6 +51,12 @@
     <string name="update_brings">في هذا الإصدار</string>
     <string name="early_versions">النسخ المبكرة</string>
     <string name="early_versions_text">تصلك كل نسخة قبل الجميع ، فتكثر التحديثات.</string>
+    <!-- «عرض الآيات وأسماء السور» (owner, 24 December 2026; ADR 0050): the form of Quran text outside the page -->
+    <string name="settings_form">عرض الآيات وأسماء السور</string>
+    <string name="settings_form_printed">رسم المصحف</string>
+    <string name="settings_form_marked">نص مشكول</string>
+    <string name="settings_form_bare">نص بلا تشكيل</string>
+    <string name="settings_form_about">كيف تُعرض أسماء السور، والآيات في نتائج البحث وفي القوائم. صفحة المصحف تبقى كما طُبعت.</string>
     <string name="settings_month">بداية الشهر</string>
     <string name="settings_month_crescent">من الهلال</string>
     <string name="settings_month_full">من البدر</string>
@@ -106,7 +112,8 @@
 
     <!-- «ما نحفظه عنك» (design v10 A9; words from design/v10/DESIGN-ANSWERS-v10.md, round 3, point 1) -->
     <string name="keep_title">ما نحفظه عنك</string>
-    <string name="keep_phone">على هاتفك فقط</string>
+    <string name="keep_phone">على هاتفك</string>
+    <string name="keep_phone_text">تبقى على هاتفك ولا تصل إلينا. إن كان النسخ الاحتياطي في هاتفك يعمل ، حُفظت معه لتجدها في هاتفك الجديد.</string>
     <string name="keep_phone_shelf">ملاحظاتك ومجموعاتك وعلاماتك</string>
     <string name="keep_phone_search">آخر ما بحثت عنه ، ومدينتك</string>
     <!-- The word of a new version (ADR 0049); not on the board, decided 24 December 2026 -->

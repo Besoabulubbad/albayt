@@ -1,0 +1,238 @@
+package app.albayt.core.designsystem.component
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.neverEqualPolicy
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.tokens.Radius
+import app.albayt.core.designsystem.tokens.VerseSizes
+import app.albayt.core.model.MushafPage
+import app.albayt.core.model.QuranWord
+import kotlin.math.ceil
+
+/**
+ * A verse in its printed shape outside the Mushaf page (the board's Q6r; design answers, round 3, point 3), at the
+ * size of a search result. Each word is one drawing from its page's own font ([family]), taken by its place in the
+ * verse. The words flow from the right and wrap, and are never justified and never cut.
+ *
+ * - **Between two words:** 0.14 of the letter (`verseSize.wordGap`); the fonts' own space is for a justified page.
+ * - **A line:** 1.9 of the letter (`verseSize.lineHeight`).
+ * - **Pages 1 and 2:** their fonts are cut at three quarters, to fit the frame (ADR 0033), so their words are drawn
+ *   a third larger here (`verseSize.page1Scale`) and الفاتحة matches every other verse.
+ * - **The end mark** stays with the verse's last word: no line starts with it. It takes the verse's colour.
+ * - **A match** lights its whole word; matched words side by side on a line share one band.
+ *
+ * Without [family] (the page's font is not on the device), Digital Khatt draws the same words from their letters, at
+ * the same size and by the same rules, with twice the room between two words: its letters fill their boxes, where a
+ * page font's drawings carry some of the printed space.
+ *
+ * It draws and holds nothing for a screen reader: what is drawn may be a font's codes. Its row says the verse.
+ */
+@Composable
+internal fun PrintedVerse(
+    words: List<QuranWord>,
+    lit: Set<Int>,
+    page: Int,
+    family: FontFamily?,
+    modifier: Modifier = Modifier,
+) {
+    val colors = AppTheme.colors
+    // In the dark theme the band is transparent and the matched words carry the accent instead.
+    val banded = colors.searchHighlight.alpha > 0f
+    val look = VerseLook(
+        ink = colors.text,
+        litInk = if (banded) colors.text else colors.accentInk,
+        band = colors.searchHighlight.takeIf { banded },
+    )
+    val base = AppTheme.verse(VerseSizes.searchResult)
+    val scale = if (family != null && page <= MushafPage.FRAMED) VerseSizes.page1Scale else 1f
+    val style = if (family != null) base.copy(fontFamily = family, fontSize = base.fontSize * scale) else base
+    val drawn = remember(words, family != null) { words.map { if (family != null) it.glyph else it.text } }
+    val measurer = rememberTextMeasurer(cacheSize = 0)
+    val density = LocalDensity.current
+    var placed by remember { mutableStateOf<PlacedVerse?>(null) }
+    val keepsMark = words.size > 1 && words.last().isAyahEnd
+    val gaps = if (family != null) 1 else FALLBACK_GAPS
+    val policy = remember(drawn, lit, style, base, density, keepsMark) {
+        MeasurePolicy { _, constraints ->
+            val toPlace = VerseToPlace(drawn, lit, keepsMark, gaps)
+            val verse = placeVerse(toPlace, measurer, style, base, constraints, density)
+            placed = verse
+            layout(verse.width, verse.height) {}
+        }
+    }
+    val told = toldToProbe(drawn, style.fontFamily) { placed }
+    Layout(
+        modifier = modifier.fillMaxWidth().drawBehind { placed?.let { draw(it, look) } }.then(told),
+        measurePolicy = policy,
+    )
+}
+
+/**
+ * Tells the test's probe, when there is one, of the verse as it is laid out: each time it is laid out anew, and each
+ * time it is placed. Nothing in the app.
+ */
+@Composable
+private fun toldToProbe(drawn: List<String>, font: FontFamily?, placed: () -> PlacedVerse?): Modifier {
+    val probe = LocalVerseProbe.current ?: return Modifier
+    var at by remember { mutableStateOf<LayoutCoordinates?>(null, neverEqualPolicy()) }
+    LaunchedEffect(probe, drawn, font) {
+        snapshotFlow { placed() to at }.collect { (verse, where) ->
+            if (verse == null || where == null || !where.isAttached) return@collect
+            val room = where.roomInRoot()
+            val seen = verse.words.mapIndexed { i, word ->
+                DrawnWord(drawn[i], font, lit = i in verse.lit, box = word.box.translate(room.topLeft))
+            }
+            // Its room is as tall as its lines, so a word is cut only if it is wider than the room.
+            probe.drawn(DrawnVerse(seen, room, cut = verse.words.any { it.box.width > room.width }))
+        }
+    }
+    return Modifier.onGloballyPositioned { at = it }
+}
+
+/** The colours of a verse: its words, its matched words, and the band behind them where there is one. */
+private class VerseLook(val ink: Color, val litInk: Color, val band: Color?)
+
+/**
+ * What is to be placed: each word as its font is given it, which are matches, whether the last is the mark, and how
+ * many of the printed gap stand between two words.
+ */
+private class VerseToPlace(val drawn: List<String>, val lit: Set<Int>, val keepsMark: Boolean, val gaps: Int)
+
+/** A word laid out, and where it is in the verse's own room. */
+private class PlacedWord(val layout: TextLayoutResult, val box: Rect, val topLeft: Offset)
+
+/** A verse laid out: its words, the matched ones, the bands behind them, and the room it takes. */
+private class PlacedVerse(
+    val words: List<PlacedWord>,
+    val lit: Set<Int>,
+    val bands: List<Rect>,
+    val width: Int,
+    val height: Int,
+)
+
+/**
+ * Lays the verse out in the width [constraints] give: words from the right, a new line where the next word (or the
+ * last word with the end mark) does not fit. A word wider than the room has a line to itself, whole.
+ */
+private fun placeVerse(
+    verse: VerseToPlace,
+    measurer: TextMeasurer,
+    style: TextStyle,
+    base: TextStyle,
+    constraints: Constraints,
+    density: Density,
+): PlacedVerse {
+    val letter = with(density) { base.fontSize.toPx() }
+    val gap = letter * VerseSizes.wordGap * verse.gaps
+    val line = letter * VerseSizes.lineHeight
+    val layouts = verse.drawn.map { word ->
+        measurer.measure(word, style, softWrap = false, maxLines = 1, layoutDirection = LayoutDirection.Rtl)
+    }
+    // Where nothing bounds the width, the verse is one line.
+    val oneLine = layouts.sumOf { it.size.width } + gap * (layouts.size - 1).coerceAtLeast(0)
+    val width = if (constraints.hasBoundedWidth) constraints.maxWidth else ceil(oneLine).toInt()
+    // What stays on one line: a word, or the last word and the end mark after it.
+    val last = layouts.lastIndex
+    val units = layouts.indices.filter { !(verse.keepsMark && it == last) }
+        .map { if (verse.keepsMark && it == last - 1) listOf(it, last) else listOf(it) }
+    val left = FloatArray(layouts.size)
+    val row = IntArray(layouts.size)
+    var rows = 0
+    var used = 0f
+    units.forEach { unit ->
+        val needs = unit.sumOf { layouts[it].size.width } + gap * (unit.size - 1)
+        if (used > 0f && used + gap + needs > width) {
+            rows++
+            used = 0f
+        }
+        unit.forEach { word ->
+            if (used > 0f) used += gap
+            used += layouts[word].size.width
+            left[word] = width - used
+            row[word] = rows
+        }
+    }
+    val words = layouts.mapIndexed { i, layout ->
+        val top = row[i] * line
+        val box = Rect(left[i], top, left[i] + layout.size.width, top + line)
+        PlacedWord(layout, box, Offset(left[i], top + line * BASELINE - layout.firstBaseline))
+    }
+    return PlacedVerse(
+        words = words,
+        lit = verse.lit,
+        bands = bands(words, row, verse.lit, line),
+        width = width,
+        height = ceil((rows + 1) * line).toInt(),
+    )
+}
+
+/** The bands behind the matched words: one for each run of them on a line, the gaps between them included. */
+private fun bands(words: List<PlacedWord>, row: IntArray, lit: Set<Int>, line: Float): List<Rect> {
+    val bands = mutableListOf<Rect>()
+    var open: Int? = null
+    for (i in 0..words.size) {
+        val start = open
+        val goesOn = i < words.size && i in lit && (start == null || row[i] == row[start])
+        if (start != null && !goesOn) {
+            val top = row[start] * line
+            // The run reads from the right: its last word is its left end.
+            val (left, right) = words[i - 1].box.left to words[start].box.right
+            bands += Rect(left, top + line * BAND_TOP, right, top + line * BAND_BOTTOM)
+            open = null
+        }
+        if (open == null && i < words.size && i in lit) open = i
+    }
+    return bands
+}
+
+private fun DrawScope.draw(verse: PlacedVerse, look: VerseLook) {
+    if (look.band != null) {
+        val corner = CornerRadius(Radius.band.toPx())
+        verse.bands.forEach { drawRoundRect(look.band, it.topLeft, Size(it.width, it.height), corner) }
+    }
+    verse.words.forEachIndexed { i, word ->
+        drawText(word.layout, color = if (i in verse.lit) look.litInk else look.ink, topLeft = word.topLeft)
+    }
+}
+
+/**
+ * Where the letters stand in a line's height. The page fonts' own line box is 1.91 of the letter, 1.24 of it above
+ * the line the letters stand on (design answers, round 3, point 3).
+ */
+private const val BASELINE = 1.24f / 1.91f
+
+/** How many of the printed gap stand between two words that Digital Khatt draws. */
+private const val FALLBACK_GAPS = 2
+
+/** Where the band sits in the line's height: from 30% to 84% (the board's `.sr .hl`). */
+private const val BAND_TOP = 0.3f
+private const val BAND_BOTTOM = 0.84f

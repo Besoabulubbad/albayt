@@ -1,9 +1,20 @@
 package app.albayt.feature.quran
 
 import androidx.lifecycle.viewModelScope
+import app.albayt.core.analytics.Analytics
+import app.albayt.core.analytics.AnalyticsEvent
+import app.albayt.core.analytics.RankBucket
+import app.albayt.core.analytics.ResultsBucket
+import app.albayt.core.analytics.ScreenName
+import app.albayt.core.analytics.ScreenStateCode
+import app.albayt.core.analytics.SearchFrom
+import app.albayt.core.analytics.SearchKind
+import app.albayt.core.analytics.SearchOptionCode
+import app.albayt.core.analytics.SearchStepCode
 import app.albayt.core.common.AppResult
 import app.albayt.core.domain.AdvancedSearch
 import app.albayt.core.domain.AyahHit
+import app.albayt.core.domain.FoundAyah
 import app.albayt.core.domain.GetQuranIndex
 import app.albayt.core.domain.IndexPart
 import app.albayt.core.domain.PlaceWords
@@ -12,9 +23,15 @@ import app.albayt.core.domain.SearchAnswer
 import app.albayt.core.domain.SearchLevel
 import app.albayt.core.domain.SearchQuranText
 import app.albayt.core.domain.TypedPlace
+import app.albayt.core.domain.VerseListLook
+import app.albayt.core.model.PageFont
+import app.albayt.core.model.TextForm
 import app.albayt.core.navigation.MushafKey
+import app.albayt.core.navigation.SearchDoor
 import app.albayt.core.ui.ScreenViewModel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -23,19 +40,52 @@ import kotlinx.coroutines.launch
  * It answers in milliseconds, so it does not wait for a pause in typing: a new letter cancels the search before it.
  * Submitting runs it as finished and keeps it in the recent searches. Only when typing rests on a text that finds
  * nothing is it searched as finished, so «لم نجد» is never said about a word that is not written yet.
+ *
+ * A result shows its verse in the form chosen in الإعدادات ([VerseListLook], ADR 0050); for «رسم المصحف» the font
+ * of a result's page comes with the result.
+ *
+ * A query is counted once, when the person is done with it, and so is each result opened from it (tracking plan,
+ * "When a search is counted"): never its words, and never the verse. [from] is the door the search was opened
+ * through; a search opened through none that is known is not counted by door.
  */
 class SearchViewModel(
     initialQuery: String?,
+    private val from: SearchDoor?,
     private val words: PlaceWords,
     private val search: SearchQuranText,
     private val getIndex: GetQuranIndex,
+    private val look: VerseListLook,
+    private val analytics: Analytics,
 ) : ScreenViewModel<SearchUiState, SearchIntent, SearchEffect>(SearchUiState(query = initialQuery.orEmpty())) {
 
     private var running: Job? = null
 
+    /** The form the person chose, once it is read: the first results wait for it, so they are drawn once. */
+    private val formRead = CompletableDeferred<Unit>()
+
+    /** Each page whose font is followed, with the first font it was given. */
+    private val firstFonts = mutableMapOf<Int, CompletableDeferred<PageFont>>()
+
+    /** What the results on screen answer: the words and the choices they were searched with. */
+    private var answeredFor: Asked? = null
+
+    /** The queries counted while this search has been open: none is counted twice. */
+    private val counted = mutableSetOf<Asked>()
+
+    /** Whether this visit has said that a search could not be run: it is said once. */
+    private var failureCounted = false
+
     init {
         viewModelScope.launch { search.prepare() }
         viewModelScope.launch { search.recent().collect { recent -> setState { copy(recent = recent) } } }
+        viewModelScope.launch {
+            look.form.collect { form ->
+                // The fonts first, so the results change their form once.
+                if (form == TextForm.Printed) follow(currentState.shown)
+                setState { copy(form = form) }
+                formRead.complete(Unit)
+            }
+        }
         if (!initialQuery.isNullOrBlank()) run(typing = false)
     }
 
@@ -50,14 +100,38 @@ class SearchViewModel(
         SearchIntent.ForgetRecent -> launch { search.forget() }
         is SearchIntent.ShowLevel -> showLevel(intent.level)
         SearchIntent.More -> more()
-        is SearchIntent.OpenAyah -> sendEffect(SearchEffect.Navigate(MushafKey(verseKey = intent.verseKey)))
+        is SearchIntent.OpenAyah -> openAyah(intent.verseKey)
         SearchIntent.OpenPlace -> openPlace()
-        SearchIntent.Back -> sendEffect(SearchEffect.Back)
+        SearchIntent.Back -> {
+            count()
+            sendEffect(SearchEffect.Back)
+        }
         is SearchIntent.Advanced -> advanced(intent)
     }
 
-    /** Live results are under the field, so typing closes the choices. */
+    /**
+     * The search is closed, by its own arrow, the phone's Back or any other way, with words still in the field.
+     * Going on to the reader through a result does not close it, nor does the app going out of sight.
+     */
+    override fun onCleared() {
+        count()
+        super.onCleared()
+    }
+
+    /** A result opens in the Mushaf at its ayah, and is counted by its place in the list. */
+    private fun openAyah(verseKey: String) {
+        count()
+        val rank = currentState.shown.indexOfFirst { it.ayah.key.toString() == verseKey } + 1
+        kind()?.let { analytics.log(AnalyticsEvent.SearchOpenResult(it, rank.toRank())) }
+        sendEffect(SearchEffect.Navigate(MushafKey(verseKey = verseKey)))
+    }
+
+    /**
+     * Live results are under the field, so typing closes the choices. Emptying the field is being done with what
+     * was in it; a letter changed is not.
+     */
     private fun type(text: String) {
+        if (text.isBlank()) count()
         setState { copy(query = text, panelOpen = panelOpen && text.isBlank()) }
         search(typing = true)
     }
@@ -65,6 +139,7 @@ class SearchViewModel(
     private fun search(typing: Boolean) {
         if (currentState.query.isBlank()) {
             running?.cancel()
+            answeredFor = null
             setState { cleared() }
         } else {
             run(typing)
@@ -91,6 +166,7 @@ class SearchViewModel(
         running = viewModelScope.launch {
             search.remember(text)
             search(text, typing = false)
+            count()
             val place = currentState.answer?.place
             if (place != null && place !is TypedPlace.Chapter) openPlace()
         }
@@ -126,7 +202,14 @@ class SearchViewModel(
         }
     }
 
-    private fun fail() = setState { copy(failed = true, searching = false) }
+    /** A search that could not be run is not a search that found nothing: the screen says so, and it is counted so. */
+    private fun fail() {
+        answeredFor = null
+        setState { copy(failed = true, searching = false) }
+        if (failureCounted) return
+        failureCounted = true
+        analytics.log(AnalyticsEvent.ScreenState(ScreenName.Search, ScreenStateCode.Error))
+    }
 
     private suspend fun simple(text: String, typing: Boolean) = when (val result = search.smart(text, typing, words)) {
         is AppResult.Success -> answered(result.value, typing)
@@ -181,15 +264,45 @@ class SearchViewModel(
         typing: Boolean,
         change: SearchUiState.() -> SearchUiState,
     ) {
-        when (val first = search.show(hits.take(SCREENFUL))) {
-            is AppResult.Success -> setState {
-                change().copy(hits = hits, shown = first.value).let { it.copy(searching = typing && it.foundNothing) }
+        formRead.await()
+        when (val first = show(hits.take(SCREENFUL))) {
+            is AppResult.Success -> {
+                setState {
+                    change().copy(hits = hits, shown = first.value)
+                        .let { it.copy(searching = typing && it.foundNothing) }
+                }
+                answeredFor = asked()
             }
             is AppResult.Failure -> return fail()
         }
         val rest = hits.drop(SCREENFUL).take(PAGE - SCREENFUL)
         if (rest.isEmpty()) return
-        (search.show(rest) as? AppResult.Success)?.let { setState { copy(shown = shown + it.value) } }
+        (show(rest) as? AppResult.Success)?.let { setState { copy(shown = shown + it.value) } }
+    }
+
+    /** [hits] as verses to draw, each with its page's font in hand when the form is the printed one. */
+    private suspend fun show(hits: List<AyahHit>): AppResult<List<FoundAyah>> =
+        search.show(hits).also { found ->
+            if (found is AppResult.Success && currentState.form == TextForm.Printed) follow(found.value)
+        }
+
+    /**
+     * Follows the font of each page [found] is printed on, and waits for what each is now: its own font, or the
+     * fallback. So a verse is drawn once, in the shape it has, and changes only when its font arrives later.
+     */
+    private suspend fun follow(found: List<FoundAyah>) {
+        found.map { it.ayah.page }.distinct().map { page ->
+            firstFonts.getOrPut(page) {
+                CompletableDeferred<PageFont>().also { first ->
+                    viewModelScope.launch {
+                        look.font(page).collect { font ->
+                            setState { copy(fonts = fonts + (page to font)) }
+                            first.complete(font)
+                        }
+                    }
+                }
+            }
+        }.awaitAll()
     }
 
     private fun more() {
@@ -197,12 +310,12 @@ class SearchViewModel(
         if (!state.hasMore) return
         launch {
             val next = state.hits.drop(state.shown.size).take(PAGE)
-            when (val page = search.show(next)) {
+            when (val page = show(next)) {
                 // Unless another search came meanwhile.
                 is AppResult.Success -> if (currentState.shown === state.shown) {
                     setState { copy(shown = shown + page.value) }
                 }
-                is AppResult.Failure -> setState { copy(failed = true) }
+                is AppResult.Failure -> fail()
             }
         }
     }
@@ -227,7 +340,9 @@ class SearchViewModel(
 
     private fun toggleAdvanced() {
         if (currentState.panelOpen) {
+            // The choices close over what they found: the person is done choosing.
             setState { copy(panelOpen = false) }
+            count()
             return
         }
         val first = currentState.advanced == null
@@ -244,9 +359,14 @@ class SearchViewModel(
         search(typing = false)
     }
 
-    /** A typed place opens the Mushaf there (search-rules §8); a juz or hizb at its first page. */
+    /**
+     * A typed place opens the Mushaf there (search-rules §8); a juz or hizb at its first page. The place's row is the
+     * first result of what was typed, and is counted so.
+     */
     private fun openPlace() {
         val place = currentState.answer?.place ?: return
+        count()
+        kind()?.let { analytics.log(AnalyticsEvent.SearchOpenResult(it, RankBucket.First)) }
         launch {
             val key = when (place) {
                 is TypedPlace.Verse -> MushafKey(verseKey = place.key.toString())
@@ -269,6 +389,79 @@ class SearchViewModel(
         viewModelScope.launch { block() }
     }
 
+    /** What was asked: the words and the advanced search's choices. */
+    private data class Asked(val text: String, val choices: AdvancedSearch?)
+
+    private fun asked() = Asked(currentState.query.trim(), currentState.advanced)
+
+    /**
+     * Counts the query on screen as one the person is done with, as the screen shows it at this moment: its kind,
+     * the step on screen and how many ayahs it found, in buckets; for an advanced search, also each choice that is
+     * set. Nothing is counted for an empty field, for words and choices counted already while this search has been
+     * open, or while the results on screen are still those of other words.
+     */
+    private fun count() {
+        val asked = asked()
+        val state = currentState
+        if (asked.text.isEmpty() || asked != answeredFor || !counted.add(asked)) return
+        val door = from?.code() ?: return
+        val kind = kind() ?: return
+        // A place typed is itself one result, whatever else its words find.
+        val results = maxOf(state.hits.size, if (state.answer?.place != null) 1 else 0)
+        val step = state.level.toStep().takeIf { kind == SearchKind.Text }
+        analytics.log(AnalyticsEvent.Search(kind, ResultsBucket.of(results), door, step))
+        if (kind == SearchKind.Advanced) {
+            asked.choices?.set().orEmpty().forEach { analytics.log(AnalyticsEvent.SearchOption(it)) }
+        }
+    }
+
+    /**
+     * How the query on screen was asked: with the advanced search's choices on; as a place («٢:٢٥٥», «صفحة ٥٠»); as
+     * a surah's name; or as words. Null before anything is answered.
+     */
+    private fun kind(): SearchKind? {
+        val state = currentState
+        return when {
+            state.advanced != null -> SearchKind.Advanced
+            state.answer == null -> null
+            state.answer.place is TypedPlace.Chapter -> SearchKind.Surah
+            state.answer.place != null -> SearchKind.Reference
+            else -> SearchKind.Text
+        }
+    }
+
+    /** The choices that are set: each one that is not as the advanced search opens. */
+    private fun AdvancedSearch.set(): List<SearchOptionCode> {
+        val opens = AdvancedSearch()
+        return listOfNotNull(
+            SearchOptionCode.Forms.takeIf { forms != opens.forms },
+            SearchOptionCode.Words.takeIf { words != opens.words },
+            SearchOptionCode.Place.takeIf { place != opens.place },
+            SearchOptionCode.Exclude.takeIf { exclude.isNotBlank() },
+            SearchOptionCode.Marks.takeIf { exactMarks },
+        )
+    }
+
+    private fun SearchLevel?.toStep(): SearchStepCode = when (this) {
+        SearchLevel.AsWritten -> SearchStepCode.AsWritten
+        SearchLevel.AllWords -> SearchStepCode.AllWords
+        SearchLevel.AllForms -> SearchStepCode.AllForms
+        SearchLevel.Root -> SearchStepCode.Root
+        SearchLevel.NearSpelling -> SearchStepCode.Near
+        null -> SearchStepCode.None
+    }
+
+    private fun Int.toRank(): RankBucket = when {
+        this <= 1 -> RankBucket.First
+        this <= RANK_NEAR -> RankBucket.TwoToFive
+        else -> RankBucket.SixOrMore
+    }
+
+    private fun SearchDoor.code(): SearchFrom = when (this) {
+        SearchDoor.Index -> SearchFrom.Index
+        SearchDoor.Reader -> SearchFrom.Reader
+    }
+
     companion object {
         /** How many results load at a time, and how many of the first fill a screen. */
         const val PAGE = 20
@@ -276,5 +469,8 @@ class SearchViewModel(
 
         /** How long typing rests before a text that finds nothing is taken as finished. */
         const val REST = 600L
+
+        /** The last place in the list that is counted as near its top (`2-5`). */
+        private const val RANK_NEAR = 5
     }
 }

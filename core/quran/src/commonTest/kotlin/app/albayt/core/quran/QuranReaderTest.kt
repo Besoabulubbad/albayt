@@ -46,6 +46,29 @@ class QuranReaderTest : PlatformTest() {
         assertEquals(83_669, next)
     }
 
+    /**
+     * In this print (1405H, ADR 0033) every page ends where an ayah ends. So an ayah has one page, [Ayah.page], and
+     * that page's font holds every one of its words: a verse drawn outside its page needs no second font (ADR 0036).
+     * A print that broke an ayah across two pages would fail here, and its words would each need their own page.
+     */
+    @Test
+    fun no_ayah_is_printed_across_two_pages_and_each_is_on_the_page_it_says() = runAppTest {
+        val reader = reader()
+        val pageOf = mutableMapOf<AyahKey, Int>()
+        val broken = mutableListOf<String>()
+        for (number in 1..MushafPage.COUNT) {
+            val page = (reader.page(number) as AppResult.Success).value
+            page.lines.filterIsInstance<MushafLine.Words>().flatMap { it.words }.forEach { word ->
+                val before = pageOf.put(word.ayah, number)
+                if (before != null && before != number) broken += "${word.ayah} is on pages $before and $number"
+            }
+        }
+        assertEquals(emptyList(), broken.distinct())
+        assertEquals(6236, pageOf.size)
+        val wrong = pageOf.filter { (key, page) -> (reader.ayah(key) as AppResult.Success).value.page != page }
+        assertEquals(emptyMap(), wrong, "an ayah's page is the page its words are on")
+    }
+
     @Test
     fun an_ayah_has_its_page_and_ends_with_its_marker() = runAppTest {
         val reader = reader()

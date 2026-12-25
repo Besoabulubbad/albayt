@@ -181,6 +181,10 @@ class QuranHubTest {
             .value.single()
         assertEquals(setOf(0, 1), found.highlighted)
         assertEquals("البقرة", found.surahName)
+        // As ordinary text the same range is the ayah's own first three words, and the verse is whole.
+        assertEquals(setOf(0, 1, 2), found.marked.lit)
+        assertEquals(found.ayah.tanzilText.split(' '), found.marked.words)
+        assertEquals(found.marked, found.bare, "the fake's text has no marks to hide")
     }
 
     @Test

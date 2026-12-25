@@ -113,7 +113,13 @@ The switch's words say «لا موقع». A country and a region are not a perso
 
 ### When a search is counted (Q3)
 
-A `search` is sent once, when the person is done with a query: they press the search key, press «اعرض n آية», open a result, or leave the search with words still in the field. Never on a timer, so a word half typed is not counted as a search that failed.
+A `search` is sent once for a query, when the person is done with it: they press the search key, press «اعرض n آية», open a result, empty the field after its results were shown, or leave the search with words still in the field. Never on a timer and never per letter. The same words with the same choices are not counted again while the search stays open: opening a second result sends `search_open_result` alone. Going to the reader through a result and coming back is not leaving; nor is the app going out of sight. A query replaced letter by letter is not counted, so the share that succeed is an upper bound.
+- `kind`, `step` and `results_bucket` are what the screen showed at that moment. `kind` is `advanced` while the choices are on, `reference` when the words were a place, `surah` when they named a surah, and `text` otherwise. A typed place counts as `1-10`.
+- `from` is the door the search was opened through, the same for every query of that visit: `index` or `reader` today. It is given by the page that opens the search.
+- `search_open_result` `rank` is the row's place in the list on screen; a typed place's row is `1`. A place opened by the search key is counted like a tap on its row.
+- A search that could not be run is not a `search`: it is the search's `screen_state` `error`.
+- `search_option` is sent with an advanced `search`, once for each choice that was set, not at each press in the panel.
+- The choices open inside the search, so `advanced_search` is not sent as a screen. Its line of the scoreboard is read from `search` with `kind` `advanced`.
 
 ### When an ayah's actions are counted (Q4, Q6)
 
@@ -216,8 +222,8 @@ The words of a search that found nothing are the clearest sign of what people lo
 | `provider` | `sign_in_result` | `google`, `apple` |
 | `how` | `wheel_return` | `tap`, `auto` |
 | `how` | `moon_city` | `approximate`, `list` |
-| `setting` | `setting_change` | `tap_opens`, `page_colour`, `listen_until`, `sleep_timer`, `keep_screen_on`, `hide_bars`, `theme`, `text_size`, `notify_live`, `notify_question`, `notify_news`, `radio_stop_on_live`, `radio_data_saver`, `radio_autoplay`, `radio_lock_screen`, `month_start`, `early_versions` |
-| `value` | `setting_change` | `on`, `off`, or the choice's code: `tools`, `study`; `app`, `light`, `dark`, `system`; `surah_end`, `hizb_end`, `quarter_end`, `chosen_ayah`; `15`, `30`, `60`; `100`, `115`, `130`, `150`, `175`, `200`; `crescent`, `full_moon` |
+| `setting` | `setting_change` | `tap_opens`, `page_colour`, `listen_until`, `sleep_timer`, `keep_screen_on`, `hide_bars`, `theme`, `text_size`, `notify_live`, `notify_question`, `notify_news`, `radio_stop_on_live`, `radio_data_saver`, `radio_autoplay`, `radio_lock_screen`, `month_start`, `early_versions`, `text_form` |
+| `value` | `setting_change` | `on`, `off`, or the choice's code: `tools`, `study`; `app`, `light`, `dark`, `system`; `surah_end`, `hizb_end`, `quarter_end`, `chosen_ayah`; `15`, `30`, `60`; `100`, `115`, `130`, `150`, `175`, `200`; `crescent`, `full_moon`; `printed`, `with_marks`, `plain` |
 | `category` | `notification_tap` | `live_now`, `live_reminder`, `question_shown`, `news` |
 | `widget` | `widget_open` | `quran`, `radio`, `moon` |
 | `link` | `widget_open` | `search`, `index`, `juz`, `shelf`, `surah`, `play`, `moon` |
@@ -279,13 +285,14 @@ Kept current with every version that changes it; the dated sections after it say
 
 - **From the app's shell:** `screen_view` for every screen, with its door (`launch`, `back`, `notification`, `dock`, or the screen before it), and the user properties.
 - **The main page:** `locked_tap`. **The Moon:** `moon_city`.
-- **الإعدادات:** `setting_change` for `theme`, `text_size`, `month_start` and `early_versions`.
+- **الإعدادات:** `setting_change` for `theme`, `text_size`, `text_form`, `month_start` and `early_versions`.
 - **«إعدادات القراءة»:** `setting_change` for `page_colour`, `keep_screen_on`, `hide_bars`, `listen_until` (`surah_end`, `hizb_end`, `quarter_end`) and `sleep_timer` (`off`, `15`, `30`, `60`), each time the setting changes; a choice made again sends nothing, and neither does a timer's time chosen again to start it over. `chosen_ayah` waits for the way to pick an ayah. `tap_opens` waits for its control, which waits for «دراسة».
 - **The index:** `index_tab`, and `screen_state` when it cannot be read.
 - **Downloads:** `download` with all four results, from wherever a download is asked; `screen_state` for «التنزيلات».
+- **The search:** `search`, `search_open_result` and `search_option`, as "When a search is counted" says, and `screen_state` when a search cannot be run.
 - **The reader's ayah bar:** `ayah_select`, `ayah_action` (all but `note` and `study`), `bookmark_set`, `collection_create`, `collection_add` (`saved_line`).
 - **The recitation:** `audio_play` and `audio_stop`, with every reason but `other_sound`.
-- **Not yet:** the search's events, the player's `media_control` and `audio_error`, the radio's and the live's come as their screens are built in the new look; `permission_answer` is owed where a leave is asked; `search_zero` waits for its separate place. Nothing is sent on the iPhone.
+- **Not yet:** the player's `media_control` and `audio_error`, the radio's and the live's come as their screens are built in the new look; `permission_answer` is owed where a leave is asked; `search_zero` waits for its separate place. Nothing is sent on the iPhone.
 - **Nobody signs in yet, so nobody is known to hold a role: until accounts exist the owner's own phone is counted like any other,** unless its switch is off.
 
 ## Changes in v3.3 (24 December 2026, with the recitation's limit and its timer)
@@ -303,6 +310,7 @@ Read by the analysis agent on main that day, after the index, «التنزيلا
 - **A download is counted where it is asked and where it ends,** not on one page: an ask from the reader was not counted, `stopped` did not carry the `what` of what it stopped, and `done` and `failed` were never sent. "When a download is counted" is new.
 - **The dock is a door.** The reader opened from the dock was recorded as reached from the page under it.
 - **"What is sent today" has its own place,** above; a dated section is no longer rewritten.
+- **`text_form` joined `setting_change`** (`printed`, `with_marks`, `plain`; ADR 0050). It answers whether the printed shape is the right form to start with for verses in lists and for surah names, and whether each text form is chosen by enough people to go on drawing it. It is sent when the choice changes, never for the form a person starts with. Read as: of the people active in a month, the share whose last change was to each form.
 
 ## Changes in v3.1 (24 December 2026, with the first version that counts)
 
