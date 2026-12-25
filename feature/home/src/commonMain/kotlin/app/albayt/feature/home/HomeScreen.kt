@@ -33,6 +33,7 @@ import app.albayt.feature.home.resources.home_app_name
 import app.albayt.feature.home.resources.home_dhikr
 import app.albayt.feature.home.resources.home_diyaa
 import app.albayt.feature.home.resources.home_furqan
+import app.albayt.feature.home.resources.home_head
 import app.albayt.feature.home.resources.home_locked
 import app.albayt.feature.home.resources.home_month_dhu_al_hijjah
 import app.albayt.feature.home.resources.home_month_dhu_al_qadah
@@ -47,6 +48,7 @@ import app.albayt.feature.home.resources.home_month_safar
 import app.albayt.feature.home.resources.home_month_shaban
 import app.albayt.feature.home.resources.home_month_shawwal
 import app.albayt.feature.home.resources.home_moon
+import app.albayt.feature.home.resources.home_moon_night
 import app.albayt.feature.home.resources.home_night
 import app.albayt.feature.home.resources.home_phase_first_quarter
 import app.albayt.feature.home.resources.home_phase_full
@@ -95,7 +97,7 @@ fun HomeScreen(
                         HeadMoon(
                             lit = moon.litFraction.toFloat(),
                             waxing = moon.waxing,
-                            label = stringResource(Res.string.home_moon, stringResource(phaseName(moon.phase))),
+                            label = headSpoken(moon, format),
                             onClick = { onIntent(HomeIntent.OpenMoon) },
                             southernSky = moon.southernSky,
                         )
@@ -144,14 +146,36 @@ fun HomeScreen(
  * من رجب»); without a place a night cannot be counted, since it starts at sunset, so the line is the phase's name.
  */
 @Composable
-private fun headLine(moon: MoonToday, format: AppFormatter): String {
+private fun headLine(moon: MoonToday, format: AppFormatter): String =
+    nightOfTheMonth(moon, format) ?: stringResource(phaseName(moon.phase))
+
+/** «الليلة ١٥ من رجب», or null where the place is not known. */
+@Composable
+private fun nightOfTheMonth(moon: MoonToday, format: AppFormatter): String? {
     val night = moon.lunarNight
     val month = moon.lunarMonth
     return if (night != null && month != null) {
         stringResource(Res.string.home_night, format.digits(night), stringResource(monthName(month)))
     } else {
-        stringResource(phaseName(moon.phase))
+        null
     }
+}
+
+/**
+ * What the head says aloud. The moon, the app's name and the line under it are one button, so a screen reader is
+ * told one thing for them: the name, the phase, the night where it is known, and that the button opens the Moon
+ * page («البيت ، القمر: بدر ، الليلة ١٥ من ذو الحجة ، افتح صفحة القمر»).
+ */
+@Composable
+private fun headSpoken(moon: MoonToday, format: AppFormatter): String {
+    val phase = stringResource(phaseName(moon.phase))
+    val night = nightOfTheMonth(moon, format)
+    val tonight = if (night == null) {
+        stringResource(Res.string.home_moon, phase)
+    } else {
+        stringResource(Res.string.home_moon_night, phase, night)
+    }
+    return stringResource(Res.string.home_head, stringResource(Res.string.home_app_name), tonight)
 }
 
 /** The month by its known name, with no year: the words the Moon page uses. */

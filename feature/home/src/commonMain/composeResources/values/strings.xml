@@ -18,6 +18,10 @@
     <string name="home_month_dhu_al_qadah">ذو القعدة</string>
     <string name="home_month_dhu_al_hijjah">ذو الحجة</string>
     <string name="home_moon">القمر: %1$s</string>
+    <string name="home_moon_night">القمر: %1$s ، %2$s</string>
+    <!-- What the head of the main page says aloud. The moon, the app's name and the line under it are one button
+         that opens the Moon page: %1$s is the app's name, %2$s what the moon is tonight. -->
+    <string name="home_head">%1$s ، %2$s ، افتح صفحة القمر</string>
     <string name="home_phase_new">محاق</string>
     <string name="home_phase_waxing_crescent">هلال</string>
     <string name="home_phase_first_quarter">تربيع أول</string>

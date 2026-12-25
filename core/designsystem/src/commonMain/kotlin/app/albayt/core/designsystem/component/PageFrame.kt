@@ -29,7 +29,10 @@ import kotlinx.coroutines.withContext
 import kotlin.coroutines.CoroutineContext
 import kotlin.math.roundToInt
 
-/** Where the frame is drawn: off the main thread, except in previews and screenshots, which need it at once. */
+/**
+ * Where a picture that takes time is made (the frame of pages 1 and 2, the moon): off the main thread, except in
+ * previews and screenshots, which need it at once.
+ */
 internal val LocalFrameDrawing = staticCompositionLocalOf<CoroutineContext> { Dispatchers.Default }
 
 /**

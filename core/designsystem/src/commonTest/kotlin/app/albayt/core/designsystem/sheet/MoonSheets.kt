@@ -61,6 +61,8 @@ internal val moonSnapshots = listOf(
     SnapshotCase("moonOrbit") { MoonOrbitSheet() },
     SnapshotCase("moonRoad", fullMatrix = true) { MoonRoadSheet() },
     SnapshotCase("moonCompass", fullMatrix = true) { MoonCompassSheet() },
+    SnapshotCase("moonPhases") { MoonPhasesSheet() },
+    SnapshotCase("moonPhasesOnThePage") { MoonPhasesOnThePageSheet() },
 )
 
 /** The moon's head, the fact with its icon, the facts side by side, and a row with three lines. */
