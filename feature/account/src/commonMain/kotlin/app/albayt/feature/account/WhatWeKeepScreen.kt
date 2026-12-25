@@ -128,5 +128,3 @@ private fun Note(text: String) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = Space.s20).padding(top = Space.s10),
     )
 }
-
-private fun Modifier.sectionSpace(): Modifier = padding(top = Space.s8, bottom = Space.s6)

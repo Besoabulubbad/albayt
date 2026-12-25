@@ -423,8 +423,11 @@ class MoonJourneyTest {
     fun the_settings_open_the_moons_reminders_over_its_page() {
         tap("حسابي")
         tap("الإعدادات")
+        // The moon's row says how the month is counted and that nothing reminds yet; it opens the Moon's settings.
+        see("بداية الشهر من الهلال ، التنبيهات متوقفة")
+        tap("القمر")
         see("التنبيهات")
-        compose.onNodeWithText("القمر").performScrollTo().performClick()
+        compose.onNode(hasText(REMINDERS_ROW)).performScrollTo().performClick()
         see("نبّهني")
         see("كلها متوقفة حتى تشغّلها.")
         // No city is chosen yet: the sheet says the reminders come once one is.
@@ -435,6 +438,14 @@ class MoonJourneyTest {
             runBlocking { settings.choices.first() }.kinds.isNotEmpty()
         }
         assertEquals("nothing can be set without a city", emptyList<Reminder>(), set.all)
+
+        // Back closes the sheet, then leaves tonight's page for the Moon's settings, then for الإعدادات, whose row
+        // now says that the moon reminds.
+        back()
+        back()
+        see(REMINDERS_ROW)
+        back()
+        see("بداية الشهر من الهلال ، التنبيهات مفعّلة")
     }
 
     // ---- The month counted from the full moon
@@ -448,6 +459,7 @@ class MoonJourneyTest {
 
         tap("حسابي")
         tap("الإعدادات")
+        tap("القمر")
         see("بداية الشهر")
         // The names are by their order in the year, and the page says they are not the calendar.
         see("اسم الشهر بترتيبه في السنة: الشهر الثاني عشر ذو الحجة. وليس هذا التقويم الهجري.")
@@ -455,6 +467,8 @@ class MoonJourneyTest {
         see("الليلة ١ أول مساء يغرب فيه القمر بعد الشمس. $same")
         tap("من البدر")
         see("الليلة ١ أول ليلة بعد اكتمال القمر. $same")
+        back()
+        see("بداية الشهر من البدر", substring = true)
         back()
         back()
 
@@ -496,14 +510,32 @@ class MoonJourneyTest {
         back()
         back()
 
-        // Back to the app's own count: everything is as it was, and the reminder is worded as before.
-        tap("حسابي")
-        tap("الإعدادات")
-        tap("من الهلال")
-        back()
-        back()
+        // Back to the app's own count, this time from the Moon itself. Everything is as it was, and the reminder
+        // is worded as before.
+        countFromTheCrescentByTheMonthsOwnRow()
         see("الليلة ١٥ من ذو الحجة")
         waitFor { set.all.firstOrNull()?.title == "الليلة ١ من محرم" }
+    }
+
+    /**
+     * From the main page, with the month counted from the full moon: the month's page says how it is counted under
+     * its line about the count, and that row opens the same page of settings الإعدادات opens. The crescent is chosen
+     * there, and Back walks out to the main page the way it came in.
+     */
+    private fun countFromTheCrescentByTheMonthsOwnRow() {
+        openTheMoon()
+        tap("الشهر")
+        see("الليلة ٢٩ ، البدر")
+        compose.onNode(hasText(MONTH_START) and hasText("من البدر")).performScrollTo().performClick()
+        see("اسم الشهر بترتيبه في السنة: الشهر الثاني عشر ذو الحجة. وليس هذا التقويم الهجري.")
+        tap("من الهلال")
+        // Back is the month's page, counted anew: tonight is the fifteenth again, and the row says the crescent.
+        back()
+        see("الليلة ١٥ ، البدر")
+        compose.onNode(hasText(MONTH_START) and hasText("من الهلال")).assertExists()
+        back()
+        see("الليلة ١٥ من ذو الحجة")
+        back()
     }
 
     private fun waitFor(condition: () -> Boolean) = compose.waitUntil(WAIT) {
@@ -554,6 +586,12 @@ class MoonJourneyTest {
     private companion object {
         const val QURAN = "قُرآن"
         const val CHOOSE = "اختر مدينتك لترى الشروق والغروب"
+
+        /** The row of the moon's reminders on the Moon's page of settings, by its line: its name is the page's too. */
+        const val REMINDERS_ROW = "ليلة الهلال ، والبدر ، والخسوف والكسوف"
+
+        /** The row of the month's page that opens the Moon's settings. */
+        const val MONTH_START = "بداية الشهر"
         const val WAIT = 10_000L
     }
 }

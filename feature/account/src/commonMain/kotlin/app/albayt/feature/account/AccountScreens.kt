@@ -9,7 +9,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import app.albayt.core.designsystem.AppTheme
@@ -22,8 +21,6 @@ import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
-import app.albayt.core.localization.AppFormatter
-import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.platform.AppVersion
 import app.albayt.feature.account.resources.Res
 import app.albayt.feature.account.resources.about_name
@@ -198,17 +195,11 @@ fun SourcesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
 
 /** A page of حسابي: its top bar with the way back, and what scrolls under it. */
 @Composable
-private fun Page(title: String, onBack: () -> Unit, modifier: Modifier, content: @Composable () -> Unit) {
+internal fun Page(title: String, onBack: () -> Unit, modifier: Modifier, content: @Composable () -> Unit) {
     Column(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
         TopBar(title = title, back = TopBarBack(stringResource(Res.string.account_back), onBack))
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.s24)) {
             content()
         }
     }
-}
-
-@Composable
-private fun formatter(): AppFormatter {
-    val language = LocalAppLanguage.current
-    return remember(language) { AppFormatter(language) }
 }

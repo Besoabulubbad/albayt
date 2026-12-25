@@ -48,7 +48,10 @@ import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.NoteKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.navigation.RadioKey
+import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsKey
+import app.albayt.core.navigation.SettingsMoonKey
+import app.albayt.core.navigation.SettingsTextFormKey
 import app.albayt.core.navigation.SourcesKey
 import app.albayt.core.navigation.WhatWeKeepKey
 import app.albayt.core.navigation.appNavSerializersModule
@@ -399,15 +402,26 @@ class DockJourneyTest {
         MoonSunKey -> moon("متى يظهر كلٌّ منهما", MOON, "القمر والشمس")
         MoonWhyKey -> moon("كما يُرى من فوق", MOON, "لماذا يتغيّر")
         MoonNowKey -> moon("أين القمر الآن", MOON, "دلّني")
-        // Tonight's page under the reminders' sheet, which الإعدادات opens.
+        // Tonight's page under the reminders' sheet, which the Moon's page of settings opens by the row of the
+        // reminders. That row is pressed by its line: its name, «القمر», is the page's own too.
         MoonRemindersKey -> account(
             "كلها متوقفة حتى تشغّلها.",
             Step(ACCOUNT),
             Step(SETTINGS),
-            Step("القمر", scrolledTo = true),
+            Step(MOON),
+            Step("ليلة الهلال ، والبدر ، والخسوف والكسوف", scrolledTo = true),
         )
         AccountKey -> account("عن البيت", Step(ACCOUNT))
-        SettingsKey -> account("حجم الخط", Step(ACCOUNT), Step(SETTINGS))
+        SettingsKey -> account("الخصوصية", Step(ACCOUNT), Step(SETTINGS))
+        // The pages of الإعدادات, each known by a choice that only its own page offers.
+        SettingsAppearanceKey -> account("فاتح", Step(ACCOUNT), Step(SETTINGS), Step("المظهر"))
+        SettingsTextFormKey -> account(
+            "نص مشكول",
+            Step(ACCOUNT),
+            Step(SETTINGS),
+            Step("عرض الآيات وأسماء السور"),
+        )
+        SettingsMoonKey -> account("من البدر", Step(ACCOUNT), Step(SETTINGS), Step(MOON))
         AboutKey -> account("بيت هادئ للقرآن والذكر. غير ربحي ، بلا إعلانات.", Step(ACCOUNT), Step("عن البيت"))
         SourcesKey -> account(
             "نص القرآن ، وبيانات السور والأجزاء",

@@ -1,9 +1,9 @@
 package app.albayt.feature.account
 
-import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.Look
 import app.albayt.core.model.MonthCount
 import app.albayt.core.model.TextForm
+import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.UpdateState
 import app.albayt.core.ui.UiEffect
@@ -36,28 +36,39 @@ data class UpdateRow(
 )
 
 /**
- * الإعدادات (design v10 A3), with what is built: the appearance, the text size and the update. [look] is null only
- * until it is read from the device, and [earlyVersions] is read with it: whether the person takes every tried
- * version before it becomes the newest for everyone (ADR 0043). [reminders] says whether this build can remind:
- * where it can, the group «التنبيهات» has the row «القمر», which opens the moon's reminders (H4c). [monthCount]
- * is how the person counts the month: the app's own way, from the crescent, or from the full moon. [textForm] is
- * the form of Quran text outside the Mushaf's page: a verse in a list, and a surah's name (ADR 0050).
+ * الإعدادات (design v10 A3; owner, 26 December 2026): the rows that open each place's settings, and the update.
+ *
+ * - [look] is null only until it is read from the device, and everything a row's line says is read with it: the
+ *   appearance and the text size, [textForm] (the form of Quran text outside the Mushaf's page, ADR 0050),
+ *   [monthCount] (how the person counts the month) and [moonReminders].
+ * - [moonReminders] is whether the moon reminds of anything: one of its three reminders, or a notable moment's bell.
+ *   It is null in a build that cannot remind, whose row then says the count alone.
+ * - [earlyVersions] is whether the person takes every tried version before it becomes the newest for everyone
+ *   (ADR 0043).
  */
 data class SettingsUiState(
     val look: Look? = null,
     val update: UpdateRow,
     val earlyVersions: Boolean = false,
-    val reminders: Boolean = false,
+    val moonReminders: Boolean? = null,
     val monthCount: MonthCount = MonthCount.Crescent,
     val textForm: TextForm = TextForm.Printed,
 ) : UiState
 
 sealed interface SettingsIntent : UiIntent {
     data object Back : SettingsIntent
-    data class ChooseAppearance(val appearance: Appearance) : SettingsIntent
 
-    /** One of the steps of «حجم الخط», by its place. */
-    data class ChooseTextStep(val index: Int) : SettingsIntent
+    /** The row «المظهر». */
+    data object OpenAppearance : SettingsIntent
+
+    /** The row «عرض الآيات وأسماء السور». */
+    data object OpenTextForm : SettingsIntent
+
+    /** The row «القمر». */
+    data object OpenMoon : SettingsIntent
+
+    /** The row «ما نحفظه عنك» under «الخصوصية». */
+    data object OpenWhatWeKeep : SettingsIntent
     data object CheckNow : SettingsIntent
 
     /** The switch «النسخ المبكرة». */
@@ -68,18 +79,6 @@ sealed interface SettingsIntent : UiIntent {
 
     /** «ثبّت». */
     data object Install : SettingsIntent
-
-    /** «بداية الشهر»: from the crescent, or from the full moon. */
-    data class ChooseMonthCount(val count: MonthCount) : SettingsIntent
-
-    /** «عرض الآيات وأسماء السور»: the printed shape, text with its marks, or text without them. */
-    data class ChooseTextForm(val form: TextForm) : SettingsIntent
-
-    /** The row «القمر» under «التنبيهات». */
-    data object OpenMoonReminders : SettingsIntent
-
-    /** The row «ما نحفظه عنك» under «الخصوصية». */
-    data object OpenWhatWeKeep : SettingsIntent
 }
 
 sealed interface SettingsEffect : UiEffect {
@@ -91,8 +90,6 @@ sealed interface SettingsEffect : UiEffect {
     /** The app's shell fetches the update: the first time, it also asks for leave to notify. */
     data object Download : SettingsEffect
 
-    /** Open the Moon page with its reminders. */
-    data object OpenMoonReminders : SettingsEffect
-
-    data object OpenWhatWeKeep : SettingsEffect
+    /** Open the page a row leads to. */
+    data class Open(val key: AppNavKey) : SettingsEffect
 }

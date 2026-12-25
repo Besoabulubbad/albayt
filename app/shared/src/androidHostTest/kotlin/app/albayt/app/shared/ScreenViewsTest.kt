@@ -19,7 +19,10 @@ import app.albayt.core.navigation.NoteKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.SearchDoor
+import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsKey
+import app.albayt.core.navigation.SettingsMoonKey
+import app.albayt.core.navigation.SettingsTextFormKey
 import app.albayt.core.testing.RecordingSink
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -85,10 +88,36 @@ class ScreenViewsTest {
     }
 
     @Test
-    fun the_reminders_sheet_is_the_moon_page_reached_from_the_settings() {
+    fun the_reminders_sheet_is_the_moon_page_reached_from_the_moons_settings() {
         views.moved(listOf(HomeKey, SettingsKey))
-        views.moved(listOf(HomeKey, SettingsKey, MoonRemindersKey))
-        assertEquals("screen_view{screen_name=moon, from=settings}", sent.events.last())
+        views.moved(listOf(HomeKey, SettingsKey, SettingsMoonKey))
+        views.moved(listOf(HomeKey, SettingsKey, SettingsMoonKey, MoonRemindersKey))
+        assertEquals("screen_view{screen_name=moon, from=moon_settings}", sent.events.last())
+    }
+
+    @Test
+    fun a_page_of_settings_says_which_way_in_was_taken() {
+        // From الإعدادات, each of the three.
+        val settings = listOf(HomeKey, AccountKey, SettingsKey)
+        listOf(SettingsAppearanceKey, SettingsTextFormKey, SettingsMoonKey).forEach { page ->
+            views.moved(settings)
+            views.moved(settings + page)
+        }
+        // From the place itself: the index's menu, and the month's page of the Moon.
+        views.moved(listOf(HomeKey, QuranHubKey))
+        views.moved(listOf(HomeKey, QuranHubKey, SettingsTextFormKey))
+        views.moved(listOf(HomeKey, MoonKey, MoonMonthKey))
+        views.moved(listOf(HomeKey, MoonKey, MoonMonthKey, SettingsMoonKey))
+        assertEquals(
+            listOf(
+                "screen_view{screen_name=appearance_settings, from=settings}",
+                "screen_view{screen_name=text_form_settings, from=settings}",
+                "screen_view{screen_name=moon_settings, from=settings}",
+                "screen_view{screen_name=text_form_settings, from=index}",
+                "screen_view{screen_name=moon_settings, from=moon_month}",
+            ),
+            sent.events.filter { "_settings, " in it },
+        )
     }
 
     @Test

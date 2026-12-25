@@ -56,6 +56,7 @@ import app.albayt.feature.quran.resources.quran_hizb_three_quarters
 import app.albayt.feature.quran.resources.quran_index_retry
 import app.albayt.feature.quran.resources.quran_juz
 import app.albayt.feature.quran.resources.quran_menu
+import app.albayt.feature.quran.resources.quran_menu_text_form
 import app.albayt.feature.quran.resources.quran_page
 import app.albayt.feature.quran.resources.quran_search_placeholder
 import app.albayt.feature.quran.resources.quran_tab_juz
@@ -120,6 +121,10 @@ internal fun QuranIndexContent(
             items = listOf(
                 MenuItem(AppIcon.Download, stringResource(Res.string.downloads_title)) {
                     onIntent(QuranIndexIntent.OpenDownloads)
+                },
+                // How surah names and verses in lists are drawn is قُرآن's own setting: its page opens from here too.
+                MenuItem(AppIcon.MushafAndListening, stringResource(Res.string.quran_menu_text_form)) {
+                    onIntent(QuranIndexIntent.OpenTextForm)
                 },
             ),
             onDismiss = { onIntent(QuranIndexIntent.CloseMenu) },
