@@ -70,7 +70,7 @@ The owner settled 24 decisions in one review. This ADR records those about the p
 
 - **Good:** one simple entry point, and later releases add wings without redesigning it.
 - **Good:** R1 depends only on Firebase, which we already run; live audio, desktop and the organization gate later releases.
-- **Bad:** design v9 is needed before R1 screens are built. The brief is [design/BRIEF-v9.md](../../design/BRIEF-v9.md). Until it lands, work continues on parts no design change touches: the backend, downloads, speed.
+- **Bad:** design v9 is needed before R1 screens are built. The brief is `design/BRIEF-v9.md` (it left the tree with the v9 design; the history holds it). Until it lands, work continues on parts no design change touches: the backend, downloads, speed.
 - **Bad:** finished work on the tab shell is replaced. Navigation becomes one history with the courtyard at its root, and the reader-plan item "tabs in the reader" is dropped.
 - **Neutral:** the tracking plan is reviewed for the new structure (ADR 0020) by the analytics agent before R1.
 

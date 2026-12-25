@@ -9,7 +9,7 @@ This file is the contract between the codebase and any AI agent (Claude Code, th
 ## Before you change anything
 
 1. Read [docs/plan.md](docs/plan.md) and the ADR index [docs/adr/README.md](docs/adr/README.md). Accepted ADRs are binding; if a change contradicts one, stop and propose a superseding ADR.
-2. Read the design: v10 in `design/v10/` (`BRIEF-v10.md`, `DESIGN-ANSWERS-v10.md`, the board `board/index.html`, `COPY.md`, `ICONS.md`, `tokens.json`) and the decisions around it (ADR 0036, ADR 0038, ADR 0042). The theme is generated from `design/v10/tokens.json`, the components' own sizes included (`measure`); a size that file does not name is read from the board's styles and lives inside `core:designsystem`. The rules for every size of screen and text are in the answers file, "Sizes", with the designer's `TEST-REPORT.md`. The rules of copy and accessibility that v10 keeps from the designs before it are in [docs/guides/copy-and-accessibility.md](docs/guides/copy-and-accessibility.md). Our per-screen decisions are in [docs/specs/screens.md](docs/specs/screens.md); what the design leaves open is in [docs/design-requests.md](docs/design-requests.md). The design is the UI; product decisions in the ADRs win over it. The design wins over screenshots; data wins over both.
+2. Read the design: v10 in `design/v10/` (`BRIEF-v10.md`, `DESIGN-ANSWERS-v10.md`, the board `board/index.html`, `COPY.md`, `ICONS.md`, `tokens.json`) and the decisions around it (ADR 0036, ADR 0038, ADR 0042). The theme is generated from `design/v10/tokens.json`, the components' own sizes included (`measure`); a size that file does not name is read from the board's styles and lives inside `core:designsystem`. The rules for every size of screen and text are in the answers file, "Sizes", with the designer's `TEST-REPORT.md`. The rules of copy and accessibility that v10 keeps from the designs before it are in [docs/guides/copy-and-accessibility.md](docs/guides/copy-and-accessibility.md). Our per-screen decisions are in the pages [docs/specs/screens.md](docs/specs/screens.md) lists, one per place; what the design leaves open is in [docs/design-requests.md](docs/design-requests.md). The design is the UI; product decisions in the ADRs win over it. The design wins over screenshots; data wins over both.
 3. For any library, follow its **official documentation for the version pinned** in `gradle/libs.versions.toml`. Use Context7 (`.mcp.json`) for version-exact docs. Do not rely on memory for APIs.
 
 ## How we build (owner, 2026-12-23)
@@ -65,9 +65,9 @@ Convention plugins live in `build-logic/` (`albayt.*`); versions in `gradle/libs
 
 ## Documentation duties
 
-- Each version → [STATUS.md](STATUS.md): what it brought and what is owed. It is the one page that says what is being done now and what is left (ADR 0043: with every version, not every change).
+- Each version → [STATUS.md](STATUS.md): what it brought and what is owed; the block of the version before it moves, unchanged, to [CHANGELOG.md](CHANGELOG.md). It is the one page that says what is being done now and what is left (ADR 0043: with every version, not every change).
 - New library, pattern or reversal of a decision → an ADR (`docs/adr/`, copy `0000-template.md`).
-- Per-screen behaviour agreed with the owner → `docs/specs/screens.md`.
+- Per-screen behaviour agreed with the owner → its place's page under `docs/specs/screens/` (`docs/specs/screens.md` is the index: which section is where).
 - Anything the design does not cover → `docs/design-requests.md`, never an invented answer.
 - New third-party asset → `THIRD_PARTY.md` and the in-app «مصادر النص والصوت».
 - New analytics event → the tracking plan, reviewed by the `analytics-analyst` agent.

@@ -81,7 +81,8 @@ How the two are published is in [release.md](release.md).
 ## The documents
 
 - A change of behaviour still starts in its document, in the same change: the spec, the ADR, the screens page.
-- **`STATUS.md` is updated with each version,** not with each change: what the version brought, and what is owed.
+- **`STATUS.md` is updated with each version,** not with each change: what the version brought, and what is owed. It keeps the newest version only; earlier ones are in `CHANGELOG.md`, so the page a session reads first stays short (it had grown to 10,000 words by 25 December 2026).
+- **A helper reads [the brief](helper-brief.md),** not the rule book.
 - The plan changes when the order of work changes.
 
 ## Why

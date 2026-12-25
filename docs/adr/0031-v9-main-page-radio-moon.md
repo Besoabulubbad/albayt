@@ -8,7 +8,7 @@
 
 ## Context and problem statement
 
-The designer delivered the v9 assets package after the brief ([design/BRIEF-v9.md](../../design/BRIEF-v9.md)). It holds the mark, app icons, splash, widgets, shortcuts, the notification player, notifications, store assets and the colour and type tokens. It also records decisions #78–85 (`design/v9/DECISIONS-v9.md`), several of which change ADR 0026. The owner confirmed them all on 6 December 2026, and added that the moon is on the main page in release 1. The R1 screens, `DESIGN-SYSTEM.md`, `SCREENS.md`, `ICONS.md` and the complete tokens come in the next delivery.
+The designer delivered the v9 assets package after the brief (`design/BRIEF-v9.md` (it left the tree with the v9 design; the history holds it)). It holds the mark, app icons, splash, widgets, shortcuts, the notification player, notifications, store assets and the colour and type tokens. It also records decisions #78–85 (`design/v9/DECISIONS-v9.md`), several of which change ADR 0026. The owner confirmed them all on 6 December 2026, and added that the moon is on the main page in release 1. The R1 screens, `DESIGN-SYSTEM.md`, `SCREENS.md`, `ICONS.md` and the complete tokens come in the next delivery.
 
 ## Decision drivers
 
