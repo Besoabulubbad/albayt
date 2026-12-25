@@ -7,9 +7,11 @@ import app.albayt.core.domain.OpenCollection
 import app.albayt.core.domain.Shelf
 import app.albayt.core.domain.VerseListLook
 import app.albayt.core.model.AyahKey
+import app.albayt.core.model.NotePlace
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.TextForm
 import app.albayt.core.navigation.MushafKey
+import app.albayt.core.navigation.NoteKey
 import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.runAppTest
 import app.albayt.core.ui.ScreenState
@@ -34,6 +36,7 @@ class CollectionViewModelTest {
     private val actions = AyahActions(quran, collections)
     private val settings = AppSettings(ShelfPrefs())
     private val fonts = ShelfFonts()
+    private val notes = ShelfNotes()
     private val sent = RecordingSink()
 
     private val sabr = AyahKey(2, 153)
@@ -48,7 +51,7 @@ class CollectionViewModelTest {
     }
 
     private fun TestScope.viewModel(id: String): CollectionViewModel {
-        val shelf = Shelf(quran, collections, actions)
+        val shelf = Shelf(quran, collections, actions, notes)
         val model = CollectionViewModel(id, shelf, VerseListLook(settings, fonts), Analytics(sent))
         testScheduler.advanceUntilIdle()
         return model
@@ -97,6 +100,37 @@ class CollectionViewModelTest {
         model.onIntent(CollectionIntent.OpenAyah(sabr))
         assertEquals(CollectionEffect.Navigate(MushafKey(verseKey = "2:153")), model.effects.first())
         assertEquals(emptyList(), sent.events, "which ayah is opened is never counted")
+    }
+
+    @Test
+    fun an_ayah_that_has_a_note_of_its_own_shows_its_first_line_and_follows_it() = runAppTest {
+        notes.put(NotePlace.of(kursi), "ملاحظتي على آية الكرسي\nوسطر آخر")
+        // A note on a run that holds an ayah of the collection is the run's, and is not shown on the ayah.
+        notes.put(NotePlace(2, 150, 153), "على آيات الصبر")
+        val model = viewModel(collection(sabr, kursi))
+        assertEquals(mapOf(kursi to "ملاحظتي على آية الكرسي"), model.open.notes)
+
+        notes.put(NotePlace.of(sabr), "كُتبت والصفحة مفتوحة")
+        idle()
+        assertEquals(setOf(sabr, kursi), model.open.notes.keys)
+        notes.delete(NotePlace.of(kursi))
+        idle()
+        assertEquals(mapOf(sabr to "كُتبت والصفحة مفتوحة"), model.open.notes)
+        assertEquals(listOf(sabr, kursi), model.order, "a note changes nothing of the collection's own")
+    }
+
+    @Test
+    fun a_note_s_line_and_the_menu_s_note_both_open_the_ayah_s_note_and_nothing_is_counted() = runAppTest {
+        val model = viewModel(collection(sabr, kursi))
+        model.onIntent(CollectionIntent.OpenNote(kursi))
+        assertEquals(CollectionEffect.Navigate(NoteKey(surah = 2, fromAyah = 255, toAyah = 255)), model.effects.first())
+
+        // From the menu, also for an ayah that has no note yet: the page opens to write one, and the menu closes.
+        model.onIntent(CollectionIntent.VerseMenu(sabr))
+        model.onIntent(CollectionIntent.OpenNote(sabr))
+        assertNull(model.state.value.verseMenu)
+        assertEquals(CollectionEffect.Navigate(NoteKey(surah = 2, fromAyah = 153, toAyah = 153)), model.effects.first())
+        assertEquals(emptyList(), sent.events, "which ayah's note is opened is never counted")
     }
 
     @Test

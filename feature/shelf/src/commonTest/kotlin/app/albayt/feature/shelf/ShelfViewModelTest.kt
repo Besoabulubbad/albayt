@@ -4,8 +4,10 @@ import app.albayt.core.analytics.Analytics
 import app.albayt.core.domain.AyahActions
 import app.albayt.core.domain.Shelf
 import app.albayt.core.model.AyahKey
+import app.albayt.core.model.NotePlace
 import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.MushafKey
+import app.albayt.core.navigation.NoteKey
 import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.runAppTest
 import app.albayt.core.ui.ScreenState
@@ -32,12 +34,13 @@ class ShelfViewModelTest {
     private val quran = ShelfQuran()
     private val actions = AyahActions(quran, collections)
     private val clock = ShelfClock(noon)
+    private val notes = ShelfNotes(noon)
     private val sent = RecordingSink()
 
     private val sabr = AyahKey(2, 153)
 
     private fun TestScope.viewModel(): ShelfViewModel {
-        val model = ShelfViewModel(Shelf(quran, collections, actions), clock, Analytics(sent))
+        val model = ShelfViewModel(Shelf(quran, collections, actions, notes), clock, Analytics(sent))
         testScheduler.advanceUntilIdle()
         return model
     }
@@ -159,6 +162,75 @@ class ShelfViewModelTest {
         model.onIntent(ShelfIntent.OpenCollection(id))
         assertEquals(ShelfEffect.Navigate(CollectionKey(id)), model.effects.first())
         assertEquals(listOf("shelf_open_item{kind=collection}"), sent.events)
+    }
+
+    @Test
+    fun the_notes_are_rows_with_their_place_their_first_line_and_their_day_the_last_changed_first() = runAppTest {
+        notes.now = noon - 1.days
+        notes.put(NotePlace.of(sabr), "ملاحظة الأمس\nوسطرها الثاني")
+        notes.now = noon
+        notes.put(NotePlace(67, 1, 5), "على أول الملك")
+        val model = viewModel()
+        assertEquals(
+            listOf(
+                ShelfNote(NotePlace(67, 1, 5), "الملك", "على أول الملك", KeptDay.Today),
+                ShelfNote(NotePlace.of(sabr), "البقرة", "ملاحظة الأمس", KeptDay.Yesterday),
+            ),
+            model.shown.notes,
+        )
+        assertEquals(6, model.shown.notedAyahs, "five ayahs of الملك and one of البقرة")
+        // A note alone is something kept: the shelf is not empty though nothing has a bookmark.
+        assertEquals(emptyList(), model.shown.bookmarks)
+        assertEquals(emptyList(), sent.events, "a shelf with a note on it is no dead end")
+    }
+
+    @Test
+    fun a_note_s_row_opens_its_page_and_is_counted_by_its_kind_alone() = runAppTest {
+        notes.put(NotePlace(67, 1, 5), "على أول الملك")
+        val model = viewModel()
+        model.onIntent(ShelfIntent.OpenNote(NotePlace(67, 1, 5)))
+        assertEquals(ShelfEffect.Navigate(NoteKey(surah = 67, fromAyah = 1, toAyah = 5)), model.effects.first())
+        assertEquals(listOf("shelf_open_item{kind=note}"), sent.events)
+    }
+
+    @Test
+    fun a_note_written_changed_or_deleted_elsewhere_is_followed_on_the_shelf() = runAppTest {
+        actions.toggleSaved(sabr)
+        val model = viewModel()
+        assertEquals(emptyList(), model.shown.notes)
+        notes.put(NotePlace.of(sabr), "أولى")
+        idle()
+        assertEquals(listOf("أولى"), model.shown.notes.map { it.firstLine })
+        notes.put(NotePlace.of(sabr), "ثانية")
+        idle()
+        assertEquals(listOf("ثانية"), model.shown.notes.map { it.firstLine })
+        notes.delete(NotePlace.of(sabr))
+        idle()
+        assertEquals(emptyList(), model.shown.notes)
+        assertEquals(0, model.shown.notedAyahs)
+    }
+
+    @Test
+    fun the_last_note_deleted_leaves_the_shelf_empty_again() = runAppTest {
+        notes.put(NotePlace.of(sabr), "وحيدة")
+        val model = viewModel()
+        assertEquals(1, model.shown.notes.size)
+        notes.delete(NotePlace.of(sabr))
+        idle()
+        assertEquals(ScreenState.Empty, model.state.value.shelf)
+        assertEquals(listOf(EMPTY), sent.events)
+    }
+
+    @Test
+    fun notes_that_cannot_be_read_are_the_shelf_s_error() = runAppTest {
+        actions.toggleSaved(sabr)
+        notes.broken = true
+        val model = viewModel()
+        assertIs<ScreenState.Error>(model.state.value.shelf)
+        notes.broken = false
+        model.onIntent(ShelfIntent.Retry)
+        idle()
+        assertEquals(listOf(sabr), model.shown.bookmarks.map { it.first })
     }
 
     @Test

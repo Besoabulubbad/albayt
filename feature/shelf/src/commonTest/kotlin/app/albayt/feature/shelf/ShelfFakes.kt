@@ -4,6 +4,7 @@ import app.albayt.core.common.AppClock
 import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
 import app.albayt.core.data.CollectionsRepository
+import app.albayt.core.data.NotesRepository
 import app.albayt.core.data.PreferencesRepository
 import app.albayt.core.domain.VerseFonts
 import app.albayt.core.model.Ayah
@@ -13,6 +14,8 @@ import app.albayt.core.model.CollectedVerse
 import app.albayt.core.model.CollectionPlace
 import app.albayt.core.model.KeptVerse
 import app.albayt.core.model.MushafPage
+import app.albayt.core.model.Note
+import app.albayt.core.model.NotePlace
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.QuranWord
 import app.albayt.core.model.RevelationPlace
@@ -109,6 +112,59 @@ internal class ShelfCollections(var now: Instant = Instant.fromEpochMilliseconds
 
     companion object {
         const val SAVED = "saved"
+    }
+}
+
+/**
+ * The person's notes in memory, by the rules of the real ones (`NotesRepositoryTest`): one note for a place, the
+ * last changed first, written and changed at the moment [now] says; words that are the ones kept change nothing.
+ */
+internal class ShelfNotes(var now: Instant = Instant.fromEpochMilliseconds(0)) : NotesRepository {
+    private val kept = MutableStateFlow(emptyList<Note>())
+
+    /** While set, the notes cannot be read. */
+    var broken = false
+
+    /** While set, nothing can be written or deleted. */
+    var failing = false
+
+    /** Every writing asked for, in order: the words, or null for a delete. */
+    val asked = mutableListOf<String?>()
+
+    /** The words kept at [place] now. */
+    fun at(place: NotePlace): String? = kept.value.firstOrNull { it.place == place }?.words
+
+    override fun notes(): Flow<List<Note>> = kept.map { all ->
+        check(!broken) { "the notes cannot be read" }
+        all.sortedWith(
+            compareByDescending<Note> { it.changedAt }.thenBy { it.place.surah }.thenBy { it.place.fromAyah }
+                .thenBy { it.place.toAyah },
+        )
+    }
+
+    override fun note(place: NotePlace): Flow<Note?> = kept.map { all ->
+        check(!broken) { "the notes cannot be read" }
+        all.firstOrNull { it.place == place }
+    }
+
+    override suspend fun put(place: NotePlace, words: String): Boolean {
+        asked += words
+        check(!failing) { "the note cannot be written" }
+        val had = kept.value.firstOrNull { it.place == place }
+        when {
+            had == null -> kept.value += Note(place, words, now, now)
+            had.words != words ->
+                kept.value = kept.value.map { if (it.place == place) it.copy(words = words, changedAt = now) else it }
+        }
+        return had != null
+    }
+
+    override suspend fun delete(place: NotePlace): Boolean {
+        asked += null
+        check(!failing) { "the note cannot be deleted" }
+        val had = kept.value.any { it.place == place }
+        kept.value = kept.value.filterNot { it.place == place }
+        return had
     }
 }
 

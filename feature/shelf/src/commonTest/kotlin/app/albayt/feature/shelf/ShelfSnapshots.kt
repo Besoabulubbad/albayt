@@ -13,8 +13,11 @@ import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarAction
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.icon.AppIcon
+import app.albayt.core.domain.NoteWords
 import app.albayt.core.domain.OpenCollection
+import app.albayt.core.domain.OpenNote
 import app.albayt.core.model.AyahKey
+import app.albayt.core.model.NotePlace
 import app.albayt.core.model.TextForm
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.testing.SnapshotCase
@@ -25,7 +28,8 @@ import kotlinx.datetime.LocalDate
 import kotlin.time.Instant
 
 /**
- * «المرجعيات» in its states (design v10 Q1c, E1) and one collection opened (Q9, in the three forms of ADR 0050).
+ * «المرجعيات» in its states (design v10 Q1c, E1), one collection opened (Q9, in the three forms of ADR 0050), and
+ * the page a note is written on (docs/specs/screens.md, "Notes"), in each of its states.
  *
  * The shelf is the index's third tab, and the index is another feature's screen, so here its list stands in the
  * design system's own index page under a head, a field and tabs written for the picture: what the pictures are
@@ -46,6 +50,13 @@ internal val shelfSnapshots = listOf(
     },
     SnapshotCase("shelf_no_collections", fullMatrix = true) {
         InTheIndex(ShelfUiState(shown(kept.copy(collections = emptyList()))))
+    },
+    // No note yet, while the rest is kept; and notes alone, with one of them only.
+    SnapshotCase("shelf_no_notes", fullMatrix = true) {
+        InTheIndex(ShelfUiState(shown(kept.copy(notes = emptyList(), notedAyahs = 0))))
+    },
+    SnapshotCase("shelf_notes_only", fullMatrix = true) {
+        InTheIndex(ShelfUiState(shown(ShelfShown(emptyList(), emptyList(), kept.notes.take(1), notedAyahs = 1))))
     },
     // The wait of 400 ms before the blocks is the list's own; the picture is of the blocks once they show.
     SnapshotCase("shelf_loading") { InTheIndex(ShelfUiState(), blocks = true) },
@@ -74,6 +85,13 @@ internal val shelfSnapshots = listOf(
     SnapshotCase("collection_error", fullMatrix = true) {
         CollectionScreen(CollectionUiState(ScreenState.Error(AppError.Unexpected())), {})
     },
+    // An ayah with a note of its own: its first line under it, one longer than its row and a short one.
+    SnapshotCase("collection_notes", fullMatrix = true, screen = SnapshotScreen.Page) {
+        CollectionScreen(CollectionUiState(ScreenState.Content(noted)), {})
+    },
+    SnapshotCase("collection_notes_bare") {
+        CollectionScreen(CollectionUiState(ScreenState.Content(noted), form = TextForm.Bare), {})
+    },
     // What opens over it: the page's menu, an ayah's menu (the middle one: it can go both ways), the renaming, and
     // the two questions.
     SnapshotCase("collection_menu", fullMatrix = true) {
@@ -97,6 +115,34 @@ internal val shelfSnapshots = listOf(
     SnapshotCase("collection_remove", fullMatrix = true) {
         CollectionScreen(open.copy(removing = AyahKey(1, 5)), {}, reducedMotion = true)
     },
+
+    // The page a note is written on. A place with no note yet: the field is in use. One ayah with its note, in the
+    // form the app starts with and in the two text forms; and a run of ayahs.
+    SnapshotCase("note_new", fullMatrix = true, screen = SnapshotScreen.Page) { NoteScreen(note(one), {}) },
+    SnapshotCase("note", fullMatrix = true, screen = SnapshotScreen.Page) { NoteScreen(note(one, WORDS), {}) },
+    SnapshotCase("note_marked") { NoteScreen(note(one, WORDS).copy(form = TextForm.Marked), {}) },
+    SnapshotCase("note_bare") { NoteScreen(note(one, WORDS).copy(form = TextForm.Bare), {}) },
+    SnapshotCase("note_run", fullMatrix = true, screen = SnapshotScreen.Page) { NoteScreen(note(run, WORDS), {}) },
+    SnapshotCase("note_run_new") { NoteScreen(note(run), {}) },
+    // Near the most a note may hold, and holding all of it.
+    SnapshotCase("note_near") { NoteScreen(note(one, "م".repeat(NoteWords.NEAR_LIMIT + 50)), {}) },
+    SnapshotCase("note_full", fullMatrix = true) { NoteScreen(note(one, "م".repeat(NoteWords.MAX_LENGTH)), {}) },
+    // What opens over it: its menu, and the question before it is deleted.
+    SnapshotCase("note_menu", fullMatrix = true) {
+        NoteScreen(note(one, WORDS).copy(menu = true), {}, reducedMotion = true)
+    },
+    SnapshotCase("note_delete", fullMatrix = true) {
+        NoteScreen(note(one, WORDS).copy(deleting = true), {}, reducedMotion = true)
+    },
+    // While it is read, a place that cannot be read, and words that could not be kept or a note not deleted.
+    SnapshotCase("note_loading") { NoteContent(NoteUiState(), blocks = true, onIntent = {}) },
+    SnapshotCase("note_error", fullMatrix = true) {
+        NoteScreen(NoteUiState(ScreenState.Error(AppError.Unexpected())), {})
+    },
+    SnapshotCase("note_not_kept", fullMatrix = true) {
+        NoteScreen(note(one, WORDS).copy(failed = NoteFailure.Keep), {})
+    },
+    SnapshotCase("note_not_deleted") { NoteScreen(note(one, WORDS).copy(failed = NoteFailure.Delete), {}) },
 )
 
 private val changed = Instant.fromEpochMilliseconds(0)
@@ -109,7 +155,10 @@ private val two = listOf(
 /** An odd number, so the last card stands alone; its name is long enough to wrap. */
 private val three = two + VerseCollection("c3", "ما جاء في القرآن عن الشكر والحمد", false, 1, changed)
 
-/** The board's two collections and two bookmarks (Q1c), then a bookmark of each other kind of day. */
+/**
+ * The board's two collections and two bookmarks (Q1c), then a bookmark of each other kind of day; and three notes:
+ * on an ayah, with a first line longer than its row, on a run of ayahs, and on an ayah inside that run.
+ */
 private val kept = ShelfShown(
     collections = two,
     bookmarks = listOf(
@@ -119,6 +168,27 @@ private val kept = ShelfShown(
         ShelfBookmark(AyahKey(24, 35), AyahKey(24, 35), "النور", 354, KeptDay.Date(LocalDate(2026, 10, 3), false)),
         ShelfBookmark(AyahKey(112, 1), AyahKey(112, 4), "الإخلاص", 604, KeptDay.Date(LocalDate(2025, 12, 23), true)),
     ),
+    notes = listOf(
+        ShelfNote(NotePlace(2, 152, 152), "البقرة", LONG, KeptDay.Today),
+        ShelfNote(NotePlace(67, 1, 5), "الملك", "ما تبدأ به السورة", KeptDay.Weekday(DayOfWeek.FRIDAY)),
+        ShelfNote(NotePlace(67, 3, 3), "الملك", "عن الآية الثالثة وحدها", KeptDay.Date(LocalDate(2026, 10, 3), false)),
+    ),
+    notedAyahs = 6,
+)
+
+/** A note's first line, longer than the row it is shown in; and a note of several lines. */
+private const val LONG = "هذه الآية أعود إليها كلما ضاق صدري ، وأكتب هنا ما فهمته منها وما أريد أن أتذكره في كل مرة"
+private const val WORDS = "$LONG.\n\nوسطر بعد سطر فارغ ، كما كُتب."
+
+/** The note's page over one ayah, and over a run of three that follow each other. */
+private val one = OpenNote(NotePlace(1, 2, 2), "الفاتحة", ShelfSamples.one, words = null)
+private val run = OpenNote(NotePlace(1, 5, 7), "الفاتحة", ShelfSamples.run, words = null)
+
+/** The page of [place] with [words] in its field: none is a place with no note yet. */
+private fun note(place: OpenNote, words: String? = null) = NoteUiState(
+    note = ScreenState.Content(place.copy(words = words)),
+    text = words.orEmpty(),
+    kept = words != null,
 )
 
 private fun shown(shown: ShelfShown): ScreenState<ShelfShown> = ScreenState.Content(shown)
@@ -126,6 +196,9 @@ private fun shown(shown: ShelfShown): ScreenState<ShelfShown> = ScreenState.Cont
 private val sabr = OpenCollection("c1", "آيات الصبر", ShelfSamples.verses, otherNames = listOf("الدعاء في القرآن"))
 
 private val open = CollectionUiState(ScreenState.Content(sabr))
+
+/** The same collection with a note on its first ayah, longer than its row, and a short one on its last. */
+private val noted = sabr.copy(notes = mapOf(AyahKey(1, 2) to LONG, AyahKey(1, 7) to "ملاحظة قصيرة"))
 
 /**
  * The shelf's list where the app shows it: under the index's head, field and tabs, «المرجعيات» chosen. The three are
