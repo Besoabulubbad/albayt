@@ -154,7 +154,7 @@ fun MainHead(
             ) {
                 // What the circle draws is not read out: the button says where it leads.
                 Box(Modifier.clearAndSetSemantics { }) {
-                    Circle(account.initials, Picture.of(account.picture), Measure.avatar, AppTheme.text.button)
+                    Circle(account.initials, Picture.of(account.picture), Measure.avatar, letterOf40())
                 }
             }
             is HeadAccount.SignIn ->

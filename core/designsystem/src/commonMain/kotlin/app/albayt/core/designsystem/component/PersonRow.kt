@@ -15,7 +15,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
-import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.person.Picture
 import app.albayt.core.designsystem.tokens.BoardMeasure
 import app.albayt.core.designsystem.tokens.Measure
@@ -75,7 +74,7 @@ fun PersonRow(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(Modifier.clearAndSetSemantics { }) {
-                Circle(firstLetter(name), Picture.of(picture), Measure.avatarSmall, AppTheme.text.metaStrong, speaking)
+                Circle(firstLetter(name), Picture.of(picture), Measure.avatarSmall, letterOf32(), speaking)
             }
             Column(Modifier.weight(1f)) {
                 NameAndTag(name, role)

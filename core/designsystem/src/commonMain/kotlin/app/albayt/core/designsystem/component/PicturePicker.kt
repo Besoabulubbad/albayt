@@ -95,7 +95,7 @@ private fun LetterRow(name: String, title: String, line: String, chosen: Boolean
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.clearAndSetSemantics { }) {
-            Circle(firstLetter(name), picture = null, Measure.avatar, AppTheme.text.button)
+            Circle(firstLetter(name), picture = null, Measure.avatar, letterOf40())
         }
         Column(Modifier.weight(1f)) {
             BasicText(title, style = AppTheme.text.label.copy(color = colors.text))
@@ -118,7 +118,7 @@ private fun PictureCell(picture: Picture, chosen: Boolean, onChoose: () -> Unit,
             .tappable(RoundedCornerShape(Radius.option), Role.RadioButton, onChoose),
         contentAlignment = Alignment.Center,
     ) {
-        Circle(letter = "", picture, Measure.avatarPicker, AppTheme.text.button, ringed = chosen)
+        Circle(letter = "", picture, Measure.avatarPicker, letterOf40(), ringed = chosen)
     }
 }
 

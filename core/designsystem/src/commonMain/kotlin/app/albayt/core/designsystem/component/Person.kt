@@ -46,6 +46,7 @@ import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.TextRoles
+import app.albayt.core.designsystem.tokens.TextScales
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -97,8 +98,9 @@ data class PersonSaid(val role: PersonRole? = null, val state: String? = null)
  * A person's circle (the board's `.av`; A1d): the person's picture, or the first letter of the name they chose while
  * they have chosen none. It shows what it is given and decides nothing.
  *
- * - **A letter:** a `line` outline of 1 and no fill, the letter in `text` at weight 500 (14 in a circle of 40, 12 in
- *   one of 32, and 17 in one of 52, which does not grow with the text, as the board draws it).
+ * - **A letter:** a `line` outline of 1 and no fill, the letter in `text` at weight 500: 14 in a circle of 40 and 12
+ *   in one of 32, growing with the text as far as 130% and no further, so that it stays inside its circle; 17 in
+ *   one of 52, which does not grow with the text, as the board draws it.
  * - **A picture** ([picture], the number the account keeps): it fills the circle, with a hairline of `lineSoft` just
  *   inside its edge where the letter's outline was. A number no picture has shows the letter.
  * - **Speaking** ([speaking]; `.av.sp`): a ring of `accent`, `border.ring` wide, around the circle and
@@ -180,7 +182,7 @@ internal fun Circle(
                 text = letter,
                 style = style.copy(color = if (quiet) colors.textMuted else colors.text, textAlign = TextAlign.Center),
                 maxLines = 1,
-                // At 200% a letter's line is taller than a small circle: it keeps its middle, and is not pushed down.
+                // A letter's line may be taller than a small circle: it keeps its middle, and is not pushed down.
                 modifier = Modifier.wrapContentSize(unbounded = true),
             )
         }
@@ -240,15 +242,34 @@ private val PersonCircleSize.diameter: Dp
 private val PersonCircleSize.micOutside: Dp
     get() = if (this == PersonCircleSize.Large) BoardMeasure.micMarkBeside else BoardMeasure.micMarkBesideSmall
 
-/**
- * The letter's style: `button` (14, 500) in a circle of 40 and `metaStrong` (12, 500) in one of 32, both growing with
- * the text; `count` (17, 500) in one of 52, held at its size whatever the text size (`.av.l{font-size:17px}`).
- */
+/** The letter's style in a circle of this size. */
 @Composable
 private fun PersonCircleSize.letter(): TextStyle = when (this) {
-    PersonCircleSize.Small -> AppTheme.text.metaStrong
-    PersonCircleSize.Medium -> AppTheme.text.button
-    PersonCircleSize.Large -> AppTheme.text.count.copy(fontSize = heldSize(TextRoles.count.sizeSp))
+    PersonCircleSize.Small -> letterOf32()
+    PersonCircleSize.Medium -> letterOf40()
+    PersonCircleSize.Large -> letterOf52()
+}
+
+/** The letter of a circle of 32: `metaStrong` (12, 500), growing with the text as far as 130%. */
+@Composable
+internal fun letterOf32(): TextStyle = AppTheme.text.metaStrong.heldInItsCircle()
+
+/** The letter of a circle of 40: `button` (14, 500), growing with the text as far as 130%. */
+@Composable
+internal fun letterOf40(): TextStyle = AppTheme.text.button.heldInItsCircle()
+
+/** The letter of a circle of 52: `count` (17, 500), at that size whatever the text size (`.av.l{font-size:17px}`). */
+@Composable
+internal fun letterOf52(): TextStyle = AppTheme.text.count.copy(fontSize = heldSize(TextRoles.count.sizeSp))
+
+/**
+ * A circle keeps its size, so its letter stops growing at 130% (`textScale.mid`), as the other words inside a
+ * drawing of a fixed size do: beyond it a letter of 12 would be 24 in a circle of 32, and leave it.
+ */
+@Composable
+private fun TextStyle.heldInItsCircle(): TextStyle {
+    val held = (TextScales.mid / LocalDensity.current.fontScale).coerceAtMost(1f)
+    return copy(fontSize = fontSize * held)
 }
 
 /** A text size of [sp] that does not grow with the person's text size. */

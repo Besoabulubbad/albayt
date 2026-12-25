@@ -34,7 +34,6 @@ import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
-import app.albayt.core.designsystem.tokens.TextRoles
 import app.albayt.core.designsystem.tokens.TextScales
 
 /** Something a press on a part of the head does, with the words that say so. */
@@ -104,11 +103,10 @@ fun AccountHead(
 /** The head's circle at 52: a button that opens the pictures when it is given something to do, a drawing otherwise. */
 @Composable
 private fun HeadCircle(name: String, number: Int?, act: HeadAct?) {
-    val style = AppTheme.text.count.copy(fontSize = heldSize(TextRoles.count.sizeSp))
     // The letter is never read out: the name beside the circle says who.
     val circle: @Composable () -> Unit = {
         Box(Modifier.clearAndSetSemantics { }) {
-            Circle(firstLetter(name), Picture.of(number), Measure.avatarLarge, style)
+            Circle(firstLetter(name), Picture.of(number), Measure.avatarLarge, letterOf52())
         }
     }
     if (act == null) {
