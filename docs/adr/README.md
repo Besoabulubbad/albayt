@@ -52,16 +52,16 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0033](0033-one-printing-1405.md) | One printing: the Mushaf is مصحف المدينة 1405H, with its own fonts and lines | accepted | 2026-12-22 |
 | [0034](0034-recitation-downloads.md) | Recitation downloads: a queue of surahs, run as a user-initiated transfer | accepted | 2026-12-22 |
 | [0035](0035-voice-at-other-speeds.md) | The voice at other speeds: our own stretching (WSOLA) in place of Media3's Sonic | accepted | 2026-12-22 |
-| [0036](0036-design-v10-final.md) | Design v10 is the final design: four places, the Quran as a research place, a radio and one live room | accepted, amended by 0038 and 0040 | 2026-12-23 |
+| [0036](0036-design-v10-final.md) | Design v10 is the final design: four places, the Quran as a research place, a radio and one live room | accepted, amended by 0038 and 0040, amended by 0054 | 2026-12-23 |
 | [0037](0037-one-name-albayt.md) | One name: the app is «البيت», and `albayt` in code | accepted | 2026-12-23 |
 | [0038](0038-design-v10-answers.md) | Design v10's answers: what the designer and the owner settled on 23 December | accepted, amended by 0041 and 0042 | 2026-12-23 |
 | [0039](0039-usage-data-v10.md) | Usage data for design v10: what we measure, and how it becomes decisions | accepted, its screens' words amended by 0042 | 2026-12-23 |
-| [0040](0040-roles-and-access.md) | Roles and access: who gives a role, and features opened for some people or for everyone | accepted, amended by 0041 | 2026-12-23 |
+| [0040](0040-roles-and-access.md) | Roles and access: who gives a role, and features opened for some people or for everyone | accepted, amended by 0041, amended by 0054 | 2026-12-23 |
 | [0041](0041-round-2-and-the-apps-own-update.md) | Round 2's answers, and the app's own update from start to end | accepted, amended by 0042 and 0043 | 2026-12-23 |
 | [0042](0042-design-v10-final-package.md) | Design v10's final package: round 3, the moon page, sizes, profile pictures, and the theme's measures | accepted | 2026-12-23 |
 | [0043](0043-the-working-rhythm.md) | The working rhythm: checks by change, by version and by week, and two paces of versions | accepted | 2026-12-24 |
 | [0044](0044-the-update-notification-downloads-in-a-foreground-service.md) | «حدّث» on the update's notification downloads in a foreground service | accepted | 2026-12-24 |
-| [0045](0045-reminders-are-kept-on-the-phone-and-set-by-its-alarm.md) | Reminders are kept on the phone and set by its alarm clock | accepted | 2026-12-24 |
+| [0045](0045-reminders-are-kept-on-the-phone-and-set-by-its-alarm.md) | Reminders are kept on the phone and set by its alarm clock | accepted, amended by 0054 | 2026-12-24 |
 | [0046](0046-the-month-can-be-counted-from-the-full-moon.md) | The month can be counted from the full moon | accepted | 2026-12-24 |
 | [0047](0047-months-are-named-by-their-order-in-the-year.md) | The moon's months are named by their order in the year | accepted | 2026-12-24 |
 | [0048](0048-firebase-on-android-usage-counts-and-crash-reports.md) | Firebase in the Android app: usage counts and crash reports, and how an install is forgotten | accepted | 2026-12-24 |
@@ -70,6 +70,7 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0051](0051-the-player-closes-from-its-corner-and-the-dock-keeps-to-its-place.md) | The player closes from its corner, and the dock keeps to the sound's own place | accepted | 2026-12-25 |
 | [0052](0052-the-radio-place-is-worked-out-from-a-schedule-and-the-clock.md) | What is on air is worked out from a schedule and the clock, on the phone | accepted | 2026-12-25 |
 | [0053](0053-the-work-serves-its-community-and-is-used-with-our-word.md) | The work serves its community, and any other use of it is with our word: PolyForm Strict 1.0.0 | accepted | 2026-12-25 |
+| [0054](0054-accounts-roles-and-live-reminders-on-firebase.md) | Accounts, roles and the live's reminders live in Firebase; the voice server stays on the owner's Mac; a person can ask to become a reciter | accepted | 2026-12-26 |
 
 ## How these were decided
 
