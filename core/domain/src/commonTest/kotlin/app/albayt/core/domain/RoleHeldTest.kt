@@ -78,7 +78,7 @@ class RoleHeldTest {
     private suspend fun owner(): StandInPhone = house.phone("owner").apply { signInAs(Cast.owner) }
 
     @Test
-    fun `a member is counted, and from the moment a role is given is not`() = runTest {
+    fun `a member is counted and from the moment a role is given is not`() = runTest {
         val phone = house.phone("sara").apply { signInAs(Cast.sara) }
         val run = start(phone.session)
         assertTrue(run.counts())
@@ -89,7 +89,7 @@ class RoleHeldTest {
     }
 
     @Test
-    fun `every role is one that is never counted, and no other signed-in person is left out`() = runTest {
+    fun `every role is one that is never counted and no other signed-in person is left out`() = runTest {
         for (member in Cast.everyone) {
             val run = start(house.phone(member.id.value).apply { signInAs(member) }.session, FakeKeptApart())
             assertEquals(member.role == Role.Member, run.counts(), "${member.role}")
@@ -110,7 +110,7 @@ class RoleHeldTest {
     }
 
     @Test
-    fun `after the app was closed it starts not counting, before any session has answered`() = runTest {
+    fun `after the app was closed it starts not counting before any session has answered`() = runTest {
         val phone = house.phone("khalid").apply { signInAs(Cast.moderator) }
         start(phone.session)
         // The next run of the app: the same phone's kept words, and a session that has said nothing yet.
@@ -124,7 +124,7 @@ class RoleHeldTest {
     }
 
     @Test
-    fun `a role lost starts the counting again, and only with the switch on`() = runTest {
+    fun `a role lost starts the counting again and only with the switch on`() = runTest {
         val phone = house.phone("khalid").apply { signInAs(Cast.moderator) }
         val owner = owner()
         val run = start(phone.session)
@@ -141,7 +141,7 @@ class RoleHeldTest {
     }
 
     @Test
-    fun `signing out ends it, and a sign-in under way changes nothing`() = runTest {
+    fun `signing out ends it and a sign-in under way changes nothing`() = runTest {
         val phone = house.phone("khalid").apply { signInAs(Cast.moderator) }
         val run = start(phone.session)
         assertFalse(run.counts())
@@ -164,7 +164,7 @@ class RoleHeldTest {
     }
 
     @Test
-    fun `a build with no service counts as its switch says, and forgets a role an earlier build knew`() = runTest {
+    fun `a build with no service counts as its switch says and forgets a role an earlier build knew`() = runTest {
         apart.put("role", "held")
         val run = start(NoService.session)
         assertTrue(run.counts())

@@ -50,7 +50,7 @@ class StandInTest {
     private fun StandInPhone.known() = assertIs<ScheduleState.Known>(schedule.state.value)
 
     @Test
-    fun `the house starts with a few people of each role, each with a number of their own`() = runTest {
+    fun `the house starts with a few people of each role each with a number of their own`() = runTest {
         val house = StandInHouse()
         val everyone = house.phone("owner").apply { signInAs(Cast.owner) }.house.everyone().valueOrNull()
         val rows = assertNotNull(everyone)
@@ -71,7 +71,7 @@ class StandInTest {
     }
 
     @Test
-    fun `the same seed gives the same house, and another seed other numbers`() = runTest {
+    fun `the same seed gives the same house and another seed other numbers`() = runTest {
         suspend fun numbers(seed: Int) = StandInHouse(seed = seed).phone("owner").apply { signInAs(Cast.owner) }
             .house.everyone().valueOrNull().orEmpty().map { it.number }
         assertEquals(numbers(1), numbers(1))
@@ -79,7 +79,7 @@ class StandInTest {
     }
 
     @Test
-    fun `an account number is never given twice, also after its account is deleted`() = runTest {
+    fun `an account number is never given twice also after its account is deleted`() = runTest {
         val house = StandInHouse()
         val seen = HashSet<String>()
         repeat(50) { round ->
@@ -92,7 +92,7 @@ class StandInTest {
     }
 
     @Test
-    fun `a first sign-in offers the provider's first name until a name is chosen, and may be given none`() = runTest {
+    fun `a first sign-in offers the provider's first name until a name is chosen and may be given none`() = runTest {
         val house = StandInHouse()
         val phone = house.phone("new").holds(Cast.newcomer)
         phone.session.signIn(SignInProvider.Google)
@@ -198,7 +198,7 @@ class StandInTest {
     }
 
     @Test
-    fun `a step the rules refuse is named and not forced, and the script goes on`() = runTest {
+    fun `a step the rules refuse is named and not forced and the script goes on`() = runTest {
         val house = StandInHouse()
         val owner = house.phone("owner").apply { signInAs(Cast.owner) }
         // The scripted reciter loses his role before his live: the rules refuse him the beginning.
@@ -209,7 +209,7 @@ class StandInTest {
     }
 
     @Test
-    fun `a reminder is pushed before the hour and at the beginning, to the phones that asked, and names no verse`() =
+    fun `a reminder is pushed before the hour and at the beginning to the phones that asked and names no verse`() =
         runTest {
             val house = StandInHouse()
             val asked = house.phone("asked")
@@ -235,7 +235,7 @@ class StandInTest {
         }
 
     @Test
-    fun `a role given is pushed to its person's phones, a role taken is quiet, and a request's news is only that`() =
+    fun `a role given is pushed to its person's phones a role taken is quiet and a request's news is only that`() =
         runTest {
             val house = StandInHouse()
             val owner = house.phone("owner").apply { signInAs(Cast.owner) }
@@ -261,7 +261,7 @@ class StandInTest {
         }
 
     @Test
-    fun `a live that repeats is on the schedule again when it ends, with the hizb after the one recited`() = runTest {
+    fun `a live that repeats is on the schedule again when it ends with the hizb after the one recited`() = runTest {
         val house = StandInHouse()
         val reciter = house.phone("reciter").apply { signInAs(Cast.otherReciter) }
         val daily = reciter.known().lives.single { it.reciter.id == Cast.otherReciter.id }
@@ -278,7 +278,7 @@ class StandInTest {
     }
 
     @Test
-    fun `a slow service keeps a request waiting, and what is under way is shown while it waits`() = runTest {
+    fun `a slow service keeps a request waiting and what is under way is shown while it waits`() = runTest {
         val house = StandInHouse()
         val phone = house.phone("phone").holds(Cast.sara.identity)
         house.slow = 3.seconds
@@ -311,7 +311,7 @@ class StandInTest {
     }
 
     @Test
-    fun `a phone that loses its connection is shown returning, then lost, and enters again`() = runTest {
+    fun `a phone that loses its connection is shown returning then lost and enters again`() = runTest {
         val house = StandInHouse()
         val numbers = LiveNumbers()
         // Two people the script has no part for, so each is in the live from this one phone.
@@ -358,7 +358,7 @@ class StandInTest {
     }
 
     @Test
-    fun `a phone that leaves while the service cannot be asked is a phone that dropped, and enters again`() = runTest {
+    fun `a phone that leaves while the service cannot be asked is a phone that dropped and enters again`() = runTest {
         val house = StandInHouse()
         val phone = house.phone("sara").apply { signInAs(Cast.sara) }
         house.script.stepTo(LiveScript.BEGINS)
@@ -371,7 +371,7 @@ class StandInTest {
     }
 
     @Test
-    fun `deleting an account in the middle of a live takes its person out of it, and the name from what they wrote`() =
+    fun `deleting an account in the middle of a live takes its person out of it and the name from what they wrote`() =
         runTest {
             val house = StandInHouse()
             val sara = house.phone("sara").apply { signInAs(Cast.sara) }

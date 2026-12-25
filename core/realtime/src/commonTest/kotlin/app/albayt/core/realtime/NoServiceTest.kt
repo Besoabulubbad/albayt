@@ -51,7 +51,7 @@ class NoServiceTest {
     }
 
     @Test
-    fun `with no service nothing is shown of an account, a schedule or a live`() {
+    fun `with no service nothing is shown of an account a schedule or a live`() {
         assertEquals(OwnAccountState(account = null), NoService.account.state.value)
         // Not an empty schedule, which would say that no live is coming: no schedule.
         assertEquals(ScheduleState.NotHere, NoService.schedule.state.value)
@@ -107,7 +107,7 @@ class NoServiceTest {
     }
 
     @Test
-    fun `the stand-in is bound only by the build that asks for it, in place of nothing`() = runTest {
+    fun `the stand-in is bound only by the build that asks for it in place of nothing`() = runTest {
         val house = StandInHouse()
         val bound = koinApplication { modules(realtimeModule, standInModule(house, phone = "a-phone")) }.koin
         val phone = house.phone("a-phone")

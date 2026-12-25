@@ -97,7 +97,7 @@ class AccountsTest {
     }
 
     @Test
-    fun `a part is closed, open for the people named, or open for everyone`() {
+    fun `a part is closed open for the people named or open for everyone`() {
         val sara = PersonId("sara")
         val nour = PersonId("nour")
         assertFalse(PartAccess.Closed.opensFor(sara))

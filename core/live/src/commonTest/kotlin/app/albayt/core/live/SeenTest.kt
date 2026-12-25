@@ -18,7 +18,7 @@ class SeenTest {
     private fun view(phase: Phase, kind: Kind): LiveView = Worlds.of(phase).seenBy(kind.asker)
 
     @Test
-    fun `nothing a phone is sent names who asked, who reported or who set a place`() {
+    fun `nothing a phone is sent names who asked who reported or who set a place`() {
         // The promise is held by the types: none of them has such a field. This holds the types to it, by the
         // words a view is printed with, over every view of the table's live.
         val reporter = Others.reporter.id.value
@@ -34,7 +34,7 @@ class SeenTest {
     }
 
     @Test
-    fun `a view shows a place only while reciting or in a break, and it is the one that was set`() {
+    fun `a view shows a place only while reciting or in a break and it is the one that was set`() {
         for ((phase, kind, view) in everyView) {
             val live = Worlds.of(phase)
             assertEquals(live.shownToListeners, view.place, "$kind in $phase")
@@ -44,7 +44,7 @@ class SeenTest {
     }
 
     @Test
-    fun `only a phone inside is sent the chat, and never a hidden message`() {
+    fun `only a phone inside is sent the chat and never a hidden message`() {
         val inside = view(Phase.Break, Kind.Listener)
         assertEquals(listOf(Others.plain, Others.reported), inside.messages.map { it.id })
         assertTrue(view(Phase.Break, Kind.CardListener).messages.isEmpty())
@@ -70,7 +70,7 @@ class SeenTest {
     }
 
     @Test
-    fun `a blocked person's messages are kept from the one who blocked, and from nobody else`() {
+    fun `a blocked person's messages are kept from the one who blocked and from nobody else`() {
         val live = Worlds.onBreak
         assertTrue(live.seenBy(Kind.Listener.asker, blocked = setOf(Others.writer.id)).messages.isEmpty())
         assertEquals(2, live.seenBy(Kind.Speaker.asker).messages.size)
