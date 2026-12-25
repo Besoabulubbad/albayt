@@ -26,6 +26,7 @@ import app.albayt.feature.account.resources.keep_if_off
 import app.albayt.feature.account.resources.keep_phone
 import app.albayt.feature.account.resources.keep_phone_search
 import app.albayt.feature.account.resources.keep_phone_shelf
+import app.albayt.feature.account.resources.keep_phone_text
 import app.albayt.feature.account.resources.keep_roles
 import app.albayt.feature.account.resources.keep_roles_text
 import app.albayt.feature.account.resources.keep_screens
@@ -79,6 +80,8 @@ fun WhatWeKeepScreen(state: WhatWeKeepUiState, onIntent: (WhatWeKeepIntent) -> U
                 Divider()
                 ListRow(title = stringResource(Res.string.keep_phone_search))
             }
+            // The phone's own backup takes them with it, so the page does not say "only" (owner, 24 December 2026).
+            Note(stringResource(Res.string.keep_phone_text))
             if (state.told) {
                 SectionHeader(stringResource(Res.string.keep_told), Modifier.sectionSpace())
                 RowList {
@@ -113,8 +116,14 @@ private fun Counted(counting: Boolean, onIntent: (WhatWeKeepIntent) -> Unit) {
             ListRow(title = stringResource(what), subtitle = stringResource(limits))
         }
     }
+    Note(stringResource(Res.string.keep_if_off))
+}
+
+/** A line of plain words under a group of rows. */
+@Composable
+private fun Note(text: String) {
     BasicText(
-        stringResource(Res.string.keep_if_off),
+        text,
         style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted),
         modifier = Modifier.fillMaxWidth().padding(horizontal = Space.s20).padding(top = Space.s10),
     )

@@ -110,6 +110,7 @@ H4 and H4b are built (24 December 2026). The board gives one evening in one city
 
 The final package left three choices to the owner. The owner handed them to engineering on 23 December ("you decide"). Each takes the designer's own default.
 
+- **«على هاتفك فقط» became «على هاتفك», with a line under its rows** (A9; the owner's answer of 24 December 2026, `docs/specs/screens.md`). The word «فقط» was not true while the phone's backup is on. The line's words are ours.
 - **Profile pictures are drawn without eyes or mouths.** The set with eyes is not used.
 - **The moon page's sentences** are the designer's drafts, as written in the answers file.
 - **«قد لا تراه العين»** is said when the crescent is under 5° at sunset or stays under 40 minutes, as on the board.

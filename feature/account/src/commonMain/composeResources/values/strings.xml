@@ -112,7 +112,8 @@
 
     <!-- «ما نحفظه عنك» (design v10 A9; words from design/v10/DESIGN-ANSWERS-v10.md, round 3, point 1) -->
     <string name="keep_title">ما نحفظه عنك</string>
-    <string name="keep_phone">على هاتفك فقط</string>
+    <string name="keep_phone">على هاتفك</string>
+    <string name="keep_phone_text">تبقى على هاتفك ولا تصل إلينا. إن كان النسخ الاحتياطي في هاتفك يعمل ، حُفظت معه لتجدها في هاتفك الجديد.</string>
     <string name="keep_phone_shelf">ملاحظاتك ومجموعاتك وعلاماتك</string>
     <string name="keep_phone_search">آخر ما بحثت عنه ، ومدينتك</string>
     <!-- The word of a new version (ADR 0049); not on the board, decided 24 December 2026 -->
