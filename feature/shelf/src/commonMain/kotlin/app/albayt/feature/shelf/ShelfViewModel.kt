@@ -24,10 +24,11 @@ import kotlinx.coroutines.launch
 
 /**
  * «المرجعيات» (design v10 Q1c, E1): the person's bookmarks, collections and notes, read from the device and
- * followed as they change. It is made when the index's third tab is first chosen, never before, so the index opens as it did.
+ * followed as they change. It is made when the index's third tab is first chosen, never before, so the index opens
+ * as it did.
  *
- * Counted (tracking plan, Q6, Q13): a bookmark, a collection or a note opened from here (`shelf_open_item`), a collection
- * made here (`collection_create`), and the shelf's two dead ends, each once in a visit (`screen_state` of `shelf`):
+ * Counted (tracking plan, Q6, Q13): a bookmark, a collection or a note opened from here (`shelf_open_item`), a
+ * collection made here (`collection_create`), and the shelf's two dead ends, each once in a visit (`screen_state` of `shelf`):
  * that it cannot be read, and that nothing is kept on it. A visit lasts as long as this ViewModel, which is as long
  * as the index stays open under whatever is opened from it. Never which ayah or surah, and never a collection's
  * name.

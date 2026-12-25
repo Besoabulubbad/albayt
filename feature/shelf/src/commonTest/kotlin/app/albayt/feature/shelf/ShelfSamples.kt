@@ -11,8 +11,8 @@ import app.albayt.core.quran.PlainVerse
  * Ayahs of الفاتحة for the shelf's pictures, as the bundled data holds them: the Tanzil simple text and the Mushaf's
  * words of ayahs 2, 5 and 7 are the ones the search's pictures use (`SearchSamples` in `:feature:quran`), copied
  * from there by a script, not typed; ayah 6 was copied the same way from the same sources (`core/quran/sources`),
- * by a script that first found ayah 5 here letter for letter. The pictures draw them in Digital Khatt: the pages' own fonts are never in the repository
- * (ADR 0013).
+ * by a script that first found ayah 5 here letter for letter. The pictures draw them in Digital Khatt: the pages'
+ * own fonts are never in the repository (ADR 0013).
  */
 internal object ShelfSamples {
     private val ayah2 = ayah(

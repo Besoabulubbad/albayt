@@ -51,7 +51,9 @@ import kotlin.test.assertEquals
  * Quran and the app's own database file. Leaving the screen is walked in `NotesJourneyTest`.
  *
  * A turned phone is Android's own doing, done here as Android does it: the screen is saved, destroyed and made anew,
- * and what the app holds in memory across a turn is handed to the new screen.
+ * and what the app holds in memory across a turn is handed to the new screen. The screen is [AppScreen], which draws
+ * the app as the app's own activity does: from the moment it is created, so that what Android kept is in hand
+ * before anything is drawn.
  *
  * A process cannot be killed inside a test, so its death is made of what a death is:
  * - **Nothing of the dead process reaches the disk after the kill.** The database's files are taken as the disk
@@ -68,11 +70,20 @@ import kotlin.test.assertEquals
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // the frame of the Mushaf's first page is drawn into a picture
 class NotesKilledJourneyTest {
 
+    /** The app's screen as `MainActivity` makes it: the app is drawn from the moment the screen is created. */
+    class AppScreen : ComponentActivity() {
+        override fun onCreate(savedInstanceState: Bundle?) {
+            super.onCreate(savedInstanceState)
+            setContent { App() }
+        }
+    }
+
+
     @get:Rule
     val compose = createEmptyComposeRule()
 
     private val app: Context = RuntimeEnvironment.getApplication()
-    private var screen: ActivityController<ComponentActivity>? = null
+    private var screen: ActivityController<AppScreen>? = null
 
     /** Whether the screen has gone behind another app: it is then paused and stopped already. */
     private var behind = false
@@ -185,9 +196,8 @@ class NotesKilledJourneyTest {
         startKoin { modules(appModules + module { single<Context> { app } }) }
         // The shell asks for the page fonts at its start. The work is taken, with the app's own workers, and held.
         WorkManagerTestInitHelper.initializeTestWorkManager(app, WorkManagerSetup.configuration())
-        val controller = Robolectric.buildActivity(ComponentActivity::class.java)
+        val controller = Robolectric.buildActivity(AppScreen::class.java)
         if (saved == null) controller.setup() else controller.setup(saved)
-        controller.get().setContent { App() }
         screen = controller
         compose.waitForIdle()
         runBlocking { GlobalContext.get().get<PrepareQuran>()() }
@@ -198,9 +208,7 @@ class NotesKilledJourneyTest {
      * app holds across a turn (its ViewModels). The app then draws itself again.
      */
     private fun turned() {
-        val controller = checkNotNull(screen).recreate()
-        controller.get().setContent { App() }
-        screen = controller
+        screen = checkNotNull(screen).recreate()
         compose.waitForIdle()
     }
 
@@ -226,7 +234,7 @@ class NotesKilledJourneyTest {
     }
 
     /** The test's own tidying of a screen that is over: one that already went behind is only destroyed. */
-    private fun clearedAway(over: ActivityController<ComponentActivity>) {
+    private fun clearedAway(over: ActivityController<AppScreen>) {
         if (behind) over.destroy() else over.pause().stop().destroy()
         behind = false
     }
