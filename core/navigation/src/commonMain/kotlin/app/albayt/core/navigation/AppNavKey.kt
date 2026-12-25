@@ -16,8 +16,8 @@ sealed interface AppNavKey : NavKey
 
 /**
  * A page of the moon (H4 to H10). They are always dark, whatever look the person chose, and the app's shell makes
- * the ground behind the phone's own bars, those bars and the dock dark with them: a key that is a moon page says so
- * by being one of these.
+ * the ground behind the phone's own bars and those bars dark with them: a key that is a moon page says so by being
+ * one of these.
  */
 sealed interface MoonPageKey : AppNavKey
 

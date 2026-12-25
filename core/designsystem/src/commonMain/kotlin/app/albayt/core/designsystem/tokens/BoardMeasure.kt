@@ -19,9 +19,6 @@ internal object BoardMeasure {
      */
     val pageStep: Dp = 16.dp
 
-    /** `.plt`: the least height of the caption line of the player bar. */
-    val playerCaption: Dp = 18.dp
-
     /** `.hmoon`: the moon in the main page's head. */
     val headMoon: Dp = 36.dp
 

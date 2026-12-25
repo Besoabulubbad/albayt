@@ -38,8 +38,8 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import app.albayt.app.shared.resources.Res
 import app.albayt.app.shared.resources.shell_dock_ayah
+import app.albayt.app.shared.resources.shell_dock_close
 import app.albayt.app.shared.resources.shell_dock_loading
-import app.albayt.app.shared.resources.shell_dock_next
 import app.albayt.app.shared.resources.shell_dock_pause
 import app.albayt.app.shared.resources.shell_dock_play
 import app.albayt.app.shared.resources.shell_dock_recitation
@@ -49,7 +49,6 @@ import app.albayt.app.shared.resources.shell_soon_title
 import app.albayt.core.analytics.Entry
 import app.albayt.core.common.AppClock
 import app.albayt.core.designsystem.AppTheme
-import app.albayt.core.designsystem.ThemeMode
 import app.albayt.core.designsystem.component.Dock
 import app.albayt.core.designsystem.component.DockLabels
 import app.albayt.core.designsystem.component.EmptyState
@@ -92,7 +91,8 @@ import kotlin.time.Instant
 
 /**
  * The app's shell (design v10, brief §4): one history that survives process death, with the main page at its bottom
- * and no tab bar; and one dock at the bottom of every screen for whichever sound is playing.
+ * and no tab bar; and one dock for whichever sound is playing, at the bottom of the pages where that sound has its
+ * place ([dockShowsOn], ADR 0051).
  */
 @Composable
 internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance = Appearance.System) {
@@ -186,8 +186,8 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
     // A required update takes the whole app (U4): nothing else can be opened until it is installed.
     val required = found?.takeIf { it.required }
     val reading = navigator.top is MushafKey && required == null
-    // The moon's pages are always dark (H4 to H10): the ground behind the system bars, the phone's own bars and the
-    // dock under the page are dark with them, whatever look the person chose.
+    // The moon's pages are always dark (H4 to H10): the ground behind the system bars and the phone's own bars are
+    // dark with them, whatever look the person chose. No dock shows under them (ADR 0051).
     val night = navigator.top is MoonPageKey && required == null
     ShellBars(night, reading, appearance)
     val ground = groundOf(reading, night)
@@ -210,9 +210,10 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
                     predictivePopTransitionSpec = { change.backByHand() },
                 )
             }
-            // On the Mushaf page the reader's own player bar takes this slot, so the two never stack (Q4b). Under
-            // every other page the dock stays at the bottom of the page's column (Z6).
-            if (!reading) PageColumn { DockTheme(night) { RecitationDock(navigator, stack, views) } }
+            // The dock shows on the main page and on قُرآن's pages, and nowhere else (ADR 0051). On the Mushaf page
+            // the reader's own player bar takes this slot, so the two never stack (Q4b). Where it shows, it stays at
+            // the bottom of the page's column (Z6), in the app's look.
+            if (dockShowsOn(navigator.top)) PageColumn { RecitationDock(navigator, stack, views) }
         }
     }
     InstallLeaveSheet(
@@ -322,15 +323,12 @@ private fun groundOf(reading: Boolean, night: Boolean): Color = when {
     else -> AppTheme.colors.bg
 }
 
-/** The dock takes the look of the page over it: dark under the Moon page, otherwise the app's. */
-@Composable
-private fun DockTheme(night: Boolean, content: @Composable () -> Unit) =
-    AppTheme(mode = if (night || AppTheme.dark) ThemeMode.Dark else ThemeMode.Light, content = content)
-
 /**
- * The dock for the recitation (the board's Q4b): the ayah being recited, play or pause, and the next ayah. A tap on
- * the words opens the Mushaf there. It shows while a recitation is under way, playing or paused. The radio and the
- * live take the same slot with their own stages; only one sound plays at a time.
+ * The dock for the recitation (the board's Q4b, as ADR 0051 changed it): play or pause, the ayah being recited, and
+ * close at its end. A tap on the words opens the Mushaf there. Close stops the recitation, as the close of the
+ * reader's player bar does, and with that the dock goes; the player's own side counts the stop, once
+ * (`ListeningCounts`). It shows while a recitation is under way, playing or paused. The radio and the live take the
+ * same slot with their own stages; only one sound plays at a time.
  */
 @Composable
 private fun RecitationDock(navigator: Navigator, stack: List<NavKey>, views: ScreenViews) {
@@ -351,11 +349,11 @@ private fun RecitationDock(navigator: Navigator, stack: List<NavKey>, views: Scr
         labels = DockLabels(
             play = stringResource(Res.string.shell_dock_play),
             pause = stringResource(Res.string.shell_dock_pause),
-            next = stringResource(Res.string.shell_dock_next),
+            close = stringResource(Res.string.shell_dock_close),
             loading = stringResource(Res.string.shell_dock_loading),
         ),
         onPlayPause = listening::playPause,
-        onNext = { listening.skip(forward = true) },
+        onClose = listening::stop,
         // The reader opened from here is reached through the dock, not from the page under it.
         onOpen = {
             views.through(Entry.Dock) {

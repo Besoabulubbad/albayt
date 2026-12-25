@@ -22,14 +22,16 @@ import app.albayt.core.designsystem.component.SurahBand
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.testing.SnapshotCase
+import app.albayt.core.testing.SnapshotScreen
 
 /**
- * The bars: the player in its three repeat states, the ayah bar (Q3, and saved as in Q3c), and the reader's top bar,
- * the line over its page, its page bar and the surah band. Sample copy only. Light and dark at 100, 130 and 200 %,
- * also at 320 dp.
+ * The bars: the player in its three repeat states and at each speed, the ayah bar (Q3, and saved as in Q3c), and the
+ * reader's top bar, the line over its page, its page bar and the surah band. Sample copy only. Light and dark at 100,
+ * 130 and 200 %, also at 320 dp; the player also on a phone on its side and on a tablet, where its caption sits
+ * beside its controls on one row (Z2).
  */
 internal val barSnapshots = listOf(
-    SnapshotCase("playerBar", fullMatrix = true) { PlayerBarSheet() },
+    SnapshotCase("playerBar", fullMatrix = true, screen = SnapshotScreen.Page) { PlayerBarSheet() },
     SnapshotCase("playerBarLoading") { PlayerBarLoadingSheet() },
     SnapshotCase("reader", fullMatrix = true) { ReaderSheet() },
     SnapshotCase("ayahBar", fullMatrix = true) { AyahBarSheet() },
@@ -48,7 +50,7 @@ private val playerLabels = PlayerBarLabels(
     repeatAyah = "تكرار الآية",
     repeatSurah = "تكرار السورة",
     speed = "السرعة",
-    stop = "إيقاف التلاوة",
+    close = "أغلق المشغّل",
 )
 
 private val playerActions = PlayerBarActions(noop, noop, noop, noop, noop, noop)
@@ -56,12 +58,22 @@ private val playerActions = PlayerBarActions(noop, noop, noop, noop, noop, noop)
 private fun player(title: String, playing: Boolean, repeat: RepeatMode, speed: String, loading: Boolean = false) =
     PlayerBarState(title, reciter = "علي جابر", playing, repeat, speed, loading)
 
-/** The player bar (Q4) playing, paused with the ayah repeated at its longest speed, and repeating the surah. */
+/**
+ * The player bar (Q4, ADR 0051) playing, paused with the ayah repeated at its longest speed, repeating the surah,
+ * and with one of the widest captions the app has. The last has a caption longer than any of them, to show what the bar
+ * does with words its line cannot hold: they end in an ellipsis before the close.
+ */
 @Composable
 private fun PlayerBarSheet() = Column {
     PlayerBar(player("البقرة ١٥٢", playing = true, RepeatMode.Off, "١×"), playerActions, playerLabels)
     PlayerBar(player("البقرة ١٥٢", playing = false, RepeatMode.Ayah, "١٫٢٥×"), playerActions, playerLabels)
     PlayerBar(player("آل عمران ٢٠٠", playing = true, RepeatMode.Surah, "٠٫٧٥×"), playerActions, playerLabels)
+    PlayerBar(player("المؤمنون ١١٨", playing = false, RepeatMode.Off, "١٫٥×"), playerActions, playerLabels)
+    PlayerBar(
+        player("البقرة ١٥٢ ، آل عمران ٢٠٠ ، المؤمنون ١١٨", playing = true, RepeatMode.Off, "١×"),
+        playerActions,
+        playerLabels,
+    )
 }
 
 /** The sound is being fetched: the ring around the play button, held still so the picture is the same every time. */

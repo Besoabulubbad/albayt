@@ -145,8 +145,8 @@ fun AppTheme(
  * - the reader's player bar, which stands in the page's own column, between the page and its page bar: a dark page
  *   does not carry a white bar.
  *
- * A sheet comes over its scrim, not on the paper, and keeps the app's look. So does the dock under every other
- * page, which is the app's.
+ * A sheet comes over its scrim, not on the paper, and keeps the app's look. So does the dock, which shows under
+ * other pages than the reader's and is the app's.
  *
  * Only the side changes: the form of Quran text and the wish for less motion are the person's, and stay.
  */

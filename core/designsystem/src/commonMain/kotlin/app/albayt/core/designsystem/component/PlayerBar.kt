@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -24,7 +23,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
-import app.albayt.core.designsystem.tokens.BoardMeasure
 import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Elevations
 import app.albayt.core.designsystem.tokens.Measure
@@ -37,7 +35,7 @@ enum class RepeatMode { Off, Ayah, Surah }
 
 /**
  * What the player bar says aloud, from the caller's strings. [loading] is the play button's state while no sound
- * comes; [stop] is the × that stops the recitation and closes the bar.
+ * comes; [close] is the small × in the bar's corner, which stops the recitation and closes the bar.
  */
 data class PlayerBarLabels(
     val play: String,
@@ -50,7 +48,7 @@ data class PlayerBarLabels(
     val repeatAyah: String,
     val repeatSurah: String,
     val speed: String,
-    val stop: String,
+    val close: String,
 )
 
 /**
@@ -66,28 +64,34 @@ data class PlayerBarState(
     val loading: Boolean = false,
 )
 
-/** What the player bar's six controls do. */
+/** What the player bar's five controls do, and its close, which stops the recitation and closes the bar. */
 data class PlayerBarActions(
     val onPlayPause: () -> Unit,
     val onPrevious: () -> Unit,
     val onNext: () -> Unit,
     val onRepeat: () -> Unit,
     val onSpeed: () -> Unit,
-    val onStop: () -> Unit,
+    val onClose: () -> Unit,
 )
 
 /**
- * The player bar (the board's Q4 and `.plb`): on `bg` with a `line` outline, radius `bar`, and the second shadow
- * since it floats. A caption says what is playing, the title in `label` and the reciter in `caption`. Under it are
- * six controls, each a whole 48 target, spread over the bar's width: repeat, previous, play or pause (a disc of
- * `accent`, the one thing happening now), next, the speed, and × to stop and close. Media icons never mirror.
+ * The player bar (the board's `.plb`, as ADR 0051 changed Q4): on `bg` with a `line` outline, radius `bar`, and the
+ * second shadow since it floats. A caption says what is playing, the title in `label` and the reciter in `caption`.
+ * Under it are five controls, each a whole 48 target, spread over the bar's width with play in the middle: repeat,
+ * previous, play or pause (a disc of `accent`, the one thing happening now), next, the speed. Media icons never
+ * mirror.
+ *
+ * Close is not one of them: it stops the recitation and closes the bar, so it sits apart, at the end of the
+ * caption's line, in the bar's corner ([ClosePlayer]). Its drawing is small; its target is a whole 48 that shares
+ * its room with no other, which is why the caption's line is 48 tall. The caption ends before it: a long title
+ * closes in an ellipsis and never runs under it, and a screen reader still hears the title whole.
  *
  * From `playerOneRowFrom` of width (a tablet, a phone on its side) the caption sits beside the controls on one row
- * (Z2). On the narrowest phone the six targets fit exactly, which is why the caption has its own line (Z10).
+ * (Z2), and close is the last thing on that row.
  *
  * - Repeat is `textMuted` when off and `text` when on; the ayah and the surah differ by their icon, and the state
  *   is spoken, so it never rests on colour.
- * - The speed's text follows the text size only as far as its target holds it, so the six targets always fit.
+ * - The speed's text follows the text size only as far as its target holds it, so the five targets keep their room.
  * - While the sound is being fetched a ring turns around the play button ([PlayButton]); with [reducedMotion] it is
  *   still.
  * - A tap on the bar between its controls is the bar's: it does not reach the page under it, where a tap on the
@@ -122,16 +126,23 @@ fun PlayerBar(
                     Title(state.title)
                     Reciter(state.reciter)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(Space.s2), content = controls)
+                Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
+                    controls()
+                    ClosePlayer(labels.close, actions.onClose)
+                }
             }
         } else {
-            Column(Modifier.padding(start = Space.s4, end = Space.s4, top = Space.s6, bottom = Space.s2)) {
-                Row(
-                    Modifier.padding(horizontal = Space.s12).heightIn(min = BoardMeasure.playerCaption),
-                    horizontalArrangement = Arrangement.spacedBy(Space.s8),
-                ) {
-                    Title(state.title, Modifier.alignByBaseline().weight(1f, fill = false))
-                    Reciter(state.reciter, Modifier.alignByBaseline())
+            Column(Modifier.padding(start = Space.s4, end = Space.s4, bottom = Space.s2)) {
+                // The caption's line is as tall as close's target, and the caption has what close leaves of it.
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.weight(1f).padding(start = Space.s12, end = Space.s8),
+                        horizontalArrangement = Arrangement.spacedBy(Space.s8),
+                    ) {
+                        Title(state.title, Modifier.alignByBaseline().weight(1f, fill = false))
+                        Reciter(state.reciter, Modifier.alignByBaseline())
+                    }
+                    ClosePlayer(labels.close, actions.onClose)
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, content = controls)
             }
@@ -161,7 +172,7 @@ private fun Reciter(reciter: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** The six controls, in the board's order. */
+/** The five controls of the recitation, in the board's order: play or pause is the middle one. */
 @Composable
 private fun Controls(
     state: PlayerBarState,
@@ -194,13 +205,22 @@ private fun Controls(
     )
     IconButton(AppIcon.Next, labels.next, actions.onNext)
     Speed(state.speed, labels.speed, actions.onSpeed)
-    IconButton(AppIcon.Close, labels.stop, actions.onStop)
+}
+
+/**
+ * Close, in the player bar's corner and at the dock's end (ADR 0051): it stops the sound and takes the player away.
+ * It is not a control of the recitation, so it is drawn apart from them and quieter: the × at the small size, in
+ * `textMuted`, inside a whole 48 target. [label] is what a screen reader hears («أغلق المشغّل»).
+ */
+@Composable
+internal fun ClosePlayer(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    IconButton(AppIcon.Close, label, onClick, modifier, tint = AppTheme.colors.textMuted, size = Size.iconSmall)
 }
 
 /**
  * The speed («١×», «١٫٢٥×») as a control of its own. Its text follows the text size only as far as the 48 target
- * holds it with a little room at each side: past that it is drawn as large as fits, so six targets fit the
- * narrowest phone at every text size.
+ * holds it with a little room at each side: past that it is drawn as large as fits, so it never takes the room of
+ * the control beside it.
  */
 @Composable
 private fun Speed(speed: String, label: String, onClick: () -> Unit) {

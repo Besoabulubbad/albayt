@@ -66,12 +66,12 @@ class PlayerLoadingTest {
             AppTheme {
                 Column {
                     Dock(
-                        TITLE,
+                        title = TITLE,
                         playing = true,
-                        dockLabels,
-                        { pressed++ },
-                        noop,
-                        noop,
+                        labels = dockLabels,
+                        onPlayPause = { pressed++ },
+                        onOpen = noop,
+                        onClose = noop,
                         loading = loading,
                         reducedMotion = true,
                     )
@@ -90,7 +90,17 @@ class PlayerLoadingTest {
         // With motion allowed the ring turns for as long as the sound is fetched: the rest of the screen still answers.
         var pressed = 0
         compose.setContent {
-            AppTheme { Dock(TITLE, playing = true, dockLabels, { pressed++ }, noop, noop, loading = true) }
+            AppTheme {
+                Dock(
+                    title = TITLE,
+                    playing = true,
+                    labels = dockLabels,
+                    onPlayPause = { pressed++ },
+                    onOpen = noop,
+                    onClose = noop,
+                    loading = true,
+                )
+            }
         }
         compose.onNode(hasContentDescription(PAUSE) and hasStateDescription(LOADING)).performClick()
         assertEquals(1, pressed)
@@ -107,10 +117,10 @@ class PlayerLoadingTest {
         repeatAyah = "تكرار الآية",
         repeatSurah = "تكرار السورة",
         speed = "السرعة",
-        stop = "إيقاف التلاوة",
+        close = "أغلق المشغّل",
     )
 
-    private val dockLabels = DockLabels(play = PLAY, pause = PAUSE, next = "الآية التالية", loading = LOADING)
+    private val dockLabels = DockLabels(play = PLAY, pause = PAUSE, close = "أغلق المشغّل", loading = LOADING)
 
     private companion object {
         const val TITLE = "البقرة ٢٥٥"

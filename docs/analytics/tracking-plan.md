@@ -2,7 +2,7 @@
 
 What «البيت» collects about its use, and how that becomes decisions (ADR [0008](../adr/0008-analytics-and-crash-reporting.md), [0020](../adr/0020-analytics-v7.md), [0039](../adr/0039-usage-data-v10.md)). It exists so the app can be improved from what people do, without waiting for a report or a review. **Every event the app sends is listed here, and each answers a question below. No question, no event.** What Firebase adds by itself is listed too. Owned by the analysis agent (`.claude/agents/analytics-analyst.md`); changed only through a reviewed PR.
 
-- **Status:** v3.4, 2026-12-25 (v3 of 2026-12-23; amended three times on 24 December, with the first version that counts, with the first pages of قُرآن's final look, and with the recitation's limit and timer, and once on 25 December, with one sound: "Changes in v3.1" to "Changes in v3.4" near the end), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
+- **Status:** v3.5, 2026-12-25 (v3 of 2026-12-23; amended three times on 24 December, with the first version that counts, with the first pages of قُرآن's final look, and with the recitation's limit and timer, and twice on 25 December, with one sound and with the player's close: "Changes in v3.1" to "Changes in v3.5" near the end), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
 
 ## What we want to know
 
@@ -294,6 +294,15 @@ Kept current with every version that changes it; the dated sections after it say
 - **The recitation:** `audio_play` and `audio_stop`, with every reason but `other_sound`, which is built and waits for a page that can start the radio.
 - **Not yet:** the player's `media_control` and `audio_error`, the radio's and the live's come as their screens are built in the new look; `permission_answer` is owed where a leave is asked; `search_zero` waits for its separate place. Nothing is sent on the iPhone.
 - **Nobody signs in yet, so nobody is known to hold a role: until accounts exist the owner's own phone is counted like any other,** unless its switch is off.
+
+## Changes in v3.5 (25 December 2026, with the player's close, ADR 0051)
+
+Written with the player's change; not yet read by the analysis agent.
+
+- **No event, no parameter and no value was added or taken away.** What changed is where two of them can come from.
+- **A recitation can be ended from the dock.** The dock has close at its end, where it had the next ayah. It ends the recitation as the close of the reader's player bar does: one `audio_stop` with the reason `user`, sent by the player's own side, so it is counted the same from either place. Before, a recitation could be paused outside the reader and not ended; one left paused sent no `audio_stop` at all. When `audio_stop` is read against `audio_play` (Q7), more recitations have their end from this version on, and that is the control, not a change in how people listen.
+- **The dock is on fewer pages:** the main page and قُرآن's pages, and no longer the Moon's, حسابي, الإعدادات and the pages under them. A `screen_view` of `reader` with `from` `dock` can come only from where the dock is.
+- The dock's next ayah was never counted (`media_control` is not sent yet), so nothing is lost with it.
 
 ## Changes in v3.4 (25 December 2026, with one sound)
 

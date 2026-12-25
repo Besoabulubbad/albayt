@@ -322,14 +322,18 @@ private fun PlaceIcon(icon: AppIcon) {
 /** The text size from which the square lies down as a row (the board's 200% frames). */
 private const val LARGE_TEXT = 1.75f
 
-/** What the dock says aloud, from the caller's strings. [loading] is the play button's state while no sound comes. */
-data class DockLabels(val play: String, val pause: String, val next: String, val loading: String)
+/**
+ * What the dock says aloud, from the caller's strings. [loading] is the play button's state while no sound comes;
+ * [close] is the × at its end, which stops the sound and takes the dock away.
+ */
+data class DockLabels(val play: String, val pause: String, val close: String, val loading: String)
 
 /**
- * The dock (the board's Q4b, `.mp`): the one slot at the bottom of every screen for whichever sound is playing. At
- * least 56 high, on `bg` with a `line` outline, radius 16, with the second shadow since it floats. A round button to
- * play or pause (`text` with a `bg` icon), [title] in `label` over [line] in `meta`, and the next ayah. A tap on the
- * words opens the place that is playing.
+ * The dock (the board's `.mp`, as ADR 0051 changed Q4b): the one slot at the bottom of a page for whichever sound
+ * is playing, on the pages where that sound has its place. At least 56 high, on `bg` with a `line` outline, radius
+ * 16, with the second shadow since it floats. A round button to play or pause (`text` with a `bg` icon), [title] in
+ * `label` over [line] in `meta`, and close at its end ([ClosePlayer]), which stops the sound so that the dock goes.
+ * A tap on the words opens the place that is playing.
  *
  * While the sound is being fetched ([loading]) a ring turns around the play button ([PlayButton]); with
  * [reducedMotion] it is still.
@@ -340,8 +344,8 @@ fun Dock(
     playing: Boolean,
     labels: DockLabels,
     onPlayPause: () -> Unit,
-    onNext: () -> Unit,
     onOpen: () -> Unit,
+    onClose: () -> Unit,
     modifier: Modifier = Modifier,
     line: String? = null,
     loading: Boolean = false,
@@ -389,7 +393,7 @@ fun Dock(
                 )
             }
         }
-        IconButton(AppIcon.Next, labels.next, onNext)
+        ClosePlayer(labels.close, onClose)
     }
 }
 
