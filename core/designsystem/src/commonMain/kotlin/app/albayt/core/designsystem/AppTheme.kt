@@ -1,6 +1,5 @@
 package app.albayt.core.designsystem
 
-import app.albayt.core.designsystem.component.LocalReducedMotion
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -18,6 +17,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.albayt.core.designsystem.component.LocalColumnSides
+import app.albayt.core.designsystem.component.LocalReducedMotion
 import app.albayt.core.designsystem.resources.Res
 import app.albayt.core.designsystem.resources.digital_khatt_v2
 import app.albayt.core.designsystem.resources.ibm_plex_sans_arabic_medium

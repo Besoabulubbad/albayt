@@ -45,36 +45,41 @@ class PageChangeJourneyTest {
     fun close() = stopKoin()
 
     @Test
-    fun going_in_is_over_within_the_designs_time_for_a_page() {
+    fun going_in_takes_the_designs_time_for_a_page() {
         open(reduceMotion = false)
-        change(after = Durations.slow + SLACK) { compose.onNodeWithText(QURAN).performClick() }
-        assertTrue(left(ONLY_ON_THE_MAIN_PAGE), "the main page is still there after the time for a page")
+        val took = timeToLeave(ONLY_ON_THE_MAIN_PAGE) { compose.onNodeWithText(QURAN).performClick() }
+        assertTrue(took in aPage, "the main page left after $took ms, not about ${Durations.slow}")
     }
 
     @Test
-    fun coming_back_is_over_within_the_designs_time_for_a_page() {
+    fun coming_back_takes_the_designs_time_for_a_page() {
         open(reduceMotion = false)
         compose.onNodeWithText(QURAN).performClick()
         see(ONLY_IN_QURAN)
-        change(after = Durations.slow + SLACK) {
+        val took = timeToLeave(ONLY_IN_QURAN) {
             compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         }
-        assertTrue(left(ONLY_IN_QURAN), "قُرآن is still there after the time for a page")
+        assertTrue(took in aPage, "قُرآن left after $took ms, not about ${Durations.slow}")
     }
 
     @Test
     fun with_reduced_motion_the_page_changes_at_once() {
         open(reduceMotion = true)
-        change(after = SLACK) { compose.onNodeWithText(QURAN).performClick() }
-        assertTrue(left(ONLY_ON_THE_MAIN_PAGE), "the main page is still there though nothing should move")
+        val took = timeToLeave(ONLY_ON_THE_MAIN_PAGE) { compose.onNodeWithText(QURAN).performClick() }
+        assertTrue(took <= SLACK, "the main page left after $took ms though nothing should move")
     }
 
-    /** Does [act] with the clock held, lets exactly [after] milliseconds pass, and leaves the clock held. */
-    private fun change(after: Int, act: () -> Unit) {
+    /** Does [act] with the clock held, then lets it run frame by frame until [text] has left. The time that took. */
+    private fun timeToLeave(text: String, act: () -> Unit): Int {
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
         act()
-        compose.mainClock.advanceTimeBy(after.toLong())
+        var passed = 0
+        while (!left(text) && passed < GIVE_UP) {
+            compose.mainClock.advanceTimeByFrame()
+            passed += FRAME
+        }
+        return passed
     }
 
     private fun left(text: String): Boolean = compose.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty()
@@ -104,7 +109,13 @@ class PageChangeJourneyTest {
         const val ONLY_IN_QURAN = "الفاتحة"
         const val WAIT = 10_000L
 
+        const val FRAME = 16
+
         /** Room for the frames in which the change is set up and taken down: four frames, far from 700 ms. */
-        const val SLACK = 64
+        const val SLACK = 4 * FRAME
+        const val GIVE_UP = 3_000
+
+        /** About the design's time for a page: not the library's 700 ms, and not at once either. */
+        val aPage = (Durations.slow - SLACK)..(Durations.slow + SLACK)
     }
 }

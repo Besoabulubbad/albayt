@@ -1,7 +1,5 @@
 package app.albayt.feature.mushaf
 
-import app.albayt.core.designsystem.component.LocalReducedMotion
-import app.albayt.core.designsystem.component.turnTo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -45,6 +43,7 @@ import app.albayt.core.designsystem.component.Button
 import app.albayt.core.designsystem.component.ButtonKind
 import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.HidingBar
+import app.albayt.core.designsystem.component.LocalReducedMotion
 import app.albayt.core.designsystem.component.ModalSheet
 import app.albayt.core.designsystem.component.PageBar
 import app.albayt.core.designsystem.component.PageHeadLine
@@ -60,6 +59,7 @@ import app.albayt.core.designsystem.component.ReaderTopBarHeight
 import app.albayt.core.designsystem.component.ReaderTopBarLabels
 import app.albayt.core.designsystem.component.RepeatMode
 import app.albayt.core.designsystem.component.ScrolledPage
+import app.albayt.core.designsystem.component.turnTo
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.printed
 import app.albayt.core.designsystem.printedLineWidth

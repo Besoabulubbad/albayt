@@ -1,6 +1,5 @@
 package app.albayt.app.shared
 
-import app.albayt.core.platform.MotionSettings
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -14,6 +13,7 @@ import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.Look
 import app.albayt.core.domain.PageTheme
 import app.albayt.core.domain.ReaderSettings
+import app.albayt.core.platform.MotionSettings
 import org.koin.compose.koinInject
 
 /**
