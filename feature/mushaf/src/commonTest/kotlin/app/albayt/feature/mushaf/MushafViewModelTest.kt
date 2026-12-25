@@ -15,11 +15,13 @@ import app.albayt.core.domain.ReaderSettings
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahPosition
 import app.albayt.core.model.MushafPosition
+import app.albayt.core.model.NotePlace
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.PlayScope
 import app.albayt.core.model.RevelationPlace
 import app.albayt.core.model.Surah
 import app.albayt.core.navigation.MushafKey
+import app.albayt.core.navigation.NoteKey
 import app.albayt.core.quran.QuranReader
 import app.albayt.core.testing.FakeScreenReader
 import app.albayt.core.testing.RecordingSink
@@ -122,6 +124,7 @@ class MushafViewModelTest {
         metered: Boolean = false,
         prefs: PreferencesRepository = Prefs(),
         listening: Listening = listening(),
+        written: Written = Written(),
     ) = MushafViewModel(
         key,
         ReadMushaf(quran, reading),
@@ -132,6 +135,7 @@ class MushafViewModelTest {
         listeningSettings(),
         downloads,
         screenReader,
+        notes(quran, written),
         Analytics(sent),
     )
 
@@ -150,25 +154,91 @@ class MushafViewModelTest {
         assertFalse(model.state.value.askMobileData)
     }
 
+    // ---- «المزيد» (Q3b): the note of the selection's place
+
     @Test
-    fun the_selection_s_recitation_is_asked_for_once_and_then_leads_to_the_downloads() = runAppTest {
-        val fonts = Fonts()
-        val downloads = Kept(fonts)
-        val model = model(MushafKey(page = 40), Reading(), downloads = downloads, metered = true)
+    fun more_holds_the_note_of_the_selected_ayah_and_opens_its_page() = runAppTest {
+        val model = model(MushafKey(page = 40), Reading())
         val effects = mutableListOf<MushafEffect>()
         backgroundScope.launch { model.effects.collect(effects::add) }
         testScheduler.advanceUntilIdle()
         model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
-        testScheduler.runCurrent()
-        model.onIntent(MushafIntent.DownloadRecitation)
-        testScheduler.runCurrent()
-        assertEquals(listOf(2), downloads.asked)
-        assertEquals(Notice.DownloadWaitsForWifi, model.state.value.notice, "on mobile data it says what it waits for")
+        testScheduler.advanceUntilIdle()
+        assertEquals(SelectionNote(NotePlace(2, 40, 40), "البقرة"), model.state.value.note, "no note is kept there yet")
 
-        model.onIntent(MushafIntent.DownloadRecitation)
-        testScheduler.runCurrent()
-        assertEquals(listOf(2), downloads.asked, "not asked for twice")
-        assertEquals(listOf<MushafEffect>(MushafEffect.OpenDownloads), effects)
+        model.onIntent(MushafIntent.More(open = true))
+        assertTrue(model.state.value.moreOpen)
+        model.onIntent(MushafIntent.OpenNote)
+        testScheduler.advanceUntilIdle()
+
+        assertEquals(listOf<MushafEffect>(MushafEffect.Open(NoteKey(2, 40, 40))), effects)
+        assertFalse(model.state.value.moreOpen, "the sheet closes under the note's page")
+        assertNotNull(model.state.value.selection, "the ayah is still selected when the person comes back")
+        assertEquals(
+            listOf("ayah_select{count=one}", "ayah_action{action=more}", "ayah_action{action=note}"),
+            sent.events,
+            "never which ayah",
+        )
+    }
+
+    @Test
+    fun the_row_says_the_first_line_of_the_note_kept_at_that_very_place_and_follows_it() = runAppTest {
+        val written = Written()
+        written.put(NotePlace(2, 40, 40), "\nالسطر الأول\nوالثاني")
+        val model = model(MushafKey(page = 40), Reading(), written = written)
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
+        testScheduler.advanceUntilIdle()
+        assertEquals("السطر الأول", model.state.value.note?.firstLine)
+
+        // A run that begins at that ayah is another place, with a note of its own or none.
+        model.onIntent(MushafIntent.LongPressWord(page = 42, line = 0, word = 0))
+        testScheduler.advanceUntilIdle()
+        assertEquals(SelectionNote(NotePlace(2, 40, 42), "البقرة"), model.state.value.note)
+        written.put(NotePlace(2, 40, 42), "على الآيات الثلاث")
+        testScheduler.advanceUntilIdle()
+        assertEquals("على الآيات الثلاث", model.state.value.note?.firstLine, "written while the ayahs are selected")
+
+        // Back to the one ayah: its own note again; and gone from the row once it is deleted.
+        model.onIntent(MushafIntent.LongPressWord(page = 40, line = 0, word = 0))
+        testScheduler.advanceUntilIdle()
+        assertEquals("السطر الأول", model.state.value.note?.firstLine)
+        written.delete(NotePlace(2, 40, 40))
+        testScheduler.advanceUntilIdle()
+        assertEquals(SelectionNote(NotePlace(2, 40, 40), "البقرة"), model.state.value.note)
+
+        // With the selection cleared there is no place, and no line follows a note any more.
+        model.onIntent(MushafIntent.CloseSheet)
+        written.put(NotePlace(2, 40, 40), "بعد أن أُلغي التحديد")
+        testScheduler.advanceUntilIdle()
+        assertNull(model.state.value.note)
+    }
+
+    @Test
+    fun ayahs_of_two_surahs_have_no_place_for_a_note_so_more_holds_nothing_and_does_not_open() = runAppTest {
+        // Page 286 opens with the last ayah of البقرة, page 287 with the first of آل عمران.
+        val model = model(MushafKey(page = 286), Reading())
+        val effects = mutableListOf<MushafEffect>()
+        backgroundScope.launch { model.effects.collect(effects::add) }
+        testScheduler.advanceUntilIdle()
+        model.onIntent(MushafIntent.TapWord(page = 286, line = 0, word = 0))
+        model.onIntent(MushafIntent.LongPressWord(page = 287, line = 0, word = 0))
+        testScheduler.advanceUntilIdle()
+        assertEquals(AyahSpan(AyahKey(2, 286), AyahKey(3, 1)), model.state.value.selection)
+        assertNotNull(model.state.value.passage, "the ayahs can still be copied and shared")
+        assertNull(model.state.value.note)
+
+        model.onIntent(MushafIntent.More(open = true))
+        model.onIntent(MushafIntent.OpenNote)
+        testScheduler.advanceUntilIdle()
+        assertFalse(model.state.value.moreOpen)
+        assertEquals(emptyList(), effects)
+        assertFalse(sent.events.any { "more" in it || "note" in it }, "${sent.events}")
+
+        // Shortened to the ayahs of one surah, it has its place again.
+        model.onIntent(MushafIntent.LongPressWord(page = 285, line = 0, word = 0))
+        testScheduler.advanceUntilIdle()
+        assertEquals(NotePlace(2, 285, 286), model.state.value.note?.place)
     }
 
     @Test
@@ -179,7 +249,7 @@ class MushafViewModelTest {
         model.onIntent(MushafIntent.TapWord(page = 41, line = 0, word = 0))
         testScheduler.advanceUntilIdle()
         assertEquals(AyahSpan(AyahKey(2, 41), AyahKey(2, 41)), model.state.value.selection)
-        assertEquals(AyahKey(2, 41), model.state.value.about?.ayah?.key)
+        assertEquals(NotePlace(2, 41, 41), model.state.value.note?.place)
         assertEquals(listOf("ayah_select{count=one}"), sent.events, "moved, it is still one selection: counted once")
 
         model.onIntent(MushafIntent.TapWord(page = 41, line = 0, word = 0))
@@ -476,7 +546,7 @@ class MushafViewModelTest {
         model.onIntent(MushafIntent.TapWord(page = 40, line = 0, word = 0))
         testScheduler.advanceUntilIdle()
         assertEquals(AyahKey(2, 40), model.state.value.selection?.from)
-        assertEquals("البقرة", model.state.value.about?.surahName)
+        assertEquals("البقرة", model.state.value.note?.surahName)
 
         model.onIntent(MushafIntent.ToggleSave)
         testScheduler.advanceUntilIdle()

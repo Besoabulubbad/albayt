@@ -329,6 +329,7 @@ class ListeningRowsModelTest {
             kit.settings,
             Kept(Fonts(present = 604)),
             FakeScreenReader(),
+            notes(quran),
             Analytics(sent),
         )
     }

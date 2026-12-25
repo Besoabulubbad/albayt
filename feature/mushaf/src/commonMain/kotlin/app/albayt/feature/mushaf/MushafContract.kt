@@ -1,6 +1,5 @@
 package app.albayt.feature.mushaf
 
-import app.albayt.core.domain.AyahAbout
 import app.albayt.core.domain.CollectionNames
 import app.albayt.core.domain.FontsProgress
 import app.albayt.core.domain.MobileData
@@ -11,9 +10,9 @@ import app.albayt.core.domain.Passage
 import app.albayt.core.domain.ReaderPage
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.ListenUntil
+import app.albayt.core.model.NotePlace
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.PlaybackState
-import app.albayt.core.model.RecitationDownloads
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.SurahNameFont
 import app.albayt.core.model.VerseCollection
@@ -40,12 +39,13 @@ data class MushafUiState(
     val selection: AyahSpan? = null,
     val tapped: AyahKey? = null,
     /**
-     * The tapped ayah's details for «المزيد»; the selection's ayahs for copy and share; whether all of them have
-     * their bookmark («محفوظة», Q3c).
+     * The selection's ayahs for copy and share; whether all of them have their bookmark («محفوظة», Q3c); and the
+     * place a note on them is written at, with the note's first line once it has one ([note], Q3b). There is no
+     * such place while the selection's ayahs are of two surahs: «المزيد» then has nothing in it, and is not drawn.
      */
-    val about: AyahAbout? = null,
     val passage: Passage? = null,
     val saved: Boolean = false,
+    val note: SelectionNote? = null,
     val moreOpen: Boolean = false,
     val notice: Notice? = null,
     /** «أضف إلى مجموعة» (Q3d) while it is open over the selection. */
@@ -73,8 +73,6 @@ data class MushafUiState(
      * page never opens in one look and jumps to another.
      */
     val look: ReadingLook? = null,
-    /** The recitation on the device, for «نزّل تلاوة …» in «المزيد». */
-    val recitation: RecitationDownloads = RecitationDownloads(),
     /**
      * The top bar (design answers, B.6): [barHidden] once a tap outside the words, the wait or a page turn hid it;
      * [screenReader] while TalkBack or VoiceOver is on. What the screen draws is [barShown].
@@ -83,7 +81,7 @@ data class MushafUiState(
     val screenReader: Boolean = false,
 ) : UiState {
     val sheetOpen: Boolean
-        get() = settingsOpen || askMobileData || moreOpen && passage != null || collecting != null
+        get() = settingsOpen || askMobileData || moreOpen && note != null || collecting != null
 
     /**
      * What keeps the top bar on screen, whatever hid it: a selection, an open sheet, a notice, a page that is not
@@ -99,6 +97,12 @@ data class MushafUiState(
 
     private val pageThere: Boolean get() = current?.let { pages[it] } is ScreenState.Content
 }
+
+/**
+ * Where a note on the selected ayahs is written (docs/specs/screens.md, "Notes"): the [place], one ayah or a run of
+ * ayahs of the surah [surahName], and the first line of the note that is kept there, null while there is none.
+ */
+data class SelectionNote(val place: NotePlace, val surahName: String, val firstLine: String? = null)
 
 /**
  * «أضف إلى مجموعة» (design v10 Q3d): the person's [collections] (null until they are read), the ones [holding] every
@@ -131,9 +135,6 @@ enum class PlayerControl { PlayPause, Previous, Next, Repeat, Speed, Stop }
 data class AyahSpan(val from: AyahKey, val to: AyahKey) {
     operator fun contains(key: AyahKey): Boolean =
         MushafOrder.compare(from, key) <= 0 && MushafOrder.compare(key, to) <= 0
-
-    /** The surahs it is in. */
-    val surahs: List<Int> get() = (from.surah..to.surah).toList()
 }
 
 /**
@@ -198,7 +199,7 @@ data class ListeningRows(
  * The line of confirmation after an action (design v10 Q3c). [Saved] offers «أضف إلى مجموعة» and stays five
  * seconds; the others say what happened and stay four.
  */
-enum class Notice { Saved, Removed, Copied, CopiedMany, ListeningUnavailable, Downloading, DownloadWaitsForWifi }
+enum class Notice { Saved, Removed, Copied, CopiedMany, ListeningUnavailable }
 
 sealed interface MushafIntent : UiIntent {
     /** [page] is on screen; [turned] when the reader swiped to it (it then becomes the reading's place). */
@@ -234,16 +235,17 @@ sealed interface MushafIntent : UiIntent {
     sealed interface SheetAction : MushafIntent
     data object CloseSheet : SheetAction
 
-    /** «المزيد»: the selection's details in a sheet. */
+    /** «المزيد» (Q3b): the sheet of the selection's place, with «ملاحظة». */
     data class More(val open: Boolean) : SheetAction
+
+    /** «ملاحظة»: the page the note of the selection's place is written on. */
+    data object OpenNote : SheetAction
 
     /** «علامة»: every selected ayah gets its bookmark; when they all have it («محفوظة»), it is taken off them. */
     data object ToggleSave : SheetAction
     data class Share(val text: String) : SheetAction
     data class Copy(val text: String) : SheetAction
 
-    /** «نزّل تلاوة …»: the recitation of the selection's surahs, to listen without a connection. */
-    data object DownloadRecitation : SheetAction
     data object NoticeShown : SheetAction
 
     /**

@@ -11,7 +11,6 @@ import app.albayt.core.navigation.Navigator
 import app.albayt.core.platform.MotionSettings
 import app.albayt.core.platform.ScreenAwake
 import app.albayt.core.platform.ShareSheet
-import app.albayt.core.platform.rememberNotificationPermission
 import app.albayt.core.ui.CollectEffects
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -38,14 +37,5 @@ fun MushafRoute(key: MushafKey, navigator: Navigator) {
     }
     // Nothing is held before the settings are read, and nothing once the reader is not the screen in front.
     KeepScreenOn(on = state.look?.keepScreenOn == true, awake = koinInject<ScreenAwake>())
-    val notifications = rememberNotificationPermission()
-    MushafScreen(
-        state = state,
-        onIntent = { intent ->
-            // As in «التنزيلات»: a download asks to show its progress.
-            if (intent == MushafIntent.DownloadRecitation && !notifications.allowed) notifications.request()
-            viewModel.onIntent(intent)
-        },
-        reducedMotion = motion.reduceMotion,
-    )
+    MushafScreen(state = state, onIntent = viewModel::onIntent, reducedMotion = motion.reduceMotion)
 }

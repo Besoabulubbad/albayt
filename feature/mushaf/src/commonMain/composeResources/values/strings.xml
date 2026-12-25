@@ -18,7 +18,7 @@
     <string name="reader_ayahs_few">%1$s آيات</string>
     <string name="reader_ayahs_many">%1$s آية</string>
     <string name="reader_ayahs_other">%1$s آية</string>
-    <!-- The ayah bar (design v10 Q3, Q3c) and the sheet of «المزيد» -->
+    <!-- The ayah bar (design v10 Q3, Q3c), and what a screen reader hears before an ayah's words -->
     <string name="reader_sheet_title">%1$s ، الآية %2$s</string>
     <string name="reader_bookmark">علامة</string>
     <string name="reader_saved">محفوظة</string>
@@ -80,8 +80,12 @@
     <string name="reader_pages_coming">يُنزَّل ، %1$s من %2$s</string>
     <string name="reader_pages_waiting_wifi">ينتظر Wi-Fi ، %1$s من %2$s</string>
     <string name="reader_pages_waiting_connection">ينتظر الاتصال ، %1$s من %2$s</string>
-    <!-- A range of ayahs chosen by two long presses (Quran.com-like; design-requests §9, 39). -->
-    <string name="reader_range_title">%1$s %2$s–%3$s</string>
+    <!-- «المزيد» (design v10 Q3b): its head for ayahs that follow each other in one surah, «الملك ١ إلى ٥», as the board writes a run (Q1c), and its row. «اكتب ملاحظة على هذه الآيات» is ours, after the board's sentence for one ayah. -->
+    <string name="reader_more_run">%1$s %2$s إلى %3$s</string>
+    <string name="reader_note">ملاحظة</string>
+    <string name="reader_note_write">اكتب ملاحظة على هذه الآية</string>
+    <string name="reader_note_write_run">اكتب ملاحظة على هذه الآيات</string>
+    <!-- A range of ayahs chosen by two long presses, as copy and share name it (Quran.com-like; design-requests §9, 39). -->
     <string name="reader_range_title_across">%1$s %2$s – %3$s %4$s</string>
     <string name="reader_range_ref">سورة %1$s ، الآيات %2$s–%3$s</string>
     <!-- Listening (design v8 MushafPlay; ADR 0007, 0024). -->
@@ -109,14 +113,6 @@
     <string name="reader_error">تعذّر فتح الصفحة.</string>
     <string name="reader_retry">حاول مجددًا</string>
 
-    <!-- Downloading the recitation (ADR 0034) -->
+    <!-- The way to «التنزيلات», from «إعدادات القراءة» -->
     <string name="reader_downloads">التنزيلات</string>
-    <string name="reader_recitation_get">نزّل تلاوة %1$s</string>
-    <string name="reader_recitation_get_many">نزّل تلاوة السور المحددة</string>
-    <string name="reader_recitation_size">%1$s م.ب ، للاستماع دون اتصال</string>
-    <string name="reader_recitation_here">التلاوة على جهازك</string>
-    <string name="reader_recitation_coming">تُنزَّل التلاوة</string>
-    <string name="reader_recitation_see">تجدها في التنزيلات</string>
-    <string name="reader_notice_downloading">تُنزَّل التلاوة الآن ، تابعها في التنزيلات</string>
-    <string name="reader_notice_download_waits">تُنزَّل التلاوة حين تتصل بشبكة Wi-Fi ، غيّر ذلك من التنزيلات</string>
 </resources>

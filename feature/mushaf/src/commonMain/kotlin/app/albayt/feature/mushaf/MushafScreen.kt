@@ -36,11 +36,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.OnPaper
-import app.albayt.core.designsystem.component.AyahAction
 import app.albayt.core.designsystem.component.AyahBar
 import app.albayt.core.designsystem.component.AyahBarAction
 import app.albayt.core.designsystem.component.AyahBarPopup
-import app.albayt.core.designsystem.component.AyahSheet
 import app.albayt.core.designsystem.component.BandMark
 import app.albayt.core.designsystem.component.BarGround
 import app.albayt.core.designsystem.component.Button
@@ -71,7 +69,6 @@ import app.albayt.core.designsystem.rememberMushafFontFamily
 import app.albayt.core.designsystem.rememberSurahNameFontFamily
 import app.albayt.core.designsystem.tokens.Durations
 import app.albayt.core.designsystem.tokens.Space
-import app.albayt.core.domain.AyahAbout
 import app.albayt.core.domain.MushafFonts
 import app.albayt.core.domain.PageMargins
 import app.albayt.core.domain.ReaderPage
@@ -127,7 +124,6 @@ import app.albayt.feature.mushaf.resources.reader_saved
 import app.albayt.feature.mushaf.resources.reader_search
 import app.albayt.feature.mushaf.resources.reader_settings
 import app.albayt.feature.mushaf.resources.reader_share
-import app.albayt.feature.mushaf.resources.reader_share_ref
 import app.albayt.feature.mushaf.resources.reader_sheet_title
 import app.albayt.feature.mushaf.resources.reader_speed
 import app.albayt.feature.mushaf.resources.reader_speed_075
@@ -167,20 +163,14 @@ fun MushafScreen(
     Box(modifier.fillMaxSize()) {
         Reader(state, look, format, onIntent, reducedMotion)
         SettingsSheets(state, look, format, onIntent, reducedMotion)
-        // «المزيد»: the selection's details: one ayah's sheet, or a range's.
+        // «المزيد» (Q3b): the selection's place, and «ملاحظة». What it showed stays in it while it leaves.
+        val note = lastOf(state.note)
         ModalSheet(
-            visible = state.moreOpen && state.passage != null,
+            visible = state.moreOpen && state.note != null,
             onDismiss = { onIntent(MushafIntent.More(open = false)) },
             reducedMotion = reducedMotion,
         ) {
-            val passage = state.passage
-            val about = state.about
-            if (passage != null && passage.from == passage.to && about != null) {
-                Sheet(about, state.saved, format, onIntent)
-            } else if (passage != null) {
-                RangeSheet(passage, format, onIntent)
-            }
-            if (passage != null) RecitationRow(passage, state.recitation, format, onIntent)
+            if (note != null) MoreSheet(note, format, onIntent)
         }
         CollectionSheets(state, format, onIntent, reducedMotion)
         ModalSheet(
@@ -558,27 +548,6 @@ private fun spokenAyahs(page: ReaderPage, format: AppFormatter): Map<AyahKey, Pr
     }
 }
 
-/** The ayah sheet (design v8 C3): «البقرة ، الآية ٢٥٥», then علامة / شارك / انسخ. */
-@Composable
-private fun Sheet(about: AyahAbout, saved: Boolean, format: AppFormatter, onIntent: (MushafIntent) -> Unit) {
-    val key = about.ayah.key
-    val text = about.ayah.words.joinToString(" ") { it.text } + "\n" +
-        stringResource(Res.string.reader_share_ref, about.surahName, format.digits(key.ayah))
-    AyahSheet(
-        title = stringResource(Res.string.reader_sheet_title, about.surahName, format.digits(key.ayah)),
-        actions = listOf(
-            AyahAction(
-                icon = if (saved) AppIcon.Saved else AppIcon.Save,
-                label = stringResource(if (saved) Res.string.reader_saved else Res.string.reader_bookmark),
-                onClick = { onIntent(MushafIntent.ToggleSave) },
-            ),
-            AyahAction(AppIcon.Share, stringResource(Res.string.reader_share), { onIntent(MushafIntent.Share(text)) }),
-            AyahAction(AppIcon.Copy, stringResource(Res.string.reader_copy), { onIntent(MushafIntent.Copy(text)) }),
-        ),
-        ask = null,
-    )
-}
-
 /** While the current page waits for its exact font and the download runs: «يُنزَّل خط المصحف الدقيق ، ١٢٠ من ٦٠٤». */
 @Composable
 private fun FontsLine(state: MushafUiState, format: AppFormatter) {
@@ -697,7 +666,8 @@ private const val SPEED_SLOW = 0.75f
 /**
  * The ayah bar beside the selection (design v10 Q3): استمع (from the ayah onwards, or exactly the selected ayahs),
  * انسخ, شارك, علامة, which is «محفوظة» with its mark filled once every selected ayah has its bookmark (Q3c), and
- * «المزيد». Above the selection, or below it near the page's top; never over the line of confirmation.
+ * «المزيد», which is there while the selection has a place for a note: its ayahs are of one surah (Q3b). Above the
+ * selection, or below it near the page's top; never over the line of confirmation.
  */
 @Composable
 private fun SelectionBar(
@@ -733,8 +703,12 @@ private fun SelectionBar(
                     if (state.saved) AppIcon.Saved else AppIcon.Save,
                     stringResource(if (state.saved) Res.string.reader_saved else Res.string.reader_bookmark),
                 ) { onIntent(MushafIntent.ToggleSave) },
-                AyahBarAction(AppIcon.More, stringResource(Res.string.reader_more)) {
-                    onIntent(MushafIntent.More(open = true))
+                // What «المزيد» holds is a note, which is written on ayahs of one surah: with none to hold, a
+                // control that opens nothing is not drawn.
+                state.note?.let {
+                    AyahBarAction(AppIcon.More, stringResource(Res.string.reader_more)) {
+                        onIntent(MushafIntent.More(open = true))
+                    }
                 },
             ),
         )

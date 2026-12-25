@@ -8,14 +8,10 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
-import app.albayt.core.designsystem.component.AyahAction
-import app.albayt.core.designsystem.component.AyahSheet
-import app.albayt.core.designsystem.component.SheetSurface
 import app.albayt.core.designsystem.component.SurahBand
 import app.albayt.core.designsystem.component.VerseAyah
 import app.albayt.core.designsystem.component.VerseCard
 import app.albayt.core.designsystem.component.VersePlay
-import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.testing.SnapshotCase
 
@@ -25,7 +21,6 @@ import app.albayt.core.testing.SnapshotCase
  */
 internal val verseSnapshots = listOf(
     SnapshotCase("verseCards", fullMatrix = true) { VerseCardsSheet() },
-    SnapshotCase("ayahSheet", fullMatrix = true) { AyahSheetSample() },
     SnapshotCase("verseInLtr") { VerseInLtrSheet() },
 )
 
@@ -62,20 +57,5 @@ private fun VerseCardsSheet() = Column(
     VerseCard(
         ref = "الفاتحة ٢",
         ayahs = listOf(VerseAyah(fatiha2, "۝٢", highlighted = setOf(0, 1)), VerseAyah(fatiha2, "۝٢")),
-    )
-}
-
-@Composable
-private fun AyahSheetSample() = SheetSurface {
-    AyahSheet(
-        title = "الفاتحة ، الآية ٢",
-        actions = listOf(
-            AyahAction(AppIcon.Play, "استمع", noop, primary = true),
-            AyahAction(AppIcon.Index, "من هنا", noop),
-            AyahAction(AppIcon.Save, "احفظ", noop),
-            AyahAction(AppIcon.Share, "شارك", noop),
-            AyahAction(AppIcon.Copy, "انسخ", noop),
-        ),
-        ask = null,
     )
 }

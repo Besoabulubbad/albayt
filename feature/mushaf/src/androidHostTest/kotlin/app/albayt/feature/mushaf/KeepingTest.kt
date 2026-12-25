@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.toSize
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.domain.Passage
 import app.albayt.core.model.Ayah
+import app.albayt.core.model.NotePlace
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.ui.ScreenState
 import org.junit.Rule
@@ -71,6 +72,7 @@ class KeepingTest {
                 ayahs = listOf(Ayah(sampleAyah(50), 50, emptyList(), "")),
                 names = mapOf(3 to "آل عمران"),
             ),
+            note = SelectionNote(NotePlace.of(sampleAyah(50)), "آل عمران"),
         ),
     )
 

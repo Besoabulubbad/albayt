@@ -5,13 +5,16 @@ import app.albayt.core.audio.EnginePosition
 import app.albayt.core.audio.RecitationSource
 import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
+import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.data.CollectionsRepository
+import app.albayt.core.data.NotesRepository
 import app.albayt.core.data.PreferencesRepository
 import app.albayt.core.data.ReadingRepository
 import app.albayt.core.domain.Downloads
 import app.albayt.core.domain.FontsProgress
 import app.albayt.core.domain.MobileData
 import app.albayt.core.domain.MushafFonts
+import app.albayt.core.domain.Notes
 import app.albayt.core.model.Ayah
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahPosition
@@ -22,6 +25,8 @@ import app.albayt.core.model.KeptVerse
 import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.MushafPosition
+import app.albayt.core.model.Note
+import app.albayt.core.model.NotePlace
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.QuranWord
 import app.albayt.core.model.RecitationDownloads
@@ -33,6 +38,7 @@ import app.albayt.core.model.VerseCollection
 import app.albayt.core.model.WordRange
 import app.albayt.core.platform.NetworkInfo
 import app.albayt.core.quran.QuranReader
+import app.albayt.core.testing.TestDispatcherProvider
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
@@ -45,20 +51,52 @@ import kotlin.time.Instant
 // the module's build file).
 
 /**
- * A Quran where every page opens with the ayah whose number is the page, in surah 2. The page [missing] names, if
- * any, cannot be given.
+ * A Quran where every page opens with the ayah whose number is the page, in surah 2, which ends on page 286; the
+ * pages after it open with the ayahs of surah 3, from its first. The page [missing] names, if any, cannot be given.
  */
 internal fun readerQuran(missing: () -> Int? = { null }): QuranReader = object : QuranReader {
     override suspend fun page(number: Int): AppResult<MushafPage> {
         if (number == missing()) return AppResult.Failure(AppError.Offline)
-        val word = QuranWord(1, AyahKey(2, number), 1, "", "كلمة", false)
+        val key = if (number <= BAQARA_AYAHS) AyahKey(2, number) else AyahKey(3, number - BAQARA_AYAHS)
+        val word = QuranWord(1, key, 1, "", "كلمة", false)
         return AppResult.Success(MushafPage(number, listOf(MushafLine.Words(1, false, listOf(word)))))
     }
     override suspend fun ayah(key: AyahKey) = AppResult.Success(Ayah(key, 1, emptyList(), ""))
-    override suspend fun surahs() =
-        AppResult.Success(listOf(Surah(2, "البقرة", 286, RevelationPlace.Medinan, 87, 2)))
+    override suspend fun surahs() = AppResult.Success(
+        listOf(
+            Surah(2, "البقرة", BAQARA_AYAHS, RevelationPlace.Medinan, 87, 2),
+            Surah(3, "آل عمران", 200, RevelationPlace.Medinan, 89, 50),
+        ),
+    )
     override suspend fun position(key: AyahKey) = AppResult.Success(AyahPosition(key, 40, 2, 3, 1, false))
 }
+
+private const val BAQARA_AYAHS = 286
+
+/** The person's notes in memory, by the rules of the real ones: one note for a place. */
+internal class Written : NotesRepository {
+    private val kept = MutableStateFlow(emptyMap<NotePlace, Note>())
+    override fun notes(): Flow<List<Note>> = kept.map { it.values.toList() }
+    override fun note(place: NotePlace): Flow<Note?> = kept.map { it[place] }
+    override suspend fun put(place: NotePlace, words: String): Boolean {
+        val had = place in kept.value
+        val at = Instant.fromEpochMilliseconds(0)
+        kept.value += place to Note(place, words, at, at)
+        return had
+    }
+    override suspend fun delete(place: NotePlace): Boolean {
+        val had = place in kept.value
+        kept.value -= place
+        return had
+    }
+}
+
+/** The notes for a reader's ViewModel in a test: over [written], which a test about notes keeps hold of. */
+internal fun notes(
+    quran: QuranReader = readerQuran(),
+    written: NotesRepository = Written(),
+    dispatchers: DispatcherProvider = TestDispatcherProvider(),
+): Notes = Notes(quran, written, dispatchers)
 
 /** Where the reading was left, in memory. */
 internal class Reading : ReadingRepository {

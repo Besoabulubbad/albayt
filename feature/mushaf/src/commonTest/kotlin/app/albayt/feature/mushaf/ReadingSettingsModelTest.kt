@@ -178,6 +178,7 @@ class ReadingSettingsModelTest {
         listeningSettings(),
         Kept(Fonts()),
         FakeScreenReader(),
+        notes(quran),
         Analytics(sent),
     )
 }

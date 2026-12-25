@@ -17,13 +17,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -39,12 +35,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigationevent.NavigationEventInfo
@@ -52,7 +44,6 @@ import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
-import app.albayt.core.designsystem.icon.Icon
 import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Durations
 import app.albayt.core.designsystem.tokens.Easings
@@ -239,93 +230,3 @@ fun SheetText(text: String, modifier: Modifier = Modifier, title: String? = null
 
 /** One action of the [AyahBar]: its icon and what it says aloud. */
 data class AyahBarAction(val icon: AppIcon, val label: String, val onClick: () -> Unit)
-
-/** One action of the [AyahSheet]: its icon, its label and what it does. */
-data class AyahAction(val icon: AppIcon, val label: String, val onClick: () -> Unit, val primary: Boolean = false)
-
-/**
- * The ayah sheet (design v8 §6, C3; ADR 0018: word tap is off, so this is what tapping an ayah opens). The [title]
- * («البقرة ، الآية ١٥٢») in `subhead`, five [actions] in one row (the first, استمع, is the only filled tile), and the
- * [ask] link («اسأل عنها في المجتمع») under a hairline.
- *
- * Tiles are 56 high in the design; the tokens have no 56 for tiles, so `settingsRowMin` (56) is used
- * (docs/design-requests.md §9).
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun AyahSheet(
-    title: String,
-    actions: List<AyahAction>,
-    ask: AyahAction?,
-    modifier: Modifier = Modifier,
-) {
-    require(actions.size in 1..ACTIONS) { "The ayah sheet has up to $ACTIONS actions (design v8 §6)" }
-    val colors = AppTheme.colors
-    // The content only: ModalSheet (or SheetSurface) draws the sheet around it, with its one grab handle.
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s12)) {
-        BasicText(
-            title,
-            style = AppTheme.text.subhead.copy(color = colors.text),
-            modifier = Modifier.semantics { heading() },
-        )
-        // One row of five when they fit; with large text the tiles wrap to a second row rather than break a word
-        // («استمع» never becomes «استم / ع»): each tile is at least as wide as the longest label.
-        val measurer = rememberTextMeasurer()
-        val labelStyle = AppTheme.text.label
-        val widest = with(LocalDensity.current) {
-            actions.maxOf { measurer.measure(it.label, labelStyle, maxLines = 1).size.width }.toDp()
-        }
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(Space.s8),
-            verticalArrangement = Arrangement.spacedBy(Space.s8),
-            maxItemsInEachRow = ACTIONS,
-        ) {
-            actions.forEach { action ->
-                ActionTile(
-                    action = action,
-                    filled = action.primary,
-                    modifier = Modifier.weight(1f).widthIn(min = widest + Space.s8 + Space.s8),
-                )
-            }
-        }
-        if (ask != null) {
-            Divider()
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = Size.tapTarget)
-                    .tappable(RoundedCornerShape(Radius.inner), Role.Button, ask.onClick),
-                horizontalArrangement = Arrangement.spacedBy(Space.s8),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(ask.icon, contentDescription = null, tint = colors.accentInk, size = Size.icon)
-                BasicText(ask.label, style = AppTheme.text.label.copy(color = colors.accentInk))
-            }
-        }
-    }
-}
-
-@Composable
-private fun ActionTile(action: AyahAction, filled: Boolean, modifier: Modifier = Modifier) {
-    val colors = AppTheme.colors
-    val shape = RoundedCornerShape(Radius.inner)
-    val (fill, content) = if (filled) colors.accent to colors.onAccent else colors.surface2 to colors.text
-    Column(
-        modifier = modifier
-            .heightIn(min = Measure.rowTall)
-            .background(fill, shape)
-            .tappable(shape, Role.Button, action.onClick, ink = content)
-            .padding(vertical = Space.s8, horizontal = Space.s2),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(Space.s4, Alignment.CenterVertically),
-    ) {
-        Icon(action.icon, contentDescription = null, tint = content, size = Size.icon)
-        BasicText(
-            action.label,
-            style = AppTheme.text.label.copy(color = content, textAlign = TextAlign.Center),
-            maxLines = 1,
-        )
-    }
-}
-
-private const val ACTIONS = 5
