@@ -774,6 +774,38 @@ Built 24 December 2026, as the board draws it; the bell on each row joined with 
 - **Eclipses** say their kind, the hour of their peak and their span. An eclipse of the sun says how much of the disc is covered, from the city. An eclipse of the moon says «والقمر يغرب» when the moon is within 2° of the horizon and sinking as the partial phase ends, and «والقمر يشرق» when it is that low and climbing as it begins.
 - Distances are told to the nearest hundred kilometres, as on tonight's page.
 
+### ذِكر, the page's frame (W2c, E3)
+
+Built 25 December 2026 (stage 4, version 5 of [its map](stage-4-map.md)), in `:feature:dhikr`. It is the page's frame and no more: the radio cannot play yet, because where "now" comes from is not decided (the map's version 6). The choices made where the documents are silent are in [design-requests.md](../design-requests.md), "Decided, not asked".
+
+- **Nothing on a screen opens it.** The main page's row «ذِكر» stays closed, with its lock and its «قريبًا», until the radio can play (the map's version 7). The page has its key and its name for the counts (`dhikr`), and the app's tests open it by its key. A version handed out with this page in it shows no way to it.
+- **The top bar** has the way back and «الذكر», the page's own title on the board; the main page's row is «ذِكر».
+- **Two cards, side by side,** «تلاوة اليوم» at the start and the radio at the end, as W2c draws them. From large text (150%) they stand one over the other. Whatever does not fit scrolls under the top bar, which stays: on a phone on its side that is from large text on.
+- **«تلاوة اليوم»** is its title, its icon and «قريبًا». A tap does nothing, so it is not a button, and a screen reader hears the two lines as one.
+- **The radio's card is stopped, always.** It shows «القرآن» with the radio's icon, the dial with the play, the station's name, «علي جابر», and one line under it.
+  - **It never says what is on air.** There is no «الآن: سورة …», no on-air dot and no outline: the app does not know what is on air yet, and does not guess.
+  - **Its line is «قريبًا»,** where the board's stopped card has «اضغط للاستماع»: a press cannot play yet, and the card does not promise it.
+  - **A press on the card, or on its dial,** says «قريبًا» in a line of confirmation for four seconds, with the lock, exactly as a closed place of the main page answers, and goes nowhere. Nothing is counted for it: the tracking plan has no event for such a press.
+  - **The two are still two targets,** as they will be: the dial's button, a whole 48, which will play in place; and the rest of the card, which will open the radio's own page (R1).
+- **A screen reader hears** the way back as «رجوع»; «تلاوة اليوم ، قريبًا» as one thing that is not a button; the radio's card as one button, «القرآن ، علي جابر ، قريبًا»; the dial's button apart from it, «شغّل الإذاعة»; and the line «قريبًا», when a press brings it, by itself, without being asked.
+- **The dock for a recitation does not show here** (ADR [0051](../adr/0051-the-player-closes-from-its-corner-and-the-dock-keeps-to-its-place.md)): ذِكر is the radio's place, not the recitation's. A recitation that is playing goes on, as on the Moon's pages. The radio's own dock shows here when it is built (the map's version 8).
+- **In the column** like every page but the reader: on a tablet the two cards share the column's 560, not the screen's width.
+
+**Not built yet, and why**
+
+- **The radio itself:** playing in place, the line that says what is on air, the outline and the dot while it plays, the dial while the sound is fetched, and the radio's own page (R1). They need the source of "now" (the map's versions 6 and 7).
+- **The page with no connection (E3):** «لا اتصال الآن» under the top bar, the dial off and «تحتاج اتصالًا». A page that plays nothing needs no connection, so it does not say that one is missing. The pieces are in the design system and join with the radio.
+- **Everything under the two cards:** the live's part with «البث المباشر», the live's card, «القادم», and «ذكّرني» with its sheet (X1) come with the live (stage 5). No frame draws the page with nothing scheduled, so until then nothing stands there, and no heading is drawn over an empty place (the map's point 31).
+- **The reciter's line (S0) and the announcement line (O8)** come with stage 5.
+- **The main page's row open,** and a way to the page from anywhere on a screen: with the version in which the radio plays.
+
+**Checked by**
+
+- `DhikrScreenTest`, which lays the real page out and reads it as a screen reader and a finger do: what each part says, which part asks for what, that nothing says what is on air, how «قريبًا» is said and when it asks to go, the cards at 200%, and the radio's card reached by scrolling on a phone on its side at 200%.
+- `DhikrViewModelTest`; and in the real shell `NavigationJourneyTest` (the row stays closed; the page opened by its key, pressed, and left by Back), `DockJourneyTest` (a recitation plays, and its dock is not on this page), `ScreenViewsTest` (the name `dhikr`).
+- Pictures, on Android and on the iPhone: light and dark at 100, 130 and 200%; on Android also at 320 dp, on a phone on its side at the three sizes, and on a tablet.
+- Not seen on a phone or an emulator: no version that is handed out can reach the page yet.
+
 ## 1. Home
 
 **Agreed 2026-11-26.**

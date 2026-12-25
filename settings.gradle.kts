@@ -59,6 +59,7 @@ include(":feature:account")
 include(":feature:quran")
 include(":feature:mushaf")
 include(":feature:shelf")
+include(":feature:dhikr")
 
 // Tooling
 include(":tooling:konsist")

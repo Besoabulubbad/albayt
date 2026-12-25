@@ -16,8 +16,14 @@ object AppEntry {
 
     internal val path: StateFlow<List<AppNavKey>?> = asked.asStateFlow()
 
-    fun openDownloads() {
-        asked.value = listOf(QuranHubKey, DownloadsKey)
+    fun openDownloads() = open(listOf(QuranHubKey, DownloadsKey))
+
+    /**
+     * Opens [path] over the main page. The app's journey tests reach a page this way while nothing on a screen opens
+     * it yet: ذِكر, until the main page's row opens.
+     */
+    internal fun open(path: List<AppNavKey>) {
+        asked.value = path
     }
 
     internal fun reached() {

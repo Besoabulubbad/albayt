@@ -32,7 +32,7 @@ The app uses a feature through its navigation entries and its Koin module; the a
 | `:feature:quran` | Q1, Q1b: the index, with the place of its third tab (Q1c). Q6, Q6b, Q6c: search. Q7: advanced search. Q10, Q10b: «التنزيلات» | Exists (named `:feature:quran-hub` until 24 December 2026) |
 | `:feature:mushaf` | Q2, Q3, Q3b to Q3d, Q5: the reader. Q4, Q4b: the player and the dock. Q8: «دراسة» | Exists; «دراسة» in stage 3 |
 | `:feature:shelf` | Q1c, Q9, E1: المرجعيات: bookmarks, notes, collections | Exists: the bookmarks and the collections as the index's third tab, the empty shelf, and one collection opened. Notes, and the shelf as a page of its own from حسابي, come with their pieces |
-| `:feature:dhikr` | W2, W2b to W2e, S0: the ذِكر page. R1, R2, R3: the radio | Stage 4 |
+| `:feature:dhikr` | W2, W2b to W2e, S0: the ذِكر page. R1, R2, R3: the radio | Exists: the page's frame, the top bar and the two cards with the radio's card stopped. No control opens it yet (the main page's row stays closed until the radio can play), so the journey tests open its key. The radio in stage 4; the live's part in stage 5 |
 | `:feature:live` | L, M and S screens: the listener, the moderator, the reciter on the phone | Stage 5 |
 | `:feature:account` | A1 to A9: حسابي, أسئلتي, settings, sign-in, «رأيك» and «الآراء», «قواعد البيت», «عن البيت», «ما نحفظه عنك» with the usage switch, the owner's page (ADR 0040) | Built: حسابي as a visitor sees it, الإعدادات (appearance, text size, the update's row), «عن البيت», the sources. Usage counts' pages next; the account in stage 5 |
 

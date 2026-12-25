@@ -13,6 +13,7 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.PrepareQuran
+import app.albayt.core.navigation.DhikrKey
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -143,6 +144,32 @@ class NavigationJourneyTest {
     }
 
     @Test
+    fun dhikr_is_built_and_closed_so_its_page_is_opened_directly_and_back_walks_home() {
+        // The main page's row stays closed until the radio can play: a tap says «قريبًا» and goes nowhere.
+        tap("ذِكر")
+        see(SOON)
+        see(QURAN)
+        gone(DHIKR_PAGE)
+
+        // The page itself is built. No control opens it yet, so it is opened over the main page as a link would.
+        AppEntry.open(listOf(DhikrKey))
+        see(DHIKR_PAGE)
+        listOf("تلاوة اليوم", "القرآن", "علي جابر").forEach(::see)
+        gone(QURAN)
+
+        // A press on the dial says «قريبًا» in a line of its own, beside the word on each card: the radio cannot
+        // play yet.
+        compose.waitUntil(WAIT) { compose.onAllNodesWithText(SOON).fetchSemanticsNodes().size == 2 }
+        compose.onNodeWithContentDescription("شغّل الإذاعة").performClick()
+        compose.waitUntil(WAIT) { compose.onAllNodesWithText(SOON).fetchSemanticsNodes().size == 3 }
+        see(DHIKR_PAGE)
+
+        back()
+        see(QURAN)
+        gone(DHIKR_PAGE)
+    }
+
+    @Test
     fun the_moon_in_the_head_opens_the_moon_page_and_back_returns() {
         // The moon joins the head once it is computed.
         val moon = hasContentDescription("القمر", substring = true)
@@ -182,6 +209,9 @@ class NavigationJourneyTest {
         const val DOWNLOADS = "التنزيلات"
         const val SEARCH = "ابحث ، أو اكتب سورة وآية"
         const val SOON = "قريبًا"
+
+        /** The title of ذِكر's own page; the main page's row is «ذِكر». */
+        const val DHIKR_PAGE = "الذكر"
         const val WAIT = 10_000L
     }
 }
