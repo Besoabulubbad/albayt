@@ -14,6 +14,7 @@ import app.albayt.core.domain.SearchQuranText
 import app.albayt.core.navigation.DownloadsKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
+import app.albayt.core.navigation.SearchDoor
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.ScreenViewModel
 import kotlinx.coroutines.launch
@@ -38,7 +39,7 @@ class QuranIndexViewModel(
     override fun handle(intent: QuranIndexIntent) = when (intent) {
         QuranIndexIntent.Back -> sendEffect(QuranIndexEffect.Back)
         is QuranIndexIntent.SelectTab -> select(intent.tab)
-        QuranIndexIntent.OpenSearch -> sendEffect(QuranIndexEffect.Navigate(MushafSearchKey()))
+        QuranIndexIntent.OpenSearch -> sendEffect(QuranIndexEffect.Navigate(MushafSearchKey(from = SearchDoor.Index)))
         QuranIndexIntent.OpenMenu -> setState { copy(menu = true) }
         QuranIndexIntent.CloseMenu -> setState { copy(menu = false) }
         QuranIndexIntent.OpenDownloads -> {

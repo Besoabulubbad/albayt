@@ -15,6 +15,12 @@ interface PageFontProvider {
      * [PageFont.Exact] the moment the page is saved. Asking for a page moves it to the front of the download.
      */
     fun font(page: Int): Flow<PageFont>
+
+    /**
+     * The same font for a verse drawn outside its page (a search result, ADR 0036), and the download's order is left
+     * as it is: a list of results on twenty pages must not take the front from the page the reader is on.
+     */
+    fun fontOutsideThePage(page: Int): Flow<PageFont>
 }
 
 /** The surah-name calligraphy font: null until it is on the device, then the font, the moment it is saved. */
@@ -54,9 +60,13 @@ internal class StorePageFontProvider(
     private val exact: suspend (page: Int) -> PageFont.Exact?,
 ) : PageFontProvider {
 
-    override fun font(page: Int): Flow<PageFont> = flow {
+    override fun font(page: Int): Flow<PageFont> = font(page, toFront = true)
+
+    override fun fontOutsideThePage(page: Int): Flow<PageFont> = font(page, toFront = false)
+
+    private fun font(page: Int, toFront: Boolean): Flow<PageFont> = flow {
         PageFontStore.requirePage(page)
-        downloader.focusOn(page)
+        if (toFront) downloader.focusOn(page)
         val ready = exact(page)
         if (ready != null) {
             emit(ready)

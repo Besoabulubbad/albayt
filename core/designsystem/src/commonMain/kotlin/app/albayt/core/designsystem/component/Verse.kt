@@ -134,7 +134,7 @@ fun VerseCard(
  * even inside an English, left-to-right screen. Every component that shows Quran text draws it through this.
  *
  * [bands] are ranges of the text to mark with a band of [band] behind the words, drawn from 30% to 80% of the line
- * as a marker pen would (the board's `.res .hl`).
+ * as a marker pen would (the board's `.res .hl`), or to [bandBottom] of it.
  *
  * The [text] is the words' own letters, which a screen reader is given as they are. Words drawn with a page font's
  * codes are not text for it: they are drawn from [PrintedWord]s, as [PrintedPage] draws them.
@@ -146,6 +146,8 @@ internal fun QuranText(
     modifier: Modifier = Modifier,
     bands: List<IntRange> = emptyList(),
     band: Color = Color.Transparent,
+    bandBottom: Float = BAND_BOTTOM,
+    onLayout: ((TextLayoutResult) -> Unit)? = null,
 ) {
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val marked = if (bands.isEmpty()) {
@@ -163,7 +165,7 @@ internal fun QuranText(
                     drawRoundRect(
                         color = band,
                         topLeft = Offset(box.left, box.top + box.height * BAND_TOP),
-                        size = Size(box.width, box.height * (BAND_BOTTOM - BAND_TOP)),
+                        size = Size(box.width, box.height * (bandBottom - BAND_TOP)),
                         cornerRadius = CornerRadius(Radius.band.toPx()),
                     )
                 }
@@ -175,7 +177,10 @@ internal fun QuranText(
             text = text,
             modifier = modifier.fillMaxWidth().then(marked),
             style = style.copy(textDirection = TextDirection.Rtl),
-            onTextLayout = { layout = it },
+            onTextLayout = {
+                layout = it
+                onLayout?.invoke(it)
+            },
         )
     }
 }
@@ -189,16 +194,16 @@ internal fun spokenVerse(names: List<String?>, words: List<String>): String =
     (names.filterNotNull() + words.joinToString(" ")).joinToString("، ")
 
 /** A verse's text and the ranges of it that matched, neighbours joined so a phrase is one band. */
-private class VerseText(val text: AnnotatedString, val matches: List<IntRange>)
+internal class VerseText(val text: AnnotatedString, val matches: List<IntRange>)
 
 /** The ayahs in order, each ayah closed by its own mark; matched words take [matched] as their colour. */
-private fun verseText(ayahs: List<VerseAyah>, matched: Color): VerseText {
+internal fun verseText(ayahs: List<VerseAyah>, matched: Color, space: String = WORD_SPACE): VerseText {
     val matches = mutableListOf<IntRange>()
     val text = buildAnnotatedString {
         ayahs.forEachIndexed { index, ayah ->
-            if (index > 0) append(WORD_SPACE)
+            if (index > 0) append(space)
             ayah.words.forEachIndexed { i, word ->
-                if (i > 0) append(WORD_SPACE)
+                if (i > 0) append(space)
                 if (i in ayah.highlighted) {
                     val start = length
                     withStyle(SpanStyle(color = matched)) { append(word) }
@@ -214,7 +219,7 @@ private fun verseText(ayahs: List<VerseAyah>, matched: Color): VerseText {
                 }
             }
             if (ayah.marker != null) {
-                append(WORD_SPACE)
+                append(space)
                 append(ayah.marker)
             }
         }
@@ -226,7 +231,7 @@ private fun verseText(ayahs: List<VerseAyah>, matched: Color): VerseText {
  * The space between the words of a verse. The Quran font's own space is drawn for a justified page and is very narrow
  * in running text, so the words would seem to touch; an en space keeps them apart as in a printed line.
  */
-private const val WORD_SPACE = " "
+internal const val WORD_SPACE = " "
 
 /** Where the marker band sits in the line's height: from 30% to 80% (the board's `.res .hl`). */
 private const val BAND_TOP = 0.3f

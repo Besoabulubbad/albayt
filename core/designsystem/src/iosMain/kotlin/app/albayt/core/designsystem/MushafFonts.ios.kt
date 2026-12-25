@@ -13,3 +13,6 @@ internal actual fun exactPageFontFamily(font: PageFont.Exact): FontFamily = Font
         data = checkNotNull(font.bytes) { "iOS draws a page font from bytes" },
     ),
 )
+
+/** The font's bytes are in memory already. */
+internal actual fun loadedPageFontFamily(font: PageFont.Exact): FontFamily? = exactPageFontFamily(font)

@@ -23,6 +23,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
@@ -70,6 +71,46 @@ fun SearchHead(title: String, modifier: Modifier = Modifier, action: TextLink? =
             }
         }
     }
+}
+
+/**
+ * The first line under the search's field (the board's `.srh` in Q6, Q6c and E2): what the search found, once
+ * ([count]: «٥٧ موضعًا في ٥٦ آية»), in `label` at the start, and at the end the chip that opens the advanced search.
+ * 16 from the screen's sides, `lineSoft` under the line from side to side. The count is a heading for screen
+ * readers; before anything is found there is none, and the chip keeps its place.
+ *
+ * The line is as tall as the chip's whole 48 target, so the target is not shared with the row under it. Where the
+ * two do not fit side by side (large text), the chip goes under the count.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun ResultsLine(count: String?, advanced: ChipChoice, modifier: Modifier = Modifier) {
+    val colors = AppTheme.colors
+    FlowRow(
+        modifier = modifier.fillMaxWidth().lineUnder(colors.lineSoft).padding(horizontal = Space.screenGutter),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        itemVerticalAlignment = Alignment.CenterVertically,
+    ) {
+        BasicText(
+            count.orEmpty(),
+            style = AppTheme.text.label.copy(color = colors.text),
+            modifier = Modifier.padding(top = Space.s4, bottom = Space.s8).semantics { if (count != null) heading() },
+        )
+        Chip(advanced.label, advanced.selected, advanced.onClick, icon = AppIcon.SearchOptions, action = true)
+    }
+}
+
+/**
+ * The line that closes a list of results (the board's Q6): its words in `caption` and `textMuted`, in the middle,
+ * 10 above and under («تتابع النتائج بترتيب المصحف»).
+ */
+@Composable
+fun ResultsEnd(text: String, modifier: Modifier = Modifier) {
+    BasicText(
+        text,
+        style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted, textAlign = TextAlign.Center),
+        modifier = modifier.fillMaxWidth().padding(horizontal = Space.s20, vertical = Space.s10),
+    )
 }
 
 /**
@@ -175,7 +216,7 @@ private fun SlimRow(
  * `lineSoft` along the bottom, inside the component's own height, as the board's rows have it (a `border-bottom` in
  * a border box): the content keeps clear of the line.
  */
-private fun Modifier.lineUnder(color: Color): Modifier = this
+internal fun Modifier.lineUnder(color: Color): Modifier = this
     .drawBehind {
         val line = Border.hairline.toPx()
         drawRect(color, topLeft = Offset(0f, size.height - line), size = size.copy(height = line))

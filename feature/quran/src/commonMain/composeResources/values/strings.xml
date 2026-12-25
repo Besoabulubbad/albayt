@@ -75,10 +75,11 @@
     <string name="search_nothing_hint">جرّب كلمات أقل، أو تأكّد من الكتابة.</string>
     <string name="search_error">تعذّر البحث الآن.</string>
     <string name="search_listen">استمع</string>
-    <!-- The line at the end of a result: «السورة ٢ ، البقرة ، الصفحة ٤٢ ، الجزء ٣» -->
+    <!-- The line under a result's verse: «السورة ٢ ، البقرة ١٥٣ ، الصفحة ٢٣» -->
     <string name="search_surah_number">السورة %1$s</string>
     <string name="search_page">الصفحة %1$s</string>
-    <string name="search_juz">الجزء %1$s</string>
+    <!-- Under the last result (design v10 Q6) -->
+    <string name="search_results_end">تتابع النتائج بترتيب المصحف</string>
 
     <!-- «بحث متقدم» (design v9 Q7) -->
     <string name="advanced_title">بحث متقدم</string>

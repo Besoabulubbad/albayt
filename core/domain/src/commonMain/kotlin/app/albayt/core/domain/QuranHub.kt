@@ -5,12 +5,15 @@ import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.data.SearchHistoryRepository
 import app.albayt.core.model.Ayah
 import app.albayt.core.model.AyahKey
+import app.albayt.core.model.PageFont
 import app.albayt.core.model.Surah
+import app.albayt.core.model.TextForm
 import app.albayt.core.model.WordRange
 import app.albayt.core.quran.AyahMatch
 import app.albayt.core.quran.ContentReader
 import app.albayt.core.quran.ManualQuery
 import app.albayt.core.quran.MushafAlignment
+import app.albayt.core.quran.PlainVerse
 import app.albayt.core.quran.QuranReader
 import app.albayt.core.quran.QuranSearch
 import app.albayt.core.quran.QuranText
@@ -137,10 +140,34 @@ class PrepareQuran(
 }
 
 /**
- * A result ready to draw: the ayah (with its page), its surah's name, its [juz], and the Mushaf words to highlight
- * (0-based).
+ * A result ready to draw in any form of a list's verses ([TextForm], ADR 0050): the ayah (its page and its Mushaf
+ * words) and its surah's name. The same ranges of the search are placed three times: on the Mushaf's words for the
+ * printed form ([highlighted], 0-based), on the ayah's ordinary text as the data holds it ([marked]), and on that
+ * text with its marks hidden ([bare]).
  */
-data class FoundAyah(val ayah: Ayah, val surahName: String, val highlighted: Set<Int>, val juz: Int)
+data class FoundAyah(
+    val ayah: Ayah,
+    val surahName: String,
+    val highlighted: Set<Int>,
+    val marked: LitWords,
+    val bare: LitWords,
+)
+
+/** A verse's [words] in order as ordinary text, and those of them (0-based) the search matched ([lit]). */
+data class LitWords(val words: List<String>, val lit: Set<Int>)
+
+internal fun PlainVerse.Text.toLitWords() = LitWords(words, lit)
+
+/**
+ * How a list of verses is drawn (ADR 0050): the [form] the person chose in «عرض الآيات وأسماء السور», as it
+ * changes, and for the printed form the [font] of a page ([VerseFonts]). The search's results are the first list
+ * to read it.
+ */
+class VerseListLook(settings: AppSettings, private val fonts: VerseFonts) {
+    val form: Flow<TextForm> = settings.textForm
+
+    fun font(page: Int): Flow<PageFont> = fonts.font(page)
+}
 
 /** The ladder's steps (docs/specs/search-rules.md §5), in order from the narrowest. */
 enum class SearchLevel { AsWritten, AllWords, AllForms, Root, NearSpelling }
@@ -263,7 +290,10 @@ class SearchQuranText(
     suspend fun advanced(text: String, choices: AdvancedSearch, typing: Boolean): AppResult<AdvancedAnswer> =
         withContext(dispatchers.default) { chosen(text, choices, typing) }
 
-    /** [hits] as words to draw, with each content-word range highlighted on the Mushaf words that show it. */
+    /**
+     * [hits] as words to draw, in every form: each content-word range lit on the Mushaf words that show it, and on
+     * the ayah's own words as ordinary text.
+     */
     suspend fun show(hits: List<AyahHit>): AppResult<List<FoundAyah>> =
         withContext(dispatchers.default) { found(hits) }
 
@@ -279,8 +309,14 @@ class SearchQuranText(
                 val highlighted = hit.ranges.flatMap { range ->
                     MushafAlignment.mushafPositions(range, contentWords).map { it - 1 }
                 }.toSet()
-                val juz = quran.juz(hit.key).orReturn { return it }
-                FoundAyah(ayah, names.getValue(hit.key.surah), highlighted, juz)
+                val marked = PlainVerse.of(hit.key, ayah.tanzilText, opening, hit.ranges)
+                FoundAyah(
+                    ayah = ayah,
+                    surahName = names.getValue(hit.key.surah),
+                    highlighted = highlighted,
+                    marked = marked.toLitWords(),
+                    bare = marked.withoutMarks().toLitWords(),
+                )
             },
         )
     }

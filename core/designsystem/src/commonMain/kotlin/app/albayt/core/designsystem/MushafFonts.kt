@@ -66,3 +66,10 @@ internal expect fun fontFamilyOf(identity: String, file: String?, bytes: ByteArr
 
 /** The page's own font as a family; platform-specific because Android draws files and iOS draws bytes. */
 internal expect fun exactPageFontFamily(font: PageFont.Exact): FontFamily
+
+/**
+ * The page's own font, read now and held: drawing with it never goes back to its file. Null when the file is no
+ * longer there (Android keeps only the latest pages' files): the caller then draws with Digital Khatt. It reads a
+ * file, so it is called off the main thread where that can be ([rememberPageFontFamilies]).
+ */
+internal expect fun loadedPageFontFamily(font: PageFont.Exact): FontFamily?

@@ -26,25 +26,27 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.unit.offset
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.ChipChoice
 import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.IconButton
 import app.albayt.core.designsystem.component.ModalSheet
 import app.albayt.core.designsystem.component.OpenPlaceRow
+import app.albayt.core.designsystem.component.PageFontFamilies
 import app.albayt.core.designsystem.component.RecentSearchRow
-import app.albayt.core.designsystem.component.ResultsHeader
+import app.albayt.core.designsystem.component.ResultRow
+import app.albayt.core.designsystem.component.ResultVerse
+import app.albayt.core.designsystem.component.ResultsEnd
+import app.albayt.core.designsystem.component.ResultsLine
 import app.albayt.core.designsystem.component.SearchField
 import app.albayt.core.designsystem.component.SearchFieldLabels
 import app.albayt.core.designsystem.component.SearchHead
 import app.albayt.core.designsystem.component.SmartLine
 import app.albayt.core.designsystem.component.StepChips
 import app.albayt.core.designsystem.component.TextLink
-import app.albayt.core.designsystem.component.VerseCard
+import app.albayt.core.designsystem.component.rememberPageFontFamilies
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.FoundAyah
@@ -53,9 +55,12 @@ import app.albayt.core.domain.SearchLevel
 import app.albayt.core.domain.TypedPlace
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.model.PageFont
+import app.albayt.core.model.TextForm
 import app.albayt.core.ui.Plural
 import app.albayt.core.ui.pluralString
 import app.albayt.feature.quran.resources.Res
+import app.albayt.feature.quran.resources.advanced_title
 import app.albayt.feature.quran.resources.quran_retry
 import app.albayt.feature.quran.resources.quran_search_placeholder
 import app.albayt.feature.quran.resources.search_ayah_of
@@ -70,7 +75,6 @@ import app.albayt.feature.quran.resources.search_did_you_mean
 import app.albayt.feature.quran.resources.search_dropped
 import app.albayt.feature.quran.resources.search_error
 import app.albayt.feature.quran.resources.search_forget_one
-import app.albayt.feature.quran.resources.search_juz
 import app.albayt.feature.quran.resources.search_nothing
 import app.albayt.feature.quran.resources.search_nothing_hint
 import app.albayt.feature.quran.resources.search_open_ayah
@@ -88,6 +92,7 @@ import app.albayt.feature.quran.resources.search_places_other
 import app.albayt.feature.quran.resources.search_places_two
 import app.albayt.feature.quran.resources.search_places_zero
 import app.albayt.feature.quran.resources.search_recent
+import app.albayt.feature.quran.resources.search_results_end
 import app.albayt.feature.quran.resources.search_step_all_forms
 import app.albayt.feature.quran.resources.search_step_all_words
 import app.albayt.feature.quran.resources.search_step_root
@@ -96,9 +101,10 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Search, stateless (design v9 Q6, Q7; design v10 Q6c and Q6b): the field and «بحث متقدم»; before typing, the recent
- * searches, each removable; then the row that opens the place typed («22:21», «بقرة ٤٠»), or the count and full
- * verses with every match highlighted.
+ * Search, stateless (design v10 Q6, Q6c and Q6b; the advanced search is still design v9's Q7): the field; under it
+ * one line with what was found and «بحث متقدم»; before typing, the recent searches, each removable; then the row
+ * that opens the place typed («22:21», «بقرة ٤٠»), and the results as flat rows, each the whole verse with every
+ * match lit, in the form chosen in الإعدادات (ADR 0050).
  */
 @Composable
 fun SearchScreen(
@@ -157,18 +163,12 @@ private fun Results(
     onIntent: (SearchIntent) -> Unit,
     modifier: Modifier,
 ) {
-    LazyColumn(
-        modifier = modifier.fillMaxWidth(),
-        state = list,
-        contentPadding = PaddingValues(
-            start = Space.screenGutter,
-            end = Space.screenGutter,
-            bottom = Space.s16,
-        ),
-        verticalArrangement = Arrangement.spacedBy(Space.s12),
-    ) {
+    // Each page's font is read once and held while the results are on screen, not once for each row.
+    val fonts = rememberPageFontFamilies(state.fonts.values)
+    // Flat, from one side of the screen to the other (the board's Q6): each part keeps its own 16 from the sides.
+    LazyColumn(modifier = modifier.fillMaxWidth(), state = list, contentPadding = PaddingValues(bottom = Space.s16)) {
         item(key = "field") { Field(state, field, onIntent) }
-        item(key = "advanced") { AdvancedEntry(state, format, onIntent) }
+        item(key = "first") { FirstLine(state, format, onIntent) }
         if (state.panelOpen && state.advanced != null) {
             item(key = "panel") { AdvancedPanel(state, state.advanced, format, onIntent) }
         }
@@ -176,9 +176,9 @@ private fun Results(
         when {
             state.query.isBlank() -> if (!state.panelOpen) recent(state, onIntent)
             state.failed -> item { Failed(onIntent) }
-            answer != null -> results(state, answer, format, onIntent)
+            answer != null -> results(state, answer, format, fonts, onIntent)
             // Under the open choices only their count is said, on the button.
-            state.found != null -> if (!state.panelOpen) advancedResults(state, state.found, format, onIntent)
+            state.found != null -> if (!state.panelOpen) advancedResults(state, state.found, format, fonts, onIntent)
         }
     }
 }
@@ -195,7 +195,10 @@ private fun Field(state: SearchUiState, focus: FocusRequester, onIntent: (Search
             focusedOnce = true
         }
     }
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = Space.s8)) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.padding(start = Space.screenGutter, end = Space.screenGutter, top = Space.s8),
+    ) {
         IconButton(AppIcon.Back, stringResource(Res.string.search_back), { onIntent(SearchIntent.Back) })
         SearchField(
             value = state.query,
@@ -220,7 +223,7 @@ private fun LazyListScope.recent(
 ) {
     if (state.recent.isEmpty()) return
     item(key = "recent") {
-        Column(Modifier.toTheSides()) {
+        Column {
             SearchHead(
                 stringResource(Res.string.search_recent),
                 action = TextLink(stringResource(Res.string.search_clear_recent)) {
@@ -241,20 +244,11 @@ private fun LazyListScope.recent(
     }
 }
 
-/**
- * Lets a flat row reach the screen's sides through the list's own gutter: the board's slim rows and their lines run
- * from side to side, while the cards of the results keep 16 from the sides until they are flat too.
- */
-private fun Modifier.toTheSides(): Modifier = layout { measurable, constraints ->
-    val gutter = Space.screenGutter.roundToPx()
-    val wide = measurable.measure(constraints.offset(horizontal = 2 * gutter))
-    layout(wide.width - 2 * gutter, wide.height) { wide.place(-gutter, 0) }
-}
-
 private fun LazyListScope.results(
     state: SearchUiState,
     answer: SearchAnswer,
     format: AppFormatter,
+    fonts: PageFontFamilies,
     onIntent: (SearchIntent) -> Unit,
 ) {
     answer.place?.let { place -> item(key = "place") { Place(place, state, format, onIntent) } }
@@ -263,14 +257,26 @@ private fun LazyListScope.results(
         return
     }
     item(key = "explanation") { Explanation(state, answer, format, onIntent) }
-    found(state, format, onIntent)
+    found(state, format, fonts, onIntent)
 }
 
-/** The verses loaded so far; the next ones load as the last of these comes near. */
-internal fun LazyListScope.found(state: SearchUiState, format: AppFormatter, onIntent: (SearchIntent) -> Unit) {
-    items(state.shown, key = { it.ayah.key.toString() }) { found -> Result(found, format, onIntent) }
+/**
+ * The verses loaded so far, each a flat row in the form the person chose; the next ones load as the last of these
+ * comes near. Under the last verse of all, the line that says how they are ordered.
+ */
+internal fun LazyListScope.found(
+    state: SearchUiState,
+    format: AppFormatter,
+    fonts: PageFontFamilies,
+    onIntent: (SearchIntent) -> Unit,
+) {
+    items(state.shown, key = { it.ayah.key.toString() }, contentType = { state.form }) { found ->
+        Result(found, state, format, fonts, onIntent)
+    }
     if (state.hasMore && state.shown.size >= SearchViewModel.PAGE) {
         item(key = "more${state.shown.size}") { LaunchedEffect(Unit) { onIntent(SearchIntent.More) } }
+    } else if (!state.hasMore && state.shown.size > 1) {
+        item(key = "end") { ResultsEnd(stringResource(Res.string.search_results_end)) }
     }
 }
 
@@ -292,7 +298,7 @@ private fun Place(place: TypedPlace, state: SearchUiState, format: AppFormatter,
         is TypedPlace.Hizb -> stringResource(Res.string.search_open_hizb, format.digits(place.number))
         is TypedPlace.Chapter -> stringResource(Res.string.search_open_surah, surah)
     }
-    Column(Modifier.toTheSides()) {
+    Column {
         OpenPlaceRow(title, { onIntent(SearchIntent.OpenPlace) }, meta = placeMeta(place, state.placeFacts, format))
         if (state.answer?.level == null) {
             BasicText(
@@ -322,7 +328,41 @@ private fun placeMeta(place: TypedPlace, facts: PlaceFacts?, format: AppFormatte
     is TypedPlace.Page -> null
 }
 
-/** The count; how the search was widened, if it was; and for words found as typed, the wider reading beside it. */
+/**
+ * The screen's first line, under the field (the board's Q6): what was found, once, and «بحث متقدم» at its end, where
+ * it stays whatever is typed. While the advanced search is in use the chip is lit, and under the line are its
+ * conditions and the way back to the simple search.
+ */
+@Composable
+private fun FirstLine(state: SearchUiState, format: AppFormatter, onIntent: (SearchIntent) -> Unit) {
+    val focus = LocalFocusManager.current
+    Column {
+        ResultsLine(
+            count = count(state, format),
+            advanced = ChipChoice(stringResource(Res.string.advanced_title), selected = state.advanced != null) {
+                focus.clearFocus() // the keyboard makes room for the choices
+                onIntent(SearchIntent.ToggleAdvanced)
+            },
+        )
+        AdvancedInUse(state, format, onIntent)
+    }
+}
+
+/** «٤ آيات», or for one word «١٢ موضعًا في ١٢ آية»: said while there are results under the line, and only then. */
+@Composable
+private fun count(state: SearchUiState, format: AppFormatter): String? {
+    if (state.query.isBlank() || state.panelOpen) return null
+    if (state.failed || state.hits.isEmpty()) return null
+    val answer = state.answer
+    return when {
+        state.found != null -> countLine(state.found.places, state.hits.size, format)
+        // A place typed and nothing else is its row alone: there is no list to count.
+        answer?.level == null -> null
+        else -> countLine(answer.places?.takeIf { state.level == answer.level }, state.hits.size, format)
+    }
+}
+
+/** How the search was widened, if it was; and for words found as typed, the wider reading beside it. */
 @Composable
 private fun Explanation(
     state: SearchUiState,
@@ -333,18 +373,15 @@ private fun Explanation(
     val level = state.level ?: return
     val line = explanationLine(answer, level, oneWord = !state.query.trim().contains(' '))
     val chips = simpleChips(state, answer, level, format, onIntent)
-    Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
+    if (line == null && chips.isEmpty() && answer.dropped.isEmpty()) return
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = Space.screenGutter, vertical = Space.s8),
+        verticalArrangement = Arrangement.spacedBy(Space.s8),
+    ) {
         if (line != null) SmartLine(line, emptyList())
-        ResultsHeader(countLine(state, answer, level, format))
         if (chips.isNotEmpty()) StepChips(chips)
-        if (answer.dropped.isNotEmpty()) ResultsHeader(stringResource(Res.string.search_dropped))
+        if (answer.dropped.isNotEmpty()) Note(stringResource(Res.string.search_dropped))
     }
-}
-
-/** «٤ آيات», or for one word at the step it stopped at, «١٢ موضعًا في ١٢ آية». */
-@Composable
-private fun countLine(state: SearchUiState, answer: SearchAnswer, level: SearchLevel, format: AppFormatter): String {
-    return countLine(answer.places?.takeIf { level == answer.level }, state.hits.size, format)
 }
 
 @Composable
@@ -404,30 +441,41 @@ private fun stepLine(level: SearchLevel): StringResource? = when (level) {
 }
 
 /**
- * A result: the full verse with every match highlighted and the Mushaf's own end mark, then where it is: «السورة ٢ ،
- * البقرة ، الصفحة ٤٢ ، الجزء ٣» (owner, 2026-12-03). Tapping opens it in the Mushaf.
+ * A result: the whole verse in the form the person chose (ADR 0050), with every match lit, then where it is: «السورة
+ * ٢ ، البقرة ١٥٣ ، الصفحة ٢٣». Tapping opens it in the Mushaf. A screen reader hears where it is and then the
+ * verse's own words with their marks, whichever form is drawn.
  */
 @Composable
-private fun Result(found: FoundAyah, format: AppFormatter, onIntent: (SearchIntent) -> Unit) {
-    val key = found.ayah.key
-    VerseCard(
-        ref = null,
-        words = found.ayah.words.filterNot { it.isAyahEnd }.map { it.text },
-        highlighted = found.highlighted,
-        marker = found.ayah.words.lastOrNull { it.isAyahEnd }?.text,
-        details = format.parts(
-            stringResource(Res.string.search_surah_number, format.digits(key.surah)),
-            found.surahName,
-            stringResource(Res.string.search_page, format.digits(found.ayah.page)),
-            stringResource(Res.string.search_juz, format.digits(found.juz)),
+private fun Result(
+    found: FoundAyah,
+    state: SearchUiState,
+    format: AppFormatter,
+    fonts: PageFontFamilies,
+    onIntent: (SearchIntent) -> Unit,
+) {
+    val ayah = found.ayah
+    val verse = when (state.form) {
+        TextForm.Bare -> ResultVerse.Text(found.bare.words, found.bare.lit)
+        TextForm.Marked -> ResultVerse.Text(found.marked.words, found.marked.lit)
+        TextForm.Printed ->
+            ResultVerse.Printed(ayah.words, found.highlighted, ayah.page, state.fonts[ayah.page] ?: PageFont.Fallback)
+    }
+    ResultRow(
+        verse = verse,
+        place = format.parts(
+            stringResource(Res.string.search_surah_number, format.digits(ayah.key.surah)),
+            format.reference(found.surahName, ayah.key.ayah),
+            stringResource(Res.string.search_page, format.digits(ayah.page)),
         ),
-        onClick = { onIntent(SearchIntent.OpenAyah(key.toString())) },
+        spoken = remember(found) { found.marked.words.joinToString(" ") },
+        onClick = { onIntent(SearchIntent.OpenAyah(ayah.key.toString())) },
+        fonts = fonts,
     )
 }
 
 @Composable
 private fun Nothing() {
-    Box(Modifier.fillMaxWidth().padding(top = Space.s24)) {
+    Box(Modifier.fillMaxWidth().padding(start = Space.screenGutter, end = Space.screenGutter, top = Space.s24)) {
         EmptyState(
             title = stringResource(Res.string.search_nothing),
             body = stringResource(Res.string.search_nothing_hint),
@@ -440,6 +488,7 @@ private fun Nothing() {
 @Composable
 private fun Failed(onIntent: (SearchIntent) -> Unit) {
     EmptyState(
+        modifier = Modifier.padding(horizontal = Space.screenGutter),
         title = stringResource(Res.string.search_error),
         body = null,
         action = stringResource(Res.string.quran_retry),

@@ -51,6 +51,12 @@
     <string name="update_brings">في هذا الإصدار</string>
     <string name="early_versions">النسخ المبكرة</string>
     <string name="early_versions_text">تصلك كل نسخة قبل الجميع ، فتكثر التحديثات.</string>
+    <!-- «عرض الآيات وأسماء السور» (owner, 24 December 2026; ADR 0050): the form of Quran text outside the page -->
+    <string name="settings_form">عرض الآيات وأسماء السور</string>
+    <string name="settings_form_printed">رسم المصحف</string>
+    <string name="settings_form_marked">نص مشكول</string>
+    <string name="settings_form_bare">نص بلا تشكيل</string>
+    <string name="settings_form_about">كيف تُعرض أسماء السور، والآيات في نتائج البحث وفي القوائم. صفحة المصحف تبقى كما طُبعت.</string>
     <string name="settings_month">بداية الشهر</string>
     <string name="settings_month_crescent">من الهلال</string>
     <string name="settings_month_full">من البدر</string>

@@ -22,6 +22,8 @@ import org.koin.compose.koinInject
  *
  * - Nothing is drawn before both are read from the device, so the app never opens in one look and jumps to another,
  *   and neither does the page. [onReady] is called once they are known; Android keeps its splash until then.
+ * - The look carries the form of Quran text outside the page (ADR 0050); the design system's own drawing of a
+ *   surah's name reads it from the theme, so no screen passes it on.
  * - «لون الصفحة» sets the page's paper and ink alone. The theme carries them, so the reader's page and the ground the
  *   shell draws behind the phone's bars in the reader are one colour, from one place.
  */
@@ -43,8 +45,13 @@ fun App(modifier: Modifier = Modifier, onReady: () -> Unit = {}) {
         Appearance.Light -> ThemeMode.Light
         Appearance.Dark -> ThemeMode.Dark
     }
-    val still = koinInject<MotionSettings>().reduceMotion
-    AppTheme(mode = mode, pageColor = pageColor, textScale = chosen.textScale, reducedMotion = still) {
+    AppTheme(
+        mode = mode,
+        pageColor = pageColor,
+        textScale = chosen.textScale,
+        textForm = chosen.textForm,
+        reducedMotion = koinInject<MotionSettings>().reduceMotion,
+    ) {
         AppScaffold(modifier, chosen.appearance)
     }
 }
