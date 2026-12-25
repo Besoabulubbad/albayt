@@ -33,6 +33,8 @@ So the rules are tested once, in the open, and then tested again from outside.
 
 ### 1. Rules
 
+Built in `:core:live`, with the rules themselves written out in [live-rules.md](../specs/live-rules.md). Its tests are a table of every request in every state by every kind of person (`LiveTableTest`: a request, a state or a kind with no row fails it), each rule below on its own (`LiveRulesTest`), the promises as properties (`LivePromisesTest`: after every sequence of two requests from each of six states of a small live, and through generated sequences of two hundred events with time, drops and changes of role), the roles (`RolesTest`) and the request to become a reciter (`ReciterRequestsTest`).
+
 Checked for every sequence of events a small live can produce (a reciter, two moderators, a few members, a visitor), and by generated sequences for larger ones:
 
 - **State:** only the reciter changes between تلاوة and استراحة, and ends the live.
