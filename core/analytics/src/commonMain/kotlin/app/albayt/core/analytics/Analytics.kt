@@ -100,9 +100,9 @@ class Analytics(
     initialConsent: AnalyticsConsent = AnalyticsConsent.Unknown,
     private val waiting: WaitingProblems = NoWaitingProblems,
     private val switchReadApart: Boolean = false,
-    private val unlinkedSink: UnlinkedSink = NoUnlinkedSink,
     /** The person held a role when the app last knew: nothing is counted from the first moment (rule 6). */
     heldRole: Boolean = false,
+    private val unlinkedSink: UnlinkedSink = NoUnlinkedSink,
 ) {
 
     private val consentState = MutableStateFlow(initialConsent)
