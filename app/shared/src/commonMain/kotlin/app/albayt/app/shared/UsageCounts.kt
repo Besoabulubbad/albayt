@@ -22,6 +22,7 @@ import app.albayt.core.analytics.TextFormCode
 import app.albayt.core.analytics.TextScaleCode
 import app.albayt.core.analytics.ThemeCode
 import app.albayt.core.analytics.UserProperty
+import app.albayt.core.common.Problems
 import app.albayt.core.common.underNet
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.HeadNotice
@@ -205,11 +206,11 @@ internal fun usageLine(navigator: Navigator): (@Composable () -> Unit)? {
             title = stringResource(Res.string.shell_usage_title),
             text = stringResource(Res.string.shell_usage_text),
             first = LineAction(stringResource(Res.string.shell_usage_open)) {
-                scope.launch { underNet { usage.lineAnswered() } }
+                scope.launch { underNet { usage.lineAnswered() }?.let(Problems::unanswered) }
                 navigator.goTo(WhatWeKeepKey)
             },
             second = LineAction(stringResource(Res.string.shell_usage_ok)) {
-                scope.launch { underNet { usage.lineAnswered() } }
+                scope.launch { underNet { usage.lineAnswered() }?.let(Problems::unanswered) }
             },
         )
     }

@@ -120,6 +120,54 @@ class FirebaseSinkTest {
     }
 
     @Test
+    fun `an install firebase could not name stays owed and is asked for again at the next start`() = runTest {
+        val asked = mutableListOf<String>()
+        val first = sink(asked = { true })
+        counting.install = INSTALL
+        counting.cannotSay = true
+        first.forgetThisPhone()
+        testScheduler.advanceUntilIdle()
+        assertTrue(waiting.owed, "the deletion «ما نحفظه عنك» promises is still owed")
+        assertTrue(waiting.all().isEmpty())
+
+        // The next start: Firebase can say it now.
+        counting.cannotSay = false
+        sink(asked = {
+            asked += it
+            true
+        })
+        testScheduler.advanceUntilIdle()
+        assertEquals(listOf(INSTALL), asked)
+        assertFalse(waiting.owed)
+        assertTrue(waiting.all().isEmpty())
+    }
+
+    @Test
+    fun `a caught error reaches crash reporting as its kind and its place with none of its words`() = runTest {
+        val sink = sink(asked = { true })
+        val typed = "ورد الصباح"
+        val cause = IllegalStateException("no ayah 2:286 in collection «$typed»")
+        val error = IllegalArgumentException("page 44, searched: $typed", cause)
+        error.addSuppressed(RuntimeException("while closing 2:255 for $typed"))
+
+        sink.report(error)
+
+        val reported = counting.recorded.single()
+        var depth: Throwable? = reported
+        val written = StringBuilder(reported.stackTraceToString())
+        while (depth != null) {
+            written.append(depth.message)
+            assertTrue(depth.suppressedExceptions.isEmpty(), "a suppressed error is never carried")
+            depth = depth.cause
+        }
+        listOf("44", "2:286", "2:255", typed, "page", "searched", "collection", "closing").forEach { word ->
+            assertFalse(word in written, "«$word» is still in the report")
+        }
+        assertTrue("IllegalArgumentException" in reported.message.orEmpty(), "the kind of error is what is left")
+        assertTrue("IllegalStateException" in reported.cause?.message.orEmpty(), "and the kind of its cause")
+    }
+
+    @Test
     fun `only an install's number is ever kept or sent`() = runTest {
         val asked = mutableListOf<String>()
         val sink = sink(asked = {
@@ -193,9 +241,17 @@ class FirebaseSinkTest {
             order += "drop"
         }
 
-        override fun forget(taken: (install: String?) -> Unit) {
+        /** Firebase cannot say the install's number now. */
+        var cannotSay = false
+        val recorded = mutableListOf<Wordless>()
+
+        override fun forget(taken: (install: String?) -> Unit, later: () -> Unit) {
             forgotten++
-            taken(install)
+            if (cannotSay) later() else taken(install)
+        }
+
+        override fun record(error: Wordless) {
+            recorded += error
         }
     }
 

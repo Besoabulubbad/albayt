@@ -8,8 +8,11 @@ import app.albayt.core.common.ProblemReport
 import app.albayt.core.common.Problems
 import app.albayt.core.testing.expectingFailure
 import app.albayt.core.testing.runAppTest
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,6 +26,7 @@ import kotlin.test.assertTrue
  * "something the app did not expect" and does not end the process; a cancelled job stays cancelled; and in a test
  * that did not plant it, the exception still fails the test.
  */
+@OptIn(ExperimentalCoroutinesApi::class)
 class ScreenNetTest {
 
     private data class PageState(val text: String? = null, val problem: Problem? = null) : UiState
@@ -44,6 +48,72 @@ class ScreenNetTest {
         }
 
         override fun failed(cause: Cause) = setState { copy(problem = Problem.of(cause)) }
+    }
+
+    /** A screen that has no words of its own for a failure: it does not override `failed`. */
+    private class SilentViewModel : ScreenViewModel<PageState, PageIntent, NoEffect>(PageState()) {
+        override fun handle(intent: PageIntent) {
+            when (intent) {
+                is PageIntent.Read -> launch(intent.twiceIsSafe) {
+                    val text = intent.work()
+                    setState { copy(text = text) }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun a_failure_no_screen_answers_is_handed_to_the_shell_to_be_said() = runAppTest {
+        val heard = mutableListOf<Cause>()
+        val listening = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            Problems.unanswered.collect { heard += it }
+        }
+        val page = SilentViewModel()
+        expectingFailure {
+            page.onIntent(PageIntent.Read({ error("a press that did nothing") }))
+            advanceUntilIdle()
+        }
+        assertEquals(listOf(Cause.Unexpected), heard, "nothing the net takes is silent")
+        // A failure that says its kind is said as that cause.
+        spreading {
+            page.onIntent(PageIntent.Read({ throw AppFailure(AppError.Offline) }))
+            advanceUntilIdle()
+        }
+        assertEquals(listOf(Cause.Unexpected, Cause.Offline), heard)
+        listening.cancel()
+    }
+
+    @Test
+    fun a_screen_that_says_its_own_failure_hands_nothing_to_the_shell() = runAppTest {
+        val heard = mutableListOf<Cause>()
+        val listening = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            Problems.unanswered.collect { heard += it }
+        }
+        val page = PageViewModel()
+        expectingFailure {
+            page.onIntent(PageIntent.Read({ error("the page says this itself") }))
+            advanceUntilIdle()
+        }
+        assertEquals(Problem.NeedsPerson(Cause.Unexpected), page.state.value.problem)
+        assertEquals(emptyList(), heard, "no second line")
+        listening.cancel()
+    }
+
+    @Test
+    fun work_the_net_mended_by_itself_is_never_said() = runAppTest {
+        val heard = mutableListOf<Cause>()
+        val listening = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            Problems.unanswered.collect { heard += it }
+        }
+        val page = SilentViewModel()
+        var tries = 0
+        spreading {
+            page.onIntent(PageIntent.Read({ if (++tries == 1) error("the first try") else "read" }, twiceIsSafe = true))
+            advanceUntilIdle()
+        }
+        assertEquals("read", page.state.value.text)
+        assertEquals(emptyList(), heard)
+        listening.cancel()
     }
 
     @Test
@@ -117,12 +187,13 @@ class ScreenNetTest {
         val page = PageViewModel()
         var tries = 0
         val failsOnce: suspend () -> String = { if (++tries == 1) error("the first try") else "read" }
-        expectingFailure {
+        val handed = spreading {
             page.onIntent(PageIntent.Read(failsOnce, twiceIsSafe = true))
             advanceUntilIdle()
         }
         assertEquals(PageState(text = "read"), page.state.value, "the second try mended it, and nothing was said")
         assertEquals(2, tries)
+        assertEquals(emptyList(), handed, "what the app mended by itself is no problem: it is handed to nobody")
 
         tries = 0
         expectingFailure {

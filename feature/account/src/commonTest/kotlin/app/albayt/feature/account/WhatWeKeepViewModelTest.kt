@@ -7,6 +7,7 @@ import app.albayt.core.domain.UsageCounting
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.NoAppUpdates
+import app.albayt.core.testing.FakeKeptApart
 import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.runAppTest
 import app.cash.turbine.test
@@ -40,7 +41,7 @@ class WhatWeKeepViewModelTest {
     private val prefs = Prefs()
 
     private fun viewModel(sink: RecordingSink = sent, updates: AppUpdates = NoAppUpdates(AppVersion(1000, "1.0"))) =
-        WhatWeKeepViewModel(UsageCounting(Analytics(sink), UsageStore(prefs)), updates)
+        WhatWeKeepViewModel(UsageCounting(Analytics(sink), UsageStore(prefs, FakeKeptApart())), updates)
 
     @Test
     fun only_the_app_that_updates_itself_and_has_firebase_says_it_is_told_of_new_versions() = runAppTest {
@@ -68,13 +69,13 @@ class WhatWeKeepViewModelTest {
         assertEquals(false, viewModel.state.value.counting)
         assertEquals(false, sent.enabled)
         assertEquals(1, sent.forgotten)
-        assertTrue(UsageStore(prefs).turnedOff())
+        assertTrue(UsageStore(prefs, FakeKeptApart()).turnedOff())
 
         viewModel.onIntent(WhatWeKeepIntent.Count(true))
         testScheduler.runCurrent()
         assertEquals(true, viewModel.state.value.counting)
         assertEquals(true, sent.enabled)
-        assertFalse(UsageStore(prefs).turnedOff())
+        assertFalse(UsageStore(prefs, FakeKeptApart()).turnedOff())
     }
 
     @Test

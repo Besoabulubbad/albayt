@@ -5,6 +5,7 @@ import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
+import app.albayt.core.common.Problems
 import app.albayt.core.data.PreferencesRepository
 import app.albayt.core.data.SearchHistoryRepository
 import app.albayt.core.domain.AdvancedSearch
@@ -57,10 +58,13 @@ import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.expectingFailure
 import app.albayt.core.testing.runAppTest
 import app.cash.turbine.test
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -140,7 +144,12 @@ class SearchViewModelTest {
         override suspend fun remove(query: SearchQuery) {
             saved.value = saved.value - query
         }
+
+        /** While set, the recent searches cannot be forgotten: forgetting throws what nothing catches. */
+        var cannotForget = false
+
         override suspend fun clear() {
+            check(!cannotForget) { "the recent searches cannot be forgotten" }
             saved.value = emptyList()
         }
     }
@@ -397,7 +406,11 @@ class SearchViewModelTest {
         }
         model.onIntent(SearchIntent.Back)
         assertTrue(model.state.value.failed)
-        assertEquals(listOf("screen_state{screen_name=search, state=error}"), sent.events)
+        assertEquals(
+            listOf("screen_state{screen_name=search, state=error}", "problem{kind=unexpected, part=search}"),
+            sent.events,
+            "where people stop, once in a visit; and why, once in a run. Never the words",
+        )
     }
 
     @Test
@@ -429,12 +442,34 @@ class SearchViewModelTest {
             assertEquals(listOf(search.breaks?.message), handed, "handed to the one place, once")
         }
         assertEquals(Problem.NeedsPerson(Cause.Unexpected), model.state.value.problem)
-        assertEquals(listOf("screen_state{screen_name=search, state=error}"), sent.events)
+        assertEquals(
+            listOf("screen_state{screen_name=search, state=error}", "problem{kind=unexpected, part=search}"),
+            sent.events,
+        )
         search.breaks = null
         model.onIntent(SearchIntent.Submit)
         testScheduler.advanceUntilIdle()
         assertNull(model.state.value.problem)
         assertTrue(model.state.value.shown.isNotEmpty(), "«أعد المحاولة» searches again")
+    }
+
+    @Test
+    @OptIn(ExperimentalCoroutinesApi::class)
+    fun with_nothing_in_the_field_a_failure_is_the_shell_s_to_say_and_the_page_sends_nothing() = runAppTest {
+        val history = History().apply { cannotForget = true }
+        val heard = mutableListOf<Cause>()
+        val shell = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            Problems.unanswered.collect { heard += it }
+        }
+        val model = viewModel(Search(), history)
+        expectingFailure {
+            model.onIntent(SearchIntent.ForgetRecent)
+            testScheduler.advanceUntilIdle()
+        }
+        assertNull(model.state.value.problem, "the page shows its recent searches: it has no place for the words")
+        assertEquals(listOf(Cause.Unexpected), heard, "so the shell says them, over the page")
+        assertEquals(emptyList(), sent.events, "and the problem is counted where it is said")
+        shell.cancel()
     }
 
     @Test

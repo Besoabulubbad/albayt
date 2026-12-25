@@ -1,5 +1,7 @@
 package app.albayt.core.analytics
 
+import app.albayt.core.common.Cause
+
 /**
  * Every event the app may send: exactly the tracking plan v3 (docs/analytics/tracking-plan.md, ADR 0008, ADR 0039).
  * Anything not here cannot be logged, because [Analytics.log] only takes these types. Values are buckets or short
@@ -112,7 +114,6 @@ sealed class AnalyticsEvent(
         AnalyticsEvent("audio_stop", mapOf("minutes_bucket" to minutes.code, "reason" to reason.code))
     class MediaControl(action: MediaAction, source: MediaSource) :
         AnalyticsEvent("media_control", mapOf("action" to action.code, "source" to source.code))
-    class AudioError(kind: AudioErrorKind) : AnalyticsEvent("audio_error", mapOf("kind" to kind.code))
     class Download(what: DownloadWhat, result: DownloadResult) :
         AnalyticsEvent("download", mapOf("what" to what.code, "result" to result.code))
 
@@ -164,6 +165,27 @@ sealed class AnalyticsEvent(
 
         /** A part of a screen that is not a screen itself: the shelf, which is a tab of the index. */
         constructor(part: ScreenPart, state: ScreenStateCode) : this(part.code, state)
+    }
+
+    // Q14: what breaks, in which part of the app, from which cause
+    /**
+     * A piece of the app's work that failed and that the app did not put right by itself (tracking plan, "When a
+     * problem is counted"). Its three values are codes from closed lists, and [status] goes only with a service's
+     * answer. It is made only by [Analytics.problem], which holds it to once for each different report in a run: no
+     * other code can build one, so none can be sent around that limit.
+     */
+    class Problem internal constructor(kind: Cause, part: ProblemPart, status: ProblemStatus? = null) :
+        AnalyticsEvent(
+            "problem",
+            buildMap {
+                put("kind", kind.code)
+                put("part", part.code)
+                if (status != null) put("status", status.code)
+            },
+        ) {
+        init {
+            require(status == null || kind == Cause.Service) { "Only a service's answer has a status" }
+        }
     }
 
     override fun toString(): String = "$name$params"

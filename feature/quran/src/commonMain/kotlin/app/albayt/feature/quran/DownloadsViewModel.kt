@@ -2,6 +2,7 @@ package app.albayt.feature.quran
 
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.AnalyticsEvent
+import app.albayt.core.analytics.ProblemPart
 import app.albayt.core.analytics.ScreenName
 import app.albayt.core.analytics.ScreenStateCode
 import app.albayt.core.common.AppError
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.map
  * What goes wrong (docs/specs/errors.md, version 1). The list of surahs that cannot be read is said with its cause's
  * line and «أعد المحاولة». Work of this page that throws what nothing caught ends the page the same way, as
  * something the app did not expect, and «أعد المحاولة» starts the page's work anew: the list, and what it follows.
+ * Each time the page says a cause's line, the `problem` is said too, once in a run for each different one.
  */
 class DownloadsViewModel(
     private val downloads: Downloads,
@@ -97,20 +99,28 @@ class DownloadsViewModel(
         }
     }
 
-    /** The page cannot show its surahs: it says why, in the cause's own line, and counts the dead end. */
+    /**
+     * The page cannot show its surahs: it says why, in the cause's own line, and counts the dead end. The list is
+     * the Quran's own data, so that is whose problem it is (tracking plan, "When a problem is counted").
+     */
     private fun fail(error: AppError) {
         val surahs = ScreenState.fromError<List<Surah>>(error)
         setState { copy(surahs = surahs, problem = Problem.of(error, again = failures > 0)) }
         failures++
         countDeadEnd(surahs)
+        analytics.problem(error, ProblemPart.QuranData)
     }
 
-    /** What nothing caught, in any work of this page: the page says so, and «أعد المحاولة» starts it anew. */
+    /**
+     * What nothing caught, in any work of this page: the page says so, and «أعد المحاولة» starts it anew. The work
+     * of this page is the recitation's downloads, so the problem is theirs.
+     */
     override fun failed(cause: Cause) {
         val surahs = ScreenState.Error(AppError.Unexpected())
         setState { copy(surahs = surahs, problem = Problem.of(cause, again = failures > 0)) }
         failures++
         countDeadEnd(surahs)
+        analytics.problem(cause, ProblemPart.RecitationDownload)
     }
 
     private fun countDeadEnd(surahs: ScreenState<List<Surah>>) {

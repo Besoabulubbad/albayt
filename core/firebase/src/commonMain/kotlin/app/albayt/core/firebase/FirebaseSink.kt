@@ -21,8 +21,16 @@ internal interface Counting {
     /**
      * Drops what is waiting on the phone, counts and crash reports, and gives up the install's random number, so
      * that what it sent before can be asked to be deleted. [taken] gets that number, or null if there was none.
+     * When Firebase could not say what the number is, [later] is called instead and the number is not given up: it
+     * is asked for again, so that the deletion «ما نحفظه عنك» promises is still asked for (errors.md, row K3).
      */
-    fun forget(taken: (install: String?) -> Unit)
+    fun forget(taken: (install: String?) -> Unit, later: () -> Unit)
+
+    /**
+     * Hands crash reporting an error the app caught and did not expect, as a report that is not a crash (ADR 0048,
+     * as amended). It takes an error already made wordless, and no other.
+     */
+    fun record(error: Wordless)
 }
 
 /** The installs whose deletion is still to be asked for, kept on the phone until the request is answered. */
@@ -45,6 +53,10 @@ internal interface WaitingInstalls {
  * Crash reports are held to the same switch. Firebase keeps a crash on the phone while its collection is off and
  * would send it once turned on; so whatever waits is deleted each time the app finds the switch off, and before
  * collection is turned on from off. A crash that happens while the switch is off is therefore never sent.
+ *
+ * An error the app caught and did not expect goes the same way, as a report that is not a crash ([report]): its
+ * words are taken out here, at every depth, before anything of it reaches Firebase. `Analytics` decides whether one
+ * is made at all (the switch, a role, the limits); it waits with the crash reports and is deleted with them.
  */
 internal class FirebaseSink(
     private val counting: Counting,
@@ -72,11 +84,17 @@ internal class FirebaseSink(
         forget()
     }
 
-    private fun forget() = counting.forget { install ->
-        if (install != null && InstallForgetter.looksLikeAnInstall(install)) waiting.add(install)
-        waiting.owed = false
-        askForWaiting()
-    }
+    override fun report(error: Throwable) = counting.record(wordless(error))
+
+    private fun forget() = counting.forget(
+        taken = { install ->
+            if (install != null && InstallForgetter.looksLikeAnInstall(install)) waiting.add(install)
+            waiting.owed = false
+            askForWaiting()
+        },
+        // Firebase could not say the number: the forgetting stays owed, and the next start asks again.
+        later = { askForWaiting() },
+    )
 
     private fun askForWaiting() {
         waiting.all().forEach { install ->

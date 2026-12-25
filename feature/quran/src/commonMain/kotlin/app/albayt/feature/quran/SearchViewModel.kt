@@ -2,6 +2,7 @@ package app.albayt.feature.quran
 
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.AnalyticsEvent
+import app.albayt.core.analytics.ProblemPart
 import app.albayt.core.analytics.RankBucket
 import app.albayt.core.analytics.ResultsBucket
 import app.albayt.core.analytics.ScreenName
@@ -231,9 +232,18 @@ class SearchViewModel(
      * A search that could not be run is not a search that found nothing: the screen says so, with the cause's own
      * line and «أعد المحاولة», and it is counted so. When trying again fails once more, the line says more.
      */
-    private fun fail(error: AppError) = fail(causeOf(error))
+    private fun fail(error: AppError) {
+        said(causeOf(error))
+        analytics.problem(error, ProblemPart.Search)
+    }
 
     private fun fail(cause: Cause) {
+        said(cause)
+        analytics.problem(cause, ProblemPart.Search)
+    }
+
+    /** The page says [cause]'s line; the dead end is counted once in a visit. */
+    private fun said(cause: Cause) {
         answeredFor = null
         setState { copy(problem = Problem.of(cause, again = failures > 0), searching = false) }
         failures++
@@ -245,8 +255,10 @@ class SearchViewModel(
     /**
      * What nothing caught, in any work of the search (docs/specs/errors.md, version 1): the page says that something
      * the app did not expect happened, as it says a search that could not be run, and «أعد المحاولة» searches again.
+     * With nothing in the field the page shows the recent searches and has no place for those words: then the shell
+     * says the line, as it does for any page without words of its own.
      */
-    override fun failed(cause: Cause) = fail(cause)
+    override fun failed(cause: Cause) = if (currentState.query.isBlank()) super.failed(cause) else fail(cause)
 
     private suspend fun simple(text: String, typing: Boolean) = when (val result = search.smart(text, typing, words)) {
         is AppResult.Success -> answered(result.value, typing)

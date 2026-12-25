@@ -25,11 +25,25 @@ class UsageCounting(
     /** The switch. Turning it off stops counting at once and forgets what this phone sent before. */
     val on: Flow<Boolean> = analytics.consent.map { it != AnalyticsConsent.Denied }
 
+    /**
+     * Turning it off stops the counting first, whether or not the choice can then be kept: a phone too full to
+     * write it must not go on counting a person who said no (errors.md, row K2). Nothing is sent about the switch
+     * itself, not even that keeping it failed. Turning it on keeps the choice first, and counts only once it is
+     * kept.
+     */
     suspend fun set(on: Boolean) {
-        store.setTurnedOff(!on)
-        analytics.setConsent(if (on) AnalyticsConsent.Granted else AnalyticsConsent.Denied)
-        // What was kept only in order to count something later goes with the counting.
-        if (!on) asks?.forget()
+        if (on) {
+            store.setTurnedOff(false)
+            analytics.setConsent(AnalyticsConsent.Granted)
+        } else {
+            analytics.setConsent(AnalyticsConsent.Denied)
+            try {
+                store.setTurnedOff(true)
+            } finally {
+                // What was kept only in order to count something later goes with the counting.
+                asks?.forget()
+            }
+        }
     }
 
     /**
@@ -45,6 +59,9 @@ class UsageCounting(
     suspend fun opened() {
         if (openCounted) return
         openCounted = true
+        // A problem met behind the pages since the app was last opened is said now, once (tracking plan, "When a
+        // problem is counted"): it waited apart from the database, so this comes before the database is written.
+        analytics.opened()
         store.opened()
     }
 

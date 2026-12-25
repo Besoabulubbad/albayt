@@ -24,14 +24,9 @@ internal class WithoutWords(private val next: Thread.UncaughtExceptionHandler?) 
     }
 }
 
-/** An error with its words taken out: what is left is the kind of error it was. */
-internal class Wordless(kind: String) : Throwable(kind)
-
-/** [error] as its kind and its place in the code, and the same for what caused it, a few steps down. */
-internal fun wordless(error: Throwable, depth: Int = 0): Throwable = Wordless(error.javaClass.name).also { bare ->
-    bare.stackTrace = error.stackTrace
-    val cause = error.cause
-    if (cause != null && cause !== error && depth < DEPTH) bare.initCause(wordless(cause, depth + 1))
+internal actual fun wordless(error: Throwable, depth: Int): Wordless {
+    val cause = error.cause?.takeIf { it !== error && depth < DEPTH }
+    return Wordless(error.javaClass.name, cause?.let { wordless(it, depth + 1) }).also { bare ->
+        bare.stackTrace = error.stackTrace
+    }
 }
-
-private const val DEPTH = 8

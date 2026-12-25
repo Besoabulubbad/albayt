@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
+import app.albayt.core.common.Problems
 import app.albayt.core.common.underNet
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -91,11 +92,14 @@ abstract class ScreenViewModel<S : UiState, I : UiIntent, E : UiEffect>(initial:
      * threw said more (`AppFailure`).
      *
      * A screen answers by putting what it shows in its own state, as a [Problem] with its words (`Problem.lines`):
-     * what went wrong, and «أعد المحاولة» where trying again means something. A screen that does not answer shows
-     * nothing; the failure is still written down. Each screen gains its answer with its own version of the
-     * specification's part 4.
+     * what went wrong, and «أعد المحاولة» where trying again means something. Each screen gains its answer with its
+     * own version of the specification's part 4.
+     *
+     * A screen that does not answer is answered for: the failure is handed to the app's shell
+     * ([Problems.unanswered]), which says the cause's line over whatever page is in front. So a failure the net
+     * takes is never silent, and a screen that says its own shows no second line.
      */
-    protected open fun failed(cause: Cause) = Unit
+    protected open fun failed(cause: Cause) = Problems.unanswered(cause)
 }
 
 /**

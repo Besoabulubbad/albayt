@@ -281,7 +281,11 @@ class CollectionViewModelTest {
         model.onIntent(CollectionIntent.Retry)
         idle()
         assertIs<ScreenState.Error>(model.state.value.collection)
-        assertEquals(listOf("screen_state{screen_name=collection, state=error}"), sent.events, "once in a visit")
+        assertEquals(
+            listOf("screen_state{screen_name=collection, state=error}", "problem{kind=unexpected, part=shelf}"),
+            sent.events,
+            "the dead end once in a visit, and why once in a run",
+        )
         quran.broken = false
         model.onIntent(CollectionIntent.Retry)
         idle()
@@ -315,7 +319,10 @@ class CollectionViewModelTest {
         }
         assertIs<ScreenState.Error>(model.state.value.collection)
         assertEquals(Problem.NeedsPerson(Cause.Unexpected), model.state.value.problem)
-        assertEquals(listOf("screen_state{screen_name=collection, state=error}"), sent.events)
+        assertEquals(
+            listOf("screen_state{screen_name=collection, state=error}", "problem{kind=unexpected, part=shelf}"),
+            sent.events,
+        )
         // «أعد المحاولة» reads the collection anew, as it was left: nothing was moved.
         collections.breaks = null
         model.onIntent(CollectionIntent.Retry)

@@ -42,6 +42,38 @@ enum class LockedPlace(val code: String) { Diyaa("diyaa"), Furqan("furqan"), Stu
 
 enum class ScreenStateCode(val code: String) { Error("error"), Offline("offline"), Empty("empty") }
 
+/**
+ * Whose work failed, for a `problem` (tracking plan, "When a problem is counted"): the part of the app, never the
+ * screen in front. [App] is the start and the shell, and the person's own database as a whole.
+ */
+enum class ProblemPart(val code: String) {
+    App("app"), Listen("listen"), RecitationDownload("recitation_download"), Pages("pages"),
+    QuranData("quran_data"), Search("search"), Shelf("shelf"), Settings("settings"), Moon("moon"),
+    Update("update"),
+}
+
+/**
+ * How a service answered, for a `problem` whose cause is the service, and only when it answered: [TooMany] for too
+ * many requests, [Refused] for any other refusal, [Unwell] for its own trouble.
+ */
+enum class ProblemStatus(val code: String) {
+    Refused("4xx"), TooMany("429"), Unwell("5xx");
+
+    companion object {
+        private const val TOO_MANY = 429
+        private val REFUSALS = 400..499
+        private val TROUBLE = 500..599
+
+        /** The status for an HTTP [code], or null for one that says neither a refusal nor trouble. */
+        fun of(code: Int): ProblemStatus? = when (code) {
+            TOO_MANY -> TooMany
+            in REFUSALS -> Refused
+            in TROUBLE -> Unwell
+            else -> null
+        }
+    }
+}
+
 enum class IndexTabCode(val code: String) { Surah("surah"), Juz("juz"), Shelf("shelf") }
 enum class StudyTabCode(val code: String) { Words("words"), Similar("similar"), Notes("notes") }
 
@@ -115,9 +147,6 @@ enum class MinutesBucket(val code: String) {
 enum class PlayMode(val code: String) { Ayah("ayah"), Selection("selection") }
 enum class StopReason(val code: String) {
     User("user"), Finished("finished"), SleepTimer("sleep_timer"), OtherSound("other_sound"), Error("error"),
-}
-enum class AudioErrorKind(val code: String) {
-    Network("network"), Source("source"), Timing("timing"), Storage("storage"), Other("other"),
 }
 enum class MediaAction(val code: String) {
     Play("play"), Pause("pause"), Next("next"), Previous("previous"), Repeat("repeat"), Speed("speed"), Stop("stop"),

@@ -46,7 +46,9 @@ import app.albayt.app.shared.resources.shell_dock_recitation
 import app.albayt.app.shared.resources.shell_soon_action
 import app.albayt.app.shared.resources.shell_soon_body
 import app.albayt.app.shared.resources.shell_soon_title
+import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.Entry
+import app.albayt.core.analytics.ProblemPart
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.underNet
 import app.albayt.core.designsystem.AppTheme
@@ -217,6 +219,10 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
                     popTransitionSpec = { change.back() },
                     predictivePopTransitionSpec = { change.backByHand() },
                 )
+                // What a net took and no screen answered is said here, over the page in front and above the dock,
+                // and counted as the shell's own problem: `app`, whatever page it stood over.
+                val analytics = koinInject<Analytics>()
+                UnansweredLine(onSaid = { cause -> analytics.problem(cause, ProblemPart.App) })
             }
             // The dock of the sound that plays, on the main page and in that sound's own place, and nowhere else
             // (ADR 0051). On the Mushaf page the reader's own player bar takes this slot, so the two never stack.

@@ -5,6 +5,7 @@ import com.lemonappdev.konsist.api.declaration.KoFileDeclaration
 import com.lemonappdev.konsist.api.verify.assertFalse
 import com.lemonappdev.konsist.api.verify.assertTrue
 import kotlin.test.Test
+import kotlin.test.assertEquals
 
 /**
  * The module contract (docs/architecture/modules.md) and the forbidden-import rules from CLAUDE.md, asserted over
@@ -181,6 +182,54 @@ class ArchitectureTest {
             .assertFalse(
                 additionalMessage = "Make it with unexpected(cause) from core:common, so its cause is written down.",
             ) { file -> withCause.containsMatchIn(file.code()) }
+    }
+
+    /**
+     * A report of an error that is not a crash (ADR 0048, as amended; tracking plan, rule 12). One function in the
+     * app hands Crashlytics such an error, and what it takes is the wordless type and no other. And nothing in the
+     * app gives Crashlytics a key, a log line or a user id, which could carry what a report must not.
+     */
+    @Test
+    fun `one function hands crashlytics a caught error, and only a wordless one`() {
+        val product = scope.files.filterNot { TEST_SOURCE_SETS.any { set -> it.path.contains("/src/$set/") } }
+        val callers = product.filter { "recordException(" in it.code() }
+        assertEquals(
+            listOf("/core/firebase/src/androidMain/kotlin/app/albayt/core/firebase/FirebaseCounting.kt"),
+            callers.map { it.projectPath },
+        )
+        val code = callers.single().code()
+        assertEquals(1, Regex("""recordException\(""").findAll(code).count(), "one call, and no second way round it")
+        val takesWordless = Regex("""fun record\(error: Wordless\)\s*=\s*crashes\.recordException\(error\)""")
+        check(takesWordless.containsMatchIn(code)) {
+            "The one caller takes an error whose words were taken out, and hands on exactly that."
+        }
+        val carriers = listOf("setCustomKey", "setCustomKeys", "setUserId", "crashes.log(", "Crashlytics.log(")
+        product.assertFalse(
+            additionalMessage = "No key, log line or user id is ever given to crash reporting.",
+        ) { file -> carriers.any { it in file.code() } }
+    }
+
+    /**
+     * A `problem` is said only through `Analytics.problem`, which holds it to once for each different report in a
+     * run (tracking plan, "When a problem is counted"). So the event cannot be built anywhere else, and it is built
+     * from the plan's closed lists only: no text of any kind can be put in it.
+     */
+    @Test
+    fun `a problem is built only by the wrapper, from closed lists`() {
+        val product = scope.files.filterNot { TEST_SOURCE_SETS.any { set -> it.path.contains("/src/$set/") } }
+        product.filterNot { it.path.contains("/core/analytics/") }
+            .assertFalse(additionalMessage = "Say a problem with Analytics.problem: it keeps the limit.") { file ->
+                "AnalyticsEvent.Problem(" in file.code()
+            }
+        val events = product.single { it.path.endsWith("/core/analytics/AnalyticsEvent.kt") }.code()
+        val built = Regex("""class Problem internal constructor\(([^)]*)\)""").find(events)
+        val parameters = checkNotNull(built) { "AnalyticsEvent.Problem's constructor is no longer internal" }
+            .groupValues[1].split(",").map { it.substringAfter(":").substringBefore("=").trim() }
+        assertEquals(listOf("Cause", "ProblemPart", "ProblemStatus?"), parameters, "codes from closed lists, no text")
+        val wrapper = product.single { it.path.endsWith("/core/analytics/Analytics.kt") }.code()
+        Regex("""fun (problem|unexpected)\(([^)]*)\)""").findAll(wrapper).forEach { said ->
+            check("String" !in said.groupValues[2]) { "${said.groupValues[1]} takes no text: ${said.value}" }
+        }
     }
 
     @Test

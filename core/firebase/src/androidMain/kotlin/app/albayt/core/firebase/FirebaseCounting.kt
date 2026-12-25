@@ -58,14 +58,25 @@ internal class FirebaseCounting(
      * Besides the counts, the install's own Firebase number is deleted: Firebase then removes what its services
      * hold under it, crash reports among them, and gives the install a new number.
      */
-    override fun forget(taken: (install: String?) -> Unit) {
+    override fun forget(taken: (install: String?) -> Unit, later: () -> Unit) {
         crashes.deleteUnsentReports()
         installations.delete()
         analytics.appInstanceId.addOnCompleteListener { asked ->
-            analytics.resetAnalyticsData()
-            taken(if (asked.isSuccessful) asked.result else null)
+            if (asked.isSuccessful) {
+                analytics.resetAnalyticsData()
+                taken(asked.result)
+            } else {
+                // The number is kept, so that it can still be taken and its counts asked to be deleted.
+                later()
+            }
         }
     }
+
+    /**
+     * The one call in the app that hands Crashlytics an error that is not a crash. Its type is the guard: only an
+     * error whose words were taken out can be passed. No key, no log line and no user id is ever set.
+     */
+    override fun record(error: Wordless) = crashes.recordException(error)
 }
 
 /** The installs still to be forgotten, in a small file of the app's own. Each is a random number and nothing else. */

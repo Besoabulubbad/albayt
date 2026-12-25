@@ -7,6 +7,8 @@ kotlin {
         commonMain.dependencies {
             // Analytics.consent is a StateFlow.
             api(libs.kotlinx.coroutines.core)
+            // A problem's kind is one of the nine causes, and what waits to be said is kept apart (KeptApart).
+            api(project(":core:common"))
         }
     }
 }

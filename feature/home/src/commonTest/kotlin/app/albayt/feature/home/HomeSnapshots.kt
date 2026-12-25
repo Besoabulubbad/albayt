@@ -44,7 +44,8 @@ internal val homeSnapshots = listOf(
         HomeScreen(HomeUiState(moon.copy(lunarNight = 15, lunarMonth = HijriMonth.Rajab)), {}) {
             HeadNotice(
                 title = "نعدّ ما يُستخدم في البيت ، لنحسّنه",
-                text = "أعداد مجهولة ، وكلمات بحث لم نجد لها نتيجة. لا اسم ولا مدينة ولا ما تقرأ. وتوقفه متى شئت.",
+                text = "أعداد مجهولة ، وتقارير الأعطال ، وكلمات بحث لم نجد لها نتيجة. " +
+                    "لا اسم ولا مدينة ولا ما تقرأ. وتوقفه متى شئت.",
                 first = LineAction("افتح الإعداد") {},
                 second = LineAction("حسنًا") {},
             )

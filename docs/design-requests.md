@@ -535,7 +535,17 @@ Also decided while building, where the package is silent:
     - «خيارات الملاحظة» for the page's ⋮, «احذف الملاحظة», and the question «حذف الملاحظة» with «تُحذف هذه الملاحظة من جهازك ولا تعود.», «احذف» over «أبقِها».
     - A screen reader hears a note's line under an ayah as «ملاحظة» and then the line.
   - **Used again, not ours:** «ملاحظة» and «اكتب ملاحظة على هذه الآية» (Q3b), «ملاحظاتي» and «لك وحدك» (Q1c), «الملك ١ إلى ٥» (Q1c's form of a run), «٣٨ / ١٠٠٠» (A5's form of a count), «حتى ٤٠ حرفًا.» (the name of a collection), the pen icon (`pen-line`, ICONS.md).
-
+- **A failure no page answers, said by the shell** (25 December 2026; [errors.md](specs/errors.md), "Nothing the net takes is silent"; `docs/specs/screens.md`, "A failure no page answers"). The board has no frame for a failure that belongs to no page. Ours, each the reading closest to the board's own line of confirmation:
+  - **It is the board's `.toast`,** with the cause's line and nothing else: no icon, no button.
+  - **It stands at the bottom of the page's column, above the dock,** where the main page's and ذِكر's own lines stand, and for the same four seconds.
+  - **One at a time:** a newer failure takes the standing line's place.
+  - **It is not drawn over the page of a required update,** which has no page under it to press again.
+  - **For the designer:** whether a failure that belongs to no page should look different from a confirmation, which today it does not.
+- **The words about what is counted, now that problems are counted** (25 December 2026; tracking plan v3.10). `COPY.md` is the designer's and is not edited; the app's strings differ from it in these three sentences, and the owner is asked to confirm each.
+  - **«ما نحفظه عنك», the first row of «ما نعدّه»** (the analysis agent's lines, decision 5 of its review): «الشاشات والأزرار ، وتقارير الأعطال وما يتعذّر», where the board has «الشاشات والأزرار ، وتقارير الأعطال»; and under it «أيّها يُستخدم وكم ، وفي أيّ جزء من البيت يتعذّر شيء ولماذا ، كانقطاع الاتصال أو قلّة المساحة. لا اسم ولا مدينة ولا ما تقرأ أو تسمع.», where the board has «أيّها يُستخدم وكم. لا اسم ولا مدينة ولا ما تقرأ أو تسمع.»
+  - **The main page's line (H1f)** names the crash reports too, as the analysis agent recommended. Before: «أعداد مجهولة ، وكلمات بحث لم نجد لها نتيجة. لا اسم ولا مدينة ولا ما تقرأ. وتوقفه متى شئت.» After: «أعداد مجهولة ، وتقارير الأعطال ، وكلمات بحث لم نجد لها نتيجة. لا اسم ولا مدينة ولا ما تقرأ. وتوقفه متى شئت.» The reports stand second in the list, between the counts and the words of a search, so the sentence keeps its shape: three things collected, then three that are not, then the way to stop it.
+  - **The other rows of «ما نعدّه» hold:** a report of a caught error carries what a crash report carries, which the row «رقم عشوائي لهذا التثبيت ، ونوع هاتفك ولغته …» already says; and «إن أوقفته: … ونحذف ما عددناه من هاتفك» is now true also on a phone where Firebase could not name the install at once (errors.md, row K3).
+  - **For the lawyer's reading before the first store upload** (ADR 0039): problem reports with the phone's model are on by default, as the counts are; there is no separate choice.
 
 ### Still owed to the designer by engineering
 
