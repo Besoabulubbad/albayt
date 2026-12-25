@@ -37,7 +37,7 @@
 
 Three rhythms (ADR 0043, [the working rhythm](../guides/working-rhythm.md)): every change passes the checks that protect the app people have today (`tooling/check/change.sh`); every version passes them again on its tagged commit and is tried before it becomes the newest; the iPhone side runs weekly (`tooling/check/weekly.sh`). In the table below, "every change" means the first of these.
 
-**The check reads the results itself** (24 December 2026). When every module's tests run together, a test that fails does not fail its own task, and its kept result can be reused later with the failure inside while the build says BUILD SUCCESSFUL. So `tooling/check/change.sh` and `weekly.sh` end by reading every result file (`tooling/check/failed-tests.sh`) and fail on any failure, whatever Gradle said. A one-off failure is cleared only by running that module's tests again for real (`--rerun`).
+**The check reads the results itself** (24 December 2026). When every module's tests run together, a test that fails does not fail its own task, and its kept result can be reused later with the failure inside while the build says BUILD SUCCESSFUL. So `tooling/check/change.sh` and `weekly.sh` end by reading every result file (`tooling/check/failed-tests.sh`) and fail on any failure, whatever Gradle said. A one-off failure is cleared only by running that module's tests again for real inside the check itself (`tooling/check/change.sh --no-format :<module>:testAndroidHostTest --rerun`); run alone, the task's new result does not replace the one the whole check keeps.
 
 ## The layers
 
