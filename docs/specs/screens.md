@@ -25,7 +25,7 @@ The page grew to 34,000 words, so on 26 December 2026 it was divided by place, i
 | [The shell: failures, page changes, shapes of screen, the update](screens/shell.md) | A failure no page answers: the shell's line · One page gives way to the next · Every shape of screen: the column, the phone on its side, sheets (Z1, Z5, Z6) · The app's own update (U1 to U6) |
 | [حسابي and الإعدادات](screens/account.md) | حسابي, الإعدادات (a short list, and the pages «المظهر», «عرض الآيات وأسماء السور» and «القمر»), «عن البيت» and the sources (A1, A3, A8, U7, U8) |
 | [The Moon](screens/moon.md) | The Moon page, tonight, and the city (H4, H4b) · How a month is named · How the month is counted («بداية الشهر», on the Moon's page of settings) · The moon's reminders (H4c) · Where the moon is now (H7) · The moon's month, night by night (H5) · The next crescent (H6) · The moon with the sun (H8) · Why the moon changes (H9) · The moon's notable moments (H10) |
-| [ذِكر and the radio](screens/dhikr.md) | ذِكر (W2c), with the radio's card that plays in place · The radio's own page (R1), «إذاعة القرآن» · The radio's dock |
+| [ذِكر and the radio](screens/dhikr.md) | ذِكر (W2c), with the radio's card that plays in place · The radio's own page (R1), «إذاعة القرآن» · The radio's settings (R3), «إعدادات الإذاعة» · The radio's dock |
 | [The designs before v10](screens/before-v10.md) | The numbered sections 1 to 13 of the earlier designs |
 
 A new screen is written in its place's page, and its section is added to this table.

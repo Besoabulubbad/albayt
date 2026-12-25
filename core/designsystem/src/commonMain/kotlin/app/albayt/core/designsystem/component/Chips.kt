@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -91,6 +92,9 @@ internal fun Chip(
  * A segmented control (the board's `.seg`): a `surface` `pill` track. The chosen segment is a `bg` thumb with a
  * `lineSoft` ring and the first shadow, its words in `text` at weight 500; the others are `textMuted`. Each segment
  * is at least 48 high to touch.
+ *
+ * Where a segment's words are cut short to fit («١٥ د»), [said] gives what a screen reader hears for each, in the
+ * same order («١٥ دقيقة»); without it the words are heard as they are written.
  */
 @Composable
 fun SegmentedControl(
@@ -98,7 +102,9 @@ fun SegmentedControl(
     selected: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    said: List<String>? = null,
 ) {
+    require(said == null || said.size == options.size) { "One spoken word for each segment" }
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(Radius.pill)
     Row(
@@ -119,7 +125,10 @@ fun SegmentedControl(
                     .weight(1f)
                     .heightIn(min = Size.tapTarget - Measure.segmentInset - Measure.segmentInset)
                     .then(thumb)
-                    .semantics { this.selected = isSelected }
+                    .semantics {
+                        this.selected = isSelected
+                        said?.let { contentDescription = it[index] }
+                    }
                     .tappable(shape, Role.Tab, { onSelect(index) })
                     .padding(horizontal = Space.s4, vertical = Space.s8),
                 contentAlignment = Alignment.Center,

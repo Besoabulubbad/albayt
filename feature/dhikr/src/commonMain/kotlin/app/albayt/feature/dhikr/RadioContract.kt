@@ -6,19 +6,22 @@ import app.albayt.core.ui.UiIntent
 import app.albayt.core.ui.UiState
 
 /**
- * «إذاعة القرآن» (design v10 R1): the dial, what is on air and what comes after it, and the page's rows.
+ * «إذاعة القرآن» (design v10 R1) and the sheet of its settings (R3): the dial, what is on air and what comes after
+ * it, the page's rows, and what the person chose for the radio.
  *
  * - [air] is what the head shows.
- * - [sleepTimer] is the radio's own «مؤقت النوم» as it is kept; null until it is read, and the row is not drawn till
- *   then. [sleepMinutesLeft] is the time left on a timer that counts, in whole minutes with the one under way
- *   counted; zero while the ayah on air is heard out; null while none counts.
- * - [choosingTimer] while the timer's choices are open in their sheet.
+ * - [sleepTimer] is the radio's own «مؤقت النوم» as it is kept, and [autoplay] is «شغّلها عند فتح ذِكر». Both are
+ *   null until they are read, together: the timer's row is not drawn till then, and the sheet does not open.
+ * - [sleepMinutesLeft] is the time left on a timer that counts, in whole minutes with the one under way counted;
+ *   zero while the ayah on air is heard out; null while none counts.
+ * - [settingsOpen] while «إعدادات الإذاعة» is open over the page.
  */
 data class RadioUiState(
     val air: RadioAir = RadioAir.Stopped,
     val sleepTimer: SleepTimer? = null,
     val sleepMinutesLeft: Int? = null,
-    val choosingTimer: Boolean = false,
+    val autoplay: Boolean? = null,
+    val settingsOpen: Boolean = false,
 ) : UiState
 
 sealed interface RadioIntent : UiIntent {
@@ -30,11 +33,14 @@ sealed interface RadioIntent : UiIntent {
     /** «أعد المحاولة», under the words that say the radio could not be had. */
     data object Retry : RadioIntent
 
-    /** The row «مؤقت النوم» opens its choices ([open]), or they are closed with nothing chosen. */
-    data class TimerChoices(val open: Boolean) : RadioIntent
+    /** The gear, or the row «مؤقت النوم», opens «إعدادات الإذاعة» ([open]); or the sheet is closed. */
+    data class Settings(val open: Boolean) : RadioIntent
 
-    /** One of the timer's choices was pressed. */
+    /** One of the timer's four segments was pressed, in the sheet. */
     data class ChooseTimer(val timer: SleepTimer) : RadioIntent
+
+    /** The switch «شغّلها عند فتح ذِكر» was turned [on] or off. */
+    data class Autoplay(val on: Boolean) : RadioIntent
 
     /** «افتح السورة التي تُتلى». */
     data object OpenSurah : RadioIntent

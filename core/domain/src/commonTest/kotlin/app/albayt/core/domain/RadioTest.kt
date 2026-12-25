@@ -332,6 +332,89 @@ class RadioTest {
         assertNull(sounds.radio.sleepLeft.value)
     }
 
+    // «شغّلها عند فتح ذِكر» (R3)
+
+    @Test
+    fun the_switch_is_off_until_turned_on_and_opening_dhikr_then_starts_nothing() = runAppTest {
+        val sounds = sounds()
+        assertEquals(false, sounds.radio.autoplay.first())
+        sounds.radio.openedDhikr()
+        pass(SECOND_MS)
+        assertEquals(RadioState.Off, sounds.radio.state.value)
+        assertEquals(emptyList(), sent.events)
+
+        sounds.radio.setAutoplay(true)
+        assertEquals(true, sounds.radio.autoplay.first())
+        assertEquals(mapOf("radio.autoplay" to "on"), kept.kept.value, "kept on the phone")
+        sounds.radio.setAutoplay(false)
+        assertEquals(emptyMap(), kept.kept.value, "off is what holds with nothing kept")
+    }
+
+    @Test
+    fun with_the_switch_on_opening_dhikr_joins_the_station_counted_once_as_a_start_from_dhikr() = runAppTest {
+        val sounds = sounds()
+        sounds.radio.setAutoplay(true)
+        sounds.radio.openedDhikr()
+        assertEquals(RadioState.Loading(FIRST_STATION), sounds.radio.state.value)
+        pass(LOOK_MS)
+        assertEquals(RadioState.Playing(FIRST_STATION, first), sounds.radio.state.value)
+        assertEquals(Sound.Radio, sounds.one.playing.value)
+        assertEquals(listOf("radio_play{from=dhikr}"), sent.events)
+
+        // Opened again while it plays: the same listening.
+        sounds.radio.openedDhikr()
+        pass(SECOND_MS)
+        assertEquals(RadioState.Playing(FIRST_STATION, first), sounds.radio.state.value)
+        assertEquals(listOf("radio_play{from=dhikr}"), sent.events)
+    }
+
+    @Test
+    fun with_the_switch_on_a_recitation_that_plays_or_stands_paused_is_not_stopped_by_opening_dhikr() = runAppTest {
+        val sounds = sounds()
+        sounds.radio.setAutoplay(true)
+        sounds.listening.listenFrom(key(2, 1))
+        pass(SECOND_MS)
+
+        sounds.radio.openedDhikr()
+        pass(SECOND_MS)
+        assertEquals(RadioState.Off, sounds.radio.state.value)
+        assertEquals(true, sounds.listening.state.value.playing, "the recitation plays on")
+
+        // Paused, it still has its bar and its place: a start nobody pressed does not take them.
+        sounds.listening.playPause()
+        pass(SECOND_MS)
+        assertEquals(false, sounds.listening.state.value.playing)
+        sounds.radio.openedDhikr()
+        pass(SECOND_MS)
+        assertEquals(RadioState.Off, sounds.radio.state.value)
+        assertEquals(true, sounds.listening.state.value.active)
+        assertEquals(0, sent.events.count { it.startsWith("radio_") || it.startsWith("audio_stop") })
+
+        // Closed by the person, the player is free: the next opening starts the radio.
+        sounds.listening.stop()
+        pass(SECOND_MS)
+        sounds.radio.openedDhikr()
+        pass(SECOND_MS)
+        assertEquals(RadioState.Playing(FIRST_STATION, first), sounds.radio.state.value)
+        assertEquals("radio_play{from=dhikr}", sent.events.last())
+    }
+
+    @Test
+    fun with_the_switch_on_and_the_station_out_of_reach_nothing_starts_and_nothing_is_counted() = runAppTest {
+        val sounds = sounds(stationKnown = false)
+        sounds.radio.setAutoplay(true)
+        sounds.radio.openedDhikr()
+        pass(SECOND_MS)
+        assertEquals(RadioState.Off, sounds.radio.state.value)
+        assertNull(sounds.one.playing.value)
+        assertEquals(emptyList(), sent.events)
+
+        // A press says what it finds.
+        sounds.radio.play(RadioFrom.Dhikr)
+        pass(SECOND_MS)
+        assertEquals(RadioState.NoConnection(FIRST_STATION), sounds.radio.state.value)
+    }
+
     private companion object {
         const val SECOND_MS = 1_000L
         const val MINUTE_MS = 60_000L

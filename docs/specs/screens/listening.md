@@ -108,6 +108,7 @@ Built 25 December 2026, and since the same day started by the radio's card, its 
   - **Within 2 seconds nothing is corrected:** a jump is heard, a second is not. The number is ours until the owner sets one (the map's point 10).
 - **Stop means stop.** There is no pause. Stop ends the sound and empties the player. A new start always joins the present, never the place where it stopped. A start while it plays joins the present again.
   - **A pause from outside the app** (the notification, a headset, another app's sound) is taken as a stop. Nothing brings the radio back by itself (the map's point 12 is open).
+- **A start nobody pressed** (26 December 2026; [ذِكر and the radio](dhikr.md), "The radio's settings (R3)": «شغّلها عند فتح ذِكر»). The ذِكر page's opening may ask for the radio. Such an ask is answered only when the radio is not under way, no other sound has the player ("One sound" below: it stops nothing), and the source answers for the surah on air, from the phone or over a connection. Otherwise nothing starts and the player's state does not change. A listening begun this way that fails before any of it is heard ends off, not failed; once it has been heard it is a listening like any other, and so is one a press has joined.
 - **What it says:**
   - **off;**
   - **loading,** from the tap until the first sound, and again whenever no sound comes: the sound stopped to fetch more, or the next surah's file is on its way. It names the surah on air as soon as the station is known;

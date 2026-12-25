@@ -3,6 +3,8 @@ package app.albayt.feature.dhikr
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.AnalyticsEvent
 import app.albayt.core.analytics.RadioFrom
+import app.albayt.core.analytics.Setting
+import app.albayt.core.analytics.SettingValue
 import app.albayt.core.domain.Radio
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.ui.ScreenViewModel
@@ -13,20 +15,23 @@ import kotlinx.coroutines.flow.map
 import kotlin.time.Duration
 
 /**
- * «إذاعة القرآن» (design v10 R1): the app's one station, joined where it is on air.
+ * «إذاعة القرآن» (design v10 R1) and its settings (R3): the app's one station, joined where it is on air.
  *
  * - **The dial** starts the radio, and stops it while it plays or while its sound is on its way. There is no pause:
  *   the next start joins the present. «أعد المحاولة» is a start too.
+ * - **«إعدادات الإذاعة»** opens from the gear, and from the row «مؤقت النوم», whose choice is made there and nowhere
+ *   else. It stays open while choices are made in it.
  * - **«مؤقت النوم»** is the radio's own (the map of stage 4, point 34: each sound has its own). A choice is kept on
- *   the phone and closes its sheet; while the radio plays it counts from the choice, and the same time chosen again
- *   starts it over.
+ *   the phone; while the radio plays it counts from the choice, and the same time chosen again starts it over.
+ * - **«شغّلها عند فتح ذِكر»** is kept on the phone. What it does is the ذِكر page's ([DhikrViewModel]).
  * - **«افتح السورة التي تُتلى»** opens the Mushaf at the ayah on air at that moment. The radio is not touched by it:
  *   it plays on, or stays off. Two presses while the first is being worked out open the Mushaf once.
  *
- * **Counted** (tracking plan, Q8): a start from here is `radio_play` from `radio`, sent by the radio's own side
- * when a listening begins, and so is every `radio_stop`; «افتح السورة التي تُتلى» sends `radio_open_surah`, once for
- * each time the Mushaf is opened. The timer's choice sends nothing: the plan's one `sleep_timer` is the reading
- * settings'. Nothing of the surah, the ayah or the station is in any of them.
+ * **Counted** (tracking plan, Q8 and Q12): a start from here is `radio_play` from `radio`, sent by the radio's own
+ * side when a listening begins, and so is every `radio_stop`; «افتح السورة التي تُتلى» sends `radio_open_surah`,
+ * once for each time the Mushaf is opened; the switch sends `setting_change` of `radio_autoplay`, `on` or `off`,
+ * when it changes. The timer's choice sends nothing: the plan's one `sleep_timer` is the reading settings'. Nothing
+ * of the surah, the ayah or the station is in any of them.
  */
 class RadioViewModel(private val radio: Radio, private val analytics: Analytics) :
     ScreenViewModel<RadioUiState, RadioIntent, RadioEffect>(RadioUiState()) {
@@ -38,8 +43,11 @@ class RadioViewModel(private val radio: Radio, private val analytics: Analytics)
         // The time left is said in whole minutes, so the row changes once a minute and not every second.
         val left = radio.sleepLeft.map { it?.wholeMinutesLeft() }.distinctUntilChanged()
         launch {
-            combine(radio.sleepTimer, left) { timer, minutes -> timer to minutes.takeIf { timer != SleepTimer.Off } }
-                .collect { (timer, minutes) -> setState { copy(sleepTimer = timer, sleepMinutesLeft = minutes) } }
+            combine(radio.sleepTimer, left, radio.autoplay) { timer, minutes, autoplay ->
+                Triple(timer, minutes.takeIf { timer != SleepTimer.Off }, autoplay)
+            }.collect { (timer, minutes, autoplay) ->
+                setState { copy(sleepTimer = timer, sleepMinutesLeft = minutes, autoplay = autoplay) }
+            }
         }
     }
 
@@ -47,14 +55,26 @@ class RadioViewModel(private val radio: Radio, private val analytics: Analytics)
         RadioIntent.Back -> sendEffect(RadioEffect.Back)
         RadioIntent.Dial -> if (radio.state.value.active) radio.stop() else radio.play(RadioFrom.Radio)
         RadioIntent.Retry -> radio.play(RadioFrom.Radio)
-        is RadioIntent.TimerChoices -> setState { copy(choosingTimer = intent.open) }
+        is RadioIntent.Settings -> setState { copy(settingsOpen = intent.open) }
         is RadioIntent.ChooseTimer -> chooseTimer(intent.timer)
+        is RadioIntent.Autoplay -> setAutoplay(intent.on)
         RadioIntent.OpenSurah -> openSurah()
     }
 
+    /** The sheet stays open: the segment that holds moves, and the row under it says what was chosen. */
     private fun chooseTimer(timer: SleepTimer) {
-        setState { copy(choosingTimer = false) }
         launch { radio.setSleepTimer(timer) }
+    }
+
+    /** Counted when it changes, never for the value it already has (tracking plan, "Where a setting starts"). */
+    private fun setAutoplay(on: Boolean) {
+        if (currentState.autoplay == on) return
+        // Shown at once: the switch does not wait for the phone to keep it.
+        setState { copy(autoplay = on) }
+        analytics.log(
+            AnalyticsEvent.SettingChange(Setting.RadioAutoplay, if (on) SettingValue.On else SettingValue.Off),
+        )
+        launch { radio.setAutoplay(on) }
     }
 
     private fun openSurah() {

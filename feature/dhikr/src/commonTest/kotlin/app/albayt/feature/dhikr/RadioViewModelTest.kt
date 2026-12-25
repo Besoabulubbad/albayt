@@ -27,7 +27,7 @@ class RadioViewModelTest {
     fun the_page_opens_with_the_radio_stopped_its_timer_off_and_nothing_counted() = runAppTest {
         val air = OnAir(this)
         val page = page(air)
-        assertEquals(RadioUiState(RadioAir.Stopped, sleepTimer = SleepTimer.Off), page.state.value)
+        assertEquals(RadioUiState(RadioAir.Stopped, sleepTimer = SleepTimer.Off, autoplay = false), page.state.value)
         assertEquals(emptyList(), air.sent.events)
     }
 
@@ -142,22 +142,21 @@ class RadioViewModelTest {
     // «مؤقت النوم»
 
     @Test
-    fun the_timers_row_opens_its_choices_and_a_choice_is_kept_and_closes_them() = runAppTest {
+    fun the_settings_open_and_a_timer_chosen_in_them_is_kept_and_leaves_them_open() = runAppTest {
         val air = OnAir(this)
         val page = page(air)
-        page.onIntent(RadioIntent.TimerChoices(open = true))
-        assertTrue(page.state.value.choosingTimer)
+        page.onIntent(RadioIntent.Settings(open = true))
+        assertTrue(page.state.value.settingsOpen)
         page.onIntent(RadioIntent.ChooseTimer(SleepTimer.Thirty))
         runCurrent()
-        assertEquals(false, page.state.value.choosingTimer)
+        assertTrue(page.state.value.settingsOpen, "a choice does not close the settings")
         assertEquals(SleepTimer.Thirty, page.state.value.sleepTimer)
         assertNull(page.state.value.sleepMinutesLeft, "nothing counts while the radio is off")
         assertEquals(mapOf("radio.sleepTimer" to "30"), air.kept.kept.value, "kept on the phone, as the radio's own")
 
-        // Closed with nothing chosen, it stays as it was.
-        page.onIntent(RadioIntent.TimerChoices(open = true))
-        page.onIntent(RadioIntent.TimerChoices(open = false))
-        assertEquals(false, page.state.value.choosingTimer)
+        // Closed, the choice stays as it was made.
+        page.onIntent(RadioIntent.Settings(open = false))
+        assertEquals(false, page.state.value.settingsOpen)
         assertEquals(SleepTimer.Thirty, page.state.value.sleepTimer)
         assertEquals(emptyList(), air.sent.events, "choosing the radio's timer sends nothing")
     }
@@ -218,6 +217,60 @@ class RadioViewModelTest {
         assertEquals(SleepTimer.Off, page.state.value.sleepTimer)
         pass(HOUR_MS)
         assertTrue(page.state.value.air is RadioAir.Playing, "with the timer off nothing stops it")
+    }
+
+    // «شغّلها عند فتح ذِكر»
+
+    @Test
+    fun the_switch_is_off_until_turned_on_then_kept_and_counted_once_for_each_change() = runAppTest {
+        val air = OnAir(this)
+        val page = page(air)
+        assertEquals(false, page.state.value.autoplay, "off until the person turns it on")
+
+        page.onIntent(RadioIntent.Autoplay(on = true))
+        assertEquals(true, page.state.value.autoplay, "shown at once")
+        runCurrent()
+        assertEquals(mapOf("radio.autoplay" to "on"), air.kept.kept.value)
+        assertEquals(listOf("setting_change{setting=radio_autoplay, value=on}"), air.sent.events)
+        assertEquals(RadioAir.Stopped, page.state.value.air, "turning it on starts nothing on this page")
+
+        // The value it already has is not counted again.
+        page.onIntent(RadioIntent.Autoplay(on = true))
+        runCurrent()
+        assertEquals(1, air.sent.events.size)
+
+        page.onIntent(RadioIntent.Autoplay(on = false))
+        runCurrent()
+        assertEquals(false, page.state.value.autoplay)
+        assertEquals(emptyMap(), air.kept.kept.value, "off is what holds with nothing kept")
+        assertEquals("setting_change{setting=radio_autoplay, value=off}", air.sent.events.last())
+        assertEquals(2, air.sent.events.size)
+    }
+
+    @Test
+    fun the_switch_turned_on_is_on_for_a_page_opened_later_and_what_is_kept_wrongly_is_off() = runAppTest {
+        val air = OnAir(this)
+        page(air).onIntent(RadioIntent.Autoplay(on = true))
+        runCurrent()
+        assertEquals(true, page(air).state.value.autoplay)
+
+        air.kept.put("radio.autoplay", "yes")
+        assertEquals(false, page(air).state.value.autoplay, "only «on» is on")
+        assertEquals(1, air.sent.events.size, "reading what is kept counts nothing")
+    }
+
+    @Test
+    fun the_switch_and_the_timer_are_two_choices_and_neither_changes_the_other() = runAppTest {
+        val air = OnAir(this)
+        val page = page(air)
+        page.onIntent(RadioIntent.Autoplay(on = true))
+        page.onIntent(RadioIntent.ChooseTimer(SleepTimer.Fifteen))
+        runCurrent()
+        assertEquals(mapOf("radio.autoplay" to "on", "radio.sleepTimer" to "15"), air.kept.kept.value)
+        page.onIntent(RadioIntent.ChooseTimer(SleepTimer.Off))
+        runCurrent()
+        assertEquals(true, page.state.value.autoplay)
+        assertEquals(SleepTimer.Off, page.state.value.sleepTimer)
     }
 
     // «افتح السورة التي تُتلى»

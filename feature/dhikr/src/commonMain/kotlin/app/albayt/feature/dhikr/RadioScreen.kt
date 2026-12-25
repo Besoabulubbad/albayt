@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -12,11 +13,10 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.DialState
@@ -27,7 +27,9 @@ import app.albayt.core.designsystem.component.ModalSheet
 import app.albayt.core.designsystem.component.RadioHead
 import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.RowTrailing
+import app.albayt.core.designsystem.component.SegmentedControl
 import app.albayt.core.designsystem.component.TopBar
+import app.albayt.core.designsystem.component.TopBarAction
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
@@ -44,6 +46,8 @@ import app.albayt.feature.dhikr.resources.dhikr_radio_on_air
 import app.albayt.feature.dhikr.resources.dhikr_radio_press
 import app.albayt.feature.dhikr.resources.dhikr_station
 import app.albayt.feature.dhikr.resources.radio_about
+import app.albayt.feature.dhikr.resources.radio_autoplay
+import app.albayt.feature.dhikr.resources.radio_autoplay_about
 import app.albayt.feature.dhikr.resources.radio_choice_change
 import app.albayt.feature.dhikr.resources.radio_needs_connection
 import app.albayt.feature.dhikr.resources.radio_next
@@ -51,6 +55,7 @@ import app.albayt.feature.dhikr.resources.radio_on_air_now
 import app.albayt.feature.dhikr.resources.radio_open_surah
 import app.albayt.feature.dhikr.resources.radio_open_surah_about
 import app.albayt.feature.dhikr.resources.radio_retry
+import app.albayt.feature.dhikr.resources.radio_settings
 import app.albayt.feature.dhikr.resources.radio_sleep
 import app.albayt.feature.dhikr.resources.radio_sleep_ending
 import app.albayt.feature.dhikr.resources.radio_sleep_hour
@@ -63,6 +68,8 @@ import app.albayt.feature.dhikr.resources.radio_sleep_minutes_said
 import app.albayt.feature.dhikr.resources.radio_sleep_off
 import app.albayt.feature.dhikr.resources.radio_station
 import app.albayt.feature.dhikr.resources.radio_station_about
+import app.albayt.feature.dhikr.resources.radio_switch_off
+import app.albayt.feature.dhikr.resources.radio_switch_on
 import app.albayt.feature.dhikr.resources.radio_title
 import org.jetbrains.compose.resources.stringResource
 
@@ -86,12 +93,11 @@ import org.jetbrains.compose.resources.stringResource
  * - «المحطة» says the one station there is, «علي جابر ، حفص عن عاصم». It opens nothing, so it has no arrow and is
  *   not a button: the list of stations (R2) comes when there is a second one.
  * - «مؤقت النوم» says what is chosen, in the radio's own words («مطفأ», «١٥ د», «٣٠ د», «ساعة»), or the time left
- *   while a timer counts («بقيت ١٢ دقيقة»). A press opens its choices in a sheet, the one the reading settings use
- *   for theirs: a head, one list, and a check on the choice that holds. It is not drawn until the choice is read.
+ *   while a timer counts («بقيت ١٢ دقيقة»). A press opens the radio's settings, where it is chosen. It is not drawn
+ *   until the choice is read.
  * - «افتح السورة التي تُتلى» opens the Mushaf at the ayah on air.
  *
- * The gear of the board's top bar is not drawn: the radio's settings (R3) are not built, and a control whose place
- * does not exist is not drawn.
+ * **The gear** of the top bar opens «إعدادات الإذاعة» (R3) in a sheet over the page ([RadioSettings]).
  *
  * With [still], whatever turns or pulses is held still, and the sheet comes without moving: so do the theme's
  * reduced motion and the pictures.
@@ -110,6 +116,13 @@ fun RadioScreen(
             TopBar(
                 title = stringResource(Res.string.radio_title),
                 back = TopBarBack(stringResource(Res.string.dhikr_back)) { onIntent(RadioIntent.Back) },
+                actions = listOf(
+                    TopBarAction(
+                        icon = AppIcon.Settings,
+                        label = stringResource(Res.string.radio_settings),
+                        onClick = { onIntent(RadioIntent.Settings(open = true)) },
+                    ),
+                ),
             )
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.s24)) {
                 Head(state.air, onIntent, still)
@@ -121,12 +134,15 @@ fun RadioScreen(
                 )
             }
         }
+        val timer = state.sleepTimer
+        val autoplay = state.autoplay
         ModalSheet(
-            visible = state.choosingTimer && state.sleepTimer != null,
-            onDismiss = { onIntent(RadioIntent.TimerChoices(open = false)) },
+            // Not before the kept choices are read: a sheet that showed «مطفأ» first would say what is not so.
+            visible = state.settingsOpen && timer != null && autoplay != null,
+            onDismiss = { onIntent(RadioIntent.Settings(open = false)) },
             reducedMotion = still || LocalReducedMotion.current,
         ) {
-            TimerChoices(state.sleepTimer ?: SleepTimer.Off, format, onIntent)
+            RadioSettings(timer ?: SleepTimer.Off, state.sleepMinutesLeft, autoplay == true, format, onIntent)
         }
     }
 }
@@ -187,7 +203,7 @@ private fun Rows(state: RadioUiState, format: AppFormatter, onIntent: (RadioInte
                 subtitle = left?.let { pluralString(SleepLeft, it, format.digits(it)) } ?: timer.words(format),
                 icon = AppIcon.SleepTimer,
                 trailing = RowTrailing.Chevron,
-                onClick = { onIntent(RadioIntent.TimerChoices(open = true)) },
+                onClick = { onIntent(RadioIntent.Settings(open = true)) },
             )
             Divider()
         }
@@ -202,35 +218,68 @@ private fun Rows(state: RadioUiState, format: AppFormatter, onIntent: (RadioInte
 }
 
 /**
- * The timer's choices, in the sheet the reading settings use for theirs (not drawn on the board:
- * docs/design-requests.md, "Decided, not asked"): the row's name as its head, one list, and a still check on the
- * choice that holds, which a screen reader hears as selected. A press chooses and closes the sheet; the choice
- * that holds closes it too, and starts the time of a timer that counts over.
+ * «إعدادات الإذاعة» (design v10 R3), the sheet the gear opens: its title, «مؤقت النوم» as four segments, and the
+ * switches that do something today.
+ *
+ * - **«مؤقت النوم»** is chosen here and nowhere else. A press on a segment chooses it and the sheet stays; a press
+ *   on the one that holds starts the time of a timer that counts over. While a timer counts, the time left stands
+ *   at the end of the label's line, in the words the page's own row says it with ([left]); «١٥ د» is heard as
+ *   «١٥ دقيقة».
+ * - **«شغّلها عند فتح ذِكر»,** with «تكمل آخر محطة», is a switch whose whole row is pressed.
+ * - **Not drawn,** because each would do nothing today (docs/specs/screens/dhikr.md, "The radio's settings (R3)"):
+ *   «أوقفها عند بدء البث», «توفير البيانات» and «أظهرها على شاشة القفل».
  */
 @Composable
-private fun TimerChoices(held: SleepTimer, format: AppFormatter, onIntent: (RadioIntent) -> Unit) {
-    // The board keeps 8 between a sheet's head and its list, where a sheet's parts are 12 apart.
-    Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
+private fun RadioSettings(
+    timer: SleepTimer,
+    left: Int?,
+    autoplay: Boolean,
+    format: AppFormatter,
+    onIntent: (RadioIntent) -> Unit,
+) {
+    // The board's own gaps, where a sheet's parts are 12 apart: 10 under the title, 6 under a label.
+    Column(Modifier.fillMaxWidth()) {
         BasicText(
-            stringResource(Res.string.radio_sleep),
-            style = AppTheme.text.subhead.copy(color = AppTheme.colors.text),
-            modifier = Modifier.semantics { heading() },
+            stringResource(Res.string.radio_settings),
+            style = AppTheme.text.title.copy(color = AppTheme.colors.text),
+            modifier = Modifier.padding(bottom = Space.s10).semantics { heading() },
         )
-        RowList(inSheet = true) {
-            SleepTimer.entries.forEachIndexed { index, timer ->
-                if (index > 0) Divider()
-                val said = timer.said(format)
-                ListRow(
-                    title = timer.words(format),
-                    // The phone's own word says which choice holds; «١٥ د» is heard as «١٥ دقيقة».
-                    modifier = Modifier.semantics {
-                        selected = timer == held
-                        contentDescription = said
-                    },
-                    trailing = if (timer == held) RowTrailing.Check else RowTrailing.None,
-                    onClick = { onIntent(RadioIntent.ChooseTimer(timer)) },
+        Row(
+            Modifier.fillMaxWidth().padding(start = Space.s2, end = Space.s2, bottom = Space.s6),
+            horizontalArrangement = Arrangement.spacedBy(Space.s8),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BasicText(
+                stringResource(Res.string.radio_sleep),
+                style = AppTheme.text.label.copy(color = AppTheme.colors.text),
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            if (left != null) {
+                BasicText(
+                    pluralString(SleepLeft, left, format.digits(left)),
+                    style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted),
                 )
             }
+        }
+        val timers = SleepTimer.entries
+        SegmentedControl(
+            options = timers.map { it.words(format) },
+            selected = timers.indexOf(timer),
+            onSelect = { onIntent(RadioIntent.ChooseTimer(timers[it])) },
+            modifier = Modifier.fillMaxWidth(),
+            said = timers.map { it.said(format) },
+        )
+        RowList(Modifier.padding(top = Space.s12), inSheet = true) {
+            ListRow(
+                stringResource(Res.string.radio_autoplay),
+                subtitle = stringResource(Res.string.radio_autoplay_about),
+                trailing = RowTrailing.Toggle(
+                    checked = autoplay,
+                    onCheckedChange = { onIntent(RadioIntent.Autoplay(it)) },
+                    onLabel = stringResource(Res.string.radio_switch_on),
+                    offLabel = stringResource(Res.string.radio_switch_off),
+                ),
+            )
         }
     }
 }

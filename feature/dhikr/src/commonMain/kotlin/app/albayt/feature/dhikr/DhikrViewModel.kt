@@ -9,14 +9,20 @@ import app.albayt.core.ui.ScreenViewModel
  * on air, and stops it. A radio has no pause: a press while it plays, or while its sound is on its way, stops it,
  * and the next press joins the present. A press on the rest of the card opens the radio's own page.
  *
- * A start from here is counted as `radio_play` from `dhikr`, by the radio's own side and only when a listening
- * begins; its stop is counted there too. Nothing else is sent from this page.
+ * **Opening the page** starts the radio by itself when «شغّلها عند فتح ذِكر» is on (the radio's settings, R3),
+ * once for each time the page is opened: coming back to it from the radio's own page is not an opening. It starts
+ * nothing over another sound, and nothing when the radio cannot be had; then the card stays as it was and says
+ * nothing ([Radio.openedDhikr]).
+ *
+ * A start from here, by the dial or by the page's opening, is counted as `radio_play` from `dhikr`, by the radio's
+ * own side and only when a listening begins; its stop is counted there too. Nothing else is sent from this page.
  */
 class DhikrViewModel(private val radio: Radio) :
     ScreenViewModel<DhikrUiState, DhikrIntent, DhikrEffect>(DhikrUiState()) {
 
     init {
         launch { radio.air().collect { air -> setState { copy(radio = air) } } }
+        launch { radio.openedDhikr() }
     }
 
     override fun handle(intent: DhikrIntent) = when (intent) {
