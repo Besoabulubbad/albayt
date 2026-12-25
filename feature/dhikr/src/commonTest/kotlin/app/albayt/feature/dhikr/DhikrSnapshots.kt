@@ -6,10 +6,11 @@ import app.albayt.core.testing.SnapshotCase
 import app.albayt.core.testing.SnapshotScreen
 
 /**
- * The ذِكر page (design v10 W2c, with W2b's card while the radio is stopped) and the radio's own page (R1), each in
- * every state it has. Light and dark at 100, 130 and 200 %; the default states also at 320 dp, on a phone on its
- * side, where a page scrolls under its top bar, and on a tablet, in the column (Z6). Whatever turns or pulses is
- * held still, so a picture is the same every time. The surahs are named by the names the other pictures use.
+ * The ذِكر page (design v10 W2c, with W2b's card while the radio is stopped), the radio's own page (R1) and the
+ * sheet of its settings (R3), each in every state it has. Light and dark at 100, 130 and 200 %; the default states
+ * also at 320 dp, on a phone on its side, where a page scrolls under its top bar, and on a tablet, in the column
+ * (Z6). Whatever turns or pulses is held still, so a picture is the same every time. The surahs are named by the
+ * names the other pictures use.
  */
 internal val dhikrSnapshots = listOf(
     SnapshotCase("dhikr", fullMatrix = true, screen = SnapshotScreen.Page) { Dhikr(RadioAir.Stopped) },
@@ -27,7 +28,16 @@ internal val dhikrSnapshots = listOf(
     // A timer that counts, and one that is chosen while the radio is off.
     SnapshotCase("radio_timerCounting") { Radio(onAir, SleepTimer.Thirty, minutesLeft = 12) },
     SnapshotCase("radio_timerChosen") { Radio(RadioAir.Stopped, SleepTimer.Sixty) },
-    SnapshotCase("radio_timerChoices", fullMatrix = true) { Radio(onAir, SleepTimer.Fifteen, choosing = true) },
+    // «إعدادات الإذاعة» (R3) as it opens the first time, and with a timer that counts and the switch on.
+    SnapshotCase("radio_settings", fullMatrix = true) { Radio(onAir, settings = true) },
+    SnapshotCase("radio_settingsCounting", fullMatrix = true) {
+        Radio(onAir, SleepTimer.Thirty, minutesLeft = 12, autoplay = true, settings = true)
+    },
+    // The ayah on air is heard out; and the longest of the words for the time left, also at 320 dp.
+    SnapshotCase("radio_settingsEnding") { Radio(onAir, SleepTimer.Fifteen, minutesLeft = 0, settings = true) },
+    SnapshotCase("radio_settingsOneMinute", fullMatrix = true) {
+        Radio(onAir, SleepTimer.Sixty, minutesLeft = 1, settings = true)
+    },
 )
 
 private val onAir = RadioAir.Playing(surah = "البقرة", next = "آل عمران")
@@ -40,5 +50,6 @@ private fun Radio(
     air: RadioAir,
     timer: SleepTimer = SleepTimer.Off,
     minutesLeft: Int? = null,
-    choosing: Boolean = false,
-) = RadioScreen(RadioUiState(air, timer, minutesLeft, choosing), {}, still = true)
+    autoplay: Boolean = false,
+    settings: Boolean = false,
+) = RadioScreen(RadioUiState(air, timer, minutesLeft, autoplay, settings), {}, still = true)

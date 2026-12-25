@@ -4,6 +4,7 @@ import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.AnalyticsConsent
 import app.albayt.core.audio.AudioEngine
 import app.albayt.core.audio.EnginePosition
+import app.albayt.core.audio.OneSound
 import app.albayt.core.audio.RecitationSource
 import app.albayt.core.audio.SurahNames
 import app.albayt.core.audio.radio.FIRST_STATION
@@ -21,6 +22,7 @@ import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahTiming
 import app.albayt.core.model.SurahRecitation
 import app.albayt.core.testing.RecordingSink
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
@@ -45,6 +47,9 @@ internal class OnAir(scope: TestScope, hours: Int = 1) {
     val source = TenSecondAyahs()
     val kept = MemoryPreferences()
 
+    /** The app's one sound: a test seats another sound on it to stand for a recitation. */
+    val one = OneSound()
+
     /** While set, the station itself cannot be had, for this reason. */
     var stationError: AppError? = null
 
@@ -63,6 +68,7 @@ internal class OnAir(scope: TestScope, hours: Int = 1) {
         scope = scope.backgroundScope,
         tickMs = LOOK_MS,
         clock = clock,
+        sound = one,
         usage = counts,
         choices = choices,
         steady = scope.testScheduler.timeSource,
@@ -80,16 +86,21 @@ internal fun TestScope.pass(ms: Long) {
     runCurrent()
 }
 
-/** Each surah's sound: 400 ayahs of ten seconds. While [failing] it cannot be had, for [error]. */
+/**
+ * Each surah's sound: 400 ayahs of ten seconds. While [failing] it cannot be had, for [error]. It answers at once,
+ * or after [delayMs] of the test's time.
+ */
 internal class TenSecondAyahs : RecitationSource {
     var failing = false
     var error: AppError = AppError.Offline
+    var delayMs = 0L
 
     /** The surahs asked for, in order. */
     val asked = mutableListOf<Int>()
 
     override suspend fun surah(surah: Int): AppResult<SurahRecitation> {
         asked += surah
+        if (delayMs > 0) delay(delayMs)
         if (failing) return AppResult.Failure(error)
         val ayahs = (1..AYAHS).map { AyahTiming(AyahKey(surah, it), (it - 1) * TEN_SECONDS, it * TEN_SECONDS) }
         return AppResult.Success(SurahRecitation(surah, "https://audio.invalid/$surah.mp3", ayahs))

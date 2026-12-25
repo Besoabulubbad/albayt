@@ -313,10 +313,15 @@ class RadioJourneyTest {
         playOnTheCard()
         compose.onNode(hasText(RADIO_CARD) and hasText(STATION_NAME)).performSemanticsAction(SemanticsActions.OnClick)
         see(RADIO_PAGE)
+        // The row opens the radio's settings, where the timer is chosen. The sheet stays, and says the time left
+        // as the row does; Back closes it, and the page is still the radio's.
         tap("مؤقت النوم")
+        see(SETTINGS)
         tap("١٥ د")
-        // The sheet closes, and the row says the time left.
+        see("بقيت ١٥ دقيقة")
+        back()
         gone("ساعة")
+        see(RADIO_PAGE)
         see("بقيت ١٥ دقيقة")
         letPass(10 * MINUTE)
         see("بقيت ٥ دقائق")
@@ -340,6 +345,72 @@ class RadioJourneyTest {
         )
         // The choice is kept for the next listening, and the row says it.
         see("١٥ د")
+    }
+
+    // ---- The settings (R3)
+
+    @Test
+    fun the_gear_opens_the_settings_and_with_the_switch_on_opening_dhikr_starts_the_radio_but_not_over_a_recitation() {
+        tap(DHIKR)
+        see(PRESS_TO_LISTEN)
+        compose.onNode(hasText(RADIO_CARD) and hasText(STATION_NAME)).performSemanticsAction(SemanticsActions.OnClick)
+        see(RADIO_PAGE)
+
+        // The gear opens the sheet: the timer's four segments and the one switch that does something today.
+        tapSaid(SETTINGS)
+        listOf("مطفأ", "١٥ د", "٣٠ د", "ساعة", AUTOPLAY, "تكمل آخر محطة").forEach(::see)
+        listOf("أوقفها عند بدء البث", "توفير البيانات", "أظهرها على شاشة القفل").forEach { assertFalse(shows(it), it) }
+        tap(AUTOPLAY)
+        wait { AUTOPLAY_ON in sent.events }
+        assertEquals(RadioState.Off, radio.state.value, "turning the switch on starts nothing")
+
+        // Back closes the sheet; Back again returns to ذِكر, which is not an opening of it: nothing starts.
+        back()
+        gone(AUTOPLAY)
+        see(RADIO_PAGE)
+        back()
+        see(DHIKR_PAGE)
+        letPass(SECOND)
+        assertEquals(RadioState.Off, radio.state.value)
+        assertEquals(emptyList(), counted)
+
+        // Opened from the main page, ذِكر starts the radio by itself, where the air is.
+        home()
+        tap(DHIKR)
+        see(CARD_ON_AIR)
+        wait { radio.state.value is RadioState.Playing && sound.playing }
+        assertEquals("https://audio.invalid/2.mp3", sound.loaded)
+        assertTrue(sound.at() in MINUTE * 75..MINUTE * 80, "joined where the air is: ${sound.at()} ms in")
+        assertEquals(listOf("radio_play{from=dhikr}"), counted)
+
+        // Its dial stops it, and it stays stopped on this page.
+        tapSaid(STOP)
+        see(PRESS_TO_LISTEN)
+        letPass(SECOND)
+        assertEquals(RadioState.Off, radio.state.value)
+
+        // A recitation under way: opening ذِكر starts nothing over it, and the recitation goes on.
+        home()
+        tap(QURAN)
+        tap(FIRST_SURAH)
+        tap(WIFI_ONLY)
+        gone(WIFI_ONLY)
+        see(OF_ALL)
+        val ayah = hasContentDescription("$FIRST_SURAH ، الآية ٢،", substring = true)
+        wait { compose.onAllNodes(ayah).fetchSemanticsNodes().size == 1 }
+        compose.onNode(ayah).performSemanticsAction(SemanticsActions.OnClick)
+        tap("استمع")
+        see(CLOSE_PLAYER)
+        wait { listening.state.value.active && sound.playing }
+        home()
+        tap(DHIKR)
+        see(PRESS_TO_LISTEN)
+        letPass(SECOND)
+        assertEquals(RadioState.Off, radio.state.value, "a start nobody pressed stops nothing")
+        assertTrue(listening.state.value.active && sound.playing, "the recitation plays on")
+        assertEquals("https://audio.invalid/1.mp3", sound.loaded)
+        assertEquals(1, counted.count { it.startsWith("radio_play") }, "nothing more was counted for the radio")
+        assertEquals(1, sent.events.count { it.startsWith("setting_change") }, "the switch was counted once")
     }
 
     // ---- Helpers
@@ -517,6 +588,9 @@ class RadioJourneyTest {
         const val RADIO_CARD = "القرآن"
         const val STATION_NAME = "علي جابر"
         const val PRESS_TO_LISTEN = "اضغط للاستماع"
+        const val SETTINGS = "إعدادات الإذاعة"
+        const val AUTOPLAY = "شغّلها عند فتح ذِكر"
+        const val AUTOPLAY_ON = "setting_change{setting=radio_autoplay, value=on}"
         const val PLAY = "شغّل الإذاعة"
         const val STOP = "أوقف الإذاعة"
         const val CARD_ON_AIR = "الآن: سورة البقرة"

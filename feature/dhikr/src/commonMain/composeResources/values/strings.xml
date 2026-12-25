@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ذِكر and the radio (design v10 W2c, W2b, E3, R1). Words follow design/v10/COPY.md. Where a word is not COPY.md's, the line over it says whose it is (docs/design-requests.md, "Decided, not asked"). -->
+<!-- ذِكر and the radio (design v10 W2c, W2b, E3, R1, R3). Words follow design/v10/COPY.md. Where a word is not COPY.md's, the line over it says whose it is (docs/design-requests.md, "Decided, not asked"). -->
 <resources>
     <string name="dhikr_title">الذكر</string>
     <!-- The top bar's back, as every page says it to a screen reader -->
@@ -60,4 +60,12 @@
     <string name="radio_open_surah">افتح السورة التي تُتلى</string>
     <string name="radio_open_surah_about">في المصحف ، لتتابع بعينك</string>
     <string name="radio_about">كل محطة تقرأ القرآن من أوله إلى آخره ، والجميع يسمع اللحظة نفسها. لا تقديم ولا ترجيع.</string>
+
+    <!-- The radio's settings (R3): the sheet's title, which is also what the gear says to a screen reader -->
+    <string name="radio_settings">إعدادات الإذاعة</string>
+    <string name="radio_autoplay">شغّلها عند فتح ذِكر</string>
+    <string name="radio_autoplay_about">تكمل آخر محطة</string>
+    <!-- What a screen reader hears of a switch: the reading settings' words for it -->
+    <string name="radio_switch_on">مفعّل</string>
+    <string name="radio_switch_off">مغلق</string>
 </resources>

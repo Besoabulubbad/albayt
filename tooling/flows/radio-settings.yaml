@@ -1,0 +1,86 @@
+# The radio's settings (design v10 R3; docs/specs/screens/dhikr.md, "The radio's settings (R3)"): the gear opens the
+# sheet, the switch «شغّلها عند فتح ذِكر» makes ذِكر start the radio when it is opened, the timer is chosen in the sheet
+# and counts, and both choices are still there after the app is closed and opened again. It ends with both choices
+# as it found them, off, and the radio stopped. Needs a connection or downloaded surahs.
+# Run with tooling/flows/run.sh radio-settings.
+appId: app.albayt
+---
+- launchApp
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+
+# From ذِكر to the radio's own page, by the words of the radio's card. Nothing plays: the switch is off.
+- tapOn: "ذِكر"
+- assertVisible: "تلاوة اليوم"
+- assertVisible: ".*اضغط للاستماع.*"
+- tapOn: ".*علي جابر.*"
+- assertVisible: "إذاعة القرآن"
+
+# The gear opens the sheet: the timer's four segments and the one switch that does something today.
+- tapOn: "إعدادات الإذاعة"
+- assertVisible: "مطفأ.*"
+- assertVisible: "١٥ د.*"
+- assertVisible: "٣٠ د.*"
+- assertVisible: "ساعة"
+- assertVisible: "شغّلها عند فتح ذِكر.*"
+- assertNotVisible: "أوقفها عند بدء البث.*"
+- assertNotVisible: "توفير البيانات.*"
+- assertNotVisible: "أظهرها على شاشة القفل.*"
+- takeScreenshot: shots/radio-settings
+
+# The switch on. Turning it on starts nothing; Back closes the sheet, and Back to ذِكر is not an opening of it.
+- tapOn: "شغّلها عند فتح ذِكر.*"
+- takeScreenshot: shots/radio-settings-switch-on
+- back
+- assertNotVisible: "شغّلها عند فتح ذِكر.*"
+- assertVisible: ".*اضغط للاستماع.*"
+- back
+- assertVisible: "تلاوة اليوم"
+- assertVisible: ".*اضغط للاستماع.*"
+- back
+
+# Opened from the main page, ذِكر starts the radio by itself.
+- tapOn: "ذِكر"
+- extendedWaitUntil:
+    visible: ".*الآن: سورة .*"
+    timeout: 30000
+- assertVisible: "أوقف الإذاعة"
+- takeScreenshot: shots/radio-settings-started-by-opening
+
+# The timer: the page's row opens the same sheet. A segment chosen leaves it open, and it says the time left.
+- tapOn: ".*علي جابر.*"
+- assertVisible: "إذاعة القرآن"
+- tapOn: "مؤقت النوم.*"
+- tapOn: "١٥ د.*"
+- assertVisible: "بقيت ١[45] دقيقة"
+- takeScreenshot: shots/radio-settings-timer-counting
+- back
+- assertVisible: ".*بقيت ١[45] دقيقة"
+
+# Closed and opened again: both choices were kept. ذِكر starts the radio, and the timer counts from that start.
+- stopApp
+- launchApp
+- tapOn: "ذِكر"
+- extendedWaitUntil:
+    visible: ".*الآن: سورة .*"
+    timeout: 30000
+- tapOn: ".*علي جابر.*"
+- assertVisible: ".*بقيت ١[45] دقيقة"
+- takeScreenshot: shots/radio-settings-kept
+
+# As it was found: the timer off, the switch off, the radio stopped.
+- tapOn: "إعدادات الإذاعة"
+- tapOn: "مطفأ.*"
+- assertNotVisible: "بقيت .*"
+- tapOn: "شغّلها عند فتح ذِكر.*"
+- back
+- tapOn: "أوقف الإذاعة"
+- assertVisible: "اضغط للاستماع"
+- back
+- back
+- tapOn: "ذِكر"
+- assertVisible: ".*اضغط للاستماع.*"
+- assertNotVisible: "أوقف الإذاعة"

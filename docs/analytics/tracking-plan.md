@@ -2,7 +2,7 @@
 
 What «البيت» collects about its use, and how that becomes decisions (ADR [0008](../adr/0008-analytics-and-crash-reporting.md), [0020](../adr/0020-analytics-v7.md), [0039](../adr/0039-usage-data-v10.md)). It exists so the app can be improved from what people do, without waiting for a report or a review. **Every event the app sends is listed here, and each answers a question below. No question, no event.** What Firebase adds by itself is listed too. Owned by the analysis agent (`.claude/agents/analytics-analyst.md`); changed only through a reviewed PR.
 
-- **Status:** v3.12, 2026-12-26 (v3 of 2026-12-23, amended twelve times: "Changes in v3.1" to "Changes in v3.12"), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
+- **Status:** v3.13, 2026-12-26 (v3 of 2026-12-23, amended thirteen times: "Changes in v3.1" to "Changes in v3.13"), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
 
 ## What we want to know
 
@@ -173,12 +173,13 @@ A `search` is sent once for a query, when the person is done with it: they press
 ### When the radio is counted (Q8)
 
 - A listening to the radio, for the counts, begins when the radio is asked for while it is not under way, and is over when the person stops it, its sleep timer runs out, another sound begins, or its sound cannot be had. The radio has no pause, so there is nothing inside a listening but sound and the wait for it; a change of surah on air is inside it and sends nothing.
-- `radio_play` is sent once when it begins, with `from`: the control that asked. Today that is `dhikr` (the dial of the radio's card on the ذِكر page) or `radio` (the dial of the radio's own page, or its «أعد المحاولة»). `dock` cannot be sent: the radio's dock only stops. `widget`, `shortcut` and `notification` wait for what they name. A play asked for while the radio is already under way is the same listening and sends nothing.
+- `radio_play` is sent once when it begins, with `from`: the control that asked. Today that is `dhikr` (the dial of the radio's card on the ذِكر page, or the page's own opening on a phone where «شغّلها عند فتح ذِكر» is on: the plan has no value for a start by the switch, and the page is what started it) or `radio` (the dial of the radio's own page, or its «أعد المحاولة»). `dock` cannot be sent: the radio's dock only stops. `widget`, `shortcut` and `notification` wait for what they name. A play asked for while the radio is already under way is the same listening and sends nothing.
 - `radio_stop` is sent once when it is over. Its `reason` is `user` when the person stopped it, from the dial, from the dock, or by a pause that came from outside the app, which a radio takes as a stop; `sleep_timer` when the radio's own timer stopped it; `other_sound` when a recitation began and the radio gave way to it; `error` when its sound could not be had: the surah on air could not be fetched, the phone's player could not open the file, or it gave up on the file in its middle and opening it anew, which the radio tries once by itself, did not bring sound back. A file lost and opened anew with success ends nothing and sends nothing: the listening goes on. `finished` is never given: a station has no end. An `error` is sent once and nothing is tried again by itself; a press after it begins another listening.
 - A pause from outside the app cannot be told from the person's own stop: both are `user`. Another app that takes the sound for good is among them.
 - `minutes_bucket` is the time the radio sounded: not the wait for the sound, not the time a call had silenced it, and nothing after a file failed. As for a recitation, it is counted from the player's own word that sound is heard, never from the wish to hear it. An `error`'s minutes are those that sounded before it failed; a try that never sounded is `0-1`.
 - A listening still under way when the app is closed, by the person or by the phone, sends no `radio_stop`. "Hear the radio" is read over `radio_play`, and the plays with no stop are counted as not succeeded, as for Listen.
 - `radio_open_surah` is sent each time «افتح السورة التي تُتلى» opens the Mushaf, whether or not the radio plays. The reader's own `screen_view` follows it, from `radio`.
+- A start by the page's opening is counted only when a listening begins: with the switch on and nothing to play, or another sound under way, nothing starts and nothing is sent. One that began and failed before any of it was heard sends its `radio_stop` with `error` and `0-1`, though the screen says nothing of it. How many starts are the switch's cannot be read from `radio_play`; the phones that turned it on are those with `setting_change` `radio_autoplay` `on`.
 - Choosing the radio's sleep timer sends nothing. The plan's `sleep_timer` setting is the one of «إعدادات القراءة»; the radio's is another choice, kept apart, and counting it under the same code would mix the two. That it is used is read from `radio_stop` `sleep_timer`.
 - Both `radio_play` and `radio_stop` are sent by the radio's own side of the app, so a listening is counted the same whichever control starts or stops it. Nothing of the surah, the ayah or the station is in any of the three, and the app asks no server what is on air (ADR 0052), so no request says who listens.
 
@@ -191,7 +192,7 @@ A `search` is sent once for a query, when the person is done with it: they press
 
 ### Where a setting starts (Q12)
 
-- `setting_change` is sent when a setting changes, never for the value a person starts with. The starts are: `page_colour` `app`, `keep_screen_on` `on`, `hide_bars` `on`, `listen_until` `surah_end`, `sleep_timer` `off`, `text_form` `printed`. A phone with no `setting_change` for a setting is at its start, or changed it before the tables begin: the events cannot tell the two apart.
+- `setting_change` is sent when a setting changes, never for the value a person starts with. The starts are: `page_colour` `app`, `keep_screen_on` `on`, `hide_bars` `on`, `listen_until` `surah_end`, `sleep_timer` `off`, `text_form` `printed`, `radio_autoplay` `off`. A phone with no `setting_change` for a setting is at its start, or changed it before the tables begin: the events cannot tell the two apart.
 - A setting's events say how often it is changed and to what; they do not say where it stands now, since the exported tables are kept for about two months. Where that is wanted the setting is also a user property: `theme`, and `text_form`, which is set with the others each time the app starts and whenever it changes ("User properties").
 - `listen_until` `chosen_ayah`, when the way to pick an ayah is built: a chosen ayah goes back to `surah_end` by itself, with no event, once a recitation reaches it or starts past it. So `chosen_ayah` is read as uses, never as a state.
 
@@ -345,9 +346,22 @@ Kept current with every version that changes it; the dated sections after it say
 - **Problems:** `problem` from the three pages that say a cause's line today: «التنزيلات» (`quran_data` when its list of surahs cannot be read, `recitation_download` when its own work fails), a collection's page (`shelf`) and the search (`search`); and from the app's shell (`app`) when it says «حدث خلل لم نتوقعه.» over a page that has no words of its own for a failure. Until each part's failures are told apart, nearly all of these are `unexpected`. No worker says a problem from the background yet, so nothing waits to be said; the pages and the parts that are not listed send theirs with their own versions of errors.md. The report without words is made for every error the app caught and did not expect, shown or not.
 - **The reader's ayah bar:** `ayah_select`, `ayah_action` (all but `study`), `bookmark_set`, `collection_create`, `collection_add` (`saved_line`).
 - **The recitation:** `audio_play` and `audio_stop`, with every reason.
-- **The radio:** `radio_play` (`dhikr`, `radio`), `radio_stop` (`user`, `sleep_timer`, `other_sound`, `error`) and `radio_open_surah`, as "When the radio is counted" says. `station_change` waits for a second station, and the radio's four `setting_change` codes for its settings (R3).
+- **The radio:** `radio_play` (`dhikr`, `radio`), `radio_stop` (`user`, `sleep_timer`, `other_sound`, `error`) and `radio_open_surah`, as "When the radio is counted" says. `station_change` waits for a second station. **The radio's settings (R3):** `setting_change` for `radio_autoplay` (`on`, `off`), each time the switch changes. `radio_stop_on_live`, `radio_data_saver` and `radio_lock_screen` wait for their switches, which are not drawn; the radio's timer sends nothing, as before; the sheet is not a screen and sends no `screen_view` (`radio_settings` is sent by nothing).
 - **Not yet:** the player's `media_control` (the owner, 25 December 2026: it waits for the radio's stage; until then nothing measures whether people reach for a control on the pages where the dock no longer shows, ADR 0051), and the live's events, come as their screens are built in the new look; `permission_answer` is owed where a leave is asked; `search_zero` waits for its separate place. Nothing is sent on the iPhone.
 - **Nobody signs in yet, so nobody is known to hold a role: until accounts exist the owner's own phone is counted like any other,** unless its switch is off.
+
+## Changes in v3.13 (26 December 2026, with the radio's settings)
+
+**Not yet read by the analysis agent.**
+
+- **`setting_change` `radio_autoplay` is now sent,** `on` or `off`, when the switch «شغّلها عند فتح ذِكر» of the radio's settings (R3) changes; never for the value it has. It starts `off`. The code and its values were in the plan; nothing sent them.
+- **`radio_play` `dhikr` now also counts a start by the ذِكر page's opening,** on a phone where that switch is on. Until now `dhikr` was a press on the card's dial alone. The plan has no `from` for the switch (the open question of v3.8), and none was added: the page is what started it. So `dhikr` is no longer only presses, and the share of it that is the switch's cannot be read from the event.
+- **A start by the switch that cannot be made sends nothing:** no way to play, or another sound under way. One that began and failed before it was heard sends `radio_play` and then `radio_stop` `error` `0-1`, and shows no failure on the screen. So the radio's `error` now holds some that the person never saw.
+- **The other three codes are not sent:** `radio_stop_on_live`, `radio_data_saver` and `radio_lock_screen` wait for switches that are not drawn, each because it would do nothing today (`docs/specs/screens/dhikr.md`, "The radio's settings (R3)").
+- **R3 sends no `screen_view`.** It is a sheet over the radio's page, not a page: `radio_settings` stays a name of the plan that nothing sends, as `stations` is.
+- **Nothing is sent for the radio's sleep timer,** as in v3.8, though it is now chosen in the settings' sheet.
+- No event, no parameter and no value was added.
+- **Open, for the analysis agent:** whether a start by the switch should have a `from` of its own (the v3.8 question, now with something that sends it); whether a sheet of settings should be counted as opened; and whether the radio's timer wants a code of its own.
 
 ## Changes in v3.12 (26 December 2026, with الإعدادات by place)
 

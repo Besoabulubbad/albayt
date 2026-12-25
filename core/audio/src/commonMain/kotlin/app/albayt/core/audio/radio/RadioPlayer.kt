@@ -161,15 +161,38 @@ class RadioPlayer(
      * Joins [station] where it is now. Asked for while it plays, it joins the present again, and that is the same
      * listening. Answers whether a listening began with this ask.
      */
-    fun start(station: String): Boolean {
+    fun start(station: String): Boolean = begin(station, asked = true)
+
+    /**
+     * Joins [station] with no press asking for it (design v10 R3, «شغّلها عند فتح ذِكر»), when it can be had: the
+     * radio is not under way, no other sound has the engine (one sound: a start nobody pressed stops nothing), and
+     * the source answers for the surah on air, from the phone or over a connection. Otherwise nothing starts and
+     * nothing is said. A listening begun this way that fails before any of it is heard ends off, with no word of a
+     * failure: nobody asked for it. Once it has been heard it is a listening like any other. Answers whether a
+     * listening began.
+     */
+    suspend fun startUnasked(station: String): Boolean {
+        if (!silent()) return false
+        val known = (stations.station(station) as? AppResult.Success)?.value
+        val within = known != null && source.surah(known.now().surah) is AppResult.Success
+        // Asked again: a press, or another sound, may have come while the source answered.
+        return within && silent() && begin(station, asked = false)
+    }
+
+    /** Nothing is under way that a start nobody pressed would end or join: not the radio, and no other sound. */
+    private fun silent(): Boolean = !radio.value.active && sound.free(Sound.Radio)
+
+    private fun begin(station: String, asked: Boolean): Boolean {
         cancel()
         // One sound: whatever else plays is stopped, and says so, before this says it is loading.
         if (sound.take(Sound.Radio)) silence = true
         val began = run == null
         triedAgain = false
         if (began) {
-            run = Run(steady.markNow())
+            run = Run(steady.markNow(), asked)
             scope.launch { armSleep() }
+        } else if (asked) {
+            run?.asked = true
         }
         radio.value = RadioState.Loading(station)
         job = scope.launch { play(station) }
@@ -510,9 +533,16 @@ class RadioPlayer(
 
     /** The station or its sound cannot be had: nothing plays, and [state] says whether a connection is what lacks. */
     private suspend fun fail(station: String, error: AppError) {
+        // A listening nobody asked for, of which nothing was heard: it ends as if it had not begun ([startUnasked]).
+        val unsaid = run?.let { !it.asked && !it.heard } == true
         endRun(RadioStop.Error)
         over()
-        radio.value = if (error == AppError.Offline) RadioState.NoConnection(station) else RadioState.Failed(station)
+        radio.value = when {
+            unsaid -> RadioState.Off
+            error == AppError.Offline -> RadioState.NoConnection(station)
+            else -> RadioState.Failed(station)
+        }
+        if (unsaid) sound.leave(Sound.Radio)
     }
 
     /**
@@ -585,10 +615,14 @@ class RadioPlayer(
 
     // The listening under way, for the counts
 
-    /** [listened] is the time the radio sounded, on the steady clock: not while its sound was on its way. */
-    private class Run(var looked: ComparableTimeMark) {
+    /**
+     * [listened] is the time the radio sounded, on the steady clock: not while its sound was on its way. [asked]
+     * when a press began it, or joined it since; [heard] once any of it has sounded.
+     */
+    private class Run(var looked: ComparableTimeMark, var asked: Boolean) {
         var listened: Duration = Duration.ZERO
         var sounding = false
+        var heard = false
     }
 
     private fun count(sounding: Boolean) {
@@ -597,6 +631,7 @@ class RadioPlayer(
         if (run.sounding) run.listened += now - run.looked
         run.looked = now
         run.sounding = sounding
+        if (sounding) run.heard = true
     }
 
     /** The listening under way is over: the timer goes with it, and the counts are told once. */

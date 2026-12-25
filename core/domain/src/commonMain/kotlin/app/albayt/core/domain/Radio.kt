@@ -78,6 +78,27 @@ class Radio(
         choices.setSleepTimer(timer)
         player.sleepTimerChanged()
     }
+
+    /** «شغّلها عند فتح ذِكر» (design v10 R3): off until the person turns it on. */
+    val autoplay: Flow<Boolean> = choices.autoplay
+
+    suspend fun setAutoplay(on: Boolean) = choices.setAutoplay(on)
+
+    /**
+     * The ذِكر page was opened. With «شغّلها عند فتح ذِكر» on, the radio joins the present by itself, unless:
+     * - it is already under way;
+     * - another sound has the player, a recitation that plays, loads, or stands paused or ended in its bar (ADR
+     *   0038, "One sound"): a start nobody pressed stops nothing;
+     * - there is no way to play: the surah on air is not on the phone and cannot be fetched. Then nothing starts
+     *   and nothing is said.
+     *
+     * A start made here is counted as any start from the ذِكر page is (`radio_play`, `dhikr`: the tracking plan
+     * has no value for a start by the switch), once, and only when a listening begins.
+     */
+    suspend fun openedDhikr() {
+        if (!choices.autoplay.first()) return
+        if (player.startUnasked(FIRST_STATION)) counts.started(RadioFrom.Dhikr)
+    }
 }
 
 /**
@@ -102,9 +123,12 @@ class RadioCounts(private val analytics: Analytics) : RadioUsage {
 }
 
 /**
- * The radio's «مؤقت النوم» as it is kept on the phone, and as the radio's player asks for it when a listening
- * starts. It is the radio's own: the recitation's timer is another choice («إعدادات القراءة»), and neither changes
- * the other (the map of stage 4, point 34: each sound has its own).
+ * What the person chose for the radio (design v10 R3), as it is kept on the phone.
+ *
+ * - **«مؤقت النوم»,** as the radio's player asks for it when a listening starts. It is the radio's own: the
+ *   recitation's timer is another choice («إعدادات القراءة»), and neither changes the other (the map of stage 4,
+ *   point 34: each sound has its own).
+ * - **«شغّلها عند فتح ذِكر»,** off until it is turned on.
  */
 class DeviceRadioChoices(private val preferences: PreferencesRepository) : RadioChoices {
 
@@ -121,7 +145,15 @@ class DeviceRadioChoices(private val preferences: PreferencesRepository) : Radio
 
     override suspend fun sleepTimer(): SleepTimer = sleepTimer.first()
 
+    /** Off until the person turns it on; what is kept and is not «on» counts as never turned on. */
+    val autoplay: Flow<Boolean> = preferences.observe(AUTOPLAY).map { it == ON }
+
+    /** Only a choice is kept: off is what holds without one. */
+    suspend fun setAutoplay(on: Boolean) = if (on) preferences.put(AUTOPLAY, ON) else preferences.remove(AUTOPLAY)
+
     private companion object {
         const val SLEEP_TIMER = "radio.sleepTimer"
+        const val AUTOPLAY = "radio.autoplay"
+        const val ON = "on"
     }
 }

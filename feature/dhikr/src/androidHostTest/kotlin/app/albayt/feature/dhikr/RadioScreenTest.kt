@@ -23,7 +23,6 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
-import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -48,9 +47,10 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /**
- * «إذاعة القرآن» (design v10 R1; docs/specs/screens.md, "The radio's own page"), read and pressed as a screen reader
- * and a finger do: what the head says and offers in each state of the radio, what each of the three rows says and
- * does, the timer's choices, and that everything is reached at the largest text on a phone on its side.
+ * «إذاعة القرآن» (design v10 R1; docs/specs/screens/dhikr.md, "The radio's own page"), read and pressed as a screen
+ * reader and a finger do: what the head says and offers in each state of the radio, the gear, what each of the
+ * three rows says and does, and that everything is reached at the largest text on a phone on its side. The sheet
+ * the gear opens is read in [RadioSettingsTest].
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // words are measured as a phone measures them
@@ -61,14 +61,12 @@ class RadioScreenTest {
     val compose = createComposeRule()
 
     private val sent = mutableListOf<RadioIntent>()
-    private var state by mutableStateOf(RadioUiState(sleepTimer = SleepTimer.Off))
+    private var state by mutableStateOf(RadioUiState(sleepTimer = SleepTimer.Off, autoplay = false))
     private var textScale by mutableStateOf(1f)
 
     private val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
     private val quiet = SemanticsMatcher.keyNotDefined(SemanticsProperties.StateDescription)
     private val saidByItself = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
-    private val chosen = SemanticsMatcher.expectValue(SemanticsProperties.Selected, true)
-    private val notChosen = SemanticsMatcher.expectValue(SemanticsProperties.Selected, false)
 
     private val onAir = RadioAir.Playing(surah = "البقرة", next = "آل عمران")
 
@@ -80,8 +78,14 @@ class RadioScreenTest {
         CompositionLocalProvider(LocalDensity provides Density(density.density, textScale), content = content)
     }
 
-    private fun show(air: RadioAir = RadioAir.Stopped, timer: SleepTimer? = SleepTimer.Off, left: Int? = null) {
-        state = RadioUiState(air, timer, left)
+    private fun show(
+        air: RadioAir = RadioAir.Stopped,
+        timer: SleepTimer? = SleepTimer.Off,
+        left: Int? = null,
+        autoplay: Boolean? = false,
+        settings: Boolean = false,
+    ) {
+        state = RadioUiState(air, timer, left, autoplay, settings)
         compose.setContent { Scaled { AppTheme { RadioScreen(state, { sent += it }, still = true) } } }
         compose.waitForIdle()
     }
@@ -93,12 +97,28 @@ class RadioScreenTest {
     // The top bar
 
     @Test
-    fun the_top_bar_names_the_radio_back_leaves_it_and_there_is_no_gear() {
+    fun the_top_bar_names_the_radio_back_leaves_it_and_its_gear_opens_the_settings() {
         show()
         compose.onNodeWithText(TITLE).assertExists()
-        compose.onAllNodesWithContentDescription("إعدادات الإذاعة").assertCountEquals(0)
         compose.onNodeWithContentDescription(BACK).performClick()
-        assertEquals(listOf<RadioIntent>(RadioIntent.Back), sent)
+        compose.onNodeWithContentDescription(SETTINGS)
+            .assert(button)
+            .assertWidthIsAtLeast(TARGET)
+            .assertHeightIsAtLeast(TARGET)
+            .performClick()
+        assertEquals(listOf(RadioIntent.Back, RadioIntent.Settings(open = true)), sent)
+        // The sheet is not there until it is asked for.
+        assertEquals(0, says(AUTOPLAY))
+    }
+
+    @Test
+    fun the_gear_is_there_in_every_state_of_the_radio() {
+        show()
+        listOf(RadioAir.Stopped, RadioAir.Loading, onAir, RadioAir.NoConnection, RadioAir.Failed).forEach { air ->
+            state = state.copy(air = air)
+            compose.waitForIdle()
+            compose.onNodeWithContentDescription(SETTINGS).assertIsEnabled()
+        }
     }
 
     // The head, state by state
@@ -177,7 +197,7 @@ class RadioScreenTest {
         show()
         val states = listOf(RadioAir.Stopped to PLAY, RadioAir.Loading to STOP, onAir to STOP, RadioAir.Failed to PLAY)
         states.forEach { (air, label) ->
-            state = RadioUiState(air, SleepTimer.Off)
+            state = state.copy(air = air)
             compose.waitForIdle()
             compose.onNodeWithContentDescription(label).assertWidthIsAtLeast(TARGET).assertHeightIsAtLeast(TARGET)
         }
@@ -197,17 +217,17 @@ class RadioScreenTest {
     }
 
     @Test
-    fun the_timers_row_says_what_is_chosen_in_the_radios_words_and_that_a_press_changes_it() {
+    fun the_timers_row_says_what_is_chosen_in_the_radios_words_and_a_press_opens_the_settings() {
         show()
         val timer = row("مؤقت النوم")
         timer.assert(hasText("مطفأ")).assertHasClickAction().assertHeightIsAtLeast(TARGET)
         val press = timer.fetchSemanticsNode().config.getOrNull(SemanticsActions.OnClick)?.label
         assertEquals("تغيير الاختيار", press)
         timer.performClick()
-        assertEquals(listOf<RadioIntent>(RadioIntent.TimerChoices(open = true)), sent)
+        assertEquals(listOf<RadioIntent>(RadioIntent.Settings(open = true)), sent)
 
         listOf(SleepTimer.Fifteen to "١٥ د", SleepTimer.Thirty to "٣٠ د", SleepTimer.Sixty to "ساعة").forEach {
-            state = RadioUiState(RadioAir.Stopped, it.first)
+            state = state.copy(sleepTimer = it.first)
             compose.waitForIdle()
             row("مؤقت النوم").assert(hasText(it.second))
         }
@@ -219,7 +239,7 @@ class RadioScreenTest {
         row("مؤقت النوم").assert(hasText("بقيت ١٢ دقيقة"))
         val words = listOf(1 to "بقيت دقيقة واحدة", 2 to "بقيت دقيقتان", 5 to "بقيت ٥ دقائق", 0 to "حتى نهاية الآية")
         words.forEach { (left, said) ->
-            state = RadioUiState(onAir, SleepTimer.Thirty, left)
+            state = state.copy(sleepMinutesLeft = left)
             compose.waitForIdle()
             row("مؤقت النوم").assert(hasText(said))
         }
@@ -239,7 +259,7 @@ class RadioScreenTest {
     fun open_the_surah_says_where_and_asks_for_it_in_every_state() {
         show()
         listOf(RadioAir.Stopped, RadioAir.Loading, onAir, RadioAir.NoConnection, RadioAir.Failed).forEach { air ->
-            state = RadioUiState(air, SleepTimer.Off)
+            state = state.copy(air = air)
             compose.waitForIdle()
             row(OPEN_SURAH).assert(hasText("في المصحف ، لتتابع بعينك")).assertHeightIsAtLeast(TARGET).performClick()
         }
@@ -252,43 +272,6 @@ class RadioScreenTest {
         assertEquals(0, says("الآية"))
         assertEquals(0, says("آية"))
         compose.onNodeWithText(ABOUT).assertExists()
-    }
-
-    // The timer's choices
-
-    @Test
-    fun the_timers_choices_are_a_sheet_with_a_heading_four_rows_and_the_one_that_holds_marked() {
-        show(onAir, SleepTimer.Thirty)
-        compose.onAllNodes(chosen).assertCountEquals(0)
-        state = state.copy(choosingTimer = true)
-        compose.waitForIdle()
-        val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
-        compose.onNode(hasText("مؤقت النوم") and heading).assertExists()
-        // «١٥ د» is drawn, and heard whole.
-        compose.onNode(hasText("مطفأ") and notChosen and button).assertExists()
-        compose.onNode(hasText("١٥ د") and hasContentDescription("١٥ دقيقة") and notChosen and button).assertExists()
-        compose.onNode(hasText("٣٠ د") and hasContentDescription("٣٠ دقيقة") and chosen and button).assertExists()
-        compose.onNode(hasText("ساعة") and hasContentDescription("ساعة") and notChosen and button).assertExists()
-        compose.onAllNodes(chosen).assertCountEquals(1)
-    }
-
-    @Test
-    fun a_press_on_a_choice_chooses_it_and_the_one_that_holds_can_be_pressed_too() {
-        show(onAir, SleepTimer.Thirty)
-        state = state.copy(choosingTimer = true)
-        compose.waitForIdle()
-        compose.onNode(hasText("ساعة") and button).assertHeightIsAtLeast(TARGET).performClick()
-        // The page's own row says «٣٠ د» too, under the sheet: the choice is the one that is marked.
-        compose.onNode(hasText("٣٠ د") and chosen).performClick()
-        compose.onNode(hasText("مطفأ") and notChosen and button).performClick()
-        assertEquals(
-            listOf<RadioIntent>(
-                RadioIntent.ChooseTimer(SleepTimer.Sixty),
-                RadioIntent.ChooseTimer(SleepTimer.Thirty),
-                RadioIntent.ChooseTimer(SleepTimer.Off),
-            ),
-            sent,
-        )
     }
 
     // Every size
@@ -340,6 +323,8 @@ class RadioScreenTest {
         const val PLAY = "شغّل الإذاعة"
         const val STOP = "أوقف الإذاعة"
         const val OPEN_SURAH = "افتح السورة التي تُتلى"
+        const val SETTINGS = "إعدادات الإذاعة"
+        const val AUTOPLAY = "شغّلها عند فتح ذِكر"
         const val ABOUT = "كل محطة تقرأ القرآن من أوله إلى آخره ، والجميع يسمع اللحظة نفسها. لا تقديم ولا ترجيع."
 
         val TARGET = 48.dp
