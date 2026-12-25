@@ -47,7 +47,7 @@ The app uses a feature through its navigation entries and its Koin module; the a
 | `:core:platform` | Location, the compass, haptics, share, reminders by the phone's alarm clock (ADR 0045), the leave to notify, reduced motion, the microphone permission, external apps | core-base | Exists |
 | `:core:quran` | The text, normalisation, page layout and glyph data, quote placement, search, roots and forms, related verses | core-base, Compose Resources (the bundled `quran.db`), SQLDelight | Exists |
 | `:core:astronomy` | The moon and the sun, the lunar-night rule, the city list | core-base, Compose Resources | Exists |
-| `:core:audio` | The recitation player, ayah timing, repeat, speed, downloads; the radio's clock and stations | `:core:quran`, core-base | Exists; the radio in stage 4 |
+| `:core:audio` | The recitation player, ayah timing, repeat, speed, downloads; the radio's schedule and its player, and `RadioStations`, the seam a station's table and the start of its loop come through. Nothing fills that seam yet, so the radio's player is in no Koin module. `OneSound`, the one place that knows which sound has the engine | `:core:quran`, core-base | Exists; the radio in stage 4 |
 | `:core:live` | The live's shared rules: its state, its events, and who may do what in each state. Pure Kotlin, no network; the service runs the same code | core-base | Stage 5 |
 | `:core:tracking` | Verse tracking: our rules for what listeners see, and the seam over the listening library, wherever it runs | `:core:quran`, core-base | Stage 5 |
 | `:core:realtime` | The one interface to the server: join, leave, the microphone, state and events, the account, the schedule. The voice library sits behind it | `:core:live`, core-base | Stage 5 |

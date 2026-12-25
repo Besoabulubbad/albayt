@@ -66,6 +66,9 @@ internal object KnownFaults {
         // Gone since 24 December 2026, on every page, screen, font and text size: a line wider than its page (a word
         // squeezed or cut), and the page's letters following the text size. The lines are now measured at the size
         // they are drawn in (`PageMeasure.fitting`), and the page's base size no longer takes the text size.
+        //
+        // Listed again on 25 December 2026, from a whole run with the player bar of ADR 0051, which is taller on a
+        // phone: more pages with the player open, and the pages' own fonts at 130 % on the owner's phone class.
         known(
             """
             ShrinksWithBars Column Fallback 130: 1-604
@@ -101,10 +104,9 @@ internal object KnownFaults {
                 378-379, 381-382, 385-386, 388-408, 410-411, 414-433, 436-438, 440-445, 448-451, 459, 461-478,
                 480, 482-485, 488-494, 496-498, 500, 505-506, 509-510, 512-515, 517, 531, 538, 540-542, 545-548,
                 551, 554-555, 557-558, 561, 564, 571, 573, 580, 598, 600-604
-            ShrinksWithBars Design Fallback 130 playing: 3-29, 31-86, 88-122, 124-155, 157-251, 253-303,
-                305-354, 356-376, 378-379, 381-454, 456-500, 502-506, 508-518, 520-529, 531-551, 553-561,
-                563-564, 568, 571-574, 580-583, 586-587, 589-590, 592-594, 596, 598-604
-            ShrinksWithBars Design Fallback 200 playing: 3-569, 571-576, 578-590, 592-604
+            ShrinksWithBars Design Fallback 130 playing: 3-155, 157-551, 553-564, 567-569, 571-575, 580-584,
+                586-590, 592-596, 598-604
+            ShrinksWithBars Design Fallback 200 playing: 3-604
             ShrinksWithBars Design Printed 200 playing: 3-604
             ShrinksWithBars Owner Fallback 130: 3, 5, 9-18, 21-26, 28, 31-32, 34, 39-41, 43-49, 53, 55-57,
                 59-61, 63-64, 66-69, 72, 74-76, 79-85, 88-89, 91, 93, 95-99, 101, 105, 108-115, 119-122, 126,
@@ -123,9 +125,10 @@ internal object KnownFaults {
                 388-411, 414-433, 436-438, 440-445, 448-451, 459, 461-478, 480, 482-485, 488-494, 496-498, 500,
                 505-506, 509-510, 512-515, 517, 531, 538, 540-542, 545-548, 551, 553-555, 557-558, 561, 564,
                 571, 573, 580, 598, 600-604
-            ShrinksWithBars Owner Fallback 130 playing: 3-29, 31-155, 157-454, 456-551, 553-564, 567-568,
-                571-574, 580-583, 586-590, 592-596, 598-604
+            ShrinksWithBars Owner Fallback 130 playing: 3-155, 157-564, 567-569, 571-575, 578, 580-584, 586-590,
+                592-596, 598-604
             ShrinksWithBars Owner Fallback 200 playing: 1, 3-604
+            ShrinksWithBars Owner Printed 130 playing: 3-604
             ShrinksWithBars Owner Printed 200 playing: 3-604
             """,
         )

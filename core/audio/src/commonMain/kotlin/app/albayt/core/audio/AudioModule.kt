@@ -16,6 +16,9 @@ internal expect val audioEngineModule: Module
  * Koin module: one [RecitationPlayer] for the app, over the platform engine, and one [RecitationDownloader]. The
  * player lives as long as the app, not as long as a screen: it follows the recitation, and counts «مؤقت النوم», while
  * the app is in the background. The domain gives it the surahs' names, the person's choices and the usage counts.
+ *
+ * [OneSound] is the app's one: every player over the engine is given it. The radio's player is not here yet: nothing
+ * gives a station its table and the start of its loop (`RadioStations`; the map of stage 4, version 6).
  */
 val audioModule: Module = module {
     includes(audioEngineModule)
@@ -24,6 +27,7 @@ val audioModule: Module = module {
     single { RecitationStore(get()) }
     single<RecitationSource> { DeviceFirstRecitationSource(get(), get<FunctionRecitationSource>(), get()) }
     single { RecitationDownloader(get(), get<FunctionRecitationSource>(), get(), get(), get()) }
+    single { OneSound() }
     single {
         RecitationPlayer(
             source = get(),
@@ -33,6 +37,7 @@ val audioModule: Module = module {
             choices = get(),
             clock = get(),
             usage = get(),
+            sound = get(),
         )
     }
 }

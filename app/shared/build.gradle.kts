@@ -68,6 +68,8 @@ kotlin {
             implementation("androidx.test:core:1.7.0")
             implementation(libs.androidx.work.testing) // background work is held, not run, while a journey walks
             implementation(libs.kotlinx.datetime) // the Moon's journey holds the clock in a city's own time
+            // The dock's journey reads every page of the app from the registry its keys are saved with.
+            implementation(libs.kotlinx.serialization.core)
             implementation(project(":core:ui")) // the page check hands the reader its page as a ScreenState
             implementation(libs.robolectric)
             implementation(libs.robolectric.annotations)
