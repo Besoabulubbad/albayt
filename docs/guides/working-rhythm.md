@@ -48,6 +48,15 @@ The check was never the slow part. Three and four helpers queued for one build s
 - **Who does the work.** Small and medium changes are made in the main session. A helper is for a large piece that stands apart; it is given a short brief, not the whole rule book, and it does not run a check another helper is waiting behind. Two builds may run at once while no emulator is running.
 - **Tried and not kept:** running the shell's journeys in four JVMs side by side took them from 247 to 85 seconds, and in five runs one journey timed out once and one run hung. It is not used until the reason is found.
 
+### Pictures in the repository
+
+Measured on 26 December 2026: 3,625 test pictures are in the tree (2,347 for Android, 372 MB; 1,278 for the iPhone, 182 MB), at about 160 KB each. Of the 970 MB of the repository's history, 781 MB is test pictures, in 7,978 versions; the three days before added 8,216 picture versions (a change to one shared drawing, the moon, recorded 438 pictures again on both platforms).
+
+- Tried: recording at half scale would make a picture 33% smaller, not four times; packing the same picture harder made it larger. Neither is worth what it would hide.
+- Done: the iPhone's pictures are recorded weekly and not with each change.
+- For the owner to decide (`STATUS.md`, "Waiting on"): where the pictures live. Engineering recommends Git's large-file store, so the history stops carrying every version.
+- Not decided: whether the middle text size (130%) is needed for every screen. It is a third of all pictures; nothing yet shows it catches what 100% and 200% do not, and nothing shows it does not.
+
 ## What a version holds
 
 - **What belongs together, to try in one sitting** (owner, 24 December 2026: "give me more with each release"): the screens of one place that are ready together, a fix, a behaviour. It was "one thing a person can try in two minutes" for the first nine versions.
