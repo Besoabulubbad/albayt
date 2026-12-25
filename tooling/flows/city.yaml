@@ -1,0 +1,33 @@
+# The city is chosen by searching for it: the field keeps its keyboard, the city is found, and the Moon page then
+# gives the moon's rise (the keyboard closed at once from 0.9.0 to 0.12.1). Run with tooling/flows/run.sh city.
+appId: app.albayt
+---
+- launchApp
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+- tapOn: ".*افتح صفحة القمر"
+- runFlow:
+    when:
+      visible: "اختر مدينتك لترى الشروق والغروب"
+    commands:
+      - tapOn: "اختر مدينتك لترى الشروق والغروب"
+- runFlow:
+    when:
+      notVisible: "مدينتك"
+    commands:
+      - scrollUntilVisible:
+          element: "غيّر المدينة"
+      - tapOn: "غيّر المدينة"
+- assertVisible: "مدينتك"
+- tapOn: "ابحث عن مدينة"
+- inputText: "Cairo"
+- assertVisible: "القاهرة"
+- takeScreenshot: shots/city-found
+- tapOn: "القاهرة"
+- assertVisible: "يشرق"
+- scrollUntilVisible:
+    element: "القاهرة"
+- takeScreenshot: shots/city-chosen

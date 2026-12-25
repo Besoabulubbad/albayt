@@ -1,0 +1,23 @@
+# After an update: what the person kept is still there. Run by tooling/release/kept.sh, after mark, notes and city
+# ran on the older version: the marked ayah and the note are on the shelf, and the city is still chosen.
+appId: app.albayt
+---
+- launchApp
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+- tapOn: "قُرآن"
+- tapOn: "المرجعيات"
+- assertVisible: "علاماتي"
+- assertVisible: "البقرة ٢"
+- assertVisible: "ملاحظاتي"
+- assertVisible: "note one"
+- takeScreenshot: shots/kept-on-the-shelf
+- back
+- tapOn: ".*افتح صفحة القمر"
+- assertVisible: "يشرق"
+- scrollUntilVisible:
+    element: "القاهرة"
+- takeScreenshot: shots/kept-the-city
