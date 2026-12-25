@@ -20,7 +20,8 @@ import kotlin.time.Duration
  * - **The dial** starts the radio, and stops it while it plays or while its sound is on its way. There is no pause:
  *   the next start joins the present. «أعد المحاولة» is a start too.
  * - **«إعدادات الإذاعة»** opens from the gear, and from the row «مؤقت النوم», whose choice is made there and nowhere
- *   else. It stays open while choices are made in it.
+ *   else. It stays open while choices are made in it. Opened from the row «الإذاعة» of الإعدادات, the page arrives
+ *   with it open (`settingsOpen`), and it shows as soon as the kept choices are read.
  * - **«مؤقت النوم»** is the radio's own (the map of stage 4, point 34: each sound has its own). A choice is kept on
  *   the phone; while the radio plays it counts from the choice, and the same time chosen again starts it over.
  * - **«شغّلها عند فتح ذِكر»** is kept on the phone. What it does is the ذِكر page's ([DhikrViewModel]).
@@ -33,8 +34,8 @@ import kotlin.time.Duration
  * when it changes. The timer's choice sends nothing: the plan's one `sleep_timer` is the reading settings'. Nothing
  * of the surah, the ayah or the station is in any of them.
  */
-class RadioViewModel(private val radio: Radio, private val analytics: Analytics) :
-    ScreenViewModel<RadioUiState, RadioIntent, RadioEffect>(RadioUiState()) {
+class RadioViewModel(private val radio: Radio, private val analytics: Analytics, settingsOpen: Boolean = false) :
+    ScreenViewModel<RadioUiState, RadioIntent, RadioEffect>(RadioUiState(settingsOpen = settingsOpen)) {
 
     private var opening: Job? = null
 

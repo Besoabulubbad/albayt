@@ -7,12 +7,15 @@ import app.albayt.core.data.PreferencesRepository
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.ChosenMoment
+import app.albayt.core.domain.DeviceRadioChoices
 import app.albayt.core.domain.Look
 import app.albayt.core.domain.MonthCountChoice
 import app.albayt.core.domain.MoonReminderKind
 import app.albayt.core.domain.MoonReminderSettings
 import app.albayt.core.model.MonthCount
+import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.TextForm
+import app.albayt.core.navigation.RadioSettingsKey
 import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsMoonKey
 import app.albayt.core.navigation.SettingsTextFormKey
@@ -76,6 +79,7 @@ class SettingsViewModelTest {
             MoonReminderSettings(preferences),
             Analytics(sent),
             reminders,
+            DeviceRadioChoices(preferences),
         )
 
     // ---- What each row's line is made of
@@ -90,6 +94,8 @@ class SettingsViewModelTest {
         assertEquals(TextForm.Printed, state.textForm, "the printed shape, until chosen")
         assertEquals(MonthCount.Crescent, state.monthCount, "the app's own count, until chosen")
         assertEquals(false, state.moonReminders, "every reminder is off until turned on")
+        assertEquals(SleepTimer.Off, state.radioTimer, "the radio's timer is off until chosen")
+        assertEquals(false, state.radioAutoplay, "and it does not start by itself until that is turned on")
         assertEquals(false, state.earlyVersions)
     }
 
@@ -140,6 +146,33 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun the_radios_row_says_its_timer_and_whether_it_starts_with_dhikr_as_the_radios_settings_keep_them() =
+        runAppTest {
+            // The radio's own settings are what changes them: its sheet writes through these.
+            val radio = DeviceRadioChoices(preferences)
+            val viewModel = viewModel()
+            testScheduler.runCurrent()
+
+            // Every choice of the timer, with the switch off and with it on.
+            listOf(false, true).forEach { autoplay ->
+                radio.setAutoplay(autoplay)
+                SleepTimer.entries.forEach { timer ->
+                    radio.setSleepTimer(timer)
+                    testScheduler.runCurrent()
+                    assertEquals(timer, viewModel.state.value.radioTimer)
+                    assertEquals(autoplay, viewModel.state.value.radioAutoplay)
+                }
+            }
+
+            // Another start of the app finds what was chosen: the last timer, and the switch on.
+            val again = viewModel()
+            testScheduler.runCurrent()
+            assertEquals(SleepTimer.Sixty, again.state.value.radioTimer)
+            assertEquals(true, again.state.value.radioAutoplay)
+            assertTrue(sent.events.isEmpty(), "the row counts nothing: the radio's own sheet counts its switch")
+        }
+
+    @Test
     fun a_build_that_cannot_remind_says_nothing_of_reminders() = runAppTest {
         MoonReminderSettings(preferences).set(MoonReminderKind.Crescent, on = true)
         val viewModel = viewModel()
@@ -157,6 +190,9 @@ class SettingsViewModelTest {
             assertEquals(SettingsEffect.Open(SettingsTextFormKey), awaitItem())
             viewModel.onIntent(SettingsIntent.OpenMoon)
             assertEquals(SettingsEffect.Open(SettingsMoonKey), awaitItem())
+            // «الإذاعة» opens the radio's own page with its settings over it, not a page of الإعدادات.
+            viewModel.onIntent(SettingsIntent.OpenRadio)
+            assertEquals(SettingsEffect.Open(RadioSettingsKey), awaitItem())
             viewModel.onIntent(SettingsIntent.OpenWhatWeKeep)
             assertEquals(SettingsEffect.Open(WhatWeKeepKey), awaitItem())
         }

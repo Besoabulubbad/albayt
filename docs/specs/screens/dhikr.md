@@ -49,7 +49,7 @@ Built 25 December 2026 in `:feature:dhikr`: first as a frame (stage 4, version 5
 
 Built 25 December 2026 (stage 4, version 7 of [its map](../stage-4-map.md)), in `:feature:dhikr`. The board draws it on air; the other states are ours, from the words the answers give ([design-requests.md](../../design-requests.md), "Decided, not asked").
 
-- **Opened from** the words of the radio's card on the ذِكر page, and from the words of the radio's dock on the main page. Back walks out the way it was entered.
+- **Opened from** the words of the radio's card on the ذِكر page, and from the words of the radio's dock on the main page. Back walks out the way it was entered. The row «الإذاعة» of الإعدادات opens it too, with its settings open over it ("The radio's settings (R3)" below).
 - **No dock shows here** (ADR 0051): the page holds the radio's own control, its dial.
 - **The top bar** has the way back, «إذاعة القرآن», and at its end the gear, which opens the radio's settings (R3, below) in a sheet over the page. It is there in every state of the radio. A screen reader hears it as «إعدادات الإذاعة».
 - **The head** is the dial, the reciter's name, «علي جابر», one line under it, and under that what comes next:
@@ -97,7 +97,10 @@ Built 25 December 2026 (stage 4, version 7 of [its map](../stage-4-map.md)), in 
 
 Built 26 December 2026 (stage 4, version 12 of [its map](../stage-4-map.md); the owner: "Radio you can do settings"), in `:feature:dhikr`. The board draws a sheet with the timer and four switches. **A switch is drawn only if it does something today:** one of the four is, and the reasons for the other three are below. What was decided where the documents are silent is in [design-requests.md](../../design-requests.md), "Decided, not asked".
 
-- **Opened by** the gear of the radio's own page, and by that page's row «مؤقت النوم». It is a sheet over the page: the scrim, a press outside it, or Back closes it, and the page under it is as it was. It does not open until the kept choices are read.
+- **Opened by** the gear of the radio's own page, by that page's row «مؤقت النوم», and by the row «الإذاعة» of الإعدادات ([account.md](account.md)).
+  - **From الإعدادات the radio's page arrives with the sheet already over it:** the same page and the same sheet, not a second form of either. Back closes the sheet and leaves the person on the radio's page, which is whole and works as from any other way in; Back again returns to الإعدادات. The sheet is opened so once, when the page is first shown: coming back to the page from the Mushaf does not open it again.
+  - **That row says the two choices in one line** («مؤقت النوم ٣٠ دقيقة ، تبدأ عند فتح ذِكر»), and follows what is chosen in the sheet.
+- **It is a sheet over the page:** the scrim, a press outside it, or Back closes it, and the page under it is as it was. It does not open until the kept choices are read.
 - **Its title** is «إعدادات الإذاعة», a heading.
 - **«مؤقت النوم»** is a label over four segments: «مطفأ», «١٥ د», «٣٠ د», «ساعة». It is the radio's own timer ("One sound"; the map's point 34), the one the radio's player already had.
   - **A press on a segment chooses it, and the sheet stays open:** the segment that holds moves, and the page's row under the sheet says the same. The choice is kept on the phone.
@@ -124,7 +127,7 @@ Built 26 December 2026 (stage 4, version 12 of [its map](../stage-4-map.md); the
 - **A screen reader hears** the title and «مؤقت النوم» as headings; each segment as a tab, the one that holds as selected, «١٥ د» as «١٥ دقيقة» and «٣٠ د» as «٣٠ دقيقة»; the switch's row as one switch with both its lines, «مفعّل» or «مغلق». The time left is not said by itself as it changes: it would be spoken over the recitation.
 - **Reduced motion:** the sheet comes without sliding.
 - **Sizes:** the sheet is never taller than nine tenths of the screen, and scrolls inside itself past that; at 320 dp at the largest text its four segments and its switch are whole and inside the screen, and the time left stays on the label's line.
-- **Counted** ([tracking plan](../../analytics/tracking-plan.md), "Where a setting starts" and "When the radio is counted"): the switch sends `setting_change` with `radio_autoplay` and `on` or `off`, when it changes and never for the value it has. A start by the page's opening is `radio_play` with `dhikr`, once, when a listening begins; one that failed before it was heard sends its `radio_stop` with `error` and `0-1` too. Choosing the timer sends nothing, as before. The sheet is not a screen of its own: no `screen_view` of `radio_settings` is sent (the map's point 25). `radio_stop_on_live`, `radio_data_saver` and `radio_lock_screen` wait for their switches.
+- **Counted** ([tracking plan](../../analytics/tracking-plan.md), "Where a setting starts" and "When the radio is counted"): the switch sends `setting_change` with `radio_autoplay` and `on` or `off`, when it changes and never for the value it has. A start by the page's opening is `radio_play` with `dhikr`, once, when a listening begins; one that failed before it was heard sends its `radio_stop` with `error` and `0-1` too. Choosing the timer sends nothing, as before. The sheet is not a screen of its own: no `screen_view` of `radio_settings` is sent (the map's point 25). Opened from الإعدادات it is the radio's page that is counted, `screen_view` of `radio` with `from` `settings`. `radio_stop_on_live`, `radio_data_saver` and `radio_lock_screen` wait for their switches.
 
 **Checked by**
 
@@ -134,7 +137,8 @@ Built 26 December 2026 (stage 4, version 12 of [its map](../stage-4-map.md); the
 - `RadioScreenTest`: the gear in every state, and that the row «مؤقت النوم» asks for the settings. `RadioSettingsTest`, which lays the page out with the sheet open and reads it: the sheet's title, its four segments with what each is heard as, its one switch and that the other three are not there; each press; the time left in each of its words, never said by itself; the switch's state; the sheet not opened before the choices are read; everything whole at 320 dp at the largest text.
 - In the real shell, `RadioJourneyTest`: the row «مؤقت النوم» opens the settings, a timer chosen there counts down and stops the radio at the ayah's end; the gear opens the settings, the switch is turned on and counted once, Back to ذِكر starts nothing, opening ذِكر from the main page starts the radio where the air is, its dial stops it, and with a recitation playing the page's opening starts nothing and the recitation plays on.
 - Pictures on Android: the sheet as it first opens, with a timer counting and the switch on, and with the longest words for the time left, each in light and dark at 100, 130 and 200% at 390 and 320 dp; and with «حتى نهاية الآية».
-- A scripted drive, `tooling/flows/radio-settings.yaml`, written and not run.
+- The way in from الإعدادات: `RadioOpenedFromSettingsTest` (the page arrives with its settings open, shows them once the kept choices are read, and closed they stay closed), and in the real shell `NavigationJourneyTest` ([account.md](account.md), "Checked by").
+- Scripted drives, `tooling/flows/radio-settings.yaml` and the row's part of `tooling/flows/settings.yaml`, written and not run.
 - Not seen or heard on a phone or an emulator. The iPhone's pictures are the weekly check's.
 
 ### The radio's dock

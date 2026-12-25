@@ -5,8 +5,10 @@ import app.albayt.core.analytics.Setting
 import app.albayt.core.analytics.SettingValue
 import app.albayt.core.common.AppClock
 import app.albayt.core.domain.AppSettings
+import app.albayt.core.domain.DeviceRadioChoices
 import app.albayt.core.domain.MonthCountChoice
 import app.albayt.core.domain.MoonReminderSettings
+import app.albayt.core.navigation.RadioSettingsKey
 import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsMoonKey
 import app.albayt.core.navigation.SettingsTextFormKey
@@ -23,7 +25,11 @@ import kotlinx.datetime.toLocalDateTime
  * follows the update. The settings themselves are changed on their own pages
  * ([AppearanceSettingsViewModel], [TextFormSettingsViewModel], [MoonSettingsViewModel]); «النسخ المبكرة» is changed
  * here, beside the update it belongs to.
+ *
+ * The row «الإذاعة» says the radio's two choices as they are kept ([radio]) and opens the radio's own page with the
+ * sheet of its settings over it: the radio's settings have one form, the radio's.
  */
+@Suppress("LongParameterList") // the update, the clock, and one for each place whose row says its choices
 class SettingsViewModel(
     private val settings: AppSettings,
     private val updates: AppUpdates,
@@ -32,6 +38,7 @@ class SettingsViewModel(
     moonReminders: MoonReminderSettings,
     private val analytics: Analytics,
     reminders: Reminders,
+    radio: DeviceRadioChoices,
 ) : ScreenViewModel<SettingsUiState, SettingsIntent, SettingsEffect>(
     SettingsUiState(update = UpdateRow(updates.running, updates.supported)),
 ) {
@@ -44,7 +51,8 @@ class SettingsViewModel(
                 settings.earlyVersions,
                 month.count,
                 moonReminders.choices,
-            ) { look, early, count, asked ->
+                combine(radio.sleepTimer, radio.autoplay, ::Pair),
+            ) { look, early, count, asked, (timer, autoplay) ->
                 // A reminder of the moon is one of its three kinds, or the bell of a notable moment.
                 val reminding = asked.kinds.isNotEmpty() || asked.moments.isNotEmpty()
                 val read: SettingsUiState.() -> SettingsUiState = {
@@ -54,6 +62,8 @@ class SettingsViewModel(
                         textForm = look.textForm,
                         monthCount = count,
                         moonReminders = reminding.takeIf { reminders.supported },
+                        radioTimer = timer,
+                        radioAutoplay = autoplay,
                     )
                 }
                 read
@@ -77,6 +87,7 @@ class SettingsViewModel(
             SettingsIntent.OpenAppearance -> sendEffect(SettingsEffect.Open(SettingsAppearanceKey))
             SettingsIntent.OpenTextForm -> sendEffect(SettingsEffect.Open(SettingsTextFormKey))
             SettingsIntent.OpenMoon -> sendEffect(SettingsEffect.Open(SettingsMoonKey))
+            SettingsIntent.OpenRadio -> sendEffect(SettingsEffect.Open(RadioSettingsKey))
             SettingsIntent.OpenWhatWeKeep -> sendEffect(SettingsEffect.Open(WhatWeKeepKey))
             SettingsIntent.CheckNow -> launch { updates.check() }
             is SettingsIntent.ChooseEarlyVersions -> launch {

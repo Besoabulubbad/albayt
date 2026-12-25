@@ -26,6 +26,15 @@
     <string name="settings_line_month">بداية الشهر %1$s</string>
     <string name="settings_line_reminders_on">التنبيهات مفعّلة</string>
     <string name="settings_line_reminders_off">التنبيهات متوقفة</string>
+    <!-- The row «الإذاعة»: the radio's own settings (R3), opened as a sheet over the radio's page. Its line says the
+         two choices kept there, in the words of R3's own controls («مؤقت النوم», «شغّلها عند فتح ذِكر»); the line
+         itself is ours (docs/design-requests.md, "Decided, not asked"). %1$s is the number of minutes. -->
+    <string name="settings_radio">الإذاعة</string>
+    <string name="settings_line_radio_timer_off">مؤقت النوم مطفأ</string>
+    <string name="settings_line_radio_timer_minutes">مؤقت النوم %1$s دقيقة</string>
+    <string name="settings_line_radio_timer_hour">مؤقت النوم ساعة</string>
+    <string name="settings_line_radio_autoplay_on">تبدأ عند فتح ذِكر</string>
+    <string name="settings_line_radio_autoplay_off">لا تبدأ عند فتح ذِكر</string>
 
     <!-- The update's row and its six states (U7, U8) -->
     <string name="settings_update">التحديث</string>

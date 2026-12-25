@@ -8,6 +8,7 @@ import app.albayt.core.navigation.Navigator
 import app.albayt.core.navigation.RadioKey
 import app.albayt.core.ui.CollectEffects
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /** The ذِكر page with its ViewModel and navigation; [DhikrScreen] is the stateless part. */
 @Composable
@@ -22,9 +23,17 @@ fun DhikrRoute(navigator: Navigator, viewModel: DhikrViewModel = koinViewModel()
     DhikrScreen(state = state, onIntent = viewModel::onIntent)
 }
 
-/** «إذاعة القرآن» with its ViewModel and navigation; [RadioScreen] is the stateless part. */
+/**
+ * «إذاعة القرآن» with its ViewModel and navigation; [RadioScreen] is the stateless part. With [settingsOpen] the page
+ * arrives with «إعدادات الإذاعة» open over it, as الإعدادات opens it: once, when the page is first shown, and not
+ * again when the person comes back to it from the Mushaf.
+ */
 @Composable
-fun RadioRoute(navigator: Navigator, viewModel: RadioViewModel = koinViewModel()) {
+fun RadioRoute(
+    navigator: Navigator,
+    settingsOpen: Boolean = false,
+    viewModel: RadioViewModel = koinViewModel { parametersOf(settingsOpen) },
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {

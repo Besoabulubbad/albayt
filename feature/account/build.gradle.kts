@@ -16,6 +16,12 @@ kotlin {
             implementation(project(":core:data")) // the settings are kept through its preferences
             implementation(libs.turbine)
         }
+        // A row's line is read as a screen reader and an eye do, through Compose's test rule.
+        named("androidHostTest").dependencies {
+            implementation(libs.compose.uiTestJunit4)
+            implementation(libs.compose.uiTest)
+            implementation(libs.robolectric.annotations)
+        }
     }
 }
 

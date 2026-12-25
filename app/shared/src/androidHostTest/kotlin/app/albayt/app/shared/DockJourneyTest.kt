@@ -48,6 +48,7 @@ import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.NoteKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.navigation.RadioKey
+import app.albayt.core.navigation.RadioSettingsKey
 import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsKey
 import app.albayt.core.navigation.SettingsMoonKey
@@ -395,6 +396,9 @@ class DockJourneyTest {
             dock = false,
             dial = true,
         )
+        // The radio's page under the sheet of its settings, which the row «الإذاعة» of الإعدادات opens. It is known by
+        // the sheet's switch. The page under the sheet holds the radio's dial, so it has no dock for the radio.
+        RadioSettingsKey -> account(AUTOPLAY, Step(ACCOUNT), Step(SETTINGS), Step(RADIO_ROW)).copy(dial = true)
         MoonKey -> moon("غيّر المدينة", MOON)
         MoonMonthKey -> moon("الليلة ١٥ ، البدر", MOON, "الشهر")
         MoonCrescentKey -> moon("هلال محرم", MOON, "الهلال القادم")
@@ -644,6 +648,8 @@ class DockJourneyTest {
         /** The main page's row that opens ذِكر, and the title of the radio's card on that page. */
         const val DHIKR = "ذِكر"
         const val RADIO_CARD = "القرآن"
+        const val RADIO_ROW = "الإذاعة"
+        const val AUTOPLAY = "شغّلها عند فتح ذِكر"
 
         /** The radio's card while it is stopped, what its dial says to a screen reader, and its dock's stop. */
         const val PRESS_TO_LISTEN = "اضغط للاستماع"

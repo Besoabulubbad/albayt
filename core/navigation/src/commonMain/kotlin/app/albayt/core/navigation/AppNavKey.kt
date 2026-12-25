@@ -118,3 +118,9 @@ enum class SearchDoor { Index, Reader }
 
 /** «إذاعة القرآن» (R1): the radio's own page, opened from its card on ذِكر and from its dock on the main page. */
 @Serializable data object RadioKey : AppNavKey
+
+/**
+ * The radio's own page with the sheet «إعدادات الإذاعة» open over it (R3), as the row «الإذاعة» of الإعدادات opens it.
+ * Back from the sheet leaves the person on the radio's page, and Back again returns to where it was opened from.
+ */
+@Serializable data object RadioSettingsKey : AppNavKey

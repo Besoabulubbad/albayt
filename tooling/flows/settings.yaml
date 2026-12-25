@@ -1,7 +1,8 @@
 # الإعدادات is a short list: each row says its present choice and opens the page of one place's settings, and the same
 # page opens from the place itself («عرض الآيات وأسماء السور» from the ⋮ of قُرآن's index, the Moon's from its
-# month's page). Every setting is put back as the app starts with it. The Moon's own way in needs a city, which the
-# flow chooses when none is. Run with tooling/flows/run.sh settings.
+# month's page). The fourth row, «الإذاعة», opens the radio's own page with the sheet of its settings over it. Every
+# setting is put back as the app starts with it. The Moon's own way in needs a city, which the flow chooses when
+# none is. Run with tooling/flows/run.sh settings.
 appId: app.albayt
 ---
 - launchApp
@@ -17,6 +18,8 @@ appId: app.albayt
 - assertVisible: "المظهر"
 - assertVisible: "عرض الآيات وأسماء السور"
 - assertVisible: "القمر"
+- assertVisible: "الإذاعة"
+- assertVisible: "مؤقت النوم مطفأ ، لا تبدأ عند فتح ذِكر"
 - assertVisible: "ما نحفظه عنك"
 - assertVisible: "التحديث"
 - takeScreenshot: shots/settings-list
@@ -54,6 +57,31 @@ appId: app.albayt
 - assertVisible: "بداية الشهر"
 - back
 - assertVisible: "بداية الشهر من البدر.*"
+
+# «الإذاعة» opens the radio's own page with the sheet of its settings over it: the same sheet, with the same
+# controls. The first Back closes the sheet and leaves the radio's page; the second returns to الإعدادات, whose row
+# says what was chosen. Nothing plays by any of it.
+- tapOn: "الإذاعة"
+- assertVisible: "إعدادات الإذاعة"
+- assertVisible: "شغّلها عند فتح ذِكر.*"
+- tapOn: "٣٠ د.*"
+- tapOn: "شغّلها عند فتح ذِكر.*"
+- takeScreenshot: shots/settings-radio-sheet
+- back
+- assertNotVisible: "شغّلها عند فتح ذِكر.*"
+- assertVisible: "إذاعة القرآن"
+- assertVisible: ".*اضغط للاستماع.*"
+- takeScreenshot: shots/settings-radio-page
+- back
+- assertVisible: "مؤقت النوم ٣٠ دقيقة ، تبدأ عند فتح ذِكر"
+- takeScreenshot: shots/settings-radio-row
+# Put back as the app starts with them.
+- tapOn: "الإذاعة"
+- tapOn: "مطفأ.*"
+- tapOn: "شغّلها عند فتح ذِكر.*"
+- back
+- back
+- assertVisible: "مؤقت النوم مطفأ ، لا تبدأ عند فتح ذِكر"
 - back
 - back
 
@@ -104,4 +132,5 @@ appId: app.albayt
 - tapOn: "الإعدادات"
 - assertVisible: "رسم المصحف"
 - assertVisible: "بداية الشهر من الهلال.*"
+- assertVisible: "مؤقت النوم مطفأ ، لا تبدأ عند فتح ذِكر"
 - takeScreenshot: shots/settings-as-it-started

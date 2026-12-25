@@ -3,6 +3,7 @@ package app.albayt.feature.account
 import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.Look
 import app.albayt.core.model.MonthCount
+import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.TextForm
 import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppVersion
@@ -27,14 +28,21 @@ internal val accountSnapshots = listOf(
     SnapshotCase("settings_dark_large") {
         SettingsScreen(settings(row(checked = CheckedAt.Unreachable), Look(Appearance.Dark, 1.5f)), {})
     },
-    // Each row's line with another choice than the one the app starts with, and a reminder of the moon turned on.
+    // Each row's line with another choice than the one the app starts with, a reminder of the moon turned on, and
+    // the radio with a timer chosen and starting when ذِكر is opened.
     SnapshotCase("settings_other_choices", fullMatrix = true) {
         val chosen = settings(row(checked = today), Look(Appearance.Light, 1.3f)).copy(
             textForm = TextForm.Bare,
             monthCount = MonthCount.FullMoon,
             moonReminders = true,
+            radioTimer = SleepTimer.Thirty,
+            radioAutoplay = true,
         )
         SettingsScreen(chosen, {})
+    },
+    // The radio's row with its timer at an hour, and not starting by itself.
+    SnapshotCase("settings_radio_hour") {
+        SettingsScreen(settings(row(checked = today)).copy(radioTimer = SleepTimer.Sixty), {})
     },
     // A build that cannot remind (the iPhone app, for now): the moon's row says the count alone.
     SnapshotCase("settings_no_reminders") {
