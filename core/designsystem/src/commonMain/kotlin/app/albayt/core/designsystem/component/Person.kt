@@ -208,10 +208,9 @@ private fun MicMark(mic: PersonMic, diameter: Dp, outside: Dp) {
             .layout { measurable, _ ->
                 val mark = measurable.measure(Constraints())
                 layout(0, 0) {
-                    placeRelative(
+                    mark.placeRelative(
                         x = -outside.roundToPx(),
                         y = (diameter + BoardMeasure.micMarkBelow - side).roundToPx(),
-                        placeable = mark,
                     )
                 }
             }

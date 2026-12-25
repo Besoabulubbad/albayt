@@ -149,10 +149,13 @@ fun MainHead(
         when (account) {
             is HeadAccount.Initials -> TouchTarget(
                 Modifier
-                    .clearAndSetSemantics { contentDescription = account.label }
+                    .semantics { contentDescription = account.label }
                     .tappable(CircleShape, Role.Button, account.onClick),
             ) {
-                Circle(account.initials, Picture.of(account.picture), Measure.avatar, AppTheme.text.button)
+                // What the circle draws is not read out: the button says where it leads.
+                Box(Modifier.clearAndSetSemantics { }) {
+                    Circle(account.initials, Picture.of(account.picture), Measure.avatar, AppTheme.text.button)
+                }
             }
             is HeadAccount.SignIn ->
                 Chip(account.label, selected = false, onClick = account.onClick, icon = AppIcon.Person, action = true)

@@ -189,6 +189,25 @@ class PersonPiecesTest {
         words.values.forEach { compose.onNodeWithText(it).assertExists() }
     }
 
+    @Test
+    fun the_main_pages_head_shows_the_persons_picture_and_stays_the_way_to_the_account() {
+        var picture by mutableStateOf<Int?>(null)
+        show {
+            MainHead("البيت", moon = null, account = HeadAccount.Initials(LETTER, ACCOUNT, picture) { pressed += ACCOUNT })
+        }
+        letters(LETTER).assertCountEquals(1)
+        compose.onNode(hasContentDescription(ACCOUNT) and button).assertHasClickAction()
+
+        picture = PICTURE
+        letters(LETTER).assertCountEquals(0)
+        val account = compose.onNode(hasContentDescription(ACCOUNT) and button)
+        account.assertHasClickAction().performClick()
+        assertEquals(listOf(ACCOUNT), pressed)
+        assertTrue(account.touched().width >= TARGET - HAIR && account.touched().height >= TARGET - HAIR)
+        // What the circle draws is not read out: it says where it leads.
+        compose.onAllNodes(hasText(LETTER)).assertCountEquals(0)
+    }
+
     @Composable
     private fun OwnHead(role: PersonRole? = PersonRole.Moderator, picture: Int? = null) = AccountHead(
         name = SALMA,
@@ -332,6 +351,7 @@ class PersonPiecesTest {
         const val ACCEPT = "اقبل"
         const val SINCE = "عضو منذ مارس ٢٠٢٦"
         const val NUMBER = "رقم الحساب ٤٨٢١٧٧٣٠"
+        const val ACCOUNT = "حسابي"
         const val COPY = "انسخ"
         const val PICTURES = "صورتك"
         const val EDIT = "عدّل"

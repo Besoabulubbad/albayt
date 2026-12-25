@@ -87,7 +87,7 @@ class PersonPicturesTest {
             // Every picture has a line, and it is the look's own: ink in light, the light tone in dark.
             assertTrue(LightPalette.avatarLine.toArgb() in light, "${picture.id} has no line in light")
             assertTrue(DarkPalette.avatarLine.toArgb() in dark, "${picture.id} has no line in dark")
-            assertTrue(DarkPalette.avatarDisc.toArgb() in dark && LightPalette.avatarDisc.toArgb() !in dark, picture.id)
+            assertTrue(LightPalette.avatarDisc.toArgb() in light && DarkPalette.avatarDisc.toArgb() in dark, picture.id)
         }
     }
 

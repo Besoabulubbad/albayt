@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -86,9 +87,12 @@ class PicturePickerTest {
     private fun picture(number: Int) = compose.onNode(hasContentDescription(names[number - 1]) and radio)
     private fun letter() = compose.onNode(hasText(LETTER_TITLE) and hasText(LETTER_LINE) and radio)
 
+    /** Where a node is laid out, in dp, also where the page's scroll has it out of sight. */
     private fun SemanticsNode.place(): Rect {
         val pixels = layoutInfo.density.density
-        return Rect(boundsInRoot.left / pixels, boundsInRoot.top / pixels, boundsInRoot.right / pixels, boundsInRoot.bottom / pixels)
+        val left = positionInRoot.x / pixels
+        val top = positionInRoot.y / pixels
+        return Rect(left, top, left + size.width / pixels, top + size.height / pixels)
     }
 
     @Test
