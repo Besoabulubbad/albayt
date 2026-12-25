@@ -248,6 +248,8 @@ The engine first, since it needs no answer; then the page; then the source of th
 - Guards: those three, with the page added; new screenshots at 320 and 390, the three text sizes, the phone on its side and the column.
 - Waits for open point 31 for what stands under the cards; until then, nothing does.
 
+**Decided on 25 December 2026 (ADR 0052), which settles open points 1 to 5, 7 to 9, 13 to 15 and 18:** nothing is stored and no service runs; the place is worked out on the phone from a table in the app and the clock, corrected by the time of the `recitation` function's answers; a surah is on air from the beginning of its file to its last ayah's end; the sound may stream from Quran Foundation; a station is a release for now. Point 10's number is 2 seconds. Version 6 below is therefore the table in the app, the corrected clock and the bindings, with no other end.
+
 **6. Where the moment comes from** (the stage's ADR)
 - Needs first: the owner's answer on points 1 to 5 and 9. Then: the ADR, the source in the app behind one interface, and its other end (a function with its tests beside `recitation.test.ts`, or the database's rule).
 - Replaces: the made-up start that versions 2 to 5 run on in tests.
