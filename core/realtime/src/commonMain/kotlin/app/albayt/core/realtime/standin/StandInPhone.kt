@@ -13,6 +13,7 @@ import app.albayt.core.live.PersonId
 import app.albayt.core.live.PresenceAsk
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.Role
+import app.albayt.core.live.StateAsk
 import app.albayt.core.live.Way
 import app.albayt.core.live.deleteRefusal
 import app.albayt.core.realtime.Account
@@ -277,19 +278,22 @@ class StandInPhone internal constructor(
 
     private fun Ledger.asked(live: LiveId, ask: Ask): Answer<Unit, Refusal> {
         val other = following
-        // A phone follows one live at a time: entering another leaves the first.
-        if (ask is PresenceAsk.Enter && other != null && other != live) {
+        // A phone follows one live at a time: entering another, or beginning one, leaves the first.
+        if ((ask is PresenceAsk.Enter || ask == StateAsk.Begin) && other != null && other != live) {
             raise(other, Event.Asked(asker(this), PresenceAsk.Leave, now))
             stopFollowing()
         }
         // A live nobody has heard of is one that is over.
-        val outcome = raise(live, Event.Asked(asker(this), ask, now)) ?: return Answer.Refused(Refusal.LiveEnded)
+        val asker = asker(this)
+        val outcome = raise(live, Event.Asked(asker, ask, now)) ?: return Answer.Refused(Refusal.LiveEnded)
         return when (outcome) {
             is Outcome.Refused -> Answer.Refused(outcome.why)
             is Outcome.Done -> {
-                if (ask is PresenceAsk.Enter) {
+                // The phone follows the live the rules hold it in: entered, or begun by its reciter.
+                val link = outcome.state.people[asker.id]?.links?.get(device)
+                if (link != null) {
                     following = live
-                    way = ask.way
+                    way = link.way
                     gaveUp = false
                 }
                 Answer.Done(Unit)
