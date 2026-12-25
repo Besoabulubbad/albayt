@@ -32,7 +32,7 @@ The app uses a feature through its navigation entries and its Koin module; the a
 | `:feature:quran` | Q1, Q1b: the index, with the place of its third tab (Q1c). Q6, Q6b, Q6c: search. Q7: advanced search. Q10, Q10b: «التنزيلات» | Exists (named `:feature:quran-hub` until 24 December 2026) |
 | `:feature:mushaf` | Q2, Q3, Q3b to Q3d, Q5: the reader. Q4, Q4b: the player and the dock. Q8: «دراسة» | Exists; «دراسة» in stage 3 |
 | `:feature:shelf` | Q1c, Q9, E1: المرجعيات: bookmarks, notes, collections | Exists: the bookmarks and the collections as the index's third tab, the empty shelf, and one collection opened. Notes, and the shelf as a page of its own from حسابي, come with their pieces |
-| `:feature:dhikr` | W2, W2b to W2e, S0: the ذِكر page. R1, R2, R3: the radio | Exists: the page's frame, the top bar and the two cards with the radio's card stopped. No control opens it yet (the main page's row stays closed until the radio can play), so the journey tests open its key. The radio in stage 4; the live's part in stage 5 |
+| `:feature:dhikr` | W2, W2b to W2e, S0: the ذِكر page. R1, R2, R3: the radio | Exists: the ذِكر page, which the main page's row opens, with the radio's card that plays in place; and the radio's own page (R1) with its dial, its three rows and its sleep timer. The stations' sheet (R2), the radio's settings (R3) and what is outside the app come with their versions of stage 4; the live's part in stage 5 |
 | `:feature:live` | L, M and S screens: the listener, the moderator, the reciter on the phone | Stage 5 |
 | `:feature:account` | A1 to A9: حسابي, أسئلتي, settings, sign-in, «رأيك» and «الآراء», «قواعد البيت», «عن البيت», «ما نحفظه عنك» with the usage switch, the owner's page (ADR 0040) | Built: حسابي as a visitor sees it, الإعدادات (appearance, text size, the update's row), «عن البيت», the sources. Usage counts' pages next; the account in stage 5 |
 
@@ -41,7 +41,7 @@ The app uses a feature through its navigation entries and its Koin module; the a
 | Module | Owns | May depend on | State |
 |---|---|---|---|
 | `:core:model` | Domain types, pure Kotlin | kotlinx-datetime | Exists |
-| `:core:common` | Dispatchers, clock, results and errors, logging | coroutines, Kermit | Exists |
+| `:core:common` | Dispatchers, clock, results and errors, logging. The corrected clock the radio reads (ADR 0052): the phone's clock, corrected by a server's time and held against a steady clock that does not stop while the phone sleeps | coroutines, Kermit | Exists |
 | `:core:localization` | Arabic formatting: digits, plurals, bidi isolation, references, separators | core-base, Compose Resources | Exists |
 | `:core:designsystem` | The tokens generated from `design/v10/tokens.json`, the components' own measures read from the board, the theme, fonts, icons, every component. The only module that imports Material 3 | `:core:localization`, core-base | On the v10 tokens. The shared pieces follow the board; the pieces only قُرآن uses are redrawn in stage 2 |
 | `:core:ui` | `ScreenState`, the ViewModel base, the scaffold that owns insets, preview and screenshot helpers | `:core:designsystem`, core-base | Exists |
@@ -49,14 +49,14 @@ The app uses a feature through its navigation entries and its Koin module; the a
 | `:core:platform` | Location, the compass, haptics, share, reminders by the phone's alarm clock (ADR 0045), the leave to notify, reduced motion, the microphone permission, external apps | core-base | Exists |
 | `:core:quran` | The text, normalisation, page layout and glyph data, quote placement, search, roots and forms, related verses | core-base, Compose Resources (the bundled `quran.db`), SQLDelight | Exists |
 | `:core:astronomy` | The moon and the sun, the lunar-night rule, the city list | core-base, Compose Resources | Exists |
-| `:core:audio` | The recitation player, ayah timing, repeat, speed, downloads; the radio's schedule and its player, and `RadioStations`, the seam a station's table and the start of its loop come through. Nothing fills that seam yet, so the radio's player is in no Koin module. `OneSound`, the one place that knows which sound has the engine | `:core:quran`, core-base | Exists; the radio in stage 4 |
+| `:core:audio` | The recitation player, ayah timing, repeat, speed, downloads; the radio's schedule and its player, with its own sleep timer and its counts; the app's stations (ADR 0052): a table made at build time from the reciter's timings (`albayt.radio.table`; the timings file is not in the app) and the one moment every loop began. The `recitation` function's answers hand their time to the corrected clock. `OneSound`, the one place that knows which sound has the engine | `:core:quran`, core-base | Exists |
 | `:core:live` | The live's shared rules: its state, its events, and who may do what in each state. Pure Kotlin, no network; the service runs the same code | core-base | Stage 5 |
 | `:core:tracking` | Verse tracking: our rules for what listeners see, and the seam over the listening library, wherever it runs | `:core:quran`, core-base | Stage 5 |
 | `:core:realtime` | The one interface to the server: join, leave, the microphone, state and events, the account, the schedule. The voice library sits behind it | `:core:live`, core-base | Stage 5 |
 | `:core:database` | SQLDelight schema and migrations: the shelf, settings, downloads, search history | core-base | Exists |
 | `:core:analytics` | The typed events of the tracking plan and the switch that gates them; it knows nothing of Firebase | core-base | Exists |
 | `:core:update` | The handed-out app's own update, the whole cycle: finding a version, the notification, the download, checking the file and its signer, the install, a required update (ADR 0010, ADR 0041). Only the `direct` build contains it; its screens are in `:app:shared`, over the `AppUpdates` contract in `:core:platform` | `:core:platform`, `:core:localization`, core-base | Exists |
-| `:core:firebase` | The one seam over Firebase (ADR 0048): usage counts and crash reports behind the switch, on Android; and, later, the radio's on-air value | `:core:analytics`, core-base | Exists (usage, Android); stage 4 (the radio) |
+| `:core:firebase` | The one seam over Firebase (ADR 0048): usage counts and crash reports behind the switch, on Android. It holds no "on-air value" for the radio: what is on air is worked out on the phone (ADR 0052) | `:core:analytics`, core-base | Exists (usage, Android) |
 | `:core:data` | Repositories (Flow), offline first | `:core:database`, `:core:quran`, `:core:astronomy`, `:core:audio`, `:core:tracking`, `:core:realtime`, `:core:firebase`, core-base | Exists |
 | `:core:domain` | Use cases and business rules | `:core:data` interfaces, the engines' readers, core-base | Exists |
 | `:core:testing` | Fixtures, fakes, screenshot runners, coroutine helpers | test-scoped | Exists |

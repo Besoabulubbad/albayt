@@ -4,15 +4,19 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The schedule over the real lengths of the app's one reciter, علي جابر. The app holds no table of them: a surah's
- * times reach a phone from the `recitation` function, one surah at a time, or from a surah the person downloaded. So
- * the table is read here from the function's own timings, `firebase/functions/src/timings/ali-jaber.json`, where it
- * stands in the repository; nothing of it is copied into the app. Runs on the JVM.
+ * The schedule over the real lengths of the app's one reciter, علي جابر, and the table the app holds of them.
  *
- * **Which length a surah has on air is not chosen here** (the stage's map, open points 7 and 8). The two readings
- * the timings allow are both tried: a surah lasts until its last ayah's end, counted from the file's start (where
- * `RecitationPlayer` ends a surah today), or from its first ayah's start. The loop's whole length is written down for
- * each, so a change to the timings, which would move every listener's place, is seen here.
+ * **The table in the app is the one the timings give** (ADR 0052, "Confirmation"). The app's table is made at build
+ * time from the function's own timings, `firebase/functions/src/timings/ali-jaber.json` (the `albayt.radio.table`
+ * plugin); the timings file itself is not in the app. Here the same file is read where it stands in the repository,
+ * the ADR's rule is applied to it in this test's own words, and the result is held against the app's table, surah
+ * by surah. So the two cannot part: a change to the timings that the table did not follow, or a table made by
+ * another rule, fails here. Runs on the JVM.
+ *
+ * **The rule** (ADR 0052): a surah is on air from the beginning of its file, so what is recited before the first
+ * ayah is on air too, to the end of its last ayah; a start the timings give below zero is taken as zero. The other
+ * reading the timings allow, from the first ayah's start, is kept below with its own loop length, so that it is seen
+ * which of the two the app has.
  */
 class RadioRealTableTest {
 
@@ -28,7 +32,30 @@ class RadioRealTableTest {
     }
 
     @Test
-    fun `one loop to each surah's last ayah is 25 hours 24 minutes 57 seconds and 314 milliseconds`() {
+    fun `the table in the app is the one the timings give by the rule of ADR 0052 surah by surah`() {
+        val byTheRule = timings.map { ayahs ->
+            // From the file's beginning: a first ayah that the timings start below zero does not move it before it.
+            val start = minOf(ayahs.first().first, 0L).coerceAtLeast(0L)
+            StationSurah(lengthMs = ayahs.last().second - start, startMs = start)
+        }
+        assertEquals(SURAHS, AliJaberTable.rows.size)
+        AliJaberTable.rows.forEachIndexed { index, row -> assertEquals(byTheRule[index], row, "surah ${index + 1}") }
+        // What comes before each first ayah is on air: the table's lengths are the last ayahs' ends.
+        assertEquals(untilLastAyahsEnd, AliJaberTable.rows.map { it.lengthMs })
+        assertEquals(LOOP_TO_LAST_AYAH_MS, AliJaberTable.rows.sumOf { it.lengthMs })
+        val station = RadioStation(FIRST_STATION, AliJaberTable.rows, LOOP_BEGAN_MS)
+        assertEquals(LOOP_TO_LAST_AYAH_MS, station.schedule.loopMs)
+    }
+
+    @Test
+    fun `three surahs' first ayahs start below zero in the timings and their time on air starts at zero`() {
+        val below = timings.withIndex().filter { it.value.first().first < 0 }.map { it.index + 1 }
+        assertEquals(listOf(19, 23, 30), below)
+        below.forEach { assertEquals(0L, AliJaberTable.rows[it - 1].startMs, "surah $it") }
+    }
+
+    @Test
+    fun `one loop to each surah's last ayah is 25 hours 24 minutes 57 seconds and 314 milliseconds and is the app's`() {
         val schedule = RadioSchedule(untilLastAyahsEnd)
         assertEquals(SURAHS, schedule.surahs)
         assertEquals(LOOP_TO_LAST_AYAH_MS, schedule.loopMs)

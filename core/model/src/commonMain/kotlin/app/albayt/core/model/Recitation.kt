@@ -54,7 +54,10 @@ sealed interface ListenUntil {
     }
 }
 
-/** «مؤقت النوم» (design v10 Q5): off, or the [minutes] after which a recitation stops at the end of its ayah. */
+/**
+ * «مؤقت النوم» (design v10 Q5, and R1 for the radio): off, or the [minutes] after which a recitation, or the radio,
+ * stops at the end of its ayah. Each sound has its own choice of it.
+ */
 enum class SleepTimer(val minutes: Int) { Off(0), Fifteen(15), Thirty(30), Sixty(60) }
 
 /** Why a recitation stopped by itself: it reached its end, or the sleep timer ran out. */

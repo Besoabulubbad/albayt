@@ -3,6 +3,8 @@ package app.albayt.core.domain
 import app.albayt.core.audio.ListeningChoices
 import app.albayt.core.audio.RecitationUsage
 import app.albayt.core.audio.SurahNames
+import app.albayt.core.audio.radio.RadioChoices
+import app.albayt.core.audio.radio.RadioUsage
 import app.albayt.core.common.AppResult
 import app.albayt.core.quran.QuranReader
 import org.koin.core.module.Module
@@ -47,6 +49,9 @@ val domainModule: Module = module {
     singleOf(::DeviceListeningChoices) bind ListeningChoices::class // keeps the Mushaf's parts it read
     factoryOf(::ListeningSettings)
     singleOf(::ListeningCounts) bind RecitationUsage::class
+    factoryOf(::Radio)
+    singleOf(::RadioCounts) bind RadioUsage::class
+    singleOf(::DeviceRadioChoices) bind RadioChoices::class
     single<SurahNames> {
         val quran = get<QuranReader>()
         SurahNames { surah -> (quran.surahs() as? AppResult.Success)?.value?.firstOrNull { it.number == surah }?.name }
