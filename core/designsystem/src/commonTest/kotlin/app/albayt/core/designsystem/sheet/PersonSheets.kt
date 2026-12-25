@@ -49,7 +49,11 @@ internal val personSnapshots = listOf(
     SnapshotCase("personPictures") { PicturesSheet(PersonCircleSize.Small, PersonCircleSize.Medium) },
     SnapshotCase("personPicturesLarge") { PicturesSheet(PersonCircleSize.Large) },
     SnapshotCase("roleTags", fullMatrix = true) { TagsSheet() },
-    SnapshotCase("picturePicker", fullMatrix = true, screen = SnapshotScreen.Page) { PickerPageSheet(atItsEnd = false) },
+    SnapshotCase(
+        "picturePicker",
+        fullMatrix = true,
+        screen = SnapshotScreen.Page,
+    ) { PickerPageSheet(atItsEnd = false) },
     SnapshotCase("picturePickerEnd", fullMatrix = true) { PickerPageSheet(atItsEnd = true) },
     // The board's own state: nobody has chosen, and nothing is marked.
     SnapshotCase("picturePickerLetter") { PickerPageSheet(atItsEnd = false, chosen = null) },
@@ -86,7 +90,13 @@ private fun CirclesSheet() = Column(
 ) {
     Line {
         PersonCircleSize.entries.forEach { PersonCircle(SALMA, size = it) }
-        PersonCircleSize.entries.forEachIndexed { index, size -> PersonCircle(SALMA, picture = CHOSEN + index, size = size) }
+        PersonCircleSize.entries.forEachIndexed { index, size ->
+            PersonCircle(
+                SALMA,
+                picture = CHOSEN + index,
+                size = size,
+            )
+        }
     }
     Line {
         PersonCircleSize.entries.forEach { PersonCircle("عمر", size = it, speaking = true) }

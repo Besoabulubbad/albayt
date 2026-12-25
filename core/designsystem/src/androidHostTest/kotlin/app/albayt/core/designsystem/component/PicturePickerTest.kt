@@ -110,7 +110,9 @@ class PicturePickerTest {
         val said = nodes.drop(1).map { it.config[SemanticsProperties.ContentDescription].single() }
         assertEquals(names, said, "each picture says the design's name for it, in the design's order")
 
-        val headings = compose.onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)).fetchSemanticsNodes()
+        val headings = compose.onAllNodes(
+            SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading),
+        ).fetchSemanticsNodes()
         assertEquals(design.map { it.first }, headings.map { it.config[SemanticsProperties.Text].single().text })
         // Each group's pictures stand under its own name and over the next one's.
         var from = 1

@@ -128,7 +128,7 @@ fun PersonCircle(
     onClick: (() -> Unit)? = null,
 ) {
     val role = said?.role?.let { stringResource(it.word) }
-    val spoken = said?.let { listOfNotNull(name, role).joinToString(MetaSeparator) }
+    val spoken = said?.let { listOfNotNull(name, role).joinToString(META_SEPARATOR) }
     val words = if (said == null) {
         Modifier
     } else {
@@ -272,7 +272,7 @@ private val MARKS =
     setOf(CharCategory.NON_SPACING_MARK, CharCategory.ENCLOSING_MARK, CharCategory.COMBINING_SPACING_MARK)
 
 /** «،» between the parts of one line of meta (CLAUDE.md), as the board writes it: a space on each side. */
-internal const val MetaSeparator = " ، "
+internal const val META_SEPARATOR = " ، "
 
 /**
  * A tag (the board's `.tag`): a small pill in `accentTint` with its words in `onAccentTint`, in `captionStrong`,

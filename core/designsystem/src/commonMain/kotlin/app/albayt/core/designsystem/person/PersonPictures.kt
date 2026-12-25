@@ -206,8 +206,8 @@ private fun PictureShape.ready(): ReadyShape {
         moved[0, 1] = m[B]
         moved[1, 0] = m[C]
         moved[1, 1] = m[D]
-        moved[3, 0] = m[E]
-        moved[3, 1] = m[F]
+        moved[MOVES, 0] = m[E]
+        moved[MOVES, 1] = m[F]
         outline.transform(moved)
     }
     val line = if (stroke == null) null else Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round)
@@ -254,6 +254,9 @@ internal fun DrawScope.drawPicture(shapes: List<ReadyShape>, colors: AppPalette)
 
 /** The side of the box the design draws every picture on. */
 private const val BOX = 48f
+
+/** The row of a drawing's matrix that holds how far it moves. */
+private const val MOVES = 3
 
 // A matrix as SVG writes it.
 private const val A = 0

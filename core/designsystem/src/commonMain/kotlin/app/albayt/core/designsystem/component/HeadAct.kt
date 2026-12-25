@@ -52,8 +52,8 @@ class HeadAct(val label: String, val onClick: () -> Unit)
  * - **[latin]**, in `meta`: the sign-in email (O4, for an owner), set left to right and kept at the start side; a
  *   long one breaks where it must.
  * - **[number]**, in `caption`: the account's number («رقم الحساب …»). With [copy] it ends in the copy mark and the
- *   line is a button, 48 high to touch, that a screen reader hears as the number and what a press does ([HeadAct.label],
- *   «انسخ»).
+ *   line is a button, 48 high to touch, that a screen reader hears as the number and what a press does
+ *   ([HeadAct.label], «انسخ»).
  * - **[picture]:** a press on the circle opens the pictures (A1c). The circle then says [HeadAct.label] («صورتك»).
  *   Without it the circle is a drawing, and the name beside it says who.
  * - **[edit]:** the chip at the end («عدّل»). From large text (150%) it goes under the words, at the end, as a

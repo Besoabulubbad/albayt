@@ -57,7 +57,11 @@ class PersonNumbersTest {
     @Test
     fun every_picture_the_design_draws_has_a_number_and_every_group_a_name() {
         val drawn = pictureGroups.flatMap { it.pictures }
-        assertEquals(drawn.toSet(), Picture.entries.map { it.id }.toSet(), "the design's pictures, and the numbered ones")
+        assertEquals(
+            drawn.toSet(),
+            Picture.entries.map { it.id }.toSet(),
+            "the design's pictures, and the numbered ones",
+        )
         assertEquals(pictureGroups.map { it.id }, PictureSet.inOrder.map { it.id }, "the design's groups, in its order")
         assertEquals(drawn, PictureSet.inOrder.flatMap { set -> set.pictures.map { it.id } })
         assertEquals(listOf(8, 12, 4, 12), PictureSet.inOrder.map { it.pictures.size })

@@ -10,9 +10,24 @@ IBM Plex Sans Arabic is the UI font. Digital Khatt V2 is the Quran font for card
 
 ## Icons
 
-`src/commonMain/composeResources/drawable/ic_*.xml`: 52 Lucide icons and the filled `bookmark-check`, converted from `lucide-static` **1.82.0** (npm, 2026-11-27) by `tooling/scripts/lucide_to_vector.py` (stroke 1.75, `design/v10/ICONS.md`). Licence: ISC (`Lucide-ISC.txt`). Re-run the script after a version bump; `AppIcon` lists every icon by meaning.
+`src/commonMain/composeResources/drawable/ic_*.xml`: 53 Lucide icons and the filled `bookmark-check`, converted from `lucide-static` **1.82.0** (npm, 2026-11-27) by `tooling/scripts/lucide_to_vector.py` (stroke 1.75, `design/v10/ICONS.md`). Licence: ISC (`Lucide-ISC.txt`). Re-run the script after a version bump; `AppIcon` lists every icon by meaning.
 
 An icon is bundled while a screen uses it or `design/v10/ICONS.md` lists it. On 2026-12-24, when the files of design v8 left the tree, the 30 that met neither left with them: `bell-ring`, `bookmark-check` as an outline, `circle-check`, `circle-user`, `circle-x`, `compass`, `folder`, `gauge`, `grip-vertical`, `heart`, `image`, `list-start`, `maximize`, `minimize`, `monitor`, `moon`, `pencil`, `quote`, `refresh-cw`, `search-x`, `shield-check`, `sparkles`, `sun-moon`, `sunrise`, `sunset`, `user-round`, `users-round`, `video`, `volume-2`, `wifi-off`. One that is needed again is converted again from the same Lucide version.
+
+`mic-off` joined on 2026-12-26, converted from the same package (`lucide-static` 1.82.0), for the mark on a person's circle that says a microphone is closed; converting the whole set again gave every other file back byte for byte.
+
+## The profile pictures
+
+36 pictures a person may choose one of (design v10 A1c, A1d), each in a light and a dark colouring, with their list: `design/v10/brand/avatars/light/*.svg`, `dark/*.svg` and `avatars.json`, in this repository. **Drawn for the app** by its designer and handed over with design v10 on 23 December 2026 (`design/v10/ICONS.md`, "Profile pictures": "Drawn for the app, not from Lucide"); they are the project's own work, under its own licence, and nobody else's terms apply, so `THIRD_PARTY.md` has no line for them. The set is the one without eyes or mouths (the owner, 26 December 2026).
+
+**No copy is kept here.** The plugin `albayt.tokens` reads those files when the app is built and turns them into the shapes the design system draws (`PersonPictureCodegen` in `build-logic`; the result is under `build/` and is never committed). It refuses a file that holds anything the app does not draw, two colourings that are not one drawing, and a colour that is none of the six `avatar` tones of `design/v10/tokens.json`. A picture is changed in the design's folder, and the next build draws it.
+
+| | |
+|---|---|
+| The files | 72 SVG, 36 for each look, on a 48 by 48 box; 44,654 bytes for the light set |
+| What is drawn from them | 222 shapes over 36 discs: 133 paths, 62 circles, 26 ellipses and 1 polygon, 43 of them moved, or inside a group that is moved, turned or scaled |
+| The number an account keeps | 1 to 36, the order of `avatars.json` on 2026-12-26; the table is in `docs/specs/screens/account.md`, and `PersonNumbersTest` holds it |
+| The spoken names and the groups' names | `src/commonMain/composeResources/values/strings.xml`, copied from `avatars.json`; `PicturePickerTest` holds each to it |
 
 ## The moon's surface
 

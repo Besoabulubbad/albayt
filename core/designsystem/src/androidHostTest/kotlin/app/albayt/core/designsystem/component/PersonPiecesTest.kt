@@ -193,7 +193,11 @@ class PersonPiecesTest {
     fun the_main_pages_head_shows_the_persons_picture_and_stays_the_way_to_the_account() {
         var picture by mutableStateOf<Int?>(null)
         show {
-            MainHead("البيت", moon = null, account = HeadAccount.Initials(LETTER, ACCOUNT, picture) { pressed += ACCOUNT })
+            MainHead(
+                "البيت",
+                moon = null,
+                account = HeadAccount.Initials(LETTER, ACCOUNT, picture) { pressed += ACCOUNT },
+            )
         }
         letters(LETTER).assertCountEquals(1)
         compose.onNode(hasContentDescription(ACCOUNT) and button).assertHasClickAction()
@@ -282,7 +286,9 @@ class PersonPiecesTest {
         show {
             AccountHead(ABU_YUSUF, role = PersonRole.Moderator, line = FULL_NAME, latin = email, number = NUMBER)
         }
-        compose.onNode(hasText(ABU_YUSUF) and hasText("مشرف") and hasText(FULL_NAME) and hasText(EMAIL) and hasText(NUMBER))
+        compose.onNode(
+            hasText(ABU_YUSUF) and hasText("مشرف") and hasText(FULL_NAME) and hasText(EMAIL) and hasText(NUMBER),
+        )
             .assert(noButton)
         compose.onAllNodes(hasClickAction()).assertCountEquals(0)
 
