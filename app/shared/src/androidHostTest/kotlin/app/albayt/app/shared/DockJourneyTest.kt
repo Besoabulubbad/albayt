@@ -18,11 +18,13 @@ import app.albayt.core.audio.EnginePosition
 import app.albayt.core.audio.RecitationSource
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.AppResult
+import app.albayt.core.data.NotesRepository
 import app.albayt.core.domain.AyahActions
 import app.albayt.core.domain.Listening
 import app.albayt.core.domain.PrepareQuran
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.AyahTiming
+import app.albayt.core.model.NotePlace
 import app.albayt.core.model.SurahRecitation
 import app.albayt.core.navigation.AboutKey
 import app.albayt.core.navigation.AccountKey
@@ -41,6 +43,7 @@ import app.albayt.core.navigation.MoonSunKey
 import app.albayt.core.navigation.MoonWhyKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
+import app.albayt.core.navigation.NoteKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.navigation.SettingsKey
 import app.albayt.core.navigation.SourcesKey
@@ -145,6 +148,8 @@ class DockJourneyTest {
     fun the_dock_is_on_the_main_page_and_on_every_page_of_the_quran_and_the_reader_keeps_its_own_bar() {
         // A collection's page is one of قُرآن's: one is made, as «أضف إلى مجموعة» makes it, so that its card is there.
         runBlocking { GlobalContext.get().get<AyahActions>().newCollection(COLLECTION, listOf(AyahKey(1, 2))) }
+        // So is the page of a note: one is kept, so that its row is on the shelf.
+        runBlocking { GlobalContext.get().get<NotesRepository>().put(NotePlace(1, 2, 2), "ملاحظة") }
         startARecitation()
         walk(Walk.Quran)
     }
@@ -261,6 +266,8 @@ class DockJourneyTest {
         DownloadsKey -> quran("صفحات المصحف", dock = true, QURAN, "خيارات أخرى", "التنزيلات")
         // A collection opened from the shelf, which is the index's third tab.
         is CollectionKey -> quran("خيارات المجموعة", dock = true, QURAN, "المرجعيات", COLLECTION)
+        // The page a note is written on, opened from its row on the shelf: one of قُرآن's pages.
+        is NoteKey -> quran("خيارات الملاحظة", dock = true, QURAN, "المرجعيات", NOTED)
         is MushafKey -> quran(OF_ALL, dock = false, QURAN, FIRST_SURAH)
         // ذِكر is the radio's place: the recitation's dock is not there. Its row on the main page is closed until
         // the radio can play, so the page is opened by its key.
@@ -439,6 +446,9 @@ class DockJourneyTest {
         /** The collection the walk of قُرآن opens: its name, as its card says it. */
         const val COLLECTION = "آيات الحمد"
 
+        /** The note the walk of قُرآن opens: its place, as its row on the shelf says it. */
+        const val NOTED = "الفاتحة ٢"
+
         /** The ayah that is recited, as the page names it to a screen reader and as the dock names it. */
         const val AYAH = "الفاتحة ، الآية ٢"
 
@@ -473,7 +483,8 @@ class DockJourneyTest {
          * Every key the app has, one of each: the keys registered for saving and restoring, which a Konsist test
          * holds to every key in `core:navigation`. A key that is one place is itself; one that is opened with
          * something (a page, a search) is taken as it is with nothing given; a collection's key cannot be without
-         * its collection, and is taken with none named, since the walk reaches the page through its card.
+         * its collection, and is taken with none named, since the walk reaches the page through its card; a
+         * note's key cannot be without its place, and the walk reaches the page through its row.
          */
         @OptIn(ExperimentalSerializationApi::class)
         fun everyKey(): List<AppNavKey> {
@@ -490,6 +501,7 @@ class DockJourneyTest {
                         val made = when {
                             only != null -> only.get(null)
                             type == CollectionKey::class.java -> CollectionKey(id = "")
+                            type == NoteKey::class.java -> NoteKey(surah = 1, fromAyah = 2, toAyah = 2)
                             else -> type.getDeclaredConstructor().newInstance()
                         }
                         keys += made as AppNavKey

@@ -7,6 +7,7 @@ import app.albayt.core.analytics.UserProperty
 import app.albayt.core.domain.Appearance
 import app.albayt.core.model.TextForm
 import app.albayt.core.navigation.AccountKey
+import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.HomeKey
 import app.albayt.core.navigation.MoonKey
@@ -14,6 +15,7 @@ import app.albayt.core.navigation.MoonMonthKey
 import app.albayt.core.navigation.MoonRemindersKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
+import app.albayt.core.navigation.NoteKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.navigation.SearchDoor
 import app.albayt.core.navigation.SettingsKey
@@ -124,6 +126,29 @@ class ScreenViewsTest {
             ),
             sent.events,
         )
+    }
+
+    @Test
+    fun a_note_s_page_is_counted_by_its_name_and_its_door_and_never_by_where_the_note_is() {
+        views.moved(listOf(HomeKey, QuranHubKey))
+        // From the shelf, which is the index's tab; from «المزيد» in the reader; from a collection's page.
+        views.moved(listOf(HomeKey, QuranHubKey, NoteKey(surah = 67, fromAyah = 1, toAyah = 5)))
+        views.moved(listOf(HomeKey, QuranHubKey))
+        views.moved(listOf(HomeKey, QuranHubKey, MushafKey(page = 562)))
+        views.moved(listOf(HomeKey, QuranHubKey, MushafKey(page = 562), NoteKey(67, 3, 3)))
+        views.moved(listOf(HomeKey, QuranHubKey))
+        views.moved(listOf(HomeKey, QuranHubKey, CollectionKey("c")))
+        views.moved(listOf(HomeKey, QuranHubKey, CollectionKey("c"), NoteKey(67, 3, 3)))
+        assertEquals("note", screenName(NoteKey(67, 1, 5)).code)
+        assertEquals(
+            listOf(
+                "screen_view{screen_name=note, from=index}",
+                "screen_view{screen_name=note, from=reader}",
+                "screen_view{screen_name=note, from=collection}",
+            ),
+            sent.events.filter { "screen_name=note" in it },
+        )
+        assertTrue(sent.events.none { "67" in it || "562" in it })
     }
 
     @Test

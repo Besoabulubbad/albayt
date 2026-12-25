@@ -45,8 +45,8 @@ import app.albayt.core.navigation.MoonSunKey
 import app.albayt.core.navigation.MoonWhyKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
-import app.albayt.core.navigation.NoteKey
 import app.albayt.core.navigation.Navigator
+import app.albayt.core.navigation.NoteKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.navigation.SettingsKey
 import app.albayt.core.navigation.SourcesKey
