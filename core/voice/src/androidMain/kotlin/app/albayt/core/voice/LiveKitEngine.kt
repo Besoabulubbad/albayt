@@ -1,6 +1,7 @@
 package app.albayt.core.voice
 
 import android.content.Context
+import android.util.Log
 import io.livekit.android.LiveKit
 import io.livekit.android.events.DisconnectReason
 import io.livekit.android.events.RoomEvent
@@ -66,13 +67,23 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
         } catch (cancelled: CancellationException) {
             // The caller's own cancelling is thrown on. Any other is the library's: it was closed, or gave up.
             currentCoroutineContext().ensureActive()
-            JoinResult.Not(if (closed) NotJoined.Closed else NotJoined.Unreachable)
+            notIn(NotJoined.Unreachable, cancelled, status = null)
         } catch (refused: RoomException.ConnectException) {
-            JoinResult.Not(if (closed) NotJoined.Closed else notJoined(refused.statusCode))
+            notIn(notJoined(refused.statusCode), refused, refused.statusCode)
         } catch (@Suppress("TooGenericExceptionCaught") other: Exception) {
-            // Whatever else the library throws while joining. Its words may hold the address: none is kept.
-            JoinResult.Not(if (closed) NotJoined.Closed else NotJoined.Unknown)
+            // Whatever else the library throws while joining.
+            notIn(NotJoined.Unknown, other, status = null)
         }
+    }
+
+    /**
+     * A joining that did not get in, said in the phone's own log by its kind: the error's class and the server's
+     * status. Never the error's own words, which may hold the address, and never the pass.
+     */
+    private fun notIn(why: NotJoined, thrown: Exception, status: Int?): JoinResult {
+        val kind = if (closed) NotJoined.Closed else why
+        Log.i(TAG, "voice: not joined: $kind (${thrown.javaClass.simpleName}, status $status)")
+        return JoinResult.Not(kind)
     }
 
     private fun on(event: RoomEvent) {
@@ -93,7 +104,10 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
             is RoomEvent.Reconnecting -> said.trySend(EngineEvent.Reconnecting)
             is RoomEvent.Reconnected -> said.trySend(EngineEvent.Reconnected)
             // A joining that failed is answered by the joining itself.
-            is RoomEvent.Disconnected -> if (inRoom) said.trySend(EngineEvent.Ended(roomEnd(event.reason)))
+            is RoomEvent.Disconnected -> if (inRoom) {
+                Log.i(TAG, "voice: the room ended: ${event.reason}")
+                said.trySend(EngineEvent.Ended(roomEnd(event.reason)))
+            }
             else -> Unit
         }
     }
@@ -131,6 +145,7 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
     private fun names(people: List<Participant>): Set<String> = people.mapNotNullTo(mutableSetOf()) { it.identity?.value }
 
     internal companion object {
+        private const val TAG = "albayt"
         private const val UNAUTHORIZED = 401
         private const val FORBIDDEN = 403
         private const val NOT_FOUND = 404

@@ -251,6 +251,71 @@ class VoiceOnADeviceTest {
         assertFalse("nothing holds the sound of a room that was never entered", until(SETTLE_MS) { !held() } == null)
     }
 
+    /**
+     * Which address servers the phone really asked, read from the connection itself: every way out the phone
+     * found for its sound (a "local candidate"), and, for one learned from an address server, that server's name.
+     */
+    private suspend fun askedOfAddressServers(room: io.livekit.android.room.Room): Pair<List<String>, Set<String>> {
+        val found = java.util.concurrent.CopyOnWriteArrayList<livekit.org.webrtc.RTCStats>()
+        val asked = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val both = java.util.concurrent.atomic.AtomicInteger(2)
+        val read = livekit.org.webrtc.RTCStatsCollectorCallback { report ->
+            found += report.statsMap.values.filter { it.type == "local-candidate" }
+            if (both.decrementAndGet() == 0) asked.complete(Unit)
+        }
+        room.getPublisherRTCStats(read)
+        room.getSubscriberRTCStats(read)
+        withTimeoutOrNull(SETTLE_MS) { asked.await() }
+        val kinds = found.map { "${it.members["candidateType"]}/${it.members["protocol"]}" }.sorted()
+        val servers = found.mapNotNull { it.members["url"] as? String }.filter { it.isNotEmpty() }.toSet()
+        return kinds to servers
+    }
+
+    @Test
+    fun thePhoneAsksNoAddressServerButTheVoiceServerItself(): Unit = runBlocking {
+        val module: suspend () -> Unit = {
+            assertEquals(Answer.Done(Unit), voice.join(pass("pass")))
+            assertNotNull(until { hearsNow(RECITER_HZ) })
+            delay(GATHER_MS)
+            val (kinds, servers) = askedOfAddressServers(requireNotNull(engine).room)
+            report("the_modules_ways_out", kinds)
+            report("the_module_learned_a_way_from", servers)
+            val own = "stun:${address.host}:${address.port}"
+            assertTrue("no way out was learned from anyone but the voice server itself: $servers", (servers - own).isEmpty())
+            voice.leave()
+        }
+        // Beside it, the library as the trial app drove it: handed an empty list of its own. With an empty list
+        // the library reads the server's (here, the server itself at the port its sound uses), and Google's when
+        // the server names none; so an empty list is not what keeps a phone from Google's servers.
+        val emptyList: suspend () -> Unit = {
+            val bare = io.livekit.android.LiveKit.create(context, VoiceSettings.room(), VoiceSettings.overrides())
+            try {
+                bare.connect(
+                    address.url,
+                    requireNotNull(asked.getString("second")),
+                    io.livekit.android.ConnectOptions(
+                        rtcConfig = livekit.org.webrtc.PeerConnection.RTCConfiguration(emptyList()),
+                    ),
+                )
+                delay(GATHER_MS + LISTEN_MS)
+                val (kinds, servers) = askedOfAddressServers(bare)
+                report("with_an_empty_list_the_ways_out", kinds)
+                report("with_an_empty_list_a_way_was_learned_from", servers)
+            } finally {
+                bare.disconnect()
+                bare.release()
+            }
+        }
+        // Either may go first, so that what is read is each one's own and not what the other left behind.
+        if (asked.getString("first") == "empty") {
+            emptyList()
+            module()
+        } else {
+            module()
+            emptyList()
+        }
+    }
+
     private companion object {
         const val RECITER_HZ = 400
         const val OWN_HZ = 1000
@@ -259,6 +324,7 @@ class VoiceOnADeviceTest {
         const val SPEAK_MS = 30_000L
         const val SETTLE_MS = 1500L
         const val LET_GO_MS = 5000L
+        const val GATHER_MS = 2500L
         const val REVOKED_AFTER_MS = 1500L
         const val POLL_MS = 10L
         const val HEARD_WITHIN_MS = 300L

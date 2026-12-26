@@ -7,7 +7,7 @@
  *   ./gradlew :core:voice:assembleAndroidDeviceTest
  *   tooling/voice-trial/server.sh --alone            in another window
  *   node --experimental-strip-types tooling/voice-trial/module.ts [parts]
- *       parts: listener speaker removed refused, or all four
+ *       parts: listener speaker removed refused servers, or all five
  *
  * It needs one emulator running, `emulator-5554`, and touches no other device and no other app on it. This script is
  * the room's other side: it makes the room, stands a reciter in it who sends the reciter's pitch, listens for the
@@ -141,10 +141,10 @@ async function speaker(): Promise<void> {
   const hears = mac.hears(now() - 500);
   const asked = now();
   await setLeave(room, who, false);
-  await sleep(1500);
-  const still = Math.max(0, mac.lastHeard(who, OWN)! - asked);
-  await sleep(1500);
+  await sleep(1000);
   const heldAfter = held();
+  await sleep(500);
+  const still = Math.max(0, mac.lastHeard(who, OWN)! - asked);
   const done = await test;
   show("the module as a speaker", done, {
     theMacHeardFromThePhoneBeforeLeave: before,
@@ -177,6 +177,20 @@ async function removed(): Promise<void> {
   show("the module, removed by the service", done);
 }
 
+/** Which address servers the phone asked, read from its own connection, beside the library handed an empty list. */
+async function servers(): Promise<void> {
+  const room = aRoom("module-servers");
+  await makeRoom(room);
+  const reciter = await Phone.join(passFor(room, "reciter", true));
+  await reciter.speak(RECITER);
+  const pass = passFor(room, "android-servers", false);
+  const second = passFor(room, "android-servers-bare", false);
+  const first = process.env.FIRST ?? "module";
+  const done = await runTest("thePhoneAsksNoAddressServerButTheVoiceServerItself", { pass, second, first }, [pass, second]);
+  show(`the module, and the address servers it asked (${first} first)`, done);
+  await reciter.leave();
+}
+
 async function refused(): Promise<void> {
   const room = aRoom("module-refused");
   await makeRoom(room);
@@ -195,4 +209,5 @@ if (asked("listener")) await listener();
 if (asked("speaker")) await speaker();
 if (asked("removed")) await removed();
 if (asked("refused")) await refused();
+if (asked("servers")) await servers();
 process.exit(0);
