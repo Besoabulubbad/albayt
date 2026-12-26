@@ -209,13 +209,13 @@ class AccountsViewModelTest {
         assertEquals(listOf("سارة"), page.names())
 
         // The keyboard's own key does not wait.
-        page.onIntent(AccountsIntent.Typed("نور"))
+        page.onIntent(AccountsIntent.Typed("ليلى"))
         page.onIntent(AccountsIntent.Search)
         testScheduler.runCurrent()
-        assertEquals(listOf("find:سارة", "find:نور"), asked.asks)
+        assertEquals(listOf("find:سارة", "find:ليلى"), asked.asks)
         settle()
-        assertEquals(listOf("find:سارة", "find:نور"), asked.asks, "and the waiting ask was not asked a second time")
-        assertEquals(listOf("نور"), page.names())
+        assertEquals(listOf("find:سارة", "find:ليلى"), asked.asks, "and the waiting ask was not asked a second time")
+        assertEquals(listOf("ليلى"), page.names())
     }
 
     @Test

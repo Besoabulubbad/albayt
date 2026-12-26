@@ -538,15 +538,17 @@ class PersonViewModelTest {
 
     @Test
     fun what_was_said_of_one_change_goes_with_the_next() = runAppTest {
-        val phone = house.phoneOf(Cast.owner)
-        val page = page(phone, Cast.sara, Refusing(phone.house, RoleRefusal.AlreadySo))
+        val page = page(house.phoneOf(Cast.seniorModerator), Cast.sara)
         settle()
+        house.phoneOf(Cast.owner).house.setRole(Cast.sara.id, Role.Reciter)
         page.onIntent(PersonIntent.Choose(Role.Reciter))
         settle()
         assertEquals(RoleRefusal.AlreadySo, page.state.value.refused)
+
+        // The next press is about the role as it now is: its question opens on a page that says nothing older.
         page.onIntent(PersonIntent.Choose(Role.Moderator))
-        testScheduler.runCurrent()
-        assertNull(page.state.value.refused.takeIf { page.state.value.saving }, "a new ask starts with nothing said")
+        assertEquals(RoleQuestion(from = Role.Reciter, to = Role.Moderator), page.state.value.question)
+        assertNull(page.state.value.refused)
     }
 
     // ---- What others change while the page is open
