@@ -78,6 +78,8 @@ The app uses a feature through its navigation entries and its Koin module; the a
 | `build-logic/` | Convention plugins, the token generator, the Quran database build, resource checks |
 | `:tooling:detekt-rules`, `:tooling:konsist` | The custom lint rules; the tests of the architecture, of the module list and of the app's name. Both are modules of the build |
 | `:tooling:benchmark` | The speed tests: Macrobenchmark drives the release build of the app from outside it. A module of the build |
+| `:tooling:voice-client` | The second trial's phone ([the result](../research/voice-server.md); [ADR 0058](../adr/0058-the-voice-server-and-its-library.md), proposed): a developer's app that joins a room of the voice server with a pass, listens, and opens the microphone when the server lets it. The one place LiveKit's Android library is in the build. No module of the app names it and it names none; it has no release. It is the seed of the voice's own module (stage 5), which takes its client, its service and its manifest when it is built, and this one leaves then. A module of the build |
+| `tooling/voice-trial` | The voice server's settings and its start on a Mac, and the tests from outside it: who is heard, leave given and taken, recording off, the pass from the function, the state's travel, the load, the trial on the emulator. Node, outside Gradle |
 | `tooling/flows` | The scripted flows (Maestro), run against a phone or an emulator |
 | `tooling/mushaf-check`, `tooling/recitation-check` | Measuring a page font against its layout; a reciter's timings against the audio |
 | `tooling/tracking-check` | Scoring verse tracking on recorded recitation (stage 5) |

@@ -67,6 +67,8 @@ A test client plays each role in each state and sends what that role may not sen
 
 Simulated speakers send a known tone; a listener records what reaches it.
 
+First built in the second trial (`tooling/voice-trial`, [its result](../research/voice-server.md)): the speakers and the listener are LiveKit's client for Node, and a changed app is a bare socket. From it: when the reciter presses play, the service takes the microphone back by removing each person who held it, with the server's revocation, since a token saved while holding the microphone would otherwise still publish.
+
 - In تلاوة the listener hears the reciter's tone only, even when a stage member's app is made to send sound.
 - A muted or removed speaker's tone stops within a second.
 - In the break, exactly the open microphones are heard.

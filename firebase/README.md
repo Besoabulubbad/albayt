@@ -97,6 +97,7 @@ firebase/deploy-accounts.sh <step> --project <the project's id>          # says 
 - **Never `firebase deploy --only firestore` by hand.** On a project with no database it makes one by itself, with no question; the database's place can never be changed. The step `rules` looks first and refuses unless the database is there and in Belgium.
 - **Never `firebase deploy --only functions`.** The step `functions` deploys the three by name. `recitation`, `announceUpdate` and `forgetInstall` stay where they are, and `test/guard.test.ts` holds that this code declares them as before.
 - **`voicePass` is not deployed.** It is made inside the emulator only until the voice server's two secrets exist: a function that names a secret cannot be deployed without it.
+- **The pass shown to a real voice server.** `VOICE_KEYS=<the key file of tooling/voice-trial/server.sh> firebase/emulator.sh "<a command>"` gives the emulator that server's made-up key in place of its own, so that `tooling/voice-trial/pass.test.ts` can show the function's pass to the server running on this Mac ([the voice server's trial](../docs/research/voice-server.md)).
 - **Any deploy now needs the live's rules built first:** `./gradlew :firebase:rules:toFunctions`. `npm run build` says so if they are missing. This is true of the three older functions too, since they are one package with the new ones.
 
 ### In the emulator
