@@ -1,0 +1,125 @@
+# An account, from the main page's «دخول» to خروج: the sheet of the sign-in, the name people see after a first
+# sign-in, حسابي signed in, a picture chosen, the name changed, «ما نحفظه عنك» with what the service keeps, the rules,
+# the main page's head as the person's circle, signing out, and a person who holds a role.
+#
+# IT NEEDS A DEVELOPER'S BUILD THAT BINDS THE STAND-IN FOR THE SERVICE. No published build has a service, so none
+# shows «دخول», and this flow fails on one at its first line. Install the build first:
+#   ./gradlew :app:android:installDirectDebug -Palbayt.standIn=true
+# and run it by its name, tooling/flows/run.sh account. It is tagged `developer`, and `run.sh` with no name leaves
+# such flows out.
+#
+# In that build «تابع بحساب Google» signs in a person with no account yet, and «تابع بحساب Apple» the house's
+# moderator (docs/specs/realtime.md, "What is bound"). The stand-in keeps nothing once the app's process ends, so
+# the flow always begins signed out. Names are typed in Latin letters, as the other flows type.
+appId: app.albayt
+tags:
+  - developer
+---
+- launchApp
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+
+# The main page of a build with a way in: «دخول», which opens حسابي under the sheet of the sign-in (A4).
+- assertVisible: "دخول"
+- tapOn: "دخول"
+- assertVisible: "ادخل لتسأل وتشارك"
+- assertVisible: "تابع بحساب Google"
+- assertVisible: "تابع بحساب Apple"
+- assertVisible: "نحفظ الاسم الذي تختاره.*"
+- takeScreenshot: shots/account-sign-in
+
+# A first sign-in asks for the name people see (A4b); the field starts with the first name the provider gave.
+- tapOn: "تابع بحساب Google"
+- assertVisible: "اختر اسمًا يراه الناس"
+- assertVisible: "من حرفين إلى ٣٠ حرفًا. تغيّره متى شئت من حسابي."
+- takeScreenshot: shots/account-first-name
+- eraseText
+- inputText: "Reem"
+- tapOn: "تابع"
+
+# حسابي, signed in (A1): the head, the rows and خروج.
+- assertVisible: "Reem"
+- assertVisible: "في البيت منذ .*"
+- assertVisible: "رقم الحساب .*"
+- assertVisible: "عدّل"
+- assertVisible: "قواعد البيت"
+- assertVisible: "خروج"
+- takeScreenshot: shots/account-signed-in
+
+# The number's line copies it, and the page says so.
+- tapOn: "رقم الحساب .*"
+- assertVisible: "نُسخ رقم الحساب"
+
+# The circle opens the pictures (A1c); a press chooses and saves at once.
+- tapOn: "صورتك"
+- assertVisible: "حرف اسمك"
+- assertVisible: "رجال"
+- tapOn: "شابة بحجاب"
+- takeScreenshot: shots/account-picture
+- back
+- assertVisible: "Reem"
+- takeScreenshot: shots/account-with-picture
+
+# «عدّل»: the name as it is, a new one kept, and the row that leads to the pictures.
+- tapOn: "عدّل"
+- assertVisible: "الاسم الذي يراه الناس"
+- assertVisible: "صورتك"
+- takeScreenshot: shots/account-edit
+- eraseText
+- inputText: "Reem S"
+- tapOn: "احفظ"
+- assertVisible: "Reem S"
+
+# الإعدادات says what an account keeps, and «ما نحفظه عنك» lists it under «عندنا».
+- tapOn: "الإعدادات"
+- scrollUntilVisible:
+    element: "ما نحفظه عنك"
+- assertVisible: "اسمك ، وأسئلتك ، وما نعدّه"
+- tapOn: "ما نحفظه عنك"
+- assertVisible: "عندنا"
+- assertVisible: "رقم حسابك"
+- takeScreenshot: shots/account-what-we-keep
+- back
+- back
+
+# The rules (A7).
+- tapOn: "قواعد البيت"
+- assertVisible: "البيت للقرآن وذكر الله."
+- takeScreenshot: shots/account-rules
+- back
+
+# The main page's head is the person's circle (H1): «دخول» is gone, and the circle opens حسابي.
+- back
+- assertNotVisible: "دخول"
+- takeScreenshot: shots/account-main-page
+- tapOn: "حسابي"
+- assertVisible: "Reem S"
+
+# خروج asks first. «ليس الآن» changes nothing; «خروج» in the question signs out.
+- tapOn: "خروج"
+- assertVisible: "تخرج من حسابك؟"
+- takeScreenshot: shots/account-leave
+- tapOn: "ليس الآن"
+- assertVisible: "Reem S"
+- tapOn: "خروج"
+- assertVisible: "تخرج من حسابك؟"
+- tapOn:
+    text: "خروج"
+    index: 1
+- assertVisible: "للسؤال عن آية ، والكتابة في الاستراحة ، وطلب الانضمام"
+- assertNotVisible: "Reem S"
+
+# A person who holds a role (A1b): the tag beside the name.
+- tapOn: "دخول"
+- tapOn: "تابع بحساب Apple"
+- assertVisible: "خالد"
+- assertVisible: "مشرف"
+- takeScreenshot: shots/account-moderator
+- tapOn: "خروج"
+- tapOn:
+    text: "خروج"
+    index: 1
+- assertVisible: "دخول"

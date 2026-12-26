@@ -23,10 +23,27 @@ import app.albayt.feature.account.resources.Res
 import app.albayt.feature.account.resources.account_back
 import app.albayt.feature.account.resources.keep_counted
 import app.albayt.feature.account.resources.keep_if_off
+import app.albayt.feature.account.resources.keep_ours
+import app.albayt.feature.account.resources.keep_ours_blocked
+import app.albayt.feature.account.resources.keep_ours_email
+import app.albayt.feature.account.resources.keep_ours_email_text
+import app.albayt.feature.account.resources.keep_ours_name
+import app.albayt.feature.account.resources.keep_ours_number
+import app.albayt.feature.account.resources.keep_ours_picture
+import app.albayt.feature.account.resources.keep_ours_picture_text
+import app.albayt.feature.account.resources.keep_ours_questions
+import app.albayt.feature.account.resources.keep_ours_reminders
+import app.albayt.feature.account.resources.keep_ours_reminders_text
+import app.albayt.feature.account.resources.keep_ours_request
+import app.albayt.feature.account.resources.keep_ours_request_text
+import app.albayt.feature.account.resources.keep_ours_role
+import app.albayt.feature.account.resources.keep_ours_text
 import app.albayt.feature.account.resources.keep_phone
 import app.albayt.feature.account.resources.keep_phone_search
 import app.albayt.feature.account.resources.keep_phone_shelf
 import app.albayt.feature.account.resources.keep_phone_text
+import app.albayt.feature.account.resources.keep_role
+import app.albayt.feature.account.resources.keep_role_text
 import app.albayt.feature.account.resources.keep_roles
 import app.albayt.feature.account.resources.keep_roles_text
 import app.albayt.feature.account.resources.keep_screens
@@ -55,11 +72,25 @@ private val counted: List<Pair<StringResource, StringResource>> = listOf(
     Res.string.keep_roles to Res.string.keep_roles_text,
 )
 
+/** What the service keeps of a signed-in person, each with the line under it where it has one. */
+private val ours: List<Pair<StringResource, StringResource?>> = listOf(
+    Res.string.keep_ours_name to null,
+    Res.string.keep_ours_picture to Res.string.keep_ours_picture_text,
+    Res.string.keep_ours_number to null,
+    Res.string.keep_ours_email to Res.string.keep_ours_email_text,
+    Res.string.keep_ours_role to null,
+    Res.string.keep_ours_questions to null,
+    Res.string.keep_ours_blocked to null,
+    Res.string.keep_ours_reminders to Res.string.keep_ours_reminders_text,
+    Res.string.keep_ours_request to Res.string.keep_ours_request_text,
+)
+
 /**
- * «ما نحفظه عنك» (design v10 A9), with what exists today: what stays on the phone, and «ما نعدّه» with its switch.
- * The groups «عندنا» and «لا نحفظه أبدًا», and «احذف حسابي», speak of an account and of the live, and join with them
- * (stage 5).
+ * «ما نحفظه عنك» (design v10 A9): for a signed-in person «عندنا», what the service keeps of them; then what stays on
+ * the phone, and «ما نعدّه» with its switch. «لا نحفظه أبدًا» speaks of the live and joins with it, and «احذف حسابي»
+ * with what an account holds (the map of stage 5, version 7).
  *
+ * - **«عندنا»** shows only to a signed-in person: a build with no service has no such person and no such group.
  * - **The switch** «ساعدنا بتحسين البيت» is on until the person turns it off. Its words say which it is now.
  * - Nothing of the switch is drawn before it is read from the device, so it is never seen changing sides.
  * - **A build that counts nothing** shows no «ما نعدّه»: the page never says the app counts when it does not.
@@ -74,6 +105,7 @@ fun WhatWeKeepScreen(state: WhatWeKeepUiState, onIntent: (WhatWeKeepIntent) -> U
             back = TopBarBack(stringResource(Res.string.account_back)) { onIntent(WhatWeKeepIntent.Back) },
         )
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.s24)) {
+            if (state.signedIn) Ours()
             SectionHeader(stringResource(Res.string.keep_phone), Modifier.sectionSpace())
             RowList {
                 ListRow(title = stringResource(Res.string.keep_phone_shelf))
@@ -92,31 +124,56 @@ fun WhatWeKeepScreen(state: WhatWeKeepUiState, onIntent: (WhatWeKeepIntent) -> U
                 }
             }
             val counting = state.counting
-            if (state.counts && counting != null) Counted(counting, onIntent)
+            if (state.counts && counting != null) Counted(counting, state.holdsRole, onIntent)
         }
     }
 }
 
+/**
+ * «عندنا», for a signed-in person: one row for each thing the service keeps of them and nothing kept that is not a
+ * row, then where it is kept and when it goes (docs/design-requests.md, "Three sets of words rewritten"; ADR 0054).
+ */
 @Composable
-private fun Counted(counting: Boolean, onIntent: (WhatWeKeepIntent) -> Unit) {
+private fun Ours() {
+    SectionHeader(stringResource(Res.string.keep_ours), Modifier.sectionSpace())
+    RowList {
+        ours.forEachIndexed { index, (what, more) ->
+            if (index > 0) Divider()
+            ListRow(title = stringResource(what), subtitle = more?.let { stringResource(it) })
+        }
+    }
+    Note(stringResource(Res.string.keep_ours_text))
+}
+
+/**
+ * «ما نعدّه». For a person who holds a role ([holdsRole]) the switch is replaced by one line, «لا نعدّ استخدامك ،
+ * لأن لك دورًا في البيت.» (A9's caption), with the one word the phone keeps for it under it; the line about turning
+ * the switch off goes with the switch.
+ */
+@Composable
+private fun Counted(counting: Boolean, holdsRole: Boolean, onIntent: (WhatWeKeepIntent) -> Unit) {
     SectionHeader(stringResource(Res.string.keep_counted), Modifier.sectionSpace())
     RowList {
-        ListRow(
-            title = stringResource(Res.string.keep_switch),
-            subtitle = stringResource(if (counting) Res.string.keep_switch_on else Res.string.keep_switch_off),
-            trailing = RowTrailing.Toggle(
-                checked = counting,
-                onCheckedChange = { onIntent(WhatWeKeepIntent.Count(it)) },
-                onLabel = stringResource(Res.string.settings_on),
-                offLabel = stringResource(Res.string.settings_off),
-            ),
-        )
+        if (holdsRole) {
+            ListRow(title = stringResource(Res.string.keep_role), subtitle = stringResource(Res.string.keep_role_text))
+        } else {
+            ListRow(
+                title = stringResource(Res.string.keep_switch),
+                subtitle = stringResource(if (counting) Res.string.keep_switch_on else Res.string.keep_switch_off),
+                trailing = RowTrailing.Toggle(
+                    checked = counting,
+                    onCheckedChange = { onIntent(WhatWeKeepIntent.Count(it)) },
+                    onLabel = stringResource(Res.string.settings_on),
+                    offLabel = stringResource(Res.string.settings_off),
+                ),
+            )
+        }
         counted.forEach { (what, limits) ->
             Divider()
             ListRow(title = stringResource(what), subtitle = stringResource(limits))
         }
     }
-    Note(stringResource(Res.string.keep_if_off))
+    if (!holdsRole) Note(stringResource(Res.string.keep_if_off))
 }
 
 /** A line of plain words under a group of rows. */

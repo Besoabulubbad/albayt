@@ -1,8 +1,10 @@
 package app.albayt.core.realtime
 
+import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.StandInHouse
 import org.koin.core.module.Module
 import org.koin.dsl.module
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * Koin module: the seam, bound to nothing. This is what every build has unless it says otherwise, so a published
@@ -25,6 +27,30 @@ fun standInModule(house: StandInHouse = StandInHouse(), phone: String = "this-ph
     single<Realtime> { house.phone(phone) }
     areas()
 }
+
+/**
+ * The stand-in as a developer's build binds it (docs/specs/realtime.md, "The stand-in in a developer's build"), so
+ * that the screens of an account can be walked on a phone before any service exists. It is called from the debug
+ * build's own source and from nowhere else: no build that is handed out holds a line that calls it.
+ *
+ * - Google signs in a person who has no account yet: a first sign-in, which asks for a name (A4b).
+ * - Apple signs in one of the house's people, who has a name, a picture and a role: the one [asked] for by their
+ *   name in the cast ("fatima" for an owner, "sara" for a member with no role), or the moderator.
+ * - Every request waits a moment, so that what a screen shows while it is asked can be seen.
+ * - Nothing is kept: the house is in memory, and ends with the app's process.
+ */
+fun developerStandInModule(asked: String): Module {
+    val house = StandInHouse()
+    house.slow = DEVELOPER_SLOW
+    val one = Cast.everyone.firstOrNull { it.id.value == asked } ?: Cast.moderator
+    house.phone(DEVELOPER_PHONE)
+        .holds(Cast.newcomer, SignInProvider.Google)
+        .holds(one.identity, SignInProvider.Apple)
+    return standInModule(house, DEVELOPER_PHONE)
+}
+
+private const val DEVELOPER_PHONE = "this-phone"
+private val DEVELOPER_SLOW = 600.milliseconds
 
 private fun Module.areas() {
     single<Session> { get<Realtime>().session }

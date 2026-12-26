@@ -11,9 +11,10 @@ import app.albayt.core.testing.SnapshotCase
 import app.albayt.core.testing.SnapshotScreen
 
 /**
- * The main page (design v10 H1, as a visitor sees it: H1c) with its two places, قُرآن and ذِكر, in its states. Light
- * and dark at 100, 130 and 200 %, also at 320 dp. The page and the page with a line under its head are also drawn on
- * a phone on its side, where قُرآن stands beside ذِكر (Z1), and on a tablet, in the column (Z6).
+ * The main page (design v10 H1) with its two places, قُرآن and ذِكر, in its states: as a visitor sees it in a build
+ * with no way to sign in, with the board's «دخول» in one that has a way (H1c), and with a signed-in person's circle.
+ * Light and dark at 100, 130 and 200 %, also at 320 dp. The page and the page with a line under its head are also
+ * drawn on a phone on its side, where قُرآن stands beside ذِكر (Z1), and on a tablet, in the column (Z6).
  */
 internal val homeSnapshots = listOf(
     SnapshotCase("home", fullMatrix = true, screen = SnapshotScreen.Page) { HomeScreen(HomeUiState(moon), {}) },
@@ -51,6 +52,19 @@ internal val homeSnapshots = listOf(
         }
     },
     SnapshotCase("home_beforeTheMoon") { HomeScreen(HomeUiState(), {}) },
+    // The head's way to the account once a build has a service (no published build has one yet): the board's
+    // «دخول» for a visitor (H1c), and a signed-in person's circle (H1), with the letter of their name, with a
+    // picture, and with nothing in it until a name is chosen (A4b).
+    SnapshotCase("home_maySignIn", fullMatrix = true) { HomeScreen(HomeUiState(moon, HomeAccount.MaySignIn), {}) },
+    SnapshotCase("home_signedIn", fullMatrix = true) {
+        HomeScreen(HomeUiState(moon, HomeAccount.Person("سلمى", picture = null)), {})
+    },
+    SnapshotCase("home_signedIn_picture", fullMatrix = true) {
+        HomeScreen(HomeUiState(moon, HomeAccount.Person("سلمى", picture = 14)), {})
+    },
+    SnapshotCase("home_signedIn_noName") {
+        HomeScreen(HomeUiState(moon, HomeAccount.Person(name = null, picture = null)), {})
+    },
 )
 
 private val moon = MoonToday(

@@ -1,6 +1,6 @@
 # The seam to the service
 
-Everything in the app that talks to a server goes through one seam, `:core:realtime`. The brief asks that "everything that talks to the server" stay "behind one interface ... so the server can be swapped"; this page says what that interface is, what it promises to a screen, and what a real service must do behind it. Today nothing real is behind it: a published build is bound to nothing, and tests and a developer's build are bound to a stand-in that keeps a whole house in memory.
+Everything in the app that talks to a server goes through one seam, `:core:realtime`. The brief asks that "everything that talks to the server" stay "behind one interface ... so the server can be swapped"; this page says what that interface is, what it promises to a screen, and what a real service must do behind it. Today nothing real is behind it: a published build is bound to nothing, and tests and a developer's build that asks for it are bound to a stand-in that keeps a whole house in memory.
 
 **Where this comes from.** The map of stage 5 ([stage-5-map.md](stage-5-map.md)), version 4 of its cut; [ADR 0054](../adr/0054-accounts-roles-and-live-reminders-on-firebase.md) (accounts, roles, the schedule and reminders in Firebase; the voice server apart, entered with a pass; the request to become a reciter); [ADR 0040](../adr/0040-roles-and-access.md) and [ADR 0041](../adr/0041-round-2-and-the-apps-own-update.md) (roles and the owner's page); [live-rules.md](live-rules.md), whose rules the seam speaks; [errors.md](errors.md), whose nine causes a failure is one of. Where those are silent this page takes a proposal and marks it **proposed**; they are gathered in [the last part](#proposed).
 
@@ -30,12 +30,28 @@ Every area is the same two things:
 | Binding | Where | What it is |
 |---|---|---|
 | Nothing (`NoService`) | Every build, by default (`realtimeModule`, among the app's own modules) | No session at all: signed out, with no way to sign in offered; no schedule, not even an empty one; no part of the app said to be open or closed; out of every live. "The app says only what is true of its build" (ADR 0048; the map's point 29, **proposed** there and taken) |
-| The stand-in (`standInModule`) | Tests, and a developer's build that asks for it | A whole house in memory ([below](#the-stand-in)) |
+| The stand-in (`standInModule`) | Tests, and a developer's build that asks for it ([below](#the-stand-in-in-a-developers-build)) | A whole house in memory ([below](#the-stand-in)) |
 | The real service | A build that has one, from the module that owns its library | Firebase, by ADR 0054. Not built |
 
 - A build's own modules come after the app's, so a later binding takes the place of `NoService` (`initKoin(extra = ...)`).
 - **A published build has no session.** `AppModulesTest` holds the app's own modules to it; `NoServiceTest` holds every state and every answer of `NoService`.
-- **The stand-in is never shipped as the service.** No file of the app names it but the seam's own module (`ArchitectureTest`). A developer's build binds it from one place, which joins that test's list with it. No build binds it today: nothing on screen uses the seam yet, and the first screen over it brings the binding.
+- **The stand-in is never shipped as the service.** No file of the app names it but the seam's own module (`ArchitectureTest`). A developer's build binds it through that module's own function (`developerStandInModule`), which the debug build's source calls and no other source does.
+
+### The stand-in in a developer's build
+
+Bound since 26 December 2026, with the first screens over the seam ([screens/account.md](screens/account.md), "An account"). It is off unless it is asked for, and no build that is handed out can be given it.
+
+- **To turn it on,** build the debug app with the setting `albayt.standIn`:
+  ```bash
+  ./gradlew :app:android:installDirectDebug -Palbayt.standIn=true
+  ```
+  Without the setting, or with it empty, the debug build is bound to nothing, like every other build. It can also be kept in `~/.gradle/gradle.properties` as `albayt.standIn=true`; never in the repository's own `gradle.properties`.
+- **Who signs in.** «تابع بحساب Google» signs in a person who has no account yet, so the first sign-in asks for a name (A4b). «تابع بحساب Apple» signs in one of the house's people ([the cast](#the-stand-in)): the moderator with `true`, or the person the setting names by their name in the cast: `-Palbayt.standIn=fatima` for an owner, `abdullah` for the top owner, `yusuf` for a «مشرف أول», `ahmad` for a reciter, `sara` for a member with no role. A name that is nobody's is the moderator.
+- **Every request waits six tenths of a second,** so that what a screen shows while it is asked can be seen.
+- **Nothing is kept.** The house is in the app's memory: closing the app's process empties it, and the phone is signed out at the next start. Time does not pass in it yet (`keepTime` joins with the schedule's screens).
+- **Where it lives.** `app/android/src/debug/kotlin/app/albayt/DeveloperBuild.kt` reads the setting and binds `developerStandInModule` (`:core:realtime`); the builds that are handed out or measured (`release`, `benchmark`) compile `src/published/kotlin/app/albayt/DeveloperBuild.kt` in its place, which holds nothing. The setting reaches only the debug build, as a value of that build alone (`app/android/build.gradle.kts`). So a release build has no line that names the stand-in, whatever it is given.
+- **The scripted drive** `tooling/flows/account.yaml` needs such a build, says so in its head, and is left out of the run of every flow.
+- **The iPhone app** has no such build yet.
 
 ## The areas
 
@@ -177,9 +193,8 @@ This page's own:
 
 ## Left for the pieces that follow
 
-- The real service behind the seam, and the sign-in sheet (the map's version 6).
-- The binding of the stand-in in a developer's build, with the first screen over the seam (version 5).
+- The real service behind the seam, with the providers' own sign-in (the map's version 6). The sheet of the sign-in is built over `Session` (version 5): with the stand-in, a press signs in one of its people.
 - `signed_in` and the three `open_` properties as the session and the parts say them, which the tracking plan's owner reads first; and the last answer about what is open, kept for a phone with no connection.
-- «ما نحفظه عنك»: the word kept on the phone that a role is held joins what that page lists, with حسابي signed in (A9). No published build writes it today, since none has a session.
+- ~~«ما نحفظه عنك»: the word kept on the phone that a role is held joins what that page lists.~~ Done with حسابي signed in (A9): a person who holds a role reads it under the line that stands in the switch's place ([screens/account.md](screens/account.md)). No published build writes it today, since none has a session.
 - أسئلتي, «رأيك» and the announcement line: no interface here names them yet; each joins with its page (version 7 and the owner's page).
 - The voice, and the live as the third sound.

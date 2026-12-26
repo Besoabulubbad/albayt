@@ -2,8 +2,10 @@
 # Runs the scripted flows (docs/testing/README.md, "How the device tests are run") against the phone or emulator that adb sees.
 # The app must be installed first: ./gradlew :app:android:installDirectDebug
 # With more than one device connected, set ANDROID_SERIAL.
-#   tooling/flows/run.sh            every flow
+#   tooling/flows/run.sh            every flow that a published build can run
 #   tooling/flows/run.sh smoke      one flow
+# A flow tagged `developer` needs a developer's build that its own head names (account.yaml: the stand-in for the
+# service). It is left out of "every flow" and is run by its name.
 set -euo pipefail
 cd "$(dirname "$0")"
 maestro=$(command -v maestro || echo "$HOME/.maestro/bin/maestro")
@@ -11,4 +13,4 @@ maestro=$(command -v maestro || echo "$HOME/.maestro/bin/maestro")
 device=()
 [ -n "${ANDROID_SERIAL:-}" ] && device=(--device "$ANDROID_SERIAL")
 if [ $# -gt 0 ]; then exec "$maestro" "${device[@]}" test "$1.yaml"; fi
-exec "$maestro" "${device[@]}" test .
+exec "$maestro" "${device[@]}" test --exclude-tags developer .

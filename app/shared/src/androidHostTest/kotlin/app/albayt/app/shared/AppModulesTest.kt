@@ -12,6 +12,7 @@ import app.albayt.core.realtime.Schedule
 import app.albayt.core.realtime.ScheduleState
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SessionState
+import app.albayt.feature.account.AccountViewModel
 import app.albayt.feature.mushaf.MushafViewModel
 import app.albayt.feature.quran.SearchViewModel
 import app.albayt.feature.shelf.NoteViewModel
@@ -52,6 +53,8 @@ class AppModulesTest {
                 definition<MushafViewModel>(MushafKey::class),
                 // A note's page takes the place its note is at.
                 definition<NoteViewModel>(NotePlace::class),
+                // حسابي takes whether the sheet of the sign-in is open over it, which its key says.
+                definition<AccountViewModel>(Boolean::class),
             ),
         )
     }

@@ -20,7 +20,8 @@ import kotlinx.datetime.LocalTime
  * Light and dark at 100, 130 and 200 %, also at 320 dp.
  */
 internal val accountSnapshots = listOf(
-    SnapshotCase("account", fullMatrix = true) { AccountScreen({}, {}, {}) },
+    // حسابي in a build with no service, which is every published build: as it has been since it was built.
+    SnapshotCase("account", fullMatrix = true) { AccountScreen(AccountUiState(AccountWho.Visitor()), {}) },
     // Also on a phone on its side and on a tablet: a page with nothing pinned keeps to its column and scrolls.
     SnapshotCase("settings", fullMatrix = true, screen = SnapshotScreen.Page) {
         SettingsScreen(settings(row(checked = today)), {})
@@ -103,6 +104,8 @@ internal val accountSnapshots = listOf(
     },
     SnapshotCase("settings_store_copy") { SettingsScreen(settings(UpdateRow(running, selfUpdating = false)), {}) },
     SnapshotCase("about", fullMatrix = true) { AboutScreen(running, {}, {}, {}) },
+    // «عن البيت» in a build that has a service: the rules' row joins it, as the board draws A8.
+    SnapshotCase("about_with_rules", fullMatrix = true) { AboutScreen(running, {}, {}, {}, onRules = {}) },
     // «ما نحفظه عنك» (A9) with what exists today: the switch on, as it starts, and off.
     SnapshotCase("what_we_keep", fullMatrix = true) { WhatWeKeepScreen(WhatWeKeepUiState(counts = true, true), {}) },
     // In the app that updates itself: it is told at once of a new version, and says what that needs.
@@ -114,7 +117,7 @@ internal val accountSnapshots = listOf(
     SnapshotCase("what_we_keep_before_read") { WhatWeKeepScreen(WhatWeKeepUiState(counts = true), {}) },
     SnapshotCase("what_we_keep_nothing_counted") { WhatWeKeepScreen(WhatWeKeepUiState(counts = false, true), {}) },
     SnapshotCase("sources", fullMatrix = true) { SourcesScreen({}) },
-)
+) + signedInSnapshots
 
 private val running = AppVersion(1000, "1.0")
 private val release =

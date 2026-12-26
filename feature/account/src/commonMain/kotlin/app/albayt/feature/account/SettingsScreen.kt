@@ -37,6 +37,7 @@ import app.albayt.feature.account.resources.keep_title
 import app.albayt.feature.account.resources.settings_appearance
 import app.albayt.feature.account.resources.settings_form
 import app.albayt.feature.account.resources.settings_keep_about
+import app.albayt.feature.account.resources.settings_keep_about_account
 import app.albayt.feature.account.resources.settings_line_month
 import app.albayt.feature.account.resources.settings_line_radio_autoplay_off
 import app.albayt.feature.account.resources.settings_line_radio_autoplay_on
@@ -136,7 +137,9 @@ fun SettingsScreen(
             RowList {
                 ListRow(
                     title = stringResource(Res.string.keep_title),
-                    subtitle = stringResource(Res.string.settings_keep_about),
+                    subtitle = stringResource(
+                        if (state.signedIn) Res.string.settings_keep_about_account else Res.string.settings_keep_about,
+                    ),
                     trailing = RowTrailing.Chevron,
                     onClick = { onIntent(SettingsIntent.OpenWhatWeKeep) },
                 )

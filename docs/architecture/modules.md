@@ -29,14 +29,14 @@ The app uses a feature through its navigation entries and its Koin module; the a
 
 | Module | Design screens (v10) | State |
 |---|---|---|
-| `:feature:home` | H1, H1b, H1c: the main page | Built: H1 and H1c, with two places, قُرآن and ذِكر (the owner, 25 December 2026). The lines under its head come with what they tell |
+| `:feature:home` | H1, H1b, H1c: the main page | Built: H1 and H1c, with two places, قُرآن and ذِكر (the owner, 25 December 2026). Its head follows the seam's session: a visitor's chip, the board's «دخول» in a build with a way in, a signed-in person's circle. The lines under its head come with what they tell |
 | `:feature:moon` | H4 to H10: the Moon page; H4b the city, H4c the reminders | Built, all of it: H4 tonight, H4b the city, H4c the reminders with the switch on H6 and the bells on H10, H5 the month, H6 the next crescent, H7 where it is now, H8 the moon with the sun, H9 why it changes, H10 notable moments. On the iPhone the reminders wait for its leave to notify |
 | `:feature:quran` | Q1, Q1b: the index, with the place of its third tab (Q1c). Q6, Q6b, Q6c: search. Q7: advanced search. Q10, Q10b: «التنزيلات» | Exists (named `:feature:quran-hub` until 24 December 2026) |
 | `:feature:mushaf` | Q2, Q3, Q3b to Q3d, Q5: the reader. Q4, Q4b: the player and the dock. Q8: «دراسة» | Exists; «دراسة» in stage 3 |
 | `:feature:shelf` | Q1c, Q9, E1: المرجعيات: bookmarks, notes, collections | Exists: the bookmarks, the collections and the notes as the index's third tab, the empty shelf, one collection opened, and the page a note is written on, which the reader's «المزيد» and a collection's page open by its key. The shelf as a page of its own from حسابي comes with its piece |
 | `:feature:dhikr` | W2, W2b to W2e, S0: the ذِكر page. R1, R2, R3: the radio | Exists: the ذِكر page, which the main page's row opens, with the radio's card that plays in place; and the radio's own page (R1) with its dial, its three rows and its sleep timer. The stations' sheet (R2), the radio's settings (R3) and what is outside the app come with their versions of stage 4; the live's part in stage 5 |
 | `:feature:live` | L, M and S screens: the listener, the moderator, the reciter on the phone | Stage 5 |
-| `:feature:account` | A1 to A9: حسابي, أسئلتي, settings, sign-in, «رأيك» and «الآراء», «قواعد البيت», «عن البيت», «ما نحفظه عنك» with the usage switch, the owner's page (ADR 0040) | Built: حسابي as a visitor sees it, الإعدادات (appearance, text size, the update's row), «عن البيت», the sources. Usage counts' pages next; the account in stage 5 |
+| `:feature:account` | A1 to A9: حسابي, أسئلتي, settings, sign-in, «رأيك» and «الآراء», «قواعد البيت», «عن البيت», «ما نحفظه عنك» with the usage switch, the owner's page (ADR 0040) | Built: حسابي as a visitor sees it, الإعدادات (appearance, text size, the update's row), «عن البيت», the sources, «ما نحفظه عنك». Over the seam and its stand-in, and shown by no published build yet: the sheet of the sign-in (A4), the name people see (A4b), حسابي signed in (A1, A1b) with «عدّل» and خروج, «صورتك» (A1c), «قواعد البيت» (A7), and A9's «عندنا». What an account holds and the owner's page come after |
 
 ## Core
 

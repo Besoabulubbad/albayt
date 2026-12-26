@@ -16,6 +16,8 @@ import app.albayt.core.navigation.WhatWeKeepKey
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.LastCheck
 import app.albayt.core.platform.Reminders
+import app.albayt.core.realtime.Session
+import app.albayt.core.realtime.SessionState
 import app.albayt.core.ui.ScreenViewModel
 import kotlinx.coroutines.flow.combine
 import kotlinx.datetime.toLocalDateTime
@@ -28,8 +30,11 @@ import kotlinx.datetime.toLocalDateTime
  *
  * The row «الإذاعة» says the radio's two choices as they are kept ([radio]) and opens the radio's own page with the
  * sheet of its settings over it: the radio's settings have one form, the radio's.
+ *
+ * The row «ما نحفظه عنك» says what the page behind it lists: for a signed-in person that begins with what the
+ * service keeps, as the session says it ([session]; docs/specs/realtime.md).
  */
-@Suppress("LongParameterList") // the update, the clock, and one for each place whose row says its choices
+@Suppress("LongParameterList") // the update, the clock, the session, and one for each place whose row says its choices
 class SettingsViewModel(
     private val settings: AppSettings,
     private val updates: AppUpdates,
@@ -39,8 +44,12 @@ class SettingsViewModel(
     private val analytics: Analytics,
     reminders: Reminders,
     radio: DeviceRadioChoices,
+    session: Session,
 ) : ScreenViewModel<SettingsUiState, SettingsIntent, SettingsEffect>(
-    SettingsUiState(update = UpdateRow(updates.running, updates.supported)),
+    SettingsUiState(
+        update = UpdateRow(updates.running, updates.supported),
+        signedIn = session.state.value is SessionState.SignedIn,
+    ),
 ) {
 
     init {
@@ -68,6 +77,12 @@ class SettingsViewModel(
                 }
                 read
             }.collect { setState(it) }
+        }
+        // The privacy row's line follows who is there; while a sign-in is under way it stays as it was.
+        launch {
+            session.state.collect { state ->
+                if (state !is SessionState.SigningIn) setState { copy(signedIn = state is SessionState.SignedIn) }
+            }
         }
         launch {
             combine(

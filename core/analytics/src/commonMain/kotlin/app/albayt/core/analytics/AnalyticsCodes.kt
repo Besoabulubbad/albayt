@@ -20,7 +20,7 @@ enum class ScreenName(val code: String) {
     LiveEnded("live_ended"), Account("account"), MyQuestions("my_questions"), Settings("settings"),
     AppearanceSettings("appearance_settings"), TextFormSettings("text_form_settings"), MoonSettings("moon_settings"),
     SignIn("sign_in"), Feedback("feedback"), Rules("rules"), About("about"), Sources("sources"),
-    WhatWeKeep("what_we_keep"), Blocked("blocked"),
+    WhatWeKeep("what_we_keep"), Blocked("blocked"), Picture("picture"),
 }
 
 /**

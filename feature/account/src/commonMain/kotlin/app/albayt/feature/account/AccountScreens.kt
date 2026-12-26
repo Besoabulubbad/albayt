@@ -1,6 +1,7 @@
 package app.albayt.feature.account
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,18 +10,29 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.component.AccountHead
 import app.albayt.core.designsystem.component.Divider
+import app.albayt.core.designsystem.component.HeadAct
 import app.albayt.core.designsystem.component.ListRow
 import app.albayt.core.designsystem.component.MarkHead
+import app.albayt.core.designsystem.component.NumberedRow
+import app.albayt.core.designsystem.component.PersonRole
 import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.RowTrailing
+import app.albayt.core.designsystem.component.Toast
 import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.live.Role
 import app.albayt.core.platform.AppVersion
 import app.albayt.feature.account.resources.Res
 import app.albayt.feature.account.resources.about_name
@@ -30,10 +42,39 @@ import app.albayt.feature.account.resources.about_text
 import app.albayt.feature.account.resources.about_title
 import app.albayt.feature.account.resources.account_about
 import app.albayt.feature.account.resources.account_back
+import app.albayt.feature.account.resources.account_copied
+import app.albayt.feature.account.resources.account_copy
+import app.albayt.feature.account.resources.account_edit
+import app.albayt.feature.account.resources.account_number
+import app.albayt.feature.account.resources.account_picture
+import app.albayt.feature.account.resources.account_rules
 import app.albayt.feature.account.resources.account_settings
 import app.albayt.feature.account.resources.account_settings_about
+import app.albayt.feature.account.resources.account_sign_in
+import app.albayt.feature.account.resources.account_sign_in_about
+import app.albayt.feature.account.resources.account_sign_out
+import app.albayt.feature.account.resources.account_since
 import app.albayt.feature.account.resources.account_title
 import app.albayt.feature.account.resources.keep_title
+import app.albayt.feature.account.resources.month_1
+import app.albayt.feature.account.resources.month_10
+import app.albayt.feature.account.resources.month_11
+import app.albayt.feature.account.resources.month_12
+import app.albayt.feature.account.resources.month_2
+import app.albayt.feature.account.resources.month_3
+import app.albayt.feature.account.resources.month_4
+import app.albayt.feature.account.resources.month_5
+import app.albayt.feature.account.resources.month_6
+import app.albayt.feature.account.resources.month_7
+import app.albayt.feature.account.resources.month_8
+import app.albayt.feature.account.resources.month_9
+import app.albayt.feature.account.resources.rules_1
+import app.albayt.feature.account.resources.rules_2
+import app.albayt.feature.account.resources.rules_3
+import app.albayt.feature.account.resources.rules_4
+import app.albayt.feature.account.resources.rules_5
+import app.albayt.feature.account.resources.rules_6
+import app.albayt.feature.account.resources.rules_title
 import app.albayt.feature.account.resources.sources_app_font
 import app.albayt.feature.account.resources.sources_app_font_from
 import app.albayt.feature.account.resources.sources_cities
@@ -71,38 +112,194 @@ import app.albayt.feature.account.resources.sources_words
 import app.albayt.feature.account.resources.sources_words_from
 import app.albayt.feature.account.resources.sources_words_link
 import app.albayt.feature.account.resources.update_version
+import kotlinx.coroutines.delay
+import kotlinx.datetime.number
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * حسابي as a visitor sees it (design v10 A1, without what an account brings): the way to الإعدادات and to «عن البيت».
- * The person's name, questions and shelf join with accounts (stage 5) and the shelf (stage 3).
+ * حسابي, stateless (design v10 A1, A1b; docs/specs/screens/account.md): the page as the session says whom it is for,
+ * with the one sheet that is open over it.
+ *
+ * - **A visitor in a build with no way in,** which is every published build until the service exists: the way to
+ *   الإعدادات and to «عن البيت», as the page has been since it was built. Nothing on it speaks of an account.
+ * - **A visitor in a build with a way in:** a row «دخول» over them, which opens the sheet «الدخول» (A4), and
+ *   «قواعد البيت» between them.
+ * - **A signed-in person:** the account's head, with the role's tag for a person who holds one, the account's number,
+ *   which a press copies, and «عدّل»; then الإعدادات, «قواعد البيت» and «عن البيت»; then خروج alone. The rows the
+ *   board draws beside them (أسئلتي, مرجعياتي, «رأيك», «الآراء») join with their pages.
+ * - **A person who has not chosen a name yet** sees nothing of the account under the sheet that asks for it, as the
+ *   board draws A4b.
  */
 @Composable
-fun AccountScreen(onBack: () -> Unit, onSettings: () -> Unit, onAbout: () -> Unit, modifier: Modifier = Modifier) {
-    Page(stringResource(Res.string.account_title), onBack, modifier) {
-        RowList(Modifier.padding(top = Space.s4)) {
+fun AccountScreen(
+    state: AccountUiState,
+    onIntent: (AccountIntent) -> Unit,
+    modifier: Modifier = Modifier,
+    reducedMotion: Boolean = false,
+) {
+    Box(modifier.fillMaxSize()) {
+        Page(stringResource(Res.string.account_title), { onIntent(AccountIntent.Back) }, Modifier) {
+            when (val who = state.who) {
+                is AccountWho.Visitor -> VisitorRows(who, onIntent)
+                is AccountWho.Member -> if (who.name != null) MemberPage(who, who.name, onIntent)
+            }
+        }
+        Copied(state.copied, onIntent)
+        AccountSheets(state, onIntent, reducedMotion)
+    }
+}
+
+@Composable
+private fun VisitorRows(who: AccountWho.Visitor, onIntent: (AccountIntent) -> Unit) {
+    val mayEnter = who.ways.isNotEmpty()
+    if (mayEnter) {
+        RowList(Modifier.padding(top = Space.s4, bottom = Space.s8)) {
             ListRow(
-                title = stringResource(Res.string.account_settings),
-                subtitle = stringResource(Res.string.account_settings_about),
-                icon = AppIcon.Settings,
+                title = stringResource(Res.string.account_sign_in),
+                subtitle = stringResource(Res.string.account_sign_in_about),
+                icon = AppIcon.Person,
                 trailing = RowTrailing.Chevron,
-                onClick = onSettings,
-            )
-            Divider()
-            ListRow(
-                title = stringResource(Res.string.account_about),
-                icon = AppIcon.Info,
-                trailing = RowTrailing.Chevron,
-                onClick = onAbout,
+                onClick = { onIntent(AccountIntent.AskSignIn) },
             )
         }
+    }
+    // The rules speak of the live and of an account: a build that has neither does not show them (ADR 0048).
+    PlacesRows(rules = mayEnter, onIntent, if (mayEnter) Modifier else Modifier.padding(top = Space.s4))
+}
+
+/** The account's head (A1, A1b), the rows under it, and خروج alone, as the board draws it. */
+@Composable
+private fun MemberPage(who: AccountWho.Member, name: String, onIntent: (AccountIntent) -> Unit) {
+    val format = formatter()
+    val number = who.number.toLongOrNull()?.let(format::digits) ?: who.number
+    AccountHead(
+        name = name,
+        pictureNumber = who.picture,
+        role = who.role.tag(),
+        line = stringResource(
+            Res.string.account_since,
+            stringResource(monthName(who.since.month.number)),
+            format.digits(who.since.year),
+        ),
+        number = stringResource(Res.string.account_number, number),
+        copy = HeadAct(stringResource(Res.string.account_copy)) { onIntent(AccountIntent.CopyNumber) },
+        picture = HeadAct(stringResource(Res.string.account_picture)) { onIntent(AccountIntent.OpenPicture) },
+        edit = HeadAct(stringResource(Res.string.account_edit)) { onIntent(AccountIntent.Edit) },
+    )
+    PlacesRows(rules = true, onIntent, Modifier.padding(bottom = Space.s8))
+    RowList {
+        ListRow(
+            title = stringResource(Res.string.account_sign_out),
+            icon = AppIcon.SignOut,
+            onClick = { onIntent(AccountIntent.AskLeave) },
+        )
+    }
+}
+
+/** The ways to the pages every person has: الإعدادات and «عن البيت», with «قواعد البيت» between them where it shows. */
+@Composable
+private fun PlacesRows(rules: Boolean, onIntent: (AccountIntent) -> Unit, modifier: Modifier) {
+    RowList(modifier) {
+        ListRow(
+            title = stringResource(Res.string.account_settings),
+            subtitle = stringResource(Res.string.account_settings_about),
+            icon = AppIcon.Settings,
+            trailing = RowTrailing.Chevron,
+            onClick = { onIntent(AccountIntent.OpenSettings) },
+        )
+        if (rules) {
+            Divider()
+            ListRow(
+                title = stringResource(Res.string.account_rules),
+                icon = AppIcon.Rules,
+                trailing = RowTrailing.Chevron,
+                onClick = { onIntent(AccountIntent.OpenRules) },
+            )
+        }
+        Divider()
+        ListRow(
+            title = stringResource(Res.string.account_about),
+            icon = AppIcon.Info,
+            trailing = RowTrailing.Chevron,
+            onClick = { onIntent(AccountIntent.OpenAbout) },
+        )
+    }
+}
+
+/** The line that says the number was copied: it stands at the page's foot for four seconds, and is said once. */
+@Composable
+private fun Copied(shown: Boolean, onIntent: (AccountIntent) -> Unit) {
+    if (!shown) return
+    LaunchedEffect(Unit) {
+        delay(COPIED_MS)
+        onIntent(AccountIntent.CopiedShown)
+    }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        Toast(
+            stringResource(Res.string.account_copied),
+            modifier = Modifier
+                .padding(start = Space.s14, end = Space.s14, bottom = Space.s12)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+            icon = AppIcon.Copy,
+        )
     }
 }
 
 /**
- * «عن البيت» (design v10 A8): the mark, the name, the [version] in use, one short paragraph, the sources, and the
- * way to «ما نحفظه عنك». «قواعد البيت» joins with the live.
+ * A role as its tag says it. A member has none; the first owner's is an owner's, as the board draws no other
+ * (docs/specs/screens/account.md, "A person, as drawn").
+ */
+internal fun Role.tag(): PersonRole? = when (this) {
+    Role.Visitor, Role.Member -> null
+    Role.Reciter -> PersonRole.Reciter
+    Role.Moderator -> PersonRole.Moderator
+    Role.SeniorModerator -> PersonRole.SeniorModerator
+    Role.Owner, Role.TopOwner -> PersonRole.Owner
+}
+
+private val months = listOf(
+    Res.string.month_1, Res.string.month_2, Res.string.month_3, Res.string.month_4,
+    Res.string.month_5, Res.string.month_6, Res.string.month_7, Res.string.month_8,
+    Res.string.month_9, Res.string.month_10, Res.string.month_11, Res.string.month_12,
+)
+
+/** The name of the month whose number in its year is [number], from 1. */
+private fun monthName(number: Int): StringResource = months[number - 1]
+
+/** How long the line that says the number was copied stands: a line of confirmation's four seconds. */
+private const val COPIED_MS = 4_000L
+
+/**
+ * «قواعد البيت» (design v10 A7): the six rules the owner chose on 23 December 2026, each a numbered row. A page of
+ * fixed words. It is reached only in a build that has an account or a live to speak of.
+ */
+@Composable
+fun RulesScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val format = formatter()
+    Page(stringResource(Res.string.rules_title), onBack, modifier) {
+        RowList(Modifier.padding(top = Space.s4)) {
+            rules.forEachIndexed { index, rule ->
+                if (index > 0) Divider()
+                NumberedRow(format.digits(index + 1), stringResource(rule))
+            }
+        }
+    }
+}
+
+private val rules = listOf(
+    Res.string.rules_1,
+    Res.string.rules_2,
+    Res.string.rules_3,
+    Res.string.rules_4,
+    Res.string.rules_5,
+    Res.string.rules_6,
+)
+
+/**
+ * «عن البيت» (design v10 A8): the mark, the name, the [version] in use, one short paragraph, the sources, the rules,
+ * and the way to «ما نحفظه عنك». The row «قواعد البيت» shows where it is given something to open ([onRules]): the
+ * rules speak of the live and of an account, so a build that has neither does not show them.
  */
 @Composable
 fun AboutScreen(
@@ -111,6 +308,7 @@ fun AboutScreen(
     onSources: () -> Unit,
     onWhatWeKeep: () -> Unit,
     modifier: Modifier = Modifier,
+    onRules: (() -> Unit)? = null,
 ) {
     val format = formatter()
     Page(stringResource(Res.string.about_title), onBack, modifier) {
@@ -132,6 +330,15 @@ fun AboutScreen(
                 trailing = RowTrailing.Chevron,
                 onClick = onSources,
             )
+            if (onRules != null) {
+                Divider()
+                ListRow(
+                    title = stringResource(Res.string.account_rules),
+                    icon = AppIcon.Rules,
+                    trailing = RowTrailing.Chevron,
+                    onClick = onRules,
+                )
+            }
             Divider()
             ListRow(
                 title = stringResource(Res.string.keep_title),

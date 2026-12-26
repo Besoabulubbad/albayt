@@ -9,6 +9,84 @@
     <string name="account_settings_about">المظهر ، حجم الخط ، التحديث</string>
     <string name="account_about">عن البيت</string>
 
+    <!-- حسابي in a build that has a way to sign in, and for a signed-in person (A1, A1b). No published build shows
+         these until the service exists (docs/specs/realtime.md, "What is bound"). -->
+    <!-- A visitor's way to the sheet «الدخول». Its second line is the board's own, from A4 -->
+    <string name="account_sign_in">دخول</string>
+    <string name="account_sign_in_about">للسؤال عن آية ، والكتابة في الاستراحة ، وطلب الانضمام</string>
+    <string name="account_rules">قواعد البيت</string>
+    <string name="account_sign_out">خروج</string>
+    <!-- The head. The board writes «عضوة منذ مارس ٢٠٢٦»; no line follows a person's gender (the owner,
+         26 December 2026). %1$s is the month's name and %2$s the year -->
+    <string name="account_since">في البيت منذ %1$s %2$s</string>
+    <string name="account_number">رقم الحساب %1$s</string>
+    <string name="account_copy">انسخ</string>
+    <string name="account_copied">نُسخ رقم الحساب</string>
+    <string name="account_picture">صورتك</string>
+    <string name="account_edit">عدّل</string>
+    <!-- The months of the year the head's line names, as the board writes one («مارس») -->
+    <string name="month_1">يناير</string>
+    <string name="month_2">فبراير</string>
+    <string name="month_3">مارس</string>
+    <string name="month_4">أبريل</string>
+    <string name="month_5">مايو</string>
+    <string name="month_6">يونيو</string>
+    <string name="month_7">يوليو</string>
+    <string name="month_8">أغسطس</string>
+    <string name="month_9">سبتمبر</string>
+    <string name="month_10">أكتوبر</string>
+    <string name="month_11">نوفمبر</string>
+    <string name="month_12">ديسمبر</string>
+
+    <!-- «الدخول» (A4). The last line is rewritten so that it stays true (docs/design-requests.md, "Three sets of
+         words rewritten"); its last sentence is the board's own -->
+    <string name="sign_in_title">ادخل لتسأل وتشارك</string>
+    <string name="sign_in_text">القراءة والتلاوة والإذاعة والاستماع للبث بلا حساب. الحساب للسؤال عن آية ، والكتابة في الاستراحة ، وطلب الانضمام.</string>
+    <string name="sign_in_google">تابع بحساب Google</string>
+    <string name="sign_in_apple">تابع بحساب Apple</string>
+    <string name="sign_in_kept">نحفظ الاسم الذي تختاره ، وصورتك ، وبريد دخولك ، وأسئلتك. كل ما نحفظه مكتوب في «ما نحفظه عنك». بدخولك تقبل قواعد البيت.</string>
+    <!-- While the provider's sheet is in front or its answer is checked: the design's words for entering (answers, point 13) -->
+    <string name="sign_in_busy">جارٍ الدخول</string>
+    <string name="sign_in_failed">تعذّر الدخول</string>
+
+    <!-- The name people see: after a first sign-in (A4b), and from «عدّل» (A1's caption; no frame draws that sheet).
+         %1$s is the longest a name may be -->
+    <string name="name_first_title">اختر اسمًا يراه الناس</string>
+    <string name="name_first_text">يظهر في المحادثة وعلى المنصة. اسمك الكامل وبريدك لا يراهما الناس.</string>
+    <string name="name_first_note">من حرفين إلى %1$s حرفًا. تغيّره متى شئت من حسابي.</string>
+    <string name="name_continue">تابع</string>
+    <string name="name_edit_title">الاسم الذي يراه الناس</string>
+    <string name="name_edit_note">من حرفين إلى %1$s حرفًا.</string>
+    <string name="name_save">احفظ</string>
+    <string name="name_placeholder">الاسم</string>
+    <string name="name_saving">جارٍ الحفظ</string>
+    <!-- What could not be done, before the cause's own line (docs/specs/errors.md, part 2): %1$s, then %2$s -->
+    <string name="account_save_failed">تعذّر الحفظ</string>
+    <string name="account_failed_because">%1$s ، %2$s</string>
+
+    <!-- The question before خروج. No frame draws it; engineering's words (docs/design-requests.md) -->
+    <string name="leave_title">تخرج من حسابك؟</string>
+    <string name="leave_text">ما على هاتفك يبقى عليه: علاماتك ومجموعاتك وملاحظاتك. وتعود إلى حسابك متى دخلت من جديد.</string>
+    <string name="leave_yes">خروج</string>
+    <string name="leave_no">ليس الآن</string>
+    <string name="leave_busy">جارٍ الخروج</string>
+    <string name="leave_failed">تعذّر الخروج</string>
+
+    <!-- «صورتك» (A1c) -->
+    <string name="picture_title">صورتك</string>
+    <string name="picture_text">يراها الناس مع اسمك في المحادثة وعلى المنصة. اختر ما يشبهك ، أو شيئًا تحبه.</string>
+    <string name="picture_letter">حرف اسمك</string>
+    <string name="picture_letter_line">يظهر ما لم تختر صورة</string>
+
+    <!-- «قواعد البيت» (A7): the owner's six rules of 23 December 2026 -->
+    <string name="rules_title">قواعد البيت</string>
+    <string name="rules_1">البيت للقرآن وذكر الله.</string>
+    <string name="rules_2">اكتب ما ينفع ، باحترام.</string>
+    <string name="rules_3">لا إعلانات ولا ترويج.</string>
+    <string name="rules_4">نتدبّر الآيات معًا.</string>
+    <string name="rules_5">المشرفون يحذفون ما يخالف ، وقد يوقفون الكتابة أو يُخرجون من البث.</string>
+    <string name="rules_6">بلّغ عمّا يسيء ، واحجب من لا تريد أن ترى رسائله.</string>
+
     <!-- الإعدادات (A3) -->
     <string name="settings_title">الإعدادات</string>
     <string name="settings_appearance">المظهر</string>
@@ -133,6 +211,23 @@
 
     <!-- «ما نحفظه عنك» (design v10 A9; words from design/v10/DESIGN-ANSWERS-v10.md, round 3, point 1) -->
     <string name="keep_title">ما نحفظه عنك</string>
+    <!-- «عندنا», for a signed-in person: the rows as rewritten on 26 December 2026 so that nothing kept is left
+         out (docs/design-requests.md, "Three sets of words rewritten"; ADR 0054). The Arabic is engineering's -->
+    <string name="keep_ours">عندنا</string>
+    <string name="keep_ours_name">الاسم الذي يراه الناس</string>
+    <string name="keep_ours_picture">صورتك</string>
+    <string name="keep_ours_picture_text">رقمها بين ٣٦ صورة</string>
+    <string name="keep_ours_number">رقم حسابك</string>
+    <string name="keep_ours_email">بريد الدخول</string>
+    <string name="keep_ours_email_text">يراه الملّاك وحدهم</string>
+    <string name="keep_ours_role">دورك ، ومتى انضممت</string>
+    <string name="keep_ours_questions">أسئلتك</string>
+    <string name="keep_ours_blocked">من حجبتهم</string>
+    <string name="keep_ours_reminders">البثوث التي طلبت التذكير بها</string>
+    <string name="keep_ours_reminders_text">وعنوان هاتفك الذي يصله التنبيه</string>
+    <string name="keep_ours_request">طلبك أن تتلو ، ومحادثته</string>
+    <string name="keep_ours_request_text">يُحذفان بعد ثلاثين يومًا من الرد</string>
+    <string name="keep_ours_text">محفوظة لدى خدمة Firebase من Google ، وتُحذف كلها حين تحذف حسابك.</string>
     <string name="keep_phone">على هاتفك</string>
     <string name="keep_phone_text">تبقى على هاتفك ولا تصل إلينا. إن كان النسخ الاحتياطي في هاتفك يعمل ، حُفظت معه لتجدها في هاتفك الجديد.</string>
     <string name="keep_phone_shelf">ملاحظاتك ومجموعاتك وعلاماتك</string>
@@ -155,7 +250,13 @@
     <string name="keep_tool_text">رقم عشوائي لهذا التثبيت ، ونوع هاتفك ولغته ، وبلدك ومنطقتك من اتصالك. المدينة متوقفة.</string>
     <string name="keep_roles">من له دور في البيت</string>
     <string name="keep_roles_text">المالك والمشرف والقارئ لا يُعدّ استخدامهم.</string>
+    <!-- In the switch's place for a person who holds a role (A9's caption). The second line is engineering's: the
+         one word the phone keeps so that such a person is not counted with no connection (docs/specs/realtime.md) -->
+    <string name="keep_role">لا نعدّ استخدامك ، لأن لك دورًا في البيت.</string>
+    <string name="keep_role_text">يحفظ هاتفك أنّ لك دورًا ، لا أيّ دور هو ، لئلا يُعدّ استخدامك وهو بلا اتصال.</string>
     <string name="keep_if_off">إن أوقفته: يتوقف العدّ فورًا ، ونحذف ما عددناه من هاتفك. كلمات البحث لا رابط لها بهاتفك ، فتُحذف وحدها بعد ستة أشهر.</string>
     <string name="settings_privacy">الخصوصية</string>
     <string name="settings_keep_about">ما على هاتفك ، وما نعدّه</string>
+    <!-- The board's line (A3), for a signed-in person -->
+    <string name="settings_keep_about_account">اسمك ، وأسئلتك ، وما نعدّه</string>
 </resources>

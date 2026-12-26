@@ -62,7 +62,8 @@ class ArchitectureTest {
     /**
      * The stand-in for the service is for tests and a developer's build (docs/specs/realtime.md, "What is bound"):
      * "the app says only what is true of its build" (ADR 0048). No file that is shipped names it but the seam's own
-     * module, which holds it; a build that binds it does so from one place, added to [STAND_IN_BINDERS] with it.
+     * module, which holds it. A developer's build binds it through that module's own function, called from the
+     * debug build's source alone; a build that names the stand-in itself joins [STAND_IN_BINDERS] with its reason.
      */
     @Test
     fun `the stand-in for the service is named only by tests and by the seam's own module`() {
