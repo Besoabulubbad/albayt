@@ -51,8 +51,9 @@ tags:
 - tapOn: "دخول"
 - tapOn: "تابع بحساب Apple"
 - assertVisible: "سارة"
+# The way in was opened from ذِكر's own card, so Back returns to ذِكر (run on the emulator, 27 December 2026).
 - back
-- tapOn: "ذِكر"
+- assertVisible: "الذكر"
 
 # W2b: the next live, how far it is and who recites; then the week's others.
 - assertVisible: "البث القادم"
