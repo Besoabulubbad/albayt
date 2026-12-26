@@ -15,6 +15,13 @@
 # to begin from then, on air twenty seconds later, and it ends about five minutes after the app started. So the
 # flow starts the app anew and waits for each state; it takes about six minutes. Nothing in it plays a sound:
 # listening to a live comes with the next piece.
+#
+# IT HOLDS AT ANY HOUR OF ANY DAY. The house's first moment is the phone's own, so the scripted live, twenty
+# minutes on, is «اليوم» until 23:40 and «غدًا» after: its line is asserted by how far it is and who recites, never
+# by its day. The house's other lives are placed so that the order never changes: «تلاوة الفجر» is tomorrow's on
+# the house's calendar, five hours away at the least and within the week, and «تلاوة الجمعة» is later than it.
+# No step presses a title: «ذكّرني» is the next live's card's alone (a row's bell is named otherwise), and «الكل»
+# and «دخول» are each once on ذِكر.
 appId: app.albayt
 tags:
   - developer
@@ -50,7 +57,7 @@ tags:
 # W2b: the next live, how far it is and who recites; then the week's others.
 - assertVisible: "البث القادم"
 - assertVisible: "تلاوة المساء"
-- assertVisible: "اليوم .* ، بعد .* دقيقة ، القارئ: .*أحمد.*"
+- assertVisible: ".* ، بعد .* دقيقة ، القارئ: .*أحمد.*"
 - assertVisible: "هذا الأسبوع"
 - assertVisible: "تلاوة الفجر"
 - assertNotVisible: "مباشر الآن"

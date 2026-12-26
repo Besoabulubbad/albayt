@@ -1,6 +1,7 @@
 package app.albayt.core.designsystem.tokens
 
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -11,4 +12,18 @@ import kotlin.time.Duration.Companion.seconds
 internal object BoardTimes {
     /** Design answers, B.6, and the board's Q2: the reader's bars hide by themselves 4 seconds after the last touch. */
     val barsRest: Duration = 4.seconds
+
+    /**
+     * A stepper's button that is held (S1): how long the finger rests before the value moves by itself, the wait
+     * after the first such move, and the shortest wait it comes down to. No frame gives them: they are ours
+     * (docs/design-requests.md, "Decided, not asked"). The first is a little under the phone's own long press, so
+     * that a plain press is never taken for a hold; the last is twenty-five moves a second, which the eye still
+     * follows.
+     */
+    val stepHoldWait: Duration = 400.milliseconds
+    val stepRepeatFirst: Duration = 160.milliseconds
+    val stepRepeatFastest: Duration = 40.milliseconds
+
+    /** Each wait of a held stepper is this share of the one before it, down to [stepRepeatFastest]. */
+    const val STEP_QUICKENS: Double = 0.85
 }

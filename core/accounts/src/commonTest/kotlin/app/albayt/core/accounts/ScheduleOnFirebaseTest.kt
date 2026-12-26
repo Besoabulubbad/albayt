@@ -152,7 +152,8 @@ class ScheduleOnFirebaseTest {
         val member = signedIn("sara")
         val (plan, at) = planIn(
             3,
-            PLAN.copy(title = "تلاوة المساء", repeat = Repeat.OnDays(setOf(Weekday.Friday, Weekday.Monday))),
+            // The world's day is a Wednesday, and a live on chosen days has its own day among them.
+            PLAN.copy(title = "تلاوة المساء", repeat = Repeat.OnDays(setOf(Weekday.Wednesday, Weekday.Monday))),
         )
         val live = assertNotNull(reciter.schedule.set(plan, at).valueOrNull())
         // As it left the phone: the plan, the phone's time zone by its name, and that it is not to begin now.
@@ -170,7 +171,7 @@ class ScheduleOnFirebaseTest {
                         put(
                             "days",
                             kotlinx.serialization.json.JsonArray(
-                                listOf(JsonPrimitive("Monday"), JsonPrimitive("Friday")),
+                                listOf(JsonPrimitive("Monday"), JsonPrimitive("Wednesday")),
                             ),
                         )
                     },
@@ -184,7 +185,8 @@ class ScheduleOnFirebaseTest {
         assertEquals("تلاوة المساء", card.title)
         assertEquals(Portion.Hizb(3), card.portion)
         assertEquals(at, card.at)
-        assertEquals(Repeat.OnDays(setOf(Weekday.Friday, Weekday.Monday)), card.repeat)
+        assertEquals(Weekday.Wednesday, plan.day.weekday)
+        assertEquals(Repeat.OnDays(setOf(Weekday.Wednesday, Weekday.Monday)), card.repeat)
         assertEquals(Phase.Scheduled, card.phase)
         assertEquals(0, card.listeners)
         assertFalse(card.reminded)

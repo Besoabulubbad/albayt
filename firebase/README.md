@@ -77,7 +77,7 @@ The database's rules (`firestore.rules`, with its one index) and the functions `
 
 ### The lives' schedule (ADR 0054, its second amendment)
 
-`house` sets a live, changes it and cancels it, answers the schedule to whoever is signed in, and keeps «ذكّرني» for a person and a live (`functions/src/accounts/lives.ts`); `tick` moves what the clock moves, and sends each phone of each person who asked the word that a live is near, has begun, or is off. Who may do what, what a plan may be and what time does are the rules of `:core:live`, asked through `:firebase:rules` (`Lives.kt`). No rule and no index of the database changed for it. How it is tried: `emulator/lives.test.ts`, and in the app's own module `EmulatorScheduleTest` ([realtime.md](../docs/specs/realtime.md), "The schedule, on Firebase").
+`house` sets a live, changes it and cancels it, answers the schedule to whoever is signed in, and keeps «ذكّرني» for a person and a live (`functions/src/accounts/lives.ts`); `tick` moves what the clock moves, and sends each phone of each person who asked the word that a live is near, has begun, or is off. Who may do what, what a plan may be and what time does are the rules of `:core:live`, asked through `:firebase:rules` (`Lives.kt`). A live is kept once, in `plans/`, which no rule names; nothing is written to `lives/`, which the rules let anyone read, and that rule should close when the rules are next deployed. No rule and no index of the database changed for it. How it is tried: `emulator/lives.test.ts`, and in the app's own module `EmulatorScheduleTest` ([realtime.md](../docs/specs/realtime.md), "The schedule, on Firebase").
 
 ### What a phone is told (ADR 0054, its amendment)
 

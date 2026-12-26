@@ -19,6 +19,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -41,6 +42,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
@@ -83,6 +85,12 @@ class LivePlanScreenTest {
     private fun isOff(words: String) {
         compose.onNodeWithText(words).performScrollTo().assertExists()
         compose.onAllNodes(hasText(words) and button).assertCountEquals(0)
+    }
+
+    /** Whether the chip of [day] is drawn, and said, as chosen. */
+    private fun chosen(day: String): Boolean {
+        val isChosen = isSelected() or hasAnyAncestor(isSelected())
+        return compose.onAllNodes(hasText(day) and isChosen).fetchSemanticsNodes().isNotEmpty()
     }
 
     private fun says(words: String) = compose.onAllNodes(hasText(words, substring = true)).fetchSemanticsNodes().size
@@ -153,20 +161,29 @@ class LivePlanScreenTest {
     }
 
     @Test
-    fun the_weekdays_are_seven_chips_from_saturday_and_a_plan_with_none_chosen_says_so() {
-        onThePage(WHOLE.copy(days = emptySet()))
+    fun the_weekdays_are_seven_chips_from_saturday_and_the_page_says_the_days_own_is_always_one() {
+        onThePage(WHOLE)
         val days = listOf("السبت", "الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة")
         val places = days.map { compose.onNodeWithText(it).performScrollTo().getBoundsInRoot().rect() }
         // Right to left, from Saturday: each is after the one before it on its line, or on a line under it.
         places.zipWithNext { before, after -> assertTrue(after.top > before.top || after.right <= before.left + 1f) }
-        compose.onNodeWithText("اختر يومًا واحدًا على الأقل.").assertExists()
-        isOff("حدّد الموعد")
-        compose.onNodeWithText("الجمعة").performScrollTo().performClick()
-        assertEquals(listOf<LivePlanIntent>(LivePlanIntent.Weekly(Weekday.Friday)), asked)
+        // The day is a Friday, and Friday is chosen: no line asks for a day, since one is always there.
+        assertTrue(chosen("الجمعة"))
+        assertFalse(chosen("الاثنين"))
+        compose.onNodeWithText("يوم الموعد واحد من أيام التكرار دائمًا.").assertExists()
+        assertEquals(0, says("اختر يومًا"))
+        compose.onNodeWithText("الاثنين").performScrollTo().performClick()
+        assertEquals(listOf<LivePlanIntent>(LivePlanIntent.Weekly(Weekday.Monday)), asked)
+        plan = WHOLE.copy(days = setOf(Weekday.Friday, Weekday.Monday))
+        compose.waitForIdle()
+        assertTrue(chosen("الاثنين"))
+        compose.onNodeWithText("يبقى في ساعته عندك حين يتغير التوقيت.").assertExists()
+        // A live that does not repeat on chosen days has no chips, and no line about them.
+        plan = WHOLE.copy(repeat = RepeatKind.Daily)
+        compose.waitForIdle()
+        assertEquals(0, says("يوم الموعد واحد من أيام التكرار دائمًا."))
         plan = WHOLE
         compose.waitForIdle()
-        assertEquals(0, says("اختر يومًا"))
-        compose.onNodeWithText("يبقى في ساعته عندك حين يتغير التوقيت.").assertExists()
         compose.onNode(hasText("حدّد الموعد") and button).performScrollTo().assertIsEnabled().performClick()
         assertEquals(LivePlanIntent.Submit, asked.last())
     }

@@ -61,7 +61,10 @@ class LivesEdgeTest {
         assertEquals("NoTitle", planFault(plan(title = "  ")))
         assertEquals("TitleTooLong", planFault(plan(title = "ت".repeat(61))))
         assertEquals("NoDays", planFault(plan(repeat = "OnDays")))
-        assertNull(planFault(plan(repeat = "OnDays", days = arrayOf("Friday"))))
+        // The plan's day is a Saturday: chosen days that leave it out are a fault, by the rules' own word.
+        assertEquals("DayNotAmongDays", planFault(plan(repeat = "OnDays", days = arrayOf("Friday"))))
+        assertNull(planFault(plan(repeat = "OnDays", days = arrayOf("Saturday"))))
+        assertNull(planFault(plan(repeat = "OnDays", days = arrayOf("Friday", "Saturday"))))
         assertEquals("تلاوة الفجر", set(plan = plan(title = "  تلاوة   الفجر ")).live.title.unsafeCast<String>())
         assertFailsWith<IllegalArgumentException> { planFault(plan(repeat = "Weekly")) }
     }

@@ -126,8 +126,8 @@ internal val liveSnapshots = listOf(
     // S1, «بث جديد»: as it opens, with nothing written; whole, with a surah, a later day and chosen weekdays.
     SnapshotCase("livePlan", fullMatrix = true, screen = SnapshotScreen.Page) { Plan(plan) },
     SnapshotCase("livePlan_whole", fullMatrix = true, screen = SnapshotScreen.Page) { Plan(whole) },
-    // «أيام محددة» with no day chosen; a title past its longest; an hour that has passed; every day.
-    SnapshotCase("livePlan_noDays") { Plan(whole.copy(days = emptySet())) },
+    // «أيام محددة» with the day's own weekday alone; a title past its longest; an hour that has passed; every day.
+    SnapshotCase("livePlan_ownDay") { Plan(whole.copy(days = setOf(Weekday.Friday))) },
     SnapshotCase("livePlan_longTitle") { Plan(whole.copy(title = "ت".repeat(61))) },
     SnapshotCase("livePlan_passed", fullMatrix = true) { Plan(whole.copy(day = today, hour = 20, passed = true)) },
     SnapshotCase("livePlan_daily") { Plan(whole.copy(repeat = RepeatKind.Daily, kind = PortionKind.Juz, number = 30)) },

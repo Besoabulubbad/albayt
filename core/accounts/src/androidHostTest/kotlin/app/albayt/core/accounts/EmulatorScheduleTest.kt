@@ -262,26 +262,31 @@ class EmulatorScheduleTest {
         val member = signedIn(Person("سارة", "سارة الأمل"))
         val at = hourIn(3.hours)
         assertEquals(Answer.Refused(Refusal.NotAReciter), member.accounts.schedule.set(planFor(at), at))
-        val fridays = PLAN.copy(
-            title = "تلاوة الجمعة",
-            portion = Portion.Surah(18),
-            repeat = Repeat.OnDays(setOf(Weekday.Friday)),
-        )
-        val live = assertNotNull(reciter.accounts.schedule.set(planFor(at, fridays), at).valueOrNull())
-        // The reciter's time zone is kept where no phone reads it, and is on no card.
+        // A live on chosen days has its own day among them (`planFault`): each week on the weekday of its hour.
+        fun weekly(at: Moment): Plan = planFor(at, PLAN.copy(title = "تلاوة الأسبوع", portion = Portion.Surah(18)))
+            .let { it.copy(repeat = Repeat.OnDays(setOf(it.day.weekday))) }
+        val live = assertNotNull(reciter.accounts.schedule.set(weekly(at), at).valueOrNull())
+        // The live is kept once, with its reciter's time zone, where no rule lets a phone read. Nothing of it is
+        // written to the collection the rules let anyone read: the schedule is for a person who is signed in.
         val kept = assertNotNull(house.document("plans/${live.value}"))
         assertEquals("UTC", kept["zone"]?.jsonObject?.get("stringValue")?.jsonPrimitive?.content)
-        assertFalse("zone" in assertNotNull(house.document("lives/${live.value}")).keys)
+        assertNull(house.document("lives/${live.value}"), "no card where anyone may read")
         member.accounts.schedule.refresh()
         assertEquals(Answer.Refused(Refusal.NotTheReciter), member.accounts.schedule.change(live, planFor(at), at))
         assertEquals(Answer.Refused(Refusal.NotTheReciter), member.accounts.schedule.cancel(live))
         val later = hourIn(5.hours)
-        assertEquals(Answer.Done(Unit), reciter.accounts.schedule.change(live, planFor(later, fridays), later))
+        assertEquals(Answer.Done(Unit), reciter.accounts.schedule.change(live, weekly(later), later))
         assertEquals(later, reciter.card(live)?.at)
         owner.accounts.schedule.refresh()
-        assertEquals("تلاوة الجمعة", owner.card(live)?.title)
-        assertEquals(fridays.portion, owner.card(live)?.portion)
-        assertEquals(fridays.repeat, owner.card(live)?.repeat)
+        assertEquals("تلاوة الأسبوع", owner.card(live)?.title)
+        assertEquals(weekly(later).portion, owner.card(live)?.portion)
+        assertEquals(weekly(later).repeat, owner.card(live)?.repeat)
+        // "On one day, repeating: another" is no plan: the service answers it as a fault, and the live stays.
+        val other = Weekday.entries.first { it != weekly(later).day.weekday }
+        val crossed = weekly(later).copy(repeat = Repeat.OnDays(setOf(other)))
+        assertIs<Answer.Failed>(reciter.accounts.schedule.change(live, crossed, later))
+        owner.accounts.schedule.refresh()
+        assertEquals(weekly(later).repeat, owner.card(live)?.repeat)
         val latest = hourIn(6.hours)
         assertEquals(Answer.Done(Unit), owner.accounts.schedule.change(live, planFor(latest), latest))
         reciter.accounts.schedule.refresh()

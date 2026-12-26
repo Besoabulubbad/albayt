@@ -3,6 +3,7 @@ package app.albayt.core.live
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
@@ -52,6 +53,39 @@ class ScheduleRulesTest {
         assertEquals(PlanFault.NoDays, planFault(PLAN.copy(repeat = Repeat.OnDays(emptySet()))))
         assertNull(planFault(PLAN.copy(repeat = Repeat.OnDays(setOf(Weekday.Friday)))))
         assertNull(planFault(PLAN.copy(repeat = Repeat.Daily)))
+    }
+
+    @Test
+    fun `a live that repeats on chosen days has its own day among them`() {
+        // The plan's day is a Friday. "On Friday, repeating: Monday" is no plan; with Friday among the days it is.
+        assertEquals(Weekday.Friday, PLAN.day.weekday)
+        val monday = PLAN.copy(repeat = Repeat.OnDays(setOf(Weekday.Monday)))
+        assertEquals(PlanFault.DayNotAmongDays, planFault(monday))
+        assertNull(planFault(PLAN.copy(repeat = Repeat.OnDays(setOf(Weekday.Monday, Weekday.Friday)))))
+        // Every day of a week against every single chosen day: only its own weekday is taken.
+        for (ahead in 0 until Weekday.entries.size) {
+            val day = PLAN.day + ahead
+            for (chosen in Weekday.entries) {
+                assertEquals(
+                    if (chosen == day.weekday) null else PlanFault.DayNotAmongDays,
+                    planFault(PLAN.copy(day = day, repeat = Repeat.OnDays(setOf(chosen)))),
+                    "${day.weekday}, repeating: $chosen",
+                )
+            }
+            // A live that does not repeat, or repeats every day, is on any day; all seven chosen is every day.
+            assertNull(planFault(PLAN.copy(day = day)))
+            assertNull(planFault(PLAN.copy(day = day, repeat = Repeat.Daily)))
+            assertNull(planFault(PLAN.copy(day = day, repeat = Repeat.OnDays(Weekday.entries.toSet()))))
+        }
+        // No day chosen is said as that, before anything about which.
+        assertEquals(PlanFault.NoDays, planFault(monday.copy(repeat = Repeat.OnDays(emptySet()))))
+        // The time after a time is always one of the days, so a repeat never makes a plan with this fault.
+        var plan = PLAN.copy(repeat = Repeat.OnDays(setOf(Weekday.Monday, Weekday.Friday)))
+        repeat(2 * Weekday.entries.size) {
+            val next = assertNotNull(plan.next(recited = true))
+            plan = plan.copy(day = next.day)
+            assertNull(planFault(plan), "${plan.day.weekday}")
+        }
     }
 
     @Test

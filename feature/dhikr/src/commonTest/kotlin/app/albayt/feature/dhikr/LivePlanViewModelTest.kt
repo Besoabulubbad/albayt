@@ -12,6 +12,7 @@ import app.albayt.core.live.Refusal
 import app.albayt.core.live.Repeat
 import app.albayt.core.live.StateAsk
 import app.albayt.core.live.Weekday
+import app.albayt.core.live.planFault
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.NoService
 import app.albayt.core.realtime.Schedule
@@ -29,6 +30,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.hours
@@ -137,7 +139,7 @@ class LivePlanViewModelTest {
     }
 
     @Test
-    fun an_hour_that_has_passed_and_chosen_days_with_no_day_keep_the_plan_from_being_asked() = runAppTest {
+    fun an_hour_that_has_passed_keeps_the_plan_from_being_asked() = runAppTest {
         val written = WrittenSchedule(known())
         val page = page(schedule = written)
         page.write()
@@ -150,15 +152,6 @@ class LivePlanViewModelTest {
         assertTrue(written.planned.isEmpty())
         page.onIntent(LivePlanIntent.Day(1))
         assertFalse(page.state.value.passed)
-        page.onIntent(LivePlanIntent.Repeats(RepeatKind.Days))
-        assertFalse(page.state.value.whole, "no day is chosen")
-        page.onIntent(LivePlanIntent.Submit)
-        runCurrent()
-        assertTrue(written.planned.isEmpty())
-        page.onIntent(LivePlanIntent.Weekly(Weekday.Friday))
-        page.onIntent(LivePlanIntent.Weekly(Weekday.Monday))
-        page.onIntent(LivePlanIntent.Weekly(Weekday.Monday))
-        assertEquals(setOf(Weekday.Friday), page.state.value.days)
         assertTrue(page.state.value.whole)
         // The hour passes while the page stands open: the press finds it out, and asks nothing.
         page.onIntent(LivePlanIntent.Day(-1))
@@ -169,6 +162,95 @@ class LivePlanViewModelTest {
         runCurrent()
         assertTrue(page.state.value.passed)
         assertTrue(written.planned.isEmpty())
+    }
+
+    // ---- «أيام محددة»: the day's own weekday is always one of the days
+
+    private fun LivePlanViewModel.days() = state.value.days
+
+    @Test
+    fun with_chosen_days_the_days_own_weekday_is_chosen_by_itself_cannot_be_let_go_and_follows_the_day() = runAppTest {
+        val written = WrittenSchedule(known())
+        val page = page(schedule = written)
+        page.write()
+        // The page opens on Friday. The segment is opened: Friday is chosen, and the plan is whole at once.
+        page.onIntent(LivePlanIntent.Repeats(RepeatKind.Days))
+        assertEquals(setOf(Weekday.Friday), page.days())
+        assertTrue(page.state.value.whole)
+        // It cannot be let go while it is the day's own.
+        page.onIntent(LivePlanIntent.Weekly(Weekday.Friday))
+        assertEquals(setOf(Weekday.Friday), page.days())
+        // The day is moved: its chip follows it, a day at a time, and leaves none behind.
+        page.onIntent(LivePlanIntent.Day(1))
+        assertEquals(setOf(Weekday.Saturday), page.days())
+        repeat(2) { page.onIntent(LivePlanIntent.Day(1)) }
+        assertEquals(setOf(Weekday.Monday), page.days())
+        // The days the person chose themselves stay: chosen, let go, chosen again.
+        page.onIntent(LivePlanIntent.Weekly(Weekday.Thursday))
+        page.onIntent(LivePlanIntent.Weekly(Weekday.Friday))
+        page.onIntent(LivePlanIntent.Weekly(Weekday.Friday))
+        page.onIntent(LivePlanIntent.Weekly(Weekday.Friday))
+        assertEquals(setOf(Weekday.Monday, Weekday.Thursday, Weekday.Friday), page.days())
+        page.onIntent(LivePlanIntent.Day(1))
+        assertEquals(setOf(Weekday.Tuesday, Weekday.Thursday, Weekday.Friday), page.days())
+        // The day comes to one the person chose, and goes on: that one is still theirs.
+        repeat(2) { page.onIntent(LivePlanIntent.Day(1)) }
+        assertEquals(setOf(Weekday.Thursday, Weekday.Friday), page.days())
+        page.onIntent(LivePlanIntent.Weekly(Weekday.Thursday))
+        assertEquals(setOf(Weekday.Thursday, Weekday.Friday), page.days(), "the day's own is not let go")
+        page.onIntent(LivePlanIntent.Day(1))
+        assertEquals(setOf(Weekday.Thursday, Weekday.Friday), page.days())
+        page.onIntent(LivePlanIntent.Day(1))
+        assertEquals(setOf(Weekday.Thursday, Weekday.Friday, Weekday.Saturday), page.days())
+        // Another repeat and back: what was chosen is as it was, and the day's own is there.
+        page.onIntent(LivePlanIntent.Repeats(RepeatKind.Once))
+        page.onIntent(LivePlanIntent.Day(1))
+        page.onIntent(LivePlanIntent.Repeats(RepeatKind.Days))
+        assertEquals(setOf(Weekday.Thursday, Weekday.Friday, Weekday.Sunday), page.days())
+        // What is sent is a plan the rules take: its day is one of its days.
+        page.onIntent(LivePlanIntent.Submit)
+        runCurrent()
+        val sent = assertNotNull(written.planned.single().second)
+        assertEquals(Weekday.Sunday, sent.day.weekday)
+        assertEquals(Repeat.OnDays(setOf(Weekday.Thursday, Weekday.Friday, Weekday.Sunday)), sent.repeat)
+        assertNull(planFault(sent))
+    }
+
+    @Test
+    fun whatever_is_pressed_no_plan_leaves_the_page_with_its_day_outside_its_days() = runAppTest {
+        // Every day the stepper reaches, with every one weekday pressed on it: the plan is one the rules take.
+        val written = WrittenSchedule(known())
+        val page = page(schedule = written)
+        page.write()
+        page.onIntent(LivePlanIntent.Repeats(RepeatKind.Days))
+        repeat(2 * Weekday.entries.size) { step ->
+            page.onIntent(LivePlanIntent.Day(1))
+            page.onIntent(LivePlanIntent.Weekly(Weekday.entries[step % Weekday.entries.size]))
+            assertTrue(page.state.value.whole)
+            page.onIntent(LivePlanIntent.Submit)
+            runCurrent()
+            assertNull(planFault(assertNotNull(written.planned.last().second)), "step $step: ${page.days()}")
+        }
+        assertEquals(2 * Weekday.entries.size, written.planned.size)
+    }
+
+    @Test
+    fun a_live_on_chosen_days_opens_with_them_and_moving_its_day_moves_that_days_chip() = runAppTest {
+        // On Monday and Friday, its next time a Friday: moved to Saturday it is on Monday and Saturday.
+        val friday = known().lives.first { it.reciter.id == Cast.owner.id }
+        val both = friday.copy(repeat = Repeat.OnDays(setOf(Weekday.Monday, Weekday.Friday)))
+        val written = WrittenSchedule(known().copy(lives = listOf(both)))
+        val page = page(live = both.id, schedule = written)
+        assertEquals(setOf(Weekday.Monday, Weekday.Friday), page.days())
+        page.onIntent(LivePlanIntent.Weekly(Weekday.Friday))
+        assertEquals(setOf(Weekday.Monday, Weekday.Friday), page.days(), "the day's own is not let go")
+        page.onIntent(LivePlanIntent.Day(1))
+        assertEquals(setOf(Weekday.Monday, Weekday.Saturday), page.days())
+        page.onIntent(LivePlanIntent.Weekly(Weekday.Monday))
+        assertEquals(setOf(Weekday.Saturday), page.days())
+        page.onIntent(LivePlanIntent.Submit)
+        runCurrent()
+        assertNull(planFault(assertNotNull(written.planned.single().second)))
     }
 
     // ---- A live is set, changed and cancelled

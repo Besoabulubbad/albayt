@@ -6,7 +6,7 @@
  */
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
-import { type Kind, type Person, KINDS, Wire, address, call, cast, clock, did, empty, everything, look, member, put, refusal } from "./world.ts";
+import { type Kind, type Person, KINDS, Wire, address, call, cast, clock, did, empty, everything, look, member, phoneReads, put, refusal } from "./world.ts";
 
 const wire = new Wire();
 const MINUTE = 60_000;
@@ -99,6 +99,37 @@ test("a live is set by a reciter and an owner, and by nobody else; it is then on
   assert.equal((await schedule(as("Member"), NOW + 5)).asOf, NOW + 5);
 });
 
+test("a live is kept once, where no phone reads it: nothing of it is in the collection anyone may read", async () => {
+  // The database's rules let anyone read `lives/`, signed out too. The schedule is for a person who is signed in,
+  // so no card is written there: not when a live is set, changed, near its hour, begun, or set again by a repeat.
+  const reciter = as("Reciter");
+  const hour = NOW + 3 * HOUR_MS;
+  const open = async (when: string): Promise<void> => {
+    const paths = [...(await everything()).keys()];
+    assert.deepEqual(paths.filter((path) => path.startsWith("lives/")), [], `after a live ${when}`);
+  };
+  const live = await set(reciter, hour, NOW, { repeat: "Daily" });
+  assert.ok(await look(`plans/${live}`), "it is kept where no rule lets a phone read");
+  await open("is set");
+  await did("house", reciter.token, { ask: "changeLive", live, plan: plan(...inAmman(hour + HOUR_MS), { repeat: "Daily" }), zone: AMMAN, trial: { now: NOW } });
+  await open("is changed");
+  await clock("tick", hour + HOUR_MS - 10 * MINUTE);
+  await open("is near its hour");
+  await did("house", reciter.token, { ask: "beginLive", live, phone: "p", trial: { now: hour + HOUR_MS } });
+  await open("has begun");
+  await did("house", reciter.token, { ask: "endLive", live, phone: "p", trial: { now: hour + 2 * HOUR_MS } });
+  await open("has ended and is set again");
+  // With no sign-in a phone reads the open collection, as the rules allow, and finds nothing in it; and what
+  // holds the lives is refused it.
+  assert.equal(await phoneReads(`plans/${live}`, null), 403);
+  const again = (await schedule(reciter, hour + 2 * HOUR_MS)).lives;
+  assert.equal(again.length, 1, "the repeat's next time");
+  assert.equal(await phoneReads(`plans/${again[0].id}`, null), 403);
+  assert.equal(await phoneReads(`lives/${again[0].id}`, null), 404);
+  await did("house", reciter.token, { ask: "cancelLive", live: again[0].id, trial: { now: hour + 2 * HOUR_MS } });
+  wire.take();
+});
+
 test("a reciter's name and picture on a card are the ones they hold now", async () => {
   const reciter = as("Reciter");
   const live = await set(reciter, NOW + 3 * HOUR_MS);
@@ -127,9 +158,9 @@ test("the hour is the minute of the day where its reciter is, also across a chan
   for (const [day, minute, zone, at] of cases) {
     const live = (await asked(day, minute, zone)).live as string;
     assert.equal((await cardOf(reciter, live))?.at, at, `${zone} ${day} ${minute}`);
-    // The reciter's zone is kept where no phone reads it, and is on no card.
+    // The reciter's zone is kept where no phone reads it, and is in no answer.
     assert.equal(((await look(`plans/${live}`)) as { zone: string }).zone, zone);
-    assert.ok(!JSON.stringify(await look(`lives/${live}`)).includes(zone) || zone === "UTC");
+    assert.ok(!JSON.stringify(await cardOf(as("Member"), live)).includes(zone) || zone === "UTC");
     await did("house", reciter.token, { ask: "cancelLive", live, trial: { now: NOW } });
   }
 });
@@ -144,6 +175,9 @@ test("a plan the app should never have sent is answered as its fault, and an hou
     { plan: plan(day, minute, { portion: { kind: "Page", number: 1 } }), zone: AMMAN },
     { plan: plan(day, 1440), zone: AMMAN },
     { plan: plan(day, minute, { repeat: "OnDays", days: [] }), zone: AMMAN },
+    // Its day is a Friday in Amman: "on Friday, repeating: Monday" is no plan (the rules' `DayNotAmongDays`).
+    { plan: plan(day, minute, { repeat: "OnDays", days: ["Monday"] }), zone: AMMAN },
+    { plan: plan(day, minute, { repeat: "OnDays", days: ["Monday", "Saturday"] }), zone: AMMAN },
     { plan: plan(day, minute, { repeat: "OnDays", days: ["Someday"] }), zone: AMMAN },
     { plan: plan(day, minute, { repeat: "Weekly" }), zone: AMMAN },
     { plan: { ...plan(day, minute), day: "tomorrow" }, zone: AMMAN },
@@ -186,7 +220,6 @@ test("a live is changed and cancelled by whoever set it and by an owner, and by 
   await did("house", as("TopOwner").token, { ask: "cancelLive", live, trial: { now: NOW } });
   assert.equal(await cardOf(as("Member"), live), undefined);
   assert.equal(await look(`plans/${live}`), null);
-  assert.equal(await look(`lives/${live}`), null);
   // It is gone: asked again, by anyone, there is no such live.
   assert.equal(await refusal("house", as("Reciter").token, { ask: "cancelLive", live, trial: { now: NOW } }), "LiveEnded");
   assert.equal(await refusal("house", as("Reciter").token, changed), "LiveEnded");
@@ -202,9 +235,9 @@ test("«ذكّرني» is kept for one person and one live, and is that person's
   assert.equal((await cardOf(member, live))?.reminded, true);
   assert.equal((await cardOf(member, other))?.reminded, false);
   assert.equal((await cardOf(as("Moderator"), live))?.reminded, false);
-  // What is kept: the moment it was asked, under the live, by whose it is. Nothing of it is on the card anyone reads.
+  // What is kept: the moment it was asked, under the live, by whose it is. Nothing of it is in what another reads.
   assert.deepEqual(await look(`plans/${live}/reminded/${member.id}`), { at: NOW + 1 });
-  assert.ok(!JSON.stringify(await look(`lives/${live}`)).includes(member.id));
+  assert.ok(!JSON.stringify(await cardOf(as("Moderator"), live)).includes(member.id));
   await did("house", member.token, { ask: "remind", live, on: false, trial: { now: NOW } });
   await did("house", member.token, { ask: "remind", live, on: false, trial: { now: NOW } });
   assert.equal((await cardOf(member, live))?.reminded, false);
@@ -287,7 +320,7 @@ test("ten minutes before its hour each phone of whoever asked is told once, and 
   assert.equal(await refusal("house", as("Owner").token, ended), "NotInTheLive");
   await did("house", reciter.token, ended);
   assert.equal(await cardOf(asker, live, hour + 3 * HOUR_MS), undefined);
-  for (const path of [`plans/${live}`, `lives/${live}`, `plans/${live}/reminded/${asker.id}`]) assert.equal(await look(path), null, path);
+  for (const path of [`plans/${live}`, `plans/${live}/reminded/${asker.id}`]) assert.equal(await look(path), null, path);
   assert.deepEqual(wire.take(), []);
   await did("house", as("Owner").token, { ask: "cancelLive", live: later, trial: { now: hour + 3 * HOUR_MS } });
   for (const who of [reciter, every]) await did("house", who.token, { ask: "everyLive", on: false });
@@ -328,7 +361,7 @@ test("a live nobody began is over an hour after its hour: who was told it is nea
   }
   // Nothing of the three is kept, with who asked to be reminded of them.
   for (const live of [once, daily, fridays]) {
-    for (const path of [`plans/${live}`, `lives/${live}`, `plans/${live}/reminded/${asker.id}`]) assert.equal(await look(path), null, path);
+    for (const path of [`plans/${live}`, `plans/${live}/reminded/${asker.id}`]) assert.equal(await look(path), null, path);
   }
   // The two that repeat are set again, as their reciters': the next day and the next Friday, at the same hour where
   // their reciter is, with the same portion since nothing was recited, and with nobody's reminder.

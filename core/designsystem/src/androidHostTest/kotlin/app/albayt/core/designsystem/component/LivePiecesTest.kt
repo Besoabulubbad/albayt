@@ -6,6 +6,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -23,6 +24,8 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import app.albayt.core.designsystem.AppTheme
@@ -312,7 +315,157 @@ class LivePiecesTest {
         compose.runOnIdle { assertEquals(2, value) }
     }
 
+    // ---- A stepper's button that is held
+
+    private var stepped by mutableStateOf(FIRST)
+
+    /** A stepper from [FIRST] to [LAST], as a page holds one: each button is off where the value has nowhere to go. */
+    private fun aStepper() {
+        stepped = FIRST
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            AppTheme {
+                Stepper(
+                    value = "السورة $stepped",
+                    onLess = if (stepped > FIRST) ({ stepped-- }) else null,
+                    onMore = if (stepped < LAST) ({ stepped++ }) else null,
+                    lessLabel = LESS,
+                    moreLabel = MORE,
+                )
+            }
+        }
+        compose.mainClock.advanceTimeByFrame()
+    }
+
+    private fun hold(label: String) = compose.onNodeWithContentDescription(label).performTouchInput { down(center) }
+
+    private fun lift(label: String) = compose.onNodeWithContentDescription(label).performTouchInput { up() }
+
+    private fun pass(ms: Long) = compose.mainClock.advanceTimeBy(ms)
+
+    @Test
+    fun one_press_of_a_steppers_button_moves_the_value_by_one_and_so_does_a_screen_readers() {
+        aStepper()
+        compose.onNodeWithContentDescription(MORE).performClick()
+        pass(SECOND)
+        assertEquals(FIRST + 1, stepped)
+        // A finger that rests a moment short of the wait and lifts has pressed once, and no more.
+        hold(MORE)
+        pass(HOLD_WAIT - SHORT)
+        assertEquals(FIRST + 1, stepped, "nothing moves before the wait is over")
+        lift(MORE)
+        pass(SECOND)
+        assertEquals(FIRST + 2, stepped)
+        // A screen reader's activation is one step, whatever a finger can do by holding.
+        compose.onNodeWithContentDescription(MORE).performSemanticsAction(SemanticsActions.OnClick)
+        pass(SECOND)
+        assertEquals(FIRST + 3, stepped)
+        compose.onNodeWithContentDescription(LESS).performSemanticsAction(SemanticsActions.OnClick)
+        pass(SECOND)
+        assertEquals(FIRST + 2, stepped)
+    }
+
+    @Test
+    fun a_button_that_is_held_repeats_faster_the_longer_it_is_held_and_stops_when_the_finger_lifts() {
+        aStepper()
+        hold(MORE)
+        pass(HOLD_WAIT + SHORT)
+        assertEquals(FIRST + 1, stepped, "the first move comes when the wait is over")
+        // The first second of repeating, and the second: the waits shorten, so the second holds more moves.
+        pass(SECOND - SHORT)
+        val afterOne = stepped
+        pass(SECOND)
+        val afterTwo = stepped
+        val first = afterOne - FIRST
+        val second = afterTwo - afterOne
+        assertTrue(first in 12..15, "a second of holding moved $first")
+        assertTrue(second > first, "it goes faster: $first, then $second")
+        // At its fastest a move comes every forty milliseconds, and never sooner.
+        pass(SECOND)
+        val atItsFastest = SECOND.toInt() / FASTEST
+        assertTrue(stepped - afterTwo in atItsFastest - 1..atItsFastest + 1, "a second moved ${stepped - afterTwo}")
+        // The finger lifts: it stops there, and the lift is not one press more.
+        val left = stepped
+        lift(MORE)
+        pass(3 * SECOND)
+        assertEquals(left, stepped)
+        // A press after it moves by one again.
+        compose.onNodeWithContentDescription(MORE).performClick()
+        pass(SECOND)
+        assertEquals(left + 1, stepped)
+    }
+
+    @Test
+    fun the_last_of_a_hundred_and_fourteen_is_a_few_seconds_of_holding_away_and_a_hold_stops_at_the_end() {
+        aStepper()
+        hold(MORE)
+        pass(HOLD_TO_THE_END)
+        assertEquals(LAST, stepped, "held for ${HOLD_TO_THE_END / SECOND} seconds")
+        compose.onNodeWithContentDescription(MORE).assertIsNotEnabled()
+        // Held on, at the end: nothing more happens, and the lift does nothing either.
+        pass(3 * SECOND)
+        lift(MORE)
+        pass(SECOND)
+        assertEquals(LAST, stepped)
+        // The way back works at once, by a press and by a hold.
+        hold(LESS)
+        pass(HOLD_WAIT + SECOND)
+        lift(LESS)
+        assertTrue(stepped < LAST - 5, "the way down moved to $stepped")
+    }
+
+    @Test
+    fun a_finger_that_leaves_the_button_stops_it_and_a_button_that_is_off_does_nothing() {
+        aStepper()
+        val more = compose.onNodeWithContentDescription(MORE)
+        more.performTouchInput { down(center) }
+        pass(HOLD_WAIT + SECOND)
+        assertTrue(stepped > FIRST + 1)
+        // The finger slides off the button without lifting: from the next frame on the value stays where it is.
+        more.performTouchInput { moveBy(Offset(0f, FAR)) }
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeByFrame()
+        val reached = stepped
+        pass(3 * SECOND)
+        assertEquals(reached, stepped)
+        more.performTouchInput { up() }
+        pass(SECOND)
+        assertEquals(reached, stepped)
+
+        // Back at its first value the way down is off: pressed or held, nothing moves.
+        hold(LESS)
+        pass(HOLD_TO_THE_END)
+        lift(LESS)
+        pass(SECOND)
+        assertEquals(FIRST, stepped)
+        compose.onNodeWithContentDescription(LESS).assertIsNotEnabled()
+        hold(LESS)
+        pass(3 * SECOND)
+        lift(LESS)
+        compose.onNodeWithContentDescription(LESS).performClick()
+        pass(SECOND)
+        assertEquals(FIRST, stepped)
+    }
+
     private companion object {
+        /** The surahs, as the page that sets a live steps through them. */
+        const val FIRST = 1
+        const val LAST = 114
+        const val LESS = "السورة السابقة"
+        const val MORE = "السورة التالية"
+
+        /** The design system's own numbers for a held stepper (`BoardTimes`), as a person's finger meets them. */
+        const val HOLD_WAIT = 400L
+        const val FASTEST = 40
+        const val SECOND = 1000L
+        const val SHORT = 20L
+
+        /** Long enough to reach the 114th from the first: the wait, the quickening, then twenty-five a second. */
+        const val HOLD_TO_THE_END = 6 * SECOND
+
+        /** Well outside a button of 48. */
+        const val FAR = 400f
+
         /** A whole target to touch. */
         const val WHOLE = 48f
         const val RECITER = "القارئ: أنس"

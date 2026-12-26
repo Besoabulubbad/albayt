@@ -13,6 +13,7 @@ import app.albayt.core.live.Plan
 import app.albayt.core.live.Portion
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.Repeat
+import app.albayt.core.live.Weekday
 import app.albayt.core.live.titleAsKept
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.LiveCard
@@ -21,6 +22,7 @@ import app.albayt.core.realtime.ScheduleState
 import app.albayt.core.ui.ScreenViewModel
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.LocalTime
 import kotlinx.datetime.atTime
@@ -42,6 +44,9 @@ import kotlin.time.Instant
  *   sent beside the plan; the service works it out again from the plan and the phone's time zone.
  * - **A new live starts at the next whole hour,** today or, after eleven at night, tomorrow; it does not repeat, and
  *   recites the first hizb. Nothing is chosen for the person beyond that.
+ * - **With «أيام محددة» the day's own weekday is always one of the days** (the rules' `DayNotAmongDays`: "on Monday,
+ *   repeating: Friday" is no plan). It is chosen by itself, cannot be let go while it is the day's own, and follows
+ *   the day when the day is moved. The days the person chose themselves stay where they put them.
  * - **A live's own page reads its plan from the schedule.** A live that is not there is said to be gone, and
  *   nothing of it is offered.
  * - **No live is begun here.** A live is begun with its sound, which is not built, and the page says so.
@@ -55,6 +60,12 @@ class LivePlanViewModel(
     private val live: LiveId?,
     numbers: LiveNumbers = LiveNumbers(),
 ) : ScreenViewModel<LivePlanUiState, LivePlanIntent, LivePlanEffect>(first(clock, numbers, live)) {
+
+    /**
+     * The weekdays the person chose themselves, or that the live already had: every chosen day but the plan's own,
+     * which is never theirs to let go and so is not kept here. What the page shows is these and the day's own.
+     */
+    private var chosen: Set<Weekday> = emptySet()
 
     /** What «أعد المحاولة» does again. */
     private var last: LivePlanIntent? = null
@@ -73,8 +84,9 @@ class LivePlanViewModel(
             return
         }
         val planned = planned(card)
+        chosen = planned.days - planned.day.weekday
         val name = if (planned.kind == PortionKind.Surah) radio.surahName(planned.number) else null
-        setState { planned.copy(surah = name, ready = true).checked() }
+        setState { planned.copy(surah = name, ready = true).withItsDay().checked() }
     }
 
     private fun planned(card: LiveCard): LivePlanUiState {
@@ -119,11 +131,7 @@ class LivePlanViewModel(
                 )
             }
             is LivePlanIntent.Repeats -> change { copy(repeat = intent.repeat) }
-            is LivePlanIntent.Weekly -> change {
-                copy(
-                    days = if (intent.day in days) days - intent.day else days + intent.day,
-                )
-            }
+            is LivePlanIntent.Weekly -> weekly(intent.day)
             LivePlanIntent.Submit -> submit()
             LivePlanIntent.AskCancel -> if (live != null && !currentState.busy) {
                 setState {
@@ -140,11 +148,31 @@ class LivePlanViewModel(
         }
     }
 
-    /** A change to the form: what was said of the last press goes, and the hour is held against the clock again. */
+    /**
+     * A change to the form: what was said of the last press goes, the day's own weekday is among the days, and the
+     * hour is held against the clock again.
+     */
     private fun change(make: LivePlanUiState.() -> LivePlanUiState) {
         if (currentState.busy) return
-        setState { make().copy(said = null).checked() }
+        setState { make().copy(said = null).withItsDay().checked() }
     }
+
+    /** A weekday is chosen or let go. The day's own is neither: it is one of the days for as long as it is the day. */
+    private fun weekly(weekday: Weekday) {
+        if (currentState.busy || weekday == currentState.day.weekday) return
+        chosen = if (weekday in chosen) chosen - weekday else chosen + weekday
+        change { this }
+    }
+
+    /**
+     * The days as the page shows them, and as the plan is sent: the person's own, and the day's. A live that does
+     * not repeat on chosen days has none; what the person chose is kept for when they open the segment again.
+     */
+    private fun LivePlanUiState.withItsDay(): LivePlanUiState =
+        copy(days = if (repeat == RepeatKind.Days) chosen + day.weekday else emptySet())
+
+    /** The weekday of a day, by the rules' own count: the one `planFault` holds the plan to. */
+    private val LocalDate.weekday: Weekday get() = LocalDay(toEpochDays().toInt()).weekday
 
     private fun kind(kind: PortionKind) {
         if (kind == currentState.kind) return

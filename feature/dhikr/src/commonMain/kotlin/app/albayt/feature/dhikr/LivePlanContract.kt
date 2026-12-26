@@ -53,6 +53,7 @@ sealed interface PlanSaid {
  *   read.
  * - [day], [hour] and [minute] are the phone's own, where its person is; [today] bounds the day.
  * - [passed]: the hour chosen is not after now. [longest]: the longest title the rules take.
+ * - [days]: the weekdays of «أيام محددة», the weekday of [day] always among them; empty for any other [repeat].
  * - [near]: the live is about to begin, and those who asked were told so.
  * - [busy]: a request is on its way. [cancelling]: the question before «ألغِ البث» is up.
  */
@@ -81,7 +82,7 @@ data class LivePlanUiState(
 
     /** Everything a plan needs is there, and its hour is to come. */
     val whole: Boolean
-        get() = title.isNotBlank() && !titleTooLong && !passed && (repeat != RepeatKind.Days || days.isNotEmpty())
+        get() = title.isNotBlank() && !titleTooLong && !passed
 
     val lastNumber: Int get() = kind.last
 }
@@ -110,7 +111,7 @@ sealed interface LivePlanIntent : UiIntent {
     data class Minute(val by: Int) : LivePlanIntent
     data class Repeats(val repeat: RepeatKind) : LivePlanIntent
 
-    /** A weekday of «أيام محددة», chosen or let go. */
+    /** A weekday of «أيام محددة», chosen or let go. The day's own weekday is not let go: its press does nothing. */
     data class Weekly(val day: Weekday) : LivePlanIntent
 
     /** «حدّد الموعد», or «احفظ التغيير». */

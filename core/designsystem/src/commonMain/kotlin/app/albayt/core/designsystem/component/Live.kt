@@ -2,6 +2,8 @@ package app.albayt.core.designsystem.component
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +18,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -24,7 +30,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -36,12 +41,14 @@ import androidx.compose.ui.unit.dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
+import app.albayt.core.designsystem.tokens.BoardTimes
 import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.TextScales
+import kotlinx.coroutines.delay
 
 // The live's pieces that ذِكر shows (design v10 W2, W2b, W2c, W2d, S0, E3): the live's card, the card of the live
 // to come with its «ذكّرني», the line a warning is said in, the reciter's own line, and the shapes that stand while
@@ -323,7 +330,8 @@ fun ReciterStrip(
  * an outlined box of radius 16 with 8 inside. The value is [value] in `title`, with [line] under it in `meta` where
  * there is one, both in the middle. Each button is a circle of 44 with a hairline around it, the minus and the plus
  * the board draws, and a whole target; one that has nowhere to go ([onLess] or [onMore] null) is drawn muted and
- * cannot be pressed.
+ * cannot be pressed. A press moves the value by one; a button that is held repeats, faster the longer it is held,
+ * until the finger lifts or the value reaches its end.
  *
  * A screen reader hears the value as one thing with what it is ([said], «الحزب ٣»), and each button by what a press
  * does ([lessLabel], [moreLabel]): the two marks alone say nothing.
@@ -364,18 +372,50 @@ fun Stepper(
     }
 }
 
-/** One of a stepper's two buttons (the board's `.ib` with a hairline): a circle of 44 inside a whole target. */
+/**
+ * One of a stepper's two buttons (the board's `.ib` with a hairline): a circle of 44 inside a whole target.
+ *
+ * - **A press moves the value by one.** So does a screen reader's activation, always.
+ * - **Held, it repeats:** after a short wait (`stepHoldWait`) the value moves by itself, and the longer the finger
+ *   stays the faster it goes, each wait a share of the one before down to the shortest (`stepRepeatFastest`), so
+ *   that the last of 114 surahs is a few seconds away. It stops when the finger lifts or leaves the button, and
+ *   when the value reaches its end. The lift that ends a hold is not one press more.
+ * - **With nowhere to go** ([onClick] null) it is muted, still named, and off: neither a press nor a hold does
+ *   anything.
+ */
 @Composable
 private fun StepButton(icon: AppIcon, label: String, onClick: (() -> Unit)?) {
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(Radius.pill)
     val tint = if (onClick != null) colors.text else colors.textMuted
-    val press = if (onClick != null) {
-        Modifier.tappable(shape, Role.Button, onClick, ink = tint)
-    } else {
-        // Nowhere to go: it is still named, and says that it is off.
-        Modifier.semantics { disabled() }
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val step by rememberUpdatedState(onClick)
+    val hold = remember { Hold() }
+    LaunchedEffect(pressed) {
+        // A hold that ended with no press after it (the finger left, or the value came to its end) is over all the
+        // same: the next press is a press.
+        hold.moved = false
+        if (!pressed) return@LaunchedEffect
+        delay(BoardTimes.stepHoldWait)
+        var wait = BoardTimes.stepRepeatFirst
+        while (true) {
+            val move = step ?: break
+            hold.moved = true
+            move()
+            delay(wait)
+            wait = maxOf(BoardTimes.stepRepeatFastest, wait * BoardTimes.STEP_QUICKENS)
+        }
     }
+    val press = Modifier.tappable(
+        shape = shape,
+        role = Role.Button,
+        // The press that ends a hold has already moved the value as far as it was held.
+        onClick = { if (hold.moved) hold.moved = false else step?.invoke() },
+        enabled = onClick != null,
+        interaction = interaction,
+        ink = tint,
+    )
     TouchTarget(press.semantics { contentDescription = label }) {
         Box(
             Modifier.sizeIn(
@@ -387,6 +427,11 @@ private fun StepButton(icon: AppIcon, label: String, onClick: (() -> Unit)?) {
             Icon(icon, contentDescription = null, tint = tint, size = STEP_ICON)
         }
     }
+}
+
+/** Whether the hold under way has moved the value by itself. It is read at the lift, and draws nothing. */
+private class Hold {
+    var moved = false
 }
 
 /** How the round button of a live's bottom row looks (the board's `.hb`, `.hb.on`, `.hb.mic`). */

@@ -6,9 +6,15 @@
  * - **Nothing is decided here.** Who may set a live, change it, cancel it, begin it and end it, what the passing of
  *   time does to it, what a plan may be and who may be reminded are the rules of `:core:live`, asked through
  *   `rules.ts`. This file keeps what they answer and sends what they say must be told.
- * - **A live is kept twice.** `lives/{id}` is its card, which the database's rules let anyone read; `plans/{id}`
- *   is the live as the rules need it, with its reciter's time zone, and under it who asked to be reminded
- *   (`reminded/{account}`). No phone reads either: the app asks `schedule`.
+ * - **A live is kept once,** in `plans/{id}`: the live as the rules need it, with its reciter's time zone, and under
+ *   it who asked to be reminded (`reminded/{account}`). No rule of the database names `plans`, so no phone reads
+ *   it: the app asks `schedule`, which answers whoever is signed in.
+ * - **Nothing is written to `lives/`.** The database's rules let anyone read that collection, signed out too, and
+ *   a card there (a live's title, its hour, its reciter's id, name and picture) would be read by anybody who holds
+ *   the project's settings, while the app and the public pages say that the schedule is seen by a person who is
+ *   signed in. Nothing reads such a card, so none is kept, and `emulator/lives.test.ts` holds the collection
+ *   empty. The rule itself stays as it is, over an empty collection, until the rules are next deployed, when it
+ *   closes (docs/specs/realtime.md, "The schedule, on Firebase").
  * - **A live that is over is not kept:** its card, its state and its reminders go together, and one that repeats is
  *   set again for its next time, with a new id.
  * - **A change is one transaction for a live,** and what must be told leaves after it, so a word is sent at most
@@ -37,7 +43,6 @@ export interface KeptLive extends rules.RuledLive {
 }
 
 const state = (db: Firestore, live: string) => db.doc(`plans/${live}`);
-const card = (db: Firestore, live: string) => db.doc(`lives/${live}`);
 
 // A moment where its reciter is.
 
@@ -130,7 +135,7 @@ function liveOf(value: unknown): string {
 
 // What is kept.
 
-/** The card of [live] as anyone may read it: nothing of it but what the schedule shows. */
+/** [live] as the schedule answers it to whoever is signed in: nothing of it but what a card shows. */
 function cardOf(live: KeptLive, reciter: AccountRecord | undefined) {
   return {
     title: live.title,
@@ -145,14 +150,9 @@ function cardOf(live: KeptLive, reciter: AccountRecord | undefined) {
 }
 
 /** Keeps [live] as the rules left it; one that is over is not kept. */
-function keep(tx: Transaction, db: Firestore, live: KeptLive, reciter: AccountRecord | undefined): void {
-  if (live.phase === "Ended") {
-    tx.delete(state(db, live.id));
-    tx.delete(card(db, live.id));
-  } else {
-    tx.set(state(db, live.id), live);
-    tx.set(card(db, live.id), cardOf(live, reciter));
-  }
+function keep(tx: Transaction, db: Firestore, live: KeptLive): void {
+  if (live.phase === "Ended") tx.delete(state(db, live.id));
+  else tx.set(state(db, live.id), live);
 }
 
 // What is told.
@@ -223,14 +223,11 @@ async function again(house: House, was: KeptLive, next: rules.LiveTell, at: numb
     repeat: was.repeat,
     days: was.days,
   };
-  const id = db.collection("lives").doc().id;
+  const id = db.collection("plans").doc().id;
   const hour = momentOf(plan.day, plan.minute, was.zone);
   const opened = rules.setLive(id, { id: was.reciter, role: reciter.role }, plan, hour, at);
   if ("refused" in opened) return false;
-  const batch = db.batch();
-  batch.set(state(db, id), { ...opened.live, zone: was.zone });
-  batch.set(card(db, id), cardOf({ ...opened.live, zone: was.zone }, reciter));
-  await batch.commit();
+  await state(db, id).set({ ...opened.live, zone: was.zone });
   return true;
 }
 
@@ -269,15 +266,12 @@ export async function setLive(house: House, by: string, asked: Record<string, un
   const plan = planOf(asked.plan);
   const zone = zoneOf(asked.zone);
   const asker = await accountOf(house, by);
-  const id = db.collection("lives").doc().id;
+  const id = db.collection("plans").doc().id;
   const hour = asked.now === true ? null : momentOf(plan.day, plan.minute, zone);
   const opened = rules.setLive(id, { id: by, role: asker.role }, plan, hour, at);
   if ("refused" in opened) return refused(opened.refused);
   const live: KeptLive = { ...opened.live, zone };
-  const batch = db.batch();
-  batch.set(state(db, id), live);
-  batch.set(card(db, id), cardOf(live, asker));
-  await batch.commit();
+  await state(db, id).set(live);
   return done({ live: id });
 }
 
@@ -304,11 +298,9 @@ async function change(
     const live = "live" in answer && answer.live !== undefined ? { ...answer.live, zone: zone ?? kept.zone } : null;
     const gone = "cancelled" in answer || live?.phase === "Ended";
     if (live !== null) {
-      const reciter = (await tx.get(db.doc(`accounts/${kept.reciter}`))).data() as AccountRecord | undefined;
-      keep(tx, db, live, reciter);
+      keep(tx, db, live);
     } else if (gone) {
       tx.delete(state(db, id));
-      tx.delete(card(db, id));
     }
     return { answer, gone, left: { tell: answer.tell ?? [], reminded, was: kept } };
   });
@@ -396,8 +388,7 @@ export async function passTime(house: House, at: number): Promise<Told> {
       const live: KeptLive = { ...answer.live, zone: kept.zone };
       // A live time did nothing to is not written again.
       if (live.revision === kept.revision) return null;
-      const reciter = (await tx.get(db.doc(`accounts/${kept.reciter}`))).data() as AccountRecord | undefined;
-      keep(tx, db, live, reciter);
+      keep(tx, db, live);
       return { gone: live.phase === "Ended", left: { tell: answer.tell, reminded, was: kept } };
     });
     if (outcome !== null) await after(house, outcome.left, outcome.gone, at, told);
@@ -416,7 +407,6 @@ export async function forgetPerson(house: House, id: string): Promise<void> {
     const live = each.data() as KeptLive;
     if (live.reciter === id && TO_COME.includes(live.phase)) {
       await db.recursiveDelete(each.ref);
-      await card(db, each.id).delete();
     } else {
       await each.ref.collection("reminded").doc(id).delete();
     }

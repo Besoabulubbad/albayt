@@ -212,7 +212,7 @@
     <string name="plan_surah_number">السورة %1$s</string>
     <string name="plan_name">العنوان</string>
     <string name="plan_name_hint">تلاوة المساء</string>
-    <string name="plan_name_note">يظهر للجميع في المواعيد ، وفي التذكير.</string>
+    <string name="plan_name_note">يظهر في المواعيد لكل من دخل بحسابه ، وفي التذكير.</string>
     <string name="plan_name_long">أطول عنوان %1$s حرفًا.</string>
     <string name="plan_when">الموعد</string>
     <string name="plan_less_day">اليوم السابق</string>
@@ -229,7 +229,7 @@
     <string name="plan_once">لا</string>
     <string name="plan_daily">كل يوم</string>
     <string name="plan_days">أيام محددة</string>
-    <string name="plan_no_days">اختر يومًا واحدًا على الأقل.</string>
+    <string name="plan_days_note">يوم الموعد واحد من أيام التكرار دائمًا.</string>
     <string name="plan_repeat_note">يبقى في ساعته عندك حين يتغير التوقيت.</string>
     <!-- No live can be begun from the app until its sound is built: said in one plain line. Ours -->
     <string name="plan_no_begin">بدء البث من التطبيق يأتي مع الصوت ، في إصدار قادم. الآن تحدّد الموعد ، فيظهر في المواعيد ويُذكَّر به من طلب.</string>

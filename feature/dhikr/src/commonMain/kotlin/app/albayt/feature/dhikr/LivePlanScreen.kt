@@ -58,6 +58,7 @@ import app.albayt.feature.dhikr.resources.plan_cancel_title
 import app.albayt.feature.dhikr.resources.plan_cancel_yes
 import app.albayt.feature.dhikr.resources.plan_daily
 import app.albayt.feature.dhikr.resources.plan_days
+import app.albayt.feature.dhikr.resources.plan_days_note
 import app.albayt.feature.dhikr.resources.plan_gone
 import app.albayt.feature.dhikr.resources.plan_hizb
 import app.albayt.feature.dhikr.resources.plan_hour_said
@@ -81,7 +82,6 @@ import app.albayt.feature.dhikr.resources.plan_name_long
 import app.albayt.feature.dhikr.resources.plan_name_note
 import app.albayt.feature.dhikr.resources.plan_needs_account
 import app.albayt.feature.dhikr.resources.plan_no_begin
-import app.albayt.feature.dhikr.resources.plan_no_days
 import app.albayt.feature.dhikr.resources.plan_not_a_reciter
 import app.albayt.feature.dhikr.resources.plan_not_cancelled
 import app.albayt.feature.dhikr.resources.plan_not_set
@@ -273,7 +273,7 @@ private fun Repeats(state: LivePlanUiState, onIntent: (LivePlanIntent) -> Unit) 
                 )
             }
         }
-        if (state.days.isEmpty()) Caption(stringResource(Res.string.plan_no_days))
+        Caption(stringResource(Res.string.plan_days_note))
     }
     if (state.repeat != RepeatKind.Once) Caption(stringResource(Res.string.plan_repeat_note))
 }

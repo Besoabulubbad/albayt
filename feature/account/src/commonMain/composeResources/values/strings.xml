@@ -273,7 +273,7 @@
     <string name="keep_ours_reminders_text">أي بث طلبت أن تُذكَّر به ، ومتى طلبت. تُحذف حين ينتهي البث أو يُلغى ، أو حين تلغي التذكير</string>
     <!-- For a reciter or an owner who set a live that has not begun: its plan and their time zone. Ours -->
     <string name="keep_ours_lives">ما حدّدته من بث</string>
-    <string name="keep_ours_lives_text">عنوانه وموعده ، ومنطقتك الزمنية ليبقى في ساعته عندك. يراه الجميع في المواعيد إلا المنطقة ، ويُحذف حين ينتهي أو يُلغى</string>
+    <string name="keep_ours_lives_text">عنوانه وموعده ، ومنطقتك الزمنية ليبقى في ساعته عندك. يراه في المواعيد كل من دخل بحسابه ، إلا المنطقة ، ويُحذف حين ينتهي أو يُلغى</string>
     <string name="keep_ours_request">طلبك أن تتلو ، ومحادثته</string>
     <string name="keep_ours_request_text">يُحذفان بعد ثلاثين يومًا من الرد</string>
     <string name="keep_ours_text">محفوظة لدى خدمة Firebase من Google.</string>
