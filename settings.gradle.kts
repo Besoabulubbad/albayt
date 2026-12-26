@@ -25,6 +25,11 @@ dependencyResolutionManagement {
             }
         }
         mavenCentral()
+        // LiveKit's Android library (the second trial; ADR 0058, proposed) names one library that is published on
+        // JitPack alone: its maker's own copy of Twilio's audioswitch. Only that group is ever asked of JitPack.
+        maven("https://jitpack.io") {
+            mavenContent { includeGroup("com.github.davidliu") }
+        }
     }
 }
 
@@ -71,3 +76,5 @@ include(":firebase:rules")
 include(":tooling:konsist")
 include(":tooling:detekt-rules")
 include(":tooling:benchmark")
+// The second trial's phone: LiveKit's Android library tried in an app of its own (docs/research/voice-server.md)
+include(":tooling:voice-client")

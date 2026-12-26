@@ -43,6 +43,13 @@ umask 077
 # The recitation's two are made up as well, though nothing here calls that function.
 printf 'LIVEKIT_API_KEY=trial-%s\nLIVEKIT_API_SECRET=%s\nQF_CLIENT_ID=made-up\nQF_CLIENT_SECRET=made-up\n' \
     "$(openssl rand -hex 6)" "$(openssl rand -hex 32)" > functions/.secret.local
+# The voice server's trial (docs/research/voice-server.md): VOICE_KEYS names the key file of the voice server running
+# on this Mac, itself made up by tooling/voice-trial/server.sh, so that the pass `voicePass` makes is one that
+# server takes. It is a trial's key on this Mac and no secret of the real project.
+if [[ -n "${VOICE_KEYS:-}" ]]; then
+    { grep -E '^LIVEKIT_API_(KEY|SECRET)=' "$VOICE_KEYS"; printf 'QF_CLIENT_ID=made-up\nQF_CLIENT_SECRET=made-up\n'; } \
+        > functions/.secret.local
+fi
 umask 022
 
 export TRIAL_DIR="$TRIAL" TRIAL_SINK="http://127.0.0.1:9311"
