@@ -50,14 +50,17 @@ internal class UpdateNotifications(private val context: Context) {
         CHANNEL
     }
 
-    /** Set while this process has said that an update is done, and the app has not been on screen since. */
-    private var saidDone = false
+    /**
+     * The version this process has said the app was updated to, while the app has not been on screen since and
+     * nothing else has taken the notice's place.
+     */
+    private var saidDone: AppVersion? = null
 
     /** The app has the person's eyes: the line on the main page carries the update, and the notice goes. */
     @Synchronized
     fun appInFront() {
         front.value = true
-        saidDone = false
+        saidDone = null
         manager.cancel(ID)
     }
 
@@ -73,7 +76,7 @@ internal class UpdateNotifications(private val context: Context) {
      */
     @Synchronized
     fun show(found: UpdateState.Found) {
-        saidDone = false
+        saidDone = null
         if (front.value || !allowed()) manager.cancel(ID) else manager.notify(ID, of(found))
     }
 
@@ -86,16 +89,32 @@ internal class UpdateNotifications(private val context: Context) {
      */
     @Synchronized
     fun done(version: AppVersion) {
-        val text = context.getString(R.string.update_done_text, format.version(version.name))
-        val notification = resting(R.string.update_done_title, text)
-            .addExtras(Bundle().apply { putBoolean(EXTRA_DONE, true) })
-            .build()
         if (front.value || !allowed()) {
             manager.cancel(ID)
         } else {
-            saidDone = true
-            manager.notify(ID, notification)
+            saidDone = version
+            manager.notify(ID, doneNotice(version))
         }
+    }
+
+    /**
+     * Looks at the notice again, a moment after [done] said it. As Android replaces an app it takes every
+     * notification of that app away, and nothing orders that before the new version's notice: on a busy emulator
+     * the two landed in the same thousandth of a second (26 December 2026). What Android took is put back. Not once
+     * the person has opened the app, and not over anything the notification says now.
+     */
+    @Synchronized
+    fun doneStill() {
+        val version = saidDone ?: return
+        if (front.value || !allowed()) return
+        if (manager.activeNotifications.none { it.id == ID }) manager.notify(ID, doneNotice(version))
+    }
+
+    private fun doneNotice(version: AppVersion): Notification {
+        val text = context.getString(R.string.update_done_text, format.version(version.name))
+        return resting(R.string.update_done_title, text)
+            .addExtras(Bundle().apply { putBoolean(EXTRA_DONE, true) })
+            .build()
     }
 
     /**
@@ -113,7 +132,7 @@ internal class UpdateNotifications(private val context: Context) {
      * Whether the notification now says that an update is done. This process may not be the one that said it, so
      * the notification itself is asked.
      */
-    private fun saysDone(): Boolean = saidDone ||
+    private fun saysDone(): Boolean = saidDone != null ||
         manager.activeNotifications.any { it.id == ID && it.notification.extras.getBoolean(EXTRA_DONE) }
 
     /** Whether the person lets the app notify, and has not turned this channel off. */

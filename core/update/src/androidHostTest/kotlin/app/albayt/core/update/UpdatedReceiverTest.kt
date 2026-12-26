@@ -26,6 +26,7 @@ import org.robolectric.annotation.Config
 import java.nio.file.Files
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
 
 /**
  * After the app replaced itself, the new version says that the update is done: on some phones the app stays closed
@@ -75,7 +76,12 @@ class UpdatedReceiverTest {
         val ports = UpdatePorts(
             feed = { running },
             memory = FileUpdateMemory(folder, dispatchers),
-            file = PhoneAppFile(HttpClient(MockEngine { respond("") }), folder, { true }, dispatchers) { Long.MAX_VALUE },
+            file = PhoneAppFile(
+                HttpClient(MockEngine { respond("") }),
+                folder,
+                { true },
+                dispatchers,
+            ) { Long.MAX_VALUE },
             installer = NoInstaller,
         )
         val updates = SelfUpdates(running.version, ports, backgroundScope, SystemAppClock(), android = 36)
@@ -98,6 +104,43 @@ class UpdatedReceiverTest {
         assertTrue(tap.isActivity)
         Robolectric.buildActivity(Screen::class.java, tap.savedIntent).setup()
         assertEquals(0, shown.size())
+    }
+
+    // Android takes away every notification of an app as it replaces it, and may get to that after the notice.
+
+    @Test
+    fun what_android_takes_away_as_it_replaces_the_app_is_put_back() = runAppTest { dispatchers ->
+        UpdateParts.current = UpdateParts(HandUpdater(), notifications, dispatchers)
+        UpdatedReceiver().onReceive(context, replaced)
+        assertEquals(1, shown.size())
+        context.getSystemService(NotificationManager::class.java).cancelAll()
+        assertEquals(0, shown.size())
+
+        testScheduler.advanceTimeBy(2.seconds)
+        assertEquals(0, shown.size(), "Android is given time to be done with it")
+        testScheduler.advanceTimeBy(2.seconds)
+        assertEquals("اكتمل تحديث البيت", shown.allNotifications.single().title())
+        assertEquals("الإصدار ٠٫١٫٠ ، اضغط لتفتح البيت.", shown.allNotifications.single().text())
+    }
+
+    @Test
+    fun it_is_not_put_back_once_the_person_has_opened_the_app() = runAppTest { dispatchers ->
+        UpdateParts.current = UpdateParts(HandUpdater(), notifications, dispatchers)
+        UpdatedReceiver().onReceive(context, replaced)
+        // They tapped it, or opened the app from its icon, and left again.
+        notifications.appInFront()
+        notifications.appLeft()
+        testScheduler.advanceTimeBy(4.seconds)
+        assertEquals(0, shown.size())
+    }
+
+    @Test
+    fun it_is_not_put_over_a_newer_version_found_meanwhile() = runAppTest { dispatchers ->
+        UpdateParts.current = UpdateParts(HandUpdater(), notifications, dispatchers)
+        UpdatedReceiver().onReceive(context, replaced)
+        notifications.show(UpdateState.Available(testRelease(code = 1002), required = false))
+        testScheduler.advanceTimeBy(4.seconds)
+        assertEquals("تحديث متوفر للبيت", shown.allNotifications.single().title())
     }
 
     private object NoInstaller : Installer {

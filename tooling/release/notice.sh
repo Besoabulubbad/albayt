@@ -44,7 +44,7 @@ fi
 
 # A person who lets the app notify, has it open, and leaves it. Opening it takes away what the notification said.
 "$adb" shell pm grant app.albayt android.permission.POST_NOTIFICATIONS
-"$adb" shell am start -n app.albayt/.MainActivity > /dev/null
+"$adb" shell am start -n app.albayt/.MainActivity > /dev/null 2>&1
 sleep 5
 "$adb" shell input keyevent KEYCODE_HOME
 sleep 3
