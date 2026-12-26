@@ -145,7 +145,7 @@ Built 26 December 2026: the first real thing behind the seam, in `:core:accounts
 **Where it is bound.** In the Android app that is handed out as a file (the `direct` flavour), by `accountsModule`, after the app's own modules. It binds nothing, and the app is then a build with no service as before, when:
 
 - the build was not given the app's Firebase settings (`app/android/google-services.json`, which is not in the repository); or
-- the settings hold no web client for Google's sheet to answer to. The build reads the client's id from the settings file (the Google services plugin's `default_web_client_id`); it is typed nowhere.
+- the settings hold no web client for Google's sheet to answer to. The build reads the client's id from the settings file (the Google services plugin's `default_web_client_id`); it is typed nowhere. It is read by its name, so a release's shrinker is told to keep it (`app/android/src/direct/res/raw/sign_in_keep.xml`): without that file a release has no sign-in at all, which was found on the shrunk app and is held by a test.
 
 The store's build (`play`) and the iPhone app bind nothing: the store's build has no switch «النسخ المبكرة» (below), and nothing of Firebase's account is in the iPhone app yet.
 

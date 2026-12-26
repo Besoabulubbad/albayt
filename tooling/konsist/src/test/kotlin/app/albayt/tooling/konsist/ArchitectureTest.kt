@@ -155,6 +155,23 @@ class ArchitectureTest {
         }
     }
 
+    /**
+     * The sign-in's web client id is read by its name, since a settings file without one makes no such resource.
+     * Nothing else names it, so the shrinker takes it out of a release unless it is told to keep it: without that a
+     * release has no sign-in, and says nothing (found on the shrunk app, 26 December 2026; ADR 0057).
+     */
+    @Test
+    fun `the resource the sign-in reads by name is kept from the shrinker`() {
+        val root = generateSequence(java.io.File("").absoluteFile) { it.parentFile }
+            .first { java.io.File(it, "settings.gradle.kts").exists() }
+        val read = java.io.File(root, "core/accounts/src/androidMain/kotlin/app/albayt/core/accounts/AccountsModule.kt")
+        val name = Regex("""WEB_CLIENT = "([a-z_]+)"""").find(read.readText())?.groupValues?.get(1)
+        val kept = java.io.File(root, "app/android/src/direct/res/raw/sign_in_keep.xml").readText()
+        check(name != null && "tools:keep=\"@string/$name\"" in kept) {
+            "app/android/src/direct/res/raw/sign_in_keep.xml must keep @string/$name"
+        }
+    }
+
     @Test
     fun `analytics events are sent only through core analytics and its Firebase seam`() {
         scope.files
