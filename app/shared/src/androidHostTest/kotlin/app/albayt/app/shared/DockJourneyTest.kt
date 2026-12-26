@@ -499,12 +499,7 @@ class DockJourneyTest {
         SignInKey -> Place(Walk.WayIn, listOf(Step(SIGN_IN)), landmark = "ادخل لتسأل وتشارك", dock = false)
         RulesKey -> signedIn("البيت للقرآن وذكر الله.", RULES)
         PictureKey -> signedIn("حرف اسمك", "صورتك")
-        // «إدارة البيت» and its pages (O2 to O5): pages of الإعدادات, for an owner alone. The person whose page is
-        // opened is the first of the list, by the full name only an owner is shown.
-        HouseKey -> owner(HOUSE_ACCOUNTS)
-        HouseAccountsKey -> owner("ملّاك", HOUSE_ACCOUNTS)
-        is HousePersonKey -> owner("الدور", HOUSE_ACCOUNTS, "عبد الله الأمين")
-        HouseRecordKey -> owner("كل دور يُعطى أو يُزال يُكتب هنا: لمن ، ومن قِبل من ، ومتى.", "سجل التغييرات")
+        HouseKey, HouseAccountsKey, is HousePersonKey, HouseRecordKey -> ownersPlace(key)
         SettingsKey -> account("الخصوصية", Step(ACCOUNT), Step(SETTINGS))
         // The pages of الإعدادات, each known by a choice that only its own page offers.
         SettingsAppearanceKey -> account("فاتح", Step(ACCOUNT), Step(SETTINGS), Step("المظهر"))
@@ -528,6 +523,18 @@ class DockJourneyTest {
             Step(SETTINGS),
             Step("ما نحفظه عنك", scrolledTo = true),
         )
+    }
+
+    /**
+     * «إدارة البيت» and its pages (O2 to O5): pages of الإعدادات, for an owner alone, with no dock for either sound.
+     * The person whose page is opened is the first of the list, by the full name only an owner is shown.
+     */
+    private fun ownersPlace(key: AppNavKey): Place = when (key) {
+        HouseKey -> owner(HOUSE_ACCOUNTS)
+        HouseAccountsKey -> owner("ملّاك", HOUSE_ACCOUNTS)
+        is HousePersonKey -> owner("الدور", HOUSE_ACCOUNTS, "عبد الله الأمين")
+        HouseRecordKey -> owner("كل دور يُعطى أو يُزال يُكتب هنا: لمن ، ومن قِبل من ، ومتى.", "سجل التغييرات")
+        else -> error("$key is no page of the owner's")
     }
 
     private fun pagesOf(walk: Walk): List<AppNavKey> = everyKey().filter { place(it).walk == walk }

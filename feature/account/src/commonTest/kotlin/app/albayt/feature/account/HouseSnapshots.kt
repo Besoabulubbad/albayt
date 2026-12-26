@@ -207,7 +207,9 @@ internal val houseSnapshots = listOf(
     SnapshotCase("person_closed") { PersonScreen(PersonUiState(closed = HouseRefusal.NotForYourRole), {}) },
 
     // O5: the record, with each kind of change, a person who deleted their account, and each form of "when".
-    SnapshotCase("record", fullMatrix = true, screen = SnapshotScreen.Page) { RecordScreen(RecordUiState(entries = record), {}) },
+    SnapshotCase("record", fullMatrix = true, screen = SnapshotScreen.Page) {
+        RecordScreen(RecordUiState(entries = record), {})
+    },
     SnapshotCase("record_long", fullMatrix = true) {
         val by = PersonName.Chosen(LONG_NAME)
         val of = PersonName.Chosen("Abdurrahman ibn Abdulaziz al-Awwal")
@@ -268,7 +270,8 @@ private val salma = line("سلمى", Role.Member, "سلمى خالد", email = n
 private val ahmad = line("أحمد", Role.Member, "أحمد النجار", "ahmad.najjar@example.com", "90417352")
 private val everyone = listOf(abdullah, layla, abuYusuf, anan, salma)
 
-private val long = line(LONG_NAME, Role.SeniorModerator, "عبد الرحمن بن عبد العزيز بن محمد الأول", LONG_EMAIL, "61805524")
+private val long =
+    line(LONG_NAME, Role.SeniorModerator, "عبد الرحمن بن عبد العزيز بن محمد الأول", LONG_EMAIL, "61805524")
 private val nameless = PersonLine(
     number = "83317209",
     name = PersonName.NotChosen,
@@ -330,5 +333,11 @@ private val record = listOf(
         at(LocalDate(2026, 12, 21)),
     ),
     RecordEntry(PersonName.Deleted, PersonName.Chosen("سلمى"), Role.Owner, Role.Member, at(LocalDate(2026, 3, 2))),
-    RecordEntry(PersonName.Chosen("عبد الله"), PersonName.Deleted, Role.Member, Role.Reciter, at(LocalDate(2025, 11, 9))),
+    RecordEntry(
+        PersonName.Chosen("عبد الله"),
+        PersonName.Deleted,
+        Role.Member,
+        Role.Reciter,
+        at(LocalDate(2025, 11, 9)),
+    ),
 )

@@ -112,11 +112,7 @@ class SettingsViewModel(
     override fun handle(intent: SettingsIntent) {
         when (intent) {
             SettingsIntent.Back -> sendEffect(SettingsEffect.Back)
-            SettingsIntent.OpenHouse -> when (currentState.house) {
-                HouseWay.Owner -> sendEffect(SettingsEffect.Open(HouseKey))
-                HouseWay.Roles -> sendEffect(SettingsEffect.Open(HouseAccountsKey))
-                null -> Unit
-            }
+            SettingsIntent.OpenHouse -> openHouse()
             SettingsIntent.OpenAppearance -> sendEffect(SettingsEffect.Open(SettingsAppearanceKey))
             SettingsIntent.OpenTextForm -> sendEffect(SettingsEffect.Open(SettingsTextFormKey))
             SettingsIntent.OpenMoon -> sendEffect(SettingsEffect.Open(SettingsMoonKey))
@@ -133,6 +129,15 @@ class SettingsViewModel(
             }
             SettingsIntent.Download -> sendEffect(SettingsEffect.Download)
             SettingsIntent.Install -> sendEffect(SettingsEffect.Install)
+        }
+    }
+
+    /** The row on top: the owner's page for an owner, the search for a «مشرف أول», and nothing for anyone else. */
+    private fun openHouse() {
+        when (currentState.house) {
+            HouseWay.Owner -> sendEffect(SettingsEffect.Open(HouseKey))
+            HouseWay.Roles -> sendEffect(SettingsEffect.Open(HouseAccountsKey))
+            null -> Unit
         }
     }
 

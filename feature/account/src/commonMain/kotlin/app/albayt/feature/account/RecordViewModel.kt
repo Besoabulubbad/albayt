@@ -29,7 +29,11 @@ class RecordViewModel(
 
     init {
         launch {
-            combine(session.state, house.state, ::Pair).collect { (who, state) -> setState { shown(who, state, clock) } }
+            combine(
+                session.state,
+                house.state,
+                ::Pair,
+            ).collect { (who, state) -> setState { shown(who, state, clock) } }
         }
     }
 

@@ -164,7 +164,12 @@ private fun LazyListScope.found(
         }
         // People were found, and none of them is under the chosen chip.
         listed.isEmpty() -> item(key = "nobody-here") {
-            EmptyState(title = stringResource(Res.string.accounts_nobody_here), body = null, action = null, onAction = {})
+            EmptyState(
+                title = stringResource(Res.string.accounts_nobody_here),
+                body = null,
+                action = null,
+                onAction = {},
+            )
         }
         else -> itemsIndexed(listed, key = { _, line -> line.number }) { index, line ->
             RowListPart(first = index == 0, last = index == listed.lastIndex) {

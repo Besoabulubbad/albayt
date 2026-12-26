@@ -47,7 +47,10 @@ class PersonViewModelTest {
     private fun role(of: CastMember): Role = assertNotNull(house.accountOf(of)).role
 
     private suspend fun record(): List<Pair<Role, Role>> =
-        house.phoneOf(Cast.topOwner, "the-record").house.state.value.record.orEmpty().map { it.change.from to it.change.to }
+        house.phoneOf(
+            Cast.topOwner,
+            "the-record",
+        ).house.state.value.record.orEmpty().map { it.change.from to it.change.to }
 
     // ---- Whom the page is for, and who is on it
 

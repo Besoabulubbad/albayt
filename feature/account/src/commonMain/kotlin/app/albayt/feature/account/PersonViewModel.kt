@@ -245,12 +245,12 @@ class PersonViewModel(
     }
 
     private fun answer(take: Boolean) {
-        val question = currentState.question ?: return
-        if (question.busy) return
-        if (!take) {
-            setState { copy(question = null) }
-            return
-        }
+        val question = currentState.question?.takeUnless { it.busy } ?: return
+        if (take) take(question) else setState { copy(question = null) }
+    }
+
+    /** The question was answered with yes: the role is asked for, and the sheet stays until it is answered. */
+    private fun take(question: RoleQuestion) {
         val id = person ?: return
         setState { said().copy(question = question.copy(busy = true, failed = null)) }
         launch {

@@ -204,7 +204,12 @@ class HousePagesTest {
         var question by mutableStateOf(RoleQuestion(HouseRole.Moderator, HouseRole.Member))
         val sent = mutableListOf<PersonIntent>()
         compose.setContent {
-            AppTheme { PersonScreen(PersonUiState(body = PersonBody.Shown(asked), question = question), { sent += it }) }
+            AppTheme {
+                PersonScreen(
+                    PersonUiState(body = PersonBody.Shown(asked), question = question),
+                    { sent += it },
+                )
+            }
         }
         compose.waitForIdle()
         // The name stands after a colon, in no grammatical case: «أبو يوسف», never «أبي يوسف».
@@ -331,9 +336,27 @@ class HousePagesTest {
         val entries = listOf(
             RecordEntry(layla, abuYusuf, HouseRole.Member, HouseRole.Moderator, at(today, 9, 12)),
             RecordEntry(abuYusuf, layla, HouseRole.Moderator, HouseRole.Reciter, at(LocalDate(2026, 12, 25), 19, 5)),
-            RecordEntry(layla, PersonName.Deleted, HouseRole.Reciter, HouseRole.Member, at(LocalDate(2026, 12, 21), 8, 0)),
-            RecordEntry(PersonName.Deleted, abuYusuf, HouseRole.Owner, HouseRole.Member, at(LocalDate(2025, 3, 2), 8, 0)),
-            RecordEntry(PersonName.NotChosen, layla, HouseRole.Member, HouseRole.Owner, at(LocalDate(2025, 3, 1), 8, 0)),
+            RecordEntry(
+                layla,
+                PersonName.Deleted,
+                HouseRole.Reciter,
+                HouseRole.Member,
+                at(LocalDate(2026, 12, 21), 8, 0),
+            ),
+            RecordEntry(
+                PersonName.Deleted,
+                abuYusuf,
+                HouseRole.Owner,
+                HouseRole.Member,
+                at(LocalDate(2025, 3, 2), 8, 0),
+            ),
+            RecordEntry(
+                PersonName.NotChosen,
+                layla,
+                HouseRole.Member,
+                HouseRole.Owner,
+                at(LocalDate(2025, 3, 1), 8, 0),
+            ),
         )
         compose.setContent { AppTheme { RecordScreen(RecordUiState(entries = entries), {}) } }
         compose.waitForIdle()
@@ -368,8 +391,14 @@ class HousePagesTest {
         val TARGET = 48.dp
         val ACCOUNT_ROW = 56.dp
 
-        fun line(name: String, role: HouseRole, full: String?, email: PersonEmail, number: String, opens: Boolean = true) =
-            PersonLine(number, PersonName.Chosen(name), picture = null, role, full, email, opens)
+        fun line(
+            name: String,
+            role: HouseRole,
+            full: String?,
+            email: PersonEmail,
+            number: String,
+            opens: Boolean = true,
+        ) = PersonLine(number, PersonName.Chosen(name), picture = null, role, full, email, opens)
 
         val found = People.Found(
             listOf(

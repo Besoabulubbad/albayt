@@ -141,18 +141,23 @@ internal class ScreenViews(private val analytics: Analytics) {
         if (stack == before) return
         val top = stack.lastOrNull() as? AppNavKey ?: return
         val last = before.lastOrNull() as? AppNavKey
-        val entry = door
         val back = stack.size < before.size && before.take(stack.size) == stack
         before = stack.toList()
-        // A screen with no name is not counted, and neither is a step whose door would be one.
-        val name = screenName(top) ?: return
-        val view = when {
+        view(top, last, back, door)?.let(analytics::log)
+    }
+
+    /**
+     * The count of [top] coming to the front after [last], or null where nothing is counted: a screen with no name,
+     * and a step whose door would be one (the screens only an owner or a «مشرف أول» sees).
+     */
+    private fun view(top: AppNavKey, last: AppNavKey?, back: Boolean, entry: Entry?): AnalyticsEvent.ScreenView? {
+        val name = screenName(top) ?: return null
+        return when {
             entry != null -> AnalyticsEvent.ScreenView(name, entry)
             last == null -> AnalyticsEvent.ScreenView(name, Entry.Launch)
             back -> AnalyticsEvent.ScreenView(name, Entry.Back)
-            else -> AnalyticsEvent.ScreenView(name, screenName(last) ?: return)
+            else -> screenName(last)?.let { AnalyticsEvent.ScreenView(name, it) }
         }
-        analytics.log(view)
     }
 }
 

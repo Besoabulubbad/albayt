@@ -32,11 +32,11 @@ import app.albayt.core.ui.lines
 import app.albayt.feature.account.resources.Res
 import app.albayt.feature.account.resources.account_back
 import app.albayt.feature.account.resources.early_versions
+import app.albayt.feature.account.resources.early_versions_text
 import app.albayt.feature.account.resources.house_about
 import app.albayt.feature.account.resources.house_roles
 import app.albayt.feature.account.resources.house_roles_about
 import app.albayt.feature.account.resources.house_title
-import app.albayt.feature.account.resources.early_versions_text
 import app.albayt.feature.account.resources.keep_title
 import app.albayt.feature.account.resources.settings_appearance
 import app.albayt.feature.account.resources.settings_form

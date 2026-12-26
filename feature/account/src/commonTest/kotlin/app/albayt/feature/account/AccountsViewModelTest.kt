@@ -296,7 +296,11 @@ class AccountsViewModelTest {
                 page.onIntent(AccountsIntent.Open(house.numberOf(person)))
                 if (open) assertEquals(AccountsEffect.Open(HousePersonKey(house.numberOf(person))), awaitItem())
                 page.onIntent(AccountsIntent.Back)
-                assertEquals(AccountsEffect.Back, awaitItem(), "${person.id.value}: a row that leads nowhere opens nothing")
+                assertEquals(
+                    AccountsEffect.Back,
+                    awaitItem(),
+                    "${person.id.value}: a row that leads nowhere opens nothing",
+                )
             }
         }
     }
