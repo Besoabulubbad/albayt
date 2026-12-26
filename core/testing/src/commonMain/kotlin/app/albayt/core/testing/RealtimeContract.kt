@@ -62,6 +62,7 @@ import kotlin.test.fail
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 
 /** The people a house must hold for the seam's contract to be asked of it. */
 enum class Who {
@@ -163,7 +164,8 @@ object RealtimeContract {
         sessionPromises.needing(OWN) +
             accountPromises.needing(OWN) +
             housePromises.needing(OWN + Area.House) +
-            schedulePromises.needing(EVERY) +
+            schedulePromises.needing(OWN + Area.Schedule) +
+            onAirPromises.needing(EVERY) +
             unreachablePromises.needing(OWN) +
             requestPromises.needing(OWN + Area.Requests) +
             livePromises.needing(EVERY)
@@ -458,30 +460,46 @@ private val housePromises = listOf(
 )
 
 private val schedulePromises = listOf(
-    Promise("a live a reciter sets is on every phone's schedule, and a reminder is one phone's own") {
+    Promise("a live a reciter sets is on the schedule of everyone who is told of it, and a reminder is its person's") {
         val reciter = phone(Who.Reciter)
         val visitor = phone(Who.Visitor)
         val member = phone(Who.Member)
+        val other = phone(Who.OtherMember)
         val at = reciter.known().asOf + 3.hours
         val live = reciter.schedule.set(PLAN, at).done()
-        val card = visitor.known().lives.first { it.id == live }
+        val card = member.known().lives.first { it.id == live }
         assertEquals(PLAN.title, card.title)
+        assertEquals(PLAN.portion, card.portion)
+        assertEquals(PLAN.repeat, card.repeat)
         assertEquals(reciter.me().face, card.reciter)
         assertEquals(at, card.at)
         assertEquals(Phase.Scheduled, card.phase)
         assertFalse(card.reminded)
-        // A visitor asks to be reminded too: the reminder is the phone's.
-        visitor.schedule.remind(live, on = true).done()
-        assertTrue(visitor.known().lives.first { it.id == live }.reminded)
+        // A reminder is its person's, kept with their account: on each of their phones, and on nobody else's.
+        member.schedule.remind(live, on = true).done()
+        assertTrue(member.known().lives.first { it.id == live }.reminded)
+        assertTrue(phone(Who.Member).known().lives.first { it.id == live }.reminded, "on the person's other phone")
+        assertFalse(other.known().lives.first { it.id == live }.reminded)
+        assertFalse(reciter.known().lives.first { it.id == live }.reminded)
+        member.schedule.remind(live, on = true).done()
+        member.schedule.remind(live, on = false).done()
         assertFalse(member.known().lives.first { it.id == live }.reminded)
-        visitor.schedule.remind(live, on = true).done()
-        visitor.schedule.remind(live, on = false).done()
-        assertFalse(visitor.known().lives.first { it.id == live }.reminded)
-        assertFalse(visitor.known().everyLive)
-        visitor.schedule.tellOfEveryLive(true).done()
-        assertTrue(visitor.known().everyLive)
         assertFalse(member.known().everyLive)
-        assertEquals(ScheduleRefusal.NoSuchLive, visitor.schedule.remind(LiveId("no-such-live"), true).refusalOrNull())
+        member.schedule.tellOfEveryLive(true).done()
+        assertTrue(member.known().everyLive)
+        assertFalse(other.known().everyLive)
+        member.schedule.tellOfEveryLive(false).done()
+        assertFalse(member.known().everyLive)
+        assertEquals(ScheduleRefusal.NoSuchLive, member.schedule.remind(LiveId("no-such-live"), true).refusalOrNull())
+        // A visitor is refused a reminder, whether or not their phone is told the schedule: a reminder is sent to a
+        // phone, and a phone's address is kept only with an account.
+        assertEquals(ScheduleRefusal.NeedsAccount, visitor.schedule.remind(live, on = true).refusalOrNull())
+        assertEquals(ScheduleRefusal.NeedsAccount, visitor.schedule.tellOfEveryLive(true).refusalOrNull())
+        if (tellsVisitors) {
+            assertFalse(visitor.known().lives.first { it.id == live }.reminded)
+        } else {
+            assertEquals(ScheduleState.NotHere, visitor.schedule.state.value, "a phone that asks nothing has no schedule")
+        }
     },
     Promise("a live is set by a reciter or an owner, who is then its reciter, and by nobody else") {
         assertEquals(Refusal.NeedsAccount, phone(Who.Visitor).schedule.set(PLAN, null).refusalOrNull())
@@ -491,14 +509,65 @@ private val schedulePromises = listOf(
             if (phone.me().role.recites) {
                 val live = answer.done()
                 assertEquals(phone.me().face, phone.known().lives.first { it.id == live }.reciter, "$who")
-                phone.lives.ask(live, StateAsk.Begin).done()
-                assertTrue(phone.seen().view.me.isReciter, "$who is the reciter of the live they set")
-                assertEquals(phone.me().role, phone.seen().view.me.role, "$who keeps the role they hold")
+                if (has(Area.Lives)) {
+                    phone.lives.ask(live, StateAsk.Begin).done()
+                    assertTrue(phone.seen().view.me.isReciter, "$who is the reciter of the live they set")
+                    assertEquals(phone.me().role, phone.seen().view.me.role, "$who keeps the role they hold")
+                }
             } else {
                 assertEquals(Refusal.NotAReciter, answer.refusalOrNull(), "$who")
             }
         }
+        // An hour that has passed is no hour to announce.
+        val reciter = phone(Who.Reciter)
+        assertEquals(Refusal.HourPassed, reciter.schedule.set(PLAN, reciter.known().asOf - 1.hours).refusalOrNull())
     },
+    Promise("a live that has not begun is changed and cancelled by whoever set it or an owner, and by nobody else") {
+        val reciter = phone(Who.Reciter)
+        val at = reciter.known().asOf + 3.hours
+        val live = reciter.schedule.set(PLAN, at).done()
+        val next = PLAN.copy(title = "تلاوة الليل", portion = Portion.Juz(30))
+        for (who in SIGNED_IN - Who.Reciter) {
+            val phone = phone(who)
+            if (phone.me().role.isOwner) continue
+            assertEquals(Refusal.NotTheReciter, phone.schedule.change(live, next, at + 1.hours).refusalOrNull(), "$who")
+            assertEquals(Refusal.NotTheReciter, phone.schedule.cancel(live).refusalOrNull(), "$who")
+        }
+        val visitor = phone(Who.Visitor)
+        assertEquals(Refusal.NeedsAccount, visitor.schedule.change(live, next, at + 1.hours).refusalOrNull())
+        assertEquals(Refusal.NeedsAccount, visitor.schedule.cancel(live).refusalOrNull())
+        val member = phone(Who.Member)
+        member.schedule.remind(live, on = true).done()
+        // Its setter changes it: every phone has its new plan and hour, it is still his, and a reminder stays on it.
+        reciter.schedule.change(live, next, at + 1.hours).done()
+        val changed = member.known().lives.first { it.id == live }
+        assertEquals(next.title, changed.title)
+        assertEquals(next.portion, changed.portion)
+        assertEquals(at + 1.hours, changed.at)
+        assertEquals(reciter.me().face, changed.reciter)
+        assertTrue(changed.reminded)
+        assertEquals(Refusal.HourPassed, reciter.schedule.change(live, next, reciter.known().asOf).refusalOrNull())
+        // An owner changes another person's live, and takes it off the schedule: then it is on nobody's.
+        val owner = phone(Who.Owner)
+        owner.schedule.change(live, PLAN, at + 2.hours).done()
+        assertEquals(at + 2.hours, reciter.known().lives.first { it.id == live }.at)
+        owner.schedule.cancel(live).done()
+        assertTrue(member.known().lives.none { it.id == live })
+        assertTrue(reciter.known().lives.none { it.id == live })
+        assertEquals(Refusal.LiveEnded, reciter.schedule.cancel(live).refusalOrNull())
+        assertEquals(Refusal.LiveEnded, reciter.schedule.change(live, next, at + 1.hours).refusalOrNull())
+        assertEquals(ScheduleRefusal.NoSuchLive, member.schedule.remind(live, on = true).refusalOrNull())
+        // A live nobody began is over an hour after its hour, and is then on no schedule.
+        val left = reciter.schedule.set(PLAN, reciter.known().asOf + 1.hours).done()
+        pass(1.hours + 59.minutes)
+        assertEquals(Phase.AboutToBegin, member.known().lives.first { it.id == left }.phase)
+        pass(1.minutes)
+        assertTrue(member.known().lives.none { it.id == left })
+    },
+)
+
+/** What the schedule promises of a live that is on air, which needs a live to be begun. */
+private val onAirPromises = listOf(
     Promise("the lives on air come first, and a live that began has nothing left to be reminded of") {
         val reciter = phone(Who.Reciter)
         val later = reciter.schedule.set(PLAN, reciter.known().asOf + 3.hours).done()
@@ -507,7 +576,9 @@ private val schedulePromises = listOf(
         assertEquals(live, lives.first().id)
         assertEquals(Phase.Reciting, lives.first().phase)
         assertTrue(lives.indexOfFirst { it.id == later } > 0)
-        assertEquals(ScheduleRefusal.AlreadyBegun, phone(Who.Visitor).schedule.remind(live, true).refusalOrNull())
+        assertEquals(ScheduleRefusal.AlreadyBegun, phone(Who.Member).schedule.remind(live, true).refusalOrNull())
+        // Begun, it is ended and not changed or cancelled.
+        assertEquals(Refusal.AlreadyBegun, reciter.schedule.cancel(live).refusalOrNull())
         // The schedule's hours are in their order.
         val hours = lives.filter { it.phase == Phase.Scheduled }.mapNotNull { it.at }
         assertEquals(hours.sorted(), hours)
@@ -522,7 +593,12 @@ private val unreachablePromises = listOf(
         // Someone the provider's sheet would let in: what stops the sign-in is the service alone.
         val phone = phone(Who.Newcomer)
         val member = phone(Who.Member)
-        val known = if (has(Area.Schedule)) phone.known() else null
+        // A live to ask about, set before the service is cut.
+        if (has(Area.Schedule)) {
+            val reciter = phone(Who.Reciter)
+            reciter.schedule.set(PLAN, reciter.known().asOf + 3.hours).done()
+        }
+        val known = if (has(Area.Schedule) && tellsVisitors) phone.known() else null
         val with = assertIs<SessionState.SignedOut>(phone.session.state.value).offered.first()
         assertTrue(causes.isNotEmpty(), "a house that can fail with no cause proves nothing here")
         for (cause in causes) {
@@ -530,7 +606,15 @@ private val unreachablePromises = listOf(
             if (known != null) {
                 assertEquals(ScheduleState.Unknown(cause, known), phone.schedule.state.value, "$cause")
                 assertEquals(Answer.Failed(cause), phone.schedule.refresh(), "$cause")
-                assertEquals(Answer.Failed(cause), phone.schedule.remind(known.lives.first().id, true), "$cause")
+            }
+            if (has(Area.Schedule)) {
+                // Asked again, the schedule says it cannot be known and why, beside what it last knew.
+                assertEquals(Answer.Failed(cause), member.schedule.refresh(), "$cause")
+                val unknown = assertIs<ScheduleState.Unknown>(member.schedule.state.value, "$cause")
+                assertEquals(cause, unknown.cause, "$cause")
+                val live = assertNotNull(unknown.last, "what was last known stays beside the cause").lives.first().id
+                assertEquals(Answer.Failed(cause), member.schedule.remind(live, true), "$cause")
+                assertEquals(Answer.Failed(cause), member.schedule.cancel(live), "$cause")
             }
             assertEquals(Answer.Failed(cause), phone.session.signIn(with), "$cause")
             assertIs<SessionState.SignedOut>(

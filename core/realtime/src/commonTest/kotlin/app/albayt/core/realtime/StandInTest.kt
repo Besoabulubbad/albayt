@@ -3,6 +3,7 @@ package app.albayt.core.realtime
 import app.albayt.core.common.Cause
 import app.albayt.core.live.ChatAsk
 import app.albayt.core.live.EndReason
+import app.albayt.core.live.LiveId
 import app.albayt.core.live.LiveNumbers
 import app.albayt.core.live.LocalDay
 import app.albayt.core.live.MessageId
@@ -270,14 +271,23 @@ class StandInTest {
     }
 
     @Test
-    fun `a reminder is pushed before the hour and at the beginning to the phones that asked and names no verse`() =
+    fun `a reminder is a person's and is pushed to each of their phones before the hour and at the beginning`() =
         runTest {
             val house = StandInHouse()
-            val asked = house.phone("asked")
-            val everyLive = house.phone("every-live")
-            house.phone("neither")
+            val asked = house.phone("asked").also { it.signInAs(Cast.sara) }
+            val tablet = house.phone("asked-tablet").also { it.signInAs(Cast.sara) }
+            val everyLive = house.phone("every-live").also { it.signInAs(Cast.nour) }
+            house.phone("neither").signInAs(Cast.layla)
+            val reciter = house.phone("the-reciter").also { it.signInAs(Cast.reciter) }
             asked.schedule.remind(house.scriptedLive, on = true)
+            // The choice is the person's: their other phone shows it, and nobody else's does.
+            assertTrue(tablet.known().lives.first { it.id == house.scriptedLive }.reminded)
+            assertFalse(everyLive.known().lives.first { it.id == house.scriptedLive }.reminded)
             everyLive.schedule.tellOfEveryLive(true)
+            assertTrue(everyLive.known().everyLive)
+            assertFalse(asked.known().everyLive)
+            // Its reciter asks for every live too: he is not told that the live he began has begun.
+            reciter.schedule.tellOfEveryLive(true)
             house.pass(9.minutes)
             assertTrue(house.pushed.isEmpty(), "ten minutes before, and not sooner")
             house.script.stepTo(LiveScript.BEGINS)
@@ -285,14 +295,67 @@ class StandInTest {
             assertEquals(
                 listOf(
                     Pushed(asked.device, Push.LiveSoon(house.scriptedLive, title, Cast.reciter.name)),
+                    Pushed(tablet.device, Push.LiveSoon(house.scriptedLive, title, Cast.reciter.name)),
                     Pushed(asked.device, Push.LiveBegan(house.scriptedLive, title, Cast.reciter.name)),
+                    Pushed(tablet.device, Push.LiveBegan(house.scriptedLive, title, Cast.reciter.name)),
                     Pushed(everyLive.device, Push.LiveBegan(house.scriptedLive, title, Cast.reciter.name)),
                 ),
                 house.pushed,
             )
             // To the end of the live nothing more is pushed about it: a push never follows the recitation.
             house.script.stepTo(LiveScript.CHAT_CLOSES)
-            assertEquals(3, house.pushed.size)
+            assertEquals(5, house.pushed.size)
+        }
+
+    @Test
+    fun `a visitor is refused a reminder and a phone that is not told of its account is sent none`() = runTest {
+        val house = StandInHouse()
+        val visitor = house.phone("visitor")
+        val refused = Answer.Refused(ScheduleRefusal.NeedsAccount)
+        assertEquals(refused, visitor.schedule.remind(house.scriptedLive, on = true))
+        assertEquals(refused, visitor.schedule.remind(house.scriptedLive, on = false))
+        assertEquals(refused, visitor.schedule.tellOfEveryLive(true))
+        assertFalse(visitor.known().lives.first().reminded)
+        // Signed in, with the account's notices turned off on this phone: the reminder is kept, and nothing is sent.
+        val quiet = house.phone("quiet").also { it.signInAs(Cast.sara) }
+        quiet.notices.want(false)
+        assertEquals(Answer.Done(Unit), quiet.schedule.remind(house.scriptedLive, on = true))
+        house.pass(10.minutes)
+        assertTrue(house.pushed.isEmpty())
+        assertTrue(quiet.known().lives.first { it.id == house.scriptedLive }.reminded)
+    }
+
+    @Test
+    fun `a live is changed and cancelled by whoever set it or an owner and those told it is near are told it is off`() =
+        runTest {
+            val house = StandInHouse()
+            val reciter = house.phone("reciter").also { it.signInAs(Cast.reciter) }
+            val owner = house.phone("owner").also { it.signInAs(Cast.owner) }
+            val member = house.phone("member").also { it.signInAs(Cast.sara) }
+            val live = house.scriptedLive
+            val card = reciter.known().lives.first { it.id == live }
+            val plan = Plan("تلاوة الليل", Portion.Hizb(5), LocalDay(0), minute = 0)
+            val later = house.now + 5.hours
+            assertEquals(Answer.Refused(Refusal.NotTheReciter), member.schedule.change(live, plan, later))
+            assertEquals(Answer.Refused(Refusal.NotTheReciter), member.schedule.cancel(live))
+            assertEquals(Answer.Refused(Refusal.LiveEnded), reciter.schedule.cancel(LiveId("no-such-live")))
+            assertEquals(Answer.Refused(Refusal.HourPassed), reciter.schedule.change(live, plan, house.now))
+            member.schedule.remind(live, on = true)
+            // Told it is near, then moved five hours on: what the phone showed is taken down.
+            house.pass(10.minutes)
+            assertEquals(Answer.Done(Unit), reciter.schedule.change(live, plan, later))
+            val moved = member.known().lives.first { it.id == live }
+            assertEquals(listOf("تلاوة الليل", later, Phase.Scheduled, card.reciter), moved.run { listOf(title, at, phase, this.reciter) })
+            assertTrue(moved.reminded, "a reminder stays with a live that was moved")
+            assertEquals(
+                listOf<Push>(Push.LiveSoon(live, "تلاوة المساء", Cast.reciter.name), Push.LiveOff(live)),
+                house.pushed.map { it.what },
+            )
+            // An owner takes it off the schedule: it is on no phone's, and nobody is told at what was its hour.
+            assertEquals(Answer.Done(Unit), owner.schedule.cancel(live))
+            assertTrue(member.known().lives.none { it.id == live })
+            house.pass(6.hours)
+            assertEquals(2, house.pushed.size)
         }
 
     @Test

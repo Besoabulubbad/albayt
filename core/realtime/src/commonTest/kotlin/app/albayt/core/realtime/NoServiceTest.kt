@@ -5,6 +5,7 @@ import app.albayt.core.live.AccountRefusal
 import app.albayt.core.live.HouseRefusal
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.LocalDay
+import app.albayt.core.live.Moment
 import app.albayt.core.live.PartAccess
 import app.albayt.core.live.PartId
 import app.albayt.core.live.PersonId
@@ -89,6 +90,8 @@ class NoServiceTest {
         assertEquals(unexpected, NoService.schedule.tellOfEveryLive(true))
         val plan = Plan("تلاوة", Portion.Hizb(1), LocalDay(0), 0)
         assertEquals(Answer.Refused(Refusal.NeedsAccount), NoService.schedule.set(plan, null))
+        assertEquals(Answer.Refused(Refusal.NeedsAccount), NoService.schedule.change(live, plan, Moment(1)))
+        assertEquals(Answer.Refused(Refusal.NeedsAccount), NoService.schedule.cancel(live))
         val needsAccount = Answer.Refused(RequestRefusal.NeedsAccount)
         assertEquals(needsAccount, NoService.requests.refresh())
         assertEquals(needsAccount, NoService.requests.begin())

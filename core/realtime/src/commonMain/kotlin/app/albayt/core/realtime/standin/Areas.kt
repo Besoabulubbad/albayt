@@ -13,6 +13,7 @@ import app.albayt.core.live.PartId
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.Plan
+import app.albayt.core.live.PlanAsk
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.RequestAsk
 import app.albayt.core.live.RequestAudience
@@ -28,6 +29,7 @@ import app.albayt.core.live.houseRefusal
 import app.albayt.core.live.nameAsKept
 import app.albayt.core.live.nameRefusal
 import app.albayt.core.live.pictureRefusal
+import app.albayt.core.live.reminderRefusal
 import app.albayt.core.live.voiceRefusal
 import app.albayt.core.realtime.Account
 import app.albayt.core.realtime.Answer
@@ -148,7 +150,10 @@ internal class StandInOwnersPage(
     }
 }
 
-/** The schedule and this phone's reminders. Setting a live is the rules' `openLive`. */
+/**
+ * The schedule, and the reminders of whoever is signed in on this phone. Setting a live is the rules' `openLive`,
+ * changing and cancelling one their `replan`, and who may be reminded their `reminderRefusal`.
+ */
 internal class StandInSchedule(
     private val service: StandInHouse,
     private val phone: StandInPhone,
@@ -158,23 +163,26 @@ internal class StandInSchedule(
     override suspend fun refresh(): Answer<Unit, Nothing> = service.asked(phone) { Answer.Done(Unit) }
 
     override suspend fun remind(live: LiveId, on: Boolean): Answer<Unit, ScheduleRefusal> = service.asked(phone) {
-        val phase = lives[live]?.phase
-        val asked = reminded[live].orEmpty()
-        when {
-            phase == null || phase == Phase.Ended || phase == Phase.AfterChat -> Answer.Refused(
-                ScheduleRefusal.NoSuchLive,
-            )
-            on && phase.running -> Answer.Refused(ScheduleRefusal.AlreadyBegun)
-            else -> {
-                reminded[live] = if (on) asked + phone.device else asked - phone.device
-                Answer.Done(Unit)
-            }
+        val by = phone.asker(this)
+        val refusal = reminderRefusal(by.role, lives[live]?.phase, on)
+        if (refusal != null) {
+            Answer.Refused(refusal)
+        } else {
+            val asked = reminded[live].orEmpty()
+            reminded[live] = if (on) asked + by.id else asked - by.id
+            Answer.Done(Unit)
         }
     }
 
-    override suspend fun tellOfEveryLive(on: Boolean): Answer<Unit, Nothing> = service.asked(phone) {
-        if (on) everyLive += phone.device else everyLive -= phone.device
-        Answer.Done(Unit)
+    override suspend fun tellOfEveryLive(on: Boolean): Answer<Unit, ScheduleRefusal> = service.asked(phone) {
+        val by = phone.asker(this)
+        val refusal = reminderRefusal(by.role, Phase.Scheduled, on)
+        if (refusal != null) {
+            Answer.Refused(refusal)
+        } else {
+            if (on) everyLive += by.id else everyLive -= by.id
+            Answer.Done(Unit)
+        }
     }
 
     override suspend fun set(plan: Plan, at: Moment?): Answer<LiveId, Refusal> = service.asked(phone) {
@@ -183,6 +191,12 @@ internal class StandInSchedule(
             is Opening.Opened -> Answer.Done(opening.state.id)
         }
     }
+
+    override suspend fun change(live: LiveId, plan: Plan, at: Moment): Answer<Unit, Refusal> =
+        service.asked(phone) { replanned(live, phone.asker(this), PlanAsk.Change(plan, at)) }
+
+    override suspend fun cancel(live: LiveId): Answer<Unit, Refusal> =
+        service.asked(phone) { replanned(live, phone.asker(this), PlanAsk.Cancel) }
 }
 
 /**

@@ -158,7 +158,7 @@ class StandInPhone internal constructor(
         scheduleState.value = if (cause != null) {
             ScheduleState.Unknown(cause, lastSchedule)
         } else {
-            ledger.schedule(device).also { lastSchedule = it }
+            ledger.schedule(person?.account?.id).also { lastSchedule = it }
         }
         liveState.value = link(ledger)
         passState.value = ledger.stillGood(passState.value, asker(ledger))
