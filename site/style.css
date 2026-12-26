@@ -166,6 +166,11 @@ li {
   margin-block-end: var(--s8);
 }
 
+/* A numbered list counts in Arabic-Indic digits on an Arabic page, as the app's own numbers do. */
+html[lang="ar"] ol {
+  list-style-type: arabic-indic;
+}
+
 li > ul {
   margin-block-start: var(--s8);
 }
