@@ -4,6 +4,7 @@ import app.albayt.core.common.Cause
 import app.albayt.core.live.Asker
 import app.albayt.core.live.Audience
 import app.albayt.core.live.DeviceId
+import app.albayt.core.live.Holder
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.LiveNumbers
 import app.albayt.core.live.LocalDay
@@ -14,10 +15,15 @@ import app.albayt.core.live.PartId
 import app.albayt.core.live.Plan
 import app.albayt.core.live.Portion
 import app.albayt.core.live.Repeat
+import app.albayt.core.live.RequestAsk
+import app.albayt.core.live.RequestOutcome
 import app.albayt.core.live.Weekday
+import app.albayt.core.live.decideRequest
 import app.albayt.core.live.hears
 import app.albayt.core.realtime.Account
 import app.albayt.core.realtime.Answer
+import app.albayt.core.realtime.RequestForm
+import app.albayt.core.realtime.Said
 import app.albayt.core.realtime.SignInProvider
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -98,6 +104,30 @@ class StandInHouse(
         val by = Asker(reciter.id, reciter.role, DeviceId("script:${reciter.id.value}"))
         val opened = ledger.open(by, plan, Ledger.momentOf(plan)) as? Opening.Opened
         return checkNotNull(opened) { "the rules did not open a live of the stand-in's own schedule" }.state.id
+    }
+
+    /**
+     * [member] has already sent a request to recite, with [said] as what was written in its conversation since: the
+     * person first, then the house and the person in turn. It is what a developer's build starts with, so that
+     * those who answer have a request to answer. Each step is the rules' own, taken as a person takes it; one they
+     * refuse is not forced. Asked before any phone is made.
+     */
+    fun withRequest(member: CastMember, form: RequestForm, said: List<String> = emptyList()): StandInHouse {
+        val person = Holder(member.id, member.role)
+        val house = Holder(Cast.owner.id, Cast.owner.role)
+        val steps = listOf(person to RequestAsk.Start, person to RequestAsk.Send) +
+            said.indices.map { (if (it % 2 == 0) person else house) to RequestAsk.Write }
+        var kept: KeptRequest? = null
+        for ((index, step) in steps.withIndex()) {
+            val (by, ask) = step
+            val done = decideRequest(kept?.request, person, by, ask, ledger.now, ledger.numbers)
+                as? RequestOutcome.Done ?: break
+            val line = said.getOrNull(index - 2)?.let { Said(by.id == member.id, it, ledger.now) }
+            val before = kept ?: KeptRequest(done.request, form)
+            kept = before.copy(request = done.request, conversation = before.conversation + listOfNotNull(line))
+            ledger.requests[member.id] = kept
+        }
+        return this
     }
 
     /**

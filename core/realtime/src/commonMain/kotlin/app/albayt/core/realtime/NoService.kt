@@ -70,6 +70,7 @@ object NoService : Realtime {
     override val requests: RecitingRequests = object : RecitingRequests {
         private val needsAccount = Answer.Refused(RequestRefusal.NeedsAccount)
         override val state: StateFlow<RequestsState> = MutableStateFlow(RequestsState())
+        override suspend fun refresh() = needsAccount
         override suspend fun begin() = needsAccount
         override suspend fun write(form: RequestForm) = needsAccount
         override suspend fun send() = needsAccount

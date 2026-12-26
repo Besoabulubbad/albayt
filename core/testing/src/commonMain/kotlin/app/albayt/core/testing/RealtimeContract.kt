@@ -165,7 +165,7 @@ object RealtimeContract {
             housePromises.needing(OWN + Area.House) +
             schedulePromises.needing(EVERY) +
             unreachablePromises.needing(OWN) +
-            requestPromises.needing(OWN + Area.House + Area.Requests + Area.Voice) +
+            requestPromises.needing(OWN + Area.Requests) +
             livePromises.needing(EVERY)
 
     /** The promises a house with [areas] is held to: those that need nothing it does not have. */
@@ -591,7 +591,13 @@ private val requestPromises = listOf(
         member.requests.say(me, "مساء الجمعة").done()
         val conversation = assertNotNull(member.requests.state.value.mine).conversation
         assertEquals(listOf("متى يناسبك؟", "مساء الجمعة"), conversation.map { it.text })
-        assertEquals(listOf(senior.me().id, me), conversation.map { it.by })
+        // A line says which side wrote it, and never who.
+        assertEquals(listOf(false, true), conversation.map { it.byThePerson })
+        // Asking again changes nothing that is so, for either side.
+        assertEquals(Answer.Done(Unit), member.requests.refresh())
+        assertEquals(Answer.Done(Unit), senior.requests.refresh())
+        assertEquals(conversation, assertNotNull(member.requests.state.value.mine).conversation)
+        assertTrue(member.requests.state.value.served && senior.requests.state.value.served)
         assertEquals(conversation, assertNotNull(senior.requests.state.value.toAnswer).single().conversation)
         // Words with nothing in them are a fault of the app, not a reason of the rules.
         assertEquals(Answer.Failed(Cause.Unexpected), member.requests.say(me, "   "))
@@ -606,8 +612,13 @@ private val requestPromises = listOf(
         member.requests.send().done()
         assertEquals(RequestState.Accepted, owner.requests.accept(me).done().request.state)
         assertEquals(Role.Reciter, member.me().role)
-        val line = assertNotNull(owner.house.state.value.record).first().change
-        assertEquals(listOf(owner.me().id, me, Role.Member, Role.Reciter), listOf(line.by, line.of, line.from, line.to))
+        if (has(Area.House)) {
+            val line = assertNotNull(owner.house.state.value.record).first().change
+            assertEquals(
+                listOf(owner.me().id, me, Role.Member, Role.Reciter),
+                listOf(line.by, line.of, line.from, line.to),
+            )
+        }
         assertEquals(RequestState.Accepted, assertNotNull(member.requests.state.value.mine).request.state)
         assertEquals(RequestRefusal.Over, owner.requests.decline(me).refusalOrNull())
         // He holds a role now, and a person holds one.
@@ -659,7 +670,7 @@ private val requestPromises = listOf(
         // At once after taking one back, another may begin.
         assertTrue(member.requests.begin().done().conversation.isEmpty())
     },
-    Promise("the room is opened by those who answer, and entered by them and the person alone") {
+    Promise("the room is opened by those who answer, and entered by them and the person alone", setOf(Area.Voice)) {
         val member = phone(Who.Member)
         val senior = phone(Who.SeniorModerator)
         val moderator = phone(Who.Moderator)

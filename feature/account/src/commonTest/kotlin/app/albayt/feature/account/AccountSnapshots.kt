@@ -117,7 +117,7 @@ internal val accountSnapshots = listOf(
     SnapshotCase("what_we_keep_before_read") { WhatWeKeepScreen(WhatWeKeepUiState(counts = true), {}) },
     SnapshotCase("what_we_keep_nothing_counted") { WhatWeKeepScreen(WhatWeKeepUiState(counts = false, true), {}) },
     SnapshotCase("sources", fullMatrix = true) { SourcesScreen({}) },
-) + signedInSnapshots + houseSnapshots
+) + signedInSnapshots + houseSnapshots + recitingSnapshots
 
 private val running = AppVersion(1000, "1.0")
 private val release =

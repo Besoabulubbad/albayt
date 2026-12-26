@@ -2,7 +2,7 @@
 
 What «البيت» collects about its use, and how that becomes decisions (ADR [0008](../adr/0008-analytics-and-crash-reporting.md), [0020](../adr/0020-analytics-v7.md), [0039](../adr/0039-usage-data-v10.md)). It exists so the app can be improved from what people do, without waiting for a report or a review. **Every event the app sends is listed here, and each answers a question below. No question, no event.** What Firebase adds by itself is listed too. Owned by the analysis agent (`.claude/agents/analytics-analyst.md`); changed only through a reviewed PR.
 
-- **Status:** v3.16, 2026-12-26 (v3 of 2026-12-23, amended sixteen times: "Changes in v3.1" to "Changes in v3.16"), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
+- **Status:** v3.17, 2026-12-26 (v3 of 2026-12-23, amended seventeen times: "Changes in v3.1" to "Changes in v3.17"), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
 
 ## What we want to know
 
@@ -231,7 +231,7 @@ The words of a search that found nothing are the clearest sign of what people lo
 
 | Parameter | Events | Values |
 |---|---|---|
-| `screen_name` | `screen_view` | `main`, `moon`, `moon_month`, `moon_crescent`, `moon_moments`, `moon_sun`, `moon_why`, `moon_now`, `index`, `search`, `advanced_search`, `reader`, `study`, `similar_verses`, `reading_settings`, `downloads`, `collections`, `collection`, `note`, `dhikr`, `radio`, `stations`, `radio_settings`, `live`, `live_people`, `live_ended`, `account`, `my_questions`, `settings`, `appearance_settings`, `text_form_settings`, `moon_settings`, `sign_in`, `feedback`, `rules`, `about`, `sources`, `what_we_keep`, `blocked`, `picture` |
+| `screen_name` | `screen_view` | `main`, `moon`, `moon_month`, `moon_crescent`, `moon_moments`, `moon_sun`, `moon_why`, `moon_now`, `index`, `search`, `advanced_search`, `reader`, `study`, `similar_verses`, `reading_settings`, `downloads`, `collections`, `collection`, `note`, `dhikr`, `radio`, `stations`, `radio_settings`, `live`, `live_people`, `live_ended`, `account`, `my_questions`, `settings`, `appearance_settings`, `text_form_settings`, `moon_settings`, `sign_in`, `feedback`, `rules`, `about`, `sources`, `what_we_keep`, `blocked`, `picture`, `reciting_request` |
 | `screen_name` | `screen_state` | any `screen_name` of the row above, or `shelf` |
 | `from` | `screen_view` | any `screen_name` (the screen that led here), or `launch`, `notification`, `widget`, `shortcut`, `link`, `dock`, `back` |
 | `from` | `search` | `index`, `reader`, `shelf`, `widget`, `shortcut` |
@@ -352,6 +352,16 @@ Kept current with every version that changes it; the dated sections after it say
 - **Not yet:** the player's `media_control` (the owner, 25 December 2026: it waits for the radio's stage; until then nothing measures whether people reach for a control on the pages where the dock no longer shows, ADR 0051), and the live's events, come as their screens are built in the new look; `permission_answer` is owed where a leave is asked; `search_zero` waits for its separate place. Nothing is sent on the iPhone.
 - **The account's pages (v3.15), for a person who is offered the sign-in** (since v3.16: in the handed-out Android app, a person who chose «النسخ المبكرة»; before it, no published build)**:** `screen_view` of `sign_in` (حسابي under the sheet of the sign-in, which the main page's «دخول» opens), of `picture` and of `rules`; `sign_in_prompt` `account` each time that sheet opens; `sign_in_result` (`done`, `cancel`, `error`; `google`, `apple`) for each sign-in that ends; `screen_state` of `sign_in` (`offline`, `error`), once in a visit. A person who holds a role sends none of them from the moment they are signed in, their own `sign_in_result` included.
 - **A person who signs in and holds a role is not counted from that moment** (rule 6; since v3.16 the session is real on Android for people who chose the app's early versions, and the owners' list names the owners at their sign-in). A phone nobody is signed in on is counted like any other, the owner's own too, unless its switch is off. `signed_in` is still said as `no` by every phone, and the three `open_` properties as `no`.
+
+## Changes in v3.17 (26 December 2026, with the request to recite)
+
+**Not yet read by the analysis agent.** One value of `screen_name` was added. No event and no parameter was added or taken away.
+
+- **`reciting_request`** is «طلبك أن تتلو», the page of a signed-in member's own request to become a reciter (ADR 0054; [screens/account.md](../specs/screens/account.md), "The request to recite"). It is a `screen_view` that phones send and can be a `from`, like any other screen; it is opened from حسابي, so its door is `account`. It says how many people open the page, and whether they come back to it.
+- **Nothing of a request is an event:** not that one was begun, written, sent, answered or taken back, not a line of its conversation, and no word of any of it (rules 2 and 3). The page has one name through all of the request's states, so the counts cannot tell a person who is writing from one who was declined.
+- **Who sends it.** A member of the Android app that is handed out as a file, who chose «النسخ المبكرة» and signed in: nobody else is offered the page. A person whose request was accepted holds a role from that moment and is not counted (rule 6), so the page is counted for people who hold none.
+- **The two pages of those who answer** («طلبات التلاوة», and one request) have no `screen_name`, like the owner's pages: only an owner and a «مشرف أول» see them, and nothing is sent on the way into them, through them or between them.
+- **Open, for the analysis agent:** whether the page needs a `screen_state` for its dead ends (no connection as it opens, a request that could not be sent). None was added: `screen_state` has no value for this screen, and adding one changes what is sent.
 
 ## Changes in v3.16 (26 December 2026, with the real sign-in on Android)
 

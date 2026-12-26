@@ -40,6 +40,8 @@ import app.albayt.core.navigation.HouseAccountsKey
 import app.albayt.core.navigation.HouseKey
 import app.albayt.core.navigation.HousePersonKey
 import app.albayt.core.navigation.HouseRecordKey
+import app.albayt.core.navigation.HouseRequestKey
+import app.albayt.core.navigation.HouseRequestsKey
 import app.albayt.core.navigation.MoonCrescentKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.MoonMomentsKey
@@ -55,6 +57,7 @@ import app.albayt.core.navigation.PictureKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.RadioSettingsKey
+import app.albayt.core.navigation.RecitingRequestKey
 import app.albayt.core.navigation.RulesKey
 import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsKey
@@ -64,6 +67,7 @@ import app.albayt.core.navigation.SignInKey
 import app.albayt.core.navigation.SourcesKey
 import app.albayt.core.navigation.WhatWeKeepKey
 import app.albayt.core.navigation.appNavSerializersModule
+import app.albayt.core.realtime.RequestForm
 import app.albayt.core.realtime.standInModule
 import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.StandInHouse
@@ -499,16 +503,14 @@ class DockJourneyTest {
         SignInKey -> Place(Walk.WayIn, listOf(Step(SIGN_IN)), landmark = "ادخل لتسأل وتشارك", dock = false)
         RulesKey -> signedIn("البيت للقرآن وذكر الله.", RULES)
         PictureKey -> signedIn("حرف اسمك", "صورتك")
+        // A member's own request to recite (ADR 0054); its answering is an owner's, in «إدارة البيت».
+        RecitingRequestKey -> signedIn("اطلب أن تتلو في البيت", "اطلب أن تتلو")
         HouseKey, HouseAccountsKey, is HousePersonKey, HouseRecordKey -> ownersPlace(key)
+        HouseRequestsKey, is HouseRequestKey -> ownersPlace(key)
         SettingsKey -> account("الخصوصية", Step(ACCOUNT), Step(SETTINGS))
         // The pages of الإعدادات, each known by a choice that only its own page offers.
         SettingsAppearanceKey -> account("فاتح", Step(ACCOUNT), Step(SETTINGS), Step("المظهر"))
-        SettingsTextFormKey -> account(
-            "نص مشكول",
-            Step(ACCOUNT),
-            Step(SETTINGS),
-            Step("عرض الآيات وأسماء السور"),
-        )
+        SettingsTextFormKey -> account("نص مشكول", Step(ACCOUNT), Step(SETTINGS), Step("عرض الآيات وأسماء السور"))
         SettingsMoonKey -> account("من البدر", Step(ACCOUNT), Step(SETTINGS), Step(MOON))
         AboutKey -> account("بيت هادئ للقرآن والذكر. غير ربحي ، بلا إعلانات.", Step(ACCOUNT), Step("عن البيت"))
         SourcesKey -> account(
@@ -534,6 +536,8 @@ class DockJourneyTest {
         HouseAccountsKey -> owner("ملّاك", HOUSE_ACCOUNTS)
         is HousePersonKey -> owner("الدور", HOUSE_ACCOUNTS, "عبد الله الأمين")
         HouseRecordKey -> owner("كل دور يُعطى أو يُزال يُكتب هنا: لمن ، ومن قِبل من ، ومتى.", "سجل التغييرات")
+        HouseRequestsKey -> owner("تنتظر ردًّا", REQUESTS)
+        is HouseRequestKey -> owner("اعتذر", REQUESTS, ASKED)
         else -> error("$key is no page of the owner's")
     }
 
@@ -545,6 +549,11 @@ class DockJourneyTest {
             val phone = house.phone(PHONE)
             phone.session.signOut()
             phone.signInAs(Cast.owner)
+            // A member asked to recite, from a phone of their own: the owner has a request to open.
+            val asker = house.phone("asker").also { it.signInAs(Cast.nour) }
+            asker.requests.begin()
+            asker.requests.write(RequestForm(wouldRecite = ASKED))
+            asker.requests.send()
         }
         compose.waitForIdle()
     }
@@ -767,6 +776,10 @@ class DockJourneyTest {
         const val SETTINGS = "الإعدادات"
         const val HOUSE = "إدارة البيت"
         const val HOUSE_ACCOUNTS = "الحسابات والأدوار"
+        const val REQUESTS = "طلبات التلاوة"
+
+        /** What the member who asks to recite wrote first: the words their row is known by. */
+        const val ASKED = "جزء عمّ ، لمن يبدأ الحفظ"
         const val FIRST_SURAH = "الفاتحة"
 
         /** The main page's row that opens ذِكر, and the title of the radio's card on that page. */
@@ -851,6 +864,8 @@ class DockJourneyTest {
                             type == NoteKey::class.java -> NoteKey(surah = 1, fromAyah = 2, toAyah = 2)
                             // A person's page cannot be without its person: the walk reaches it through a row.
                             type == HousePersonKey::class.java -> HousePersonKey(number = "")
+                            // Nor can a request without whose it is: the walk reaches it through its row.
+                            type == HouseRequestKey::class.java -> HouseRequestKey(person = "")
                             else -> type.getDeclaredConstructor().newInstance()
                         }
                         keys += made as AppNavKey

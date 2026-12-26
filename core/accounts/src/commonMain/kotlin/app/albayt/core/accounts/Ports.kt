@@ -2,6 +2,7 @@ package app.albayt.core.accounts
 
 import app.albayt.core.common.Cause
 import app.albayt.core.realtime.Account
+import app.albayt.core.realtime.RequestForm
 import kotlinx.serialization.json.JsonObject
 
 // What the session, the account and the owner's page need of the phone and of Firebase, as four narrow things. The
@@ -110,4 +111,14 @@ internal interface KeptSession {
      * connection, and it goes with the account: [keep] with null forgets it too.
      */
     var record: String?
+
+    /**
+     * What [person] is writing to ask to become a reciter (ADR 0054), or null when this phone keeps nothing of
+     * theirs. It is kept here until it is sent: a request still being written is its person's alone. It is kept by
+     * whose it is, so that nobody who signs in on the same phone afterwards is given another person's words.
+     */
+    fun draft(person: String): RequestForm?
+
+    /** Keeps [form] as what [person] is writing, or forgets it with null. False when the phone could not write it. */
+    fun keepDraft(person: String, form: RequestForm?): Boolean
 }

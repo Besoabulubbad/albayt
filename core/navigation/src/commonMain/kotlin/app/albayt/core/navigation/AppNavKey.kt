@@ -84,6 +84,24 @@ sealed interface MoonPageKey : AppNavKey
 @Serializable data object HouseRecordKey : AppNavKey
 
 /**
+ * «طلبك أن تتلو» (ADR 0054; no frame draws it): a member's own request to become a reciter, from the page that
+ * says what is asked, through its writing and its conversation, to its answer. Opened from the row of حسابي.
+ */
+@Serializable data object RecitingRequestKey : AppNavKey
+
+/**
+ * «طلبات التلاوة»: the requests to become a reciter, for those who may give that role (an owner, a «مشرف أول»).
+ * The service says whom it is for; the page shows nothing to anyone else.
+ */
+@Serializable data object HouseRequestsKey : AppNavKey
+
+/**
+ * One request to become a reciter, as those who answer see it. [person] is the service's own name for whose it is
+ * (a person has one request at a time); the key holds nothing else, and the page asks the service for the rest.
+ */
+@Serializable data class HouseRequestKey(val person: String) : AppNavKey
+
+/**
  * الإعدادات (A3): a short list of rows, each of which opens the page of one place's settings, with the update's row
  * (U7) under them (owner, 26 December 2026).
  */

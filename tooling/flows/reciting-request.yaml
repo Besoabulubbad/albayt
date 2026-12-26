@@ -1,0 +1,139 @@
+# The request to become a reciter, as a member has it (ADR 0054; docs/specs/screens/account.md, "The request to
+# recite"): the row of حسابي, the page that says what a request is, the five questions, what is typed found again
+# after leaving, the request sent, a line written in its conversation, and the request taken back after the one
+# question.
+#
+# IT NEEDS A DEVELOPER'S BUILD THAT BINDS THE STAND-IN FOR THE SERVICE, WITH A MEMBER BEHIND «تابع بحساب Apple».
+# No published build offers the request, and this flow fails on one at its first line. Install the build first:
+#   ./gradlew :app:android:installDirectDebug -Palbayt.standIn=sara
+# and run it by its name, tooling/flows/run.sh reciting-request. It is tagged `developer`, and `run.sh` with no name
+# leaves such flows out. What those who answer have is another build's: reciting-requests.yaml.
+#
+# In that build the stand-in runs the service's real rules, every request waits six tenths of a second, and nothing
+# is kept once the app's process ends, so the flow always begins signed out and with no request (docs/specs/
+# realtime.md, "The stand-in in a developer's build"). Words are typed in Latin letters, as the other flows type.
+# An empty field says «إجابتك», so the first of them is always the next question with no answer.
+appId: app.albayt
+tags:
+  - developer
+---
+- launchApp
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+
+# A member signs in, and is offered to ask.
+- tapOn: "دخول"
+- tapOn: "تابع بحساب Apple"
+- assertVisible: "سارة"
+- assertVisible: "اطلب أن تتلو"
+- assertVisible: "اكتب طلبك ، ويقرؤه الملّاك والمشرف الأول"
+- takeScreenshot: shots/reciting-row
+- tapOn: "اطلب أن تتلو"
+
+# What a request is, before anything is asked.
+- assertVisible: "اطلب أن تتلو في البيت"
+- assertVisible: "لا يصلك تنبيه بالرد أو برسالة بعد: تجدهما هنا حين تفتح البيت."
+- takeScreenshot: shots/reciting-intro
+- tapOn: "ابدأ الطلب"
+
+# The five questions, each with why it is asked. Three are answered, and the page is left.
+- assertVisible: "ماذا تحب أن تتلو ، ولمن؟"
+- assertVisible: "ليُعرف أي بث يناسب تلاوتك ، ومن يحضره."
+- takeScreenshot: shots/reciting-questions
+- tapOn:
+    text: "إجابتك"
+    index: 0
+- inputText: "Juz Amma, for beginners"
+- hideKeyboard
+- tapOn:
+    text: "إجابتك"
+    index: 0
+- inputText: "To recite for those who follow"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "بأي رواية تتلو؟"
+- tapOn:
+    text: "إجابتك"
+    index: 0
+- inputText: "Hafs"
+- hideKeyboard
+- back
+- assertVisible: "طلبك أن تتلو"
+- assertVisible: "لم يُرسل بعد"
+- takeScreenshot: shots/reciting-row-writing
+
+# Found again as it was left. It is not sent before every question has words.
+- tapOn: "طلبك أن تتلو"
+- assertVisible: "Juz Amma, for beginners"
+- scrollUntilVisible:
+    element: "أجب عن الأسئلة الخمسة ليُرسل الطلب."
+- assertVisible: "Hafs"
+- tapOn:
+    text: "إجابتك"
+    index: 0
+- inputText: "At the mosque, weekly"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "يُرسل مع طلبك توقيت هاتفك: .*"
+- tapOn:
+    text: "إجابتك"
+    index: 0
+- inputText: "Friday evenings"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "أرسل الطلب"
+- assertNotVisible: "أجب عن الأسئلة الخمسة ليُرسل الطلب."
+- takeScreenshot: shots/reciting-written
+- tapOn: "أرسل الطلب"
+
+# Sent: where it stands, and that nothing tells the phone of an answer yet.
+- assertVisible: "أُرسل طلبك"
+- assertVisible: "يقرؤه الملّاك والمشرف الأول. لا يصلك تنبيه بالرد أو برسالة بعد: تجدهما هنا حين تفتح البيت."
+- takeScreenshot: shots/reciting-sent
+- scrollUntilVisible:
+    element: "رسالتك"
+- assertVisible: "لا رسالة بعد."
+- tapOn: "رسالتك"
+- inputText: "Salam"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "أرسل"
+- tapOn: "أرسل"
+- scrollUntilVisible:
+    element: "أنت ، .*"
+    direction: UP
+- assertVisible: "Salam"
+- takeScreenshot: shots/reciting-talked
+- back
+- assertVisible: "في محادثة"
+
+# Taken back after the one question: «ليس الآن» changes nothing, the other answer deletes it at once.
+- tapOn: "طلبك أن تتلو"
+- assertVisible: "طلبك في محادثة"
+- scrollUntilVisible:
+    element: "اسحب الطلب"
+- tapOn: "اسحب الطلب"
+- assertVisible: "تسحب طلبك؟"
+- assertVisible: "يُحذف الطلب ومحادثته فورًا ، ولا يُستعاد شيء منهما. وتستطيع أن تطلب من جديد متى شئت."
+- takeScreenshot: shots/reciting-take-back
+- tapOn: "ليس الآن"
+- assertNotVisible: "تسحب طلبك؟"
+- tapOn: "اسحب الطلب"
+- tapOn:
+    text: "اسحب الطلب"
+    index: 1
+- assertVisible: "اطلب أن تتلو في البيت"
+- assertVisible: "حُذف طلبك وما كُتب فيه"
+- takeScreenshot: shots/reciting-taken-back
+- back
+- assertVisible: "اطلب أن تتلو"
+
+# Out again.
+- tapOn: "خروج"
+- tapOn:
+    text: "خروج"
+    index: 1
+- assertVisible: "دخول"

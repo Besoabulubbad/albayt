@@ -7,9 +7,11 @@ import app.albayt.core.live.HouseRefusal
 import app.albayt.core.live.Moment
 import app.albayt.core.navigation.HouseAccountsKey
 import app.albayt.core.navigation.HouseRecordKey
+import app.albayt.core.navigation.HouseRequestsKey
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.House
 import app.albayt.core.realtime.HouseState
+import app.albayt.core.realtime.RecitingRequests
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SessionState
 import app.albayt.core.ui.ScreenViewModel
@@ -35,8 +37,9 @@ class HouseViewModel(
     private val session: Session,
     private val house: House,
     private val clock: AppClock,
+    private val requests: RecitingRequests,
 ) : ScreenViewModel<HouseUiState, HouseIntent, HouseEffect>(
-    shown(session.state.value, house.state.value, refused = null, clock),
+    shown(session.state.value, house.state.value, refused = null, clock).copy(requests = waiting(requests.state.value)),
 ) {
 
     /** The service's own no, when it came as an answer: it holds until the seam says something new. */
@@ -53,11 +56,13 @@ class HouseViewModel(
                 val was = currentState.closed
                 if (now != seen) refused = null
                 seen = now
-                setState { shown(who, state, refused, clock).copy(accounts = accounts) }
+                setState { shown(who, state, refused, clock).copy(accounts = accounts, requests = requests) }
                 // The page became this person's: what it shows is asked for.
                 if (was != null && currentState.closed == null) count()
             }
         }
+        // The requests to recite that wait: the row's line follows them, and they are asked for with the count.
+        launch { requests.state.collect { state -> setState { copy(requests = waiting(state)) } } }
         count()
     }
 
@@ -67,6 +72,7 @@ class HouseViewModel(
             HouseIntent.Shown -> if (shownOnce) count() else shownOnce = true
             HouseIntent.OpenAccounts -> open(HouseEffect.Open(HouseAccountsKey))
             HouseIntent.OpenRecord -> open(HouseEffect.Open(HouseRecordKey))
+            HouseIntent.OpenRequests -> if (currentState.requests != null) open(HouseEffect.Open(HouseRequestsKey))
         }
     }
 
@@ -77,6 +83,8 @@ class HouseViewModel(
 
     private fun count() {
         if (currentState.closed != null) return
+        // Nothing tells a phone of a new request yet: it is asked for, quietly. What was known stays if it cannot be.
+        if (currentState.requests != null) launch { requests.refresh() }
         counting?.cancel()
         // A count that is known stays while it is asked again.
         if (currentState.accounts !is AccountsCount.Known) setState { copy(accounts = AccountsCount.Asking) }

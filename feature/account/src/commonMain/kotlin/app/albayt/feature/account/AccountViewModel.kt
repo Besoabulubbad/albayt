@@ -11,22 +11,28 @@ import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.live.AccountRefusal
 import app.albayt.core.live.AccountRules
+import app.albayt.core.live.RequestState
+import app.albayt.core.live.Role
 import app.albayt.core.live.deleteRefusal
 import app.albayt.core.live.nameAsKept
 import app.albayt.core.live.nameRefusal
 import app.albayt.core.navigation.AboutKey
 import app.albayt.core.navigation.PictureKey
+import app.albayt.core.navigation.RecitingRequestKey
 import app.albayt.core.navigation.RulesKey
 import app.albayt.core.navigation.SettingsKey
 import app.albayt.core.navigation.WhatWeKeepKey
 import app.albayt.core.realtime.Account
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.OwnAccount
+import app.albayt.core.realtime.RecitingRequests
+import app.albayt.core.realtime.RequestsState
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SessionRefusal
 import app.albayt.core.realtime.SessionState
 import app.albayt.core.realtime.SignInProvider
 import app.albayt.core.ui.ScreenViewModel
+import kotlinx.coroutines.flow.combine
 import kotlinx.datetime.LocalDate
 
 /**
@@ -61,6 +67,7 @@ class AccountViewModel(
     private val session: Session,
     private val account: OwnAccount,
     private val analytics: Analytics,
+    private val requests: RecitingRequests,
 ) : ScreenViewModel<AccountUiState, AccountIntent, AccountEffect>(firstState(session.state.value, signInOpen)) {
 
     /** How many sign-ins in a row failed: the second says more than the first. */
@@ -72,7 +79,12 @@ class AccountViewModel(
 
     init {
         if (currentState.signIn != null) analytics.log(AnalyticsEvent.SignInPrompt(SignInReason.Account))
+        setState { copy(reciting = recitingRow(session.state.value, requests.state.value)) }
         launch { session.state.collect(::follow) }
+        // The row of the request to recite follows who is there and where their request stands.
+        launch {
+            combine(session.state, requests.state, ::recitingRow).collect { row -> setState { copy(reciting = row) } }
+        }
     }
 
     @Suppress("CyclomaticComplexMethod") // one line for each thing the page can be asked: the list is the point
@@ -83,6 +95,8 @@ class AccountViewModel(
             AccountIntent.OpenAbout -> sendEffect(AccountEffect.Open(AboutKey))
             AccountIntent.OpenRules -> sendEffect(AccountEffect.Open(RulesKey))
             AccountIntent.OpenWhatWeKeep -> sendEffect(AccountEffect.Open(WhatWeKeepKey))
+            AccountIntent.OpenReciting ->
+                if (currentState.reciting != null) sendEffect(AccountEffect.Open(RecitingRequestKey))
             AccountIntent.OpenPicture -> openPicture()
             AccountIntent.AskSignIn -> askSignIn()
             is AccountIntent.SignIn -> signIn(intent.with)
@@ -396,5 +410,22 @@ class AccountViewModel(
         fun firstName(given: String?) = NameSheet(first = true, text = typedOf(given.orEmpty()))
 
         fun typedOf(text: String): String = text.take(AccountRules.LONGEST_NAME)
+    }
+}
+
+/**
+ * The row of the request to recite, as the seam says who is there and what they have (ADR 0054): a member with no
+ * role is offered to ask; a person with a request, answered or not, is shown it; a visitor, a person who has not
+ * chosen a name yet, a person who holds a role and has no request, and anyone in a build whose service keeps no
+ * requests have no row.
+ */
+internal fun recitingRow(session: SessionState, state: RequestsState): RecitingRow? {
+    val who = (session as? SessionState.SignedIn)?.account ?: return null
+    if (!state.served || who.name == null) return null
+    val mine = state.mine?.request?.state?.takeIf { it != RequestState.TakenBack }
+    return when {
+        mine != null -> RecitingRow.Mine(mine)
+        who.role == Role.Member -> RecitingRow.Ask
+        else -> null
     }
 }

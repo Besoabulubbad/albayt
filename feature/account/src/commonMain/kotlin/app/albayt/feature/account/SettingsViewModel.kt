@@ -10,6 +10,7 @@ import app.albayt.core.domain.MonthCountChoice
 import app.albayt.core.domain.MoonReminderSettings
 import app.albayt.core.navigation.HouseAccountsKey
 import app.albayt.core.navigation.HouseKey
+import app.albayt.core.navigation.HouseRequestsKey
 import app.albayt.core.navigation.RadioSettingsKey
 import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsMoonKey
@@ -20,6 +21,8 @@ import app.albayt.core.platform.LastCheck
 import app.albayt.core.platform.Reminders
 import app.albayt.core.realtime.House
 import app.albayt.core.realtime.HouseState
+import app.albayt.core.realtime.RecitingRequests
+import app.albayt.core.realtime.RequestsState
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SessionState
 import app.albayt.core.ui.ScreenViewModel
@@ -55,11 +58,13 @@ class SettingsViewModel(
     radio: DeviceRadioChoices,
     session: Session,
     house: House,
+    private val requests: RecitingRequests,
 ) : ScreenViewModel<SettingsUiState, SettingsIntent, SettingsEffect>(
     SettingsUiState(
         update = UpdateRow(updates.running, updates.supported),
         signedIn = session.state.value is SessionState.SignedIn,
         house = wayOf(house.state.value),
+        requests = requestsOf(house.state.value, requests.state.value),
     ),
 ) {
 
@@ -97,6 +102,15 @@ class SettingsViewModel(
         }
         // The row on top follows the person's role, as the service says it: given or taken, it comes or goes.
         launch { house.state.collect { state -> setState { copy(house = wayOf(state)) } } }
+        // The requests to recite, for one who answers them and has no owner's page: the row follows the role too.
+        launch {
+            combine(house.state, requests.state, ::requestsOf).collect { waiting ->
+                val came = currentState.requests == null && waiting != null
+                setState { copy(requests = waiting) }
+                // Nothing tells a phone of a new request yet: it is asked for once the row is this person's.
+                if (came) launch { requests.refresh() }
+            }
+        }
         launch {
             combine(
                 updates.state,
@@ -113,6 +127,7 @@ class SettingsViewModel(
         when (intent) {
             SettingsIntent.Back -> sendEffect(SettingsEffect.Back)
             SettingsIntent.OpenHouse -> openHouse()
+            SettingsIntent.OpenRequests -> openRequests()
             SettingsIntent.OpenAppearance -> sendEffect(SettingsEffect.Open(SettingsAppearanceKey))
             SettingsIntent.OpenTextForm -> sendEffect(SettingsEffect.Open(SettingsTextFormKey))
             SettingsIntent.OpenMoon -> sendEffect(SettingsEffect.Open(SettingsMoonKey))
@@ -145,6 +160,11 @@ class SettingsViewModel(
         }
     }
 
+    /** «طلبات التلاوة», for the one who has the row. */
+    private fun openRequests() {
+        if (currentState.requests != null) sendEffect(SettingsEffect.Open(HouseRequestsKey))
+    }
+
     private fun checkedAt(last: LastCheck): CheckedAt = if (last.reached) {
         val at = last.at.toLocalDateTime(clock.timeZone)
         CheckedAt.At(at.time, at.date, clock.today())
@@ -159,5 +179,12 @@ class SettingsViewModel(
             state.finds -> HouseWay.Roles
             else -> null
         }
+
+        /**
+         * An owner finds the requests to recite on the owner's page. Anyone else who answers them (a «مشرف أول»)
+         * has no such page, and finds them here.
+         */
+        fun requestsOf(house: HouseState, requests: RequestsState): Int? =
+            if (house.browses) null else waiting(requests)
     }
 }

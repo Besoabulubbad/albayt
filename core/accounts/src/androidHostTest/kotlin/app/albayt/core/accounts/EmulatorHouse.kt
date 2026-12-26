@@ -15,6 +15,7 @@ import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.House
 import app.albayt.core.realtime.OwnAccount
 import app.albayt.core.realtime.Realtime
+import app.albayt.core.realtime.RecitingRequests
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SignInProvider
 import app.albayt.core.realtime.valueOrNull
@@ -26,6 +27,7 @@ import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.patch
@@ -39,6 +41,7 @@ import io.ktor.http.isSuccess
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -64,6 +67,7 @@ internal const val PROJECT = "demo-albayt"
 private const val HOST = "127.0.0.1"
 private const val AUTH_PORT = 9109
 private const val STORE = "http://$HOST:8180/v1/projects/$PROJECT/databases/(default)/documents"
+private const val EMULATOR = "http://$HOST:8180/emulator/v1/projects/$PROJECT/databases/(default)"
 private const val AUTH = "http://$HOST:$AUTH_PORT/identitytoolkit.googleapis.com/v1/projects/$PROJECT"
 internal const val FUNCTIONS = "http://$HOST:5101/$PROJECT/${HttpFunctions.REGION}"
 
@@ -109,7 +113,7 @@ internal class MadeUpSheet(var person: Person?) : ProviderSheet {
  * The functions, with a service that can be made not to answer, each time by a real exchange: a request to an
  * address nothing listens at, a function the emulator does not have, a request the function itself calls wrong.
  */
-internal class Wire(client: HttpClient) : Functions {
+internal class Wire(client: HttpClient, private val now: () -> Long) : Functions {
     var failing: Cause? = null
     val connected: suspend () -> Boolean = { failing != Cause.Offline }
     private val there = HttpFunctions(client, FUNCTIONS, connected)
@@ -118,8 +122,15 @@ internal class Wire(client: HttpClient) : Functions {
     /** Every request that reached the functions, as it left the phone: the function, and what was asked of it. */
     val asked = CopyOnWriteArrayList<Pair<String, JsonObject>>()
 
+    /**
+     * Every request carries the house's moment, which the functions read in the emulator alone (`trial.now`), so
+     * that a week or a month can pass in a test.
+     */
+    private fun JsonObject.atTheHousesMoment() =
+        JsonObject(this + ("trial" to buildJsonObject { put("now", now()) }))
+
     override suspend fun ask(function: String, pass: String, asked: JsonObject): Asked = when (failing) {
-        null -> there.ask(function, pass, asked).also { this.asked += function to asked }
+        null -> there.ask(function, pass, asked.atTheHousesMoment()).also { this.asked += function to asked }
         Cause.Offline, Cause.Lost -> nowhere.ask(function, pass, asked)
         Cause.Service -> there.ask("noSuchFunction", pass, asked)
         Cause.Unexpected -> there.ask(function, pass, buildJsonObject { put("ask", "no-such-ask") })
@@ -172,11 +183,30 @@ internal class EmulatorPhone(
 /** The emulators as a house: its phones, and what only the administrator can do or see. */
 internal class EmulatorHouse(private val scope: CoroutineScope) : ContractWorld {
     private val http = HttpClient(OkHttp)
-    val wire = Wire(http)
+
+    /** How far the house's clock is ahead of this Mac's: time passes when a test says so ([pass]). */
+    private var ahead = Duration.ZERO
+
+    /** The moment it is in the house. */
+    fun now(): Long = System.currentTimeMillis() + ahead.inWholeMilliseconds
+
+    val wire = Wire(http, ::now)
     private val run = UUID.randomUUID().toString().take(RUN)
     private var phones = 0
 
-    override val areas: Set<Area> = setOf(Area.Session, Area.Account, Area.House)
+    /** The session, the account, the owner's page and the requests to recite have something real behind them. */
+    override val areas: Set<Area> = setOf(Area.Session, Area.Account, Area.House, Area.Requests)
+
+    init {
+        // A house begins with nothing in its database: what an earlier test left (a request that an owner of this
+        // one would be given to answer) is taken away, by the emulator's own way of emptying itself.
+        if (emulatorsAsked()) {
+            runBlocking {
+                val answer = http.delete("$EMULATOR/documents") { header(HttpHeaders.Authorization, ADMIN) }
+                check(answer.status.isSuccess()) { "the database was not emptied: ${answer.status}" }
+            }
+        }
+    }
 
     /** Nothing is asked of the service for a person who has not signed in (ADR 0057). */
     override val tellsVisitors: Boolean = false
@@ -288,9 +318,51 @@ internal class EmulatorHouse(private val scope: CoroutineScope) : ContractWorld 
             override suspend fun setPart(part: PartId, access: PartAccess): Answer<Unit, HouseRefusal> =
                 real.house.setPart(part, access).told()
         }
+
+        /** A step of a request to recite changes what its other side reads, at that side's next asking. */
+        override val requests: RecitingRequests = object : RecitingRequests by real.requests {
+            override suspend fun send() = real.requests.send().told()
+            override suspend fun takeBack() = real.requests.takeBack().told()
+            override suspend fun say(of: PersonId, text: String) = real.requests.say(of, text).told()
+            override suspend fun accept(of: PersonId) = real.requests.accept(of).told()
+            override suspend fun decline(of: PersonId, with: String?) = real.requests.decline(of, with).told()
+            override suspend fun openRoom(of: PersonId, open: Boolean) = real.requests.openRoom(of, open).told()
+        }
     }
 
-    override suspend fun pass(time: Duration) = error("no promise asked of this house needs time to pass")
+    /**
+     * Time passes in the house, and the day's sweep runs at the moment it has come to. Every request carries the
+     * house's moment ([Wire]), which the functions read in the emulator alone.
+     */
+    override suspend fun pass(time: Duration) {
+        ahead += time
+        val asked = buildJsonObject {
+            putJsonObject("data") {
+                put("ask", "sweep")
+                put("now", now())
+            }
+        }
+        val answer = http.post("$FUNCTIONS/trialClock") {
+            contentType(ContentType.Application.Json)
+            setBody(asked.toString())
+        }
+        check(answer.status.isSuccess()) { "the sweep did not run: ${answer.status}" }
+        // What time brought (a request swept thirty days after its answer) reaches a phone at its next asking.
+        started.forEach { it.accounts.refresh() }
+    }
+
+    /** The role of the account [id], written in its record as the administrator. */
+    suspend fun role(id: String, role: Role) {
+        val fields = buildJsonObject {
+            putJsonObject("fields") { putJsonObject("role") { put("stringValue", role.name) } }
+        }
+        val answer = http.patch("$STORE/accounts/$id?updateMask.fieldPaths=role") {
+            header(HttpHeaders.Authorization, ADMIN)
+            contentType(ContentType.Application.Json)
+            setBody(fields.toString())
+        }
+        check(answer.status.isSuccess()) { "the role was not written: ${answer.status}" }
+    }
 
     override suspend fun failWith(cause: Cause?) {
         wire.failing = cause

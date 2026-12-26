@@ -38,7 +38,7 @@ class AccountDeleteViewModelTest {
     private val sent = RecordingSink()
 
     private fun viewModel(session: Session = phone.session, account: OwnAccount = phone.account) =
-        AccountViewModel(false, session, account, Analytics(sent))
+        AccountViewModel(false, session, account, Analytics(sent), NoService.requests)
 
     private fun TestScope.settle() = testScheduler.advanceUntilIdle()
 
@@ -120,7 +120,8 @@ class AccountDeleteViewModelTest {
                 val house = StandInHouse()
                 val phone = house.phone(PHONE)
                 phone.signInAs(Cast.sara)
-                val page = AccountViewModel(false, phone.session, phone.account, Analytics(RecordingSink()))
+                val page =
+                    AccountViewModel(false, phone.session, phone.account, Analytics(RecordingSink()), phone.requests)
                 house.failWith(cause)
                 page.onIntent(AccountIntent.AskDelete)
                 page.onIntent(AccountIntent.AnswerDelete(delete = true))

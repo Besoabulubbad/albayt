@@ -104,6 +104,7 @@ internal fun Ledger.requestsState(account: Account?): RequestsState {
         } else {
             null
         },
+        served = true,
     )
 }
 

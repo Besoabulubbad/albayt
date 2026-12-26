@@ -1,11 +1,11 @@
 # `:core:accounts`
 
-The first real side of the seam to the service, on Android: the session, the person's own account, and roles with
-the owner's page, on Firebase (ADR 0054, ADR 0057). Everything else of the seam it answers as a build with no
-service does.
+The first real side of the seam to the service, on Android: the session, the person's own account, roles with the
+owner's page, and the request to become a reciter, on Firebase (ADR 0054, ADR 0057). Everything else of the seam it
+answers as a build with no service does.
 
 - `commonMain`: the rules (`AccountsOnFirebase` for the session and the account, `HouseOnFirebase` for roles and
-  the owner's page) over four narrow things (`Ports.kt`: the provider's sheet, the sign-in, the functions, what the
+  the owner's page, `RequestsOnFirebase` for the request to recite) over four narrow things (`Ports.kt`: the provider's sheet, the sign-in, the functions, what the
   phone keeps), and the requests to the functions (`HttpFunctions`). No library of Firebase's is named here.
 - `androidMain`: what answers the four on Android (Firebase Authentication, Credential Manager with Google's id
   library, a small file of the app's own), and `accountsModule`, which the handed-out app binds.
@@ -29,8 +29,11 @@ firebase/emulator.sh "cd ../.. && ./gradlew :core:accounts:testAndroidHostTest -
 `firebase/emulator.sh` gives its command a newer Java than Gradle is run with on this Mac; set `JAVA_HOME` back
 inside the command if the build asks for it.
 
-- `EmulatorContractTest`: the seam's contract for the three areas this module answers (17 promises).
+- `EmulatorContractTest`: the seam's contract for the four areas this module answers (23 promises).
+- `EmulatorRequestFlowTest`: a request to recite from its first word to the role, its decline and a week, its
+  taking back, and its sweep after thirty days.
 - `EmulatorFlowTest`: the sign-in from its first press to its end.
 - `EmulatorHouseTest`: the owner's pages' own steps through the seam, and what the function itself sends to whom.
-- `EmulatorHouse`: the emulators as a house for the three. There is no listener, so after each change it has
-  every other phone return to the app, which is when a phone asks again.
+- `EmulatorHouse`: the emulators as a house for the four. There is no listener, so after each change it has
+  every other phone return to the app, which is when a phone asks again. It begins with an empty database, and
+  time passes in it when a test says so.

@@ -393,4 +393,141 @@
     <string name="record_day_year">%1$s %2$s %3$s</string>
     <string name="record_empty">لا تغيير بعد</string>
     <string name="record_empty_text">كل دور يُعطى أو يُزال يُكتب هنا: لمن ، ومن قِبل من ، ومتى.</string>
+
+    <!-- The request to become a reciter (ADR 0054). No frame of the design draws it: every word here is
+         engineering's, in the manner of design/v10/COPY.md, and is listed in docs/design-requests.md for the owner.
+         No line follows a person's gender, and a name stands after a colon, as its person wrote it. -->
+    <!-- The row of حسابي, for a member; and, once there is a request, its name and where it stands -->
+    <string name="reciting_ask">اطلب أن تتلو</string>
+    <string name="reciting_ask_about">اكتب طلبك ، ويقرؤه الملّاك والمشرف الأول</string>
+    <string name="reciting_title">طلبك أن تتلو</string>
+    <string name="reciting_row_writing">لم يُرسل بعد</string>
+    <string name="reciting_row_sent">أُرسل ، ولم يُردّ عليه بعد</string>
+    <string name="reciting_row_talked">في محادثة</string>
+    <string name="reciting_row_accepted">قُبل</string>
+    <string name="reciting_row_declined">اعتُذر عنه</string>
+    <!-- With no request: what one is, before «ابدأ الطلب» -->
+    <string name="reciting_intro_title">اطلب أن تتلو في البيت</string>
+    <string name="reciting_intro_text">القارئ يتلو القرآن في بث البيت لمن يحضر. تكتب طلبك بكلماتك ، فيقرؤه الملّاك والمشرف الأول ، ويكتبون إليك هنا.</string>
+    <string name="reciting_intro_1">خمسة أسئلة ، وتحت كل سؤال لماذا نسأله. لا رقم هاتف ولا عنوان ولا وثيقة.</string>
+    <string name="reciting_intro_2">يُحفظ ما تكتبه على هاتفك وأنت تكتب ، ولا يقرؤه أحد قبل أن ترسله.</string>
+    <string name="reciting_intro_3">لا يصلك تنبيه بالرد أو برسالة بعد: تجدهما هنا حين تفتح البيت.</string>
+    <string name="reciting_intro_4">يُحذف الطلب ومحادثته بعد ثلاثين يومًا من الرد ، وفورًا إن سحبته.</string>
+    <string name="reciting_begin">ابدأ الطلب</string>
+    <string name="reciting_beginning">جارٍ البدء</string>
+    <string name="reciting_begin_failed">تعذّر بدء الطلب</string>
+    <!-- The five questions, each with why it is asked -->
+    <string name="reciting_q_would">ماذا تحب أن تتلو ، ولمن؟</string>
+    <string name="reciting_q_would_why">ليُعرف أي بث يناسب تلاوتك ، ومن يحضره.</string>
+    <string name="reciting_q_looking">ما الذي تبحث عنه في التلاوة هنا؟</string>
+    <string name="reciting_q_looking_why">ليُعرف هل يعطيك البيت ما تريده.</string>
+    <string name="reciting_q_riwayah">بأي رواية تتلو؟</string>
+    <string name="reciting_q_riwayah_why">لتُكتب روايتك مع بثك ، فيعرفها من يسمع.</string>
+    <string name="reciting_q_before">ماذا تلوت لغيرك من قبل؟</string>
+    <string name="reciting_q_before_why">ليُعرف ما اعتدته: مسجد ، أو حلقة ، أو بث ، أو لا شيء بعد. ولا يُشترط شيء منها.</string>
+    <string name="reciting_q_times">أي الأيام والساعات تناسبك؟</string>
+    <string name="reciting_q_times_why">ليُعرف أي أوقات البث تناسبك.</string>
+    <!-- %1$s is the phone's time zone as the phone names it, in Latin letters: «Asia/Amman» -->
+    <string name="reciting_zone">يُرسل مع طلبك توقيت هاتفك: %1$s ، ليُفهم أي ساعة تقصد.</string>
+    <string name="reciting_answer">إجابتك</string>
+    <!-- %1$s and %2$s are how much is written and how much may be: «٣٨ / ٢٠٠٠» -->
+    <string name="reciting_count">%1$s / %2$s</string>
+    <string name="reciting_send">أرسل الطلب</string>
+    <string name="reciting_send_incomplete">أجب عن الأسئلة الخمسة ليُرسل الطلب.</string>
+    <string name="reciting_sending">جارٍ الإرسال</string>
+    <string name="reciting_send_failed">تعذّر إرسال الطلب</string>
+    <string name="reciting_draft_failed">تعذّر حفظ ما كتبت</string>
+    <string name="reciting_discard">احذف ما كتبت</string>
+    <string name="reciting_discard_title">تحذف ما كتبت؟</string>
+    <string name="reciting_discard_text">يُحذف ما كتبته في هذا الطلب ، ولا يُستعاد.</string>
+    <!-- Sent, and not answered -->
+    <string name="reciting_sent">أُرسل طلبك</string>
+    <string name="reciting_talked">طلبك في محادثة</string>
+    <!-- %1$s is when: «اليوم ، ٩:١٢ ص», «أمس ، ٧:٠٥ م», «٢١ ديسمبر» -->
+    <string name="reciting_sent_at">أُرسل %1$s.</string>
+    <string name="reciting_talked_at">آخر رسالة %1$s.</string>
+    <string name="reciting_open_text">يقرؤه الملّاك والمشرف الأول. لا يصلك تنبيه بالرد أو برسالة بعد: تجدهما هنا حين تفتح البيت.</string>
+    <string name="reciting_take_back">اسحب الطلب</string>
+    <string name="reciting_take_back_title">تسحب طلبك؟</string>
+    <string name="reciting_take_back_text">يُحذف الطلب ومحادثته فورًا ، ولا يُستعاد شيء منهما. وتستطيع أن تطلب من جديد متى شئت.</string>
+    <string name="reciting_taking_back">جارٍ الحذف</string>
+    <string name="reciting_take_back_failed">تعذّر حذف الطلب</string>
+    <string name="reciting_taken_back">حُذف طلبك وما كُتب فيه</string>
+    <!-- Answered -->
+    <string name="reciting_accepted">قُبل طلبك</string>
+    <string name="reciting_accepted_text">قُبل %1$s ، وصار لك دور القارئ.</string>
+    <string name="reciting_declined">اعتُذر عن طلبك</string>
+    <string name="reciting_declined_at">اعتُذر عنه %1$s.</string>
+    <string name="reciting_declined_with">كُتب لك مع الاعتذار:</string>
+    <!-- %1$s is a day: «٢ يناير» -->
+    <string name="reciting_again_on">تستطيع أن تطلب من جديد من يوم %1$s.</string>
+    <string name="reciting_again_now">تستطيع أن تطلب من جديد الآن. حين تبدأ طلبًا جديدًا يُحذف هذا الطلب ومحادثته.</string>
+    <string name="reciting_again">اطلب من جديد</string>
+    <string name="reciting_kept">يبقى الطلب ومحادثته هنا ثلاثين يومًا من الرد ، ثم يُحذفان.</string>
+    <string name="reciting_failed">تعذّر فتح الطلب</string>
+    <string name="reciting_stale">تعذّر التحديث</string>
+    <!-- What was written, and the conversation -->
+    <string name="reciting_written">ما كتبته</string>
+    <string name="reciting_zone_sent">توقيت الهاتف: %1$s</string>
+    <string name="reciting_no_answer">لم يُكتب شيء</string>
+    <string name="conversation">المحادثة</string>
+    <string name="conversation_you">أنت</string>
+    <string name="conversation_house">البيت</string>
+    <string name="conversation_empty">لا رسالة بعد.</string>
+    <string name="conversation_over">أُجيب عن الطلب ، فلا يُكتب في محادثته بعدها.</string>
+    <string name="conversation_field">رسالتك</string>
+    <string name="conversation_field_note">نص فقط. تُقرأ حين يُفتح البيت ، فلا تنبيه بها بعد.</string>
+    <string name="conversation_send">أرسل</string>
+    <string name="conversation_sending">جارٍ الإرسال</string>
+    <string name="conversation_failed">لم تُرسل الرسالة</string>
+    <!-- The rules' own reasons (`RequestRefusal`), each in its sentence -->
+    <string name="request_refused_role">لك دور في البيت ، والطلب لمن لا دور له.</string>
+    <string name="request_refused_not_yours">هذا الطلب ليس لك أن تراه.</string>
+    <string name="request_refused_answers">يجيب عن الطلبات المالك والمشرف الأول ، لا غيرهما.</string>
+    <string name="request_refused_person">يكتب الطلب ويرسله ويسحبه من طلب ، لا غيره.</string>
+    <string name="request_refused_one">لك طلب قائم ، ولا يُفتح طلبان معًا.</string>
+    <string name="request_refused_not_yet">لم يمضِ أسبوع على الاعتذار بعد.</string>
+    <string name="request_refused_none">لم يعد هذا الطلب موجودًا.</string>
+    <string name="request_refused_not_sent">لم يُرسل هذا الطلب بعد.</string>
+    <string name="request_refused_over">انتهى هذا الطلب: أُجيب عنه أو سُحب ، فلا يُغيَّر فيه شيء.</string>
+    <string name="request_refused_role_not_given">لم يُقبل الطلب: قواعد البيت لا تعطي هذا الحساب دور القارئ الآن.</string>
+    <string name="request_refused_already">هو كذلك الآن.</string>
+    <!-- «طلبات التلاوة», for those who may give the reciter's role: the row, the list, one request -->
+    <string name="requests_title">طلبات التلاوة</string>
+    <string name="requests_waiting_zero">لا طلب ينتظر ردًّا</string>
+    <string name="requests_waiting_one">طلب واحد ينتظر ردًّا</string>
+    <string name="requests_waiting_two">طلبان ينتظران ردًّا</string>
+    <string name="requests_waiting_few">%1$s طلبات تنتظر ردًّا</string>
+    <string name="requests_waiting_many">%1$s طلبًا ينتظر ردًّا</string>
+    <string name="requests_waiting_other">%1$s طلب ينتظر ردًّا</string>
+    <string name="requests_open">تنتظر ردًّا</string>
+    <string name="requests_answered">أُجيب عنها</string>
+    <string name="requests_empty">لا طلب بعد</string>
+    <string name="requests_empty_text">حين يطلب عضو أن يتلو يظهر طلبه هنا. ولا يصلك تنبيه به بعد: تجده حين تفتح هذه الصفحة.</string>
+    <string name="requests_failed">تعذّر عرض الطلبات</string>
+    <string name="requests_row_sent">أُرسل %1$s</string>
+    <string name="requests_row_talked">في محادثة ، آخر رسالة %1$s</string>
+    <string name="requests_row_accepted">قُبل %1$s</string>
+    <string name="requests_row_declined">اعتُذر عنه %1$s</string>
+    <string name="request_title">طلب تلاوة</string>
+    <string name="request_form">الطلب</string>
+    <string name="request_accepted_at">قُبل هذا الطلب %1$s.</string>
+    <string name="request_declined_at">اعتُذر عن هذا الطلب %1$s.</string>
+    <string name="request_declined_with">كُتب مع الاعتذار:</string>
+    <string name="request_gone">لم يعد هذا الطلب موجودًا</string>
+    <string name="request_gone_text">سُحب ، أو مضى ثلاثون يومًا على الرد عليه.</string>
+    <string name="request_accept">اقبل</string>
+    <!-- %1$s is the name the person chose, as they wrote it, after a colon -->
+    <string name="request_accept_title">تقبل طلب: %1$s؟</string>
+    <string name="request_accept_text">يصير لهذا الحساب دور القارئ فورًا ، ويُكتب ذلك في سجل التغييرات. ولا يُكتب في المحادثة بعدها.</string>
+    <string name="request_accepting">جارٍ القبول</string>
+    <string name="request_accept_failed">تعذّر القبول</string>
+    <string name="request_decline">اعتذر</string>
+    <string name="request_decline_title">تعتذر عن طلب: %1$s؟</string>
+    <string name="request_decline_text">يقرأ من طلب اعتذارك حين يفتح البيت ، ويمكن الطلب من جديد بعد أسبوع. ولا يُكتب في المحادثة بعدها.</string>
+    <string name="request_decline_field">جملة لمن طلب ، إن شئت</string>
+    <string name="request_decline_note">تُقرأ مع الاعتذار. اتركها فارغة إن لم تشأ.</string>
+    <string name="request_declining">جارٍ الإرسال</string>
+    <string name="request_decline_failed">تعذّر الاعتذار</string>
+    <string name="request_no">تراجع</string>
 </resources>

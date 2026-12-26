@@ -13,6 +13,7 @@ import app.albayt.core.realtime.NoService
 import app.albayt.core.realtime.OwnAccount
 import app.albayt.core.realtime.OwnAccountState
 import app.albayt.core.realtime.Realtime
+import app.albayt.core.realtime.RecitingRequests
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SessionRefusal
 import app.albayt.core.realtime.SessionState
@@ -61,6 +62,10 @@ import kotlinx.serialization.json.put
  *   in"): to everyone else the session is a build's with no service, state for state. A person who is signed in
  *   stays so whatever [early] says.
  *
+ * **The request to become a reciter** is the third area with something real behind it ([RequestsOnFirebase]): asked
+ * of the function `house` with the same pass, and following who is signed in. What is being written is kept on the
+ * phone, with the session ([KeptSession.draft]).
+ *
  * [connected] is the phone's own word on whether it has a connection; [scope] carries the quiet work.
  */
 @Suppress("TooManyFunctions") // the session's three requests, the account's three, and the steps they share
@@ -107,12 +112,23 @@ internal class AccountsOnFirebase(
     private val ownersPage = HouseOnFirebase(signed, kept)
     override val house: House get() = ownersPage
 
+    /** The requests to recite, asked of `house` as whoever is signed in. */
+    private val requestsSide = RequestsOnFirebase(
+        me = { signedIn()?.account },
+        ask = { what -> ask(HOUSE, what) },
+        drafts = kept,
+        ended = { gate.withLock { if (signedIn() != null) forgetThisPhone() } },
+        roleGiven = { ownersPage.roleGiven() },
+    )
+    override val requests: RecitingRequests get() = requestsSide
+
     init {
         val account = keptAccount()
         sessionState = MutableStateFlow(account?.let { SessionState.SignedIn(it) } ?: signedOut())
         accountState = MutableStateFlow(OwnAccountState(account))
         // What the role holds of the house, as the phone last had it: an owner's pages are theirs from this moment.
         ownersPage.show(account, account?.let { ownersPage.asKept() })
+        requestsSide.follow(account)
         scope.launch {
             early.collect { on ->
                 if (wayIn.value != on) {
@@ -153,6 +169,7 @@ internal class AccountsOnFirebase(
         ownersPage.show(account, known)
         sessionState.value = account?.let { SessionState.SignedIn(it, firstName.takeIf { _ -> it.name == null }) }
             ?: signedOut()
+        requestsSide.follow(account)
     }
 
     private fun signedIn(): SessionState.SignedIn? = sessionState.value as? SessionState.SignedIn
@@ -183,9 +200,11 @@ internal class AccountsOnFirebase(
         }
 
         override suspend fun deleteAccount(): Answer<Unit, AccountRefusal> = gate.withLock {
-            if (signedIn() == null) return Answer.Refused(AccountRefusal.NeedsAccount)
+            val mine = signedIn()?.account ?: return Answer.Refused(AccountRefusal.NeedsAccount)
             when (val asked = ask(ACCOUNT, DELETE)) {
                 is Asked.Done -> {
+                    // What the person was writing on this phone goes with the account.
+                    requestsSide.forget(mine.id)
                     forgetThisPhone()
                     Answer.Done(Unit)
                 }
@@ -230,6 +249,9 @@ internal class AccountsOnFirebase(
      * another phone, a line the record gained and an account deleted elsewhere all arrive this way. A service that
      * cannot be asked changes nothing: the phone keeps what it last knew, and no failure is said for a question
      * nobody asked.
+     *
+     * The requests to recite are asked for after it, as quietly: nothing tells a phone of an answer, a message or
+     * a new request, so this is when a person learns of one without opening its page.
      */
     suspend fun refresh() {
         // A phone nobody is signed in on asks the service nothing (ADR 0057).
@@ -250,6 +272,7 @@ internal class AccountsOnFirebase(
                 is Answer.Failed -> Unit
             }
         }
+        if (signedIn() != null) requestsSide.refresh()
     }
 
     // The sign-in, from the sheet to an account.
@@ -290,6 +313,8 @@ internal class AccountsOnFirebase(
         withContext(NonCancellable) {
             when (val entered = enter()) {
                 is Answer.Done -> if (keepAndShow(entered.value, firstName, ownersPage.known(entered.value))) {
+                    // Their request to recite, if they have one, is asked for quietly once they are signed in.
+                    scope.launch { requestsSide.refresh() }
                     entered
                 } else {
                     // The account cannot be kept on this phone: a sign-in that would be lost at the next start.
@@ -411,6 +436,9 @@ internal class AccountsOnFirebase(
     private companion object {
         /** The function of the session's and the account's requests (`firebase/functions/src/accounts/`). */
         const val ACCOUNT = "account"
+
+        /** The function a request to recite is asked of (`firebase/functions/src/accounts/requests.ts`). */
+        const val HOUSE = "house"
 
         val ENTER = buildJsonObject { put("ask", "enter") }
         val DELETE = buildJsonObject { put("ask", "delete") }

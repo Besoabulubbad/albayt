@@ -5,9 +5,14 @@ import app.albayt.core.live.Holder
 import app.albayt.core.live.HouseAsk
 import app.albayt.core.live.Moment
 import app.albayt.core.live.PersonId
+import app.albayt.core.live.ReciterRequest
+import app.albayt.core.live.RequestAsk
+import app.albayt.core.live.RequestOutcome
+import app.albayt.core.live.RequestState
 import app.albayt.core.live.Role
 import app.albayt.core.live.RoleOutcome
 import app.albayt.core.live.changeRole
+import app.albayt.core.live.decideRequest
 import app.albayt.core.live.houseRefusal
 import app.albayt.core.live.nameAsKept
 import app.albayt.core.live.nameRefusal
@@ -15,11 +20,13 @@ import app.albayt.core.live.pictureRefusal
 import app.albayt.core.live.seesEmails
 import app.albayt.core.live.seesFullNames
 import app.albayt.core.realtime.Account
+import app.albayt.core.realtime.RequestForm
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
@@ -141,6 +148,8 @@ internal class FakeService : SignIns, Functions {
     @Suppress("CyclomaticComplexMethod", "ReturnCount") // the function's own asks, one line each
     override suspend fun ask(function: String, pass: String, asked: JsonObject): Asked {
         val ask = (asked["ask"] as JsonPrimitive).content
+        // The requests to recite are listed apart ([houseAsks]), so that what the owner's page asks stays its own.
+        if (function == "house" && (ask == "request" || ask == "requests")) return aRequest(pass, asked)
         asks += "$function.$ask"
         this.asked += asked
         failing?.let { return it }
@@ -172,6 +181,108 @@ internal class FakeService : SignIns, Functions {
             }
             else -> Asked.Failed(Cause.Unexpected)
         }
+    }
+
+    // ---- `house`: the requests to recite, answered by the shared rules as the function answers them.
+
+    /** A request as the service keeps it: where it stands, its words, and its conversation by its lines' names. */
+    class KeptRequest(var state: ReciterRequest, var form: JsonObject?, var sentence: String? = null) {
+        val said = LinkedHashMap<String, JsonObject>()
+    }
+
+    val requests = HashMap<String, KeptRequest>()
+
+    /** What reached `house`, each as its ask, its step and whatever else it carried. */
+    val houseAsks = ArrayList<JsonObject>()
+    var houseFailing: Asked? = null
+
+    /** How many answers of `house` are lost on the way, after the service did what was asked. */
+    var answersLost = 0
+
+    @Suppress("CyclomaticComplexMethod", "ReturnCount") // the function's own steps, one line each
+    private fun aRequest(pass: String, asked: JsonObject): Asked {
+        houseAsks += asked
+        houseFailing?.let { return it }
+        if (pass.substringAfter('#').toInt() < freshFrom) return Asked.Unknown(noAccount = false)
+        val by = pass.substringBefore('#')
+        val asker = records[by] ?: return Asked.Unknown(noAccount = true)
+        val me = Holder(PersonId(by), Role.valueOf(asker.role))
+        if ((asked["ask"] as JsonPrimitive).content == "requests") {
+            val answers = me.role.givesTheRecitersRole
+            return Asked.Done(
+                buildJsonObject {
+                    put("mine", requests[by]?.let { page(by, it) } ?: JsonNull)
+                    if (answers) {
+                        putJsonArray("toAnswer") {
+                            requests.filter { it.key != by && it.value.state.state != RequestState.BeingWritten }
+                                .entries.sortedByDescending { it.value.state.since }
+                                .forEach { add(page(it.key, it.value)) }
+                        }
+                    } else {
+                        put("toAnswer", JsonNull)
+                    }
+                },
+            )
+        }
+        val step = (asked["step"] as JsonPrimitive).content
+        val whose = (asked["person"] as? JsonPrimitive)?.content ?: by
+        val person = Holder(PersonId(whose), Role.valueOf(records[whose]?.role ?: "Member"))
+        val kept = requests[whose]
+        val ask = REQUEST_ASKS.getValue(step)
+        val outcome = decideRequest(kept?.state, person, me, ask, Moment(now))
+        if (outcome is RequestOutcome.Refused) return Asked.Refused(outcome.why.name)
+        outcome as RequestOutcome.Done
+        val line = (asked["id"] as? JsonPrimitive)?.content
+        // A line already written under the same name is one line: nothing is written a second time.
+        if (line == null || kept?.said?.containsKey(line) != true) keep(whose, by == whose, ask, outcome, asked)
+        if (answersLost > 0) {
+            answersLost -= 1
+            return Asked.Failed(Cause.Lost)
+        }
+        return Asked.Done(
+            buildJsonObject {
+                put("state", outcome.request.state.name)
+                put("page", requests[whose]?.let { page(whose, it) } ?: JsonNull)
+            },
+        )
+    }
+
+    /** What the function writes once the rules granted a step. */
+    private fun keep(whose: String, own: Boolean, ask: RequestAsk, outcome: RequestOutcome.Done, asked: JsonObject) {
+        val next = when (ask) {
+            RequestAsk.Start -> KeptRequest(outcome.request, asked["form"] as? JsonObject)
+            else -> requests.getValue(whose).also { it.state = outcome.request }
+        }
+        if (ask == RequestAsk.Send) (asked["form"] as? JsonObject)?.let { next.form = it }
+        if (ask == RequestAsk.Decline) next.sentence = (asked["text"] as? JsonPrimitive)?.content
+        if (ask == RequestAsk.Write) {
+            val line = (asked["id"] as? JsonPrimitive)?.content ?: "line-${next.said.size}"
+            next.said[line] = buildJsonObject {
+                put("side", if (own) "person" else "answer")
+                put("text", (asked["text"] as JsonPrimitive).content)
+                put("at", now)
+            }
+        }
+        // "Accepting gives the role through the same function that gives any role, so it is written in the record."
+        outcome.role?.let {
+            records.getValue(whose).role = it.to.name
+            lines += Line(it.by.value, it.of.value, it.from.name, it.to.name, now)
+        }
+        if (outcome.request.state == RequestState.TakenBack) requests -= whose else requests[whose] = next
+    }
+
+    private fun page(whose: String, kept: KeptRequest) = buildJsonObject {
+        val person = records.getValue(whose)
+        put("person", whose)
+        put("name", person.name)
+        put("picture", person.picture)
+        put("memberSince", person.since)
+        put("state", kept.state.state.name)
+        put("since", kept.state.since.ms)
+        put("roomOpen", kept.state.roomOpen)
+        put("form", kept.form ?: buildJsonObject { })
+        putJsonArray("said") { kept.said.values.forEach { add(it) } }
+        put("sentence", kept.sentence)
     }
 
     private fun done(record: Record, renew: Boolean = false) = Asked.Done(
@@ -315,6 +426,20 @@ internal class FakeService : SignIns, Functions {
     companion object {
         const val FIRST_NUMBER = 48_217_730
         const val SINCE = 20_813
+
+        /** The steps of a request, by the words the function takes (`rules.REQUEST_ASKS`). */
+        val REQUEST_ASKS: Map<String, RequestAsk> = mapOf(
+            "Start" to RequestAsk.Start,
+            "Send" to RequestAsk.Send,
+            "Write" to RequestAsk.Write,
+            "OpenRoom" to RequestAsk.OpenRoom,
+            "CloseRoom" to RequestAsk.CloseRoom,
+            "EnterRoom" to RequestAsk.EnterRoom,
+            "Accept" to RequestAsk.Accept,
+            "Decline" to RequestAsk.Decline,
+            "TakeBack" to RequestAsk.TakeBack,
+        )
+
         const val A_MINUTE = 60_000L
 
         /** The parts as the function has them until an owner says otherwise. */
@@ -330,6 +455,18 @@ internal class FakeService : SignIns, Functions {
 internal class FakeKept(private var account: Account? = null, override var wayIn: Boolean = true) : KeptSession {
     var full = false
     var writes = 0
+
+    /** What is being written on this phone, and by whom. */
+    var draft: Pair<String, RequestForm>? = null
+
+    override fun draft(person: String): RequestForm? = draft?.takeIf { it.first == person }?.second
+
+    override fun keepDraft(person: String, form: RequestForm?): Boolean {
+        if (form == null && draft?.first != person) return true
+        if (full) return false
+        draft = form?.let { person to it }
+        return true
+    }
 
     /** How often the record was written, apart from the account's own writes. */
     var recordWrites = 0

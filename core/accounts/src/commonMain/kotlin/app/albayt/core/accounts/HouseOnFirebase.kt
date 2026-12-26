@@ -207,6 +207,17 @@ internal class HouseOnFirebase(
         return people(me, HouseAsk.Find, hows(sought).map { how -> finding(how, sought) })
     }
 
+    /**
+     * A role was given by another way than this page: a request to recite was accepted (ADR 0054), which gives the
+     * role through the rule that gives any role. The record gained its line, so an owner's is asked for again, and
+     * the state has that line before the answer is given.
+     */
+    suspend fun roleGiven() {
+        val me = signed.account ?: return
+        if (houseRefusal(me.role, HouseAsk.ReadRecord) != null) return
+        recordAsked()?.let { lines -> recorded(me, lines) }
+    }
+
     override suspend fun setRole(of: PersonId, to: Role): Answer<RoleChange, RoleRefusal> {
         val me = signed.account ?: return Answer.Refused(aVisitorGives(of, to))
         return when (val asked = signed.ask(HOUSE, giving(of, to))) {

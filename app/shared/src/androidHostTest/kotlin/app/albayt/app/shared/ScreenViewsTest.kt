@@ -14,6 +14,8 @@ import app.albayt.core.navigation.HouseAccountsKey
 import app.albayt.core.navigation.HouseKey
 import app.albayt.core.navigation.HousePersonKey
 import app.albayt.core.navigation.HouseRecordKey
+import app.albayt.core.navigation.HouseRequestKey
+import app.albayt.core.navigation.HouseRequestsKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.MoonMonthKey
 import app.albayt.core.navigation.MoonRemindersKey
@@ -24,6 +26,7 @@ import app.albayt.core.navigation.PictureKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.RadioSettingsKey
+import app.albayt.core.navigation.RecitingRequestKey
 import app.albayt.core.navigation.RulesKey
 import app.albayt.core.navigation.SearchDoor
 import app.albayt.core.navigation.SettingsAppearanceKey
@@ -304,7 +307,8 @@ class ScreenViewsTest {
      */
     @Test
     fun the_owners_pages_have_no_name_and_nothing_is_sent_from_them() {
-        val pages = listOf(HouseKey, HouseAccountsKey, HousePersonKey("48217730"), HouseRecordKey)
+        val requests = listOf(HouseRequestsKey, HouseRequestKey("sara"))
+        val pages = listOf(HouseKey, HouseAccountsKey, HousePersonKey("48217730"), HouseRecordKey) + requests
         pages.forEach { assertNull(screenName(it), "$it") }
 
         val views = ScreenViews(Analytics(sent))
@@ -318,6 +322,11 @@ class ScreenViewsTest {
         views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey))
         views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey, HouseRecordKey))
         views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey))
+        // The requests to recite, and one of them (ADR 0054): the pages of those who answer.
+        views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey, HouseRequestsKey))
+        views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey, HouseRequestsKey, HouseRequestKey("sara")))
+        views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey, HouseRequestsKey))
+        views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey))
         assertEquals(before, sent.events)
         // Back out of it, to a screen that has a name: the way back, which names no screen.
         views.moved(listOf(HomeKey, AccountKey, SettingsKey))
@@ -329,6 +338,8 @@ class ScreenViewsTest {
         assertEquals("sign_in", screenName(SignInKey)?.code)
         assertEquals("picture", screenName(PictureKey)?.code)
         assertEquals("rules", screenName(RulesKey)?.code)
+        // A member's own request to recite (tracking plan v3.17): a screen with a name, opened from حسابي.
+        assertEquals("reciting_request", screenName(RecitingRequestKey)?.code)
 
         val views = ScreenViews(Analytics(sent))
         views.moved(listOf(HomeKey))
@@ -336,6 +347,8 @@ class ScreenViewsTest {
         views.moved(listOf(HomeKey, SignInKey, PictureKey))
         views.moved(listOf(HomeKey, SignInKey))
         views.moved(listOf(HomeKey, SignInKey, RulesKey))
+        views.moved(listOf(HomeKey, SignInKey))
+        views.moved(listOf(HomeKey, SignInKey, RecitingRequestKey))
         assertEquals(
             listOf(
                 "screen_view{screen_name=main, from=launch}",
@@ -343,6 +356,8 @@ class ScreenViewsTest {
                 "screen_view{screen_name=picture, from=sign_in}",
                 "screen_view{screen_name=sign_in, from=back}",
                 "screen_view{screen_name=rules, from=sign_in}",
+                "screen_view{screen_name=sign_in, from=back}",
+                "screen_view{screen_name=reciting_request, from=sign_in}",
             ),
             sent.events,
         )

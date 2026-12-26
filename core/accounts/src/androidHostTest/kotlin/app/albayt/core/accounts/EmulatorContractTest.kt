@@ -51,14 +51,14 @@ class EmulatorContractTest {
 
     @Test
     fun the_promises_asked_are_the_ones_the_page_names() {
-        // The seven of the session, the three of the account, the six of the owner's page, and the service that
-        // cannot be asked.
+        // The seven of the session, the three of the account, the six of the owner's page, the service that cannot
+        // be asked, and six of the seven of the request to recite: the seventh is its room, which needs the voice.
         assertEquals(PROMISES, RealtimeContract.askedOf(AREAS).size)
         assertEquals(AREAS, EmulatorHouse(quiet).areas, "the house says it has what is asked of it")
     }
 
     private companion object {
-        val AREAS = setOf(Area.Session, Area.Account, Area.House)
-        const val PROMISES = 17
+        val AREAS = setOf(Area.Session, Area.Account, Area.House, Area.Requests)
+        const val PROMISES = 23
     }
 }

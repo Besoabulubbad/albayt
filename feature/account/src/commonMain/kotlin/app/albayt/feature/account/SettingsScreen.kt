@@ -120,7 +120,7 @@ fun SettingsScreen(
         // Nothing is drawn before the settings are read, so no row is seen changing its line.
         val look = state.look ?: return@Column
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.s24)) {
-            HouseRow(state.house, onIntent)
+            HouseRow(state.house, state.requests, onIntent)
             RowList(Modifier.padding(top = Space.s4)) {
                 PlaceRow(Res.string.settings_appearance, appearanceLine(look), AppIcon.ThemeLight) {
                     onIntent(SettingsIntent.OpenAppearance)
@@ -168,18 +168,22 @@ fun SettingsScreen(
  * are his to give. Nobody else has the row, and no published build draws it.
  */
 @Composable
-private fun HouseRow(way: HouseWay?, onIntent: (SettingsIntent) -> Unit) {
-    val owner = when (way) {
-        HouseWay.Owner -> true
-        HouseWay.Roles -> false
-        null -> return
-    }
+private fun HouseRow(way: HouseWay?, requests: Int?, onIntent: (SettingsIntent) -> Unit) {
+    if (way == null && requests == null) return
+    val owner = way == HouseWay.Owner
     RowList(Modifier.padding(top = Space.s4, bottom = Space.s8)) {
-        PlaceRow(
-            name = if (owner) Res.string.house_title else Res.string.house_roles,
-            line = stringResource(if (owner) Res.string.house_about else Res.string.house_roles_about),
-            icon = AppIcon.House,
-        ) { onIntent(SettingsIntent.OpenHouse) }
+        if (way != null) {
+            PlaceRow(
+                name = if (owner) Res.string.house_title else Res.string.house_roles,
+                line = stringResource(if (owner) Res.string.house_about else Res.string.house_roles_about),
+                icon = AppIcon.House,
+            ) { onIntent(SettingsIntent.OpenHouse) }
+        }
+        // «طلبات التلاوة» (ADR 0054), for one who answers them and has no owner's page to find them on.
+        if (requests != null) {
+            if (way != null) Divider()
+            RequestsRow(requests, formatter()) { onIntent(SettingsIntent.OpenRequests) }
+        }
     }
 }
 

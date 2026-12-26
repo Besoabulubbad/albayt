@@ -577,7 +577,6 @@ class AccountsOnFirebaseTest {
         val accounts = phone().start()
         accounts.session.signIn(google)
         assertSame(NoService.schedule, accounts.schedule)
-        assertSame(NoService.requests, accounts.requests)
         assertSame(NoService.lives, accounts.lives)
         assertSame(NoService.voice, accounts.voice)
     }

@@ -58,6 +58,7 @@ class NoServiceTest {
         assertEquals(HouseState(), NoService.house.state.value)
         assertTrue(NoService.house.state.value.open.isEmpty())
         assertEquals(RequestsState(), NoService.requests.state.value)
+        assertTrue(!NoService.requests.state.value.served, "nothing of a request is offered")
         assertEquals(LiveLink.Out, NoService.lives.state.value)
         assertEquals(PassState.None, NoService.voice.state.value)
     }
@@ -86,6 +87,7 @@ class NoServiceTest {
         val plan = Plan("تلاوة", Portion.Hizb(1), LocalDay(0), 0)
         assertEquals(Answer.Refused(Refusal.NeedsAccount), NoService.schedule.set(plan, null))
         val needsAccount = Answer.Refused(RequestRefusal.NeedsAccount)
+        assertEquals(needsAccount, NoService.requests.refresh())
         assertEquals(needsAccount, NoService.requests.begin())
         assertEquals(needsAccount, NoService.requests.write(RequestForm()))
         assertEquals(needsAccount, NoService.requests.send())

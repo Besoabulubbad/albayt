@@ -64,6 +64,11 @@ data class SettingsUiState(
     val radioAutoplay: Boolean = false,
     val signedIn: Boolean = false,
     val house: HouseWay? = null,
+    /**
+     * How many requests to become a reciter wait for an answer, for a person who answers them and has no owner's
+     * page to find them on (a «مشرف أول»): the row «طلبات التلاوة» stands under the row on top. Null: no such row.
+     */
+    val requests: Int? = null,
 ) : UiState
 
 /**
@@ -83,6 +88,9 @@ sealed interface SettingsIntent : UiIntent {
 
     /** The row on top, «إدارة البيت» or «الأدوار» (O1). */
     data object OpenHouse : SettingsIntent
+
+    /** «طلبات التلاوة», for a «مشرف أول». */
+    data object OpenRequests : SettingsIntent
 
     /** The row «المظهر». */
     data object OpenAppearance : SettingsIntent

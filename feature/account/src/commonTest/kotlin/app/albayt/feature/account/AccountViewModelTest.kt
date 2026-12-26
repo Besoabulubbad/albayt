@@ -51,7 +51,7 @@ class AccountViewModelTest {
         signIn: Boolean = false,
         session: Session = phone.session,
         account: OwnAccount = phone.account,
-    ) = AccountViewModel(signIn, session, account, Analytics(sent))
+    ) = AccountViewModel(signIn, session, account, Analytics(sent), phone.requests)
 
     private fun TestScope.settle() = testScheduler.advanceUntilIdle()
 
@@ -211,7 +211,7 @@ class AccountViewModelTest {
                 val house = StandInHouse()
                 val phone = house.phone(PHONE).holds(Cast.sara.identity)
                 val sent = RecordingSink()
-                val page = AccountViewModel(true, phone.session, phone.account, Analytics(sent))
+                val page = AccountViewModel(true, phone.session, phone.account, Analytics(sent), phone.requests)
                 house.failWith(cause)
                 page.onIntent(AccountIntent.SignIn(SignInProvider.Google))
                 settle()
@@ -375,7 +375,8 @@ class AccountViewModelTest {
                 val house = StandInHouse()
                 val phone = house.phone(PHONE).holds(Cast.newcomer)
                 phone.session.signIn(SignInProvider.Google)
-                val page = AccountViewModel(false, phone.session, phone.account, Analytics(RecordingSink()))
+                val page =
+                    AccountViewModel(false, phone.session, phone.account, Analytics(RecordingSink()), phone.requests)
                 page.onIntent(AccountIntent.NameTyped("ريم السعيد"))
                 house.failWith(cause)
                 page.onIntent(AccountIntent.SaveName)
@@ -553,7 +554,8 @@ class AccountViewModelTest {
                 val house = StandInHouse()
                 val phone = house.phone(PHONE)
                 phone.signInAs(Cast.sara)
-                val page = AccountViewModel(false, phone.session, phone.account, Analytics(RecordingSink()))
+                val page =
+                    AccountViewModel(false, phone.session, phone.account, Analytics(RecordingSink()), phone.requests)
                 house.failWith(cause)
                 page.onIntent(AccountIntent.AskLeave)
                 page.onIntent(AccountIntent.AnswerLeave(leave = true))
