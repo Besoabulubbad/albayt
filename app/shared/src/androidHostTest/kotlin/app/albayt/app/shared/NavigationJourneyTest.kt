@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.domain.AppSettings
@@ -31,6 +32,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.test.assertEquals
 
 /**
  * The app as a person walks it (design v10, brief §4): it opens on the main page with no tab bar, every built place
@@ -266,6 +268,53 @@ class NavigationJourneyTest {
         see(QURAN)
         gone(DHIKR_PAGE)
     }
+
+    /**
+     * "The app says only what is true of its build" (ADR 0048). The app's own modules bind no service
+     * (`AppModulesTest`), so nothing of an account shows anywhere: حسابي, «عن البيت», الإعدادات and «ما نحفظه عنك» are
+     * the pages they were before accounts were built. `AccountJourneyTest` walks the same pages with the stand-in
+     * bound, and finds on each what is held here to be absent.
+     */
+    @Test
+    fun a_published_build_shows_nothing_of_an_account_on_any_page() {
+        // The main page: the chip «حسابي», never the board's «دخول», and nobody's circle.
+        see(ACCOUNT)
+        compose.onNodeWithText(ACCOUNT).assertExists()
+        absent("دخول")
+
+        tap(ACCOUNT)
+        // حسابي: the two rows it has had, and no way in, no head, no rules and no way out.
+        see("المظهر ، حجم الخط ، التحديث")
+        see("عن البيت")
+        listOf("دخول", "قواعد البيت", "خروج", "عدّل", "صورتك", "ادخل لتسأل وتشارك").forEach(::absent)
+        assertEquals(0, saying("رقم الحساب"), "no account's number")
+        assertEquals(0, saying("في البيت منذ"), "no day of joining")
+
+        tap("عن البيت")
+        listOf("مصادر النص والصوت", "ما نحفظه عنك").forEach(::see)
+        absent("قواعد البيت")
+        back()
+
+        tap(SETTINGS)
+        // The privacy row's line names what is on the phone and what is counted, and no name or question.
+        see("ما على هاتفك ، وما نعدّه")
+        absent("اسمك ، وأسئلتك ، وما نعدّه")
+        compose.onNodeWithText("ما نحفظه عنك").performScrollTo().performClick()
+        see("على هاتفك")
+        listOf("عندنا", "الاسم الذي يراه الناس", "رقم حسابك", "لا نعدّ استخدامك ، لأن لك دورًا في البيت.")
+            .forEach(::absent)
+    }
+
+    /** Nothing on the page says [label], to an eye or to a screen reader. */
+    private fun absent(label: String) {
+        compose.waitForIdle()
+        assertEquals(0, saying(label, whole = true), "«$label» is on the page")
+    }
+
+    /** How many things on the page say [words]: as their whole words, or [whole] false, anywhere in them. */
+    private fun saying(words: String, whole: Boolean = false): Int = compose.onAllNodes(
+        hasText(words, substring = !whole) or hasContentDescription(words, substring = !whole),
+    ).fetchSemanticsNodes().size
 
     @Test
     fun the_moon_in_the_head_opens_the_moon_page_and_back_returns() {

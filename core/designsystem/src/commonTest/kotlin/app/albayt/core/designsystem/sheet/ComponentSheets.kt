@@ -18,6 +18,7 @@ import app.albayt.core.designsystem.component.Chip
 import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.ListRow
+import app.albayt.core.designsystem.component.NumberedRow
 import app.albayt.core.designsystem.component.MarkHead
 import app.albayt.core.designsystem.component.ModalSheet
 import app.albayt.core.designsystem.component.RowList
@@ -48,6 +49,8 @@ internal val componentSnapshots = listOf(
     SnapshotCase("chips") { ChipsSheet() },
     SnapshotCase("rows", fullMatrix = true) { RowsSheet() },
     SnapshotCase("rowList", fullMatrix = true) { RowListSheet() },
+    // The rows of numbered sentences (the board's `.anum`, A7): a short one, and one that takes several lines.
+    SnapshotCase("numberedRows", fullMatrix = true) { NumberedRowsSheet() },
     SnapshotCase("settingsPieces") { SettingsPiecesSheet() },
     SnapshotCase("bars") { BarsSheet() },
     SnapshotCase("feedback") { FeedbackSheet() },
@@ -83,6 +86,16 @@ private fun SheetWithAnswersSheet() = Box(Modifier.fillMaxSize()) {
             text = "سيسألك أندرويد مرة واحدة أن تسمح للبيت بتثبيت التطبيقات. نستعمل ذلك لتحديث البيت نفسه فقط.",
         )
     }
+}
+
+/** Numbered sentences in a list (A7): the number stays level with its sentence's first line. */
+@Composable
+private fun NumberedRowsSheet() = RowList {
+    NumberedRow("١", "البيت للقرآن وذكر الله.")
+    Divider()
+    NumberedRow("٥", "المشرفون يحذفون ما يخالف ، وقد يوقفون الكتابة أو يُخرجون من البث.")
+    Divider()
+    NumberedRow("١٢", "بلّغ عمّا يسيء ، واحجب من لا تريد أن ترى رسائله.")
 }
 
 /** A list of rows as the board draws it (A1, U8): each kind of end a row can have. */

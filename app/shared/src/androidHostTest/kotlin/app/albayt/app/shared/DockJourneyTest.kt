@@ -47,16 +47,22 @@ import app.albayt.core.navigation.MoonWhyKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.NoteKey
+import app.albayt.core.navigation.PictureKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.RadioSettingsKey
+import app.albayt.core.navigation.RulesKey
 import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsKey
 import app.albayt.core.navigation.SettingsMoonKey
 import app.albayt.core.navigation.SettingsTextFormKey
+import app.albayt.core.navigation.SignInKey
 import app.albayt.core.navigation.SourcesKey
 import app.albayt.core.navigation.WhatWeKeepKey
 import app.albayt.core.navigation.appNavSerializersModule
+import app.albayt.core.realtime.standInModule
+import app.albayt.core.realtime.standin.Cast
+import app.albayt.core.realtime.standin.StandInHouse
 import app.albayt.core.testing.RecordingSink
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
@@ -69,6 +75,7 @@ import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TestName
 import org.junit.runner.RunWith
 import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
@@ -114,6 +121,17 @@ class DockJourneyTest {
     @get:Rule
     val compose = createAndroidComposeRule<ComponentActivity>()
 
+    /** The test's own name: the walks over the pages of an account say that they need a service. */
+    @get:Rule
+    val test = TestName()
+
+    /**
+     * The stand-in for the service, bound only for the tests whose names say "with_a_service": the pages of an
+     * account are reached in no other build (docs/specs/realtime.md, "What is bound"). Every other test walks the
+     * app as it is published.
+     */
+    private val house = StandInHouse()
+
     private val sound = Sound()
     private val sent = RecordingSink()
 
@@ -129,9 +147,10 @@ class DockJourneyTest {
     @Before
     fun open() {
         val app = RuntimeEnvironment.getApplication()
+        val service = listOfNotNull(standInModule(house, PHONE).takeIf { WITH_A_SERVICE in test.methodName })
         startKoin {
             modules(
-                appModules + module {
+                appModules + service + module {
                     single<Context> { app }
                     single<AppClock> { evening }
                     single<AnalyticsSink> { sent }
@@ -180,6 +199,18 @@ class DockJourneyTest {
         walk(Walk.Account)
     }
 
+    /**
+     * The pages only a build with a service has: حسابي under the sheet «الدخول» for a visitor, then «قواعد البيت» and
+     * «صورتك» for a person who is signed in.
+     */
+    @Test
+    fun the_dock_is_on_no_page_of_an_account_with_a_service_and_the_sound_goes_on() {
+        startARecitation()
+        walk(Walk.WayIn)
+        runBlocking { house.phone(PHONE).signInAs(Cast.sara) }
+        walk(Walk.SignedIn)
+    }
+
     @Test
     fun the_dock_is_on_no_page_of_the_moon_and_the_sound_goes_on() {
         startARecitation()
@@ -218,6 +249,14 @@ class DockJourneyTest {
     fun the_radios_dock_is_on_no_page_of_حسابي_or_the_settings_and_the_sound_goes_on() {
         startTheRadio()
         walkWithTheRadio(Walk.Account)
+    }
+
+    @Test
+    fun the_radios_dock_is_on_no_page_of_an_account_with_a_service_and_the_sound_goes_on() {
+        startTheRadio()
+        walkWithTheRadio(Walk.WayIn)
+        runBlocking { house.phone(PHONE).signInAs(Cast.sara) }
+        walkWithTheRadio(Walk.SignedIn)
     }
 
     @Test
@@ -337,8 +376,19 @@ class DockJourneyTest {
 
     // ---- The walk
 
-    /** Which of the four walks a page is seen on: they are split so that no one of them is long. */
-    private enum class Walk { Quran, Account, Moon, Dhikr }
+    /** Which of the walks a page is seen on: they are split so that no one of them is long. */
+    private enum class Walk {
+        Quran,
+        Account,
+        Moon,
+        Dhikr,
+
+        /** A visitor's pages in a build that has a way to sign in. */
+        WayIn,
+
+        /** The pages of a person who is signed in. */
+        SignedIn,
+    }
 
     /**
      * One press on the way to a page: on what says [label], or on what a screen reader is told [label] of. A thing
@@ -421,6 +471,13 @@ class DockJourneyTest {
             Step("ليلة الهلال ، والبدر ، والخسوف والكسوف", scrolledTo = true),
         )
         AccountKey -> account("عن البيت", Step(ACCOUNT))
+        // The pages of an account, which only a build with a service has. A visitor's «دخول» opens حسابي under the
+        // sheet of the sign-in; a signed-in person's circle says «حسابي», and the circle of حسابي's head «صورتك».
+        SignInKey -> Place(Walk.WayIn, listOf(Step(SIGN_IN)), landmark = "ادخل لتسأل وتشارك", dock = false)
+        RulesKey ->
+            Place(Walk.SignedIn, listOf(Step(ACCOUNT), Step(RULES)), landmark = "البيت للقرآن وذكر الله.", dock = false)
+        PictureKey ->
+            Place(Walk.SignedIn, listOf(Step(ACCOUNT), Step("صورتك")), landmark = "حرف اسمك", dock = false)
         SettingsKey -> account("الخصوصية", Step(ACCOUNT), Step(SETTINGS))
         // The pages of الإعدادات, each known by a choice that only its own page offers.
         SettingsAppearanceKey -> account("فاتح", Step(ACCOUNT), Step(SETTINGS), Step("المظهر"))
@@ -653,8 +710,15 @@ class DockJourneyTest {
     }
 
     private companion object {
+        /** In the name of a test that walks the pages only a build with a service has. */
+        const val WITH_A_SERVICE = "with_a_service"
+
+        /** This phone, in the stand-in's house. */
+        const val PHONE = "this-phone"
         const val QURAN = "قُرآن"
         const val ACCOUNT = "حسابي"
+        const val SIGN_IN = "دخول"
+        const val RULES = "قواعد البيت"
         const val SETTINGS = "الإعدادات"
         const val FIRST_SURAH = "الفاتحة"
 

@@ -190,6 +190,25 @@ class PersonPiecesTest {
     }
 
     @Test
+    fun the_main_pages_head_draws_the_first_letter_of_a_whole_name_by_the_rule_every_circle_has() {
+        show {
+            MainHead(
+                "البيت",
+                moon = null,
+                account = HeadAccount.Initials(" $FULL_NAME", ACCOUNT) { pressed += ACCOUNT },
+            )
+        }
+        letters(FULL_NAME.take(1)).assertCountEquals(1)
+        letters(FULL_NAME).assertCountEquals(0)
+    }
+
+    @Test
+    fun a_numbered_row_is_read_as_one_its_number_then_its_sentence() {
+        show { NumberedRow("٣", "لا إعلانات ولا ترويج.") }
+        compose.onNode(hasText("٣") and hasText("لا إعلانات ولا ترويج.")).assertExists()
+    }
+
+    @Test
     fun the_main_pages_head_shows_the_persons_picture_and_stays_the_way_to_the_account() {
         var picture by mutableStateOf<Int?>(null)
         show {

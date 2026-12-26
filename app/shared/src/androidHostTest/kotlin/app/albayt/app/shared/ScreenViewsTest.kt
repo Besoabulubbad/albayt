@@ -16,14 +16,17 @@ import app.albayt.core.navigation.MoonRemindersKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.MushafSearchKey
 import app.albayt.core.navigation.NoteKey
+import app.albayt.core.navigation.PictureKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.RadioSettingsKey
+import app.albayt.core.navigation.RulesKey
 import app.albayt.core.navigation.SearchDoor
 import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsKey
 import app.albayt.core.navigation.SettingsMoonKey
 import app.albayt.core.navigation.SettingsTextFormKey
+import app.albayt.core.navigation.SignInKey
 import app.albayt.core.testing.RecordingSink
 import org.junit.Test
 import kotlin.test.assertEquals
@@ -289,5 +292,33 @@ class ScreenViewsTest {
     fun settings_and_the_account_have_their_own_names() {
         assertEquals("settings", screenName(SettingsKey).code)
         assertEquals("account", screenName(AccountKey).code)
+    }
+
+    /**
+     * The pages of an account (tracking plan v3.15). حسابي under the sheet of the sign-in is the screen that asks
+     * for an account; the pictures have a name of their own; the rules had theirs.
+     */
+    @Test
+    fun the_pages_of_an_account_have_their_names_and_the_sign_in_is_counted_as_reached_from_the_main_page() {
+        assertEquals("sign_in", screenName(SignInKey).code)
+        assertEquals("picture", screenName(PictureKey).code)
+        assertEquals("rules", screenName(RulesKey).code)
+
+        val views = ScreenViews(Analytics(sent))
+        views.moved(listOf(HomeKey))
+        views.moved(listOf(HomeKey, SignInKey))
+        views.moved(listOf(HomeKey, SignInKey, PictureKey))
+        views.moved(listOf(HomeKey, SignInKey))
+        views.moved(listOf(HomeKey, SignInKey, RulesKey))
+        assertEquals(
+            listOf(
+                "screen_view{screen_name=main, from=launch}",
+                "screen_view{screen_name=sign_in, from=main}",
+                "screen_view{screen_name=picture, from=sign_in}",
+                "screen_view{screen_name=sign_in, from=back}",
+                "screen_view{screen_name=rules, from=sign_in}",
+            ),
+            sent.events,
+        )
     }
 }
