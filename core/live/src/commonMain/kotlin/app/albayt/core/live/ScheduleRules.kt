@@ -129,6 +129,32 @@ fun LiveState.replan(by: Holder, ask: PlanAsk, now: Moment): Replanned {
     }
 }
 
+/** Why «ذكّرني», or "tell me of every live", was refused. */
+enum class ReminderRefusal {
+    /** There is no such live, or it is over. */
+    NoSuchLive,
+
+    /** It has begun: there is nothing left to be reminded of. */
+    AlreadyBegun,
+
+    /**
+     * Nobody is signed in. A reminder is sent to a phone, and a phone's address is kept only with an account
+     * (ADR 0054, amended): a visitor is offered the way in, and no second way to keep an address is built.
+     */
+    NeedsAccount,
+}
+
+/**
+ * Whether [by] may ask to be reminded of a live in [phase] (null: there is no such live), or take that back
+ * ([on] false). A reminder is its person's, kept with their account for each live.
+ */
+fun reminderRefusal(by: Role, phase: Phase?, on: Boolean): ReminderRefusal? = when {
+    !by.signedIn -> ReminderRefusal.NeedsAccount
+    phase == null || phase == Phase.Ended || phase == Phase.AfterChat -> ReminderRefusal.NoSuchLive
+    on && phase.running -> ReminderRefusal.AlreadyBegun
+    else -> null
+}
+
 /** Those who asked were told, ten minutes before its hour, that this live is about to begin. */
 internal val LiveState.toldItIsNear: Boolean get() = phase == Phase.AboutToBegin && at != null
 

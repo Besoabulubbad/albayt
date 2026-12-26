@@ -46,6 +46,8 @@ before(async () => {
   await put("lives/live1", { title: "x", phase: "Scheduled", at: 1 });
   await put("told/live1-soon", { live: "live1", kind: "soon", at: 1 });
   await put("liveStates/live1", { phase: "Scheduled", reciter: idOf("Reciter") });
+  await put("plans/live1", { phase: "Scheduled", reciter: idOf("Reciter"), zone: "Asia/Amman" });
+  await put(`plans/live1/reminded/${idOf("Member")}`, { at: 1 });
   await put("anything/else", { a: 1 });
 });
 
@@ -69,6 +71,8 @@ const NAMED = [
   "lives/live1",
   "told/live1-soon",
   "liveStates/live1",
+  "plans/live1",
+  "plans/live1/reminded/someone",
   "anything/else",
 ];
 
@@ -119,8 +123,13 @@ test("what is open and the lives are read by everyone, signed out too", async ()
 test("the numbers, the owners, the record, the named people, the marks and anything unnamed are read by nobody", async () => {
   const closed = ["numbers/12345678", "private/owners", "private/parts", "record/line1", "told/live1-soon"];
   for (const kind of KINDS) {
-    for (const path of [...closed, "liveStates/live1", "anything/else"]) await expectRead(path, kind, false);
-    for (const collection of ["numbers", "private", "record", "told", "liveStates", "anything"]) {
+    // A live as the service keeps it, with its reciter's time zone and who asked to be reminded of it, is the
+    // service's alone: a person reads their own reminders in the schedule a function answers.
+    const kept = ["liveStates/live1", "plans/live1", `plans/live1/reminded/${idOf("Member")}`];
+    for (const path of [...closed, ...kept, "anything/else"]) await expectRead(path, kind, false);
+    assert.equal(await phoneAsks("plans/live1", "reminded", tokenOf(kind)), NO, `${kind} lists who asked to be reminded`);
+    checks += 1;
+    for (const collection of ["numbers", "private", "record", "told", "liveStates", "plans", "anything"]) {
       assert.equal(await phoneAsks("", collection, tokenOf(kind)), NO, `${kind} lists ${collection}`);
       checks += 1;
     }

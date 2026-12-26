@@ -21,24 +21,30 @@ import type { Role } from "./rules.js";
  * | `requests-new` | those who answer | a request to recite was sent |
  * | `requests-message` | those who answer | a request's person wrote in its conversation |
  * | `requests-taken-back` | those who answer | a request was taken back: quiet, so that a list on screen follows |
+ * | `live-soon`, with the live | whoever asked to be reminded of it | ten minutes before its hour |
+ * | `live-began`, with the live | whoever asked for it, or for every live | its reciter began it, early or late |
+ * | `live-off`, with the live | whoever was told it is near | it was cancelled, moved away or never begun: quiet |
  */
 export type PhoneWord =
   | { kind: "role-given"; role: Role }
   | { kind: "role-taken" | "request-accepted" | "request-declined" | "request-message" }
-  | { kind: "requests-new" | "requests-message" | "requests-taken-back" };
+  | { kind: "requests-new" | "requests-message" | "requests-taken-back" }
+  | { kind: "live-soon" | "live-began" | "live-off"; live: string };
 
 /**
- * A message to phones (Cloud Messaging). It carries its kind and, for a live, the live's id. No kind has a field for
- * a verse, a name or a text: the words of a notification are the phone's own. [quiet] on a word to one phone: the
- * phone shows nothing for it, so it is not sent as urgent.
+ * A message to one phone (Cloud Messaging). It carries its kind and, for a live, the live's id. No kind has a field
+ * for a verse, a name or a text: the words of a notification are the phone's own. [quiet]: the phone shows nothing
+ * for it, so it is not sent as urgent.
+ *
+ * A live's words go to the phones of each person who asked, one by one, as an account's do: nothing is sent to a
+ * subject any phone could join (ADR 0054, amended).
  */
-export type Told =
-  | {
-      to: { topic: string } | { condition: string };
-      data: { kind: "live-soon" | "live-began"; live: string };
-      ttlMs: number;
-    }
-  | { to: { fid: string }; data: PhoneWord; ttlMs: number; quiet?: true };
+export interface Told {
+  to: { fid: string };
+  data: PhoneWord;
+  ttlMs: number;
+  quiet?: true;
+}
 
 /** `gone`: the phone's address is no longer registered, and is taken off its account. */
 export type Tell = (message: Told) => Promise<"sent" | "gone" | "failed">;
@@ -95,6 +101,8 @@ export interface AccountRecord {
   subject: Record<string, string>;
   /** The parts of the app that are open for this person by name. */
   open: string[];
+  /** "Tell me of every live as it begins" (ADR 0054). There only while it is asked for. */
+  everyLive?: boolean;
 }
 
 /** In a record's line, in place of a person whose account was deleted. */
@@ -128,17 +136,17 @@ export async function claim(house: House, id: string, role: Role): Promise<void>
 export const WORD_LIVES_MS = 24 * 60 * 60 * 1000;
 
 /** The kinds a phone shows nothing for. */
-const QUIET: readonly string[] = ["role-taken", "requests-taken-back"];
+const QUIET: readonly string[] = ["role-taken", "requests-taken-back", "live-off"];
 
 /**
  * Tells each phone of one account, one by one, and no other phone. A phone whose address died is taken off the
  * account, with the note of whose it was.
  */
-export async function tellPhones(house: House, id: string, word: PhoneWord): Promise<number> {
+export async function tellPhones(house: House, id: string, word: PhoneWord, ttlMs = WORD_LIVES_MS): Promise<number> {
   const phones = await house.db.collection(`accounts/${id}/phones`).get();
   let sent = 0;
   for (const phone of phones.docs) {
-    const message: Told = { to: { fid: phone.id }, data: word, ttlMs: WORD_LIVES_MS };
+    const message: Told = { to: { fid: phone.id }, data: word, ttlMs };
     const result = await house.tell(QUIET.includes(word.kind) ? { ...message, quiet: true } : message);
     if (result === "sent") sent += 1;
     if (result === "gone") await forgetPhone(house, id, phone.id);

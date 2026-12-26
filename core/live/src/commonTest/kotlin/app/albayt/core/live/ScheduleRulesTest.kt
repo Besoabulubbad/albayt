@@ -165,6 +165,24 @@ class ScheduleRulesTest {
     }
 
     @Test
+    fun `a reminder is a signed-in person's for a live that has not begun`() {
+        for (phase in Phase.entries) {
+            for (on in listOf(true, false)) {
+                assertEquals(ReminderRefusal.NeedsAccount, reminderRefusal(Role.Visitor, phase, on), "$phase $on")
+                val expected = when {
+                    phase == Phase.Ended || phase == Phase.AfterChat -> ReminderRefusal.NoSuchLive
+                    on && phase.running -> ReminderRefusal.AlreadyBegun
+                    else -> null
+                }
+                for (role in Role.entries - Role.Visitor) {
+                    assertEquals(expected, reminderRefusal(role, phase, on), "$role $phase $on")
+                }
+            }
+        }
+        assertEquals(ReminderRefusal.NoSuchLive, reminderRefusal(Role.Member, null, true))
+    }
+
+    @Test
     fun `a change of the time passing is told with the change`() {
         // The request arrives eleven minutes before the hour was due to be near: what time brought is not lost.
         val live = opened(at = hour)

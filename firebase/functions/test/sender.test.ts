@@ -17,8 +17,9 @@ test("a word to a phone is a data message to that phone's address alone, urgent 
 test("no message has a part Android would show by itself: the words are the app's", () => {
   for (const message of [
     asSent({ to: { fid: "fid-aaaaaaaa" }, data: { kind: "role-given", role: "Reciter" }, ttlMs: 1 }),
-    asSent({ to: { topic: "live-one" }, data: { kind: "live-soon", live: "one" }, ttlMs: 1 }),
-    asSent({ to: { condition: "'lives' in topics" }, data: { kind: "live-began", live: "one" }, ttlMs: 1 }),
+    asSent({ to: { fid: "fid-aaaaaaaa" }, data: { kind: "live-soon", live: "one" }, ttlMs: 1 }),
+    asSent({ to: { fid: "fid-aaaaaaaa" }, data: { kind: "live-began", live: "one" }, ttlMs: 1 }),
+    asSent({ to: { fid: "fid-aaaaaaaa" }, data: { kind: "live-off", live: "one" }, ttlMs: 1, quiet: true }),
   ]) {
     assert.ok(!("notification" in message));
     assert.ok(!("notification" in (message.android ?? {})));
@@ -26,6 +27,12 @@ test("no message has a part Android would show by itself: the words are the app'
   assert.deepEqual(asSent({ to: { fid: "fid-aaaaaaaa" }, data: { kind: "role-given", role: "Reciter" }, ttlMs: 1 }).data, {
     kind: "role-given",
     role: "Reciter",
+  });
+  // A live's word goes to one phone's address, as an account's does: to no subject a phone could join by itself.
+  assert.deepEqual(asSent({ to: { fid: "fid-aaaaaaaa" }, data: { kind: "live-soon", live: "one" }, ttlMs: 600_000 }), {
+    fid: "fid-aaaaaaaa",
+    data: { kind: "live-soon", live: "one" },
+    android: { priority: "high", ttl: 600_000 },
   });
 });
 
