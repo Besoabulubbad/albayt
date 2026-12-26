@@ -2,7 +2,7 @@
 
 What «البيت» collects about its use, and how that becomes decisions (ADR [0008](../adr/0008-analytics-and-crash-reporting.md), [0020](../adr/0020-analytics-v7.md), [0039](../adr/0039-usage-data-v10.md)). It exists so the app can be improved from what people do, without waiting for a report or a review. **Every event the app sends is listed here, and each answers a question below. No question, no event.** What Firebase adds by itself is listed too. Owned by the analysis agent (`.claude/agents/analytics-analyst.md`); changed only through a reviewed PR.
 
-- **Status:** v3.14, 2026-12-26 (v3 of 2026-12-23, amended fourteen times: "Changes in v3.1" to "Changes in v3.14"), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
+- **Status:** v3.15, 2026-12-26 (v3 of 2026-12-23, amended fifteen times: "Changes in v3.1" to "Changes in v3.15"), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
 
 ## What we want to know
 
@@ -229,7 +229,7 @@ The words of a search that found nothing are the clearest sign of what people lo
 
 | Parameter | Events | Values |
 |---|---|---|
-| `screen_name` | `screen_view` | `main`, `moon`, `moon_month`, `moon_crescent`, `moon_moments`, `moon_sun`, `moon_why`, `moon_now`, `index`, `search`, `advanced_search`, `reader`, `study`, `similar_verses`, `reading_settings`, `downloads`, `collections`, `collection`, `note`, `dhikr`, `radio`, `stations`, `radio_settings`, `live`, `live_people`, `live_ended`, `account`, `my_questions`, `settings`, `appearance_settings`, `text_form_settings`, `moon_settings`, `sign_in`, `feedback`, `rules`, `about`, `sources`, `what_we_keep`, `blocked` |
+| `screen_name` | `screen_view` | `main`, `moon`, `moon_month`, `moon_crescent`, `moon_moments`, `moon_sun`, `moon_why`, `moon_now`, `index`, `search`, `advanced_search`, `reader`, `study`, `similar_verses`, `reading_settings`, `downloads`, `collections`, `collection`, `note`, `dhikr`, `radio`, `stations`, `radio_settings`, `live`, `live_people`, `live_ended`, `account`, `my_questions`, `settings`, `appearance_settings`, `text_form_settings`, `moon_settings`, `sign_in`, `feedback`, `rules`, `about`, `sources`, `what_we_keep`, `blocked`, `picture` |
 | `screen_name` | `screen_state` | any `screen_name` of the row above, or `shelf` |
 | `from` | `screen_view` | any `screen_name` (the screen that led here), or `launch`, `notification`, `widget`, `shortcut`, `link`, `dock`, `back` |
 | `from` | `search` | `index`, `reader`, `shelf`, `widget`, `shortcut` |
@@ -348,7 +348,24 @@ Kept current with every version that changes it; the dated sections after it say
 - **The recitation:** `audio_play` and `audio_stop`, with every reason.
 - **The radio:** `radio_play` (`dhikr`, `radio`), `radio_stop` (`user`, `sleep_timer`, `other_sound`, `error`) and `radio_open_surah`, as "When the radio is counted" says. `station_change` waits for a second station. **The radio's settings (R3):** `setting_change` for `radio_autoplay` (`on`, `off`), each time the switch changes. `radio_stop_on_live`, `radio_data_saver` and `radio_lock_screen` wait for their switches, which are not drawn; the radio's timer sends nothing, as before; the sheet is not a screen and sends no `screen_view` (`radio_settings` is sent by nothing).
 - **Not yet:** the player's `media_control` (the owner, 25 December 2026: it waits for the radio's stage; until then nothing measures whether people reach for a control on the pages where the dock no longer shows, ADR 0051), and the live's events, come as their screens are built in the new look; `permission_answer` is owed where a leave is asked; `search_zero` waits for its separate place. Nothing is sent on the iPhone.
-- **Nobody signs in yet, so nobody is known to hold a role: until accounts exist the owner's own phone is counted like any other,** unless its switch is off.
+- **The account's pages (v3.15), in a build that has a service and in no published build yet:** `screen_view` of `sign_in` (حسابي under the sheet of the sign-in, which the main page's «دخول» opens), of `picture` and of `rules`; `sign_in_prompt` `account` each time that sheet opens; `sign_in_result` (`done`, `cancel`, `error`; `google`, `apple`) for each sign-in that ends; `screen_state` of `sign_in` (`offline`, `error`), once in a visit. A person who holds a role sends none of them from the moment they are signed in, their own `sign_in_result` included.
+- **Nobody signs in in a published build yet, so nobody is known to hold a role: until the service exists the owner's own phone is counted like any other,** unless its switch is off. `signed_in` is still said as `no` by every phone, and the three `open_` properties as `no`.
+
+## Changes in v3.15 (26 December 2026, with حسابي signed in)
+
+**Not yet read by the analysis agent.**
+
+Nothing of this version reaches a phone that is handed out: the screens of an account are built over a stand-in for the service, which only a developer's build and the tests bind ([realtime.md](../specs/realtime.md), "What is bound"), and a developer's build counts nothing. It says what those screens will send once a build has a service.
+
+- **One value of `screen_name` was added: `picture`,** for «صورتك» (A1c), the page where a signed-in person chooses one of the 36 pictures. It is a `screen_view` that phones send and can be a `from`, like any other screen. It says how many people go to choose a picture, never which one: no event names a picture, a name or an account's number (rule 2).
+- **`sign_in` is now sent as a `screen_view`:** it is حسابي with the sheet «الدخول» (A4) open over it, which the main page's «دخول» opens. A visitor who closes the sheet is still on that page, which then shows the visitor's rows, so `settings` and `about` can have `from` `sign_in`: that is a visitor who pressed «دخول» to reach الإعدادات, since a build with a way in has no other chip in the main page's head. A person who signs in stays on the page too: their first visit to their own حسابي is under `sign_in`, and `account` is every later one.
+- **`rules` is now sent,** from حسابي, from «عن البيت» and from the sheet of the sign-in.
+- **`sign_in_prompt` `account` is now sent,** each time the sheet opens in حسابي: by the main page's «دخول», and by the row «دخول» of a visitor's حسابي. The other four reasons wait for the live.
+- **`sign_in_result` is now sent,** once for each sign-in that ends: `done`, `cancel` (the person closed the provider's own sheet) or `error` (it failed, by any cause), with the provider. `done` is not sent for a person who holds a role (rule 6): the account is known to hold one when the answer arrives, so nothing is sent from that moment. So Sign in's success ("Tasks and their success") is read among people who hold no role.
+- **`screen_state` of `sign_in`** is sent once in a visit when a sign-in fails: `offline` for no connection, `error` for every other cause (Q13). The cause itself is not counted: `problem` has no `part` for an account, and none was added.
+- **The sheet of a first sign-in's name (A4b), the «عدّل» sheet and the question before خروج are sheets, not screens,** and send nothing. Neither does a name changed, a picture chosen, a number copied or a sign-out: nothing of an account is an event.
+- **`signed_in` is not changed:** every phone still says `no`. What it says changes what is sent, and that is the analysis agent's to read first ([realtime.md](../specs/realtime.md), "Left for the pieces that follow").
+- **Open, for the analysis agent:** whether a person's first visit to their own حسابي should be `account` and not `sign_in`; whether a failed sign-in wants a `part` of `problem`; whether signing out is worth an event; and `signed_in`, above.
 
 ## Changes in v3.14 (26 December 2026, with the row «الإذاعة» of الإعدادات)
 
