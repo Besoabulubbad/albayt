@@ -76,7 +76,7 @@ class UpdateJourneyTest {
     fun the_app_asks_for_the_latest_version_when_it_opens_and_shows_no_line_without_one() {
         open(UpdateState.UpToDate)
         see("قُرآن")
-        compose.waitUntil(WAIT) { updater.checks == 1 }
+        until { updater.checks == 1 }
         gone("تحديث متوفر")
     }
 
@@ -140,7 +140,7 @@ class UpdateJourneyTest {
         see("البيت محدَّث")
         val before = updater.checks
         tap("افحص الآن")
-        compose.waitUntil(WAIT) { updater.checks == before + 1 }
+        until { updater.checks == before + 1 }
 
         updater.checking.value = true
         see("نبحث عن تحديث")
@@ -338,12 +338,7 @@ class UpdateJourneyTest {
      * Waits for [condition], letting the app go on between looks: what follows a write to the device comes back to
      * the main thread, which a test must let run.
      */
-    private fun until(condition: () -> Boolean) {
-        compose.waitUntil(WAIT) {
-            compose.waitForIdle()
-            condition()
-        }
-    }
+    private fun until(condition: () -> Boolean) = compose.until(WAIT, condition)
 
     private fun gone(text: String) {
         compose.waitUntil(WAIT) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }

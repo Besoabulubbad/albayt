@@ -538,10 +538,7 @@ class MoonJourneyTest {
         back()
     }
 
-    private fun waitFor(condition: () -> Boolean) = compose.waitUntil(WAIT) {
-        compose.waitForIdle()
-        condition()
-    }
+    private fun waitFor(condition: () -> Boolean) = compose.until(WAIT, condition)
 
     private fun chooseAmman() {
         openTheMoon()

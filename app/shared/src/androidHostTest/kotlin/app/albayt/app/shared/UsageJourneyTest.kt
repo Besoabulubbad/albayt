@@ -166,12 +166,7 @@ class UsageJourneyTest {
         }
     }
 
-    private fun until(condition: () -> Boolean) {
-        compose.waitUntil(WAIT) {
-            compose.waitForIdle()
-            condition()
-        }
-    }
+    private fun until(condition: () -> Boolean) = compose.until(WAIT, condition)
 
     private fun gone(text: String) {
         compose.waitUntil(WAIT) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isEmpty() }

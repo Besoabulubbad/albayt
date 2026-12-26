@@ -70,6 +70,8 @@ Three rhythms (ADR 0043, [the working rhythm](../guides/working-rhythm.md)): eve
 | Load and time | A full, long live; a long recitation | Before rehearsals and before release |
 | Rehearsals | Real people, with a checklist | Before the live ships |
 
+- **A journey's wait lets the app go on.** In a journey the app's main thread turns only when the test turns it. A wait for something on the screen turns it by reading the screen; a wait for anything else (a player's state, what was counted, what is kept) goes through the journeys' shared `until` (`app/shared/src/androidHostTest/kotlin/app/albayt/app/shared/Waits.kt`), never through Compose's `waitUntil` alone, which turns nothing: work that comes back from another thread after the last look at the screen would then never run, and the wait would run out on a busy machine however long it is.
+
 ## How the device tests are run
 
 | What | Command | Needs |

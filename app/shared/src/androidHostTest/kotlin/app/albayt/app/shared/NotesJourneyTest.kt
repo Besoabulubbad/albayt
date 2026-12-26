@@ -375,7 +375,7 @@ class NotesJourneyTest {
 
     private fun gone(label: String) = compose.waitUntil(WAIT) { !shows(label) }
 
-    private fun until(condition: () -> Boolean) = compose.waitUntil(WAIT, condition)
+    private fun until(condition: () -> Boolean) = compose.until(WAIT, condition)
 
     private fun back() {
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }

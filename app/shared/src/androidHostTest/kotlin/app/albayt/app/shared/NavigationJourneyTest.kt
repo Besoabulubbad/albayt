@@ -215,7 +215,7 @@ class NavigationJourneyTest {
         see(TEXT_FORM_NOTE)
         tap("نص بلا تشكيل")
         val settings = GlobalContext.get().get<AppSettings>()
-        compose.waitUntil(WAIT) { runBlocking { settings.textForm.first() } == TextForm.Bare }
+        compose.until(WAIT) { runBlocking { settings.textForm.first() } == TextForm.Bare }
         // Back returns to the index, where it was opened from, with the menu closed behind it.
         back()
         see(FIRST_SURAH)
@@ -239,9 +239,9 @@ class NavigationJourneyTest {
         tap(LOOK)
         tap("داكن")
         val settings = GlobalContext.get().get<AppSettings>()
-        compose.waitUntil(WAIT) { runBlocking { settings.look.first().appearance } == Appearance.Dark }
+        compose.until(WAIT) { runBlocking { settings.look.first().appearance } == Appearance.Dark }
         tap("حسب الجهاز")
-        compose.waitUntil(WAIT) { runBlocking { settings.look.first().appearance } == Appearance.System }
+        compose.until(WAIT) { runBlocking { settings.look.first().appearance } == Appearance.System }
     }
 
     @Test
