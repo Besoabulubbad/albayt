@@ -24,6 +24,7 @@ import {
 } from "./recitation.js";
 import { announce } from "./announce.js";
 import { ForgetError, SCOPE as FORGET_SCOPE, forgetInstall as forget } from "./forget.js";
+import { accountsFunctions } from "./accounts/functions.js";
 
 const clientId = defineSecret("QF_CLIENT_ID");
 const clientSecret = defineSecret("QF_CLIENT_SECRET");
@@ -120,3 +121,15 @@ export const announceUpdate = onCall({ maxInstances: 1, timeoutSeconds: 180 }, a
   return { sent };
 });
 
+
+/**
+ * Accounts and roles (ADR 0054): TRIED IN THE EMULATOR ONLY. Outside the emulator suite nothing below is made, so no
+ * deploy can carry these functions, ask for the voice server's secrets or make the scheduled jobs. Lifting this is
+ * the owner's yes to deploying them (docs/research/accounts-on-firebase-emulator.md, "What the yes is asked for").
+ */
+const accounts = process.env.FUNCTIONS_EMULATOR === "true" ? accountsFunctions(true) : undefined;
+export const account = accounts?.account;
+export const house = accounts?.house;
+export const voicePass = accounts?.voicePass;
+export const tick = accounts?.tick;
+export const trialClock = accounts?.trialClock;
