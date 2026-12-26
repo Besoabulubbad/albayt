@@ -289,7 +289,7 @@ class DockJourneyTest {
         compose.waitUntil(WAIT) { !radioDockShows() }
         gone(STOP_RADIO)
         assertEquals(RadioState.Off, radio.state.value)
-        compose.waitUntil(WAIT) { sound.stops == 1 && !sound.playing }
+        compose.until(WAIT) { sound.stops == 1 && !sound.playing }
         assertEquals(listOf("radio_play{from=dhikr}"), sent.events.filter { it.startsWith("radio_play") })
         assertEquals(
             listOf("radio_stop{minutes_bucket=0-1, reason=user}"),
@@ -346,7 +346,7 @@ class DockJourneyTest {
         gone(DOCK_LINE)
         gone(CLOSE)
         assertFalse(listening.state.value.active, "the recitation is over")
-        compose.waitUntil(WAIT) { sound.stops == 1 && !sound.playing }
+        compose.until(WAIT) { sound.stops == 1 && !sound.playing }
         assertEquals(listOf("audio_play{mode=ayah}"), sent.events.filter { it.startsWith("audio_play") })
         assertEquals(
             listOf("audio_stop{minutes_bucket=0-1, reason=user}"),
@@ -375,7 +375,7 @@ class DockJourneyTest {
         tapSaid(CLOSE)
         gone(DOCK_LINE)
         assertFalse(listening.state.value.active, "the recitation is over")
-        compose.waitUntil(WAIT) { sound.stops == 1 }
+        compose.until(WAIT) { sound.stops == 1 }
         assertEquals(
             listOf("audio_stop{minutes_bucket=0-1, reason=user}"),
             sent.events.filter { it.startsWith("audio_stop") },
@@ -649,10 +649,11 @@ class DockJourneyTest {
         tap("استمع")
         // The reader's own bar, with its close, and no dock under it.
         see(CLOSE)
-        // When the sound does not come, the failure says what the player held: a wait that only ran out says
-        // nothing (26 December 2026: it ran out twice in four whole runs beside the page check, and never alone).
+        // The player reads from the device on another thread before the sound starts, so this wait lets the app
+        // go on between its looks ([until]). When the sound does not come, the failure says what the player held:
+        // a wait that only ran out says nothing.
         try {
-            compose.waitUntil(WAIT) { listening.state.value.active && sound.playing }
+            compose.until(WAIT) { listening.state.value.active && sound.playing }
         } catch (e: ComposeTimeoutException) {
             val held = "${listening.state.value}, playing=${sound.playing}, stops=${sound.stops}"
             throw AssertionError("no sound: $held", e)

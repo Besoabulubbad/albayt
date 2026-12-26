@@ -104,7 +104,7 @@ class SearchBeforeTypingJourneyTest {
         type("٢٥٥")
         see(HINT)
         tap("افتح الصفحة ٢٥٥")
-        compose.waitUntil(WAIT) { opened.isNotEmpty() }
+        compose.until(WAIT) { opened.isNotEmpty() }
         assertEquals<List<AppNavKey>>(listOf(MushafKey(page = 255)), opened)
     }
 
