@@ -249,6 +249,58 @@ What you need: this Mac, your Android phone with its cable, a headset, and both 
 
 With an iPhone in the house the same steps wait for its own trial app, which is not built. What your hour cannot show is a listener outside your house: that needs the server's public address.
 
+## The owner's hour, 26 December 2026: what it showed
+
+The owner's own phone (a Samsung, Android 16) on the house's Wi-Fi, the server on this Mac, the trial app installed over the cable with his word. Steps 1 to 5 and 7 were done; 6, 8 and 9 in part; 10 and 11 not. He heard; engineering read the numbers.
+
+**What worked, on a real phone:**
+
+| What | Result |
+|---|---|
+| Joining | 98 ms and 143 ms (two joins; the Wi-Fi of one house) |
+| The first sound after joining | 0.7 s |
+| The Mac's tone in his headset | Heard, and clean (his word: "Yes was clean") |
+| The microphone without leave | Not opened |
+| Leave given, with the phone's tone | Heard by the Mac's listener about 1.1 s later |
+| Leave taken, with the phone's tone | No longer heard at the next reading |
+| The room | Says it is not recorded |
+
+**What his voice showed.** His words are quoted as he typed them; each is one hearing, through the chain named beside it.
+
+| What was set | What he heard | Why |
+|---|---|---|
+| The library's defaults, the call's path, his Bluetooth headset on the phone | "Clear but bad quality, not high volume, and it feels like old" | A Bluetooth headset's microphone works only in its call mode, which is a telephone's sound in both directions. The listener's own volume was also low (the emulator's, 5 of 15) |
+| No cleaning, the music preset, the media's path, the Mac's speakers | "I hear echos. keyboard sound while typing, any wind" | Nothing was cleaned; and the Mac's speakers played him back into his own microphone |
+| All of the library's cleaning, the same, the Mac's speakers | Echo and keyboard "both still coming" | Echo cancelling removes what the phone itself plays. This echo came from another device in the room, which no phone can know |
+| All of the library's cleaning, headphones on the Mac | "Echo gone, but clearty and noise cqancelation is not the best keyboard abnd other thigns still a problem" | The built-in noise suppression is made for steady noise, not for sharp sounds |
+
+**What the real app must do, found here:**
+
+- **The reciter's service names the microphone.** The trial's service, started for a voice, named only playback, and "when screen turned off it stopped". With `mediaPlayback|microphone` the phone showed both kinds. He has not yet confirmed the mended one by ear.
+- **A reciter speaks into the phone's own microphone, or a wired one.** With the media's path a Bluetooth headset's microphone is not used ("it dose not usse my headset mic"), and with the call's path it is a telephone's. The reciter's page should say so in one line; a Bluetooth headset is for listening.
+- **A recitation is published as music is:** the library's `MUSIC_HIGH_QUALITY` bitrate for one channel, no silence detection, redundancy on. The defaults are a telephone's.
+- **The cleaning is a setting to be chosen by ear,** and the built-in one does not remove a keyboard. The trial app now carries three levels for that (`speak` −1 none, −2 echo and rumble out, −3 all of it), and `tooling/voice-trial/hour.ts` opens a room where a phone speaks with its own microphone and the emulator on the Mac plays what arrives.
+
+**What it could not show:**
+
+- **How good the voice really is.** He heard it through the Android emulator, then the Mac, then a Bluetooth headset. A second phone is the honest listener.
+- **A long held note** under each level of cleaning: asked three times, not answered.
+- **Leave taken in the middle of his own sentence,** the screen off for two minutes, another app's music, the far room: not done.
+- **The delay of a voice, clap to clap:** not measured.
+
+**What stronger cleaning would cost** (read on 26 December 2026; he asked "Is there otpoin for us how much they cost?"). Nothing here is decided.
+
+| Way | Money | What it changes |
+|---|---|---|
+| LiveKit's own cloud, whose plans include Krisp's filter | Nothing up to 5,000 minutes of people connected a month and 100 at once; 50 dollars a month for 150,000 minutes and 1,000 at once, then 0.0005 dollars a minute | The voice passes through that company's servers, not this Mac, against the decision of ADR 0054; and their page lists music among what the filter removes, so a recitation must be tried before it is trusted. Their pages do not say the Android filter works with a server of our own |
+| Krisp's filter licensed for our own server | Not published | A closed part inside the app |
+| An open learned filter on the reciter's phone (DeepFilterNet, an Apache-2.0 Android library; its model about 8 MB, 48 kHz, one channel, a strength that can be set) | None | The app's size and the phone's work; its page says nothing of music or of sharp sounds, and the model's own licence is not yet read |
+| The reciter's place: a quiet room, the phone a hand's width from the mouth, or a wired microphone | A wired microphone's price | Nothing in the app but one line of advice |
+
+For scale: one hour with a reciter and 50 listeners is about 3,060 of those minutes.
+
+**After the hour:** the server and the emulator are stopped. The trial app, "Voice trial", is still on his phone for the next try; `adb uninstall app.albayt.tooling.voiceclient` removes it.
+
 ## What is on the Mac now
 
 **Installed, with Homebrew, on 26 December 2026:**
@@ -260,18 +312,18 @@ With an iPhone in the house the same steps wait for its own trial app, which is 
 | `portaudio`, which the tool needs | 19.7.0 | `/opt/homebrew/Cellar/portaudio`, under 1 MB |
 
 - **To remove them:** `brew uninstall livekit livekit-cli portaudio`. Then, in System Settings, Network, Firewall, Options, take `livekit-server` and `lk` off the list.
-- **Nothing is running.** The server and the emulator were stopped at the end, and the trial app was taken off the emulator.
+- **Nothing is running.** The server and the emulator were stopped at the end. After the owner's hour the trial app is on the emulator and on his phone.
 - **Nothing was written outside** the working copy and Homebrew's folders. The trial's key and its logs are in the working copy's `build/voice-trial/`, which git ignores; deleting the folder removes them, and the next start makes a new key.
 
 ## What was not tried
 
-- **Any real phone, and any iPhone.** Every number here is a program or an emulator on one Mac. "Emulator numbers do not count" ([the map](../specs/stage-5-map.md)).
+- **Any iPhone, and a second real phone.** Outside "The owner's hour" above, every number here is a program or an emulator on one Mac. "Emulator numbers do not count" ([the map](../specs/stage-5-map.md)).
 - **Two phones on the Wi-Fi,** the sound's true delay, a headset, a weak Wi-Fi, battery per hour.
 - **The server reached from outside the house,** TLS in front of it, and the function calling it from Google's servers.
 - **A network that loses packets,** for the sound and for the state.
 - **The iPhone's library:** its bridge, its size, its permissions, its sound in the background, what it sends.
 - **A capture of what the Android library sends,** on a real network.
-- **The reciter's sound settings.** The trial turned the microphone's cleaning off because a tone is not a voice. Whether noise suppression and automatic gain help or harm a recitation is for a reciter's ear.
+- **The reciter's sound settings, to their end.** The owner's hour began them: the built-in cleaning takes the echo of the phone's own sound and leaves a keyboard. Which level a recitation should have, and whether a learned filter harms a held note, is still for a reciter's ear.
 - **The tracking library hearing the sound after the server** (the first trial's question 4): the server is here for it, the trial is not run.
 - **A second hour of load,** more than fifty listeners, or the load with the listeners on other machines.
 - **The Mac asleep.** What a phone is told when the Mac's lid closes in the middle of a live.

@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
 data class Asked(
     val url: String,
     val pass: String,
-    /** The pitch to send when this phone speaks; 0 when it only listens. */
+    /** The pitch to send when this phone speaks; 0 when it only listens; below 0 for the microphone with no pitch. */
     val speakHz: Int,
     /** Whether the sound is held by a service the person sees, or by nothing but the screen. */
     val inService: Boolean,
@@ -59,13 +59,20 @@ object Trial {
 
     fun start(context: Context, asked: Asked) {
         stop()
-        val voice = VoiceClient(context, speaker = asked.speakHz > 0)
+        // Below zero is a person's own voice: -1 as the microphone gives it, -2 with echo and rumble out,
+        // -3 cleaned whole.
+        val voice = VoiceClient(
+            context,
+            speaker = asked.speakHz != 0,
+            recitation = asked.speakHz < 0,
+            cleaning = if (asked.speakHz < 0) -asked.speakHz - 1 else 0,
+        )
         client = voice
         running = scope.launch {
             runCatching {
                 val joined = voice.join(asked.url, asked.pass)
                 Log.i(TAG, "joined in $joined ms")
-                if (asked.speakHz > 0) {
+                if (asked.speakHz != 0) {
                     val opened = if (voice.hasLeave()) voice.openMicrophone(asked.speakHz) ?: "open" else "no leave"
                     Log.i(TAG, "microphone: $opened")
                 }
