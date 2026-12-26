@@ -9,6 +9,7 @@
   "scripts": {
     "build": "tsc",
     "test": "node --experimental-strip-types --test test/*.test.ts",
+    "test:emulator": "../emulator.sh",
     "spike-b": "node --experimental-strip-types scripts/spike-b.ts"
   },
   "dependencies": {

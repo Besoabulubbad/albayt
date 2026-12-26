@@ -21,6 +21,27 @@ export const TRIAL_DIR = process.env.TRIAL_DIR ?? "../.trial";
 
 if (PROJECT !== "demo-albayt" || !PROJECT.startsWith("demo-")) throw new Error("the trial runs under a made-up project");
 
+/**
+ * One request to an emulator. A connection the emulator did not take (this Mac runs other builds, and an emulator
+ * under two hundred requests at once drops some) is tried again; an answer, whatever it says, never is. How often
+ * that happened is said at the end, so that it is never a silent help.
+ */
+let retried = 0;
+async function send(url: string, init?: RequestInit): Promise<Response> {
+  for (let tries = 0; ; tries += 1) {
+    try {
+      return await fetch(url, init);
+    } catch (error) {
+      if (tries >= 5 || !(error instanceof TypeError)) throw error;
+      retried += 1;
+      await new Promise((resolve) => setTimeout(resolve, 200 * (tries + 1)));
+    }
+  }
+}
+process.on("exit", () => {
+  if (retried > 0) console.log(`# ${retried} connection(s) to an emulator were not taken and were tried again`);
+});
+
 // What is a person's.
 
 /** Everything of a person that a test makes up is noted, so that the emulators' output can be read for it after. */
@@ -63,7 +84,7 @@ export const fromFields = (fields: Record<string, Value>): Record<string, unknow
 
 /** Writes a document as the administrator. */
 export async function put(path: string, data: Record<string, unknown>): Promise<void> {
-  const answer = await fetch(`${DOCS}/${path}`, {
+  const answer = await send(`${DOCS}/${path}`, {
     method: "PATCH",
     headers: { ...ADMIN, "Content-Type": "application/json" },
     body: JSON.stringify({ fields: toFields(data) }),
@@ -74,7 +95,7 @@ export async function put(path: string, data: Record<string, unknown>): Promise<
 /** Changes some fields of a document as the administrator, and leaves the rest. */
 export async function change(path: string, data: Record<string, unknown>): Promise<void> {
   const mask = Object.keys(data).map((field) => `updateMask.fieldPaths=${encodeURIComponent(field)}`).join("&");
-  const answer = await fetch(`${DOCS}/${path}?${mask}`, {
+  const answer = await send(`${DOCS}/${path}?${mask}`, {
     method: "PATCH",
     headers: { ...ADMIN, "Content-Type": "application/json" },
     body: JSON.stringify({ fields: toFields(data) }),
@@ -84,12 +105,12 @@ export async function change(path: string, data: Record<string, unknown>): Promi
 
 /** Deletes a document as the administrator. */
 export async function remove(path: string): Promise<void> {
-  await fetch(`${DOCS}/${path}`, { method: "DELETE", headers: ADMIN });
+  await send(`${DOCS}/${path}`, { method: "DELETE", headers: ADMIN });
 }
 
 /** Reads a document as the administrator: its fields, or null when it is not there. */
 export async function look(path: string): Promise<Record<string, unknown> | null> {
-  const answer = await fetch(`${DOCS}/${path}`, { headers: ADMIN });
+  const answer = await send(`${DOCS}/${path}`, { headers: ADMIN });
   if (answer.status === 404) return null;
   assert.equal(answer.status, 200, `reading ${path} as the administrator`);
   return fromFields(((await answer.json()) as { fields?: Record<string, Value> }).fields ?? {});
@@ -103,16 +124,23 @@ export async function everything(): Promise<Map<string, Record<string, unknown>>
   const all = new Map<string, Record<string, unknown>>();
   const walk = async (parent: string): Promise<void> => {
     const at = parent === "" ? DOCS : `${DOCS}/${parent}`;
-    const listed = await fetch(`${at}:listCollectionIds`, { method: "POST", headers: ADMIN, body: "{}" });
+    const listed = await send(`${at}:listCollectionIds`, { method: "POST", headers: ADMIN, body: "{}" });
     const ids = ((await listed.json()) as { collectionIds?: string[] }).collectionIds ?? [];
     for (const id of ids) {
-      const answer = await fetch(`${at}/${id}?pageSize=1000&showMissing=true`, { headers: ADMIN });
-      const documents = ((await answer.json()) as { documents?: { name: string; fields?: Record<string, Value> }[] })
-        .documents;
-      for (const document of documents ?? []) {
-        const path = document.name.split("/documents/")[1];
-        if (document.fields !== undefined) all.set(path, fromFields(document.fields));
-        await walk(path);
+      // A list comes in pages; every page is read, or "everything" would be a lie.
+      for (let page = ""; ; ) {
+        const answer = await send(`${at}/${id}?pageSize=300&showMissing=true${page}`, { headers: ADMIN });
+        type Listed = { name: string; createTime?: string; fields?: Record<string, Value> };
+        const listed = (await answer.json()) as { documents?: Listed[]; nextPageToken?: string };
+        assert.equal(answer.status, 200, `listing ${id}`);
+        for (const document of listed.documents ?? []) {
+          const path = document.name.split("/documents/")[1];
+          // A document with no fields is still a document; one that is only a place others hang under has no time.
+          if (document.createTime !== undefined) all.set(path, fromFields(document.fields ?? {}));
+          await walk(path);
+        }
+        if (!listed.nextPageToken) break;
+        page = `&pageToken=${encodeURIComponent(listed.nextPageToken)}`;
       }
     }
   };
@@ -122,8 +150,8 @@ export async function everything(): Promise<Map<string, Record<string, unknown>>
 
 /** Empties both emulators. */
 export async function empty(): Promise<void> {
-  await fetch(`${STORE}/emulator/v1/${BASE}`, { method: "DELETE" });
-  await fetch(`${AUTH}/emulator/v1/projects/${PROJECT}/accounts`, { method: "DELETE" });
+  await send(`${STORE}/emulator/v1/${BASE}`, { method: "DELETE" });
+  await send(`${AUTH}/emulator/v1/projects/${PROJECT}/accounts`, { method: "DELETE" });
 }
 
 const part = (value: object): string => Buffer.from(JSON.stringify(value)).toString("base64url");
@@ -153,11 +181,11 @@ const bearer = (as: string | null): Record<string, string> => (as === null ? {} 
 
 /** What a phone gets when it tries: the status alone says whether the rules let it. 200 is yes, 403 is no. */
 export const phoneReads = async (path: string, as: string | null): Promise<number> =>
-  (await fetch(`${DOCS}/${path}`, { headers: bearer(as) })).status;
+  (await send(`${DOCS}/${path}`, { headers: bearer(as) })).status;
 
 /** A phone's reading with what came back. */
 export async function phoneGets(path: string, as: string | null): Promise<Record<string, unknown> | null> {
-  const answer = await fetch(`${DOCS}/${path}`, { headers: bearer(as) });
+  const answer = await send(`${DOCS}/${path}`, { headers: bearer(as) });
   if (answer.status !== 200) return null;
   return fromFields(((await answer.json()) as { fields?: Record<string, Value> }).fields ?? {});
 }
@@ -174,7 +202,7 @@ export async function phoneAsks(
     const value = Array.isArray(where.value) ? toValue(where.value) : toValue(where.value);
     structuredQuery.where = { fieldFilter: { field: { fieldPath: where.field }, op: where.op, value } };
   }
-  const answer = await fetch(`${under === "" ? DOCS : `${DOCS}/${under}`}:runQuery`, {
+  const answer = await send(`${under === "" ? DOCS : `${DOCS}/${under}`}:runQuery`, {
     method: "POST",
     headers: { ...bearer(as), "Content-Type": "application/json" },
     body: JSON.stringify({ structuredQuery }),
@@ -186,9 +214,9 @@ export type Writing = "create" | "update" | "delete";
 
 /** A phone tries to write. */
 export async function phoneWrites(path: string, how: Writing, as: string | null): Promise<number> {
-  if (how === "delete") return (await fetch(`${DOCS}/${path}`, { method: "DELETE", headers: bearer(as) })).status;
+  if (how === "delete") return (await send(`${DOCS}/${path}`, { method: "DELETE", headers: bearer(as) })).status;
   const exists = how === "update";
-  const answer = await fetch(`${DOCS}/${path}?currentDocument.exists=${exists}`, {
+  const answer = await send(`${DOCS}/${path}?currentDocument.exists=${exists}`, {
     method: "PATCH",
     headers: { ...bearer(as), "Content-Type": "application/json" },
     body: JSON.stringify({ fields: toFields({ role: "TopOwner", name: "x", id: "x", state: "Sent" }) }),
@@ -198,7 +226,7 @@ export async function phoneWrites(path: string, how: Writing, as: string | null)
 
 /** Which lines of the rules were reached since the emulator started: the emulator's own report. */
 export async function ruleCoverage(): Promise<unknown> {
-  const answer = await fetch(`${STORE}/emulator/v1/projects/${PROJECT}:ruleCoverage`);
+  const answer = await send(`${STORE}/emulator/v1/projects/${PROJECT}:ruleCoverage`);
   assert.equal(answer.status, 200);
   return answer.json();
 }
@@ -235,7 +263,7 @@ export async function signIn(given: { sub?: string; email?: string; fullName?: s
     name: fullName,
     picture: `https://example.com/photos/${tag}.png`,
   };
-  const answer = await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=made-up`, {
+  const answer = await send(`${AUTH}/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=made-up`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -254,7 +282,7 @@ export async function signIn(given: { sub?: string; email?: string; fullName?: s
 
 /** Renews a sign-in's token, as a phone does. Null when the sign-in can no longer be renewed. */
 export async function renew(person: Person): Promise<string | null> {
-  const answer = await fetch(`${AUTH}/securetoken.googleapis.com/v1/token?key=made-up`, {
+  const answer = await send(`${AUTH}/securetoken.googleapis.com/v1/token?key=made-up`, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(person.refresh)}`,
@@ -270,7 +298,7 @@ export const said = (jwt: string): Record<string, unknown> =>
 
 /** A sign-in as the Authentication emulator keeps it, as the administrator. Null when it is gone. */
 export async function signInKept(id: string): Promise<Record<string, unknown> | null> {
-  const answer = await fetch(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:lookup`, {
+  const answer = await send(`${AUTH}/identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:lookup`, {
     method: "POST",
     headers: { ...ADMIN, "Content-Type": "application/json" },
     body: JSON.stringify({ localId: [id] }),
@@ -290,7 +318,7 @@ export interface Called {
 }
 
 export async function call(name: string, as: string | null, data: Record<string, unknown>): Promise<Called> {
-  const answer = await fetch(`${FUNCTIONS}/${PROJECT}/${REGION}/${name}`, {
+  const answer = await send(`${FUNCTIONS}/${PROJECT}/${REGION}/${name}`, {
     method: "POST",
     headers: { ...bearer(as), "Content-Type": "application/json" },
     body: JSON.stringify({ data }),
