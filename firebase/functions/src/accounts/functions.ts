@@ -1,9 +1,10 @@
 /**
- * The four functions of accounts and roles (ADR 0054): `account`, `house`, `voicePass`, and `tick` each minute.
+ * The functions of accounts and roles (ADR 0054): `account`, `house`, and `tick` each minute, in Belgium beside the
+ * database. `voicePass` is made in the emulator only until the voice server's two secrets exist (line 10 of the
+ * owner's list, struck for now): a function that names a secret cannot be deployed without it.
  *
- * TRIED IN THE EMULATOR ONLY. `index.ts` makes them only when it runs inside the emulator suite, so no deploy of
- * today can carry them, ask for their secrets or make their scheduled job; deploying them is line 9 of the list the
- * owner answers (docs/research/accounts-on-firebase-emulator.md).
+ * Deployed by `firebase/deploy-accounts.sh`, step by step, by name; never by a bare deploy of every function
+ * (docs/research/accounts-on-firebase-emulator.md, "The real project, step by step").
  */
 import { type CallableRequest, HttpsError, onCall } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
@@ -68,8 +69,6 @@ const toTheTest = (sink: string): Tell => async (message) => {
 };
 
 export function accountsFunctions(inEmulator: boolean) {
-  const voiceKeyName = defineSecret("LIVEKIT_API_KEY");
-  const voiceKeySecret = defineSecret("LIVEKIT_API_SECRET");
   const sink = inEmulator ? process.env.TRIAL_SINK : undefined;
   let house: House | undefined;
   const theHouse = (): House =>
@@ -109,7 +108,6 @@ export function accountsFunctions(inEmulator: boolean) {
   };
 
   const options = { region: REGION, maxInstances: 5, timeoutSeconds: 60 };
-  const voiceKey = () => ({ name: voiceKeyName.value(), secret: voiceKeySecret.value() });
   return {
     account: onCall(
       options,
@@ -134,13 +132,6 @@ export function accountsFunctions(inEmulator: boolean) {
         request: (by, asked, at, trial) => askOfARequest(theHouse(), by, asked, at, trial.failClaim === true),
       }),
     ),
-    voicePass: onCall(
-      { ...options, secrets: [voiceKeyName, voiceKeySecret] },
-      callable("voicePass", {
-        live: (by, asked, at) => pass(theHouse(), by, asked.live, asked.phone, at, voiceKey),
-        request: (by, asked, at) => passToARequest(theHouse(), by, asked.person ?? by, at, voiceKey),
-      }),
-    ),
     tick: onSchedule({ schedule: "every 1 minutes", region: REGION, maxInstances: 1, timeoutSeconds: 50 }, async () => {
       const now = Date.now();
       const ticked = await runTick(theHouse(), now);
@@ -148,18 +139,40 @@ export function accountsFunctions(inEmulator: boolean) {
       // The day's sweep rides on the tick of one minute, so that the project keeps one scheduled job.
       if (minuteOfDay(now) === SWEEP_AT_MINUTE) logger.info("sweep", { ...(await sweep(theHouse(), now)) });
     }),
-    /**
-     * The emulator's own way to run a tick or a sweep at a moment it names: a scheduled function cannot be called,
-     * and the emulator runs none by itself. It is made in the emulator only.
-     */
-    trialClock: inEmulator
-      ? onCall(options, async (request) => {
-          const asked = request.data as { ask?: unknown; now?: unknown };
-          if (typeof asked.now !== "number") throw new HttpsError("invalid-argument", "Now");
-          if (asked.ask === "tick") return runTick(theHouse(), asked.now);
-          if (asked.ask === "sweep") return sweep(theHouse(), asked.now);
-          throw new HttpsError("invalid-argument", "Ask");
-        })
-      : undefined,
+    ...(inEmulator ? { voicePass: voicePass(callable, options, theHouse), trialClock: trialClock(theHouse) } : {}),
   };
+}
+
+type Callable = (name: string, asks: Record<string, Ask>) => (request: CallableRequest<unknown>) => Promise<unknown>;
+
+/** `voicePass`, with the voice server's key. The secrets are named only here, so only where this is made. */
+function voicePass(
+  callable: Callable,
+  options: { region: string; maxInstances: number; timeoutSeconds: number },
+  house: () => House,
+) {
+  const voiceKeyName = defineSecret("LIVEKIT_API_KEY");
+  const voiceKeySecret = defineSecret("LIVEKIT_API_SECRET");
+  const voiceKey = () => ({ name: voiceKeyName.value(), secret: voiceKeySecret.value() });
+  return onCall(
+    { ...options, secrets: [voiceKeyName, voiceKeySecret] },
+    callable("voicePass", {
+      live: (by, asked, at) => pass(house(), by, asked.live, asked.phone, at, voiceKey),
+      request: (by, asked, at) => passToARequest(house(), by, asked.person ?? by, at, voiceKey),
+    }),
+  );
+}
+
+/**
+ * The emulator's own way to run a tick or a sweep at a moment it names: a scheduled function cannot be called, and
+ * the emulator runs none by itself. It is made in the emulator only.
+ */
+function trialClock(theHouse: () => House) {
+  return onCall({ region: REGION, maxInstances: 1, timeoutSeconds: 60 }, async (request) => {
+    const asked = request.data as { ask?: unknown; now?: unknown };
+    if (typeof asked.now !== "number") throw new HttpsError("invalid-argument", "Now");
+    if (asked.ask === "tick") return runTick(theHouse(), asked.now);
+    if (asked.ask === "sweep") return sweep(theHouse(), asked.now);
+    throw new HttpsError("invalid-argument", "Ask");
+  });
 }

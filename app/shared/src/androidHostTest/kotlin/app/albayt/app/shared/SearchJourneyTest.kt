@@ -283,7 +283,7 @@ class SearchJourneyTest {
         val before = opened.size
         type(text)
         pressSearch()
-        compose.waitUntil(WAIT) { opened.size > before }
+        compose.until(WAIT) { opened.size > before }
     }
 
     private fun tap(text: String) {

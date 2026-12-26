@@ -182,6 +182,7 @@ test("the list, the finding, the record and the parts are given to the roles the
     ["Find", { ask: "find", how: "number", text: number }, "people"],
     ["Find", { ask: "find", how: "email", text: "sought@example.com" }, "people"],
     ["Find", { ask: "find", how: "name", text: "  المطلوب " }, "people"],
+    ["Find", { ask: "find", how: "fullName", text: " sought   BY name " }, "people"],
     ["ReadRecord", { ask: "record" }, "lines"],
     ["ReadParts", { ask: "parts" }, "parts"],
     ["SetPart", { ask: "setPart", part: "study", access: "Everyone" }, ""],
@@ -212,7 +213,9 @@ test("the list, the finding, the record and the parts are given to the roles the
     assert.equal(visitor.error?.message, "NeedsAccount");
   }
   // Nothing is found for what is nobody's, and a search is no way to learn that an email has an account.
-  for (const data of [{ how: "number", text: "99999999" }, { how: "email", text: "nobody@example.com" }, { how: "name", text: "لا أحد" }]) {
+  // A part of a full name finds nobody: the whole of it, or nothing.
+  const none = [{ how: "fullName", text: "Sought" }, { how: "fullName", text: "Sought By" }, { how: "fullName", text: "   " }];
+  for (const data of [{ how: "number", text: "99999999" }, { how: "email", text: "nobody@example.com" }, { how: "name", text: "لا أحد" }, ...none]) {
     assert.deepEqual((await did("house", person("SeniorModerator").token, { ask: "find", ...data })).people, []);
   }
   assert.equal((await call("house", person("Owner").token, { ask: "find", how: "role", text: "Owner" })).error?.status, "INVALID_ARGUMENT");

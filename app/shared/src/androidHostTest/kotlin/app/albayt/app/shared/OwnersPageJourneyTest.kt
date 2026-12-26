@@ -385,10 +385,7 @@ class OwnersPageJourneyTest {
 
     private fun gone(label: String) = compose.waitUntil(WAIT) { !shows(label) }
 
-    private fun until(condition: () -> Boolean) = compose.waitUntil(WAIT) {
-        compose.waitForIdle()
-        condition()
-    }
+    private fun until(condition: () -> Boolean) = compose.until(WAIT, condition)
 
     private fun back() {
         val activity = checkNotNull(screen).get()

@@ -116,7 +116,7 @@ class ReaderJourneyTest {
         compose.onNodeWithContentDescription(SETTINGS).performClick()
         tap("داكن")
         // The ground behind the phone's bars is now the dark paper, so their icons turn light.
-        compose.waitUntil(WAIT) { !barsForALightGround() }
+        compose.until(WAIT) { !barsForALightGround() }
         val kept = runBlocking { GlobalContext.get().get<ReaderSettings>().theme.first() }
         assertEquals(PageTheme.Dark, kept, "kept on the device")
         // The sheet is the app's, not the page's: it is still there, and Back closes it.
@@ -127,10 +127,10 @@ class ReaderJourneyTest {
         // Outside the reader nothing of the app's look changed: the bars are the app's again.
         back()
         see(FIRST_SURAH)
-        compose.waitUntil(WAIT) { barsForALightGround() }
+        compose.until(WAIT) { barsForALightGround() }
         tap(FIRST_SURAH)
         see(OF_ALL)
-        compose.waitUntil(WAIT) { !barsForALightGround() }
+        compose.until(WAIT) { !barsForALightGround() }
     }
 
     @Test
@@ -150,36 +150,36 @@ class ReaderJourneyTest {
         tap(WIFI_ONLY)
         gone(WIFI_ONLY)
         see(OF_ALL)
-        compose.waitUntil(WAIT) { keepsTheScreenOn() }
+        compose.until(WAIT) { keepsTheScreenOn() }
 
         toTheBackground()
         assertFalse(keepsTheScreenOn(), "the app is no longer in front")
         toTheFront()
-        compose.waitUntil(WAIT) { keepsTheScreenOn() }
+        compose.until(WAIT) { keepsTheScreenOn() }
 
         // Another page opened over the reader lets go, and coming back to the reader holds again.
         showTheTopBar()
         compose.onNodeWithContentDescription(SEARCH).performClick()
         gone(OF_ALL)
-        compose.waitUntil(WAIT) { !keepsTheScreenOn() }
+        compose.until(WAIT) { !keepsTheScreenOn() }
         back()
         see(OF_ALL)
-        compose.waitUntil(WAIT) { keepsTheScreenOn() }
+        compose.until(WAIT) { keepsTheScreenOn() }
 
         // The switch, in the sheet: off lets go at once, on holds again.
         showTheTopBar()
         compose.onNodeWithContentDescription(SETTINGS).performClick()
         tap(KEEP_ON)
-        compose.waitUntil(WAIT) { !keepsTheScreenOn() }
+        compose.until(WAIT) { !keepsTheScreenOn() }
         tap(KEEP_ON)
-        compose.waitUntil(WAIT) { keepsTheScreenOn() }
+        compose.until(WAIT) { keepsTheScreenOn() }
         back()
         gone(KEEP_ON)
 
         // Leaving the reader lets go.
         back()
         see(FIRST_SURAH)
-        compose.waitUntil(WAIT) { !keepsTheScreenOn() }
+        compose.until(WAIT) { !keepsTheScreenOn() }
     }
 
     @Test

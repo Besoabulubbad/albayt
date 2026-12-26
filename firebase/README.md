@@ -1,6 +1,6 @@
 # `firebase/`
 
-Cloud Functions (TypeScript) (ADR 0005); and, tried in the emulator only, the Firestore rules and the functions of accounts and roles (ADR 0054, [below](#accounts-and-roles-in-the-emulator-only-adr-0054)). `rules/` is a module of the Gradle build: the live's rules as the functions import them.
+Cloud Functions (TypeScript) (ADR 0005), and the Firestore rules and the functions of accounts and roles (ADR 0054, [below](#accounts-and-roles-adr-0054)). `rules/` is a module of the Gradle build: the live's rules as the functions import them.
 
 ## The recitation proxy (ADR 0007)
 
@@ -13,10 +13,11 @@ Cloud Functions (TypeScript) (ADR 0005); and, tried in the emulator only, the Fi
 - callers are rate-limited.
 
 ```bash
+./gradlew :firebase:rules:toFunctions   # once, and after the live's rules change: the functions are one package
 cd firebase/functions
 npm install
-npm test          # the proxy's tests (Node's own runner, no emulator needed)
-npx tsc --noEmit  # type-checks the function
+npm test          # every test that needs no emulator
+npx tsc --noEmit  # type-checks the functions
 ```
 
 ### What the owner runs (never paste the secret in chat or the repo)
@@ -70,13 +71,25 @@ npx firebase deploy --only functions:announceUpdate --project quran-community-38
 `tooling/release/promote.sh` calls it after every promotion.
 
 
-## Accounts and roles, in the emulator only (ADR 0054)
+## Accounts and roles (ADR 0054)
 
-The first half of the accounts' trial ([its result](../docs/research/accounts-on-firebase-emulator.md)): the database's rules (`firestore.rules`), and the functions `account`, `house`, `voicePass` and `tick` (`functions/src/accounts/`), which ask the live's shared rules for every answer. **None of it is deployed, and none of it can be as it stands:**
+The database's rules (`firestore.rules`, with its one index) and the functions `account`, `house` and `tick` (`functions/src/accounts/`), which ask the live's shared rules for every answer. How they were tried, and the steps onto the real project: [the result](../docs/research/accounts-on-firebase-emulator.md).
 
-- `firebase.json`, which a deploy reads, names neither the rules nor the index. The emulators read `emulator.json`.
-- `npm run build`, which a deploy runs, leaves `functions/src/accounts` out, and `index.ts` makes those functions only inside the emulator suite. `functions/test/guard.test.ts` holds both.
-- Deploying them is the owner's yes to lines 7 and 9 of the list in the result, and the change that lifts these guards.
+### On the real project
+
+**Only by `deploy-accounts.sh`, one step at a time, each on the owner's word for that step.** The steps, what each prints and what undoes it are in the result, "The real project, step by step".
+
+```bash
+firebase/deploy-accounts.sh <step> --project <the project's id> --plan   # says what the step would do; does nothing
+firebase/deploy-accounts.sh <step> --project <the project's id>          # says it, and waits for `yes` at the terminal
+```
+
+- **Never `firebase deploy --only firestore` by hand.** On a project with no database it makes one by itself, with no question; the database's place can never be changed. The step `rules` looks first and refuses unless the database is there and in Belgium.
+- **Never `firebase deploy --only functions`.** The step `functions` deploys the three by name. `recitation`, `announceUpdate` and `forgetInstall` stay where they are, and `test/guard.test.ts` holds that this code declares them as before.
+- **`voicePass` is not deployed.** It is made inside the emulator only until the voice server's two secrets exist: a function that names a secret cannot be deployed without it.
+- **Any deploy now needs the live's rules built first:** `./gradlew :firebase:rules:toFunctions`. `npm run build` says so if they are missing. This is true of the three older functions too, since they are one package with the new ones.
+
+### In the emulator
 
 ```bash
 ./gradlew :firebase:rules:toFunctions   # the live's rules, compiled to JavaScript, into functions/rules/ (not committed)
@@ -90,6 +103,6 @@ cd .. && ./emulator.sh                  # starts the emulators, runs functions/e
 - **The tests are from outside:** `functions/emulator/world.ts` speaks plain HTTP to the emulators and names no Firebase library. Every address in them is made up, on `example.com`.
 - **What the functions would send** to phones is handed to the test in place of Cloud Messaging, which has no emulator. Nothing is sent.
 - **What the run leaves** is in `firebase/.trial/` (the output, the export of the way out), which git ignores.
-- `npm run check` in `functions/` type-checks everything, the accounts' functions and the test program too.
+- `npm run check` in `functions/` type-checks everything, the test program too. `npm test` needs no emulator: it also drives `deploy-accounts.sh` with a stand-in for the Firebase tool, and reads what a deploy would hold from the built code.
 
 `functions/scripts/way-out.ts` reads an export of the database and of the sign-ins with no Firebase code, and finds a person by the provider's own id: the rehearsal of leaving Firebase.

@@ -145,7 +145,7 @@ class SearchDrawingTest(private val form: TextForm) {
         ask()
         field().performImeAction()
         settle()
-        compose.waitUntil(WAIT) { row(expected.first().place) != null }
+        compose.until(WAIT) { row(expected.first().place) != null }
         settle()
         val screen = compose.onRoot().fetchSemanticsNode().boundsInRoot
         val rows = expected.mapNotNull { result -> row(result.place)?.let { result to it } }
