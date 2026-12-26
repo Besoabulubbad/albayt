@@ -6,7 +6,21 @@
 
 ## Now
 
-**Version 0.14.0 is the newest version, for everyone** (26 December 2026; the owner: "Next release make it for everyone"). What a person sees:
+**Version 0.15.0 is the newest early version** (26 December 2026; the owner: "let's test on early release for what you did"). It is for trying the first real sign-in. What a person on early versions sees:
+
+- **«دخول» in حسابي, on trial** (ADR 0054, ADR 0057). Only in the app that updates itself, and only with «النسخ المبكرة» on; the page says so. Google's sheet signs the person in; the account is made at the first sign-in with its eight digits; the name people see is chosen, and it and the picture (one of 36, or the name's letter) can be changed; the session lasts across restarts; خروج signs out.
+- **«احذف حسابي»,** under خروج, with a question that says exactly what goes and what stays (the number stays taken, the record's lines keep a mark in the name's place, Google's own backups last up to 180 days).
+- **«ما نحفظه عنك» says more, and only what is true.** Rows for the full name (seen by the owners and a «مشرف أول»), for what tells us from Google that it is you, and for the record's lines that name the person; and the line that said failed search words are counted is gone from the main page and from «ما نعدّه», because nothing sends them.
+- **A write the person asked for outlives its page.** Until this version a mark, a collection's change, a setting, the city or a reminder pressed just before Back could be lost, because closing the page stopped the saving: 29 of the 31 writes tried could be lost that way on a slow moment. They are now written though the page closes. (A note's two writes were already safe.)
+
+**Behind it, in the project's Firebase (the owner's yes to each, 26 December):** sign-in by Google switched on; the database made in Belgium (for good), with its rules and one index; the owners' record written by his own hand; three functions in Belgium (`account`, `house`, `tick`); the callers' addresses kept out of the log. Nothing of the voice yet.
+
+**Not in it:** the owner's page for real (it is built over a stand-in; its service's side is the next piece); Apple and the iPhone; the public pages, written under `site/` and not published yet.
+
+**Not verified, and only the owner's phone can:** Google's real sheet; that he is made an owner at his first sign-in; the session after a restart; the deletion on the real project. [What to try](docs/specs/realtime.md) is in the seam's page.
+
+
+**Version 0.14.1 is the newest version for everyone** (0.14.0 with one mend, below) (26 December 2026; the owner: "Next release make it for everyone"). What a person sees:
 
 - **The radio in the Mushaf** (the owner: "ayah on air lit in the reader"). With the radio playing, «افتح السورة التي تُتلى» opens the Mushaf with the ayah on air lit and the page turning with it, as it does for a recitation; the radio's bar sits where the player bar is. Nothing is lit while the radio's place is not known. «استمع» on an ayah starts a recitation, which stops the radio.
 - **The radio's settings** (the owner: "Radio you can do settings"). A gear on the radio's page opens «إعدادات الإذاعة»: the sleep timer in one place, and «شغّلها عند فتح ذِكر». Two switches the design draws are not there because nothing would make them true yet: a lower quality on mobile data (the source has one file a surah), and the lock screen's switch (Android's own notification decides it).

@@ -171,6 +171,9 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 26 Dec 2026 | **Version 0.15.0 published** to early versions: the first real sign-in, «احذف حسابي», true words in «ما نحفظه عنك», and writes that outlive their page | tag `v0.15.0`, #338, #339 |
+| 26 Dec 2026 | Accounts switched on in the project's Firebase, each by the owner's yes: Google's sign-in, the database in Belgium, its rules, the owners' record, three functions | #331, #334 |
+| 26 Dec 2026 | **Version 0.14.1 made the newest for everyone,** by the owner's word, after he saw the radio's ayah lit on his phone | tag `v0.14.1` |
 | 26 Dec 2026 | **Version 0.14.1 published** to early versions: the radio's ayah is lit by what the phone sounds (found on the owner's phone) | tag `v0.14.1`, #322 |
 | 26 Dec 2026 | **Version 0.14.0 published and made the newest for everyone,** by the owner's word ("Next release make it for everyone"): the radio in the Mushaf, the radio's settings, الإعدادات as a short list | tag `v0.14.0` |
 | 26 Dec 2026 | The live is mapped (89 frames, 18 versions) and its first decisions made: Firebase for accounts, roles and reminders; asking to become a reciter | #309, #310, #311 |
