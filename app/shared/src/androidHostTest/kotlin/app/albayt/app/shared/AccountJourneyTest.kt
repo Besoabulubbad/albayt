@@ -93,7 +93,45 @@ class AccountJourneyTest {
     fun a_person_signs_in_chooses_a_name_and_a_picture_closes_the_app_and_is_still_there_then_signs_out() {
         val sent = RecordingSink()
         start(sent)
-        // The main page of a build that has a way in: the board's «دخول» (H1c), which opens the sheet (A4).
+        signsInForTheFirstTimeAndChoosesHerName()
+        val number = digits(account().number.digits)
+        see("رقم الحساب $number")
+        choosesAPictureAndChangesHerName()
+
+        // The main page's head is her circle now (H1): it says «حسابي» aloud, and «دخول» is gone.
+        back()
+        see(QURAN)
+        gone(SIGN_IN)
+        until { shows(ACCOUNT) }
+        until { "screen_view{screen_name=picture, from=sign_in}" in sent.events }
+        assertTrue("sign_in_prompt{reason=account}" in sent.events)
+        assertTrue("sign_in_result{result=done, provider=google}" in sent.events)
+        assertTrue("screen_view{screen_name=sign_in, from=main}" in sent.events)
+
+        // The app is closed and opened: she is still signed in, from the first frame.
+        closed()
+        start(RecordingSink())
+        see(QURAN)
+        gone(SIGN_IN)
+        compose.onNodeWithContentDescription(ACCOUNT).performClick()
+        see("ريم")
+        see("رقم الحساب $number")
+        gone("اختر اسمًا يراه الناس")
+
+        signsOutAfterBeingAsked()
+        back()
+        see(SIGN_IN)
+        // Nothing of the account was deleted: signing in again finds it, with its name and its picture.
+        tap(SIGN_IN)
+        tap(GOOGLE)
+        see("ريم")
+        see("رقم الحساب $number")
+        gone("اختر اسمًا يراه الناس")
+        assertEquals(YOUNG_WOMAN_HIJAB, account().picture)
+    }
+
+    /** From the main page's «دخول» (H1c) through the sheet (A4) and the name people see (A4b) to حسابي (A1). */
+    private fun signsInForTheFirstTimeAndChoosesHerName() {
         see(QURAN)
         tap(SIGN_IN)
         see("ادخل لتسأل وتشارك")
@@ -122,14 +160,14 @@ class AccountJourneyTest {
         see("ريم السعيد")
         // The stand-in's house begins on 1 January 2027, and she joined today.
         see("في البيت منذ يناير ٢٠٢٧")
-        val number = digits(account().number.digits)
-        see("رقم الحساب $number")
         listOf("عدّل", SETTINGS, RULES, ABOUT, SIGN_OUT).forEach(::see)
         gone(SIGN_IN)
         // A member holds no role: no tag beside the name.
         listOf("مالك", "مشرف", "مشرف أول", "قارئ").forEach(::gone)
+    }
 
-        // The circle opens the pictures (A1c); a press chooses and saves at once.
+    /** The circle opens the pictures (A1c), where a press chooses and saves at once; «عدّل» keeps a new name. */
+    private fun choosesAPictureAndChangesHerName() {
         compose.onNodeWithContentDescription("صورتك").performClick()
         see("يراها الناس مع اسمك في المحادثة وعلى المنصة. اختر ما يشبهك ، أو شيئًا تحبه.")
         listOf("حرف اسمك", "يظهر ما لم تختر صورة", "رجال", "نساء").forEach(::see)
@@ -138,7 +176,6 @@ class AccountJourneyTest {
         back()
         see("ريم السعيد")
 
-        // «عدّل»: the name as it is, and a new one kept.
         tap("عدّل")
         see("الاسم الذي يراه الناس")
         see("من حرفين إلى ٣٠ حرفًا.")
@@ -148,28 +185,10 @@ class AccountJourneyTest {
         gone("الاسم الذي يراه الناس")
         until { account().name == "ريم" }
         see("ريم")
+    }
 
-        // The main page's head is her circle now (H1): it says «حسابي» aloud, and «دخول» is gone.
-        back()
-        see(QURAN)
-        gone(SIGN_IN)
-        until { shows(ACCOUNT) }
-        until { "screen_view{screen_name=picture, from=sign_in}" in sent.events }
-        assertTrue("sign_in_prompt{reason=account}" in sent.events)
-        assertTrue("sign_in_result{result=done, provider=google}" in sent.events)
-        assertTrue("screen_view{screen_name=sign_in, from=main}" in sent.events)
-
-        // The app is closed and opened: she is still signed in, from the first frame.
-        closed()
-        start(RecordingSink())
-        see(QURAN)
-        gone(SIGN_IN)
-        compose.onNodeWithContentDescription(ACCOUNT).performClick()
-        see("ريم")
-        see("رقم الحساب $number")
-        gone("اختر اسمًا يراه الناس")
-
-        // خروج asks first; «ليس الآن» changes nothing.
+    /** خروج asks first: «ليس الآن» changes nothing, and «خروج» in the question signs out. */
+    private fun signsOutAfterBeingAsked() {
         tap(SIGN_OUT)
         see("تخرج من حسابك؟")
         see("ما على هاتفك يبقى عليه: علاماتك ومجموعاتك وملاحظاتك. وتعود إلى حسابك متى دخلت من جديد.")
@@ -177,23 +196,14 @@ class AccountJourneyTest {
         gone("تخرج من حسابك؟")
         assertIs<SessionState.SignedIn>(phone.session.state.value)
 
-        // «خروج» in the question signs out: the page is a visitor's again, with its way in.
         tap(SIGN_OUT)
         see("تخرج من حسابك؟")
         compose.onAllNodesWithText(SIGN_OUT).onLast().performClick()
         until { phone.session.state.value is SessionState.SignedOut }
+        // The page is a visitor's again, with its way in.
         see("للسؤال عن آية ، والكتابة في الاستراحة ، وطلب الانضمام")
         gone("ريم")
         gone(SIGN_OUT)
-        back()
-        see(SIGN_IN)
-        // Nothing of the account was deleted: signing in again finds it, with its name and its picture.
-        tap(SIGN_IN)
-        tap(GOOGLE)
-        see("ريم")
-        see("رقم الحساب $number")
-        gone("اختر اسمًا يراه الناس")
-        assertEquals(YOUNG_WOMAN_HIJAB, account().picture)
     }
 
     @Test

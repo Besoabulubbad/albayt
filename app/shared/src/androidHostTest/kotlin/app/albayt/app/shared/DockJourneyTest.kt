@@ -421,6 +421,10 @@ class DockJourneyTest {
 
     private fun account(landmark: String, vararg way: Step) = Place(Walk.Account, way.toList(), landmark, dock = false)
 
+    /** A page of a signed-in person, reached from حسابي by one press on what says [press]. */
+    private fun signedIn(landmark: String, press: String) =
+        Place(Walk.SignedIn, listOf(Step(ACCOUNT), Step(press)), landmark, dock = false)
+
     private fun moon(landmark: String, vararg way: String) = Place(Walk.Moon, way.map(::Step), landmark, dock = false)
 
     /**
@@ -474,10 +478,8 @@ class DockJourneyTest {
         // The pages of an account, which only a build with a service has. A visitor's «دخول» opens حسابي under the
         // sheet of the sign-in; a signed-in person's circle says «حسابي», and the circle of حسابي's head «صورتك».
         SignInKey -> Place(Walk.WayIn, listOf(Step(SIGN_IN)), landmark = "ادخل لتسأل وتشارك", dock = false)
-        RulesKey ->
-            Place(Walk.SignedIn, listOf(Step(ACCOUNT), Step(RULES)), landmark = "البيت للقرآن وذكر الله.", dock = false)
-        PictureKey ->
-            Place(Walk.SignedIn, listOf(Step(ACCOUNT), Step("صورتك")), landmark = "حرف اسمك", dock = false)
+        RulesKey -> signedIn("البيت للقرآن وذكر الله.", RULES)
+        PictureKey -> signedIn("حرف اسمك", "صورتك")
         SettingsKey -> account("الخصوصية", Step(ACCOUNT), Step(SETTINGS))
         // The pages of الإعدادات, each known by a choice that only its own page offers.
         SettingsAppearanceKey -> account("فاتح", Step(ACCOUNT), Step(SETTINGS), Step("المظهر"))
