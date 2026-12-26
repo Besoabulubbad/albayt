@@ -568,7 +568,7 @@ The owner, 26 December 2026: "why can never be changed? I want to migrate to pri
 
 ## 7. Open questions
 
-> **Answered, 26 December 2026.** Question 2 (the email people see on Google's sheet): the owner's own project address, which he says is not a personal one; it is typed in the console and is in no file of the repository. Question 1 (the database's place) waits for his yes to Belgium, after his question about leaving Firebase, answered above.
+> **Answered, 26 December 2026.** Question 2 (the email people see on Google's sheet): the owner's own project address, which he says is not a personal one; it is typed in the console and is in no file of the repository. Question 1 (the database's place): Belgium, `europe-west1` ("Yes Belgium is good"), after his question about leaving Firebase, answered above. Nothing is created until part 5 has passed in the emulator and he has said yes to line 6.
 
 Each with engineering's recommendation. The first two are yours and are in part 1; the rest can be taken as recommended and changed later, except where it says otherwise.
 
