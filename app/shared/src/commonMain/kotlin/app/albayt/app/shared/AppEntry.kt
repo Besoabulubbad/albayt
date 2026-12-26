@@ -3,6 +3,7 @@ package app.albayt.app.shared
 import app.albayt.core.analytics.Entry
 import app.albayt.core.navigation.AccountKey
 import app.albayt.core.navigation.AppNavKey
+import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.DownloadsKey
 import app.albayt.core.navigation.HouseKey
 import app.albayt.core.navigation.HouseRequestsKey
@@ -50,6 +51,9 @@ object AppEntry {
         val settings = listOf(AccountKey, SettingsKey)
         asked.value = Asked(settings + HouseRequestsKey, Entry.Notification, settings + HouseKey + HouseRequestsKey)
     }
+
+    /** The tap on a notice of a live the person asked to be reminded of: ذِكر, where that live stands. */
+    fun openDhikr() = open(listOf(DhikrKey), Entry.Notification)
 
     /** Opens [path] over the main page, as reached through [entry]. */
     internal fun open(path: List<AppNavKey>, entry: Entry) {

@@ -162,7 +162,13 @@ internal fun interface PhoneAddress {
 }
 
 /** The page a notice is about: the one its tap opens, and the place it takes among the phone's notifications. */
-internal enum class NoticePlace { Account, OwnRequest, RequestsToAnswer }
+internal enum class NoticePlace { Account, OwnRequest, RequestsToAnswer, Live }
+
+/**
+ * What a notice of a live says: what was announced, and who recites, by the name they chose. Either is null when
+ * it is not known (the schedule could not be asked) or not there (a reciter with no name yet). Never a verse.
+ */
+internal class LiveWords(val title: String?, val reciter: String?)
 
 /**
  * What a phone shows its person of their account. None names another person or holds a word anyone wrote: the
@@ -199,6 +205,16 @@ internal sealed interface Notice {
     /** For one who answers: a request's person wrote in its conversation. */
     data object MessageToAnswer : Notice {
         override val place get() = NoticePlace.RequestsToAnswer
+    }
+
+    /** «ذكّرني»: a live they asked to be reminded of is a little before its hour. */
+    data class LiveSoon(val title: String?, val reciter: String?) : Notice {
+        override val place get() = NoticePlace.Live
+    }
+
+    /** A live they asked for, or any live when they asked for every one, has begun. */
+    data class LiveBegan(val title: String?, val reciter: String?) : Notice {
+        override val place get() = NoticePlace.Live
     }
 }
 

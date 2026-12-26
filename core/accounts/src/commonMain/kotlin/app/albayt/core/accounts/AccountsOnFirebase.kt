@@ -15,6 +15,7 @@ import app.albayt.core.realtime.OwnAccount
 import app.albayt.core.realtime.OwnAccountState
 import app.albayt.core.realtime.Realtime
 import app.albayt.core.realtime.RecitingRequests
+import app.albayt.core.realtime.Schedule
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SessionRefusal
 import app.albayt.core.realtime.SessionState
@@ -67,6 +68,9 @@ import kotlinx.serialization.json.put
  * of the function `house` with the same pass, and following who is signed in. What is being written is kept on the
  * phone, with the session ([KeptSession.draft]).
  *
+ * **The lives' schedule** is the fourth ([ScheduleOnFirebase]): asked of `house` with the same pass, for whoever is
+ * signed in. A phone nobody is signed in on has none, as a build with no service has none.
+ *
  * **The phone is told of its person's account** where the build gives what that needs of the phone ([telling]):
  * the phone's address is given to the service for a signed-in person who lets the app notify, and a word that
  * arrives becomes the phone's own notification ([NoticesOnFirebase]). Without it nothing tells this phone, and the
@@ -86,6 +90,7 @@ internal class AccountsOnFirebase(
     early: Flow<Boolean>,
     private val scope: CoroutineScope,
     telling: Telling? = null,
+    zone: () -> String = { UTC },
 ) : Realtime by NoService {
 
     /** One thing at a time changes who is signed in, and what the phone shows of them. */
@@ -132,6 +137,15 @@ internal class AccountsOnFirebase(
     )
     override val requests: RecitingRequests get() = requestsSide
 
+    /** The lives' schedule, asked of `house` as whoever is signed in; a phone nobody is signed in on has none. */
+    private val scheduleSide = ScheduleOnFirebase(
+        me = { signedIn()?.account },
+        ask = { what -> ask(HOUSE, what) },
+        ended = { gate.withLock { if (signedIn() != null) forgetThisPhone() } },
+        zone = zone,
+    )
+    override val schedule: Schedule get() = scheduleSide
+
     /** What this phone is told of the account, asked of `account` as whoever is signed in; null: nothing tells it. */
     private val noticesSide: NoticesOnFirebase? = telling?.let {
         NoticesOnFirebase(
@@ -147,6 +161,7 @@ internal class AccountsOnFirebase(
                 }
             },
             nothingWaits = { requestsSide.state.value.toAnswer.orEmpty().none { page -> page.request.state.open } },
+            live = { id -> scheduleSide.wordsOf(id) },
         )
     }
     override val notices: Notices get() = noticesSide ?: NoService.notices
@@ -166,6 +181,7 @@ internal class AccountsOnFirebase(
         // What the role holds of the house, as the phone last had it: an owner's pages are theirs from this moment.
         ownersPage.show(account, account?.let { ownersPage.asKept() })
         requestsSide.follow(account)
+        scheduleSide.follow(account)
         noticesSide?.follow(account)
         scope.launch {
             early.collect { on ->
@@ -208,6 +224,7 @@ internal class AccountsOnFirebase(
         sessionState.value = account?.let { SessionState.SignedIn(it, firstName.takeIf { _ -> it.name == null }) }
             ?: signedOut()
         requestsSide.follow(account)
+        scheduleSide.follow(account)
         noticesSide?.follow(account)
     }
 
@@ -316,6 +333,7 @@ internal class AccountsOnFirebase(
             }
         }
         if (signedIn() != null) requestsSide.again()
+        if (signedIn() != null) scheduleSide.again()
         if (signedIn() != null) noticesSide?.settle()
     }
 
@@ -361,6 +379,7 @@ internal class AccountsOnFirebase(
                     // the phone's address is given if they let the app notify.
                     scope.launch {
                         requestsSide.again()
+                        scheduleSide.again()
                         noticesSide?.settle()
                     }
                     entered
@@ -488,6 +507,9 @@ internal class AccountsOnFirebase(
 
         /** The function a request to recite is asked of (`firebase/functions/src/accounts/requests.ts`). */
         const val HOUSE = "house"
+
+        /** The time zone a plan is sent with where the build names none: the world's own clock. */
+        const val UTC = "UTC"
 
         val ENTER = buildJsonObject { put("ask", "enter") }
         val DELETE = buildJsonObject { put("ask", "delete") }
