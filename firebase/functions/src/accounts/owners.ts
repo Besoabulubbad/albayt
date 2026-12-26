@@ -132,11 +132,16 @@ export async function find(
   return done({ people: await rows(house, { id: by, role: asker.role }, people) });
 }
 
-/** A line of the record with the names people see beside it; null for a person whose account was deleted. */
+/**
+ * A line of the record with the two people as anyone may see them beside it: the name each chose and the number of
+ * their picture. Both are null for a person whose account was deleted, and for the service itself.
+ */
 export interface RecordRow extends rules.RoleLine {
   quiet: boolean;
   byName: string | null;
   ofName: string | null;
+  byPicture: number | null;
+  ofPicture: number | null;
 }
 
 /** The record of changes, newest first: the owners'. */
@@ -149,12 +154,22 @@ export async function record(house: House, by: string): Promise<Answer<{ lines: 
   const lines = kept.docs.map((line) => line.data() as rules.RoleLine & { quiet: boolean });
   const ids = [...new Set(lines.flatMap((line) => [line.by, line.of]))].filter((id) => id !== GONE && id !== SERVER);
   const names = new Map<string, string | null>();
+  const pictures = new Map<string, number | null>();
   if (ids.length > 0) {
     const accounts = await db.getAll(...ids.map((id) => db.doc(`accounts/${id}`)));
-    for (const account of accounts) names.set(account.id, (account.get("name") as string | undefined) ?? null);
+    for (const account of accounts) {
+      names.set(account.id, (account.get("name") as string | undefined) ?? null);
+      pictures.set(account.id, (account.get("picture") as number | undefined) ?? null);
+    }
   }
   return done({
-    lines: lines.map((line) => ({ ...line, byName: names.get(line.by) ?? null, ofName: names.get(line.of) ?? null })),
+    lines: lines.map((line) => ({
+      ...line,
+      byName: names.get(line.by) ?? null,
+      ofName: names.get(line.of) ?? null,
+      byPicture: pictures.get(line.by) ?? null,
+      ofPicture: pictures.get(line.of) ?? null,
+    })),
   });
 }
 
@@ -178,6 +193,19 @@ export async function parts(
       Object.entries(access).map(([part, state]) => [part, { access: state, people: chosen[part] ?? [] }]),
     ),
   });
+}
+
+/**
+ * The parts of the app that are open for whoever asks: those open for everyone, and those opened for them by name.
+ * Any signed-in person asks it of themselves; it names nobody else, and says nothing of a part that is not theirs.
+ */
+export async function open(house: House, by: string): Promise<Answer<{ open: string[] }>> {
+  const asker = await accountOf(house, by);
+  const states = await house.db.doc("house/parts").get();
+  const access = (states.get("parts") as Record<string, Access> | undefined) ?? PARTS_AT_FIRST;
+  const mine = new Set(asker.open ?? []);
+  const theirs = (part: string): boolean => access[part] === "Everyone" || (access[part] === "Chosen" && mine.has(part));
+  return done({ open: Object.keys(access).filter(theirs).sort() });
 }
 
 /** Opens or closes a part: for nobody, for the people named, or for everyone. */

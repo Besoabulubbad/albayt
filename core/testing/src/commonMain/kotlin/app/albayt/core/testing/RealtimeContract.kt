@@ -104,6 +104,14 @@ interface ContractWorld {
     /** The causes this house's service can be made to fail with ([failWith]): all nine, unless it says otherwise. */
     val causes: Set<Cause> get() = Cause.entries.toSet()
 
+    /**
+     * Whether a phone nobody is signed in on is told anything by this house's service: it is, unless the house says
+     * otherwise. A side of the seam that asks the service nothing for a person who has not signed in (ADR 0057)
+     * says no, and such a phone is then held to being told of nothing, where the contract would have it told what
+     * is open for everyone.
+     */
+    val tellsVisitors: Boolean get() = true
+
     /** A phone nothing else uses, with [who] signed in on it; signed out for a newcomer and a visitor. */
     suspend fun phone(who: Who): Realtime
 
@@ -112,12 +120,6 @@ interface ContractWorld {
 
     /** The service cannot be asked, for [cause]; null mends it. */
     suspend fun failWith(cause: Cause?)
-
-    /**
-     * The app on [phone] comes back to the front. A service that sends its state by itself has nothing to do; one
-     * that is asked (docs/specs/realtime.md, "The Android side") asks now, and what was changed elsewhere arrives.
-     */
-    suspend fun comesBack(phone: Realtime) = Unit
 }
 
 /**
@@ -435,7 +437,10 @@ private val housePromises = listOf(
         assertFalse(part in other.house.state.value.open)
         assertFalse(part in visitor.house.state.value.open, "open for chosen people needs their account")
         owner.house.setPart(part, PartAccess.Everyone).done()
-        assertTrue(listOf(member, other, visitor).all { part in it.house.state.value.open })
+        assertTrue(listOf(member, other).all { part in it.house.state.value.open })
+        // "Everyone, signed in or not": a phone nobody is signed in on has it too, where its side of the seam asks
+        // the service anything for such a phone; where it asks nothing, it is told of nothing.
+        assertEquals(tellsVisitors, part in visitor.house.state.value.open, "a visitor's phone")
         owner.house.setPart(part, PartAccess.Closed).done()
         assertTrue(listOf(owner, member, other, visitor).none { part in it.house.state.value.open })
         assertEquals(PartAccess.Closed, assertNotNull(owner.house.state.value.parts).first { it.id == part }.access)
@@ -567,12 +572,10 @@ private val requestPromises = listOf(
         assertEquals(RequestRefusal.OneAtATime, member.requests.begin().refusalOrNull())
         assertEquals(FORM, member.requests.write(FORM).done().form)
         // Still being written, it is its person's alone.
-        comesBack(senior)
         assertTrue(assertNotNull(senior.requests.state.value.toAnswer).isEmpty())
         assertEquals(RequestRefusal.NotSent, senior.requests.say(me, "السلام عليكم").refusalOrNull())
         assertEquals(RequestState.Sent, member.requests.send().done().request.state)
         assertEquals(RequestRefusal.AlreadySo, member.requests.write(FORM.copy(riwayah = "ورش")).refusalOrNull())
-        listOf(senior, moderator, other).forEach { comesBack(it) }
         val asked = assertNotNull(senior.requests.state.value.toAnswer).single()
         assertEquals(member.me().face, asked.person)
         assertEquals(member.me().since, asked.memberSince)
@@ -586,7 +589,6 @@ private val requestPromises = listOf(
         // The conversation, both ways.
         assertEquals(RequestState.InConversation, senior.requests.say(me, "  متى يناسبك؟ ").done().request.state)
         member.requests.say(me, "مساء الجمعة").done()
-        comesBack(senior)
         val conversation = assertNotNull(member.requests.state.value.mine).conversation
         assertEquals(listOf("متى يناسبك؟", "مساء الجمعة"), conversation.map { it.text })
         // A line says which side wrote it, and never who.
@@ -609,7 +611,6 @@ private val requestPromises = listOf(
         member.requests.begin().done()
         member.requests.send().done()
         assertEquals(RequestState.Accepted, owner.requests.accept(me).done().request.state)
-        comesBack(member)
         assertEquals(Role.Reciter, member.me().role)
         if (has(Area.House)) {
             val line = assertNotNull(owner.house.state.value.record).first().change
@@ -631,7 +632,6 @@ private val requestPromises = listOf(
         member.requests.write(FORM).done()
         member.requests.send().done()
         assertEquals("نلتقي بعد رمضان", senior.requests.decline(me, " نلتقي بعد رمضان ").done().declinedWith)
-        comesBack(member)
         val mine = assertNotNull(member.requests.state.value.mine)
         assertEquals(RequestState.Declined, mine.request.state)
         assertEquals("نلتقي بعد رمضان", mine.declinedWith)
@@ -650,10 +650,8 @@ private val requestPromises = listOf(
         member.requests.send().done()
         senior.requests.decline(member.me().id, "ليس الآن").done()
         pass(29.days)
-        comesBack(member)
         assertNotNull(member.requests.state.value.mine, "kept so that its person can read why")
         pass(1.days)
-        listOf(member, senior).forEach { comesBack(it) }
         assertNull(member.requests.state.value.mine)
         assertTrue(assertNotNull(senior.requests.state.value.toAnswer).isEmpty())
     },
@@ -665,7 +663,6 @@ private val requestPromises = listOf(
         member.requests.send().done()
         senior.requests.say(me, "مرحبا").done()
         member.requests.takeBack().done()
-        comesBack(senior)
         assertNull(member.requests.state.value.mine)
         assertTrue(assertNotNull(senior.requests.state.value.toAnswer).isEmpty())
         assertEquals(RequestRefusal.NoRequest, senior.requests.say(me, "مرحبا").refusalOrNull())
@@ -689,7 +686,6 @@ private val requestPromises = listOf(
         )
         assertEquals(RequestRefusal.OnlyThoseWhoAnswer, member.requests.openRoom(me, true).refusalOrNull())
         assertTrue(senior.requests.openRoom(me, true).done().request.roomOpen)
-        comesBack(member)
         assertTrue(assertNotNull(member.requests.state.value.mine).request.roomOpen)
         member.requests.enterRoom(me).done()
         senior.requests.enterRoom(me).done()

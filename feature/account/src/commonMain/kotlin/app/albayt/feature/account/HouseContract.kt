@@ -30,6 +30,12 @@ sealed interface PersonName {
 
     /** An account that was deleted since: the record keeps its line, without the name. */
     data object Deleted : PersonName
+
+    /**
+     * Nobody: the service itself, which names an owner from its own list and writes so in the record («الملّاك
+     * يُسمَّون على الخادم ، لا من التطبيق»). It stands only where a line says who gave.
+     */
+    data object TheService : PersonName
 }
 
 /** What the one who asks is shown of a person's sign-in email (ADR 0040, ADR 0054: only an owner reads it). */

@@ -2,6 +2,7 @@ package app.albayt.core.accounts
 
 import app.albayt.core.common.Cause
 import app.albayt.core.live.Holder
+import app.albayt.core.live.HouseAsk
 import app.albayt.core.live.Moment
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.ReciterRequest
@@ -9,14 +10,21 @@ import app.albayt.core.live.RequestAsk
 import app.albayt.core.live.RequestOutcome
 import app.albayt.core.live.RequestState
 import app.albayt.core.live.Role
+import app.albayt.core.live.RoleOutcome
+import app.albayt.core.live.changeRole
 import app.albayt.core.live.decideRequest
+import app.albayt.core.live.houseRefusal
 import app.albayt.core.live.nameAsKept
 import app.albayt.core.live.nameRefusal
 import app.albayt.core.live.pictureRefusal
+import app.albayt.core.live.seesEmails
+import app.albayt.core.live.seesFullNames
 import app.albayt.core.realtime.Account
 import app.albayt.core.realtime.RequestForm
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonObject
@@ -45,12 +53,35 @@ internal class FakeSheet(var answer: SheetAnswer = SheetAnswer.Chosen("word-of-r
 }
 
 /**
- * A service in memory that answers as the real one does (`firebase/functions/src/accounts/account.ts`), with the
- * sign-ins beside it: enough of both to hold this module's own rules. What the real ones do is the emulator's to
- * show (`EmulatorContractTest`, `EmulatorFlowTest`).
+ * A service in memory that answers as the real one does (`firebase/functions/src/accounts/account.ts` and
+ * `owners.ts`), with the sign-ins beside it: enough of them to hold this module's own rules. Who may ask what of
+ * the house, and who may give which role, it asks of the shared rules, as the functions do. What the real ones do
+ * is the emulator's to show (`EmulatorContractTest`, `EmulatorFlowTest`, `EmulatorHouseTest`).
  */
+@Suppress("TooManyFunctions") // the two functions' asks, one each
 internal class FakeService : SignIns, Functions {
-    class Record(var name: String?, var picture: Int?, val number: String, var role: String, val since: Int)
+    class Record(
+        var name: String?,
+        var picture: Int?,
+        val number: String,
+        var role: String,
+        val since: Int,
+        var fullName: String? = null,
+        var email: String? = null,
+    )
+
+    /** A line of the record as the service keeps it; [by] and [of] are ids, or the service's two marks. */
+    class Line(val by: String, val of: String, val from: String, val to: String, val at: Long)
+
+    /** The record of changes, oldest first, and the service's clock. */
+    val lines = ArrayList<Line>()
+    var now = 1_798_000_000_000L
+
+    /** The parts as an owner set them: null until one first did, and the function then says how they are at first. */
+    var parts: MutableMap<String, Pair<String, List<String>>>? = null
+
+    /** What the house's answers are made to hold or lack, for an answer that is not what it must be. */
+    var spoil: (JsonObject) -> JsonObject = { it }
 
     /** The accounts, by the sign-in's id. */
     val records = HashMap<String, Record>()
@@ -75,6 +106,9 @@ internal class FakeService : SignIns, Functions {
     /** The passes that were handed out, and the requests that reached the functions. */
     val passes = ArrayList<Boolean>()
     val asks = ArrayList<String>()
+
+    /** What was asked of the functions, as it left the phone. */
+    val asked = ArrayList<JsonObject>()
     var left = 0
 
     /** The functions take no pass older than this many renewals, though its person is known. */
@@ -114,12 +148,14 @@ internal class FakeService : SignIns, Functions {
     @Suppress("CyclomaticComplexMethod", "ReturnCount") // the function's own asks, one line each
     override suspend fun ask(function: String, pass: String, asked: JsonObject): Asked {
         val ask = (asked["ask"] as JsonPrimitive).content
-        // The requests to recite are asked of another function, and are listed apart ([houseAsks]).
-        if (function == "house") return house(pass, asked)
+        // The requests to recite are listed apart ([houseAsks]), so that what the owner's page asks stays its own.
+        if (function == "house" && (ask == "request" || ask == "requests")) return aRequest(pass, asked)
         asks += "$function.$ask"
+        this.asked += asked
         failing?.let { return it }
         if (pass.substringAfter('#').toInt() < freshFrom) return Asked.Unknown(noAccount = false)
         val id = pass.substringBefore('#')
+        if (function == "house") return house(id, ask, asked)
         if (ask == "enter") {
             if (id !in signIns) return Asked.Unknown(noAccount = true)
             val record = records.getOrPut(id) { Record(null, null, (numbers++).toString(), "Member", SINCE) }
@@ -160,14 +196,11 @@ internal class FakeService : SignIns, Functions {
     val houseAsks = ArrayList<JsonObject>()
     var houseFailing: Asked? = null
 
-    /** The service's clock. */
-    var now = 1_000_000L
-
     /** How many answers of `house` are lost on the way, after the service did what was asked. */
     var answersLost = 0
 
     @Suppress("CyclomaticComplexMethod", "ReturnCount") // the function's own steps, one line each
-    private fun house(pass: String, asked: JsonObject): Asked {
+    private fun aRequest(pass: String, asked: JsonObject): Asked {
         houseAsks += asked
         houseFailing?.let { return it }
         if (pass.substringAfter('#').toInt() < freshFrom) return Asked.Unknown(noAccount = false)
@@ -230,7 +263,11 @@ internal class FakeService : SignIns, Functions {
                 put("at", now)
             }
         }
-        outcome.role?.let { records.getValue(whose).role = it.to.name }
+        // "Accepting gives the role through the same function that gives any role, so it is written in the record."
+        outcome.role?.let {
+            records.getValue(whose).role = it.to.name
+            lines += Line(it.by.value, it.of.value, it.from.name, it.to.name, now)
+        }
         if (outcome.request.state == RequestState.TakenBack) requests -= whose else requests[whose] = next
     }
 
@@ -261,6 +298,131 @@ internal class FakeService : SignIns, Functions {
         },
     )
 
+    // The function `house`.
+
+    private fun JsonObject.text(field: String): String = (getValue(field) as JsonPrimitive).content
+
+    @Suppress("CyclomaticComplexMethod") // the function's own asks, one line each
+    private fun house(id: String, ask: String, asked: JsonObject): Asked {
+        val me = records[id] ?: return Asked.Unknown(noAccount = true)
+        val role = Role.valueOf(me.role)
+        fun refusal(what: HouseAsk) = houseRefusal(role, what)?.let { Asked.Refused(it.name) }
+        return when (ask) {
+            "browse" -> refusal(HouseAsk.Browse) ?: people(id, records.keys)
+            "find" -> refusal(HouseAsk.Find) ?: people(id, found(asked.text("how"), asked.text("text")))
+            "give" -> give(id, asked.text("of"), Role.valueOf(asked.text("to")))
+            "record" -> refusal(HouseAsk.ReadRecord) ?: done { put("lines", JsonArray(lines.reversed().map(::line))) }
+            "parts" -> refusal(HouseAsk.ReadParts) ?: theParts()
+            "setPart" -> refusal(HouseAsk.SetPart) ?: setPart(asked)
+            // Anyone signed in asks what is open for themselves: for everyone, or for them by name.
+            "open" -> openFor(id)
+            else -> Asked.Failed(Cause.Unexpected)
+        }
+    }
+
+    private fun theParts() = done {
+        putJsonObject("parts") {
+            for ((part, state) in parts ?: AT_FIRST) {
+                putJsonObject(part) {
+                    put("access", state.first)
+                    putJsonArray("people") { state.second.forEach { add(JsonPrimitive(it)) } }
+                }
+            }
+        }
+    }
+
+    private fun openFor(id: String) = done {
+        val mine = (parts ?: AT_FIRST).filterValues { (access, people) ->
+            access == "Everyone" || (access == "Chosen" && id in people)
+        }
+        putJsonArray("open") { mine.keys.forEach { add(JsonPrimitive(it)) } }
+    }
+
+    private fun done(given: JsonObjectBuilder.() -> Unit) = Asked.Done(spoil(buildJsonObject(given)))
+
+    /** One thing at a time, each whole, as the function finds. */
+    private fun found(how: String, text: String): Collection<String> = records.filterValues {
+        when (how) {
+            "number" -> it.number == text
+            "email" -> it.email == text
+            "name" -> it.name == nameAsKept(text)
+            "fullName" -> it.fullName?.lowercase() == nameAsKept(text).lowercase()
+            else -> error("no such way to find: $how")
+        }
+    }.keys
+
+    /** Each person as [by]'s role may see them: the function leaves out what the rules do not give. */
+    private fun people(by: String, ids: Collection<String>): Asked {
+        val asker = Holder(PersonId(by), Role.valueOf(records.getValue(by).role))
+        return done {
+            putJsonArray("people") {
+                for (id in ids) {
+                    val kept = records.getValue(id)
+                    val of = Holder(PersonId(id), Role.valueOf(kept.role))
+                    add(
+                        buildJsonObject {
+                            put("id", id)
+                            put("name", kept.name)
+                            put("picture", kept.picture)
+                            put("number", kept.number)
+                            put("role", kept.role)
+                            put("since", kept.since)
+                            if (asker.role.seesFullNames) put("fullName", kept.fullName)
+                            if (asker.role.seesEmails) put("email", kept.email)
+                            putJsonArray("canBe") {
+                                Role.entries.filter { changeRole(asker, of, it, Moment(now)) is RoleOutcome.Given }
+                                    .forEach { add(JsonPrimitive(it.name)) }
+                            }
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+    private fun give(by: String, of: String, to: Role): Asked {
+        val asker = Holder(PersonId(by), Role.valueOf(records.getValue(by).role))
+        val person = Holder(PersonId(of), records[of]?.let { Role.valueOf(it.role) } ?: Role.Visitor)
+        return when (val outcome = changeRole(asker, person, to, Moment(now))) {
+            is RoleOutcome.Refused -> Asked.Refused(outcome.why.name)
+            is RoleOutcome.Given -> {
+                records.getValue(of).role = to.name
+                val line = Line(by, of, outcome.change.from.name, to.name, now)
+                lines += line
+                now += A_MINUTE
+                done {
+                    put("line", line(line))
+                    put("quiet", outcome.quiet)
+                }
+            }
+        }
+    }
+
+    private fun line(line: Line) = buildJsonObject {
+        put("by", line.by)
+        put("of", line.of)
+        put("from", line.from)
+        put("to", line.to)
+        put("at", line.at)
+        put("quiet", line.to == "Member")
+        put("byName", records[line.by]?.name)
+        put("ofName", records[line.of]?.name)
+        put("byPicture", records[line.by]?.picture)
+        put("ofPicture", records[line.of]?.picture)
+    }
+
+    @Suppress("ReturnCount")
+    private fun setPart(asked: JsonObject): Asked {
+        val now = parts ?: AT_FIRST.toMutableMap()
+        val part = asked.text("part")
+        if (part !in now) return Asked.Refused("NoSuchPart")
+        val people = (asked["people"] as JsonArray).map { (it as JsonPrimitive).content }
+        if (people.any { it !in records }) return Asked.Refused("NoSuchPerson")
+        now[part] = asked.text("access") to people
+        parts = now
+        return done { }
+    }
+
     companion object {
         const val FIRST_NUMBER = 48_217_730
         const val SINCE = 20_813
@@ -276,6 +438,15 @@ internal class FakeService : SignIns, Functions {
             "Accept" to RequestAsk.Accept,
             "Decline" to RequestAsk.Decline,
             "TakeBack" to RequestAsk.TakeBack,
+        )
+
+        const val A_MINUTE = 60_000L
+
+        /** The parts as the function has them until an owner says otherwise. */
+        val AT_FIRST = mapOf(
+            "study" to ("Everyone" to emptyList<String>()),
+            "diyaa" to ("Closed" to emptyList()),
+            "furqan" to ("Closed" to emptyList()),
         )
     }
 }
@@ -297,12 +468,21 @@ internal class FakeKept(private var account: Account? = null, override var wayIn
         return true
     }
 
+    /** How often the record was written, apart from the account's own writes. */
+    var recordWrites = 0
+    override var record: String? = null
+        set(value) {
+            recordWrites += 1
+            if (!full) field = value
+        }
+
     override fun account(): Account? = account
 
     override fun keep(account: Account?): Boolean {
         writes += 1
         if (full) return false
         this.account = account
+        if (account == null) record = null
         return true
     }
 }

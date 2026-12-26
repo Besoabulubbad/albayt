@@ -8,6 +8,7 @@ import app.albayt.core.live.PersonId
 import app.albayt.core.live.Role
 import app.albayt.core.realtime.Account
 import app.albayt.core.realtime.Answer
+import app.albayt.core.realtime.House
 import app.albayt.core.realtime.NoService
 import app.albayt.core.realtime.OwnAccount
 import app.albayt.core.realtime.OwnAccountState
@@ -27,19 +28,17 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 
 /**
  * The first real thing behind the seam (docs/specs/realtime.md, "The Android side"; ADR 0054, ADR 0057): the
- * session and the person's own account, on Firebase. Everything else of the seam is answered as a build with no
- * service answers it ([NoService]), so no screen of the owner's page, the schedule, a request to recite or a live
- * is offered by a build that binds this.
+ * session, the person's own account, and roles with the owner's page ([HouseOnFirebase]), on Firebase. Everything
+ * else of the seam is answered as a build with no service answers it ([NoService]), so no screen of the schedule,
+ * a request to recite or a live is offered by a build that binds this.
  *
  * It is written over four narrow things ([ProviderSheet], [SignIns], [Functions], [KeptSession]) and names no
  * library. What it adds to them is the seam's own promises:
@@ -50,9 +49,10 @@ import kotlinx.serialization.json.put
  *   begins in "signed in" with the role last known, with or without a connection; the service is then asked again,
  *   quietly ([refresh]), and what it answers takes the kept account's place.
  * - **The role is the record's.** It is what `account` answers, read from the account's record at that moment; the
- *   pass is renewed at once whenever the answer says its claim was changed, so the claim on the phone is its copy.
+ *   pass is renewed at once whenever the answer says its claim was changed, or the pass the phone holds says
+ *   another role (one given or taken by someone else since), so the claim on the phone is the record's copy.
  *   It is asked again at each start and each time the app returns to the front, and that is how a role given or
- *   taken elsewhere arrives.
+ *   taken elsewhere arrives. What the role holds of the house is asked with it, and shown with it.
  * - **A sign-in that is no more is lost cleanly.** When the service no longer knows the pass or its person (the
  *   account was deleted elsewhere, the sign-in was closed), the phone is signed out, what it kept of the account is
  *   forgotten, and the request that learned it answers that nobody is signed in.
@@ -79,8 +79,11 @@ internal class AccountsOnFirebase(
     private val scope: CoroutineScope,
 ) : Realtime by NoService {
 
-    /** One thing at a time changes who is signed in. */
+    /** One thing at a time changes who is signed in, and what the phone shows of them. */
     private val gate = Mutex()
+
+    /** A sign-in is under way, from its press to its answer. */
+    private val pressed = MutableStateFlow(false)
 
     private val wayIn = MutableStateFlow(kept.wayIn)
     private val sheetHere = MutableStateFlow(true)
@@ -88,10 +91,31 @@ internal class AccountsOnFirebase(
     private val sessionState: MutableStateFlow<SessionState>
     private val accountState: MutableStateFlow<OwnAccountState>
 
+    /** The session as the owner's page needs it: who asks, and what follows when the service knows them no more. */
+    private val signed = object : Signed {
+        override val account: Account? get() = signedIn()?.account
+
+        override suspend fun ask(function: String, what: JsonObject): Asked =
+            this@AccountsOnFirebase.ask(function, what)
+
+        override suspend fun stillAs(account: Account, then: (Account) -> Unit) = gate.withLock {
+            signedIn()?.account?.takeIf { it.id == account.id }?.let(then) ?: Unit
+        }
+
+        override suspend fun ended(account: Account) = gate.withLock {
+            if (signedIn()?.account?.id == account.id) forgetThisPhone()
+        }
+
+        override suspend fun again() = refresh()
+    }
+
+    private val ownersPage = HouseOnFirebase(signed, kept)
+    override val house: House get() = ownersPage
+
     /** The requests to recite, asked of `house` as whoever is signed in. */
     private val requestsSide = RequestsOnFirebase(
         me = { signedIn()?.account },
-        ask = { what -> ask(what, HOUSE) },
+        ask = { what -> ask(HOUSE, what) },
         drafts = kept,
         ended = { gate.withLock { if (signedIn() != null) forgetThisPhone() } },
     )
@@ -101,6 +125,8 @@ internal class AccountsOnFirebase(
         val account = keptAccount()
         sessionState = MutableStateFlow(account?.let { SessionState.SignedIn(it) } ?: signedOut())
         accountState = MutableStateFlow(OwnAccountState(account))
+        // What the role holds of the house, as the phone last had it: an owner's pages are theirs from this moment.
+        ownersPage.show(account, account?.let { ownersPage.asKept() })
         requestsSide.follow(account)
         scope.launch {
             early.collect { on ->
@@ -133,9 +159,13 @@ internal class AccountsOnFirebase(
     private fun signedOut(): SessionState.SignedOut =
         ways().let { SessionState.SignedOut(it, onTrial = it.isNotEmpty()) }
 
-    /** The state changes before the answer arrives, and the account's before the session's. */
-    private fun show(account: Account?, firstName: String? = null) {
+    /**
+     * The state changes before the answer arrives: the account's, then what its role holds of the house, then the
+     * session's. [known] is what the service just said of the house; without it, what the phone knew stays.
+     */
+    private fun show(account: Account?, firstName: String? = null, known: Known? = null) {
         accountState.value = OwnAccountState(account)
+        ownersPage.show(account, known)
         sessionState.value = account?.let { SessionState.SignedIn(it, firstName.takeIf { _ -> it.name == null }) }
             ?: signedOut()
         requestsSide.follow(account)
@@ -150,12 +180,15 @@ internal class AccountsOnFirebase(
             sessionState.value is SessionState.SignedIn -> Answer.Refused(SessionRefusal.AlreadySignedIn)
             with !in ways() -> Answer.Refused(SessionRefusal.NotOffered)
             // A second press while the first is under way: a screen should never have sent it.
-            !gate.tryLock() -> Answer.Failed(Cause.Unexpected)
+            !pressed.compareAndSet(expect = false, update = true) -> Answer.Failed(Cause.Unexpected)
             else -> try {
-                // No connection is said at once, before any sheet is in front (docs/specs/screens/account.md, A4).
-                if (connected()) signInWith(with) else Answer.Failed(Cause.Offline)
+                gate.withLock {
+                    // No connection is said at once, before any sheet is in front
+                    // (docs/specs/screens/account.md, A4).
+                    if (connected()) signInWith(with) else Answer.Failed(Cause.Offline)
+                }
             } finally {
-                gate.unlock()
+                pressed.value = false
             }
         }
 
@@ -167,7 +200,7 @@ internal class AccountsOnFirebase(
 
         override suspend fun deleteAccount(): Answer<Unit, AccountRefusal> = gate.withLock {
             val mine = signedIn()?.account ?: return Answer.Refused(AccountRefusal.NeedsAccount)
-            when (val asked = ask(DELETE)) {
+            when (val asked = ask(ACCOUNT, DELETE)) {
                 is Asked.Done -> {
                     // What the person was writing on this phone goes with the account.
                     requestsSide.forget(mine.id)
@@ -210,25 +243,33 @@ internal class AccountsOnFirebase(
     }
 
     /**
-     * Asks the service who this person is now, quietly: at each start, and each time the app returns to the front.
-     * A role given or taken elsewhere, a name or a picture changed on another phone, and an account deleted
-     * elsewhere all arrive this way. A service that cannot be asked changes nothing: the phone keeps what it last
-     * knew, and no failure is said for a question nobody asked.
+     * Asks the service who this person is now, and what their role holds of the house, quietly: at each start,
+     * and each time the app returns to the front. A role given or taken elsewhere, a name or a picture changed on
+     * another phone, a line the record gained and an account deleted elsewhere all arrive this way. A service that
+     * cannot be asked changes nothing: the phone keeps what it last knew, and no failure is said for a question
+     * nobody asked.
      *
      * The requests to recite are asked for after it, as quietly: nothing tells a phone of an answer, a message or
      * a new request, so this is when a person learns of one without opening its page.
      */
     suspend fun refresh() {
-        if (signedIn() == null || !gate.tryLock()) return
-        try {
+        // A phone nobody is signed in on asks the service nothing (ADR 0057).
+        if (signedIn() == null) return
+        gate.withLock {
             val before = signedIn() ?: return
             when (val entered = enter()) {
-                is Answer.Done -> if (entered.value != before.account) keepAndShow(entered.value, before.firstName)
+                is Answer.Done -> {
+                    // The house is asked before the role is shown, so a role that arrives arrives with its pages.
+                    val known = ownersPage.known(entered.value)
+                    if (entered.value != before.account) {
+                        keepAndShow(entered.value, before.firstName, known)
+                    } else {
+                        ownersPage.show(entered.value, known)
+                    }
+                }
                 is Answer.Refused -> forgetThisPhone()
                 is Answer.Failed -> Unit
             }
-        } finally {
-            gate.unlock()
         }
         if (signedIn() != null) requestsSide.refresh()
     }
@@ -270,7 +311,7 @@ internal class AccountsOnFirebase(
     private suspend fun withAnAccount(firstName: String?): Answer<Account, SessionRefusal> =
         withContext(NonCancellable) {
             when (val entered = enter()) {
-                is Answer.Done -> if (keepAndShow(entered.value, firstName)) {
+                is Answer.Done -> if (keepAndShow(entered.value, firstName, ownersPage.known(entered.value))) {
                     // Their request to recite, if they have one, is asked for quietly once they are signed in.
                     scope.launch { requestsSide.refresh() }
                     entered
@@ -286,24 +327,31 @@ internal class AccountsOnFirebase(
         }
 
     /** `account`'s `enter`: the account as its record has it now. Refused only when the sign-in is no more. */
-    private suspend fun enter(): Answer<Account, Unit> = when (val asked = ask(ENTER)) {
-        is Asked.Done -> {
-            val account = accountOf(asked.given)
-            // The claim was changed: the pass is renewed at once, so that it says the role the record holds. A
-            // renewal that fails is mended by the next one; the role shown is the record's either way.
-            if ((asked.given["renew"] as? JsonPrimitive)?.booleanOrNull == true) signIns.pass(renew = true)
-            account?.let { Answer.Done(it) } ?: Answer.Failed(Cause.Unexpected)
+    private suspend fun enter(): Answer<Account, Unit> {
+        val (asked, claim) = askedWith(ACCOUNT, ENTER)
+        return when (asked) {
+            is Asked.Done -> {
+                val account = accountOf(asked.given)
+                // The pass is renewed at once, so that it says the role the record holds, when the service says it
+                // changed the claim, and when the pass this phone holds says another role than the record's: one
+                // given or taken by someone else since. A pass with no role says "member". A renewal that fails is
+                // mended by the next one; the role shown is the record's either way.
+                val changed = (asked.given["renew"] as? JsonPrimitive)?.booleanOrNull == true
+                val behind = account != null && (claim ?: Role.Member.name) != account.role.name
+                if (changed || behind) signIns.pass(renew = true)
+                account?.let { Answer.Done(it) } ?: Answer.Failed(Cause.Unexpected)
+            }
+            is Asked.Refused -> Answer.Failed(Cause.Unexpected)
+            is Asked.Unknown -> Answer.Refused(Unit)
+            is Asked.Failed -> Answer.Failed(asked.cause)
         }
-        is Asked.Refused -> Answer.Failed(Cause.Unexpected)
-        is Asked.Unknown -> Answer.Refused(Unit)
-        is Asked.Failed -> Answer.Failed(asked.cause)
     }
 
     // The account's own requests.
 
     private suspend fun change(what: JsonObject): Answer<Account, AccountRefusal> = gate.withLock {
         val before = signedIn() ?: return Answer.Refused(AccountRefusal.NeedsAccount)
-        when (val asked = ask(what)) {
+        when (val asked = ask(ACCOUNT, what)) {
             is Asked.Done -> {
                 val account = accountOf(asked.given) ?: return Answer.Failed(Cause.Unexpected)
                 // The service has changed it; a phone too full to keep the change shows it all the same, and reads
@@ -329,27 +377,29 @@ internal class AccountsOnFirebase(
     }
 
     /**
-     * One request to [function], `account` unless another is named, as whoever is signed in. A pass the function
-     * does not take is renewed once and the request asked again: only a pass refused twice, or a person the service
-     * no longer has, is "no more".
+     * One request to [function], as whoever is signed in. A pass the function does not take is renewed once and
+     * the request asked again: only a pass refused twice, or a person the service no longer has, is "no more".
      */
-    private suspend fun ask(what: JsonObject, function: String = ACCOUNT): Asked {
+    private suspend fun ask(function: String, what: JsonObject): Asked = askedWith(function, what).first
+
+    /** [ask], with the role the pass it was asked with says its person holds, or null when it says none. */
+    private suspend fun askedWith(function: String, what: JsonObject): Pair<Asked, String?> {
         var renew = false
         while (true) {
-            val pass = when (val held = signIns.pass(renew)) {
-                is Pass.Held -> held.word
-                Pass.Ended -> return Asked.Unknown(noAccount = true)
-                is Pass.Failed -> return Asked.Failed(held.cause)
+            val held = when (val pass = signIns.pass(renew)) {
+                is Pass.Held -> pass
+                Pass.Ended -> return Asked.Unknown(noAccount = true) to null
+                is Pass.Failed -> return Asked.Failed(pass.cause) to null
             }
-            val asked = functions.ask(function, pass, what)
-            if (asked !is Asked.Unknown || asked.noAccount || renew) return asked
+            val asked = functions.ask(function, held.word, what)
+            if (asked !is Asked.Unknown || asked.noAccount || renew) return asked to held.role
             renew = true
         }
     }
 
-    private fun keepAndShow(account: Account, firstName: String?): Boolean {
+    private fun keepAndShow(account: Account, firstName: String?, known: Known? = null): Boolean {
         val written = kept.keep(account)
-        show(account, firstName)
+        show(account, firstName, known)
         return written
     }
 
@@ -366,8 +416,8 @@ internal class AccountsOnFirebase(
         val account = given["account"] as? JsonObject ?: return null
         val id = signIns.kept ?: return null
         val number = account.word("number")?.let(::AccountNumber)?.takeIf { it.wellFormed }
-        val role = account.word("role")?.let { word -> Role.entries.firstOrNull { it.name == word && it.signedIn } }
-        val since = (account["since"] as? JsonPrimitive)?.intOrNull
+        val role = roleNamed(account.word("role"))?.takeIf { it.signedIn }
+        val since = account.whole("since")
         return if (number == null || role == null || since == null) {
             null
         } else {
@@ -375,19 +425,15 @@ internal class AccountsOnFirebase(
                 id = PersonId(id),
                 number = number,
                 name = account.word("name"),
-                picture = (account["picture"] as? JsonPrimitive)?.intOrNull,
+                picture = account.whole("picture"),
                 role = role,
                 since = LocalDay(since),
             )
         }
     }
 
-    /** A field that holds text, or null: for a field that is not there, is empty of a value, or holds a number. */
-    private fun JsonObject.word(field: String): String? =
-        (get(field) as? JsonPrimitive)?.takeIf { it !is JsonNull && it.isString }?.content
-
     private companion object {
-        /** The function every request here is one of (`firebase/functions/src/accounts/account.ts`). */
+        /** The function of the session's and the account's requests (`firebase/functions/src/accounts/`). */
         const val ACCOUNT = "account"
 
         /** The function a request to recite is asked of (`firebase/functions/src/accounts/requests.ts`). */

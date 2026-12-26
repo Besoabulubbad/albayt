@@ -387,6 +387,7 @@
     <string name="record_ownership_taken">أُزيلت الملكية عن: %1$s</string>
     <string name="record_top_owner">صار المالك الأول: %1$s</string>
     <string name="record_by">من قِبل: %1$s</string>
+    <string name="record_the_service">الخادم</string>
     <!-- A day of this year, «٢١ ديسمبر», and of another, «٢١ ديسمبر ٢٠٢٥» -->
     <string name="record_day">%1$s %2$s</string>
     <string name="record_day_year">%1$s %2$s %3$s</string>
