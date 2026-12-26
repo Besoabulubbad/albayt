@@ -262,14 +262,15 @@ test("two thousand random sequences of requests among five people: nobody ever h
   const SEQUENCES = 100;
   const STEPS = 5;
   const STARTS = ["Member", "Reciter", "Moderator", "SeniorModerator", "Owner", "TopOwner"];
-  let seed = 20261226;
-  const random = (below: number): number => {
+  // Each house draws from its own seed, so a run is the same run whatever order the houses are served in.
+  const dice = (seed: number) => (below: number): number => {
     seed = (seed * 1664525 + 1013904223) % 4294967296;
     return Math.floor((seed / 4294967296) * below);
   };
   let asked = 0;
   let given = 0;
-  const house = async (): Promise<void> => {
+  const house = async (_: unknown, index: number): Promise<void> => {
+    const random = dice(20261226 + index);
     const five = await Promise.all(Array.from({ length: 5 }, () => member()));
     for (let sequence = 0; sequence < SEQUENCES; sequence += 1) {
       // The five start as any five kinds; what they become is the model's, by the rules alone.

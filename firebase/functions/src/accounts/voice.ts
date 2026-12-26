@@ -3,50 +3,9 @@
  * rules' `voiceRefusal`. The pass is a LiveKit token: a JWT signed with the voice server's secret, for one room, one
  * person and ten minutes. It is made with Node's own `crypto`; no library of the voice server is here.
  */
-import { createHash, createHmac } from "node:crypto";
 import { type Answer, type House, Failed, accountOf, done, refused } from "./house.js";
 import * as rules from "./rules.js";
-
-export const PASS_LIVES_S = 10 * 60;
-
-export interface VoiceKey {
-  name: string;
-  secret: string;
-}
-
-const part = (value: object): string => Buffer.from(JSON.stringify(value)).toString("base64url");
-
-/** A JWT signed with HMAC-SHA256, which is what the voice server checks. */
-export function signed(claims: object, secret: string): string {
-  const body = `${part({ alg: "HS256", typ: "JWT" })}.${part(claims)}`;
-  return `${body}.${createHmac("sha256", secret).update(body).digest("base64url")}`;
-}
-
-/** Who a person is to the voice server in one room: not their account's id, and not the same in two rooms. */
-export const identity = (person: string, room: string): string =>
-  createHash("sha256").update(`${room}:${person}`).digest("base64url").slice(0, 22);
-
-/**
- * The grant. A listener's pass says outright that it may not publish, since "omitted permissions are granted by
- * default"; only the live's reciter is given leave to speak by the pass itself. Leave given or taken in the middle
- * of a live is not the pass's: it is the voice server's own, asked by the service (trial 2).
- */
-export function claims(key: VoiceKey, room: string, person: string, speaks: boolean, nowS: number): object {
-  return {
-    iss: key.name,
-    sub: identity(person, room),
-    nbf: nowS,
-    exp: nowS + PASS_LIVES_S,
-    video: {
-      room,
-      roomJoin: true,
-      canSubscribe: true,
-      canPublish: speaks,
-      canPublishData: false,
-      ...(speaks ? { canPublishSources: ["microphone"] } : {}),
-    },
-  };
-}
+import { type VoiceKey, PASS_LIVES_S, claims, signed } from "./token.js";
 
 const NAME = /^[A-Za-z0-9_-]{1,100}$/;
 

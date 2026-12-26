@@ -33,6 +33,11 @@ if [[ ! -f functions/rules/albayt-rules.mjs ]]; then
     exit 1
 fi
 
+# Whatever happens, what was made for the emulator alone is taken away again: the made-up secrets, the emulator's
+# own files, and the accounts' functions as built, so that a deploy of today finds nothing of them.
+tidy() { rm -rf functions/.secret.local functions/.env.local functions/*-debug.log functions/lib/accounts; }
+trap tidy EXIT
+
 # The voice server's key, made up afresh for each run. Without this file the emulator would look for real secrets.
 umask 077
 # The recitation's two are made up as well, though nothing here calls that function.
@@ -41,14 +46,14 @@ printf 'LIVEKIT_API_KEY=trial-%s\nLIVEKIT_API_SECRET=%s\nQF_CLIENT_ID=made-up\nQ
 umask 022
 
 export TRIAL_DIR="$TRIAL" TRIAL_SINK="http://127.0.0.1:9311"
-(cd functions && npm run --silent build)
+# Today's functions and, for the emulator alone, the accounts' functions beside them.
+(cd functions && npm run --silent build:emulator)
 
 run="${*:-node --experimental-strip-types --test --test-concurrency=1 emulator/*.test.ts}"
 code=0
 (cd functions && npx firebase emulators:exec --project "$PROJECT" --config ../emulator.json \
     --only auth,firestore,functions "$run") > "$TRIAL/emulators.log" 2>&1 || code=$?
 cat "$TRIAL/emulators.log"
-rm -f functions/.secret.local functions/.env.local functions/*-debug.log
 [[ "$code" -eq 0 ]] || exit "$code"
 
 # The functions' output, and the emulators', read for anything of a person the tests made up.
