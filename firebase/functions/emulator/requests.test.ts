@@ -90,7 +90,7 @@ test("a request is written, sent and talked over, and only its person and those 
     }
     assert.equal(await phoneReads(`requests/${asker.id}`, person(kind).token), 403);
   }
-  assert.equal((await ask(asker, "Read")).error?.status, "INVALID_ARGUMENT", "reading is the database's own");
+  assert.equal((await ask(asker, "Read")).error?.status, "INVALID_ARGUMENT", "reading is an ask of its own");
   assert.equal((await ask(asker, "Write", { text: "   " })).error?.status, "INVALID_ARGUMENT");
   assert.equal((await ask(asker, "Write", { text: "x".repeat(1001) })).error?.status, "INVALID_ARGUMENT");
   assert.equal((await ask(asker, "Start", { form: { what: 5 } })).error?.status, "INVALID_ARGUMENT");
@@ -190,4 +190,117 @@ test("nobody answers their own request, and a role the rule of roles would not g
   const called = await ask(person("Owner"), "Accept", { person: asker.id });
   assert.deepEqual([called.result?.refused, called.result?.why], ["RoleNotGiven", "AlreadySo"]);
   assert.equal(((await look(`requests/${asker.id}`)) as { state: string }).state, "Sent", "a refusal changes nothing");
+});
+
+/** A step that is granted, and the request as it then is, which the step's answer carries. */
+const pageAfter = async (as: Person, name: string, more: Record<string, unknown> = {}) => {
+  const called = await ask(as, name, more);
+  assert.ok(called.result?.done, `${name}: ${JSON.stringify(called)}`);
+  return called.result.done.page as { state: string; form: unknown; said: unknown[]; sentence: unknown };
+};
+
+/** What [as] may read of the requests, as a phone asks it. */
+const reads = async (as: Person, more: Record<string, unknown> = {}) =>
+  (await did("house", as.token, { ask: "requests", ...more })) as {
+    mine: Record<string, unknown> | null;
+    toAnswer: Record<string, unknown>[] | null;
+  };
+
+test("a phone asks what it may read: its own request whole, and for those who answer every one that was sent", async () => {
+  const now = Date.now();
+  const first = await member({ fullName: "First Asker" });
+  const second = await member();
+  const drafting = await member();
+  await did("account", first.token, { ask: "name", name: "سلمى" });
+  await did("account", first.token, { ask: "picture", picture: 14 });
+  await step(first, "Start", { form: FORM, trial: { now } });
+  await step(first, "Send", { trial: { now: now + 1 } });
+  await step(second, "Start", { trial: { now: now + 2 } });
+  await step(second, "Send", { form: { what: "سورة الكهف" }, trial: { now: now + 3 } });
+  await step(drafting, "Start", { form: { what: "مسودة" } });
+  // A step answers with the request as it now is, so that a phone shows it without asking again.
+  const written = await pageAfter(first, "Write", { text: "السلام عليكم", trial: { now: now + 4 } });
+  assert.deepEqual(written.said, [{ side: "person", text: "السلام عليكم", at: now + 4 }]);
+  await step(person("Owner"), "Write", { person: first.id, text: "وعليكم السلام", trial: { now: now + 5 } });
+
+  // Its person: everything of it, the conversation oldest first, and nothing to answer.
+  const own = await reads(first);
+  assert.equal(own.toAnswer, null);
+  assert.deepEqual(own.mine, {
+    person: first.id,
+    name: "سلمى",
+    picture: 14,
+    memberSince: ((await look(`accounts/${first.id}`)) as { since: number }).since,
+    state: "InConversation",
+    since: now + 5,
+    roomOpen: false,
+    form: FORM,
+    said: [
+      { side: "person", text: "السلام عليكم", at: now + 4 },
+      { side: "answer", text: "وعليكم السلام", at: now + 5 },
+    ],
+    sentence: null,
+  });
+  // No full name, no email and no account number is in what is given of a person.
+  assert.ok(!JSON.stringify(own).includes("First Asker"));
+  // A request still being written is read by its person, and by nobody else.
+  assert.equal((await reads(drafting)).mine?.state, "BeingWritten");
+
+  // Those who answer: every request that was sent, the newest first, and never one being written.
+  for (const kind of ["SeniorModerator", "Owner", "TopOwner"] as Kind[]) {
+    const seen = await reads(person(kind));
+    assert.equal(seen.mine, null, kind);
+    const theirs = (seen.toAnswer ?? []).filter((page) => [first.id, second.id, drafting.id].includes(page.person as string));
+    assert.deepEqual(theirs.map((page) => page.person), [first.id, second.id], kind);
+    assert.deepEqual(theirs[0], own.mine, `${kind} reads the same request its person does`);
+    assert.deepEqual(theirs[1].form, { what: "سورة الكهف" });
+  }
+  // Everyone else answers none, and reads nothing of anyone.
+  for (const kind of ["Member", "Reciter", "Moderator"] as Kind[]) {
+    assert.deepEqual(await reads(person(kind)), { mine: null, toAnswer: null }, kind);
+  }
+  assert.equal((await call("house", null, { ask: "requests" })).error?.message, "NeedsAccount");
+
+  // Declined, its sentence is read by both sides; taken back, it is on no list.
+  await step(person("Owner"), "Decline", { person: second.id, text: "ليس الآن", trial: { now: now + 6 } });
+  assert.equal((await reads(second)).mine?.sentence, "ليس الآن");
+  const after = (await reads(person("SeniorModerator"))).toAnswer ?? [];
+  assert.deepEqual(after.filter((page) => page.person === second.id).map((page) => [page.state, page.sentence]), [["Declined", "ليس الآن"]]);
+  await step(first, "TakeBack");
+  assert.equal((await reads(first)).mine, null);
+  assert.ok(!((await reads(person("Owner"))).toAnswer ?? []).some((page) => page.person === first.id));
+});
+
+test("a line sent twice under one name is one line, and a request begun anew holds nothing of the last", async () => {
+  const asker = await withAPhone(await member(), "twice");
+  const now = Date.now();
+  await step(asker, "Start", { form: FORM });
+  await step(asker, "Send");
+  told();
+  const line = { text: "مساء الجمعة", id: "line-0123456789abcdef" };
+  assert.equal(await step(asker, "Write", line), "InConversation");
+  assert.deepEqual(told(), ["Owner:request", "SeniorModerator:request", "TopOwner:request"]);
+  // Its answer was lost on the way, and the phone sends it again: nothing is written, and nobody is told twice.
+  const again = await pageAfter(asker, "Write", line);
+  assert.equal(again.state, "InConversation");
+  assert.deepEqual(told(), []);
+  assert.deepEqual((await reads(asker)).mine?.said, again.said);
+  assert.equal(((await reads(asker)).mine?.said as unknown[]).length, 1);
+  // The same words under another name are another line: the person said them twice.
+  await step(asker, "Write", { text: "مساء الجمعة", id: "line-fedcba9876543210" });
+  assert.equal(((await reads(asker)).mine?.said as unknown[]).length, 2);
+  // A name that could be a path, or is too short to be one, is no request at all.
+  for (const id of ["a/b/c/d/e/f", "short", 5, "x".repeat(65)]) {
+    assert.equal((await ask(asker, "Write", { text: "x", id })).error?.status, "INVALID_ARGUMENT", String(id));
+  }
+  // Someone else cannot learn from a name whether a line exists: the rules answer first.
+  assert.equal(await refusedStep(person("Moderator"), "Write", { person: asker.id, ...line }), "NotYours");
+
+  // Declined; a week later a new request is begun: the old form, sentence and conversation are gone.
+  await step(person("Owner"), "Decline", { person: asker.id, text: "ليس الآن", trial: { now } });
+  const begun = await pageAfter(asker, "Start", { trial: { now: now + 7 * DAY } });
+  assert.deepEqual([begun.state, begun.form, begun.said, begun.sentence], ["BeingWritten", {}, [], null]);
+  assert.ok(![...(await everything()).keys()].some((path) => path.startsWith(`requests/${asker.id}/said/`)));
+  const text = await allText();
+  assert.ok(!text.includes("مساء الجمعة"), "a line of the old conversation is still kept");
 });

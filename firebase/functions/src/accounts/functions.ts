@@ -17,7 +17,7 @@ import { RateLimiter } from "../recitation.js";
 import * as account from "./account.js";
 import { type Answer, type House, type Tell, Failed } from "./house.js";
 import * as owners from "./owners.js";
-import { request as askOfARequest } from "./requests.js";
+import { request as askOfARequest, requests as readRequests } from "./requests.js";
 import { sweep, tick as runTick } from "./tick.js";
 import { pass, passToARequest } from "./voice.js";
 
@@ -130,6 +130,7 @@ export function accountsFunctions(inEmulator: boolean) {
         parts: (by) => owners.parts(theHouse(), by),
         setPart: (by, asked) => owners.setPart(theHouse(), by, asked.part, asked.access, asked.people),
         request: (by, asked, at, trial) => askOfARequest(theHouse(), by, asked, at, trial.failClaim === true),
+        requests: (by, _, at) => readRequests(theHouse(), by, at),
       }),
     ),
     tick: onSchedule({ schedule: "every 1 minutes", region: REGION, maxInstances: 1, timeoutSeconds: 50 }, async () => {

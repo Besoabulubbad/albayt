@@ -61,6 +61,10 @@ import kotlinx.serialization.json.put
  *   in"): to everyone else the session is a build's with no service, state for state. A person who is signed in
  *   stays so whatever [early] says.
  *
+ * **The request to become a reciter** is the third area with something real behind it ([RequestsOnFirebase]): asked
+ * of the function `house` with the same pass, and following who is signed in. [drafts] is what the phone keeps of a
+ * request being written; [now] is the phone's clock.
+ *
  * [connected] is the phone's own word on whether it has a connection; [scope] carries the quiet work.
  */
 @Suppress("TooManyFunctions") // the session's three requests, the account's three, and the steps they share
@@ -72,6 +76,8 @@ internal class AccountsOnFirebase(
     private val connected: suspend () -> Boolean,
     early: Flow<Boolean>,
     private val scope: CoroutineScope,
+    drafts: KeptDraft,
+    now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) : Realtime by NoService {
 
     /** One thing at a time changes who is signed in. */
@@ -83,10 +89,21 @@ internal class AccountsOnFirebase(
     private val sessionState: MutableStateFlow<SessionState>
     private val accountState: MutableStateFlow<OwnAccountState>
 
+    /** The requests to recite, asked of `house` as whoever is signed in. */
+    private val requestsSide = RequestsOnFirebase(
+        me = { signedIn()?.account },
+        ask = { what -> ask(what, HOUSE) },
+        drafts = drafts,
+        ended = { gate.withLock { if (signedIn() != null) forgetThisPhone() } },
+        now = now,
+    )
+    override val requests: RecitingRequests get() = requestsSide
+
     init {
         val account = keptAccount()
         sessionState = MutableStateFlow(account?.let { SessionState.SignedIn(it) } ?: signedOut())
         accountState = MutableStateFlow(OwnAccountState(account))
+        requestsSide.follow(account)
         scope.launch {
             early.collect { on ->
                 if (wayIn.value != on) {
@@ -123,6 +140,7 @@ internal class AccountsOnFirebase(
         accountState.value = OwnAccountState(account)
         sessionState.value = account?.let { SessionState.SignedIn(it, firstName.takeIf { _ -> it.name == null }) }
             ?: signedOut()
+        requestsSide.follow(account)
     }
 
     private fun signedIn(): SessionState.SignedIn? = sessionState.value as? SessionState.SignedIn
@@ -150,9 +168,11 @@ internal class AccountsOnFirebase(
         }
 
         override suspend fun deleteAccount(): Answer<Unit, AccountRefusal> = gate.withLock {
-            if (signedIn() == null) return Answer.Refused(AccountRefusal.NeedsAccount)
+            val mine = signedIn()?.account ?: return Answer.Refused(AccountRefusal.NeedsAccount)
             when (val asked = ask(DELETE)) {
                 is Asked.Done -> {
+                    // What the person was writing on this phone goes with the account.
+                    requestsSide.forget(mine.id)
                     forgetThisPhone()
                     Answer.Done(Unit)
                 }
@@ -196,6 +216,9 @@ internal class AccountsOnFirebase(
      * A role given or taken elsewhere, a name or a picture changed on another phone, and an account deleted
      * elsewhere all arrive this way. A service that cannot be asked changes nothing: the phone keeps what it last
      * knew, and no failure is said for a question nobody asked.
+     *
+     * The requests to recite are asked for after it, as quietly: nothing tells a phone of an answer, a message or
+     * a new request, so this is when a person learns of one without opening its page.
      */
     suspend fun refresh() {
         if (signedIn() == null || !gate.tryLock()) return
@@ -209,6 +232,7 @@ internal class AccountsOnFirebase(
         } finally {
             gate.unlock()
         }
+        if (signedIn() != null) requestsSide.refresh()
     }
 
     // The sign-in, from the sheet to an account.
@@ -249,6 +273,8 @@ internal class AccountsOnFirebase(
         withContext(NonCancellable) {
             when (val entered = enter()) {
                 is Answer.Done -> if (keepAndShow(entered.value, firstName)) {
+                    // Their request to recite, if they have one, is asked for quietly once they are signed in.
+                    scope.launch { requestsSide.refresh() }
                     entered
                 } else {
                     // The account cannot be kept on this phone: a sign-in that would be lost at the next start.
@@ -305,10 +331,11 @@ internal class AccountsOnFirebase(
     }
 
     /**
-     * One request to `account`, as whoever is signed in. A pass the function does not take is renewed once and the
-     * request asked again: only a pass refused twice, or a person the service no longer has, is "no more".
+     * One request to [function], `account` unless another is named, as whoever is signed in. A pass the function
+     * does not take is renewed once and the request asked again: only a pass refused twice, or a person the service
+     * no longer has, is "no more".
      */
-    private suspend fun ask(what: JsonObject): Asked {
+    private suspend fun ask(what: JsonObject, function: String = ACCOUNT): Asked {
         var renew = false
         while (true) {
             val pass = when (val held = signIns.pass(renew)) {
@@ -316,7 +343,7 @@ internal class AccountsOnFirebase(
                 Pass.Ended -> return Asked.Unknown(noAccount = true)
                 is Pass.Failed -> return Asked.Failed(held.cause)
             }
-            val asked = functions.ask(ACCOUNT, pass, what)
+            val asked = functions.ask(function, pass, what)
             if (asked !is Asked.Unknown || asked.noAccount || renew) return asked
             renew = true
         }
@@ -364,6 +391,9 @@ internal class AccountsOnFirebase(
     private companion object {
         /** The function every request here is one of (`firebase/functions/src/accounts/account.ts`). */
         const val ACCOUNT = "account"
+
+        /** The function a request to recite is asked of (`firebase/functions/src/accounts/requests.ts`). */
+        const val HOUSE = "house"
 
         val ENTER = buildJsonObject { put("ask", "enter") }
         val DELETE = buildJsonObject { put("ask", "delete") }

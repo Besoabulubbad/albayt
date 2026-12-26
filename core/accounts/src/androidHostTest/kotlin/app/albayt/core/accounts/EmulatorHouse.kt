@@ -147,6 +147,8 @@ internal class EmulatorPhone(
             connected = house.wire.connected,
             early = early,
             scope = scope,
+            drafts = kept,
+            now = { house.now() },
         )
         return accounts
     }

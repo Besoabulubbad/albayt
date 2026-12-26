@@ -3,7 +3,7 @@
  * rules' `decideRequest`; this file keeps what the rules leave to the service: the texts, and for how long.
  */
 import { type AccountRecord, type Answer, type House, Failed } from "./house.js";
-import { claim, done, refused, tellPhones } from "./house.js";
+import { accountOf, claim, done, refused, tellPhones } from "./house.js";
 import * as rules from "./rules.js";
 
 /** What the page asks, each in the person's own words. No phone number, no address, no document. */
@@ -39,7 +39,104 @@ export interface RequestAsked {
   step?: unknown;
   form?: unknown;
   text?: unknown;
+  /**
+   * A name the phone made for one line of the conversation, so that a line sent twice (its answer was lost on the
+   * way, and the person pressed again) is one line.
+   */
+  id?: unknown;
 }
+
+/** A line's name as a phone may make it: short, and nothing that could be a path. */
+const LINE_ID = /^[A-Za-z0-9_-]{8,64}$/;
+
+/** One line of a conversation as it is kept and given: which side wrote it, never who. */
+interface SaidLine {
+  side: "person" | "answer";
+  text: string;
+  at: number;
+}
+
+/**
+ * A request as it is given to those who may read it: where it stands, whose it is as everyone may see them (the
+ * name they chose and their picture's number), the day their account was made, and its texts.
+ */
+export interface RequestPage extends rules.KeptRequest {
+  person: string;
+  name: string | null;
+  picture: number | null;
+  /** The day the person's account was made. */
+  memberSince: number;
+  form: Record<string, string>;
+  said: SaidLine[];
+  sentence: string | null;
+}
+
+type Kept = rules.KeptRequest & { form?: Record<string, string>; sentence?: string };
+
+/** The request of [whose] with its conversation, oldest line first; null when there is none, or its person is gone. */
+async function pageOf(house: House, whose: string): Promise<RequestPage | null> {
+  const { db } = house;
+  const [kept, person, lines] = await Promise.all([
+    db.doc(`requests/${whose}`).get(),
+    db.doc(`accounts/${whose}`).get(),
+    db.collection(`requests/${whose}/said`).orderBy("at").get(),
+  ]);
+  if (!kept.exists || !person.exists) return null;
+  const request = kept.data() as Kept;
+  const account = person.data() as AccountRecord;
+  return {
+    person: whose,
+    name: account.name,
+    picture: account.picture,
+    memberSince: account.since,
+    state: request.state,
+    since: request.since,
+    roomOpen: request.roomOpen,
+    form: request.form ?? {},
+    said: lines.docs.map((line) => line.data() as SaidLine),
+    sentence: request.sentence ?? null,
+  };
+}
+
+/**
+ * What whoever asks may read of the requests (the rules' "Read"): their own, with everything of it; and, for those
+ * who may give the reciter's role, every request that was sent, newest first. `toAnswer` is null for anyone who
+ * answers none. A phone asks this where it would have listened: no phone reads the database (ADR 0057).
+ */
+export async function requests(
+  house: House,
+  by: string,
+  at: number,
+): Promise<Answer<{ mine: RequestPage | null; toAnswer: RequestPage[] | null }>> {
+  const asker = await accountOf(house, by);
+  const me = { id: by, role: asker.role };
+  const reads = (page: RequestPage): boolean =>
+    "done" in
+    rules.decideRequest(
+      { state: page.state, since: page.since, roomOpen: page.roomOpen },
+      // The rule is asked of the person as a member: reading does not depend on the role they hold now.
+      { id: page.person, role: page.person === by ? asker.role : "Member" },
+      me,
+      "Read",
+      at,
+    );
+  const own = await pageOf(house, by);
+  const mine = own !== null && reads(own) ? own : null;
+  if (!rules.answersRequests(asker.role)) return done({ mine, toAnswer: null });
+  // Those that were sent: one still being written is its person's alone.
+  const sent = await house.db.collection("requests").where("state", "in", SENT_STATES).get();
+  const pages: RequestPage[] = [];
+  for (const each of sent.docs) {
+    if (each.id === by) continue;
+    const page = await pageOf(house, each.id);
+    if (page !== null && reads(page)) pages.push(page);
+  }
+  pages.sort((a, b) => b.since - a.since || a.person.localeCompare(b.person));
+  return done({ mine, toAnswer: pages });
+}
+
+/** Every state of a request but "being written" and "taken back", which is deleted at once. */
+const SENT_STATES = ["Sent", "InConversation", "Accepted", "Declined"];
 
 /** One step of a request: begun, sent, written in, its room opened or closed, accepted, declined, taken back. */
 export async function request(
@@ -48,7 +145,7 @@ export async function request(
   asked: RequestAsked,
   at: number,
   failClaim = false,
-): Promise<Answer<{ state: string }>> {
+): Promise<Answer<{ state: string; page: RequestPage | null }>> {
   const step = asked.step;
   // Reading is the database's own, under its rules; it is not asked of a function.
   if (typeof step !== "string" || !rules.REQUEST_ASKS.includes(step) || step === "Read") {
@@ -59,6 +156,8 @@ export async function request(
   const written = step === "Start" || step === "Send" ? form(asked.form) : {};
   const said = step === "Write" ? line(asked.text, LONGEST_LINE, "Text") : null;
   const sentence = step === "Decline" && asked.text !== undefined ? line(asked.text, LONGEST_LINE, "Text") : null;
+  const lineId = step === "Write" && asked.id !== undefined ? asked.id : null;
+  if (lineId !== null && (typeof lineId !== "string" || !LINE_ID.test(lineId))) throw new Failed("invalid-argument", "Id");
   const { db } = house;
 
   const outcome = await db.runTransaction(async (tx) => {
@@ -78,14 +177,21 @@ export async function request(
       at,
     );
     if ("refused" in answer) return answer;
-    const conversation = answer.done.state === "TakenBack" ? await tx.get(kept.collection("said")) : null;
+    // A line this phone already sent under the same name is one line: nothing is written or told a second time.
+    if (lineId !== null && (await tx.get(kept.collection("said").doc(lineId))).exists) {
+      return { done: before as rules.KeptRequest, tell: [], role: null } satisfies rules.RequestAnswer;
+    }
+    // Taken back, a request goes with its conversation; begun anew after an answer, the old one's lines go too.
+    const ends = answer.done.state === "TakenBack" || (step === "Start" && was.exists);
+    const conversation = ends ? await tx.get(kept.collection("said")) : null;
 
     const next = answer.done;
-    if (conversation !== null) {
+    if (conversation !== null) for (const each of conversation.docs) tx.delete(each.ref);
+    if (next.state === "TakenBack") {
       // "Taking a request back deletes [it] at once", with its conversation.
-      for (const each of conversation.docs) tx.delete(each.ref);
       tx.delete(kept);
     } else if (step === "Start") {
+      // "A new request begins with nothing of the last": the document is written whole.
       tx.set(kept, { ...next, form: written });
     } else {
       const change: Record<string, unknown> = { ...next };
@@ -94,7 +200,10 @@ export async function request(
       if (sentence !== null) change.sentence = sentence;
       tx.update(kept, change);
     }
-    if (said !== null) tx.create(kept.collection("said").doc(), { side: by === whose ? "person" : "answer", text: said, at });
+    if (said !== null) {
+      const where = lineId === null ? kept.collection("said").doc() : kept.collection("said").doc(lineId);
+      tx.create(where, { side: by === whose ? "person" : "answer", text: said, at });
+    }
     if (answer.role !== null) {
       // "Accepting gives the role through the same function that gives any role, so it is written in the record."
       tx.update(person.ref, { role: answer.role.to, roleAt: at, claimOwed: true });
@@ -113,7 +222,8 @@ export async function request(
     if (told.to === "ThePerson") await tellPhones(house, whose, "request");
     else await tellThoseWhoAnswer(house, by);
   }
-  return done({ state: outcome.done.state });
+  // The request as it now is, for the phone that asked: it listens to nothing, and shows what it is answered.
+  return done({ state: outcome.done.state, page: outcome.done.state === "TakenBack" ? null : await pageOf(house, whose) });
 }
 
 /** Every owner and «مشرف أول», but the one who is asking. */
