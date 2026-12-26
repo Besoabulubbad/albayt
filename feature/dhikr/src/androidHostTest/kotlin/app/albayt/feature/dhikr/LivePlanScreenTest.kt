@@ -79,6 +79,12 @@ class LivePlanScreenTest {
         compose.waitForIdle()
     }
 
+    /** The foot's button stands there and cannot be pressed: a button that is off is no button to a screen reader. */
+    private fun isOff(words: String) {
+        compose.onNodeWithText(words).performScrollTo().assertExists()
+        compose.onAllNodes(hasText(words) and button).assertCountEquals(0)
+    }
+
     private fun says(words: String) = compose.onAllNodes(hasText(words, substring = true)).fetchSemanticsNodes().size
 
     @Test
@@ -95,11 +101,13 @@ class LivePlanScreenTest {
         // The one plain line: no live is begun from the app yet.
         compose.onNodeWithText(NO_BEGIN).performScrollTo().assertExists()
         // The foot's one button, off until the plan is whole.
-        compose.onNode(hasText("حدّد الموعد") and button).performScrollTo().assertIsNotEnabled()
+        isOff("حدّد الموعد")
         // What S1 draws and is not built, and what belongs to a live that is already set.
-        listOf("ابدأ", "الآن", "لاحقًا", "المشرفون", "من آية", "فحص الصوت", "ألغِ", "احفظ", "ورد البيت").forEach {
+        listOf("ابدأ", "لاحقًا", "المشرفون", "من آية", "فحص الصوت", "ألغِ", "احفظ", "ورد البيت").forEach {
             assertEquals(0, says(it), "«$it» is on the page")
         }
+        // «الموعد» has no «الآن»: a live is not begun at once from here.
+        compose.onAllNodesWithText("الآن").assertCountEquals(0)
         // The weekdays are for «أيام محددة» alone.
         assertEquals(0, says("السبت"))
     }
@@ -147,7 +155,7 @@ class LivePlanScreenTest {
         // Right to left, from Saturday: each is after the one before it on its line, or on a line under it.
         places.zipWithNext { before, after -> assertTrue(after.top > before.top || after.right <= before.left + 1f) }
         compose.onNodeWithText("اختر يومًا واحدًا على الأقل.").assertExists()
-        compose.onNode(hasText("حدّد الموعد") and button).performScrollTo().assertIsNotEnabled()
+        isOff("حدّد الموعد")
         compose.onNodeWithText("الجمعة").performScrollTo().performClick()
         assertEquals(listOf<LivePlanIntent>(LivePlanIntent.Weekly(Weekday.Friday)), asked)
         plan = WHOLE
@@ -162,11 +170,11 @@ class LivePlanScreenTest {
     fun what_keeps_a_plan_from_being_whole_is_said_where_it_is() {
         onThePage(WHOLE.copy(passed = true))
         compose.onNode(hasText("هذا الموعد مضى. اختر موعدًا قادمًا.")).performScrollTo().assertExists()
-        compose.onNode(hasText("حدّد الموعد") and button).performScrollTo().assertIsNotEnabled()
+        isOff("حدّد الموعد")
         plan = WHOLE.copy(title = "ت".repeat(61))
         compose.waitForIdle()
         compose.onNodeWithText("أطول عنوان ٦٠ حرفًا.").performScrollTo().assertExists()
-        compose.onNode(hasText("حدّد الموعد") and button).performScrollTo().assertIsNotEnabled()
+        isOff("حدّد الموعد")
         // A surah the bundled text does not name is said by its number, never guessed.
         plan = WHOLE.copy(surah = null)
         compose.waitForIdle()
@@ -174,7 +182,7 @@ class LivePlanScreenTest {
         // On its way, the button holds still.
         plan = WHOLE.copy(busy = true)
         compose.waitForIdle()
-        compose.onNode(hasText("حدّد الموعد") and button).performScrollTo().assertIsNotEnabled()
+        isOff("حدّد الموعد")
     }
 
     @Test
@@ -185,7 +193,7 @@ class LivePlanScreenTest {
         compose.onNode(hasText("احفظ التغيير") and button).performScrollTo().performClick()
         compose.onNode(hasText("ألغِ هذا البث") and button).performScrollTo().performClick()
         assertEquals(listOf(LivePlanIntent.Submit, LivePlanIntent.AskCancel), asked)
-        assertEquals(0, says("حدّد الموعد"))
+        compose.onAllNodesWithText("حدّد الموعد").assertCountEquals(0)
         assertEquals(0, says("تلغي هذا البث؟"))
 
         plan = MINE.copy(cancelling = true)

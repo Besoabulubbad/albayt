@@ -268,6 +268,12 @@
          service holds it: for a person who lets the app notify of their account (ADR 0054, its amendment) -->
     <string name="keep_ours_phone">عنوان هذا الهاتف للتنبيه</string>
     <string name="keep_ours_phone_text">ليصله تنبيه بأخبار حسابك. وهو الرقم الذي تعرف به Google هذا التثبيت</string>
+    <!-- The lives' reminders (ADR 0054, amended): a row only while one is kept. A9's «تذكيراتك», said as what they are of -->
+    <string name="keep_ours_reminders">تذكيراتك بالبث</string>
+    <string name="keep_ours_reminders_text">أي بث طلبت أن تُذكَّر به ، ومتى طلبت. تُحذف حين ينتهي البث أو يُلغى ، أو حين تلغي التذكير</string>
+    <!-- For a reciter or an owner who set a live that has not begun: its plan and their time zone. Ours -->
+    <string name="keep_ours_lives">ما حدّدته من بث</string>
+    <string name="keep_ours_lives_text">عنوانه وموعده ، ومنطقتك الزمنية ليبقى في ساعته عندك. يراه الجميع في المواعيد إلا المنطقة ، ويُحذف حين ينتهي أو يُلغى</string>
     <string name="keep_ours_request">طلبك أن تتلو ، ومحادثته</string>
     <string name="keep_ours_request_text">يُحذفان بعد ثلاثين يومًا من الرد</string>
     <string name="keep_ours_text">محفوظة لدى خدمة Firebase من Google.</string>

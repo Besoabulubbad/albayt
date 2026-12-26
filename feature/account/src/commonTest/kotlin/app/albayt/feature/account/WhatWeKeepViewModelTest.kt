@@ -11,6 +11,7 @@ import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.NoAppUpdates
 import app.albayt.core.realtime.NoService
 import app.albayt.core.realtime.Notices
+import app.albayt.core.realtime.Schedule
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.StandInHouse
@@ -53,12 +54,49 @@ class WhatWeKeepViewModelTest {
         updates: AppUpdates = NoAppUpdates(AppVersion(1000, "1.0")),
         session: Session = NoService.session,
         notices: Notices = NoService.notices,
+        schedule: Schedule = NoService.schedule,
     ) = WhatWeKeepViewModel(
         UsageCounting(Analytics(sink), UsageStore(prefs, FakeKeptApart())),
         updates,
         session,
         notices,
+        schedule,
     )
+
+    // ---- The lives' reminders, and a live the person set: a row each, only while the service keeps it
+
+    @Test
+    fun a_reminder_and_a_live_the_person_set_have_their_rows_only_while_they_are_kept() = runAppTest {
+        val built = viewModel().state.value
+        assertFalse(built.remindersKept || built.livesKept, "a build with no service keeps neither")
+        val house = StandInHouse()
+        val phone = house.phone("this-phone")
+        val viewModel = viewModel(session = phone.session, notices = phone.notices, schedule = phone.schedule)
+        phone.signInAs(Cast.sara)
+        testScheduler.runCurrent()
+        assertFalse(viewModel.state.value.remindersKept || viewModel.state.value.livesKept)
+        // «ذكّرني»: kept with the account from the answer on, and gone when it is taken back.
+        phone.schedule.remind(house.scriptedLive, on = true)
+        testScheduler.runCurrent()
+        assertTrue(viewModel.state.value.remindersKept)
+        assertFalse(viewModel.state.value.livesKept, "a member set no live")
+        phone.schedule.remind(house.scriptedLive, on = false)
+        testScheduler.runCurrent()
+        assertFalse(viewModel.state.value.remindersKept)
+        // Nothing of the person before is said to the next: a reciter has the row of the live he set, and no other.
+        phone.schedule.remind(house.scriptedLive, on = true)
+        phone.session.signOut()
+        testScheduler.runCurrent()
+        assertFalse(viewModel.state.value.remindersKept || viewModel.state.value.livesKept)
+        phone.signInAs(Cast.reciter)
+        testScheduler.runCurrent()
+        assertTrue(viewModel.state.value.livesKept)
+        assertFalse(viewModel.state.value.remindersKept)
+        // Taken off the schedule, nothing of it is kept, and the row goes.
+        phone.schedule.cancel(house.scriptedLive)
+        testScheduler.runCurrent()
+        assertFalse(viewModel.state.value.livesKept)
+    }
 
     // ---- The phone's address: a row only while the service holds it
 
