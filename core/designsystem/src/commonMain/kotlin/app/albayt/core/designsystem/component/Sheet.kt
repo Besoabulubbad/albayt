@@ -228,5 +228,24 @@ fun SheetText(text: String, modifier: Modifier = Modifier, title: String? = null
     }
 }
 
+/**
+ * The two answers of a sheet that asks before something is done (the board's X1: «اسمح» over «ليس الآن»): the main
+ * button, then the outlined one, each as wide as the sheet and 8 apart. It is given as a sheet's `actions`, so the
+ * two stay at the sheet's bottom while its words scroll (Z5).
+ */
+@Composable
+fun SheetAnswers(
+    first: String,
+    onFirst: () -> Unit,
+    second: String,
+    onSecond: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.padding(top = Space.s4), verticalArrangement = Arrangement.spacedBy(Space.s8)) {
+        Button(first, onFirst, Modifier.fillMaxWidth())
+        Button(second, onSecond, Modifier.fillMaxWidth(), ButtonKind.Secondary)
+    }
+}
+
 /** One action of the [AyahBar]: its icon and what it says aloud. */
 data class AyahBarAction(val icon: AppIcon, val label: String, val onClick: () -> Unit)

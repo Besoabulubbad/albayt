@@ -146,6 +146,8 @@ sealed interface RowTrailing {
         val onChange: (Boolean) -> Unit,
         val onLabel: String,
         val offLabel: String,
+        /** The bell of a live's row (W2): on, it is in `accentInk`, as the board draws it there. */
+        val inAccent: Boolean = false,
     ) : RowTrailing
 }
 
@@ -161,7 +163,8 @@ private fun RowTrailing.Bell.asToggle() = RowTrailing.Toggle(on, onChange, onLab
  * optional leading icon in `textMuted`, the title in `label`, an optional subtitle in `meta`, an optional [note]
  * under it in `caption` (the third line of a notable moment, H10), and a [trailing] part. Rows inside one list are
  * split by `lineSoft` (the caller's [Divider]). A subtitle that is the person's own words (a note's first line) is
- * kept to one line ([subtitleOnOneLine]) and cut with «…»; every other subtitle wraps.
+ * kept to one line ([subtitleOnOneLine]) and cut with «…»; every other subtitle wraps. [strongTitle], the title is
+ * in `subhead`, as the board writes the rows of a schedule (W2, W2b).
  *
  * From large text (150%) a row's button goes under its words, at the row's end (design answers, sizes).
  */
@@ -175,6 +178,7 @@ fun ListRow(
     settings: Boolean = false,
     note: String? = null,
     subtitleOnOneLine: Boolean = false,
+    strongTitle: Boolean = false,
     onClick: (() -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
@@ -203,7 +207,8 @@ fun ListRow(
         ) {
             if (icon != null) Icon(icon, contentDescription = null, tint = colors.textMuted, size = Size.icon)
             Column(Modifier.weight(1f)) {
-                BasicText(title, style = AppTheme.text.label.copy(color = colors.text))
+                val titleStyle = if (strongTitle) AppTheme.text.subhead else AppTheme.text.label
+                BasicText(title, style = titleStyle.copy(color = colors.text))
                 if (subtitle != null) {
                     BasicText(
                         subtitle,
@@ -250,7 +255,11 @@ internal fun RowEnd(trailing: RowTrailing) {
         is RowTrailing.Bell -> Icon(
             AppIcon.Reminders,
             contentDescription = null,
-            tint = if (trailing.on) colors.text else colors.textMuted,
+            tint = when {
+                !trailing.on -> colors.textMuted
+                trailing.inAccent -> colors.accentInk
+                else -> colors.text
+            },
             size = Size.iconMedium,
         )
     }
@@ -284,7 +293,9 @@ fun Divider(modifier: Modifier = Modifier) {
 /**
  * A section header (the board's `.sec`): 20 from the screen's sides, the title in `subhead` on the start side; on
  * the end side an optional link («الكل»), with [linkIcon] before its word where the board draws one (the plus of
- * «جديدة», Q1c), or a [value] in `label` («١٣٠٪»). The title is a heading for screen readers.
+ * «جديدة», Q1c), or a [value] in `label` («١٣٠٪»), or the pill that says something is on air now ([onAir]: W2's
+ * «مباشر الآن», whose dot is held [still] where less motion was asked for). The title is a heading for screen
+ * readers.
  */
 @Composable
 fun SectionHeader(
@@ -294,6 +305,8 @@ fun SectionHeader(
     onLink: (() -> Unit)? = null,
     value: String? = null,
     linkIcon: AppIcon? = null,
+    onAir: String? = null,
+    still: Boolean = false,
 ) {
     Row(
         modifier = modifier.fillMaxWidth().padding(horizontal = Space.s20),
@@ -306,6 +319,7 @@ fun SectionHeader(
         )
         if (link != null && onLink != null) Button(link, onLink, kind = ButtonKind.Text, icon = linkIcon)
         if (value != null) BasicText(value, style = AppTheme.text.label.copy(color = AppTheme.colors.textMuted))
+        if (onAir != null) OnAirPill(onAir, still = still)
     }
 }
 

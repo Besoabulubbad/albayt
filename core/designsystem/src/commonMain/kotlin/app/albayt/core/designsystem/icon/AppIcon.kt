@@ -135,6 +135,10 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     Report(Res.drawable.ic_flag),
     MicOpen(Res.drawable.ic_mic), // a person's microphone is open: the mark on their circle (L3c, S5)
     MicClosed(Res.drawable.ic_mic_off), // and closed
+    Listeners(Res.drawable.ic_users), // how many are listening: the live's card (W2), and the stage
+    Hand(Res.drawable.ic_hand), // ask to join the live (L3a)
+    Stop(Res.drawable.ic_square), // stop what is heard of a live (W2d, W2e)
+    Listening(Res.drawable.ic_ear), // who listens, and listening (M3, S2)
     Send(Res.drawable.ic_send, drawnFor = LayoutDirection.Ltr),
 
     // Moon and place
