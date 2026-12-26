@@ -503,19 +503,14 @@ class DockJourneyTest {
         SignInKey -> Place(Walk.WayIn, listOf(Step(SIGN_IN)), landmark = "ادخل لتسأل وتشارك", dock = false)
         RulesKey -> signedIn("البيت للقرآن وذكر الله.", RULES)
         PictureKey -> signedIn("حرف اسمك", "صورتك")
-        HouseKey, HouseAccountsKey, is HousePersonKey, HouseRecordKey -> ownersPlace(key)
-        // A member's own request to recite (ADR 0054), and its answering, which an owner finds in «إدارة البيت».
+        // A member's own request to recite (ADR 0054); its answering is an owner's, in «إدارة البيت».
         RecitingRequestKey -> signedIn("اطلب أن تتلو في البيت", "اطلب أن تتلو")
+        HouseKey, HouseAccountsKey, is HousePersonKey, HouseRecordKey -> ownersPlace(key)
         HouseRequestsKey, is HouseRequestKey -> ownersPlace(key)
         SettingsKey -> account("الخصوصية", Step(ACCOUNT), Step(SETTINGS))
         // The pages of الإعدادات, each known by a choice that only its own page offers.
         SettingsAppearanceKey -> account("فاتح", Step(ACCOUNT), Step(SETTINGS), Step("المظهر"))
-        SettingsTextFormKey -> account(
-            "نص مشكول",
-            Step(ACCOUNT),
-            Step(SETTINGS),
-            Step("عرض الآيات وأسماء السور"),
-        )
+        SettingsTextFormKey -> account("نص مشكول", Step(ACCOUNT), Step(SETTINGS), Step("عرض الآيات وأسماء السور"))
         SettingsMoonKey -> account("من البدر", Step(ACCOUNT), Step(SETTINGS), Step(MOON))
         AboutKey -> account("بيت هادئ للقرآن والذكر. غير ربحي ، بلا إعلانات.", Step(ACCOUNT), Step("عن البيت"))
         SourcesKey -> account(

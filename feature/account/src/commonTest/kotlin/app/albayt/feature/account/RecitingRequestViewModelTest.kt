@@ -383,7 +383,10 @@ class RecitingRequestViewModelTest {
         settle()
         val at = changeTime(house.now, clock)
         assertEquals(
-            listOf(SaidLine(mine = true, "السلام عليكم", at), SaidLine(mine = false, "وعليكم السلام ، متى يناسبك؟", at)),
+            listOf(
+                SaidLine(mine = true, "السلام عليكم", at),
+                SaidLine(mine = false, "وعليكم السلام ، متى يناسبك؟", at),
+            ),
             page.state.value.conversation,
         )
         assertTrue(assertIs<RequestStanding.Open>(page.standing).talked)

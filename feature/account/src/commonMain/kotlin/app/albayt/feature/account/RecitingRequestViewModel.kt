@@ -10,7 +10,7 @@ import app.albayt.core.live.Role
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.RecitingRequests
 import app.albayt.core.realtime.RequestForm
-import app.albayt.core.realtime.RequestsState
+import app.albayt.core.realtime.RequestPage
 import app.albayt.core.realtime.Said
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SessionState
@@ -95,34 +95,17 @@ class RecitingRequestViewModel(
 
     /** The page as the seam now has it, with what the person is in the middle of kept. */
     private fun RecitingRequestUiState.follow(): RecitingRequestUiState {
-        val who = signedIn()
-        val state: RequestsState = seen.second
-        val mine = state.mine?.takeIf { it.request.state != RequestState.TakenBack }
-        val closed = when {
-            who == null || !state.served -> RequestRefusal.NeedsAccount
-            closedByService != null -> closedByService
-            // A person who holds a role has one request to read at most: the one that was answered.
-            asked && mine == null && who.account.role != Role.Member -> RequestRefusal.HoldsARole
-            else -> null
-        }
+        val mine = seen.second.mine?.takeIf { it.request.state != RequestState.TakenBack }
         val standing = mine?.standing(clock, again)
         val stage = when {
-            mine == null -> when {
-                asked -> RecitingStage.None
-                stage is RecitingStage.Unknown -> stage
-                else -> RecitingStage.Asking
-            }
+            mine == null -> unknownOr(stage)
             standing == null -> RecitingStage.Writing
             else -> RecitingStage.Sent(standing)
         }
-        if (stage == RecitingStage.Writing) {
-            if (draft == null) draft = mine?.form
-        } else {
-            draft = null
-        }
+        draft = if (stage == RecitingStage.Writing) draft ?: mine?.form else null
         val open = standing is RequestStanding.Open
         return copy(
-            closed = closed,
+            closed = closedFor(mine),
             stage = stage,
             form = draft ?: mine?.form ?: RequestForm(),
             conversation = mine?.lines(forThePerson = true, clock).orEmpty(),
@@ -131,6 +114,25 @@ class RecitingRequestViewModel(
             takingBack = takingBack && (open || stage == RecitingStage.Writing),
             draftFailed = draftFailed.takeIf { stage == RecitingStage.Writing },
         )
+    }
+
+    /** Why the page is not this person's, or null when it is. */
+    private fun closedFor(mine: RequestPage?): RequestRefusal? {
+        val who = signedIn()
+        return when {
+            who == null || !seen.second.served -> RequestRefusal.NeedsAccount
+            closedByService != null -> closedByService
+            // A person who holds a role has one request to read at most: the one that was answered.
+            asked && mine == null && who.account.role != Role.Member -> RequestRefusal.HoldsARole
+            else -> null
+        }
+    }
+
+    /** With no request on the phone: there is none, once the service has said so; until then it is not known. */
+    private fun unknownOr(shown: RecitingStage): RecitingStage = when {
+        asked -> RecitingStage.None
+        shown is RecitingStage.Unknown -> shown
+        else -> RecitingStage.Asking
     }
 
     /** The service is asked what is so now. What is known stays while it is, and when it cannot be. */
@@ -292,7 +294,8 @@ class RecitingRequestViewModel(
         val text = state.composer.text.trim()
         val me = signedIn()?.account?.id
         val open = (state.stage as? RecitingStage.Sent)?.standing is RequestStanding.Open
-        if (me == null || !open || state.composer.sending || text.isEmpty()) return
+        if (me == null || !open) return
+        if (state.composer.sending || text.isEmpty()) return
         setState { copy(composer = composer.copy(sending = true, failed = null), refused = null) }
         launch {
             when (val answer = requests.say(me, text)) {

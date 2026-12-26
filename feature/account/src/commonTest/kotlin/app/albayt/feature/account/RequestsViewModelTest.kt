@@ -140,8 +140,10 @@ class RequestsViewModelTest {
             owner.requests.decline(Cast.layla.id, "ليس الآن")
             settle()
             val senior = shown(house.phoneOf(Cast.seniorModerator))
-            assertEquals(listOf("layla" to RequestState.Declined, "sara" to RequestState.InConversation),
-                senior.rows.map { it.person to it.state })
+            assertEquals(
+                listOf("layla" to RequestState.Declined, "sara" to RequestState.InConversation),
+                senior.rows.map { it.person to it.state },
+            )
         }
 
     @Test

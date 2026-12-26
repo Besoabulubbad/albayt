@@ -127,8 +127,7 @@ class SettingsViewModel(
         when (intent) {
             SettingsIntent.Back -> sendEffect(SettingsEffect.Back)
             SettingsIntent.OpenHouse -> openHouse()
-            SettingsIntent.OpenRequests ->
-                if (currentState.requests != null) sendEffect(SettingsEffect.Open(HouseRequestsKey))
+            SettingsIntent.OpenRequests -> openRequests()
             SettingsIntent.OpenAppearance -> sendEffect(SettingsEffect.Open(SettingsAppearanceKey))
             SettingsIntent.OpenTextForm -> sendEffect(SettingsEffect.Open(SettingsTextFormKey))
             SettingsIntent.OpenMoon -> sendEffect(SettingsEffect.Open(SettingsMoonKey))
@@ -159,6 +158,11 @@ class SettingsViewModel(
             HouseWay.Roles -> sendEffect(SettingsEffect.Open(HouseAccountsKey))
             null -> Unit
         }
+    }
+
+    /** «طلبات التلاوة», for the one who has the row. */
+    private fun openRequests() {
+        if (currentState.requests != null) sendEffect(SettingsEffect.Open(HouseRequestsKey))
     }
 
     private fun checkedAt(last: LastCheck): CheckedAt = if (last.reached) {

@@ -150,7 +150,8 @@ class RequestAnswerViewModel(
     private fun say() {
         val state = currentState
         val text = state.composer.text.trim()
-        if (state.closed != null || !state.open() || state.composer.sending || text.isEmpty()) return
+        if (state.closed != null || !state.open()) return
+        if (state.composer.sending || text.isEmpty()) return
         setState { copy(composer = composer.copy(sending = true, failed = null), refused = null) }
         launch {
             when (val answer = requests.say(of, text)) {
