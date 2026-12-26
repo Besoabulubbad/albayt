@@ -50,6 +50,8 @@ data class UpdateRow(
  *   (ADR 0043).
  * - [signedIn] is whether a person is signed in on this phone: the row «ما نحفظه عنك» then says the board's line,
  *   which names what an account keeps.
+ * - [house] is the row on top of the page (O1), for the two who have one; null for everyone else, so in every
+ *   published build.
  */
 data class SettingsUiState(
     val look: Look? = null,
@@ -61,10 +63,26 @@ data class SettingsUiState(
     val radioTimer: SleepTimer = SleepTimer.Off,
     val radioAutoplay: Boolean = false,
     val signedIn: Boolean = false,
+    val house: HouseWay? = null,
 ) : UiState
+
+/**
+ * The row on top of الإعدادات (design v10 O1): "only owners and «مشرف أول» see it". What it says and where it leads
+ * follow what the seam says the person's role holds of the owner's page (docs/specs/realtime.md, `House`).
+ */
+enum class HouseWay {
+    /** An owner: «إدارة البيت», which opens the owner's page (O2). */
+    Owner,
+
+    /** A «مشرف أول», who never sees that page: «الأدوار», which opens the search (O3b). */
+    Roles,
+}
 
 sealed interface SettingsIntent : UiIntent {
     data object Back : SettingsIntent
+
+    /** The row on top, «إدارة البيت» or «الأدوار» (O1). */
+    data object OpenHouse : SettingsIntent
 
     /** The row «المظهر». */
     data object OpenAppearance : SettingsIntent

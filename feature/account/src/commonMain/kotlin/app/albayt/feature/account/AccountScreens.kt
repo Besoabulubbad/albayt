@@ -265,7 +265,7 @@ private val months = listOf(
 )
 
 /** The name of the month whose number in its year is [number], from 1. */
-private fun monthName(number: Int): StringResource = months[number - 1]
+internal fun monthName(number: Int): StringResource = months[number - 1]
 
 /** How long the line that says the number was copied stands: a line of confirmation's four seconds. */
 private const val COPIED_MS = 4_000L

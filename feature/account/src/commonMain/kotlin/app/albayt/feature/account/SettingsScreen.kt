@@ -32,6 +32,10 @@ import app.albayt.core.ui.lines
 import app.albayt.feature.account.resources.Res
 import app.albayt.feature.account.resources.account_back
 import app.albayt.feature.account.resources.early_versions
+import app.albayt.feature.account.resources.house_about
+import app.albayt.feature.account.resources.house_roles
+import app.albayt.feature.account.resources.house_roles_about
+import app.albayt.feature.account.resources.house_title
 import app.albayt.feature.account.resources.early_versions_text
 import app.albayt.feature.account.resources.keep_title
 import app.albayt.feature.account.resources.settings_appearance
@@ -116,6 +120,7 @@ fun SettingsScreen(
         // Nothing is drawn before the settings are read, so no row is seen changing its line.
         val look = state.look ?: return@Column
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.s24)) {
+            HouseRow(state.house, onIntent)
             RowList(Modifier.padding(top = Space.s4)) {
                 PlaceRow(Res.string.settings_appearance, appearanceLine(look), AppIcon.ThemeLight) {
                     onIntent(SettingsIntent.OpenAppearance)
@@ -154,6 +159,27 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+}
+
+/**
+ * The row on top (design v10 O1), in a list of its own as the board draws it, for the two who have one. An owner's
+ * says «إدارة البيت» and names what that page has today; a «مشرف أول»'s says «الأدوار» and names the two roles that
+ * are his to give. Nobody else has the row, and no published build draws it.
+ */
+@Composable
+private fun HouseRow(way: HouseWay?, onIntent: (SettingsIntent) -> Unit) {
+    val owner = when (way) {
+        HouseWay.Owner -> true
+        HouseWay.Roles -> false
+        null -> return
+    }
+    RowList(Modifier.padding(top = Space.s4, bottom = Space.s8)) {
+        PlaceRow(
+            name = if (owner) Res.string.house_title else Res.string.house_roles,
+            line = stringResource(if (owner) Res.string.house_about else Res.string.house_roles_about),
+            icon = AppIcon.House,
+        ) { onIntent(SettingsIntent.OpenHouse) }
     }
 }
 

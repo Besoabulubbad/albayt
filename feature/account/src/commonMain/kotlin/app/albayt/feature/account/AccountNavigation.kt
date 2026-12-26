@@ -1,6 +1,7 @@
 package app.albayt.feature.account
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
@@ -9,6 +10,10 @@ import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
 import app.albayt.core.navigation.AboutKey
 import app.albayt.core.navigation.AccountKey
+import app.albayt.core.navigation.HouseAccountsKey
+import app.albayt.core.navigation.HouseKey
+import app.albayt.core.navigation.HousePersonKey
+import app.albayt.core.navigation.HouseRecordKey
 import app.albayt.core.navigation.MoonRemindersKey
 import app.albayt.core.navigation.Navigator
 import app.albayt.core.navigation.PictureKey
@@ -41,6 +46,11 @@ fun EntryProviderScope<NavKey>.accountEntries(navigator: Navigator, update: Upda
     entry<PictureKey> { PictureRoute(navigator) }
     entry<RulesKey> { RulesScreen(onBack = { navigator.back() }) }
     entry<SettingsKey> { SettingsRoute(navigator, update) }
+    // «إدارة البيت» (O2 to O5): reached from the row on top of الإعدادات, which only an owner and a «مشرف أول» have.
+    entry<HouseKey> { HouseRoute(navigator) }
+    entry<HouseAccountsKey> { AccountsRoute(navigator) }
+    entry<HousePersonKey> { key -> PersonRoute(navigator, key.number) }
+    entry<HouseRecordKey> { RecordRoute(navigator) }
     entry<SettingsAppearanceKey> { AppearanceSettingsRoute(navigator) }
     entry<SettingsTextFormKey> { TextFormSettingsRoute(navigator) }
     entry<SettingsMoonKey> { MoonSettingsRoute(navigator) }
@@ -94,6 +104,64 @@ fun PictureRoute(navigator: Navigator, viewModel: PictureViewModel = koinViewMod
         }
     }
     PictureScreen(state, viewModel::onIntent)
+}
+
+/** «إدارة البيت» with its ViewModel and navigation; [HouseScreen] is the stateless part. */
+@Composable
+fun HouseRoute(navigator: Navigator, viewModel: HouseViewModel = koinViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    CollectEffects(viewModel.effects) { effect ->
+        when (effect) {
+            HouseEffect.Back -> navigator.back()
+            is HouseEffect.Open -> navigator.goTo(effect.key)
+        }
+    }
+    // Each time the page comes to the front, also on the way back from one of its rows.
+    LaunchedEffect(viewModel) { viewModel.onIntent(HouseIntent.Shown) }
+    HouseScreen(state, viewModel::onIntent)
+}
+
+/** The accounts with their ViewModel and navigation; [AccountsScreen] is the stateless part. */
+@Composable
+fun AccountsRoute(navigator: Navigator, viewModel: AccountsViewModel = koinViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    CollectEffects(viewModel.effects) { effect ->
+        when (effect) {
+            AccountsEffect.Back -> navigator.back()
+            is AccountsEffect.Open -> navigator.goTo(effect.key)
+        }
+    }
+    // Each time the page comes to the front, also on the way back from a person's page.
+    LaunchedEffect(viewModel) { viewModel.onIntent(AccountsIntent.Shown) }
+    AccountsScreen(state, viewModel::onIntent)
+}
+
+/** «حساب», the page of the account whose number is [number]; [PersonScreen] is the stateless part. */
+@Composable
+fun PersonRoute(
+    navigator: Navigator,
+    number: String,
+    viewModel: PersonViewModel = koinViewModel { parametersOf(number) },
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    CollectEffects(viewModel.effects) { effect ->
+        when (effect) {
+            PersonEffect.Back -> navigator.back()
+        }
+    }
+    PersonScreen(state, viewModel::onIntent, reducedMotion = koinInject<MotionSettings>().reduceMotion)
+}
+
+/** «سجل التغييرات» with its ViewModel and navigation; [RecordScreen] is the stateless part. */
+@Composable
+fun RecordRoute(navigator: Navigator, viewModel: RecordViewModel = koinViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    CollectEffects(viewModel.effects) { effect ->
+        when (effect) {
+            RecordEffect.Back -> navigator.back()
+        }
+    }
+    RecordScreen(state, viewModel::onIntent)
 }
 
 /** الإعدادات with its ViewModel and navigation; [SettingsScreen] is the stateless part. */
@@ -160,11 +228,19 @@ fun WhatWeKeepRoute(navigator: Navigator, viewModel: WhatWeKeepViewModel = koinV
     WhatWeKeepScreen(state, viewModel::onIntent)
 }
 
-/** Koin module: the ViewModels of حسابي, of «صورتك», of الإعدادات, of its pages and of «ما نحفظه عنك». */
+/**
+ * Koin module: the ViewModels of حسابي, of «صورتك», of «إدارة البيت» and its pages, of الإعدادات, of its pages and of
+ * «ما نحفظه عنك».
+ */
 val accountModule: Module = module {
     // حسابي takes whether the sheet «الدخول» is open over it as it opens (its key says so).
     viewModel { (signIn: Boolean) -> AccountViewModel(signIn, get(), get(), get()) }
     viewModelOf(::PictureViewModel)
+    viewModelOf(::HouseViewModel)
+    viewModelOf(::AccountsViewModel)
+    // A person's page takes the number of the account it is opened for (its key holds it).
+    viewModel { (number: String) -> PersonViewModel(number, get(), get()) }
+    viewModelOf(::RecordViewModel)
     viewModelOf(::SettingsViewModel)
     viewModelOf(::AppearanceSettingsViewModel)
     viewModelOf(::TextFormSettingsViewModel)

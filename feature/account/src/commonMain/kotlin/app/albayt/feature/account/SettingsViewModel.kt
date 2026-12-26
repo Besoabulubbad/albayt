@@ -8,6 +8,8 @@ import app.albayt.core.domain.AppSettings
 import app.albayt.core.domain.DeviceRadioChoices
 import app.albayt.core.domain.MonthCountChoice
 import app.albayt.core.domain.MoonReminderSettings
+import app.albayt.core.navigation.HouseAccountsKey
+import app.albayt.core.navigation.HouseKey
 import app.albayt.core.navigation.RadioSettingsKey
 import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsMoonKey
@@ -16,6 +18,8 @@ import app.albayt.core.navigation.WhatWeKeepKey
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.LastCheck
 import app.albayt.core.platform.Reminders
+import app.albayt.core.realtime.House
+import app.albayt.core.realtime.HouseState
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SessionState
 import app.albayt.core.ui.ScreenViewModel
@@ -33,8 +37,13 @@ import kotlinx.datetime.toLocalDateTime
  *
  * The row «ما نحفظه عنك» says what the page behind it lists: for a signed-in person that begins with what the
  * service keeps, as the session says it ([session]; docs/specs/realtime.md).
+ *
+ * The row on top (O1) is there for an owner and for a «مشرف أول», and for nobody else: it follows what the seam says
+ * the person's role holds of the owner's page ([house]). A build with no service says that it holds nothing, so no
+ * published build has the row; and a person whose role is taken loses the row as the service says so. The app only
+ * shows or hides: what the pages behind the row may do is the service's to decide.
  */
-@Suppress("LongParameterList") // the update, the clock, the session, and one for each place whose row says its choices
+@Suppress("LongParameterList") // the update, the clock, the seam, and one for each place whose row says its choices
 class SettingsViewModel(
     private val settings: AppSettings,
     private val updates: AppUpdates,
@@ -45,10 +54,12 @@ class SettingsViewModel(
     reminders: Reminders,
     radio: DeviceRadioChoices,
     session: Session,
+    house: House,
 ) : ScreenViewModel<SettingsUiState, SettingsIntent, SettingsEffect>(
     SettingsUiState(
         update = UpdateRow(updates.running, updates.supported),
         signedIn = session.state.value is SessionState.SignedIn,
+        house = wayOf(house.state.value),
     ),
 ) {
 
@@ -84,6 +95,8 @@ class SettingsViewModel(
                 if (state !is SessionState.SigningIn) setState { copy(signedIn = state is SessionState.SignedIn) }
             }
         }
+        // The row on top follows the person's role, as the service says it: given or taken, it comes or goes.
+        launch { house.state.collect { state -> setState { copy(house = wayOf(state)) } } }
         launch {
             combine(
                 updates.state,
@@ -99,6 +112,11 @@ class SettingsViewModel(
     override fun handle(intent: SettingsIntent) {
         when (intent) {
             SettingsIntent.Back -> sendEffect(SettingsEffect.Back)
+            SettingsIntent.OpenHouse -> when (currentState.house) {
+                HouseWay.Owner -> sendEffect(SettingsEffect.Open(HouseKey))
+                HouseWay.Roles -> sendEffect(SettingsEffect.Open(HouseAccountsKey))
+                null -> Unit
+            }
             SettingsIntent.OpenAppearance -> sendEffect(SettingsEffect.Open(SettingsAppearanceKey))
             SettingsIntent.OpenTextForm -> sendEffect(SettingsEffect.Open(SettingsTextFormKey))
             SettingsIntent.OpenMoon -> sendEffect(SettingsEffect.Open(SettingsMoonKey))
@@ -123,5 +141,14 @@ class SettingsViewModel(
         CheckedAt.At(at.time, at.date, clock.today())
     } else {
         CheckedAt.Unreachable
+    }
+
+    private companion object {
+        /** An owner has the list of everyone; a «مشرف أول» finds one person at a time and has no list. */
+        fun wayOf(state: HouseState): HouseWay? = when {
+            state.browses -> HouseWay.Owner
+            state.finds -> HouseWay.Roles
+            else -> null
+        }
     }
 }

@@ -15,6 +15,9 @@ import app.albayt.core.domain.MoonReminderSettings
 import app.albayt.core.model.MonthCount
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.TextForm
+import app.albayt.core.live.Role
+import app.albayt.core.navigation.HouseAccountsKey
+import app.albayt.core.navigation.HouseKey
 import app.albayt.core.navigation.RadioSettingsKey
 import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsMoonKey
@@ -32,6 +35,7 @@ import app.albayt.core.platform.Reminder
 import app.albayt.core.platform.ReminderChannel
 import app.albayt.core.platform.Reminders
 import app.albayt.core.platform.UpdateState
+import app.albayt.core.realtime.House
 import app.albayt.core.realtime.NoService
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.standin.Cast
@@ -75,11 +79,12 @@ class SettingsViewModelTest {
         override fun replace(channel: ReminderChannel, reminders: List<Reminder>) = Unit
     }
 
-    /** Over a build with no service, as every published build is, unless the test gives a [session]. */
+    /** Over a build with no service, as every published build is, unless the test gives a [session] or a [house]. */
     private fun viewModel(
         updates: AppUpdates = this.updates,
         reminders: Reminders = NoReminders,
         session: Session = NoService.session,
+        house: House = NoService.house,
     ) = SettingsViewModel(
         AppSettings(preferences),
         updates,
@@ -90,6 +95,7 @@ class SettingsViewModelTest {
         reminders,
         DeviceRadioChoices(preferences),
         session,
+        house,
     )
 
     // ---- The privacy row's line follows who is there
@@ -108,6 +114,93 @@ class SettingsViewModelTest {
         phone.session.signOut()
         testScheduler.runCurrent()
         assertFalse(settings.state.value.signedIn)
+    }
+
+    // ---- The row on top (O1): for an owner and a «مشرف أول», and for nobody else
+
+    @Test
+    fun a_build_with_no_service_has_no_row_on_top_and_opens_nothing_of_the_owners_page() = runAppTest {
+        val settings = viewModel()
+        assertNull(settings.state.value.house)
+        testScheduler.runCurrent()
+        assertNull(settings.state.value.house, "every published build")
+        settings.effects.test {
+            settings.onIntent(SettingsIntent.OpenHouse)
+            settings.onIntent(SettingsIntent.OpenWhatWeKeep)
+            assertEquals(SettingsEffect.Open(WhatWeKeepKey), awaitItem(), "the row that is not there opened nothing")
+        }
+    }
+
+    @Test
+    fun the_row_on_top_is_there_for_each_role_that_has_one_from_the_pages_first_frame() = runAppTest {
+        val expected = mapOf(
+            Cast.topOwner to HouseWay.Owner,
+            Cast.owner to HouseWay.Owner,
+            Cast.seniorModerator to HouseWay.Roles,
+            Cast.otherSeniorModerator to HouseWay.Roles,
+            Cast.moderator to null,
+            Cast.reciter to null,
+            Cast.sara to null,
+        )
+        for ((person, way) in expected) {
+            val phone = StandInHouse().phone("this-phone")
+            assertNull(viewModel(session = phone.session, house = phone.house).state.value.house, "a visitor")
+            phone.signInAs(person)
+            val settings = viewModel(session = phone.session, house = phone.house)
+            assertEquals(way, settings.state.value.house, "${person.role}, before anything is collected")
+            testScheduler.runCurrent()
+            assertEquals(way, settings.state.value.house, "${person.role}")
+        }
+    }
+
+    @Test
+    fun an_owners_row_opens_the_owners_page_and_a_senior_moderators_opens_the_search() = runAppTest {
+        val house = StandInHouse()
+        val owner = house.phone("an-owner").also { it.signInAs(Cast.owner) }
+        val senior = house.phone("a-senior").also { it.signInAs(Cast.seniorModerator) }
+        viewModel(session = owner.session, house = owner.house).let { settings ->
+            settings.effects.test {
+                settings.onIntent(SettingsIntent.OpenHouse)
+                assertEquals(SettingsEffect.Open(HouseKey), awaitItem())
+            }
+        }
+        viewModel(session = senior.session, house = senior.house).let { settings ->
+            settings.effects.test {
+                settings.onIntent(SettingsIntent.OpenHouse)
+                assertEquals(SettingsEffect.Open(HouseAccountsKey), awaitItem(), "he never sees the owner's page")
+            }
+        }
+    }
+
+    @Test
+    fun the_row_comes_and_goes_as_the_persons_role_is_given_and_taken_by_someone_else() = runAppTest {
+        val house = StandInHouse()
+        val owner = house.phone("an-owner").also { it.signInAs(Cast.owner) }
+        val phone = house.phone("this-phone").also { it.signInAs(Cast.moderator) }
+        val settings = viewModel(session = phone.session, house = phone.house)
+        testScheduler.runCurrent()
+        assertNull(settings.state.value.house, "a «مشرف» has no row")
+
+        owner.house.setRole(Cast.moderator.id, Role.SeniorModerator)
+        testScheduler.runCurrent()
+        assertEquals(HouseWay.Roles, settings.state.value.house, "given while the page is open")
+
+        owner.house.setRole(Cast.moderator.id, Role.Member)
+        testScheduler.runCurrent()
+        assertNull(settings.state.value.house, "taken while the page is open")
+        settings.effects.test {
+            settings.onIntent(SettingsIntent.OpenHouse)
+            settings.onIntent(SettingsIntent.Back)
+            assertEquals(SettingsEffect.Back, awaitItem(), "the row that went opened nothing")
+        }
+
+        // Signed out: nothing of it stays.
+        owner.house.setRole(Cast.moderator.id, Role.SeniorModerator)
+        testScheduler.runCurrent()
+        assertEquals(HouseWay.Roles, settings.state.value.house)
+        phone.session.signOut()
+        testScheduler.runCurrent()
+        assertNull(settings.state.value.house)
     }
 
     // ---- What each row's line is made of
