@@ -15,6 +15,8 @@ import app.albayt.core.live.Weekday
 import app.albayt.core.realtime.NoService
 import app.albayt.core.realtime.Schedule
 import app.albayt.core.realtime.ScheduleState
+import app.albayt.core.realtime.SessionState
+import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.LiveScript
 import app.albayt.core.realtime.standin.StandInHouse
 import app.albayt.core.testing.RecordingSink
@@ -49,12 +51,21 @@ class ScheduleViewModelTest {
     /** The minute's beat, which a test gives by hand: a page that kept time by itself would never let a test end. */
     private val beats = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
 
-    private fun TestScope.page(
+    /**
+     * The page, for whoever is signed in on the phone: a member with no role, unless a test signed someone else in or
+     * says [visitor].
+     */
+    private suspend fun TestScope.page(
         schedule: Schedule = phone.schedule,
         screen: ScreenName = ScreenName.Dhikr,
         clock: AppClock = HouseClock(house),
-    ) = ScheduleViewModel(schedule, OnAir(this).radio, clock, Analytics(sent, AnalyticsConsent.Unknown), screen, beats)
-        .also { runCurrent() }
+        visitor: Boolean = false,
+    ): ScheduleViewModel {
+        if (!visitor && phone.session.state.value is SessionState.SignedOut) phone.signInAs(Cast.sara)
+        val counts = Analytics(sent, AnalyticsConsent.Unknown)
+        return ScheduleViewModel(schedule, phone.session, phone.notices, OnAir(this).radio, clock, counts, screen, beats)
+            .also { runCurrent() }
+    }
 
     private val ScheduleViewModel.known: LivePart.Known get() = assertIs<LivePart.Known>(state.value.part)
 
@@ -64,6 +75,8 @@ class ScheduleViewModelTest {
     fun a_build_with_no_service_has_no_live_part_from_its_first_frame_and_asks_nothing() = runAppTest {
         val page = ScheduleViewModel(
             NoService.schedule,
+            NoService.session,
+            NoService.notices,
             OnAir(this).radio,
             HouseClock(house),
             Analytics(sent, AnalyticsConsent.Unknown),
@@ -76,7 +89,7 @@ class ScheduleViewModelTest {
         page.onIntent(ScheduleIntent.Retry)
         beats.tryEmit(Unit)
         pass(2 * MINUTE_MS)
-        assertEquals(ScheduleUiState(part = LivePart.NotHere), page.state.value)
+        assertEquals(ScheduleUiState(part = LivePart.NotHere, viewer = Viewer(), told = Told.NotTold), page.state.value)
         assertEquals(emptyList(), sent.events)
     }
 
@@ -216,6 +229,7 @@ class ScheduleViewModelTest {
 
     @Test
     fun retry_asks_the_schedule_again_once_at_a_time_and_a_mended_service_is_known_again() = runAppTest {
+        phone.signInAs(Cast.sara)
         house.failWith(Cause.Offline)
         val page = page()
         assertEquals(LivePart.Unknown(Cause.Offline), page.state.value.part)
@@ -469,5 +483,107 @@ class ScheduleViewModelTest {
 
         page(WrittenSchedule(nothing), screen = ScreenName.LiveSchedule)
         assertEquals(listOf("screen_state{screen_name=live_schedule, state=empty}"), sent.events)
+    }
+
+    // ---- Who looks, and what a reminder is for them
+
+    @Test
+    fun a_visitor_is_refused_a_reminder_and_the_page_says_whether_a_way_in_is_offered() = runAppTest {
+        val page = page(visitor = true)
+        assertEquals(Viewer(signedIn = false, wayIn = true), page.state.value.viewer)
+        assertEquals(Told.NotTold, page.state.value.told)
+        assertTrue(page.known.coming.none { it.mine || it.reminded })
+        // A press that reaches the service all the same is refused by the rules, and nothing is counted.
+        page.onIntent(ScheduleIntent.Remind(house.scriptedLive, on = true, mayNotify = true))
+        runCurrent()
+        assertEquals(ScheduleSaid.NeedsAccount, page.state.value.said)
+        assertEquals(emptyList(), sent.events)
+        // «دخول» opens the way in; «بث جديد» is nobody's who may not recite.
+        page.effects.test {
+            page.onIntent(ScheduleIntent.SignIn)
+            assertEquals(ScheduleEffect.OpenSignIn, awaitItem())
+            page.onIntent(ScheduleIntent.NewLive)
+            expectNoEvents()
+        }
+        // They sign in: the same page is now a member's, and a reminder is kept.
+        phone.signInAs(Cast.sara)
+        runCurrent()
+        assertEquals(Viewer(signedIn = true), page.state.value.viewer)
+        assertEquals(Told.Arrives, page.state.value.told)
+        page.onIntent(ScheduleIntent.Remind(house.scriptedLive, on = true, mayNotify = true))
+        runCurrent()
+        assertTrue(page.known.coming.first().reminded)
+    }
+
+    @Test
+    fun a_build_that_offers_no_way_in_says_so_of_its_visitor() = runAppTest {
+        val closed = house.phone("no-way-in", offered = emptySet())
+        val page = ScheduleViewModel(
+            closed.schedule,
+            closed.session,
+            closed.notices,
+            OnAir(this).radio,
+            HouseClock(house),
+            Analytics(sent, AnalyticsConsent.Unknown),
+            ScreenName.Dhikr,
+            beats,
+        )
+        runCurrent()
+        assertEquals(Viewer(), page.state.value.viewer)
+    }
+
+    @Test
+    fun whether_a_reminder_reaches_this_phone_follows_the_accounts_notices() = runAppTest {
+        val page = page()
+        assertEquals(Told.Arrives, page.state.value.told)
+        phone.notices.want(false)
+        runCurrent()
+        assertEquals(Told.TurnedOff, page.state.value.told)
+        page.effects.test {
+            page.onIntent(ScheduleIntent.OpenNews)
+            assertEquals(ScheduleEffect.OpenNews, awaitItem())
+        }
+        phone.notices.want(true)
+        runCurrent()
+        assertEquals(Told.Arrives, page.state.value.told)
+    }
+
+    @Test
+    fun whoever_may_recite_has_the_line_and_the_lives_they_set_are_marked_theirs() = runAppTest {
+        phone.signInAs(Cast.reciter)
+        val page = page()
+        assertEquals(Viewer(signedIn = true, recites = true), page.state.value.viewer)
+        // The scripted live is his; the other two are another reciter's and an owner's.
+        assertEquals(listOf(true, false, false), page.known.coming.map { it.mine })
+        page.effects.test {
+            page.onIntent(ScheduleIntent.NewLive)
+            assertEquals(ScheduleEffect.OpenPlan(null), awaitItem())
+            page.onIntent(ScheduleIntent.OpenMine(house.scriptedLive))
+            assertEquals(ScheduleEffect.OpenPlan(house.scriptedLive), awaitItem())
+        }
+        // An owner recites with no other role, and Friday's live is hers.
+        phone.session.signOut()
+        phone.signInAs(Cast.owner)
+        runCurrent()
+        assertEquals(Viewer(signedIn = true, recites = true, owner = true), page.state.value.viewer)
+        assertEquals(listOf(false, false, true), page.known.coming.map { it.mine })
+        // A member has neither.
+        phone.session.signOut()
+        phone.signInAs(Cast.sara)
+        runCurrent()
+        assertEquals(Viewer(signedIn = true), page.state.value.viewer)
+        assertTrue(page.known.coming.none { it.mine })
+    }
+
+    @Test
+    fun the_schedule_is_asked_again_with_each_minutes_beat_while_the_page_stands() = runAppTest {
+        val written = WrittenSchedule(known(card("one")))
+        page(written)
+        assertEquals(0, written.refreshes)
+        beats.tryEmit(Unit)
+        runCurrent()
+        beats.tryEmit(Unit)
+        runCurrent()
+        assertEquals(2, written.refreshes)
     }
 }

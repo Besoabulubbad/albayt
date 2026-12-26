@@ -8,6 +8,7 @@ import app.albayt.core.live.Repeat
 import app.albayt.core.live.Weekday
 import app.albayt.core.testing.SnapshotCase
 import app.albayt.core.testing.SnapshotScreen
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
@@ -29,13 +30,42 @@ internal val liveSnapshots = listOf(
     SnapshotCase("dhikr_liveComing", fullMatrix = true, screen = SnapshotScreen.Page) {
         Live(LivePart.Known(emptyList(), listOf(dawn, monday, friday), now, zone))
     },
-    // A reminder is asked for: the card's button and a row's bell say so, and a card says that none is sent yet.
+    // A reminder is asked for: the card's button and a row's bell say so, and a card says what it brings.
     SnapshotCase("dhikr_liveReminded", fullMatrix = true) {
         Live(LivePart.Known(emptyList(), listOf(dawn.copy(reminded = true), monday.copy(reminded = true)), now, zone))
     },
     // The same where the phone does not let the app notify; and a choice on its way holds the button.
     SnapshotCase("dhikr_liveNotifyOff", fullMatrix = true) {
         Live(LivePart.Known(emptyList(), listOf(dawn.copy(reminded = true)), now, zone), mayNotify = false)
+    },
+    // The person turned «أخبار حسابك» off on this phone; and nothing tells this phone now.
+    SnapshotCase("dhikr_liveNoticesOff", fullMatrix = true) {
+        Live(
+            LivePart.Known(emptyList(), listOf(dawn.copy(reminded = true)), now, zone),
+            state = ScheduleUiState(told = Told.TurnedOff),
+        )
+    },
+    SnapshotCase("dhikr_liveNotTold") {
+        Live(
+            LivePart.Known(emptyList(), listOf(dawn.copy(reminded = true)), now, zone),
+            state = ScheduleUiState(told = Told.NotTold),
+        )
+    },
+    // A visitor: no «ذكّرني» on the card or the rows, and a card that says a reminder needs an account; with the way
+    // in where the build offers one, on trial.
+    SnapshotCase("dhikr_liveVisitor", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Live(coming, state = ScheduleUiState(viewer = Viewer(wayIn = true, onTrial = true)))
+    },
+    SnapshotCase("dhikr_liveVisitorNoWayIn") { Live(coming, state = ScheduleUiState(viewer = Viewer())) },
+    // S0: the line of whoever may set a live. A reciter with two lives set; an owner with none.
+    SnapshotCase("dhikr_liveMine", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Live(
+            LivePart.Known(emptyList(), listOf(dawn.copy(mine = true), monday, friday.copy(mine = true)), now, zone),
+            state = ScheduleUiState(viewer = Viewer(signedIn = true, recites = true)),
+        )
+    },
+    SnapshotCase("dhikr_liveMineNone", fullMatrix = true) {
+        Live(coming, state = ScheduleUiState(viewer = Viewer(signedIn = true, recites = true, owner = true)))
     },
     SnapshotCase("dhikr_liveBusy") {
         Live(LivePart.Known(emptyList(), listOf(dawn), now, zone), state = ScheduleUiState(busy = setOf(dawn.id)))
@@ -66,6 +96,9 @@ internal val liveSnapshots = listOf(
     },
     SnapshotCase("dhikr_liveBegan") { Live(coming, state = ScheduleUiState(said = ScheduleSaid.LiveBegan)) },
     SnapshotCase("dhikr_liveGone") { Live(coming, state = ScheduleUiState(said = ScheduleSaid.LiveGone)) },
+    SnapshotCase("dhikr_liveNeedsAccount") {
+        Live(coming, state = ScheduleUiState(viewer = Viewer(), said = ScheduleSaid.NeedsAccount))
+    },
 
     // «مواعيد البث»: every live, on air first; then its other states.
     SnapshotCase("liveSchedule", fullMatrix = true, screen = SnapshotScreen.Page) {
@@ -83,9 +116,45 @@ internal val liveSnapshots = listOf(
     SnapshotCase("liveSchedule_leave") {
         Schedule(coming, state = ScheduleUiState(asking = monday.id), mayNotify = false)
     },
+    SnapshotCase("liveSchedule_visitor") {
+        Schedule(coming, state = ScheduleUiState(viewer = Viewer(wayIn = true)))
+    },
     SnapshotCase("liveSchedule_notKept") {
         Schedule(coming, state = ScheduleUiState(said = ScheduleSaid.NotKept(Problem.of(Cause.Service, again = true))))
     },
+
+    // S1, «بث جديد»: as it opens, with nothing written; whole, with a surah, a later day and chosen weekdays.
+    SnapshotCase("livePlan", fullMatrix = true, screen = SnapshotScreen.Page) { Plan(plan) },
+    SnapshotCase("livePlan_whole", fullMatrix = true, screen = SnapshotScreen.Page) { Plan(whole) },
+    // «أيام محددة» with no day chosen; a title past its longest; an hour that has passed; every day.
+    SnapshotCase("livePlan_noDays") { Plan(whole.copy(days = emptySet())) },
+    SnapshotCase("livePlan_longTitle") { Plan(whole.copy(title = "ت".repeat(61))) },
+    SnapshotCase("livePlan_passed", fullMatrix = true) { Plan(whole.copy(day = today, hour = 20, passed = true)) },
+    SnapshotCase("livePlan_daily") { Plan(whole.copy(repeat = RepeatKind.Daily, kind = PortionKind.Juz, number = 30)) },
+    // A surah the bundled text does not name; the last hizb and the first hour, where a stepper has nowhere to go.
+    SnapshotCase("livePlan_ends") {
+        Plan(plan.copy(kind = PortionKind.Hizb, number = 60, title = "ختم", day = today, hour = 0, minute = 55))
+    },
+    SnapshotCase("livePlan_surahUnnamed") { Plan(whole.copy(surah = null)) },
+    // On its way; refused; failed, with its cause and a way to try again.
+    SnapshotCase("livePlan_busy") { Plan(whole.copy(busy = true)) },
+    SnapshotCase("livePlan_notAReciter") { Plan(whole.copy(said = PlanSaid.NotAReciter)) },
+    SnapshotCase("livePlan_notSet", fullMatrix = true) {
+        Plan(whole.copy(said = PlanSaid.NotSet(Problem.of(Cause.Offline))))
+    },
+    SnapshotCase("livePlan_notSetService") {
+        Plan(whole.copy(said = PlanSaid.NotSet(Problem.of(Cause.Service, again = true))))
+    },
+    // A live its person set: its plan, «احفظ التغيير» and «ألغِ هذا البث»; the question before; one that is gone.
+    SnapshotCase("livePlan_mine", fullMatrix = true, screen = SnapshotScreen.Page) { Plan(mine) },
+    SnapshotCase("livePlan_cancel", fullMatrix = true, screen = SnapshotScreen.Page) { Plan(mine.copy(cancelling = true)) },
+    SnapshotCase("livePlan_cancelNear") { Plan(mine.copy(cancelling = true, near = true)) },
+    SnapshotCase("livePlan_notCancelled") {
+        Plan(mine.copy(said = PlanSaid.NotCancelled(Problem.of(Cause.Lost))))
+    },
+    SnapshotCase("livePlan_begun") { Plan(mine.copy(said = PlanSaid.Begun)) },
+    SnapshotCase("livePlan_gone", fullMatrix = true) { Plan(mine.copy(gone = true, said = PlanSaid.Gone)) },
+    SnapshotCase("livePlan_loading") { Plan(mine.copy(ready = false)) },
 )
 
 private val zone = TimeZone.UTC
@@ -148,6 +217,24 @@ private fun Live(
     radio: RadioAir = RadioAir.Stopped,
     mayNotify: Boolean = true,
 ) = DhikrScreen(DhikrUiState(radio), {}, still = true, live = state.copy(part = part), mayNotify = mayNotify)
+
+private val today = LocalDate(2027, 1, 1)
+private val plan = LivePlanUiState(longest = 60, today = today, day = today, hour = 22, minute = 0)
+private val whole = plan.copy(
+    kind = PortionKind.Surah,
+    number = 18,
+    surah = "الكهف",
+    title = "تلاوة الجمعة",
+    day = LocalDate(2027, 1, 8),
+    hour = 20,
+    minute = 30,
+    repeat = RepeatKind.Days,
+    days = setOf(Weekday.Friday, Weekday.Monday),
+)
+private val mine = whole.copy(live = LiveId("friday"))
+
+@Composable
+private fun Plan(state: LivePlanUiState) = LivePlanScreen(state, {}, still = true)
 
 @Composable
 private fun Schedule(part: LivePart, state: ScheduleUiState = ScheduleUiState(), mayNotify: Boolean = true) =

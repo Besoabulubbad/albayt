@@ -203,42 +203,133 @@ class LiveSectionTest {
     }
 
     @Test
-    fun while_a_reminder_is_asked_for_the_page_says_it_is_kept_and_that_none_is_sent_yet() {
+    fun while_a_reminder_is_asked_for_the_page_says_what_it_brings_and_where_it_does_not_reach_this_phone_why() {
         onDhikr(known(coming = listOf(dawn.copy(reminded = true))))
-        compose.onNodeWithText("طلب التذكير محفوظ").performScrollTo().assertExists()
-        compose.onNodeWithText(NOT_SENT_YET).assertExists()
+        compose.onNodeWithText("نذكّرك بهذا البث").performScrollTo().assertExists()
+        compose.onNodeWithText(WHAT_IT_BRINGS).assertExists()
         assertEquals(0, says("افتح الإعدادات"), "the phone lets the app notify: there is nothing to open")
 
-        // The phone does not let the app notify: the same truth, under that leave's own line, with its button.
+        // The phone does not let the app notify: said under that leave's own line, with its button.
         mayNotify = false
         compose.waitForIdle()
         compose.onNodeWithText("الإشعارات متوقفة في إعدادات الهاتف.").performScrollTo().assertExists()
-        compose.onNodeWithText("طلب التذكير محفوظ ، والتنبيه قبل البث لا يُرسل بعد. حين يبدأ إرساله يحتاج هذا الإذن.")
-            .assertExists()
+        compose.onNodeWithText("طلب التذكير محفوظ ، ولا يصل تنبيهه إلى هذا الهاتف حتى تسمح بالإشعارات.").assertExists()
+        assertEquals(0, says("نذكّرك بهذا البث"), "nothing is promised to a phone that is told nothing")
         compose.onNode(hasText("افتح الإعدادات") and button).performScrollTo().performClick()
         assertEquals(ScheduleIntent.OpenNotifySettings, asked.last())
 
-        // With no reminder asked for, nothing is said of one, whatever the phone allows.
-        live = live.copy(part = known(coming = listOf(dawn)))
+        // The person turned «أخبار حسابك» off on this phone: said, with the way to turn it on.
+        mayNotify = true
+        live = live.copy(told = Told.TurnedOff)
         compose.waitForIdle()
-        listOf("الإشعارات متوقفة", "محفوظ", "لا يُرسل").forEach { assertEquals(0, says(it), it) }
+        compose.onNodeWithText("أخبار حسابك متوقفة على هذا الهاتف").performScrollTo().assertExists()
+        compose.onNodeWithText("طلب التذكير محفوظ ، ولا يصل تنبيهه إلى هذا الهاتف حتى تشغّلها.").assertExists()
+        assertEquals(0, says("نذكّرك بهذا البث"))
+        compose.onNode(hasText("افتح أخبار حسابك") and button).performScrollTo().performClick()
+        assertEquals(ScheduleIntent.OpenNews, asked.last())
+
+        // Nothing tells this phone now: said, with nothing to press.
+        live = live.copy(told = Told.NotTold)
+        compose.waitForIdle()
+        compose.onNodeWithText("لا يصل التنبيه إلى هذا الهاتف الآن. نحاول مرة أخرى عند فتح التطبيق.").performScrollTo().assertExists()
+        assertEquals(0, says("افتح"))
+
+        // With no reminder asked for, nothing is said of one, whatever the phone allows.
+        mayNotify = false
+        live = live.copy(part = known(coming = listOf(dawn)), told = Told.Arrives)
+        compose.waitForIdle()
+        listOf("الإشعارات متوقفة", "محفوظ", "نذكّرك").forEach { assertEquals(0, says(it), it) }
         compose.onNode(hasText("ذكّرني") and button).performClick()
         assertEquals(ScheduleIntent.Remind(dawn.id, on = true, mayNotify = false), asked.last())
     }
 
     @Test
-    fun no_word_of_the_page_promises_a_reminder_that_no_build_sends() {
-        // The board's X1 and a button that said the reminder is on would both promise one.
+    fun a_reminder_promises_a_notice_before_the_hour_and_at_the_beginning_and_never_names_a_verse() {
         mayNotify = false
         onDhikr(
             known(coming = listOf(dawn.copy(reminded = true), monday)),
             ScheduleUiState(asking = monday.id),
         )
-        listOf("نذكّرك", "لنرسل لك", "مفعّل", "سيصلك", "سنذكّرك").forEach { promise ->
+        // What the service now does (ADR 0054), said once on the sheet; and nothing that is not so.
+        compose.onNodeWithText(WHY_THE_LEAVE).assertExists()
+        listOf("مفعّل", "سيصلك", "آية").forEach { promise ->
             val said = hasText(promise, substring = true) or hasStateDescription(promise)
             assertEquals(0, compose.onAllNodes(said).fetchSemanticsNodes().size, "«$promise» is on the page")
         }
-        compose.onNodeWithText(NOT_SENT_YET_SHEET).assertExists()
+    }
+
+    // ---- A visitor
+
+    @Test
+    fun a_visitor_is_offered_no_reminder_and_is_told_one_needs_an_account_with_the_way_in_where_there_is_one() {
+        onDhikr(known(coming = listOf(dawn, monday, friday)), ScheduleUiState(viewer = Viewer()))
+        // The next live's card and the rows stand, with nothing to press for a reminder.
+        compose.onNode(hasText("تلاوة الفجر") and heading).assertExists()
+        assertEquals(0, says("ذكّرني"))
+        compose.onAllNodes(switch).assertCountEquals(0)
+        compose.onNodeWithText("التذكير ببث يحتاج حسابًا").performScrollTo().assertExists()
+        compose.onNodeWithText("يُرسل التنبيه إلى هاتف صاحب الحساب.").assertExists()
+        // This build offers no way in: the page says what is so and offers nothing.
+        assertEquals(0, says("دخول"))
+
+        // The way in is offered, on trial: said, with its button.
+        live = live.copy(viewer = Viewer(wayIn = true, onTrial = true))
+        compose.waitForIdle()
+        compose.onNodeWithText("يُرسل التنبيه إلى هاتف صاحب الحساب. والدخول ما زال قيد التجربة.").performScrollTo().assertExists()
+        compose.onNode(hasText("دخول") and button).performScrollTo().performClick()
+        assertEquals(listOf<ScheduleIntent>(ScheduleIntent.SignIn), asked)
+
+        // The same on the page of every live.
+        asked.clear()
+    }
+
+    @Test
+    fun a_visitor_on_the_page_of_every_live_has_rows_with_no_bell_and_the_same_card() {
+        onThePageOfEveryLive(known(coming = listOf(dawn, monday)), ScheduleUiState(viewer = Viewer(wayIn = true)))
+        compose.onAllNodes(switch).assertCountEquals(0)
+        compose.onNodeWithText("التذكير ببث يحتاج حسابًا").performScrollTo().assertExists()
+        compose.onNode(hasText("دخول") and button).performScrollTo().performClick()
+        assertEquals(listOf<ScheduleIntent>(ScheduleIntent.SignIn), asked)
+        // With no live to come there is nothing to be reminded of, and nothing is said of an account.
+        live = live.copy(part = known())
+        compose.waitForIdle()
+        assertEquals(0, says("حسابًا"))
+    }
+
+    // ---- Whoever may set a live (S0)
+
+    @Test
+    fun a_reciter_has_the_line_that_sets_a_live_with_the_lives_they_set_and_nobody_else_has_it() {
+        val mine = dawn.copy(mine = true, repeat = Repeat.Daily)
+        onDhikr(known(coming = listOf(mine, monday)), ScheduleUiState(viewer = Viewer(signedIn = true, recites = true)))
+        compose.onNode(hasText("لك دور القارئ في البيت") and hasText("بثك القادم: غدًا ٦:٠٠ ص")).assertExists()
+        compose.onNode(hasText("بث جديد") and button).performClick()
+        assertEquals(listOf<ScheduleIntent>(ScheduleIntent.NewLive), asked)
+        // The lives they set, each a row that opens its page; another person's live is not among them.
+        compose.onNode(hasText("ما حدّدته من بث") and heading).assertExists()
+        val row = hasText("غدًا ٦:٠٠ ص ، يتكرر: كل يوم") and hasText("غيّره أو ألغِه") and button
+        compose.onNode(row).performScrollTo().performClick()
+        assertEquals(ScheduleIntent.OpenMine(dawn.id), asked.last())
+        compose.onAllNodes(hasText("غيّره أو ألغِه")).assertCountEquals(1)
+        // No live can be begun from here yet.
+        assertEquals(0, says("ابدأ"))
+
+        // An owner recites with no other role: the line says what he may do, and that he has set no live.
+        live = live.copy(
+            part = known(coming = listOf(monday)),
+            viewer = Viewer(signedIn = true, recites = true, owner = true),
+        )
+        compose.waitForIdle()
+        compose.onNode(hasText("لك أن تتلو في البيت") and hasText("لم تحدّد بثًا بعد")).assertExists()
+        assertEquals(0, says("ما حدّدته من بث"))
+
+        // A member has no such line, and a schedule that cannot be known has none either.
+        live = live.copy(viewer = Viewer(signedIn = true))
+        compose.waitForIdle()
+        listOf("بث جديد", "لك أن تتلو", "لك دور القارئ").forEach { assertEquals(0, says(it), it) }
+        live = live.copy(part = LivePart.Unknown(Cause.Offline), viewer = Viewer(signedIn = true, recites = true))
+        compose.waitForIdle()
+        assertEquals(0, says("بث جديد"))
     }
 
     // ---- Nothing at all, and not known
@@ -288,18 +379,18 @@ class LiveSectionTest {
     // ---- The sheet before the phone's question (X1), and the line over the page
 
     @Test
-    fun the_sheet_says_what_is_true_today_and_its_two_answers_ask_for_two_things() {
+    fun the_sheet_says_what_the_leave_is_for_and_its_two_answers_ask_for_two_things() {
         mayNotify = false
         onDhikr(known(coming = listOf(dawn)), ScheduleUiState(asking = dawn.id))
-        compose.onNode(hasText("التذكير قبل البث") and heading).assertExists()
-        compose.onNodeWithText(NOT_SENT_YET_SHEET).assertExists()
+        compose.onNode(hasText("نذكّرك قبل البث") and heading).assertExists()
+        compose.onNodeWithText(WHY_THE_LEAVE).assertExists()
         compose.onNode(hasText("اسمح") and button).performClick()
         compose.onNode(hasText("ليس الآن") and button).performClick()
         assertEquals(listOf(ScheduleIntent.Allow, ScheduleIntent.NotNow), asked)
 
         live = live.copy(asking = null)
         compose.waitForIdle()
-        compose.onAllNodesWithText("التذكير قبل البث").assertCountEquals(0)
+        compose.onAllNodesWithText("نذكّرك قبل البث").assertCountEquals(0)
     }
 
     @Test
@@ -316,6 +407,9 @@ class LiveSectionTest {
         live = live.copy(said = ScheduleSaid.LiveGone)
         compose.waitForIdle()
         compose.onNode(hasText("لم يعد هذا البث في المواعيد.") and hasAnyAncestor(saidByItself)).assertExists()
+        live = live.copy(said = ScheduleSaid.NeedsAccount)
+        compose.waitForIdle()
+        compose.onNode(hasText("التذكير يحتاج حسابًا.") and hasAnyAncestor(saidByItself)).assertExists()
     }
 
     // ---- Sizes
@@ -438,12 +532,12 @@ class LiveSectionTest {
         /** Every word the live's part can put on a page: none of them is on a page with no service. */
         val LIVE_WORDS = listOf(
             "البث", "مباشر", "القادم", "هذا الأسبوع", "الكل", "ذكّرني", "التذكير", "مواعيد", "أعد المحاولة",
-            "القارئ", "يستمع", "الإشعارات",
+            "القارئ", "يستمع", "الإشعارات", "بث جديد", "حساب", "دخول",
         )
 
-        const val NOT_SENT_YET = "التنبيه قبل البث لا يُرسل بعد ، ويأتي في إصدار قادم. والموعد هنا حتى ذلك الحين."
-        const val NOT_SENT_YET_SHEET =
-            "نحفظ طلبك من الآن. التنبيه نفسه لا يُرسل بعد ، ويأتي في إصدار قادم ، وحينها يحتاج إذن الإشعارات."
+        const val WHAT_IT_BRINGS =
+            "يصلك تنبيه قبل موعده بقليل ، وآخر حين يبدأ. الاستماع من التطبيق يأتي في إصدار قادم."
+        const val WHY_THE_LEAVE = "نحتاج إذن الإشعارات لنرسل لك تذكيرًا قبل موعده بقليل ، وآخر حين يبدأ."
 
         const val TARGET = 48f
         const val LARGEST = 2f
