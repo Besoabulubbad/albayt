@@ -162,7 +162,7 @@ Firebase also logs the address a sign-in came from: "Firebase Authentication kee
 
 | Where | Fields | Read by | Written by |
 |---|---|---|---|
-| `accounts/{id}` | `name` (the chosen name, or none yet), `picture` (1 to 36, or none), `number` (eight digits), `role`, `since` (the day), `roleAt` (when the role last changed) | The person alone | `account`, `house` |
+| `accounts/{id}` | `name` (the chosen name, or none yet), `picture` (1 to 36, or none), `number` (eight digits), `role`, `since` (the day), `roleAt` (when the role last changed). **Since the owner's answer to question 3** (26 December 2026; [ADR 0056](../adr/0056-the-providers-full-name-is-kept-with-the-account.md), proposed): also the provider's full name, and the same as a search looks for it | The person alone | `account`, `house` |
 | `accounts/{id}/phones/{address}` | `seen` (when that phone last gave its address) | Nobody | `account` |
 | `accounts/{id}/blocked/{other}` | `since`. Later, with the live | The person alone | A function, later |
 | `accounts/{id}/questions/…` | Later, with أسئلتي. Under the account so that they go with it | The person alone | A function, later |
@@ -569,13 +569,15 @@ The owner, 26 December 2026: "why can never be changed? I want to migrate to pri
 
 ## 7. Open questions
 
+> **The yes, 26 December 2026,** as it reached engineering through the main session: yes to every line of part 1, with line 10 struck until the voice's trial; and question 3, answered below. Nothing is done by that alone: each step is run on its own word, as [the steps](accounts-on-firebase-emulator.md#the-real-project-step-by-step) lay them out.
+>
 > **Answered, 26 December 2026.** Question 2 (the email people see on Google's sheet): the owner's own project address, which he says is not a personal one; it is typed in the console and is in no file of the repository. Question 1 (the database's place): Belgium, `europe-west1` ("Yes Belgium is good"), after his question about leaving Firebase, answered above. Nothing is created until part 5 has passed in the emulator and he has said yes to line 6.
 
 Each with engineering's recommendation. The first two are yours and are in part 1; the rest can be taken as recommended and changed later, except where it says otherwise.
 
 1. **Where the database lives. It cannot be changed.** *Recommended:* Belgium (`europe-west1`), one region, with the new functions beside it. It is far nearer to the people who use the app than Iowa, costs functions the same as Iowa does, and one region is enough at this size (a region promises 99.99%, several together 99.999%, [Firestore: locations](https://firebase.google.com/docs/firestore/locations)). Against it: the email and the name are in the United States whatever is chosen, so "everything in one country" is only possible in the United States. Doha and Dammam are nearer still, at the functions' dearer rate. If the lawyer's answer to question 3 might change this, take that answer first, or take question 20.
 2. **The email people see on Google's sheet.** Google shows "an email address that will be displayed to users on the consent screen", and asks for "a Google Group you manage or the email of your logged-in Google Account" ([Google Auth Platform](https://support.google.com/cloud/answer/15544987)). *Recommended:* a Google Group made for the app, so that your own address is not shown to everyone who signs in.
-3. **The full name and the photo's address from Google.** *Recommended:* empty the photo's address at the first sign-in. Keep the full name, since the owner's page is drawn with it, and give «ما نحفظه عنك» a row for it that says who sees it. The other way is to empty it too, and owners find people by chosen name, number and email.
+3. **The full name and the photo's address from Google.** **Answered, 26 December 2026,** as it reached engineering through the main session: kept, with its row in «ما نحفظه عنك», and it may be copied into the database so that a search finds it. Built in the emulator and proposed as [ADR 0056](../adr/0056-the-providers-full-name-is-kept-with-the-account.md), which also holds the one point still open: the answer says "shown to owners only", and the rules show it to a «مشرف أول» too. *Recommended then:* empty the photo's address at the first sign-in. Keep the full name, since the owner's page is drawn with it, and give «ما نحفظه عنك» a row for it that says who sees it. The other way is to empty it too, and owners find people by chosen name, number and email.
 4. **A role's truth.** *Recommended:* the field in the account's record, read by the functions at every request; the claim as its copy. Step 4 measures whether the claim is worth keeping.
 5. **No phone writes to the database.** *Recommended:* yes. A name's change then costs one function's run, of two million free a month.
 6. **Kotlin inside the functions.** *Recommended:* compiled to JavaScript (step 1, way A).

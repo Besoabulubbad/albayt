@@ -199,7 +199,8 @@ test("the provider's full name is kept with the account, follows the provider, a
   // Firebase's own profile keeps the first name it was given; the provider's part of the sign-in has the new one.
   const signedIn = (await signInKept(person.id)) as { displayName?: string; providerUserInfo: { displayName?: string }[] };
   assert.equal(signedIn.providerUserInfo[0].displayName, "Maryam Al-Ahmad");
-  t.diagnostic(`after the provider changed the name, the profile's own name is "${signedIn.displayName?.trim().replace(/\s+/g, " ")}"`);
+  const followed = signedIn.displayName?.trim().replace(/\s+/g, " ") === "Maryam Al-Ahmad";
+  t.diagnostic(`after the provider changed the name, the profile's own name ${followed ? "followed it" : "did not follow it"}`);
   await did("account", again.token, { ask: "enter" });
   const now = (await look(`accounts/${person.id}`)) as Record<string, unknown>;
   assert.deepEqual([now.fullName, now.fullNameKey], ["Maryam Al-Ahmad", "maryam al-ahmad"]);

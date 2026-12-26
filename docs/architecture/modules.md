@@ -68,7 +68,7 @@ The app uses a feature through its navigation entries and its Koin module; the a
 | Module | Owns | May depend on | State |
 |---|---|---|---|
 | `:server` | Our small service beside the voice server: accounts, roles and who may give them, the parts of the app opened for some people or for everyone, the schedule, questions, stations, and the pass that lets a person into a live | `:core:live`, `:core:model` | Stage 5 |
-| `:firebase:rules` | The live's rules as the functions import them: `:core:live` compiled to JavaScript for Node behind a handful of exported functions that speak text and numbers (a role, a request and a refusal by their names in the rules; anything with parts as JSON). It decides nothing of its own. `./gradlew :firebase:rules:toFunctions` puts the built package in `firebase/functions/rules/`, which is not committed. Proposed by [ADR 0055](../adr/0055-the-lives-rules-run-inside-the-functions-as-javascript.md) | `:core:live`, and no library | Exists, for the trial in the emulator: no function that imports it is deployed |
+| `:firebase:rules` | The live's rules as the functions import them: `:core:live` compiled to JavaScript for Node behind a handful of exported functions that speak text and numbers (a role, a request and a refusal by their names in the rules; anything with parts as JSON). It decides nothing of its own. `./gradlew :firebase:rules:toFunctions` puts the built package in `firebase/functions/rules/`, which is not committed. [ADR 0055](../adr/0055-the-lives-rules-run-inside-the-functions-as-javascript.md) | `:core:live`, and no library | Exists. The functions that import it are deployed step by step, on the owner's word for each (`firebase/deploy-accounts.sh`) |
 
 ## Outside Gradle
 
@@ -80,7 +80,7 @@ The app uses a feature through its navigation entries and its Koin module; the a
 | `tooling/flows` | The scripted flows (Maestro), run against a phone or an emulator |
 | `tooling/mushaf-check`, `tooling/recitation-check` | Measuring a page font against its layout; a reciter's timings against the audio |
 | `tooling/tracking-check` | Scoring verse tracking on recorded recitation (stage 5) |
-| `firebase/` | The functions (ADR 0007, ADR 0048, ADR 0049) and, for the trial in the emulator only, the database's rules and the functions of accounts and roles (ADR 0054; `firebase/README.md`). `firebase/rules` inside it is a module of the build: see "The service" |
+| `firebase/` | The functions (ADR 0007, ADR 0048, ADR 0049), and the database's rules and the functions of accounts and roles (ADR 0054; `firebase/README.md`). `firebase/rules` inside it is a module of the build: see "The service" |
 | `design/` | `design/v10/`: the design handoff, verbatim and binding. `design/data/`: the content that came with the earlier designs and is still shipped (the doors, the slider, the hizbs, الضياء), read by the Quran database build |
 | `docs/` | The plan, the ADRs, the specs, the testing strategy, the guides (the quality bar, the rules of copy and accessibility) |
 
