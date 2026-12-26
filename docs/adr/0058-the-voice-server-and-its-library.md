@@ -1,6 +1,6 @@
 # 0058 — The voice server is LiveKit, on our own machine, with its libraries in the app; what each sends and what is switched off
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-26
 - **Deciders:** the owner
 - **Tags:** live, voice, privacy, security
@@ -28,7 +28,11 @@ It is **proposed** and not accepted: no real phone and no iPhone has been in a r
 
 ## Decision outcome
 
-**Proposed: option 1.**
+**Option 1, accepted by the owner on 26 December 2026.** After his hour with his own phone ([what it showed](../research/voice-server.md#the-owners-hour-26-december-2026-what-it-showed)) he was told that the library in the real app means about 16 MB more in the Android app, one part fetched from JitPack, and nothing sent to anyone but our own server, and answered: "Okay ship it and will test it real." He then asked whether running it on his Mac costs money: it does not; the server and the libraries are Apache 2.0, with no fee and no account. And when the work went on he stopped it to be sure of the one thing: "No I want it on my mac man." It is on his Mac: LiveKit's cloud (option 2) is not used, for the sound or for its cleaning.
+
+**The first voice ships with the library's own cleaning.** In that hour he heard his voice with all of it on ("Echo gone, but clearty and noise cqancelation is not the best keyboard abnd other thigns still a problem"), was shown what a stronger filter would cost, and chose: "let's ship it ass it is and let's test it on different phoen and we will improve later". A stronger filter is not built or bought until other phones have been heard.
+
+**A reciter's sound, from that hour:** published at the library's `MUSIC_HIGH_QUALITY` bitrate for one channel, with no silence detection; the media's sound path, not the call's; the phone's own microphone or a wired one, never a Bluetooth headset's; and the service that holds it names the microphone as well as playback, or the screen going off cuts it.
 
 **The server.** LiveKit's server (Apache 2.0), version 1.14.1 when tried, started from `tooling/voice-trial/server.sh` with the settings of `tooling/voice-trial/livekit.yaml`. Voice only.
 
@@ -59,7 +63,7 @@ It is **proposed** and not accepted: no real phone and no iPhone has been in a r
 - **To nobody else.** The outside address servers are switched off on the server, and the Android client is also handed an empty list of its own, since the library falls back to Google's when a server names none. The library's helper for LiveKit's test accounts, which names LiveKit's cloud, is never called.
 - **Usage counts are untouched** (ADR 0039): the library is given no id of a person, and the app counts nothing of what is heard.
 
-**Where the library lives.** In one module behind the seam's `VoiceDoor` ([realtime.md](../specs/realtime.md)), which no screen names; `:tooling:voice-client` is its seed and leaves when that module is built. Until this ADR is accepted the library is in that developer's app alone, and no published flavour depends on it.
+**Where the library lives.** In one module behind the seam's `VoiceDoor` ([realtime.md](../specs/realtime.md)), which no screen names; `:tooling:voice-client` is its seed and leaves when that module is built. Until that module is built the library is in that developer's app alone.
 
 ### Consequences
 
@@ -71,7 +75,7 @@ It is **proposed** and not accepted: no real phone and no iPhone has been in a r
 - Bad: the service must reach the server, and so must a listener outside the house: the Mac needs a public address with TLS in front of it. Not designed and not tried here; it is the next thing to decide.
 - Bad: a live stops when the Mac sleeps, loses its Wi-Fi or its power. ADR 0036 and ADR 0054 accepted this for the trials and the first rehearsals.
 - Neutral: the server's log, at the level the trial used, holds each phone's address and model. It is raised or not kept before real people join.
-- **Owed before this is accepted:** the owner's hour with a real phone (the result's "For the owner's hour"); a capture of what the Android library sends on a real network; the iPhone's side built and read the same way; the public address. And when accepted: `THIRD_PARTY.md` and the in-app «مصادر النص والصوت» name the libraries.
+- **Accepted with these still owed** (the owner's hour with a real phone is done): a capture of what the Android library sends on a real network; the iPhone's side built and read the same way; the public address. And when accepted: `THIRD_PARTY.md` and the in-app «مصادر النص والصوت» name the libraries.
 
 ### Confirmation
 

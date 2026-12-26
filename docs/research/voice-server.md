@@ -288,7 +288,7 @@ The owner's own phone (a Samsung, Android 16) on the house's Wi-Fi, the server o
 - **Leave taken in the middle of his own sentence,** the screen off for two minutes, another app's music, the far room: not done.
 - **The delay of a voice, clap to clap:** not measured.
 
-**What stronger cleaning would cost** (read on 26 December 2026; he asked "Is there otpoin for us how much they cost?"). Nothing here is decided.
+**What stronger cleaning would cost** (read on 26 December 2026; he asked "Is there otpoin for us how much they cost?"). He chose none of them for now: "let's ship it ass it is and let's test it on different phoen and we will improve later" ([ADR 0058](../adr/0058-the-voice-server-and-its-library.md)).
 
 | Way | Money | What it changes |
 |---|---|---|
