@@ -1,8 +1,8 @@
 # 0055 — The live's rules run inside the functions as JavaScript, compiled from the same Kotlin
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-26
-- **Deciders:** the owner; engineering proposes
+- **Deciders:** engineering, on the owner's leave for technical choices; ADR 0054, which he decided, asks for the rules to be "the same shared code"
 - **Tags:** live, accounts, firebase, build
 
 ## Context and problem statement
