@@ -129,6 +129,7 @@ Built 26 December 2026, version 5 of [the map of stage 5](../stage-5-map.md), ov
 - The full name a provider gives is seen by owners and a «مشرف أول» (realtime.md) and has no row in «عندنا» as rewritten: *for the owner* ([design-requests.md](../../design-requests.md)).
 - The stand-in keeps nothing once the app's process ends, so a developer's build is signed out at each start. "Still signed in after the app is closed" is proven in a journey, over a house that outlives the app's object graph.
 - `signed_in` is still said as `no` to the counts (the tracking plan's owner reads that first).
+- A visitor who closed the sheet of the sign-in, left the app and had it ended by the phone finds the sheet open again on return: the page is made anew from its key, which says "with the sheet".
 - Not seen on a phone or an emulator. `tooling/flows/account.yaml` is written for a developer's build and was not run. The iPhone's pictures are the weekly check's.
 
 ### A person, as drawn (A1, A1b, A1c, A1d, A4b, O3, O4, and the people of L3c, L4 and M5)

@@ -100,6 +100,9 @@ dependencyAnalysis {
                 exclude(":core:update")
                 // The word that a version was published is the handed-out app's too (ADR 0049).
                 exclude(":core:domain", "com.google.firebase:firebase-messaging", "com.google.firebase:firebase-common")
+                // The stand-in for the service is bound by the debug build alone, of either flavour
+                // (docs/specs/realtime.md); here too the analyser asks for `directDebugImplementation`.
+                exclude(":core:realtime")
             }
         }
     }

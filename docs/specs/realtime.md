@@ -35,7 +35,7 @@ Every area is the same two things:
 
 - A build's own modules come after the app's, so a later binding takes the place of `NoService` (`initKoin(extra = ...)`).
 - **A published build has no session.** `AppModulesTest` holds the app's own modules to it; `NoServiceTest` holds every state and every answer of `NoService`.
-- **The stand-in is never shipped as the service.** No file of the app names it but the seam's own module and the one file of the debug build that binds it (`ArchitectureTest`, whose list holds both).
+- **The stand-in is never shipped as the service.** No file of the app names it but the seam's own module (`ArchitectureTest`). A developer's build binds it through that module's own function (`developerStandInModule`), which the debug build's source calls and no other source does.
 
 ### The stand-in in a developer's build
 
@@ -49,7 +49,7 @@ Bound since 26 December 2026, with the first screens over the seam ([screens/acc
 - **Who signs in.** «تابع بحساب Google» signs in a person who has no account yet, so the first sign-in asks for a name (A4b). «تابع بحساب Apple» signs in one of the house's people ([the cast](#the-stand-in)): the moderator with `true`, or the person the setting names by their name in the cast: `-Palbayt.standIn=fatima` for an owner, `abdullah` for the top owner, `yusuf` for a «مشرف أول», `ahmad` for a reciter, `sara` for a member with no role. A name that is nobody's is the moderator.
 - **Every request waits six tenths of a second,** so that what a screen shows while it is asked can be seen.
 - **Nothing is kept.** The house is in the app's memory: closing the app's process empties it, and the phone is signed out at the next start. Time does not pass in it yet (`keepTime` joins with the schedule's screens).
-- **Where it lives.** `app/android/src/debug/kotlin/app/albayt/DeveloperBuild.kt` reads the setting and binds `standInModule`; the builds that are handed out or measured (`release`, `benchmark`) compile `src/published/kotlin/app/albayt/DeveloperBuild.kt` in its place, which holds nothing. The setting reaches only the debug build, as a value of that build alone (`app/android/build.gradle.kts`). So a release build has no line that names the stand-in, whatever it is given.
+- **Where it lives.** `app/android/src/debug/kotlin/app/albayt/DeveloperBuild.kt` reads the setting and binds `developerStandInModule` (`:core:realtime`); the builds that are handed out or measured (`release`, `benchmark`) compile `src/published/kotlin/app/albayt/DeveloperBuild.kt` in its place, which holds nothing. The setting reaches only the debug build, as a value of that build alone (`app/android/build.gradle.kts`). So a release build has no line that names the stand-in, whatever it is given.
 - **The scripted drive** `tooling/flows/account.yaml` needs such a build, says so in its head, and is left out of the run of every flow.
 - **The iPhone app** has no such build yet.
 

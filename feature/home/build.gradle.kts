@@ -14,6 +14,7 @@ kotlin {
             // The ViewModel test runs the real use case over a fixed sky (see the Konsist rule's note).
             implementation(project(":core:data"))
             implementation(project(":core:analytics")) // the city's choice may be counted; here it is not
+            implementation(project(":core:live")) // the stand-in's people, who sign in for the head's tests
             implementation(libs.kotlinx.datetime)
             implementation(libs.turbine)
         }

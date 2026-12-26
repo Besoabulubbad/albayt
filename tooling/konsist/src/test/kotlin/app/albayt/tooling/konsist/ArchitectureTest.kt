@@ -62,7 +62,8 @@ class ArchitectureTest {
     /**
      * The stand-in for the service is for tests and a developer's build (docs/specs/realtime.md, "What is bound"):
      * "the app says only what is true of its build" (ADR 0048). No file that is shipped names it but the seam's own
-     * module, which holds it; a build that binds it does so from one place, added to [STAND_IN_BINDERS] with it.
+     * module, which holds it. A developer's build binds it through that module's own function, called from the
+     * debug build's source alone; a build that names the stand-in itself joins [STAND_IN_BINDERS] with its reason.
      */
     @Test
     fun `the stand-in for the service is named only by tests and by the seam's own module`() {
@@ -268,9 +269,7 @@ class ArchitectureTest {
     private companion object {
         const val FEATURE_PACKAGE = "app.albayt.feature"
         const val STAND_IN = "app.albayt.core.realtime.standin."
-
-        /** The seam's own module, and the one file of the debug build that binds it for a developer. */
-        val STAND_IN_BINDERS = listOf("/core/realtime/", "/app/android/src/debug/")
+        val STAND_IN_BINDERS = listOf("/core/realtime/")
         val PRODUCT_ROOTS = listOf("/app/", "/core/", "/feature/")
         val TEST_SOURCE_SETS = listOf("commonTest", "androidHostTest", "androidDeviceTest", "iosTest")
         val INFRASTRUCTURE = listOf(
