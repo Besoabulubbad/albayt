@@ -1,0 +1,128 @@
+package app.albayt.core.realtime
+
+import app.albayt.core.common.Cause
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlin.jvm.JvmInline
+
+/**
+ * A person as a room of the voice server names them (ADR 0058): a name made for that room from the room and the
+ * account, never the account's own id, and not the same in two rooms. Who that is to the app is the service's to
+ * say, with the live's own state; the voice knows the name and nothing else.
+ */
+@JvmInline
+value class VoiceName(val value: String)
+
+/** Why this phone is out of a room that it did not leave by itself. Each is the voice server's own word. */
+enum class SentOut {
+    /**
+     * The service removed this person from the room. It does so to a person it no longer lets in, and also to every
+     * person who held the microphone when the recitation goes on (ADR 0058): such a person asks for a new pass and
+     * comes back in as a listener.
+     */
+    Removed,
+
+    /** The room is closed: its live, or its hearing, is over. */
+    Closed,
+
+    /** The same person entered the room from another place, which took this one's (one person, one connection). */
+    Elsewhere,
+}
+
+/** What is so, for this phone, in the room it is in. */
+data class InVoice(
+    /** This phone's own name in the room. */
+    val self: VoiceName,
+    /** Who the voice server says is speaking now, by their names in the room; this phone's own among them. */
+    val speaking: Set<VoiceName>,
+    /** Whether the voice server lets this phone send its microphone now. It is given and taken by the service. */
+    val hasLeave: Boolean,
+    /** Whether this phone's microphone is open and sent. Never true without [hasLeave]. */
+    val microphoneOpen: Boolean,
+    /**
+     * The number of the live's state as the service last wrote it into the room (the voice server's research,
+     * "How the live's state should travel"): a phone that holds a lower number asks the service for its cut. It
+     * only ever rises while the phone is in the room; null while the room carries none.
+     */
+    val number: Long?,
+)
+
+/** How this phone is in the sound of a room. */
+sealed interface VoiceState {
+    /** In no room: before the first joining, and after leaving. */
+    data object Left : VoiceState
+
+    data class Joining(val room: VoiceRoom) : VoiceState
+
+    /** In the room, hearing whoever the voice server lets through. */
+    data class In(val room: VoiceRoom, val now: InVoice) : VoiceState
+
+    /** The connection dropped and the phone is trying again by itself; [last] is the room as it last was. */
+    data class Reconnecting(val room: VoiceRoom, val last: InVoice) : VoiceState
+
+    /** The voice server let this phone go. Nothing failed: [why] says what the server did. */
+    data class Out(val room: VoiceRoom, val why: SentOut) : VoiceState
+
+    /** The room could not be entered, or was lost and the phone stopped trying. Joining again is the way back. */
+    data class Failed(val room: VoiceRoom, val cause: Cause) : VoiceState
+}
+
+/** Why a joining ended with the phone in no room and nothing failed. */
+enum class JoinRefusal {
+    /** The voice server did not take the pass: its time passed, or it was taken back. Another is asked for. */
+    PassNotTaken,
+
+    /** This phone left, or began joining again, before the joining was done. */
+    Left,
+}
+
+/** Why the microphone did not open and nothing failed. */
+enum class MicrophoneRefusal {
+    /** The voice server does not let this phone speak now. The server refuses, not the app (ADR 0058). */
+    NoLeave,
+}
+
+/**
+ * The sound of a room of the voice server, from one phone: joining it with a pass from [VoiceDoor], hearing it,
+ * and, for a person the server lets speak, sending this phone's microphone. A phone is in one room at a time.
+ *
+ * It names no library. What plays the sound is bound behind it from the module that holds the voice library
+ * (ADR 0058; docs/specs/realtime.md, "The voice"); a build with none is bound to [NoVoice]. The voice server's
+ * address is that build's own and is not here, so no screen ever holds it.
+ *
+ * It decides nothing about who may speak or enter: it asks, and the voice server answers.
+ */
+interface Voice {
+    val state: StateFlow<VoiceState>
+
+    /**
+     * Joins the room [pass] is for, leaving any other first. Done once the phone is in the room; the sound follows
+     * by itself. The pass is shown to the voice server and to nothing else, and is never written anywhere.
+     */
+    suspend fun join(pass: VoicePass): Answer<Unit, JoinRefusal>
+
+    /**
+     * Opens this phone's microphone and sends it. Refused when the voice server does not let this phone speak;
+     * failed with the cause "permission" when the person, or the phone, does not let the app use the microphone.
+     */
+    suspend fun openMicrophone(): Answer<Unit, MicrophoneRefusal>
+
+    /** Closes this phone's microphone: nothing is sent, and the phone's microphone is let go. */
+    suspend fun closeMicrophone()
+
+    /** Leaves the room, if the phone is in one or joining one. */
+    suspend fun leave()
+}
+
+/**
+ * A build with no voice behind it: one that holds no voice library, or was given no address of a voice server.
+ * It is in no room and never will be. Nothing in such a build offers a control that joins, so a request that
+ * arrives all the same is a fault of the app, and is answered as one, like every request to [NoService].
+ */
+object NoVoice : Voice {
+    override val state: StateFlow<VoiceState> = MutableStateFlow(VoiceState.Left)
+    override suspend fun join(pass: VoicePass) = Answer.Failed(Cause.Unexpected)
+    override suspend fun openMicrophone() = Answer.Failed(Cause.Unexpected)
+    override suspend fun closeMicrophone() = Unit
+    override suspend fun leave() = Unit
+}

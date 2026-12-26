@@ -1,0 +1,173 @@
+package app.albayt.core.voice
+
+import android.content.Context
+import io.livekit.android.LiveKit
+import io.livekit.android.events.DisconnectReason
+import io.livekit.android.events.RoomEvent
+import io.livekit.android.events.collect
+import io.livekit.android.room.Room
+import io.livekit.android.room.RoomException
+import io.livekit.android.room.participant.LocalParticipant
+import io.livekit.android.room.participant.Participant
+import io.livekit.android.room.participant.ParticipantPermission
+import io.livekit.android.room.track.Track
+import io.livekit.android.room.track.TrackException
+import io.livekit.android.room.track.TrackPublication
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.launch
+
+/**
+ * One phone in one room, by LiveKit's Android library (ADR 0058): the only file of the app that drives it. It
+ * turns the library's words into the few the voice's rules know ([VoiceEngine]) and decides nothing. The pass is
+ * handed to the library and written nowhere; the library's own log is off, as it is by default.
+ */
+internal class LiveKitEngine(context: Context) : VoiceEngine {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val said = Channel<EngineEvent>(Channel.UNLIMITED)
+    override val events: Flow<EngineEvent> = said.receiveAsFlow()
+
+    /** The library's room. Read by this module's own trial on a device, to measure the sound itself. */
+    internal val room: Room = LiveKit.create(
+        appContext = context.applicationContext,
+        options = VoiceSettings.room(),
+        overrides = VoiceSettings.overrides(),
+    )
+
+    @Volatile
+    private var inRoom = false
+
+    @Volatile
+    private var closed = false
+
+    override suspend fun join(address: VoiceAddress, word: String): JoinResult {
+        // Listening begins before the room is asked for, so that nothing it says on the way in is missed.
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { room.events.collect { on(it) } }
+        return try {
+            room.connect(url = address.url, token = word, options = VoiceSettings.entering(address))
+            inRoom = true
+            JoinResult.In(
+                Joined(
+                    self = room.localParticipant.identity?.value.orEmpty(),
+                    hasLeave = maySend(room.localParticipant.permissions),
+                    word = room.metadata,
+                    speaking = names(room.activeSpeakers),
+                ),
+            )
+        } catch (cancelled: CancellationException) {
+            // The caller's own cancelling is thrown on. Any other is the library's: it was closed, or gave up.
+            currentCoroutineContext().ensureActive()
+            JoinResult.Not(if (closed) NotJoined.Closed else NotJoined.Unreachable)
+        } catch (refused: RoomException.ConnectException) {
+            JoinResult.Not(if (closed) NotJoined.Closed else notJoined(refused.statusCode))
+        } catch (@Suppress("TooGenericExceptionCaught") other: Exception) {
+            // Whatever else the library throws while joining. Its words may hold the address: none is kept.
+            JoinResult.Not(if (closed) NotJoined.Closed else NotJoined.Unknown)
+        }
+    }
+
+    private fun on(event: RoomEvent) {
+        when (event) {
+            is RoomEvent.ActiveSpeakersChanged -> said.trySend(EngineEvent.Speaking(names(event.speakers)))
+            is RoomEvent.ParticipantPermissionsChanged ->
+                if (event.participant is LocalParticipant) {
+                    said.trySend(EngineEvent.Leave(maySend(event.newPermissions)))
+                }
+            is RoomEvent.RoomMetadataChanged -> said.trySend(EngineEvent.Word(event.newMetadata))
+            // This phone never mutes its own microphone, it stops sending it; so a mute is always from outside.
+            is RoomEvent.TrackMuted -> if (ownMicrophone(event.participant, event.publication)) {
+                said.trySend(EngineEvent.MicrophoneClosed)
+            }
+            is RoomEvent.TrackUnpublished -> if (ownMicrophone(event.participant, event.publication)) {
+                said.trySend(EngineEvent.MicrophoneClosed)
+            }
+            is RoomEvent.Reconnecting -> said.trySend(EngineEvent.Reconnecting)
+            is RoomEvent.Reconnected -> said.trySend(EngineEvent.Reconnected)
+            // A joining that failed is answered by the joining itself.
+            is RoomEvent.Disconnected -> if (inRoom) said.trySend(EngineEvent.Ended(roomEnd(event.reason)))
+            else -> Unit
+        }
+    }
+
+    /**
+     * The library checks the phone's leave before it asks the server, and the voice's rules check it before the
+     * library is asked at all; what the server answers to an app that asks anyway is tried from outside
+     * (tooling/voice-trial/voice.test.ts).
+     */
+    override suspend fun openMicrophone(): Boolean = try {
+        room.localParticipant.setMicrophoneEnabled(true) && microphone() != null
+    } catch (refused: TrackException.PublishException) {
+        false
+    }
+
+    /** Not a mute, which would leave the phone's microphone running: the track is taken back and stopped. */
+    override suspend fun closeMicrophone() {
+        microphone()?.track?.let { room.localParticipant.unpublishTrack(it) }
+    }
+
+    private fun microphone(): TrackPublication? = room.localParticipant.getTrackPublication(Track.Source.MICROPHONE)
+
+    override fun close() {
+        if (closed) return
+        closed = true
+        room.disconnect()
+        room.release()
+        scope.cancel()
+        said.close()
+    }
+
+    private fun ownMicrophone(who: Participant, what: TrackPublication): Boolean =
+        who is LocalParticipant && what.source == Track.Source.MICROPHONE
+
+    private fun names(people: List<Participant>): Set<String> = people.mapNotNullTo(mutableSetOf()) { it.identity?.value }
+
+    internal companion object {
+        private const val UNAUTHORIZED = 401
+        private const val FORBIDDEN = 403
+        private const val NOT_FOUND = 404
+        private const val SERVER_ERRORS = 500
+
+        /** Whether the voice server lets a phone with these permissions send its microphone (the library's own rule). */
+        fun maySend(permissions: ParticipantPermission?): Boolean = permissions != null &&
+            permissions.canPublish &&
+            (permissions.canPublishSources.isEmpty() || Track.Source.MICROPHONE in permissions.canPublishSources)
+
+        /** The voice server's answer to a joining it refused, by its status; none is no answer at all. */
+        fun notJoined(status: Int?): NotJoined = when {
+            status == null -> NotJoined.Unreachable
+            status == UNAUTHORIZED || status == FORBIDDEN -> NotJoined.PassRefused
+            status == NOT_FOUND -> NotJoined.NoSuchRoom
+            status >= SERVER_ERRORS -> NotJoined.Unreachable
+            else -> NotJoined.Unknown
+        }
+
+        /** How a room ended, from the library's reason. It has no `else`: a new reason does not compile unread. */
+        fun roomEnd(reason: DisconnectReason): RoomEnd = when (reason) {
+            DisconnectReason.CLIENT_INITIATED -> RoomEnd.ByUs
+            DisconnectReason.PARTICIPANT_REMOVED -> RoomEnd.Removed
+            DisconnectReason.ROOM_DELETED, DisconnectReason.ROOM_CLOSED -> RoomEnd.RoomClosed
+            DisconnectReason.DUPLICATE_IDENTITY -> RoomEnd.Elsewhere
+            DisconnectReason.SERVER_SHUTDOWN -> RoomEnd.ServerStopped
+            DisconnectReason.UNKNOWN_REASON,
+            DisconnectReason.STATE_MISMATCH,
+            DisconnectReason.JOIN_FAILURE,
+            DisconnectReason.MIGRATION,
+            DisconnectReason.SIGNAL_CLOSE,
+            DisconnectReason.USER_UNAVAILABLE,
+            DisconnectReason.USER_REJECTED,
+            DisconnectReason.SIP_TRUNK_FAILURE,
+            DisconnectReason.CONNECTION_TIMEOUT,
+            DisconnectReason.MEDIA_FAILURE,
+            -> RoomEnd.Lost
+        }
+    }
+}

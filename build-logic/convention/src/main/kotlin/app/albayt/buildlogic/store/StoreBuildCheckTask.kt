@@ -53,7 +53,10 @@ abstract class StoreBuildCheckTask : DefaultTask() {
         val summary = if (problems.isEmpty()) "ok: ${modules.size} modules looked at" else problems.joinToString("\n")
         report.get().asFile.writeText(summary + "\n")
         if (problems.isNotEmpty()) {
-            throw GradleException("The store build must not update itself (ADR 0010):\n  " + problems.joinToString("\n  "))
+            throw GradleException(
+                "The store build must not update itself (ADR 0010) or hold the voice library (ADR 0058):\n  " +
+                    problems.joinToString("\n  "),
+            )
         }
     }
 

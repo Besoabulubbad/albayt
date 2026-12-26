@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the phone shows while the sound of a live is held with the screen off (docs/specs/realtime.md, "The voice").
+     The words are the board's own: «التشغيل» is its category in the phone's settings (U6), «تستمع الآن» is W2d's,
+     «ميكروفونك مفتوح» is L4c's. The live's own notification, with its title, its place and its two buttons (L7),
+     comes with the live's control outside the app. -->
+<resources>
+    <string name="voice_channel">التشغيل</string>
+    <string name="voice_listening">تستمع الآن</string>
+    <string name="voice_speaking">ميكروفونك مفتوح</string>
+</resources>

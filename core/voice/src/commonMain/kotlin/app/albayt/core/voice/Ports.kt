@@ -1,0 +1,116 @@
+package app.albayt.core.voice
+
+import kotlinx.coroutines.flow.Flow
+
+/**
+ * The narrow things the voice stands on, each answered by a platform (docs/specs/realtime.md, "The voice"). The
+ * rules in [RoomVoice] name these and no library, so they are the same on Android and on the iPhone, and are
+ * tested with none.
+ */
+
+/** A room as the phone found it on joining. Names are the room's own (ADR 0058). */
+data class Joined(
+    val self: String,
+    val hasLeave: Boolean,
+    /** The room's word as the voice server holds it, or null. */
+    val word: String?,
+    val speaking: Set<String>,
+)
+
+/** Why the voice library did not get the phone into the room. A kind, never the library's own words. */
+enum class NotJoined {
+    /** The voice server refused the pass: past its time, taken back, or not its own. */
+    PassRefused,
+
+    /** The voice server knows no such room: the service makes a room, and unmakes it. */
+    NoSuchRoom,
+
+    /** No answer came from the voice server, or the connection could not be made. */
+    Unreachable,
+
+    /** The library was closed while it was joining. */
+    Closed,
+
+    /** Anything the library said that this code does not know. */
+    Unknown,
+}
+
+/** What a joining came to. */
+sealed interface JoinResult {
+    data class In(val joined: Joined) : JoinResult
+    data class Not(val why: NotJoined) : JoinResult
+}
+
+/** How a room ended for this phone, as the voice library said it. */
+enum class RoomEnd {
+    /** The phone left by itself. */
+    ByUs,
+    Removed,
+    RoomClosed,
+    Elsewhere,
+
+    /** The voice server stopped. */
+    ServerStopped,
+
+    /** The connection was lost and the library stopped trying. */
+    Lost,
+}
+
+/** What the voice library says while the phone is in a room. */
+sealed interface EngineEvent {
+    /** Who the voice server says is speaking now. */
+    data class Speaking(val who: Set<String>) : EngineEvent
+
+    /** The voice server gave or took this phone's leave to send its microphone. */
+    data class Leave(val has: Boolean) : EngineEvent
+
+    /** The room's word changed. */
+    data class Word(val word: String?) : EngineEvent
+
+    /**
+     * This phone's microphone is no longer sent: it was closed from outside (a moderator's mute, or the server
+     * taking the track), or by the phone itself.
+     */
+    data object MicrophoneClosed : EngineEvent
+    data object Reconnecting : EngineEvent
+    data object Reconnected : EngineEvent
+    data class Ended(val how: RoomEnd) : EngineEvent
+}
+
+/**
+ * One use of the voice library: one phone in one room. It is made for a joining and closed after it; it decides
+ * nothing, keeps no state the rules need, and never writes the pass anywhere.
+ */
+interface VoiceEngine {
+    /** What happens in the room, in order, from before the joining is asked. */
+    val events: Flow<EngineEvent>
+
+    /** Joins the room [word] is the pass into, at the voice server [address]. It does not throw: it answers. */
+    suspend fun join(address: VoiceAddress, word: String): JoinResult
+
+    /** Opens the phone's microphone and sends it; false when the library or the server did not take it. */
+    suspend fun openMicrophone(): Boolean
+
+    /** Stops sending the microphone and lets the phone's microphone go. Safe to ask twice. */
+    suspend fun closeMicrophone()
+
+    /** Leaves the room and lets go of everything the library holds. Safe to ask twice. */
+    fun close()
+}
+
+/**
+ * What keeps the sound when the app leaves the screen. On Android it is a foreground service the person sees as
+ * a notification, of the kind "media playback" for a person who listens, with "microphone" added while this
+ * phone's microphone is open (ADR 0058): without the second, the phone cuts the microphone when the screen goes
+ * off.
+ */
+interface VoiceHold {
+    /**
+     * Holds the sound, as a listener's or, with [speaks], as a speaker's. Asked again when that changes. False
+     * when the phone does not allow it: nothing then holds the sound, and the voice says so as its cause.
+     */
+    fun hold(speaks: Boolean): Boolean
+
+    /** Lets it go. Safe to ask twice. */
+    fun release()
+}

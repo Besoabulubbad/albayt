@@ -70,6 +70,21 @@ android {
         }
     }
 
+    // The voice library's native code is carried for the two kinds of processor phones have (ADR 0058,
+    // docs/specs/realtime.md, "The voice"). Its code for the two kinds of an Intel processor is left out: it is
+    // 31 MB that no phone the app runs on would load, and for one of the two LiveKit's own part has no code at
+    // all. On such a device the voice is not bound (`carries`, `:core:voice`). Only the `direct` build holds the
+    // library, so for the store's build these lines leave out nothing.
+    packaging {
+        jniLibs {
+            excludes += setOf(
+                "lib/x86/liblkjingle_peerconnection_so.so",
+                "lib/x86_64/liblkjingle_peerconnection_so.so",
+                "lib/x86_64/liblivekit_ffi.so",
+            )
+        }
+    }
+
     // `DeveloperBuild` has two files: the debug build's, which can bind the stand-in for the service, and the one
     // of every build that is handed out or measured, which holds nothing (docs/specs/realtime.md, "What is bound").
     sourceSets {
@@ -97,6 +112,12 @@ androidComponents {
         val publishedEarly = if (release) "$releases/download/early/latest.json" else ""
         val early = providers.gradleProperty("albayt.updateFeedEarly").orElse(publishedEarly)
         variant.resValues.put(variant.makeResValueKey("string", "update_feed_early"), early.map { ResValue(it) })
+        // Where the voice server is (ADR 0058; CLAUDE.md: "the live server's address and keys come from build
+        // settings"): `-Palbayt.voiceServer=wss://…`, or the same line in `~/.gradle/gradle.properties`, never in the
+        // repository. Without it the app has no voice at all. It is an address and never a key: the way in is a pass
+        // a function makes (ADR 0054).
+        val voiceServer = providers.gradleProperty("albayt.voiceServer").orElse("")
+        variant.resValues.put(variant.makeResValueKey("string", "voice_server"), voiceServer.map { ResValue(it) })
 
         if (release) {
             tasks.register<ReleaseFilesTask>("directReleaseFiles") {
@@ -132,6 +153,10 @@ dependencies {
     // The session and the person's own account on Firebase (ADR 0054, ADR 0057). Only the app that has the switch
     // «النسخ المبكرة» offers the way in, so only it holds the sign-in's libraries.
     "directImplementation"(project(":core:accounts"))
+    // The sound of a live, by LiveKit's library (ADR 0058). Only the app that has a service behind the seam can be
+    // given a pass into a room, so only it holds the library; the store's build is checked for it
+    // (`check…StoreRules`), and this one for what the library may add (`check…VoiceRules`).
+    "directImplementation"(project(":core:voice"))
     "directImplementation"(libs.kotlinx.coroutines.core)
     implementation(libs.androidx.activity) // enableEdgeToEdge
     implementation(libs.androidx.activity.compose)

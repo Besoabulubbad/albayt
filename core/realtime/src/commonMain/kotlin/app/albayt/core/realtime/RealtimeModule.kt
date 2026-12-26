@@ -19,9 +19,14 @@ import kotlin.time.Duration.Companion.seconds
  *
  * A screen asks for the area it needs ([Session], [Schedule], ...), never for [Realtime] and never for what is
  * behind it.
+ *
+ * The sound of a room is bound here too, to nothing ([NoVoice]). It is not an area of the service: the build that
+ * holds the voice library and was given a voice server's address binds it after this, from that library's own
+ * module (docs/specs/realtime.md, "The voice").
  */
 val realtimeModule: Module = module {
     single<Realtime> { NoService }
+    single<Voice> { NoVoice }
     areas()
 }
 
