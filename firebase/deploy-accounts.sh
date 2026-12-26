@@ -16,6 +16,7 @@
 # (`.firebaserc`): a step given any other project refuses. Nothing here holds a secret or an address of anyone's.
 #
 # It is run by whoever holds the owner's yes for that step, one step at a time. Nothing runs it by itself.
+# GRADLE names another way to run Gradle than ./gradlew (a wrapper that queues builds on this Mac, for one).
 set -euo pipefail
 cd "$(dirname "$0")"
 
