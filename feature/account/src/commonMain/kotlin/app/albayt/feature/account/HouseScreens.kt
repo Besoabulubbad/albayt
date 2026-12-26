@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.ListRow
@@ -183,6 +184,8 @@ fun RecordScreen(state: RecordUiState, onIntent: (RecordIntent) -> Unit, modifie
                     RowListPart(first = index == 0, last = index == state.entries.lastIndex) {
                         ListRow(
                             title = entry.sentence(format),
+                            // A line of the record is read as one: what was done, by whom and when.
+                            modifier = Modifier.semantics(mergeDescendants = true) {},
                             subtitle = format.parts(
                                 stringResource(Res.string.record_by, entry.by.inSentence(format)),
                                 entry.at.words(format),

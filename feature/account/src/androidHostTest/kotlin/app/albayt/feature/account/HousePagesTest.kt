@@ -350,8 +350,6 @@ class HousePagesTest {
         }
         // The same verb whoever acted, and the name as it was written: none of the board's «جعل», «جعلت», «أبا».
         listOf("جعل", "أبا يوسف", "أبي يوسف").forEach { assertEquals(0, saying(it, whole = false), it) }
-
-        compose.runOnUiThread { }
     }
 
     @Test

@@ -134,6 +134,112 @@ Built 26 December 2026, version 5 of [the map of stage 5](../stage-5-map.md), ov
 - A visitor who closed the sheet of the sign-in, left the app and had it ended by the phone finds the sheet open again on return: the page is made anew from its key, which says "with the sheet".
 - Not seen on a phone or an emulator. `tooling/flows/account.yaml` is written for a developer's build and was not run. The iPhone's pictures are the weekly check's.
 
+### «إدارة البيت»: the way in, the owner's page, the accounts, a person's account and the record (O1 to O5)
+
+Built 26 December 2026, the first part of version 8 of [the map of stage 5](../stage-5-map.md), over the seam's `House` ([realtime.md](../realtime.md), "Roles and the owner's page") and the stand-in behind it, which runs the real rules of [live-rules.md](../live-rules.md). «ما هو مفتوح», «مواضيع الأسئلة» and «الإذاعة والإعلان» (O6, O7, O8) are a later piece.
+
+- **Nothing of this shows in a published build.** Every published build is bound to no service (`NoService`), whose `House` says that nobody's role holds anything of the page: الإعدادات has no row on top, and nothing leads to these pages. `NavigationJourneyTest` holds الإعدادات to it over the app's own modules.
+- **Nothing of it shows to a person who may not use it.** The row is there for an owner and for a «مشرف أول», as the seam says who the person is, and for nobody else: a member, a «قارئ» and a «مشرف» have no way in. A page reached all the same (a role taken while it was open, a page kept from before) is **closed**: its bar, the rules' reason, «ليس لك دور يفتح هذه الصفحة.» or «هذه الصفحة تحتاج دخولًا بحساب.», the way back, and nothing else. A closed page asks the service for nothing and holds nothing of anyone.
+- **The app only shows or hides; the service decides** (ADR 0036, ADR 0040). A press changes nothing on a page by itself. Every answer is one of three: done, which shows what the service now has; refused, said in the rules' own reason; or failed, by one of the nine causes, said in that cause's line with «أعد المحاولة» ([errors.md](../errors.md), rows K9 to K12). The service's own no also closes a page that the phone still believed was its person's.
+- **No line follows a person's gender, and no name is put into a grammatical case** (the owner, 26 December 2026; [design-requests.md](../../design-requests.md), "Three sets of words rewritten"). A name stands after a colon, as its person wrote it, and a sentence about another person speaks of «الحساب». The board's own sentences on these frames do neither, and are rewritten here.
+- **While something is asked for,** grey blocks stand in its shape once the wait has lasted 400 ms (design answers, point 24): rows of people, and a person's head.
+- **Not counted.** The screens only an owner or a «مشرف أول» sees have no screen name (tracking plan, "Parameter values"; rule 6): the shell's list of screens says so for the four keys, nothing is sent on the way into them, through them or between them, and a person who holds a role is never counted anyway (`RoleHeld`).
+
+**The way in (O1).**
+- **One row in a list of its own, on top of الإعدادات,** with the shield. For an owner it says «إدارة البيت» and opens the owner's page; its second line names what that page has today, «الأدوار ، سجل التغييرات» (the board's «الأدوار ، ما هو مفتوح ، الإذاعة» is the page with all of its rows).
+- **For a «مشرف أول» it says «الأدوار»** and opens the search (O3b): he never sees the owner's page. Its second line is the two roles that are his to give, «دور المشرف ، ودور القارئ».
+- **It comes and goes with the role,** as the service says it: given or taken by someone else while الإعدادات is open, the row is there or gone at once.
+
+**«إدارة البيت» (O2).** Owners only.
+- **The rows whose pages exist,** each in its own list as the board groups them: «الحسابات والأدوار» and «سجل التغييرات». «ما هو مفتوح», «مواضيع الأسئلة», «محطات الإذاعة» and «سطر الإعلان» join with their pages.
+- **«الحسابات والأدوار» says how many accounts there are:** «حساب واحد», «حسابان», «٣ حسابات», «٢٬١٤٠ حسابًا». The count is asked when the page opens and each time it comes back to the front; while it is asked again the known count stays. The first time, the line keeps its room and says «جارٍ العدّ» only once the wait has lasted. A count that could not be asked says so in the row, «تعذّر العدّ ، لا اتصال الآن.»; the row still opens the accounts, which say it in full.
+- **«سجل التغييرات» says when the newest line was written:** «آخر تغيير اليوم», «آخر تغيير أمس», «آخر تغيير ٢١ ديسمبر»; «لا تغيير بعد» for an empty record. It follows the record by itself.
+
+**The accounts (O3 for an owner, O3b for a «مشرف أول»).** One page, which the seam says is one or the other.
+- **For an owner, «الحسابات»:** the field («اسم ، بريد ، أو رقم حساب»), the five chips, and everyone in the service's order. A row is the design system's `PersonRow`: the circle, the name people see with the role's tag, the full name, and the sign-in email set left to right; «بريد مخفي ، ٤٨٢١٧٧٣٠» for a person who hid it. Every row opens its person's page, an owner's and the asker's own too.
+- **The chips narrow what was found, on the phone:** «الكل», «ملّاك» (the first owner among them), «مشرفون» (the «مشرف» and the «مشرف أول»), «قرّاء», «أعضاء». They move sideways where the screen is too narrow for the five.
+- **The field asks the service to find,** by the name people see, the full name, the account number or the whole email; a part of an email finds nobody, for an owner too. The service is asked 300 ms after the last key, or at once by the keyboard's search key, and one ask at a time: a new one takes the place of the one under way. What was found stays on the page until the new answer. The field emptied gives everyone again.
+- **Both kinds of digits find a number:** «٤٨٢١٧٧٣٠» and «۴۸۲۱۷۷۳۰» are asked for as 48217730, which is how the service writes it. The field keeps what was typed.
+- **For a «مشرف أول», «الأدوار»:** the field is in use as the page opens, with «ابحث بالاسم أو رقم الحساب ، أو البريد كاملًا.» under it; there are no chips, and nobody is listed until he types. Then only the people who match: the name people see, the tag, the full name. **No email is drawn,** hidden or not, whatever the service sent. A row opens its person's page only where the role is his to change; an owner, another «مشرف أول» and he himself are found and shown, with no chevron, and a press does nothing.
+- **A search that found nobody** says «لم نجد أحدًا», with what does find a person. **Nobody under the chosen chip** is «لا أحد». **A failure** is «تعذّر عرض الحسابات» with the cause's line and «أعد المحاولة», which asks for the same words again; what was typed stays in the field.
+- **The list follows what others change.** An owner's is asked for again when the record gains a line, and everyone's when the page comes back to the front, so a role given on a person's page is on that person's row. A list that was only being asked again and could not be stays as it was.
+
+**«حساب» (O4), a person's page.** Opened for an account's number; who that is and what may be seen and given are asked of the service.
+- **The head** is the design system's `AccountHead`, with nothing to press: the name people see and the role's tag, the full name, the sign-in email for an owner's eyes alone («بريد مخفي» beside the full name for one its person hid), and «رقم الحساب ٣٣٠٩١٢٤٨ ، منذ مارس ٢٠٢٦».
+- **«الدور» is one choice,** the design system's option boxes: «عضو» («بلا دور»), «قارئ», «مشرف», «مشرف أول», each with the board's one line. They are the role the person holds and those the service says the asker may give now, and no others: four for an owner, three for a «مشرف أول».
+- **Giving a role asks nothing.** While it is on its way the options cannot be pressed and a line says «جارٍ الحفظ»; the role shown is still the service's. Then the page shows the role as it now is, and a line at its foot says so for five seconds with «تراجع»: «أُعطي دور القارئ إلى: أبو يوسف», the record's own sentence. «تراجع» gives back the role held before, and has no line of its own. Both are written in the record.
+- **Taking a role away or lowering it is asked about first** (O4b), and so is every change that takes something from the person: a person holds one role, so that is every change away from a role, but for a «مشرف» made «مشرف أول», who keeps everything a moderator does.
+- **A refusal is said under the options,** in its own sentence, and the person is shown as the service has them: most refusals mean that something changed under the page.
+
+  | The rules' reason | The page says |
+  |---|---|
+  | The person holds that role already | «لهذا الحساب هذا الدور الآن.» |
+  | Only an owner makes or unmakes a «مشرف أول» | «دور المشرف الأول يعطيه المالك ويزيله ، لا غيره.» |
+  | The asker gives nothing | «ليس لك دور يعطي الأدوار ويزيلها.» |
+  | The account is no longer there | «لم يعد هذا الحساب موجودًا.» |
+  | Nobody changes their own role | «لا أحد يغيّر دوره بنفسه.» |
+  | Nobody removes the top owner | «المالك الأول لا يُزال.» |
+  | Owners are made on the server only | «الملّاك يُسمَّون على الخادم ، لا من التطبيق.» |
+  | Only the top owner removes an owner | «المالك الأول وحده يزيل الملكية.» |
+  | A removed owner becomes a member, and nothing else | «إزالة الملكية تترك الحساب بلا دور ، لا غير.» |
+
+  A role that is no role («زائر») is never asked for; a page that asked for it is at fault, and says so as the unexpected cause.
+- **A failure** is said under the options, «تعذّر الحفظ ، لا اتصال الآن.», with «أعد المحاولة», which asks for the same role again.
+- **A role changed by someone else while the page is open** reaches an owner's page by itself, through the record: the page shows the role as it is, closes a question that no longer holds, and says «تغيّر دور هذا الحساب من حساب آخر.» A «مشرف أول» has no record, so nothing tells his phone: he learns of it at his next press, by the service's refusal, and the page then shows the person as they are.
+- **Where there is nothing to choose,** the role stands in a card with its line, as O4c draws an owner's: on an owner's page, and on the page of a «مشرف أول» as another sees it, with «يعطي هذا الدور ويزيله المالك وحده.» under it.
+- **While the person is asked for:** blocks in the head's shape. **An account that is no longer there** (deleted, or a number nobody has) says «لم يعد هذا الحساب موجودًا» with the way back. **A failure** is «تعذّر فتح الحساب» with the cause's line and «أعد المحاولة».
+- **«مفتوح له»** is not here: it is «ما هو مفتوح»'s (O6), with which it joins.
+
+**The question before a role is taken (O4b).** A sheet over the page.
+- **Its head names the role and the person:** «تزيل دور المشرف عن: أبو يوسف؟», as ruled; the board's «تزيل الإشراف عن أبي يوسف؟» puts the name into a case.
+- **Its line says what goes at once and what the account holds afterwards,** where the board's «يفقد أدوات المشرف فورًا ، حتى لو كان في بث الآن. ويبقى عضوًا.» follows the person's gender:
+
+  | The role taken | What goes |
+  |---|---|
+  | «مشرف» | «تزول عن هذا الحساب أدوات المشرف فورًا ، حتى في بث يجري الآن.» |
+  | «قارئ» | «يزول عن هذا الحساب بدء البث وإدارته فورًا ، حتى في بث يجري الآن.» |
+  | «مشرف أول» | «يزول عن هذا الحساب إعطاء الأدوار وأدوات المشرف فورًا ، حتى في بث يجري الآن.» |
+  | «مشرف أول», made a «مشرف» | «يزول عن هذا الحساب إعطاء الأدوار وإزالتها فورًا.» |
+
+  Then «ويبقى الحساب بلا دور.», or «ويصير للحساب دور القارئ.» with the role given in its place.
+- **Its buttons** are the act in the danger's look, «أزل دور المشرف», over «تراجع». Leaving the sheet is «تراجع», and changes nothing.
+- **While it is asked** neither button can be pressed and a line says «جارٍ الحفظ»; done, the sheet closes and the page shows the role, with no line to undo it. **A failure** is said in the sheet with «أعد المحاولة»; **a refusal** closes the sheet and is said on the page.
+
+**An owner's page (O4c).**
+- **The role's card** in the options' place: «مالك», «يفعل كل شيء في إدارة البيت. الملّاك يُسمَّون على الخادم ، لا من التطبيق.» An owner is not made or changed from the app.
+- **«أزل الملكية»,** in the danger's look, with «يرى هذا الزر المالك الأول وحده.», is there for the top owner alone, on another owner's page: the service says so by what it lets him give. Other owners see the page without it, and the top owner has none on his own.
+- **It asks first** (the caption's "after one question", whose words no frame draws): «تزيل الملكية عن: عبد الله؟», «يزول عن هذا الحساب كل ما للمالك فورًا ، حتى في بث يجري الآن ، ويبقى بلا دور. والملكية لا تُعطى إلا من الخادم.», «أزل الملكية» over «تراجع». The person is then a member like any, with the four roles to choose from.
+
+**«سجل التغييرات» (O5).** Owners only; nobody edits it.
+- **One row for each role given or taken, newest first.** Its first line says what was done and to whom; its second, who did it and when:
+
+  | What was done | The line |
+  |---|---|
+  | A role given to a person who held none | «أُعطي دور المشرف إلى: أبو يوسف» |
+  | A role given in the place of another | «أُعطي دور القارئ بدل دور المشرف إلى: نور» |
+  | A role taken away | «أُزيل دور القارئ عن: خالد» |
+  | Ownership taken | «أُزيلت الملكية عن: فاطمة» |
+  | Ownership given, and the first owner named, which only the server does | «أُعطيت الملكية إلى: …», «صار المالك الأول: …» |
+
+  Under it «من قِبل: عبد الله ، اليوم ، ٩:١٢ ص». The verbs agree with the role and never with a person, so each sentence holds for anyone, where the board's «عبد الله جعل أبا يوسف مشرفًا» and «ليلى جعلت نور قارئة» follow two people's gender and a name's case.
+- **When:** «اليوم ، ٩:١٢ ص», «أمس ، ٧:٠٥ م», then the day alone, «٢١ ديسمبر», with its year when it is not this one, in the phone's own time.
+- **A line whose person deleted their account stays,** with «حساب محذوف» where the name was; an account with no name chosen yet is «حساب بلا اسم».
+- **The record is the seam's own state,** given whole and kept current by the service: the page asks for nothing, so it has no loading and no failure of its own, and a change made by anyone is its first line at once. With no connection it is the record as the phone last had it.
+- **An empty record** says «لا تغيير بعد», «كل دور يُعطى أو يُزال يُكتب هنا: لمن ، ومن قِبل من ، ومتى.»
+- **It holds roles only:** a part opened or closed (the board's «فتح ضِياء لأربعة أشخاص») is written with «ما هو مفتوح».
+
+**Checked by:** `HouseViewModelTest` (11: a build with no service; every role; the count asked, kept while asked again, failed by each of the nine causes, with no connection; the record's line; ownership taken while open; signed out; the service's own no), `AccountsViewModelTest` (22: whom the page is for; the list, each chip, each way to find a person; both kinds of digits; one ask after the last key; what a «مشرف أول» is shown, also by a service that sends an email; which rows open; each cause; a role changed by someone else; a role taken while open), `PersonViewModelTest` (30: the person as each of the three sees them; nothing to choose where the role is not the asker's; giving, undoing, raising, taking, lowering, ownership; every pair of roles against "is it asked about"; each cause on the page and in the question; every one of the ten refusals, three of them made by the stand-in's own rules after another phone acted first; a role changed elsewhere; the page closed), `RecordViewModelTest` (6: every role; lines by anyone, newest first; a deleted account; an account with no name; each of the 49 pairs of roles has its kind) and `SettingsViewModelTest` (4 more: no service, every role from the first frame, where each row leads, a role given and taken while open); `HousePagesTest` (11: the pages laid out and read as an eye and a screen reader do: who has the row, what a closed page holds on each of the four pages, no address for a «مشرف أول», the options and their targets, the question's words for each role, the line's five seconds and «تراجع», each refusal's sentence, an owner's page with and without the button, the record's sentences against the board's own); in the real shell `OwnersPageJourneyTest` (an owner finds a person, gives a role, reads it in the record and takes it back, and none of it is counted; a «مشرف أول» goes straight to the search, sees no email and has no way to make an owner or a «مشرف أول», which the service also refuses in the rules' reasons; a member, a «مشرف» and a «قارئ» have no way in; an owner whose ownership is taken while the page is open finds it closed and the row gone), `NavigationJourneyTest` (a published build has no row), `DockJourneyTest` (no dock for either sound on the four pages) and `ScreenViewsTest` (the four keys have no name, and nothing is sent from them); 694 new pictures (688 of these pages in each state, 6 of the grey blocks) and 12 changed, all the design system's sheet of icons, which gained three meanings. The shared code and its tests are common to both platforms.
+
+**Not done, or not seen.**
+- «ما هو مفتوح» with a person's «مفتوح له», «مواضيع الأسئلة», «الإذاعة والإعلان» (O6 to O8), and the main page's line for a role given or taken (H1e): later pieces.
+- **The list is asked for whole.** The seam gives everyone in one answer; the page builds only the rows on screen, and a list in pages (the board's 2,140) waits for the service ([the map](../stage-5-map.md), point 54).
+- **Nothing tells a «مشرف أول»'s phone that a role was changed elsewhere** while a person's page is open: the record is the owners'. He learns of it by the service's refusal (the map's point 55).
+- **A circle draws the first letter of «حساب بلا اسم»** for an account with no name chosen yet: the design system's row takes one name for both. Such accounts are few, and short-lived.
+- **«يشرف داخل البث ، ويقرأ الآراء»** names «الآراء», which is not built: the board's line for the role, kept as drawn.
+- **A developer's build keeps the service's clock at its first moment,** 1 January 2027, so the record there says a day and never «اليوم».
+- The way in from a person in a live (L3c) joins with the live.
+- Not seen on a phone or an emulator. `tooling/flows/owners-page.yaml` and `owners-page-roles.yaml` are written for a developer's build (an owner's, and a «مشرف أول»'s) and were not run. The iPhone's pictures are the weekly check's.
+
 ### A person, as drawn (A1, A1b, A1c, A1d, A4b, O3, O4, and the people of L3c, L4 and M5)
 
 Built 26 December 2026 in `core:designsystem`, as looks only: the pieces every account screen and every live screen draws a person with. حسابي signed in draws the head, the circle and the picker (the section before this one); the owner's page and the live come after ([the map of stage 5](../stage-5-map.md), versions 8 and 9). Each piece shows what it is given and decides nothing: who a person is, what they chose and what another may see of them are the service's to say, and the screen's to pass on.
