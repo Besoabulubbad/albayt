@@ -17,7 +17,8 @@ import kotlinx.coroutines.flow.combine
  *   connection it is the record as the phone last had it.
  * - **Whom it is for is the seam's to say:** [HouseState.record] is null for a person who may not read it, and the
  *   page is then [RecordUiState.closed] with the rules' reason.
- * - **A line whose person deleted their account stays, without the name.**
+ * - **A line whose person deleted their account stays, without the name.** A line the service itself wrote, when
+ *   it named an owner from its list, says so where the giver stands: nobody gave it, and nobody was deleted.
  *
  * Nothing is counted here (tracking plan, rule 6).
  */
@@ -49,7 +50,8 @@ class RecordViewModel(
             return RecordUiState(
                 entries = record.map { line ->
                     RecordEntry(
-                        by = nameOf(line.by),
+                        // An owner the service named from its list was given the role by nobody.
+                        by = if (line.byService) PersonName.TheService else nameOf(line.by),
                         of = nameOf(line.of),
                         from = line.change.from,
                         to = line.change.to,

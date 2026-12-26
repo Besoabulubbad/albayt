@@ -2,7 +2,20 @@ package app.albayt.core.accounts
 
 import android.content.Context
 import app.albayt.core.common.Cause
+import app.albayt.core.live.AccountRefusal
+import app.albayt.core.live.HouseRefusal
+import app.albayt.core.live.PartAccess
+import app.albayt.core.live.PartId
+import app.albayt.core.live.PersonId
+import app.albayt.core.live.Role
+import app.albayt.core.live.RoleChange
+import app.albayt.core.live.RoleRefusal
+import app.albayt.core.realtime.Account
+import app.albayt.core.realtime.Answer
+import app.albayt.core.realtime.House
+import app.albayt.core.realtime.OwnAccount
 import app.albayt.core.realtime.Realtime
+import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SignInProvider
 import app.albayt.core.realtime.valueOrNull
 import app.albayt.core.testing.Area
@@ -37,6 +50,7 @@ import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import org.robolectric.RuntimeEnvironment
 import java.util.UUID
+import java.util.concurrent.CopyOnWriteArrayList
 import kotlin.time.Duration
 
 // The Firebase emulator suite as a house for this module's tests (docs/specs/realtime.md, "The Android side").
@@ -101,8 +115,11 @@ internal class Wire(client: HttpClient) : Functions {
     private val there = HttpFunctions(client, FUNCTIONS, connected)
     private val nowhere = HttpFunctions(client, NOWHERE, connected)
 
+    /** Every request that reached the functions, as it left the phone: the function, and what was asked of it. */
+    val asked = CopyOnWriteArrayList<Pair<String, JsonObject>>()
+
     override suspend fun ask(function: String, pass: String, asked: JsonObject): Asked = when (failing) {
-        null -> there.ask(function, pass, asked)
+        null -> there.ask(function, pass, asked).also { this.asked += function to asked }
         Cause.Offline, Cause.Lost -> nowhere.ask(function, pass, asked)
         Cause.Service -> there.ask("noSuchFunction", pass, asked)
         Cause.Unexpected -> there.ask(function, pass, buildJsonObject { put("ask", "no-such-ask") })
@@ -159,7 +176,18 @@ internal class EmulatorHouse(private val scope: CoroutineScope) : ContractWorld 
     private val run = UUID.randomUUID().toString().take(RUN)
     private var phones = 0
 
-    override val areas: Set<Area> = setOf(Area.Session, Area.Account)
+    override val areas: Set<Area> = setOf(Area.Session, Area.Account, Area.House)
+
+    /** Nothing is asked of the service for a person who has not signed in (ADR 0057). */
+    override val tellsVisitors: Boolean = false
+
+    /** The phones of this house, and the owners' list as this house wrote it. */
+    private val started = ArrayList<EmulatorPhone>()
+    private var top = "nobody-$run@example.com"
+    private val others = ArrayList<String>()
+
+    /** An owner of the house's own, who gives the cast the roles only an owner's page gives. */
+    private var giver: EmulatorPhone? = null
 
     /**
      * No connection, a connection cut, a service that refuses, a request it calls wrong. The phone's own store
@@ -173,22 +201,93 @@ internal class EmulatorHouse(private val scope: CoroutineScope) : ContractWorld 
         val phone = EmulatorPhone(this, "phone-$run-$phones", MadeUpSheet(person), scope)
         phone.kept.wayIn = true
         phone.start()
+        started += phone
         return phone
+    }
+
+    /** A phone with a new person signed in on it, who is an owner when [owner] says so. */
+    suspend fun signedIn(person: Person, owner: Role? = null): EmulatorPhone {
+        val phone = newPhone(person)
+        when (owner) {
+            Role.TopOwner -> owners(top = person.email, others = others)
+            Role.Owner -> owners(top = top, others = others + person.email)
+            else -> Unit
+        }
+        val account = checkNotNull(phone.accounts.session.signIn(SignInProvider.Google).valueOrNull()) {
+            "${person.fullName} was not signed in"
+        }
+        check(owner == null || account.role == owner) { "the owners' list made a ${account.role}, not a $owner" }
+        return phone
+    }
+
+    /**
+     * [phone]'s person is given [role] as a role is given: by an owner, through the owner's page. Their own phone
+     * learns of it as any phone does, at its next asking.
+     */
+    suspend fun give(phone: EmulatorPhone, role: Role): Account {
+        val owner = giver ?: signedIn(Person("أمين", "أمين البيت"), Role.Owner).also { giver = it }
+        val person = checkNotNull(phone.accounts.account.state.value.account) { "nobody is there to be given $role" }
+        check(owner.accounts.house.setRole(person.id, role) is Answer.Done) { "$role was not given" }
+        phone.accounts.refresh()
+        return checkNotNull(phone.accounts.account.state.value.account?.takeIf { it.role == role }) {
+            "$role did not reach its person's phone"
+        }
     }
 
     override suspend fun phone(who: Who): Realtime {
         val person = Person("ريم", "ريم السعيد")
-        val phone = newPhone(person.takeIf { who != Who.Visitor })
+        if (who == Who.Visitor || who == Who.Newcomer) return Returning(newPhone(person.takeIf { who != Who.Visitor }))
+        val phone = signedIn(person, owner = Role.entries.firstOrNull { it.isOwner && it.name == who.name })
         when (who) {
-            Who.Visitor, Who.Newcomer -> return phone.accounts
-            Who.TopOwner -> owners(top = person.email)
-            Who.Owner -> owners(others = listOf(person.email))
-            Who.Member, Who.OtherMember, Who.ThirdMember -> Unit
-            Who.SeniorModerator, Who.Moderator, Who.Reciter ->
-                error("no promise asked of this house needs a $who: roles are given through the owner's page")
+            Who.SeniorModerator -> give(phone, Role.SeniorModerator)
+            Who.Moderator -> give(phone, Role.Moderator)
+            Who.Reciter -> give(phone, Role.Reciter)
+            // The first member has a name people see, which no other account of this run has.
+            Who.Member -> check(phone.accounts.account.setName("سلمى $run $phones") is Answer.Done)
+            else -> Unit
         }
-        checkNotNull(phone.accounts.session.signIn(SignInProvider.Google).valueOrNull()) { "$who was not signed in" }
-        return phone.accounts
+        return Returning(phone)
+    }
+
+    /**
+     * Every other phone of the house returns to the front, which is when a phone asks the service again: there is
+     * no listener, so what one phone changed reaches another at its next asking and not before
+     * (docs/specs/realtime.md, "The Android side").
+     */
+    private suspend fun othersReturn(but: EmulatorPhone) =
+        started.filter { it !== but }.forEach { it.accounts.refresh() }
+
+    /**
+     * One phone as the contract is handed it. The contract says of a change that it is another person's "at
+     * once"; this side of the seam promises it at that person's next return to the app. So after every request
+     * that changed something, the house's other phones return to the front, and the contract then reads them.
+     * Nothing else is added: each request is the real one, and its answer is passed on as it came.
+     */
+    private inner class Returning(private val phone: EmulatorPhone) : Realtime by phone.accounts {
+        private val real = phone.accounts
+
+        private suspend fun <T, W> Answer<T, W>.told(): Answer<T, W> =
+            also { if (it is Answer.Done) othersReturn(phone) }
+
+        override val session: Session = object : Session by real.session {
+            override suspend fun deleteAccount(): Answer<Unit, AccountRefusal> = real.session.deleteAccount().told()
+        }
+
+        override val account: OwnAccount = object : OwnAccount by real.account {
+            override suspend fun setName(name: String): Answer<Account, AccountRefusal> =
+                real.account.setName(name).told()
+
+            override suspend fun setPicture(picture: Int?): Answer<Account, AccountRefusal> =
+                real.account.setPicture(picture).told()
+        }
+
+        override val house: House = object : House by real.house {
+            override suspend fun setRole(of: PersonId, to: Role): Answer<RoleChange, RoleRefusal> =
+                real.house.setRole(of, to).told()
+
+            override suspend fun setPart(part: PartId, access: PartAccess): Answer<Unit, HouseRefusal> =
+                real.house.setPart(part, access).told()
+        }
     }
 
     override suspend fun pass(time: Duration) = error("no promise asked of this house needs time to pass")
@@ -200,7 +299,11 @@ internal class EmulatorHouse(private val scope: CoroutineScope) : ContractWorld 
     // As the administrator: what sets a scene, and what is looked at from outside.
 
     /** The owners' list, as the owner writes it in the console: `private/owners` (ADR 0054). */
-    suspend fun owners(top: String = "nobody-$run@example.com", others: List<String> = emptyList()) {
+    suspend fun owners(top: String = this.top, others: List<String> = emptyList()) {
+        val listed = others.toList()
+        this.top = top
+        this.others.clear()
+        this.others.addAll(listed)
         val fields = buildJsonObject {
             putJsonObject("fields") {
                 putJsonObject("top") { put("stringValue", top) }

@@ -73,11 +73,20 @@ Its rules (`AccountsOnFirebase`) are shared Kotlin over four narrow things (the 
 - Neutral: a role given or taken elsewhere reaches a phone at its next start or its next return to the front, not within a second. Nobody can give a role from the app in this piece; the owner's page decides whether that is fast enough.
 - **Owed:** the iPhone's side (ADR 0054: "Apple with the iPhone app"); Apple's sheet on Android; the phone's messaging address given to `account`, with the reminders.
 
+### Amended, 26 December 2026: the owner's page is asked the same way
+
+Later the same day `House` was bound behind the seam for an owner and a «مشرف أول» ([realtime.md](../specs/realtime.md), "The owner's page"). It changes three sentences of this page, and adds no library. *Proposed by engineering with that change; the owner's to strike.*
+
+- **The function `house` is asked as `account` is:** the callable protocol over the app's own HTTP client, with the sign-in's pass and what is asked, and nothing else (`HttpFunctions`, unchanged). Still no functions library, and still no Firestore: no phone reads or writes the database, and nothing is listened to.
+- **Nothing at all is still sent for a person who does not sign in.** The seam would tell a visitor's phone what is open for everyone (ADR 0040); this side does not ask, and such a phone is told of nothing ([the map](../specs/stage-5-map.md), point 57). The contract's test house says so of itself.
+- **What an owner's phone keeps is one thing more:** beside the account, in the same file `session`, the record of changes as the service last gave it to that owner (at most 200 lines: for each, the two accounts' ids, the names they chose, their pictures' numbers, the two roles and the moment). It is there so that «سجل التغييرات» says what was last known from a start's first moment and with no connection, which that page promises and has no other state for. It is left out of the phone's backup with the file, and it leaves the phone at a sign-out, with a deleted account, and when the person is no longer an owner. Nobody but an owner is sent the record, so nobody else's phone keeps it. A «مشرف أول»'s and an owner's phones keep nothing else of other people: what a search finds is on the page and nowhere after.
+- **"Nobody can give a role from the app in this piece"** (Consequences) is no longer so: an owner and a «مشرف أول» can. A role still reaches its person at their phone's next start, return to the app, or press on a page of the house, and the service refuses a person whose role was taken at their very next request, whatever their phone still shows.
+
 ### Confirmation
 
 - `ArchitectureTest`: the sign-in's libraries are named only by `:core:accounts`' Android side; a feature and `:core:domain` learn nothing of Firebase; who is signed in is never handed to the counting library.
 - `HttpFunctionsTest`: what a request to a function carries.
-- `EmulatorContractTest` and `EmulatorFlowTest`: the seam's promises and the whole flow, with Firebase's own library, against the emulator suite under the made-up project `demo-albayt`.
+- `EmulatorContractTest`, `EmulatorFlowTest` and `EmulatorHouseTest`: the seam's promises and the whole flows, with Firebase's own library, against the emulator suite under the made-up project `demo-albayt`.
 - The merged manifests of both flavours, read for what the libraries add (above).
 
 ## Links

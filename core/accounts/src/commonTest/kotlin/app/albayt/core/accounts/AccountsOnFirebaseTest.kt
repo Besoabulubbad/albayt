@@ -155,7 +155,8 @@ class AccountsOnFirebaseTest {
         assertEquals(made, account)
         assertEquals(OwnAccountState(account), accounts.account.state.value)
         assertEquals(account, phone.kept.account())
-        assertEquals(listOf("account.enter"), phone.service.asks)
+        // The account is made by the first request; what is open for its person is asked with it.
+        assertEquals(listOf("account.enter", "house.open"), phone.service.asks)
     }
 
     @Test
@@ -328,7 +329,11 @@ class AccountsOnFirebaseTest {
         assertEquals(SessionState.SignedIn(now), accounts.session.state.value)
         assertEquals(OwnAccountState(now), accounts.account.state.value)
         assertEquals(now, phone.kept.account())
-        assertEquals(listOf(false, true), phone.service.passes, "the pass is renewed at once when its claim changed")
+        assertEquals(
+            listOf(false, true),
+            phone.service.passes.take(2),
+            "the pass is renewed at once when its claim changed, before anything else is asked",
+        )
         assertEquals("Moderator", phone.service.claim)
     }
 
@@ -571,7 +576,6 @@ class AccountsOnFirebaseTest {
     fun everything_else_of_the_seam_is_a_build_with_no_services() = runTest {
         val accounts = phone().start()
         accounts.session.signIn(google)
-        assertSame(NoService.house, accounts.house)
         assertSame(NoService.schedule, accounts.schedule)
         assertSame(NoService.requests, accounts.requests)
         assertSame(NoService.lives, accounts.lives)

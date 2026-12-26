@@ -10,8 +10,9 @@ import app.albayt.core.realtime.Account
 /**
  * What the phone keeps of the session between two starts: a small file of the app's own, `session`, which the
  * phone's backup leaves out (`app/android/src/main/res/xml`: both sets of backup rules). It holds the account as
- * the service last gave it and whether the way in was last shown, and nothing else. Signing out, a deleted account
- * and a sign-in the service ended each empty it.
+ * the service last gave it, whether the way in was last shown, and, for an owner, the record of changes as the
+ * service last gave it; and nothing else. Signing out, a deleted account and a sign-in the service ended each
+ * empty it.
  *
  * A file that cannot be read, or that holds an account this version cannot understand, is as good as none: the
  * phone starts signed out and the person signs in again.
@@ -41,6 +42,8 @@ internal class PhoneKeptSession(context: Context, name: String = FILE) : KeptSes
     override fun keep(account: Account?): Boolean {
         val edit = file.edit()
         listOf(ID, NUMBER, NAME, PICTURE, ROLE, SINCE).forEach(edit::remove)
+        // What an owner was given of the house is the account's: it goes when the account does.
+        if (account == null) edit.remove(RECORD)
         if (account != null) {
             edit.putString(ID, account.id.value)
             edit.putString(NUMBER, account.number.digits)
@@ -61,6 +64,14 @@ internal class PhoneKeptSession(context: Context, name: String = FILE) : KeptSes
         }
         set(value) = file.edit().putBoolean(WAY_IN, value).apply()
 
+    override var record: String?
+        get() = try {
+            file.getString(RECORD, null)
+        } catch (@Suppress("SwallowedException") e: ClassCastException) {
+            null
+        }
+        set(value) = file.edit().apply { if (value == null) remove(RECORD) else putString(RECORD, value) }.apply()
+
     companion object {
         /** The file's name, as the backup rules name it. */
         const val FILE = "session"
@@ -71,5 +82,6 @@ internal class PhoneKeptSession(context: Context, name: String = FILE) : KeptSes
         private const val ROLE = "role"
         private const val SINCE = "since"
         private const val WAY_IN = "wayIn"
+        private const val RECORD = "record"
     }
 }

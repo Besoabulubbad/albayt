@@ -222,6 +222,20 @@ internal val houseSnapshots = listOf(
         )
         RecordScreen(RecordUiState(entries = entries), {})
     },
+    // The lines the service itself writes, when it names an owner from its list: nobody gave them.
+    SnapshotCase("record_by_service") {
+        val entries = listOf(
+            RecordEntry(PersonName.TheService, PersonName.Chosen("فاطمة"), Role.Member, Role.Owner, at(today)),
+            RecordEntry(
+                PersonName.TheService,
+                PersonName.Chosen("عبد الله"),
+                Role.Member,
+                Role.TopOwner,
+                at(LocalDate(2026, 12, 21)),
+            ),
+        )
+        RecordScreen(RecordUiState(entries = entries), {})
+    },
     SnapshotCase("record_empty", fullMatrix = true) { RecordScreen(RecordUiState(), {}) },
     SnapshotCase("record_closed") { RecordScreen(RecordUiState(closed = HouseRefusal.NotForYourRole), {}) },
 )

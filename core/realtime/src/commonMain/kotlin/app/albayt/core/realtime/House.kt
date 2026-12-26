@@ -32,8 +32,11 @@ data class PersonRow(
 /**
  * One line of the record of changes (O5). A face is null when its account was deleted since: the line stays and
  * the name does not.
+ *
+ * [byService]: nobody gave this role in the app. The service itself did, from the owners' list, which is how an
+ * owner is made ("the server only, never the app", ADR 0040). [by] is then null, and no account was deleted.
  */
-data class RecordLine(val change: RoleChange, val by: Face?, val of: Face?)
+data class RecordLine(val change: RoleChange, val by: Face?, val of: Face?, val byService: Boolean = false)
 
 data class PartRow(val id: PartId, val access: PartAccess)
 
