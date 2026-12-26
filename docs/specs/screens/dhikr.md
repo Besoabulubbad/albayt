@@ -153,7 +153,7 @@ Built 26 December 2026 (stage 5, version 14 of [its map](../stage-5-map.md), in 
   - **An hour that has passed** is said under them, by itself to a screen reader: «هذا الموعد مضى. اختر موعدًا قادمًا.»
   - **«الآن» and «لاحقًا» are not here:** every live is for a later hour until one can be begun.
 - **«يتكرر»:** three segments, «لا», «كل يوم», «أيام محددة». For the third, seven chips, the weekdays from Saturday, each chosen or not. For a live that repeats, «يبقى في ساعته عندك حين يتغير التوقيت.»
-  - **The weekday of the live's own day is always one of its days** (the owner's side, 26 December 2026; the rules' `planFault`, `DayNotAmongDays`). "On Monday, repeating: Friday" is no plan: by the rules it would be one time on a Monday and then every Friday, which no reciter means.
+  - **The weekday of the live's own day is always one of its days** (engineering's ruling, 26 December 2026, not the owner's; the rules' `planFault`, `DayNotAmongDays`). "On Monday, repeating: Friday" is no plan: by the rules it would be one time on a Monday and then every Friday, which no reciter means.
   - **It is chosen by itself** when «أيام محددة» is opened, so a plan never stands with no day chosen and no line asks for one.
   - **It cannot be let go** while it is the day's own: its chip stays chosen, and a press on it does nothing. Under the chips: «يوم الموعد واحد من أيام التكرار دائمًا.»
   - **When the day is moved its chip follows it:** the day it left is let go and the day it came to is chosen. The days the person chose themselves stay as they put them, and so do a live's other days when its own page is opened.
