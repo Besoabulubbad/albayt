@@ -74,8 +74,8 @@
     <string name="leave_busy">جارٍ الخروج</string>
     <string name="leave_failed">تعذّر الخروج</string>
     <string name="delete_title">تحذف حسابك؟</string>
-    <string name="delete_text">يُحذف الآن كل ما نحفظه عنك: اسمك ، وصورتك ، ورقم حسابك ، وبريد دخولك. لا يُستعاد شيء منه ، وتُمحى نُسخه الاحتياطية لدى Google خلال ستة أشهر. وإن دخلت بعدها فهو حساب جديد برقم جديد.</string>
-    <string name="delete_stays">ما على هاتفك يبقى عليه: علاماتك ومجموعاتك وملاحظاتك.</string>
+    <string name="delete_text">يُحذف الآن اسمك وصورتك وبريد دخولك ودورك ، ولا يُستعاد شيء منها. وإن دخلت بعدها فهو حساب جديد برقم جديد.</string>
+    <string name="delete_stays">يبقى رقم حسابك محجوزًا بلا صاحب ، وسطور سجلّ الأدوار بعلامة مكان اسمك ، ونُسخ Google الاحتياطية حتى ١٨٠ يومًا. وما على هاتفك يبقى عليه: علاماتك ومجموعاتك وملاحظاتك.</string>
     <string name="delete_yes">احذف حسابي</string>
     <string name="delete_busy">جارٍ الحذف</string>
     <string name="delete_failed">تعذّر الحذف</string>
@@ -229,16 +229,21 @@
     <string name="keep_ours_number">رقم حسابك</string>
     <string name="keep_ours_email">بريد الدخول</string>
     <string name="keep_ours_email_text">يراه الملّاك وحدهم</string>
-    <string name="keep_ours_full_name">اسمك الكامل في حساب Google</string>
+    <string name="keep_ours_full_name">الاسم الكامل</string>
     <string name="keep_ours_full_name_text">يراه الملّاك والمشرف الأول</string>
+    <string name="keep_ours_ids">ما يعرّفنا به Google أنك أنت</string>
+    <string name="keep_ours_ids_text">رقم من Google ورقم منّا لحسابك ، لا يراهما أحد</string>
     <string name="keep_ours_role">دورك ، ومتى انضممت</string>
+    <string name="keep_ours_record">سطور سجلّ الأدوار التي تذكرك</string>
+    <string name="keep_ours_record_text">من أعطاك دورًا أو أخذه ومتى ، ومن أعطيته أنت. يراها الملّاك</string>
     <string name="keep_ours_questions">أسئلتك</string>
     <string name="keep_ours_blocked">من حجبتهم</string>
     <string name="keep_ours_reminders">البثوث التي طلبت التذكير بها</string>
     <string name="keep_ours_reminders_text">وعنوان هاتفك الذي يصله التنبيه</string>
     <string name="keep_ours_request">طلبك أن تتلو ، ومحادثته</string>
     <string name="keep_ours_request_text">يُحذفان بعد ثلاثين يومًا من الرد</string>
-    <string name="keep_ours_text">محفوظة لدى خدمة Firebase من Google. حين تحذف حسابك تُحذف كلها فورًا ، وتُمحى نُسخها الاحتياطية خلال ستة أشهر.</string>
+    <string name="keep_ours_text">محفوظة لدى خدمة Firebase من Google.</string>
+    <string name="keep_ours_deleted">حين تحذف حسابك تُحذف فورًا ، إلا ثلاثة: رقم حسابك يبقى محجوزًا بلا صاحب ، وسطور سجلّ الأدوار تبقى بعلامة مكان اسمك ، ونُسخ Google الاحتياطية تُمحى خلال ١٨٠ يومًا.</string>
     <string name="keep_phone">على هاتفك</string>
     <string name="keep_phone_text">تبقى على هاتفك ولا تصل إلينا. إن كان النسخ الاحتياطي في هاتفك يعمل ، حُفظت معه لتجدها في هاتفك الجديد.</string>
     <string name="keep_phone_shelf">ملاحظاتك ومجموعاتك وعلاماتك</string>
@@ -255,8 +260,6 @@
          owner is asked to confirm (docs/design-requests.md). The board's are «… ، وتقارير الأعطال» and «أيّها يُستخدم وكم. …» -->
     <string name="keep_screens">الشاشات والأزرار ، وتقارير الأعطال وما يتعذّر</string>
     <string name="keep_screens_text">أيّها يُستخدم وكم ، وفي أيّ جزء من البيت يتعذّر شيء ولماذا ، كانقطاع الاتصال أو قلّة المساحة. لا اسم ولا مدينة ولا ما تقرأ أو تسمع.</string>
-    <string name="keep_search">كلمات بحث لم نجد لها نتيجة</string>
-    <string name="keep_search_text">الكلمات وحدها ، بلا رابط بك أو بهاتفك. تُحذف بعد ستة أشهر.</string>
     <string name="keep_tool">ما تسجّله أداة العدّ بنفسها</string>
     <string name="keep_tool_text">رقم عشوائي لهذا التثبيت ، ونوع هاتفك ولغته ، وبلدك ومنطقتك من اتصالك. المدينة متوقفة.</string>
     <string name="keep_roles">من له دور في البيت</string>
@@ -265,7 +268,7 @@
          one word the phone keeps so that such a person is not counted with no connection (docs/specs/realtime.md) -->
     <string name="keep_role">لا نعدّ استخدامك ، لأن لك دورًا في البيت.</string>
     <string name="keep_role_text">يحفظ هاتفك أنّ لك دورًا ، لا أيّ دور هو ، لئلا يُعدّ استخدامك وهو بلا اتصال.</string>
-    <string name="keep_if_off">إن أوقفته: يتوقف العدّ فورًا ، ونحذف ما عددناه من هاتفك. كلمات البحث لا رابط لها بهاتفك ، فتُحذف وحدها بعد ستة أشهر.</string>
+    <string name="keep_if_off">إن أوقفته: يتوقف العدّ فورًا ، ونحذف ما عددناه من هاتفك.</string>
     <string name="settings_privacy">الخصوصية</string>
     <string name="settings_keep_about">ما على هاتفك ، وما نعدّه</string>
     <!-- The board's line (A3), for a signed-in person -->

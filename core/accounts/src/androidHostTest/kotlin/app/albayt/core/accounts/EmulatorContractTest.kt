@@ -8,7 +8,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.runTest
 import org.junit.Assume.assumeTrue
-import org.junit.Before
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -33,14 +32,16 @@ class EmulatorContractTest {
 
     private val quiet = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    @Before
-    fun onlyWithTheEmulators() = assumeTrue("asked for with -PaccountsEmulator=true", emulatorsAsked())
-
     @AfterTest
     fun ended() = quiet.cancel()
 
     @Test
-    fun the_session_and_the_account_on_firebase_keep_every_promise_asked_of_them() = runTest(timeout = 10.minutes) {
+    fun the_session_and_the_account_on_firebase_keep_every_promise_asked_of_them() {
+        assumeTrue("asked for with -PaccountsEmulator=true", emulatorsAsked())
+        keepsEveryPromise()
+    }
+
+    private fun keepsEveryPromise() = runTest(timeout = 10.minutes) {
         val asked = RealtimeContract.askedOf(setOf(Area.Session, Area.Account))
         val broken = RealtimeContract.failures(this) { EmulatorHouse(quiet) }
         assertTrue(broken.isEmpty(), "${broken.size} of ${asked.size} do not hold:\n" + broken.joinToString("\n"))

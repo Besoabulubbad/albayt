@@ -92,13 +92,14 @@ class EmulatorFlowTest {
         assertEquals(Role.Member, made.role)
         assertEquals("ريم", assertIs<SessionState.SignedIn>(phone.accounts.session.state.value).firstName)
 
-        // What the service keeps, read from outside: the record with Google's own lasting id, and no name in it;
-        // the full name with the sign-in, and the address of Google's photo emptied.
+        // What the service keeps, read from outside: the record with Google's own lasting id and the full name
+        // (ADR 0056), and no email in any document; the sign-in, with the address of Google's photo emptied.
         val record = assertNotNull(house.document("accounts/${made.id.value}"))
         assertEquals(made.number.digits, record.getValue("number").jsonObject.getValue("stringValue").jsonPrimitive.content)
         val subject = record.getValue("subject").jsonObject.getValue("mapValue").jsonObject.getValue("fields").jsonObject
         assertEquals(reem.subject, subject.getValue("google.com").jsonObject.getValue("stringValue").jsonPrimitive.content)
-        assertTrue(reem.fullName !in record.toString() && reem.email !in record.toString(), "neither is in the database")
+        assertEquals(reem.fullName, record.getValue("fullName").jsonObject.getValue("stringValue").jsonPrimitive.content)
+        assertTrue(reem.email !in record.toString(), "the email is in no document")
         val signIn = assertNotNull(house.signIn(made.id.value))
         assertEquals(reem.fullName, signIn.getValue("displayName").jsonPrimitive.content)
         assertTrue(signIn["photoUrl"]?.jsonPrimitive?.content.isNullOrEmpty(), "the photo's address is emptied")

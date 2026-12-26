@@ -41,7 +41,7 @@
     <!-- The line that says counting is on (design v10 H1f; words from DESIGN-ANSWERS-v10.md, round 3, point 1) -->
     <string name="shell_usage_title">نعدّ ما يُستخدم في البيت ، لنحسّنه</string>
     <!-- It names the crash reports too, since 25 December 2026 (docs/design-requests.md); the board's sentence has no «وتقارير الأعطال» -->
-    <string name="shell_usage_text">أعداد مجهولة ، وتقارير الأعطال ، وكلمات بحث لم نجد لها نتيجة. لا اسم ولا مدينة ولا ما تقرأ. وتوقفه متى شئت.</string>
+    <string name="shell_usage_text">أعداد مجهولة ، وتقارير الأعطال. لا اسم ولا مدينة ولا ما تقرأ. وتوقفه متى شئت.</string>
     <string name="shell_usage_open">افتح الإعداد</string>
     <string name="shell_usage_ok">حسنًا</string>
 
