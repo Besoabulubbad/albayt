@@ -445,6 +445,10 @@ Not in this trial. Read now so that nothing surprises.
 - **Google on the iPhone** needs one more library, `GoogleSignIn-iOS` ([Firebase: Google on Apple platforms](https://firebase.google.com/docs/auth/ios/google-signin)). ADR 0054 builds "Apple with the iPhone app"; whether Google's button is on the iPhone at all is a question for then.
 - **Notifications on the iPhone** need a key of Apple's uploaded to Firebase ([Cloud Messaging on Apple](https://firebase.google.com/docs/cloud-messaging/ios/get-started)). Whether that needs the paid membership is **not checked**.
 
+### The way out, rehearsed (added 26 December 2026)
+
+After the real sign-in of line 13 and before its account is deleted: export the database and the sign-ins with the administrator's tools, read both on the Mac with a script that uses no Firebase code, and find the test person by the provider's lasting id alone. *Proven when it passes:* the data is ours to take, in a form a server of our own could load. *Decided from it:* whether the account's record needs anything more to be matched later ("Leaving Firebase later").
+
 ## 5. What is done in the emulator, before any switch
 
 The whole of steps 1 to 10. The emulator suite has Authentication, Firestore and Functions, each on a port of the Mac, and is started and stopped by one command ([emulator suite](https://firebase.google.com/docs/emulator-suite/install_and_configure)).
@@ -551,7 +555,20 @@ The app has no age limit, and the pictures have a group named «صغار».
 11. Apple's hidden email: may a full name be kept beside it?
 12. The same reading for what the live adds, outside this trial: voices sent live and not recorded, a chat that is deleted, reports and blocks, questions kept with an account.
 
+## Leaving Firebase later
+
+The owner, 26 December 2026: "why can never be changed? I want to migrate to private server later that's not possible?" It is possible, and this section is here so that it stays possible.
+
+- **What cannot be changed is only the database's place inside Google** (part 1, line 6): a Firestore database made in Belgium cannot later be moved to another of Google's places. That says nothing about leaving Google.
+- **The app does not know Firebase.** Every screen talks to the seam of `:core:realtime` ([realtime.md](../specs/realtime.md)), whose types name no provider. A server of our own is a second implementation behind the same seam, held to the same contract of promises, and the screens do not change.
+- **The data can be taken out.** The accounts are a handful of small records we designed (part 3), read out with the administrator's tools. The sign-ins can be listed with their provider's ids. As engineering knows them, the tools are a managed export of the database and an export of the sign-ins from the command line; **not checked** against the documentation yet, and proven in the trial (below).
+- **People do not sign up again.** There is no password of ours to move. A person signs in with Google or Apple on the new server as on the old; what must match is who they are. So **each account keeps, from its first day, the provider's own lasting id for the person** (Google's and Apple's "subject"), beside Firebase's id: with it a server of ours recognises the same person with no help from Firebase. This is a field of the account's record that part 3 gains, and «ما نحفظه عنك» already covers it under the sign-in.
+- **What would be rebuilt on a server of our own:** checking a sign-in, the rules (they are already shared code, `:core:live`), the store, sending reminders (the phones' messaging can still be Google's and Apple's, which a server of ours calls directly), and keeping it running and backed up, which is the real cost.
+- **The trial rehearses the way out** (a step added to part 4): after the test account is made, everything is exported and read on the Mac with no Firebase code, and the person is matched by the provider's id alone. If that cannot be done, it is known before anything real is kept there.
+
 ## 7. Open questions
+
+> **Answered, 26 December 2026.** Question 2 (the email people see on Google's sheet): the owner's own project address, which he says is not a personal one; it is typed in the console and is in no file of the repository. Question 1 (the database's place) waits for his yes to Belgium, after his question about leaving Firebase, answered above.
 
 Each with engineering's recommendation. The first two are yours and are in part 1; the rest can be taken as recommended and changed later, except where it says otherwise.
 
