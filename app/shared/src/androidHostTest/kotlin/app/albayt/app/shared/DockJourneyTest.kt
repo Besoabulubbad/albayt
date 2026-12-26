@@ -864,6 +864,8 @@ class DockJourneyTest {
                             type == NoteKey::class.java -> NoteKey(surah = 1, fromAyah = 2, toAyah = 2)
                             // A person's page cannot be without its person: the walk reaches it through a row.
                             type == HousePersonKey::class.java -> HousePersonKey(number = "")
+                            // Nor can a request without whose it is: the walk reaches it through its row.
+                            type == HouseRequestKey::class.java -> HouseRequestKey(person = "")
                             else -> type.getDeclaredConstructor().newInstance()
                         }
                         keys += made as AppNavKey
