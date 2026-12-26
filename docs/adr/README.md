@@ -74,7 +74,7 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0055](0055-the-lives-rules-run-inside-the-functions-as-javascript.md) | The live's rules run inside the functions as JavaScript, compiled from the same Kotlin | accepted | 2026-12-26 |
 | [0056](0056-the-providers-full-name-is-kept-with-the-account.md) | The provider's full name is kept with the account, so that a search finds it | accepted | 2026-12-26 |
 | [0057](0057-the-sign-ins-libraries-on-android.md) | The sign-in's libraries on Android (Firebase Authentication, Credential Manager, Google's id library), what each sends, and the two left out | accepted | 2026-12-26 |
-| [0058](0058-the-voice-server-and-its-library.md) | The voice server is LiveKit on our own machine, with its libraries in the app: what each sends, what is switched off, what the service must do at "play" | proposed | 2026-12-26 |
+| [0058](0058-the-voice-server-and-its-library.md) | The voice server is LiveKit on our own machine, with its libraries in the app: what each sends, what is switched off, what the service must do at "play" | accepted | 2026-12-26 |
 
 ## How these were decided
 

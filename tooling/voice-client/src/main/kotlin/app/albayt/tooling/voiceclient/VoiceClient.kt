@@ -11,6 +11,8 @@ import io.livekit.android.RoomOptions
 import io.livekit.android.events.RoomEvent
 import io.livekit.android.events.collect
 import io.livekit.android.room.Room
+import io.livekit.android.room.participant.AudioPresets
+import io.livekit.android.room.participant.AudioTrackPublishDefaults
 import io.livekit.android.room.track.LocalAudioTrack
 import io.livekit.android.room.track.LocalAudioTrackOptions
 import io.livekit.android.room.track.RemoteAudioTrack
@@ -33,7 +35,12 @@ import java.util.concurrent.ConcurrentHashMap
  * The pass is never logged. [speaker] chooses how Android is told to treat the sound: as a call, for a person who
  * speaks, or as media, for a person who only listens (LiveKit's own two presets).
  */
-class VoiceClient(context: Context, speaker: Boolean) {
+/**
+ * [cleaning] is how much of the library's own cleaning a person's voice is given, for the owner's hour to compare by
+ * ear: 0 none (the microphone as it is: every keystroke and the room's echo with it), 1 the echo and the low rumble
+ * taken out, 2 also noise taken out and the loudness evened.
+ */
+class VoiceClient(context: Context, speaker: Boolean, recitation: Boolean = false, cleaning: Int = 0) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val ears = ConcurrentHashMap<String, Ear>()
     private var events: Job? = null
@@ -46,16 +53,29 @@ class VoiceClient(context: Context, speaker: Boolean) {
         // A tone is not speech: the filters that clean a voice would thin it. A reciter's settings are not tried here.
         options = RoomOptions(
             audioTrackCaptureDefaults = LocalAudioTrackOptions(
-                noiseSuppression = false,
-                echoCancellation = false,
-                autoGainControl = false,
-                highPassFilter = false,
-                typingNoiseDetection = false,
+                noiseSuppression = cleaning >= 2,
+                echoCancellation = cleaning >= 1,
+                autoGainControl = cleaning >= 2,
+                highPassFilter = cleaning >= 1,
+                typingNoiseDetection = cleaning >= 2,
             ),
+            // A recitation is sent as music is, not as a telephone's speech: the library's highest preset for one
+            // channel, with no silence detection (a held note is not silence). Found in the owner's hour, 26 December
+            // 2026: with the defaults his voice reached the Mac "clear but bad quality ... it feels like old".
+            audioTrackPublishDefaults = if (recitation) {
+                AudioTrackPublishDefaults(
+                    audioBitrate = AudioPresets.MUSIC_HIGH_QUALITY.maxBitrate,
+                    dtx = false,
+                    red = true,
+                )
+            } else {
+                AudioTrackPublishDefaults()
+            },
         ),
         overrides = LiveKitOverrides(
             audioOptions = AudioOptions(
-                audioOutputType = if (speaker) AudioType.CallAudioType() else AudioType.MediaAudioType(),
+                // The call's path narrows and quiets the sound on many phones; a recitation takes the media's.
+                audioOutputType = if (speaker && !recitation) AudioType.CallAudioType() else AudioType.MediaAudioType(),
             ),
         ),
     )
@@ -117,7 +137,8 @@ class VoiceClient(context: Context, speaker: Boolean) {
     suspend fun openMicrophone(toneHz: Int): String? = try {
         val opened = room.localParticipant.setMicrophoneEnabled(true)
         val track = room.localParticipant.getTrackPublication(Track.Source.MICROPHONE)?.track as? LocalAudioTrack
-        track?.setAudioBufferCallback(ToneIntoMicrophone(toneHz))
+        // A pitch below zero asks for the microphone alone: a person's own voice, for the owner's hour.
+        if (toneHz > 0) track?.setAudioBufferCallback(ToneIntoMicrophone(toneHz))
         if (opened && track != null) null else "not opened: the library gave no track"
     } catch (refused: io.livekit.android.room.track.TrackException.PublishException) {
         refused.message ?: "refused"

@@ -35,7 +35,7 @@ class VoiceService : Service() {
             .setContentTitle(if (asked.speakHz > 0) "The trial is speaking" else "The trial is listening")
             .setOngoing(true)
             .build()
-        ServiceCompat.startForeground(this, NOTIFICATION, notification, kinds(asked.speakHz > 0))
+        ServiceCompat.startForeground(this, NOTIFICATION, notification, kinds(asked.speakHz != 0))
         Trial.start(this, asked)
         return START_NOT_STICKY
     }

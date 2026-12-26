@@ -18,7 +18,8 @@ import { fileURLToPath } from "node:url";
 import { Phone, aRoom, identity, makeRoom, now, passFor, people, record, setLeave, sleep, until } from "./world.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const DEVICE = "emulator-5554";
+/** The emulator, unless the owner's own phone is named for his hour (TRIAL_DEVICE, with PHONE_URL as the Mac's Wi-Fi address). */
+const DEVICE = process.env.TRIAL_DEVICE ?? "emulator-5554";
 const ADB = join(homedir(), "Library/Android/sdk/platform-tools/adb");
 const APP = "app.albayt.tooling.voiceclient";
 const APKS = join(HERE, "../voice-client/build/outputs/apk");
