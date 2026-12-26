@@ -4,6 +4,19 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.15.0 is the newest early version** (26 December 2026; the owner: "let's test on early release for what you did"). It is for trying the first real sign-in. What a person on early versions sees:
+
+- **«دخول» in حسابي, on trial** (ADR 0054, ADR 0057). Only in the app that updates itself, and only with «النسخ المبكرة» on; the page says so. Google's sheet signs the person in; the account is made at the first sign-in with its eight digits; the name people see is chosen, and it and the picture (one of 36, or the name's letter) can be changed; the session lasts across restarts; خروج signs out.
+- **«احذف حسابي»,** under خروج, with a question that says exactly what goes and what stays (the number stays taken, the record's lines keep a mark in the name's place, Google's own backups last up to 180 days).
+- **«ما نحفظه عنك» says more, and only what is true.** Rows for the full name (seen by the owners and a «مشرف أول»), for what tells us from Google that it is you, and for the record's lines that name the person; and the line that said failed search words are counted is gone from the main page and from «ما نعدّه», because nothing sends them.
+- **A write the person asked for outlives its page.** Until this version a mark, a collection's change, a setting, the city or a reminder pressed just before Back could be lost, because closing the page stopped the saving: 29 of the 31 writes tried could be lost that way on a slow moment. They are now written though the page closes. (A note's two writes were already safe.)
+
+**Behind it, in the project's Firebase (the owner's yes to each, 26 December):** sign-in by Google switched on; the database made in Belgium (for good), with its rules and one index; the owners' record written by his own hand; three functions in Belgium (`account`, `house`, `tick`); the callers' addresses kept out of the log. Nothing of the voice yet.
+
+**Not in it:** the owner's page for real (it is built over a stand-in; its service's side is the next piece); Apple and the iPhone; the public pages, written under `site/` and not published yet.
+
+**Not verified, and only the owner's phone can:** Google's real sheet; that he is made an owner at his first sign-in; the session after a restart; the deletion on the real project. [What to try](docs/specs/realtime.md) is in the seam's page.
+
 **Version 0.13.0 is the newest version, for everyone** (25 December 2026). The owner asked for one version with everything the day built ("Send me one version with everything we work on now") and for it to reach everyone ("I want those with the next build for everyone"); it is the first version for everyone since 0.4.1. What a person sees:
 
 - **The Quran radio plays** (ADR 0052; the owner: "something that keep the radio verses moving and whenever someone want to listen, he will get which Surah and verse and reciter and will play it"). ذِكر opens from the main page. A station recites the Quran from its first surah to its last and begins again, and what is on air at any moment is worked out on the phone from the reciter's own timings and a corrected clock: no service runs and nobody is told who listens. The card and the radio's page show the surah on air and the next; «افتح السورة التي تُتلى» opens the Mushaf at the verse; its own sleep timer; only one sound plays at a time; it plays from downloaded surahs with no connection. Not built yet: more stations, the radio's settings, its notification.
@@ -171,6 +184,8 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 26 Dec 2026 | **Version 0.16.0 published** to early versions: «إدارة البيت» for real, «اطلب أن تتلو», no riwayah named, the notice after an update | tag `v0.16.0`, #341 to #344 |
+| 26 Dec 2026 | The owner signed in for real on his phone and is the top owner by the server's list | version 0.15.0 |
 | 26 Dec 2026 | **Version 0.15.0 published** to early versions: the first real sign-in, «احذف حسابي», true words in «ما نحفظه عنك», and writes that outlive their page | tag `v0.15.0`, #338, #339 |
 | 26 Dec 2026 | Accounts switched on in the project's Firebase, each by the owner's yes: Google's sign-in, the database in Belgium, its rules, the owners' record, three functions | #331, #334 |
 | 26 Dec 2026 | **Version 0.14.1 made the newest for everyone,** by the owner's word, after he saw the radio's ayah lit on his phone | tag `v0.14.1` |

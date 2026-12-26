@@ -6,18 +6,20 @@
 
 ## Now
 
-**Version 0.15.0 is the newest early version** (26 December 2026; the owner: "let's test on early release for what you did"). It is for trying the first real sign-in. What a person on early versions sees:
+**Version 0.16.0 is the newest early version** (26 December 2026; the owner, leaving for some hours: "I would like to see another update before the live. Chose them wisely"). For a person on early versions who has signed in:
 
-- **«دخول» in حسابي, on trial** (ADR 0054, ADR 0057). Only in the app that updates itself, and only with «النسخ المبكرة» on; the page says so. Google's sheet signs the person in; the account is made at the first sign-in with its eight digits; the name people see is chosen, and it and the picture (one of 36, or the name's letter) can be changed; the session lasts across restarts; خروج signs out.
-- **«احذف حسابي»,** under خروج, with a question that says exactly what goes and what stays (the number stays taken, the record's lines keep a mark in the name's place, Google's own backups last up to 180 days).
-- **«ما نحفظه عنك» says more, and only what is true.** Rows for the full name (seen by the owners and a «مشرف أول»), for what tells us from Google that it is you, and for the record's lines that name the person; and the line that said failed search words are counted is gone from the main page and from «ما نعدّه», because nothing sends them.
-- **A write the person asked for outlives its page.** Until this version a mark, a collection's change, a setting, the city or a reminder pressed just before Back could be lost, because closing the page stopped the saving: 29 of the 31 writes tried could be lost that way on a slow moment. They are now written though the page closes. (A note's two writes were already safe.)
+- **«إدارة البيت», for real** (O1 to O5), for an owner and a «مشرف أول»: the accounts and their search, a person's account, a role given and taken with its question, the record of changes. Asked of the service in Belgium; what a «مشرف أول» may not see (an email) the service does not send.
+- **«اطلب أن تتلو»** (ADR 0054; the owner asked for it in his own words). A member writes a request: what they would like to recite and for whom, what they look for in reciting here, what they have recited for others, and the days and hours that suit them. The draft stays on the phone until it is sent. Then its states (sent, in conversation, accepted, declined, taken back), a conversation in text with whoever answers, and for those «طلبات التلاوة» in «إدارة البيت» with «اقبل» and «اعتذر». **Not in it:** the private room to hear the person (it needs the voice), and a push when an answer comes: the page says that an answer is found when the app is opened.
+- **The app names no riwayah** (the owner, the same day): not in the request, not in the radio's row, nowhere a person reads.
+- **After the app updates itself, the way back stays.** On phones where Android does not open the app again, «اكتمل تحديث البيت» waits in the notifications until it is seen. Two causes were found and mended: the new version's own check cleared it within a second, and Android's own clearing could land just after it.
 
-**Behind it, in the project's Firebase (the owner's yes to each, 26 December):** sign-in by Google switched on; the database made in Belgium (for good), with its rules and one index; the owners' record written by his own hand; three functions in Belgium (`account`, `house`, `tick`); the callers' addresses kept out of the log. Nothing of the voice yet.
+**Also in 0.16.0, from 0.15.0, which went to early versions the same day:** sign-in by Google on trial (only with «النسخ المبكرة» on), «احذف حسابي», the truer «ما نحفظه عنك», and a write the person asked for outliving its page (29 of 31 writes tried could be lost when the page closed at once).
 
-**Not in it:** the owner's page for real (it is built over a stand-in; its service's side is the next piece); Apple and the iPhone; the public pages, written under `site/` and not published yet.
+**The owner signed in for real with 0.15.0** on his phone and is the top owner by the server's own list. That is the first proof on a device of Google's sheet, the functions in Belgium, the database and its rules.
 
-**Not verified, and only the owner's phone can:** Google's real sheet; that he is made an owner at his first sign-in; the session after a restart; the deletion on the real project. [What to try](docs/specs/realtime.md) is in the seam's page.
+**Not verified for 0.16.0, and only a phone can:** «إدارة البيت» on the real service; two real accounts talking in a request; the notice after an update on a Samsung phone.
+
+**Not for everyone yet:** it waits for the owner's word. Everyone is on 0.14.1, which still has the writes that can be lost.
 
 
 **Version 0.14.1 is the newest version for everyone** (0.14.0 with one mend, below) (26 December 2026; the owner: "Next release make it for everyone"). What a person sees:
@@ -71,7 +73,7 @@ What a version left for a later one, by the working rhythm's rule (a screen's iP
 | 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Twelve of fifteen pieces are out (to 0.13.0). Left: the advanced search on its own page (Q7), what the search offers when nothing is found (E2), and picking the ayah for «استمع حتى». |
 | 3 | «دراسة» and المرجعيات: words and roots, similar verses, notes, bookmarks, collections | The shelf, one collection and notes are out (0.12.0, 0.13.0). Left: the list of collections' own page (Q9), and all of «دراسة»: the words and their roots, a root's places, «المتشابهة», «ملاحظاتي» inside it, «الدراسة مباشرة», the lock. The roots' licence is an open question |
 | 4 | ذِكر and the radio | The radio plays from one station, with its page, its card, its dock, its settings, Android's notification, and its ayah lit in the Mushaf (0.13.0, 0.14.0). Left: more stations (R2), the iPhone's player, and the stage's proof: the radio heard, and two phones side by side |
-| 5 | The live: accounts and the owner's page, the listener, the reciter, the moderator, verse tracking | Mapped (26 December 2026): 89 frames, 53 open points, 18 versions, nine decisions for the owner, and three short trials that come first. Nothing is built. What needs no answer and no server can start: the live's rules as shared code, the pictures and the account's pieces, and the signed-in screens over a stand-in (not handed out until the service exists) |
+| 5 | The live: accounts and the owner's page, the listener, the reciter, the moderator, verse tracking | Accounts are real on Android (sign-in by Google on trial, the account, «احذف حسابي», 0.15.0); «إدارة البيت» O1 to O5 and the request to become a reciter are real (0.16.0); the live's rules, the seam and its stand-in, and a person as drawn are built. Left: O6 to O8, what an account holds beyond this (A2, A5, A6), Apple and the iPhone, the voice and everything that stands on it (the listener, the reciter, the moderator, the private room), tracking, and the three trials' written results |
 | 6 | Widgets, shortcuts, notifications | Not started |
 | 7 | Release: real hosting, the stores, a lawyer's reading of the usage-data decision, the checks on GitHub restored | Begun for Google Play (25 December): the owner opened the developer account, which is verifying his identity; the store build, the privacy policy and the store page are next. Nothing is uploaded |
 
