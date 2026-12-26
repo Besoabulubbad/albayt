@@ -1,6 +1,7 @@
 package app.albayt.core.accounts
 
 import app.albayt.core.common.Cause
+import com.google.firebase.FirebaseException
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.auth.FirebaseAuth
@@ -56,13 +57,23 @@ internal class FirebaseSignIns(
         val word = result?.token
         return when {
             word != null -> Pass.Held(word, result.claims[ROLE] as? String)
-            // "The user's account has been disabled, deleted, or its credentials are no longer valid."
-            failed is FirebaseAuthInvalidUserException -> Pass.Ended
+            failed.saysTheSignInIsOver() -> Pass.Ended
             else -> Pass.Failed(causeOf(failed, "pass"))
         }
     }
 
     override fun leave() = auth.signOut()
+
+    /**
+     * Firebase's own error for it: "the current user's account has been disabled, deleted, or its credentials are
+     * no longer valid" (`FirebaseUser.getIdToken`). The emulator suite does not give that error for a deleted
+     * sign-in: its library reports "an internal error" and names the server's code only in the error's words
+     * (found by trying, 26 December 2026). So the server's four fixed codes for a sign-in that is over are read
+     * there too, and nothing else of those words is.
+     */
+    private fun Exception?.saysTheSignInIsOver(): Boolean =
+        this is FirebaseAuthInvalidUserException ||
+            (this is FirebaseException && OVER.any { code -> message?.contains(code) == true })
 
     private suspend fun causeOf(failed: Exception?, what: String): Cause {
         // The kind alone: the error's class, and Firebase's own fixed code where it has one.
@@ -77,6 +88,9 @@ internal class FirebaseSignIns(
     private companion object {
         /** The claim the functions set (`firebase/functions/src/accounts/house.ts`, `claim`). */
         const val ROLE = "role"
+
+        /** The token service's codes for "this sign-in can no longer be renewed". */
+        val OVER = listOf("INVALID_REFRESH_TOKEN", "TOKEN_EXPIRED", "USER_NOT_FOUND", "USER_DISABLED")
 
         /** The answer is taken on whichever thread Firebase finishes on, and handed to the one that waits. */
         val here = Executor { it.run() }
