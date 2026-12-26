@@ -2,6 +2,8 @@ package app.albayt.core.accounts
 
 import app.albayt.core.common.Cause
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpRequestTimeoutException
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -12,7 +14,6 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.errors.IOException
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -37,22 +38,27 @@ import kotlin.time.Duration.Companion.seconds
  * - an answer that says the request itself was wrong, or one that cannot be read: a fault of the app.
  */
 internal class HttpFunctions(
-    private val client: HttpClient,
+    client: HttpClient,
     private val base: String,
     private val connected: suspend () -> Boolean,
-    private val patience: Duration = PATIENCE,
+    patience: Duration = PATIENCE,
     private val said: (String) -> Unit = {},
 ) : Functions {
 
+    /** The app's client, with a limit on how long one request is waited for. It shares the app's connections. */
+    private val client = client.config {
+        install(HttpTimeout) { requestTimeoutMillis = patience.inWholeMilliseconds }
+    }
+
     override suspend fun ask(function: String, pass: String, asked: JsonObject): Asked = try {
-        withTimeoutOrNull(patience) {
-            val response = client.post("$base/$function") {
-                contentType(ContentType.Application.Json)
-                header(HttpHeaders.Authorization, "Bearer $pass")
-                setBody(buildJsonObject { put("data", asked) }.toString())
-            }
-            read(function, response.status, response.bodyAsText())
-        } ?: Asked.Failed(Cause.Service).also { said("$function: no answer in time") }
+        val response = client.post("$base/$function") {
+            contentType(ContentType.Application.Json)
+            header(HttpHeaders.Authorization, "Bearer $pass")
+            setBody(buildJsonObject { put("data", asked) }.toString())
+        }
+        read(function, response.status, response.bodyAsText())
+    } catch (@Suppress("SwallowedException") e: HttpRequestTimeoutException) {
+        Asked.Failed(Cause.Service).also { said("$function: no answer in time") }
     } catch (@Suppress("SwallowedException") e: IOException) {
         // The error's own words may hold an address; the kind of failure is what is said.
         Asked.Failed(if (connected()) Cause.Lost else Cause.Offline).also { said("$function: no connection") }
