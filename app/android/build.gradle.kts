@@ -129,6 +129,9 @@ dependencies {
     "directImplementation"(libs.firebase.messaging)
     "directImplementation"(libs.firebase.common) // FirebaseApp: is Firebase there at all
     "directImplementation"(project(":core:domain")) // the switch «النسخ المبكرة»
+    // The session and the person's own account on Firebase (ADR 0054, ADR 0056). Only the app that has the switch
+    // «النسخ المبكرة» offers the way in, so only it holds the sign-in's libraries.
+    "directImplementation"(project(":core:accounts"))
     "directImplementation"(libs.kotlinx.coroutines.core)
     implementation(libs.androidx.activity) // enableEdgeToEdge
     implementation(libs.androidx.activity.compose)
