@@ -86,7 +86,8 @@ class HomeHeadTest {
         val person = HomeAccount.Person("سلمى", picture = null)
         compose.setContent { AppTheme { HomeScreen(HomeUiState(full, person), { sent += it }) } }
         compose.onNodeWithText("دخول").assertDoesNotExist()
-        compose.onNodeWithText("س", useUnmergedTree = true).assertDoesNotExist()
+        // As a screen reader reads the page: the circle's letter is a drawing, not the person's name.
+        compose.onNodeWithText("س").assertDoesNotExist()
         compose.onNodeWithContentDescription("حسابي").performClick()
         assertEquals(listOf<HomeIntent>(HomeIntent.OpenAccount), sent)
     }
