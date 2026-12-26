@@ -15,8 +15,11 @@ sealed interface AccountWho {
      * Nobody is signed in. [ways] are the ways to sign in this build has, in the order the board draws them. With
      * none, which is every published build until the service exists, the page is the visitor's as it has been:
      * nothing on it speaks of an account.
+     *
+     * [onTrial]: the ways in are being tried, and are offered to this person because they asked for the app's early
+     * versions. The row «دخول» says so in one line under it.
      */
-    data class Visitor(val ways: List<SignInProvider> = emptyList()) : AccountWho
+    data class Visitor(val ways: List<SignInProvider> = emptyList(), val onTrial: Boolean = false) : AccountWho
 
     /**
      * A signed-in person (A1, A1b): what the account's head shows. [name] is null until it is chosen, on the sheet
@@ -61,14 +64,22 @@ data class NameSheet(
 data class LeaveSheet(val busy: Boolean = false, val failed: Problem? = null)
 
 /**
- * حسابي (design v10 A1, A1b; A4, A4b and the «عدّل» sheet over it). At most one sheet is open: [signIn], [naming]
- * or [leaving]. [copied] says that the account's number was just copied.
+ * The question before «احذف حسابي». [busy] once it was answered with yes; [failed] is why the account could not be
+ * deleted, and it is still there. [refused]: the service does not delete this account, because its person is an
+ * owner of the house (the rules' `AnOwnerStays`); the sheet says so and offers nothing to try again.
+ */
+data class DeleteSheet(val busy: Boolean = false, val failed: Problem? = null, val refused: Boolean = false)
+
+/**
+ * حسابي (design v10 A1, A1b; A4, A4b and the «عدّل» sheet over it). At most one sheet is open: [signIn], [naming],
+ * [leaving] or [deleting]. [copied] says that the account's number was just copied.
  */
 data class AccountUiState(
     val who: AccountWho,
     val signIn: SignInSheet? = null,
     val naming: NameSheet? = null,
     val leaving: LeaveSheet? = null,
+    val deleting: DeleteSheet? = null,
     val copied: Boolean = false,
 ) : UiState
 
@@ -115,6 +126,12 @@ sealed interface AccountIntent : UiIntent {
 
     /** The question's answer; yes again after a failure is «أعد المحاولة». */
     data class AnswerLeave(val leave: Boolean) : AccountIntent
+
+    /** The row «احذف حسابي». */
+    data object AskDelete : AccountIntent
+
+    /** The question's answer; yes again after a failure is «أعد المحاولة». */
+    data class AnswerDelete(val delete: Boolean) : AccountIntent
 }
 
 sealed interface AccountEffect : UiEffect {

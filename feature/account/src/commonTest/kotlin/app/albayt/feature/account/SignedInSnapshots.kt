@@ -19,6 +19,10 @@ import kotlinx.datetime.LocalDate
 internal val signedInSnapshots = listOf(
     // حسابي for a visitor in a build that has a way in: the row «دخول», and the rules between the two rows.
     SnapshotCase("account_may_sign_in", fullMatrix = true) { AccountScreen(AccountUiState(visitor), {}) },
+    // The way in while it is being tried: Google alone, and the line that says who is shown it and why.
+    SnapshotCase("account_may_sign_in_trial", fullMatrix = true) {
+        AccountScreen(AccountUiState(AccountWho.Visitor(listOf(SignInProvider.Google), onTrial = true)), {})
+    },
     // A1: a member, with the letter of their name. A1b: a person who holds a role, with a picture.
     SnapshotCase("account_member", fullMatrix = true, screen = SnapshotScreen.Page) {
         AccountScreen(AccountUiState(salma), {})
@@ -95,6 +99,20 @@ internal val signedInSnapshots = listOf(
     },
     SnapshotCase("leave_offline", fullMatrix = true) {
         AccountScreen(AccountUiState(salma, leaving = LeaveSheet(failed = Problem.of(Cause.Offline))), {})
+    },
+
+    // The question before «احذف حسابي», while the account is deleted, when it could not be, and for an owner.
+    SnapshotCase("delete", fullMatrix = true, screen = SnapshotScreen.Page) {
+        AccountScreen(AccountUiState(salma, deleting = DeleteSheet()), {})
+    },
+    SnapshotCase("delete_busy") {
+        AccountScreen(AccountUiState(salma, deleting = DeleteSheet(busy = true)), {}, reducedMotion = true)
+    },
+    SnapshotCase("delete_offline", fullMatrix = true) {
+        AccountScreen(AccountUiState(salma, deleting = DeleteSheet(failed = Problem.of(Cause.Offline))), {})
+    },
+    SnapshotCase("delete_owner", fullMatrix = true) {
+        AccountScreen(AccountUiState(salma, deleting = DeleteSheet(refused = true)), {})
     },
 
     // A1c: «صورتك», with the letter as the choice, with a picture chosen, and with a choice that could not be kept.

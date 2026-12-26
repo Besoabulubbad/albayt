@@ -15,7 +15,9 @@
     <string name="account_sign_in">دخول</string>
     <string name="account_sign_in_about">للسؤال عن آية ، والكتابة في الاستراحة ، وطلب الانضمام</string>
     <string name="account_rules">قواعد البيت</string>
+    <string name="account_sign_in_trial">الدخول قيد التجربة ، ويظهر لك لأنك فعّلت «النسخ المبكرة» في الإعدادات.</string>
     <string name="account_sign_out">خروج</string>
+    <string name="account_delete">احذف حسابي</string>
     <!-- The head. The board writes «عضوة منذ مارس ٢٠٢٦»; no line follows a person's gender (the owner,
          26 December 2026). %1$s is the month's name and %2$s the year -->
     <string name="account_since">في البيت منذ %1$s %2$s</string>
@@ -71,6 +73,13 @@
     <string name="leave_no">ليس الآن</string>
     <string name="leave_busy">جارٍ الخروج</string>
     <string name="leave_failed">تعذّر الخروج</string>
+    <string name="delete_title">تحذف حسابك؟</string>
+    <string name="delete_text">يُحذف الآن كل ما نحفظه عنك: اسمك ، وصورتك ، ورقم حسابك ، وبريد دخولك. لا يُستعاد شيء منه ، وتُمحى نُسخه الاحتياطية لدى Google خلال ستة أشهر. وإن دخلت بعدها فهو حساب جديد برقم جديد.</string>
+    <string name="delete_stays">ما على هاتفك يبقى عليه: علاماتك ومجموعاتك وملاحظاتك.</string>
+    <string name="delete_yes">احذف حسابي</string>
+    <string name="delete_busy">جارٍ الحذف</string>
+    <string name="delete_failed">تعذّر الحذف</string>
+    <string name="delete_owner">حساب مالك البيت لا يُحذف من هنا.</string>
 
     <!-- «صورتك» (A1c) -->
     <string name="picture_title">صورتك</string>
@@ -220,6 +229,8 @@
     <string name="keep_ours_number">رقم حسابك</string>
     <string name="keep_ours_email">بريد الدخول</string>
     <string name="keep_ours_email_text">يراه الملّاك وحدهم</string>
+    <string name="keep_ours_full_name">اسمك الكامل في حساب Google</string>
+    <string name="keep_ours_full_name_text">يراه الملّاك والمشرف الأول</string>
     <string name="keep_ours_role">دورك ، ومتى انضممت</string>
     <string name="keep_ours_questions">أسئلتك</string>
     <string name="keep_ours_blocked">من حجبتهم</string>
@@ -227,7 +238,7 @@
     <string name="keep_ours_reminders_text">وعنوان هاتفك الذي يصله التنبيه</string>
     <string name="keep_ours_request">طلبك أن تتلو ، ومحادثته</string>
     <string name="keep_ours_request_text">يُحذفان بعد ثلاثين يومًا من الرد</string>
-    <string name="keep_ours_text">محفوظة لدى خدمة Firebase من Google ، وتُحذف كلها حين تحذف حسابك.</string>
+    <string name="keep_ours_text">محفوظة لدى خدمة Firebase من Google. حين تحذف حسابك تُحذف كلها فورًا ، وتُمحى نُسخها الاحتياطية خلال ستة أشهر.</string>
     <string name="keep_phone">على هاتفك</string>
     <string name="keep_phone_text">تبقى على هاتفك ولا تصل إلينا. إن كان النسخ الاحتياطي في هاتفك يعمل ، حُفظت معه لتجدها في هاتفك الجديد.</string>
     <string name="keep_phone_shelf">ملاحظاتك ومجموعاتك وعلاماتك</string>

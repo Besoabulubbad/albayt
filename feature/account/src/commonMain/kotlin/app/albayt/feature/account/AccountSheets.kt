@@ -44,6 +44,13 @@ import app.albayt.feature.account.resources.account_failed_because
 import app.albayt.feature.account.resources.account_picture
 import app.albayt.feature.account.resources.account_rules
 import app.albayt.feature.account.resources.account_save_failed
+import app.albayt.feature.account.resources.delete_busy
+import app.albayt.feature.account.resources.delete_failed
+import app.albayt.feature.account.resources.delete_owner
+import app.albayt.feature.account.resources.delete_stays
+import app.albayt.feature.account.resources.delete_text
+import app.albayt.feature.account.resources.delete_title
+import app.albayt.feature.account.resources.delete_yes
 import app.albayt.feature.account.resources.keep_title
 import app.albayt.feature.account.resources.leave_busy
 import app.albayt.feature.account.resources.leave_failed
@@ -70,12 +77,16 @@ import app.albayt.feature.account.resources.sign_in_title
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The sheets that open over حسابي: «الدخول» (A4), the name people see (A4b, «عدّل»), and the question before خروج. */
+/**
+ * The sheets that open over حسابي: «الدخول» (A4), the name people see (A4b, «عدّل»), the question before خروج, and
+ * the question before «احذف حسابي».
+ */
 @Composable
 internal fun AccountSheets(state: AccountUiState, onIntent: (AccountIntent) -> Unit, reducedMotion: Boolean) {
     SignInSheet(state.signIn, onIntent, reducedMotion)
     NameSheet(state.naming, onIntent, reducedMotion)
     LeaveSheet(state.leaving, onIntent, reducedMotion)
+    DeleteSheet(state.deleting, onIntent, reducedMotion)
 }
 
 /**
@@ -286,6 +297,65 @@ private fun LeaveSheet(sheet: LeaveSheet?, onIntent: (AccountIntent) -> Unit, re
         if (shown != null) {
             Working(Res.string.leave_busy, shown.busy, reducedMotion)
             Failure(Res.string.leave_failed, shown.failed) { onIntent(AccountIntent.AnswerLeave(leave = true)) }
+        }
+    }
+}
+
+/**
+ * The question before «احذف حسابي» (no frame draws it; docs/design-requests.md): what goes, at once and for good,
+ * what follows it at Google, and what stays on the phone; then «احذف حسابي» in the look of a deletion over «ليس
+ * الآن». Leaving the sheet without an answer deletes nothing.
+ *
+ * - **While the account is deleted** the buttons cannot be pressed and a line says «جارٍ الحذف».
+ * - **A failure** is said in its cause's line with «أعد المحاولة», and the account is still there.
+ * - **An owner's account** is not deleted from the app: when the service says so, the sheet says it in one line and
+ *   only «ليس الآن» can be pressed.
+ */
+@Composable
+private fun DeleteSheet(sheet: DeleteSheet?, onIntent: (AccountIntent) -> Unit, reducedMotion: Boolean) {
+    val shown = lastOf(sheet)
+    ModalSheet(
+        visible = sheet != null,
+        onDismiss = { onIntent(AccountIntent.AnswerDelete(delete = false)) },
+        reducedMotion = reducedMotion,
+        actions = {
+            Column(Modifier.padding(top = Space.s4), verticalArrangement = Arrangement.spacedBy(Space.s8)) {
+                Button(
+                    text = stringResource(Res.string.delete_yes),
+                    onClick = { onIntent(AccountIntent.AnswerDelete(delete = true)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    kind = ButtonKind.Danger,
+                    enabled = shown?.busy != true && shown?.refused != true,
+                )
+                Button(
+                    text = stringResource(Res.string.leave_no),
+                    onClick = { onIntent(AccountIntent.AnswerDelete(delete = false)) },
+                    modifier = Modifier.fillMaxWidth(),
+                    kind = ButtonKind.Secondary,
+                    enabled = shown?.busy != true,
+                )
+            }
+        },
+    ) {
+        SheetText(title = stringResource(Res.string.delete_title), text = stringResource(Res.string.delete_text))
+        BasicText(
+            stringResource(Res.string.delete_stays),
+            style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (shown != null) {
+            Working(Res.string.delete_busy, shown.busy, reducedMotion)
+            Failure(Res.string.delete_failed, shown.failed) { onIntent(AccountIntent.AnswerDelete(delete = true)) }
+            if (shown.refused) {
+                BasicText(
+                    stringResource(Res.string.delete_owner),
+                    style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = Size.tapTarget)
+                        .semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
         }
     }
 }

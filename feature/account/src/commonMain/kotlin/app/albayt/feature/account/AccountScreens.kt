@@ -33,6 +33,7 @@ import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.live.Role
+import app.albayt.core.live.deleteRefusal
 import app.albayt.core.platform.AppVersion
 import app.albayt.feature.account.resources.Res
 import app.albayt.feature.account.resources.about_name
@@ -44,6 +45,7 @@ import app.albayt.feature.account.resources.account_about
 import app.albayt.feature.account.resources.account_back
 import app.albayt.feature.account.resources.account_copied
 import app.albayt.feature.account.resources.account_copy
+import app.albayt.feature.account.resources.account_delete
 import app.albayt.feature.account.resources.account_edit
 import app.albayt.feature.account.resources.account_number
 import app.albayt.feature.account.resources.account_picture
@@ -52,6 +54,7 @@ import app.albayt.feature.account.resources.account_settings
 import app.albayt.feature.account.resources.account_settings_about
 import app.albayt.feature.account.resources.account_sign_in
 import app.albayt.feature.account.resources.account_sign_in_about
+import app.albayt.feature.account.resources.account_sign_in_trial
 import app.albayt.feature.account.resources.account_sign_out
 import app.albayt.feature.account.resources.account_since
 import app.albayt.feature.account.resources.account_title
@@ -124,10 +127,12 @@ import org.jetbrains.compose.resources.stringResource
  * - **A visitor in a build with no way in,** which is every published build until the service exists: the way to
  *   الإعدادات and to «عن البيت», as the page has been since it was built. Nothing on it speaks of an account.
  * - **A visitor in a build with a way in:** a row «دخول» over them, which opens the sheet «الدخول» (A4), and
- *   «قواعد البيت» between them.
+ *   «قواعد البيت» between them. While the way in is being tried, one line under the row says so, and why this
+ *   person is shown it.
  * - **A signed-in person:** the account's head, with the role's tag for a person who holds one, the account's number,
- *   which a press copies, and «عدّل»; then الإعدادات, «قواعد البيت» and «عن البيت»; then خروج alone. The rows the
- *   board draws beside them (أسئلتي, مرجعياتي, «رأيك», «الآراء») join with their pages.
+ *   which a press copies, and «عدّل»; then الإعدادات, «قواعد البيت» and «عن البيت»; then خروج and, under it, «احذف
+ *   حسابي», which an owner of the house is not shown. The rows the board draws beside them (أسئلتي, مرجعياتي, «رأيك»,
+ *   «الآراء») join with their pages.
  * - **A person who has not chosen a name yet** sees nothing of the account under the sheet that asks for it, as the
  *   board draws A4b.
  */
@@ -154,7 +159,7 @@ fun AccountScreen(
 private fun VisitorRows(who: AccountWho.Visitor, onIntent: (AccountIntent) -> Unit) {
     val mayEnter = who.ways.isNotEmpty()
     if (mayEnter) {
-        RowList(Modifier.padding(top = Space.s4, bottom = Space.s8)) {
+        RowList(Modifier.padding(top = Space.s4).then(if (who.onTrial) Modifier else Modifier.padding(bottom = Space.s8))) {
             ListRow(
                 title = stringResource(Res.string.account_sign_in),
                 subtitle = stringResource(Res.string.account_sign_in_about),
@@ -163,6 +168,8 @@ private fun VisitorRows(who: AccountWho.Visitor, onIntent: (AccountIntent) -> Un
                 onClick = { onIntent(AccountIntent.AskSignIn) },
             )
         }
+        // The way in is being tried: who is shown it, and why, in one plain line.
+        if (who.onTrial) Note(stringResource(Res.string.account_sign_in_trial), Modifier.padding(bottom = Space.s8))
     }
     // The rules speak of the live and of an account: a build that has neither does not show them (ADR 0048).
     PlacesRows(rules = mayEnter, onIntent, if (mayEnter) Modifier else Modifier.padding(top = Space.s4))
@@ -194,6 +201,15 @@ private fun MemberPage(who: AccountWho.Member, name: String, onIntent: (AccountI
             icon = AppIcon.SignOut,
             onClick = { onIntent(AccountIntent.AskLeave) },
         )
+        // An owner's account is not deleted from the app, so an owner is not offered it (the rules' own word).
+        if (deleteRefusal(who.role) == null) {
+            Divider()
+            ListRow(
+                title = stringResource(Res.string.account_delete),
+                icon = AppIcon.Delete,
+                onClick = { onIntent(AccountIntent.AskDelete) },
+            )
+        }
     }
 }
 

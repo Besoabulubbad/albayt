@@ -27,6 +27,8 @@ import app.albayt.feature.account.resources.keep_ours
 import app.albayt.feature.account.resources.keep_ours_blocked
 import app.albayt.feature.account.resources.keep_ours_email
 import app.albayt.feature.account.resources.keep_ours_email_text
+import app.albayt.feature.account.resources.keep_ours_full_name
+import app.albayt.feature.account.resources.keep_ours_full_name_text
 import app.albayt.feature.account.resources.keep_ours_name
 import app.albayt.feature.account.resources.keep_ours_number
 import app.albayt.feature.account.resources.keep_ours_picture
@@ -78,6 +80,7 @@ private val ours: List<Pair<StringResource, StringResource?>> = listOf(
     Res.string.keep_ours_picture to Res.string.keep_ours_picture_text,
     Res.string.keep_ours_number to null,
     Res.string.keep_ours_email to Res.string.keep_ours_email_text,
+    Res.string.keep_ours_full_name to Res.string.keep_ours_full_name_text,
     Res.string.keep_ours_role to null,
     Res.string.keep_ours_questions to null,
     Res.string.keep_ours_blocked to null,
@@ -87,8 +90,8 @@ private val ours: List<Pair<StringResource, StringResource?>> = listOf(
 
 /**
  * «ما نحفظه عنك» (design v10 A9): for a signed-in person «عندنا», what the service keeps of them; then what stays on
- * the phone, and «ما نعدّه» with its switch. «لا نحفظه أبدًا» speaks of the live and joins with it, and «احذف حسابي»
- * with what an account holds (the map of stage 5, version 7).
+ * the phone, and «ما نعدّه» with its switch. «لا نحفظه أبدًا» speaks of the live and joins with it. «احذف حسابي» stands
+ * on حسابي, under خروج, until the page's own row joins with what an account holds (the map of stage 5, version 7).
  *
  * - **«عندنا»** shows only to a signed-in person: a build with no service has no such person and no such group.
  * - **The switch** «ساعدنا بتحسين البيت» is on until the person turns it off. Its words say which it is now.
@@ -178,10 +181,10 @@ private fun Counted(counting: Boolean, holdsRole: Boolean, onIntent: (WhatWeKeep
 
 /** A line of plain words under a group of rows. */
 @Composable
-private fun Note(text: String) {
+internal fun Note(text: String, modifier: Modifier = Modifier) {
     BasicText(
         text,
         style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Space.s20).padding(top = Space.s10),
+        modifier = modifier.fillMaxWidth().padding(horizontal = Space.s20).padding(top = Space.s10),
     )
 }
