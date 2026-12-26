@@ -163,7 +163,14 @@ class RecitingRequestJourneyTest {
         until { mine()?.conversation?.map { it.text } == listOf("أهلًا بك. متى نكتب إليك؟", "في المساء") }
         assertEquals(listOf(false, true), mine()?.conversation?.map { it.byThePerson })
 
-        // Taken back after the one question: «ليس الآن» changes nothing, the other answer deletes it at once.
+        takesItBackAfterTheQuestion(owner)
+
+        // Counted: the screen's name, and nothing of the request.
+        assertTrue(sent.events.none { "request" in it && !it.startsWith("screen_view{") }, "${sent.events}")
+    }
+
+    /** Taken back after the one question: «ليس الآن» changes nothing, the other answer deletes it at once. */
+    private fun takesItBackAfterTheQuestion(owner: StandInPhone) {
         tapScrolled("اسحب الطلب")
         see("تسحب طلبك؟")
         tap("ليس الآن")
@@ -178,9 +185,6 @@ class RecitingRequestJourneyTest {
         assertEquals(emptyList(), owner.requests.state.value.toAnswer, "nothing of it can be read")
         back()
         see(ASK)
-
-        // Counted: the screen's name, and nothing of the request.
-        assertTrue(sent.events.none { "request" in it && !it.startsWith("screen_view{") }, "${sent.events}")
     }
 
     @Test

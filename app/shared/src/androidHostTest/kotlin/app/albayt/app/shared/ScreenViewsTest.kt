@@ -3,7 +3,6 @@ package app.albayt.app.shared
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.AnalyticsConsent
 import app.albayt.core.analytics.Entry
-import app.albayt.core.analytics.ScreenName
 import app.albayt.core.analytics.UserProperty
 import app.albayt.core.domain.Appearance
 import app.albayt.core.model.TextForm
@@ -307,16 +306,6 @@ class ScreenViewsTest {
      * for an account; the pictures have a name of their own; the rules had theirs.
      */
     @Test
-    fun a_members_own_request_to_recite_is_a_screen_with_a_name_and_nothing_else_of_it_is_sent() {
-        assertEquals(ScreenName.RecitingRequest, screenName(RecitingRequestKey))
-        val views = ScreenViews(Analytics(sent))
-        views.moved(listOf(HomeKey, AccountKey))
-        val before = sent.events.toList()
-        views.moved(listOf(HomeKey, AccountKey, RecitingRequestKey))
-        assertEquals(before + "screen_view{screen_name=reciting_request, from=account}", sent.events)
-    }
-
-    @Test
     fun the_owners_pages_have_no_name_and_nothing_is_sent_from_them() {
         val requests = listOf(HouseRequestsKey, HouseRequestKey("sara"))
         val pages = listOf(HouseKey, HouseAccountsKey, HousePersonKey("48217730"), HouseRecordKey) + requests
@@ -349,6 +338,8 @@ class ScreenViewsTest {
         assertEquals("sign_in", screenName(SignInKey)?.code)
         assertEquals("picture", screenName(PictureKey)?.code)
         assertEquals("rules", screenName(RulesKey)?.code)
+        // A member's own request to recite (tracking plan v3.17): a screen with a name, opened from حسابي.
+        assertEquals("reciting_request", screenName(RecitingRequestKey)?.code)
 
         val views = ScreenViews(Analytics(sent))
         views.moved(listOf(HomeKey))
@@ -356,6 +347,8 @@ class ScreenViewsTest {
         views.moved(listOf(HomeKey, SignInKey, PictureKey))
         views.moved(listOf(HomeKey, SignInKey))
         views.moved(listOf(HomeKey, SignInKey, RulesKey))
+        views.moved(listOf(HomeKey, SignInKey))
+        views.moved(listOf(HomeKey, SignInKey, RecitingRequestKey))
         assertEquals(
             listOf(
                 "screen_view{screen_name=main, from=launch}",
@@ -363,6 +356,8 @@ class ScreenViewsTest {
                 "screen_view{screen_name=picture, from=sign_in}",
                 "screen_view{screen_name=sign_in, from=back}",
                 "screen_view{screen_name=rules, from=sign_in}",
+                "screen_view{screen_name=sign_in, from=back}",
+                "screen_view{screen_name=reciting_request, from=sign_in}",
             ),
             sent.events,
         )
