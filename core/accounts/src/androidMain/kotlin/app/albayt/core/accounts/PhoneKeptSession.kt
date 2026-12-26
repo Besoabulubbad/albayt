@@ -21,6 +21,11 @@ import app.albayt.core.realtime.RequestForm
  * The same file holds what a person is writing to ask to become a reciter (ADR 0054), by whose it is, until it is
  * sent, deleted or taken back ([draft]). It stays through a sign-out, so that its person finds it again; nobody
  * else who signs in on this phone is given it.
+ *
+ * And it holds what telling this phone of an account needs (docs/specs/realtime.md, "A phone is told"): whether
+ * the person turned the account's notices off here, the phone's address at the messaging service, and the address
+ * the service was last given, for whom and when. The last goes with the account; the first two are the phone's own
+ * and stay.
  */
 internal class PhoneKeptSession(context: Context, name: String = FILE) : KeptSession {
 
@@ -47,8 +52,9 @@ internal class PhoneKeptSession(context: Context, name: String = FILE) : KeptSes
     override fun keep(account: Account?): Boolean {
         val edit = file.edit()
         listOf(ID, NUMBER, NAME, PICTURE, ROLE, SINCE).forEach(edit::remove)
-        // What an owner was given of the house is the account's: it goes when the account does.
-        if (account == null) edit.remove(RECORD)
+        // What an owner was given of the house is the account's: it goes when the account does, and so does the
+        // note of the address the service was given for it.
+        if (account == null) (GIVEN + RECORD).forEach(edit::remove)
         if (account != null) {
             edit.putString(ID, account.id.value)
             edit.putString(NUMBER, account.number.digits)
@@ -110,6 +116,41 @@ internal class PhoneKeptSession(context: Context, name: String = FILE) : KeptSes
         }
         set(value) = file.edit().apply { if (value == null) remove(RECORD) else putString(RECORD, value) }.apply()
 
+    override var noticesOff: Boolean
+        get() = try {
+            file.getBoolean(NOTICES_OFF, false)
+        } catch (@Suppress("SwallowedException") e: ClassCastException) {
+            false
+        }
+        set(value) = file.edit().apply { if (value) putBoolean(NOTICES_OFF, true) else remove(NOTICES_OFF) }.apply()
+
+    override var address: String?
+        get() = try {
+            file.getString(ADDRESS, null)
+        } catch (@Suppress("SwallowedException") e: ClassCastException) {
+            null
+        }
+        set(value) = file.edit().apply { if (value == null) remove(ADDRESS) else putString(ADDRESS, value) }.apply()
+
+    override var given: GivenAddress?
+        get() = try {
+            val person = file.getString(GIVEN_TO, null)
+            val address = file.getString(GIVEN_ADDRESS, null)
+            if (person == null || address == null) null else GivenAddress(person, address, file.getLong(GIVEN_AT, 0))
+        } catch (@Suppress("SwallowedException") e: ClassCastException) {
+            null
+        }
+        set(value) {
+            val edit = file.edit()
+            GIVEN.forEach(edit::remove)
+            if (value != null) {
+                edit.putString(GIVEN_TO, value.person)
+                edit.putString(GIVEN_ADDRESS, value.address)
+                edit.putLong(GIVEN_AT, value.at)
+            }
+            edit.apply()
+        }
+
     companion object {
         /** The file's name, as the backup rules name it. */
         const val FILE = "session"
@@ -131,5 +172,11 @@ internal class PhoneKeptSession(context: Context, name: String = FILE) : KeptSes
          */
         private const val STRUCK = "draft.riwayah"
         private const val RECORD = "record"
+        private const val NOTICES_OFF = "notices.off"
+        private const val ADDRESS = "notices.address"
+        private const val GIVEN_TO = "notices.given.to"
+        private const val GIVEN_ADDRESS = "notices.given.address"
+        private const val GIVEN_AT = "notices.given.at"
+        private val GIVEN = listOf(GIVEN_TO, GIVEN_ADDRESS, GIVEN_AT)
     }
 }

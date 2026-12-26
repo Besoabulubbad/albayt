@@ -69,7 +69,27 @@ data class SettingsUiState(
      * page to find them on (a «مشرف أول»): the row «طلبات التلاوة» stands under the row on top. Null: no such row.
      */
     val requests: Int? = null,
+    /**
+     * The row «أخبار حسابك» and what its line says: whether this phone is told of its person's account (ADR 0054).
+     * Null: no such row, for a visitor and in a build whose service tells no phone.
+     */
+    val news: NewsLine? = null,
 ) : UiState
+
+/** What the line of «أخبار حسابك» says. */
+enum class NewsLine {
+    /** The phone is told. */
+    On,
+
+    /** The person turned it off on this phone. */
+    Off,
+
+    /** The phone does not let the app notify. */
+    PhoneRefuses,
+
+    /** Wanted and allowed, and the service could not be given this phone when it was last tried. */
+    Failed,
+}
 
 /**
  * The row on top of الإعدادات (design v10 O1): "only owners and «مشرف أول» see it". What it says and where it leads
@@ -103,6 +123,9 @@ sealed interface SettingsIntent : UiIntent {
 
     /** The row «الإذاعة». */
     data object OpenRadio : SettingsIntent
+
+    /** The row «أخبار حسابك». */
+    data object OpenNews : SettingsIntent
 
     /** The row «ما نحفظه عنك» under «الخصوصية». */
     data object OpenWhatWeKeep : SettingsIntent

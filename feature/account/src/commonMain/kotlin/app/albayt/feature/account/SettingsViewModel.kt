@@ -12,6 +12,7 @@ import app.albayt.core.navigation.HouseAccountsKey
 import app.albayt.core.navigation.HouseKey
 import app.albayt.core.navigation.HouseRequestsKey
 import app.albayt.core.navigation.RadioSettingsKey
+import app.albayt.core.navigation.SettingsAccountNewsKey
 import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsMoonKey
 import app.albayt.core.navigation.SettingsTextFormKey
@@ -21,6 +22,8 @@ import app.albayt.core.platform.LastCheck
 import app.albayt.core.platform.Reminders
 import app.albayt.core.realtime.House
 import app.albayt.core.realtime.HouseState
+import app.albayt.core.realtime.Notices
+import app.albayt.core.realtime.NoticesState
 import app.albayt.core.realtime.RecitingRequests
 import app.albayt.core.realtime.RequestsState
 import app.albayt.core.realtime.Session
@@ -45,6 +48,9 @@ import kotlinx.datetime.toLocalDateTime
  * the person's role holds of the owner's page ([house]). A build with no service says that it holds nothing, so no
  * published build has the row; and a person whose role is taken loses the row as the service says so. The app only
  * shows or hides: what the pages behind the row may do is the service's to decide.
+ *
+ * The row «أخبار حسابك» is the last of the places' rows, for a signed-in person in a build whose service tells phones
+ * ([notices]; ADR 0054): its line says whether this phone is told, and it opens its own page.
  */
 @Suppress("LongParameterList") // the update, the clock, the seam, and one for each place whose row says its choices
 class SettingsViewModel(
@@ -59,12 +65,14 @@ class SettingsViewModel(
     session: Session,
     house: House,
     private val requests: RecitingRequests,
+    notices: Notices,
 ) : ScreenViewModel<SettingsUiState, SettingsIntent, SettingsEffect>(
     SettingsUiState(
         update = UpdateRow(updates.running, updates.supported),
         signedIn = session.state.value is SessionState.SignedIn,
         house = wayOf(house.state.value),
         requests = requestsOf(house.state.value, requests.state.value),
+        news = newsOf(notices.state.value),
     ),
 ) {
 
@@ -107,10 +115,12 @@ class SettingsViewModel(
             combine(house.state, requests.state, ::requestsOf).collect { waiting ->
                 val came = currentState.requests == null && waiting != null
                 setState { copy(requests = waiting) }
-                // Nothing tells a phone of a new request yet: it is asked for once the row is this person's.
+                // Whether or not this phone is told of a new request, it is asked for once the row is this person's.
                 if (came) launch { requests.refresh() }
             }
         }
+        // «أخبار حسابك» is there for whoever this phone can be told of their account, and says how it stands.
+        launch { notices.state.collect { state -> setState { copy(news = newsOf(state)) } } }
         launch {
             combine(
                 updates.state,
@@ -123,6 +133,7 @@ class SettingsViewModel(
         }
     }
 
+    @Suppress("CyclomaticComplexMethod") // one line for each row and each press, and nothing decided in any
     override fun handle(intent: SettingsIntent) {
         when (intent) {
             SettingsIntent.Back -> sendEffect(SettingsEffect.Back)
@@ -132,6 +143,7 @@ class SettingsViewModel(
             SettingsIntent.OpenTextForm -> sendEffect(SettingsEffect.Open(SettingsTextFormKey))
             SettingsIntent.OpenMoon -> sendEffect(SettingsEffect.Open(SettingsMoonKey))
             SettingsIntent.OpenRadio -> sendEffect(SettingsEffect.Open(RadioSettingsKey))
+            SettingsIntent.OpenNews -> openNews()
             SettingsIntent.OpenWhatWeKeep -> sendEffect(SettingsEffect.Open(WhatWeKeepKey))
             SettingsIntent.CheckNow -> launch { updates.check() }
             is SettingsIntent.ChooseEarlyVersions -> {
@@ -160,6 +172,11 @@ class SettingsViewModel(
         }
     }
 
+    /** «أخبار حسابك», for whoever has the row. */
+    private fun openNews() {
+        if (currentState.news != null) sendEffect(SettingsEffect.Open(SettingsAccountNewsKey))
+    }
+
     /** «طلبات التلاوة», for the one who has the row. */
     private fun openRequests() {
         if (currentState.requests != null) sendEffect(SettingsEffect.Open(HouseRequestsKey))
@@ -186,5 +203,14 @@ class SettingsViewModel(
          */
         fun requestsOf(house: HouseState, requests: RequestsState): Int? =
             if (house.browses) null else waiting(requests)
+
+        /** The line of «أخبار حسابك», or null where nothing tells this phone and the row is not drawn. */
+        fun newsOf(state: NoticesState): NewsLine? = when {
+            state !is NoticesState.Here -> null
+            !state.wanted -> NewsLine.Off
+            !state.allowed -> NewsLine.PhoneRefuses
+            state.failed != null -> NewsLine.Failed
+            else -> NewsLine.On
+        }
     }
 }

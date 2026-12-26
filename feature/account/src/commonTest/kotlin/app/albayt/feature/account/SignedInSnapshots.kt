@@ -137,6 +137,12 @@ internal val signedInSnapshots = listOf(
     SnapshotCase("what_we_keep_signed_in", fullMatrix = true, screen = SnapshotScreen.Page) {
         WhatWeKeepScreen(WhatWeKeepUiState(counts = true, counting = true, told = true, signedIn = true), {})
     },
+    // A phone that is told of its account: the address has its row, the update's number says it is the same one,
+    // and the line under «ما نعدّه» says what that means for the counts.
+    SnapshotCase("what_we_keep_signed_in_told", fullMatrix = true, screen = SnapshotScreen.Page) {
+        val told = WhatWeKeepUiState(counts = true, counting = true, told = true, signedIn = true, addressKept = true)
+        WhatWeKeepScreen(told, {})
+    },
     SnapshotCase("what_we_keep_role", fullMatrix = true) {
         val role = WhatWeKeepUiState(counts = true, counting = true, signedIn = true, holdsRole = true)
         WhatWeKeepScreen(role, {})

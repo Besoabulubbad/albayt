@@ -76,8 +76,9 @@ interface RecitingRequests {
 
     /**
      * Asks the service again for what is so now: an answer, a new message, a new request to answer. A page asks it
-     * as it opens, since nothing tells a phone of any of them yet; a service that sends its state by itself answers
-     * at once. What was known stays when it cannot be asked.
+     * as it opens, whether or not its phone is told of them ([Notices]); a service that sends its state by itself
+     * answers at once. What was known stays when it cannot be asked. What a page shows has then been seen by its
+     * person, and a notice the phone showed of it goes.
      */
     suspend fun refresh(): Answer<Unit, RequestRefusal>
 

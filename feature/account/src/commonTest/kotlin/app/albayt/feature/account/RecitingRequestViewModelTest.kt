@@ -7,6 +7,7 @@ import app.albayt.core.live.RequestRefusal
 import app.albayt.core.live.RequestState
 import app.albayt.core.live.Role
 import app.albayt.core.realtime.NoService
+import app.albayt.core.realtime.NoticesState
 import app.albayt.core.realtime.RecitingRequests
 import app.albayt.core.realtime.RequestForm
 import app.albayt.core.realtime.Said
@@ -65,6 +66,52 @@ class RecitingRequestViewModelTest {
         settle()
         assertEquals(RecitingStage.Writing, page.state.value.stage)
         return phone to page
+    }
+
+    // ---- Whether a notice comes to this phone, and the leave asked for when a request is sent
+
+    @Test
+    fun the_page_says_whether_a_notice_reaches_this_phone_and_never_promises_one_that_will_not() = runAppTest {
+        val phone = house.phoneOf(Cast.sara)
+        assertEquals(NoticeLine.Never, page(phone).state.value.notice, "a build whose service tells no phone")
+        val page = RecitingRequestViewModel(phone.session, phone.requests, clock, phone.notices)
+        assertEquals(NoticeLine.Arrives, page.state.value.notice, "from its first frame")
+        phone.notices.want(false)
+        settle()
+        assertEquals(NoticeLine.NotOnThisPhone, page.state.value.notice)
+        phone.notices.want(true)
+        phone.allowsNotices = false
+        phone.notices.leaveAnswered()
+        settle()
+        assertEquals(NoticeLine.NotOnThisPhone, page.state.value.notice)
+        phone.allowsNotices = true
+        phone.notices.leaveAnswered()
+        settle()
+        assertEquals(NoticeLine.Arrives, page.state.value.notice)
+        // Wanted and allowed, and the service does not have the phone: no notice is promised.
+        assertEquals(NoticeLine.NotOnThisPhone, NoticesState.Here(true, true, Cause.Service).line())
+        assertEquals(NoticeLine.Never, NoticesState.NotHere.line())
+    }
+
+    @Test
+    fun a_request_that_was_sent_says_so_once_and_one_that_was_not_does_not() = runAppTest {
+        val (_, page) = writing()
+        page.types(FORM)
+        settle()
+        page.effects.test {
+            house.failWith(Cause.Offline)
+            page.onIntent(RecitingRequestIntent.Send)
+            settle()
+            expectNoEvents()
+            house.failWith(null)
+            page.onIntent(RecitingRequestIntent.Retry)
+            settle()
+            assertEquals(RecitingRequestEffect.Sent, awaitItem())
+            // Sent already: a second press sends nothing, and says nothing.
+            page.onIntent(RecitingRequestIntent.Send)
+            settle()
+            expectNoEvents()
+        }
     }
 
     // ---- Whom the page is for

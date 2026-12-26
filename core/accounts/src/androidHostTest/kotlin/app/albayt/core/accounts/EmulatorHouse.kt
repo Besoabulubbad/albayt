@@ -145,6 +145,14 @@ internal class EmulatorPhone(
     val sheet: MadeUpSheet,
     private val scope: CoroutineScope,
     val early: MutableStateFlow<Boolean> = MutableStateFlow(true),
+    /**
+     * Whether this phone can be told of its person's account (docs/specs/realtime.md, "A phone is told"). Cloud
+     * Messaging has no emulator and its library does not run here, so what stands in for the phone's side of it is
+     * made up: an [address] of the shape an install's id has, and a board that keeps what would be shown. Everything
+     * between them is the real thing: when the address is given and taken back, and what the functions keep of it.
+     */
+    private val told: Boolean = false,
+    val address: String = "fid-$name",
 ) {
     private val context: Context get() = RuntimeEnvironment.getApplication()
     val kept = PhoneKeptSession(context, "session-$name")
@@ -165,6 +173,9 @@ internal class EmulatorPhone(
     lateinit var accounts: AccountsOnFirebase
         private set
 
+    /** The phone's notifications, as they would be shown. */
+    val board = FakeBoard()
+
     /** The app starts on this phone: the seam's side is made anew over what the phone and the library kept. */
     fun start(early: Flow<Boolean> = this.early): AccountsOnFirebase {
         accounts = AccountsOnFirebase(
@@ -175,6 +186,7 @@ internal class EmulatorPhone(
             connected = house.wire.connected,
             early = early,
             scope = scope,
+            telling = if (told) Telling(FakeAddress(Reached.At(address)), board, house::now) else null,
         )
         return accounts
     }
@@ -225,10 +237,17 @@ internal class EmulatorHouse(private val scope: CoroutineScope) : ContractWorld 
      */
     override val causes: Set<Cause> = setOf(Cause.Offline, Cause.Lost, Cause.Service, Cause.Unexpected)
 
-    /** A phone nobody is signed in on, whose sheet answers as [person]. The way in is offered on it. */
-    fun newPhone(person: Person?): EmulatorPhone {
+    /**
+     * A phone nobody is signed in on, whose sheet answers as [person]. The way in is offered on it. [told]: it can
+     * be told of its person's account; the other tests' phones cannot, so that what they count of the requests a
+     * phone makes stays what they ask.
+     */
+    fun newPhone(person: Person?, told: Boolean = false, dead: Boolean = false): EmulatorPhone {
         phones += 1
-        val phone = EmulatorPhone(this, "phone-$run-$phones", MadeUpSheet(person), scope)
+        val name = "phone-$run-$phones"
+        // An address that begins with `dead` is one the sender's stand-in answers "no longer registered" for.
+        val address = if (dead) "dead-$name" else "fid-$name"
+        val phone = EmulatorPhone(this, name, MadeUpSheet(person), scope, told = told, address = address)
         phone.kept.wayIn = true
         phone.start()
         started += phone

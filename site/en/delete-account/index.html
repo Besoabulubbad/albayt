@@ -64,25 +64,25 @@
       <li>Your account's record: the name people see, the copy of your full name, your picture's number, your role, the day you joined, and what Google tells us it is you by.</li>
       <li>Your request to recite and its conversation, if you have one.</li>
       <li>The sign-in itself at Firebase: the sign-in email, your full name, and what is with them in the sign-in record.</li>
+      <li>The address for notices of each of your phones, if it is kept with your account.</li>
       <li>On the phone you deleted it from: the sign-in, and the copy of the account that the phone keeps.</li>
     </ul>
     <div class="later">
-      <!-- A11. The phone's notification address moves out of this box in the release that sends it: docs/specs/public-pages.md, "When the phone's notification address is sent". -->
-      <p>The deletion also deletes what the service is able to keep and does not keep today: the notification address of each phone you signed in from, your questions, the people you blocked, your name on the list of a part opened for you, and a live you set that has not begun.</p>
+      <p>The deletion also deletes what the service is able to keep and does not keep today: your questions, the people you blocked, your name on the list of a part opened for you, and a live you set that has not begun.</p>
     </div>
     <p>Your Google account itself is not touched: it is Google's.</p>
   </section>
 
   <section id="remains">
     <h2>What remains, and why</h2>
-    <p>Before it deletes, the app says: "Your account number stays taken with nobody, the lines of the record of roles stay with a mark in your name's place, and Google's backups for up to 180 days. What is on your phone stays on it: your bookmarks, your collections and your notes." In detail:</p>
+    <p>Before it deletes, the app says: "Your account number stays taken with nobody, and the lines of the record of roles with a mark in your name's place. And at Google: its backups for up to 180 days, the database as it was an hour before, and the address your sign-in came from for a few weeks. What is on your phone stays on it: your bookmarks, your collections and your notes." In detail:</p>
     <ul>
       <li><strong>Your account number stays taken, with nobody.</strong> So that one number is never given twice. It points at no one.</li>
       <li><strong>Lines of the record of role changes.</strong> If you were given a role or had one taken, or gave or took one from someone else, the line stays, with a mark in your name's place, which the app shows as <span lang="ar" dir="rtl">«حساب محذوف»</span> ("a deleted account"). It stays so that the owners know who changed what. It holds neither your name nor your id. An owner's phone may show the line with your name until it next asks the service.</li>
       <li><strong>Google's copies.</strong> Google removes the sign-in's data from its systems and its backups within 180 days. The database can be read as it was an hour before, and only whoever administers the project at Google is able to do that.</li>
       <li><strong>Google's logs.</strong> The address a sign-in came from, for a few weeks.</li>
       <li><strong>What is on your phone.</strong> Your bookmarks, your collections and your notes are on your phone and are not the account's, so they stay.</li>
-      <li><strong>Usage counts.</strong> They were never tied to your account, so deleting the account does not delete them. The next part says how they are deleted.</li>
+      <li><strong>Usage counts.</strong> We do not join them to your account, so deleting the account does not delete them. If your phone's address was kept with your account it is deleted with it, and it is a number the counting tool carries with the counts: <a href="../privacy/#phone-address">the detail</a>. The next part says how they are deleted.</li>
     </ul>
   </section>
 
@@ -94,7 +94,7 @@
       <li>Turn off the switch <span lang="ar" dir="rtl">«ساعدنا بتحسين البيت»</span>.</li>
     </ol>
     <p>Counting stops at once, and the phone asks for what it sent before to be deleted. Crash reports already sent are removed by Firebase with the install's number, and none is kept longer than 90 days. The detail is on the page <a href="../privacy/#counted">Privacy</a>.</p>
-    <p>If you removed the app while the switch was on, we cannot find your phone's counts: we keep the install's random number nowhere but on the phone. Those counts are deleted when their time has passed, which is 14 months.</p>
+    <p>If you removed the app while the switch was on, we cannot find your phone's counts: we keep the tool's random number for this install nowhere but on the phone. Those counts are deleted when their time has passed, which is 14 months.</p>
   </section>
 </main>
 

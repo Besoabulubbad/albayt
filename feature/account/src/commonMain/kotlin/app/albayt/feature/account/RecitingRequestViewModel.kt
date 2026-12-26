@@ -8,6 +8,8 @@ import app.albayt.core.live.RequestRefusal
 import app.albayt.core.live.RequestState
 import app.albayt.core.live.Role
 import app.albayt.core.realtime.Answer
+import app.albayt.core.realtime.NoService
+import app.albayt.core.realtime.Notices
 import app.albayt.core.realtime.RecitingRequests
 import app.albayt.core.realtime.RequestForm
 import app.albayt.core.realtime.RequestPage
@@ -26,8 +28,9 @@ import kotlinx.coroutines.flow.combine
  * - **The service decides, and the page follows the seam.** A press changes nothing by itself. Every answer is one
  *   of three: done, which shows the request as the service now has it; refused, said in the rules' own reason; or
  *   failed, by one of the nine causes, said in that cause's line with «أعد المحاولة».
- * - **Nothing tells a phone of an answer or a message yet,** so the page asks the service what is so each time it
- *   comes to the front. What was known stays while it is asked again, and when it cannot be.
+ * - **The page asks the service what is so each time it comes to the front,** whether or not this phone is told of
+ *   an answer or a message ([notices]): what was known stays while it is asked again, and when it cannot be. Its
+ *   lines say whether a notice comes to this phone, and never promise one that will not.
  * - **What is typed is kept from each key** ([keep]): it is written with [write], so it outlives the page, and a
  *   person who leaves finds the fields as they left them (docs/specs/errors.md, "A write outlives its page"). One
  *   writing at a time; the newest words are the ones kept last.
@@ -41,8 +44,9 @@ class RecitingRequestViewModel(
     private val session: Session,
     private val requests: RecitingRequests,
     private val clock: AppClock,
+    notices: Notices = NoService.notices,
 ) : ScreenViewModel<RecitingRequestUiState, RecitingRequestIntent, RecitingRequestEffect>(
-    RecitingRequestUiState(timeZone = clock.timeZone.id),
+    RecitingRequestUiState(timeZone = clock.timeZone.id, notice = notices.state.value.line()),
 ) {
     private val again = LiveNumbers().askToReciteAgainAfter
 
@@ -71,6 +75,7 @@ class RecitingRequestViewModel(
                 setState { follow() }
             }
         }
+        launch { notices.state.collect { setState { copy(notice = it.line()) } } }
     }
 
     override fun handle(intent: RecitingRequestIntent) {
@@ -240,7 +245,11 @@ class RecitingRequestViewModel(
                 else -> kept
             }
             when (answer) {
-                is Answer.Done -> done()
+                is Answer.Done -> {
+                    done()
+                    // An answer will come to it: the moment to ask for the phone's leave to say so.
+                    sendEffect(RecitingRequestEffect.Sent)
+                }
                 is Answer.Refused -> refused(answer.why)
                 is Answer.Failed -> failedAt(RecitingWork.Sending, answer.cause)
             }
