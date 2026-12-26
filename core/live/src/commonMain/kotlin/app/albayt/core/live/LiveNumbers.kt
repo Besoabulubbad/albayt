@@ -51,6 +51,8 @@ data class LiveNumbers(
     val remindBefore: Duration = 10.minutes,
     /** A live that was not begun this long after its hour ends as not begun, so that one that repeats goes on. */
     val notBegunAfter: Duration = 1.hours,
+    /** The longest title of a live. PROPOSED: no document gives one. */
+    val titleLength: Int = TITLE_LENGTH,
     /** After a declined request to become a reciter, asking again is possible (ADR 0054). */
     val askToReciteAgainAfter: Duration = 7.days,
 ) {
@@ -64,5 +66,6 @@ data class LiveNumbers(
         const val REPORTS_THAT_HIDE = 3
         const val FEWEST_SUBJECTS = 2
         const val MOST_SUBJECTS = 6
+        const val TITLE_LENGTH = 60
     }
 }

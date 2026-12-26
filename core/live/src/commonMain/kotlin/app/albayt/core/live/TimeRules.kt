@@ -44,9 +44,11 @@ private fun LiveState.dueBeforeItBegins(): Due? = when (phase) {
         }
     }
     // PROPOSED (this module): a live nobody began ends an hour after its hour, so that one that repeats goes on.
-    Phase.AboutToBegin -> Due(
-        (at ?: openedAt) + numbers.notBegunAfter,
-    ) { it.ending(EndReason.NotBegun, keepChat = false) }
+    // Those who were told that it is about to begin are told that it did not.
+    Phase.AboutToBegin -> Due((at ?: openedAt) + numbers.notBegunAfter) { live ->
+        val ended = live.ending(EndReason.NotBegun, keepChat = false)
+        if (live.toldItIsNear) ended.copy(tell = ended.tell + calledOff()) else ended
+    }
     else -> null
 }
 
