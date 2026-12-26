@@ -21,7 +21,7 @@ kotlin {
             // no library.
             api(project(":core:realtime"))
             implementation(project(":core:common")) // a failure is one of the nine causes
-            implementation(libs.kotlinx.coroutines.core)
+            api(libs.kotlinx.coroutines.core) // the narrow things speak in flows and scopes
         }
         androidMain.dependencies {
             // LiveKit's Android library, with WebRTC (ADR 0058). This is the one module of the app that holds it.
@@ -38,6 +38,7 @@ kotlin {
             implementation(libs.robolectric)
             implementation(libs.robolectric.annotations)
             implementation(libs.robolectric.shadowsFramework)
+            implementation(libs.robolectric.shadowapi) // ReflectionHelpers: a phone of another processor
             implementation(libs.junit)
         }
         named("androidDeviceTest").dependencies {

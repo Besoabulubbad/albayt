@@ -252,7 +252,9 @@ class ArchitectureTest {
             .toList()
         assertEquals(listOf("settings.gradle.kts"), builds.map { it.relativeTo(root).path }, "one place names JitPack")
         val settings = builds.single().readText()
-        val asked = Regex("""maven\("https://jitpack\.io"\) \{\s*mavenContent \{([^}]*)\}\s*\}""").findAll(settings).toList()
+        val asked = Regex(
+            """maven\("https://jitpack\.io"\) \{\s*mavenContent \{([^}]*)\}\s*\}""",
+        ).findAll(settings).toList()
         assertEquals(1, asked.size, "JitPack is named once, with what it may be asked for")
         assertEquals("""includeGroup("com.github.davidliu")""", asked.single().groupValues[1].trim())
         assertEquals(1, Regex("jitpack\\.io").findAll(settings).count())
