@@ -67,7 +67,7 @@ class LivePlanViewModelTest {
     // ---- How it opens, and its controls
 
     @Test
-    fun a_new_live_opens_at_the_next_whole_hour_with_the_first_hizb_and_is_not_whole_until_it_has_a_title() = runAppTest {
+    fun a_new_live_opens_at_the_next_whole_hour_with_the_first_hizb_and_is_not_whole_with_no_title() = runAppTest {
         val page = page()
         val state = page.state.value
         assertEquals(
@@ -90,7 +90,10 @@ class LivePlanViewModelTest {
         assertEquals(listOf(friday, LocalDate(2027, 1, 2), 0, 0), tomorrow.run { listOf(today, day, hour, minute) })
         // Where the person is, not where the service is: twenty past eleven in Amman is the same evening's.
         val amman = HeldClock(Instant.parse("2027-01-01T20:20:00Z"), TimeZone.of("Asia/Amman"))
-        assertEquals(listOf(LocalDate(2027, 1, 2), 0), page(clock = amman, by = null).state.value.run { listOf(day, hour) })
+        assertEquals(
+            listOf(LocalDate(2027, 1, 2), 0),
+            page(clock = amman, by = null).state.value.run { listOf(day, hour) },
+        )
     }
 
     @Test

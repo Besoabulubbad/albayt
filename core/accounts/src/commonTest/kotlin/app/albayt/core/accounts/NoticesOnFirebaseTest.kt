@@ -441,13 +441,21 @@ class NoticesOnFirebaseTest {
         service.records["ahmad"] = FakeService.Record("أحمد", 12, "33091248", "Reciter", FakeService.SINCE)
         val reciter = Asker(PersonId("ahmad"), Role.Reciter, DeviceId(""))
         val plan = Plan(title, Portion.Range(Ayah(2, 255), Ayah(2, 257)), LocalDay(0), minute = 0)
-        val opened = openLive(LiveId("live-1"), reciter, plan, Moment(service.now + 3 * HOUR_MS), Moment(service.now), emptySet())
+        val opened =
+            openLive(
+                LiveId("live-1"),
+                reciter,
+                plan,
+                Moment(service.now + 3 * HOUR_MS),
+                Moment(service.now),
+                emptySet(),
+            )
         service.lives.lives["live-1"] = assertIs<Opening.Opened>(opened).state
         return "live-1"
     }
 
     @Test
-    fun a_word_of_a_live_is_shown_in_the_apps_words_with_who_recites_and_what_was_announced_and_never_a_verse() = runTest {
+    fun a_word_of_a_live_is_shown_in_the_apps_words_with_who_recites_and_what_was_announced_and_no_verse() = runTest {
         val phone = phone()
         val accounts = phone.start()
         accounts.session.signIn(google)

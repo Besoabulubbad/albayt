@@ -75,7 +75,14 @@ class ScheduleOnFirebaseTest {
     private class Phone(scope: CoroutineScope, val service: FakeService, word: String) {
         val sheet = FakeSheet(SheetAnswer.Chosen(word, null))
         val accounts = AccountsOnFirebase(
-            sheet, OwnSignIns(service), service, FakeKept(), { true }, MutableStateFlow(true), scope, zone = { ZONE },
+            sheet,
+            OwnSignIns(service),
+            service,
+            FakeKept(),
+            { true },
+            MutableStateFlow(true),
+            scope,
+            zone = { ZONE },
         )
     }
 
@@ -143,7 +150,10 @@ class ScheduleOnFirebaseTest {
         assertEquals(emptyList<LiveCard>(), reciter.known().lives)
         assertEquals(now, reciter.known().asOf)
         val member = signedIn("sara")
-        val (plan, at) = planIn(3, PLAN.copy(title = "تلاوة المساء", repeat = Repeat.OnDays(setOf(Weekday.Friday, Weekday.Monday))))
+        val (plan, at) = planIn(
+            3,
+            PLAN.copy(title = "تلاوة المساء", repeat = Repeat.OnDays(setOf(Weekday.Friday, Weekday.Monday))),
+        )
         val live = assertNotNull(reciter.schedule.set(plan, at).valueOrNull())
         // As it left the phone: the plan, the phone's time zone by its name, and that it is not to begin now.
         assertEquals(
@@ -157,7 +167,12 @@ class ScheduleOnFirebaseTest {
                         put("day", plan.day.epochDay)
                         put("minute", plan.minute)
                         put("repeat", "OnDays")
-                        put("days", kotlinx.serialization.json.JsonArray(listOf(JsonPrimitive("Monday"), JsonPrimitive("Friday"))))
+                        put(
+                            "days",
+                            kotlinx.serialization.json.JsonArray(
+                                listOf(JsonPrimitive("Monday"), JsonPrimitive("Friday")),
+                            ),
+                        )
                     },
                 )
                 put("zone", ZONE)
@@ -190,7 +205,10 @@ class ScheduleOnFirebaseTest {
     fun every_portion_and_every_repeat_crosses_whole() = runTest {
         val reciter = signedIn("ahmad", Role.Reciter)
         val portions = listOf(
-            Portion.Hizb(60), Portion.Juz(30), Portion.Surah(114), Portion.Range(Ayah(2, 142), Ayah(3, 5)),
+            Portion.Hizb(60),
+            Portion.Juz(30),
+            Portion.Surah(114),
+            Portion.Range(Ayah(2, 142), Ayah(3, 5)),
         )
         val repeats = listOf(Repeat.Once, Repeat.Daily, Repeat.OnDays(Weekday.entries.toSet()))
         for (portion in portions) {
@@ -261,10 +279,19 @@ class ScheduleOnFirebaseTest {
         assertEquals(Answer.Refused(Refusal.NotTheReciter), member.schedule.change(live, plan, at))
         assertEquals(Answer.Refused(Refusal.NotTheReciter), member.schedule.cancel(live))
         assertEquals(Answer.Refused(Refusal.NotAReciter), member.schedule.set(plan, at))
-        assertEquals(Answer.Refused(Refusal.HourPassed), planIn(-1).let { (past, was) -> reciter.schedule.set(past, was) })
-        assertEquals(Answer.Refused(Refusal.HourPassed), planIn(-1).let { (past, was) -> reciter.schedule.change(live, past, was) })
+        assertEquals(
+            Answer.Refused(Refusal.HourPassed),
+            planIn(-1).let { (past, was) -> reciter.schedule.set(past, was) },
+        )
+        assertEquals(
+            Answer.Refused(Refusal.HourPassed),
+            planIn(-1).let { (past, was) -> reciter.schedule.change(live, past, was) },
+        )
         assertEquals(Answer.Done(Unit), reciter.schedule.change(live, plan, at))
-        assertEquals(listOf("تلاوة الليل", Portion.Juz(30), at), reciter.card(live)?.run { listOf(title, portion, this.at) })
+        assertEquals(
+            listOf("تلاوة الليل", Portion.Juz(30), at),
+            reciter.card(live)?.run { listOf(title, portion, this.at) },
+        )
         assertEquals("id-of-ahmad", reciter.card(live)?.reciter?.id?.value)
         // An owner changes it and takes it off; then it is over for everyone who asks.
         val (later, hour) = planIn(8)

@@ -514,7 +514,11 @@ private val schedulePromises = listOf(
         if (tellsVisitors) {
             assertFalse(visitor.known().lives.first { it.id == live }.reminded)
         } else {
-            assertEquals(ScheduleState.NotHere, visitor.schedule.state.value, "a phone that asks nothing has no schedule")
+            assertEquals(
+                ScheduleState.NotHere,
+                visitor.schedule.state.value,
+                "a phone that asks nothing has no schedule",
+            )
         }
     },
     Promise("a live is set by a reciter or an owner, who is then its reciter, and by nobody else") {
@@ -543,7 +547,7 @@ private val schedulePromises = listOf(
         val reciter = phone(Who.Reciter)
         val at = (reciter.known().asOf + 3.hours).onTheMinute()
         val live = reciter.schedule.set(planFor(at), at).done()
-        val next = planFor(at + 1.hours, PLAN.copy(title = "تلاوة الليل", portion = Portion.Juz(30)))
+        val next = planFor(at + 1.hours, PLAN.copy(title = "تلاوة الليل", portion = Portion.Juz(2)))
         for (who in SIGNED_IN - Who.Reciter) {
             val phone = phone(who)
             if (phone.me().role.isOwner) continue

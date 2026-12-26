@@ -12,7 +12,7 @@ enum class PlanFault {
     /** Longer than the longest title. */
     TitleTooLong,
 
-    /** A hizb that is not one of the sixty, a juz not one of the thirty, a surah not one of the 114, a range upside down. */
+    /** A hizb that is not one of the sixty, a juz of the thirty or a surah of the 114; a range upside down. */
     NoSuchPortion,
 
     /** A minute that is not one of a day's. */
@@ -50,8 +50,10 @@ private val Portion.exists: Boolean
         is Portion.Hizb -> number in 1..Portion.HIZBS
         is Portion.Juz -> number in 1..Portion.HIZBS / Portion.HIZBS_IN_A_JUZ
         is Portion.Surah -> number in 1..Portion.SURAHS
-        is Portion.Range -> from.surah in 1..Portion.SURAHS && to.surah in 1..Portion.SURAHS &&
-            from.ayah >= 1 && to.ayah >= 1 && (from.surah < to.surah || from.surah == to.surah && from.ayah <= to.ayah)
+        is Portion.Range ->
+            from.surah in 1..Portion.SURAHS && to.surah in 1..Portion.SURAHS &&
+                from.ayah >= 1 && to.ayah >= 1 &&
+                (from.surah < to.surah || from.surah == to.surah && from.ayah <= to.ayah)
     }
 
 /** What is asked of a live's place in the schedule, before it begins. */
@@ -115,7 +117,9 @@ fun LiveState.replan(by: Holder, ask: PlanAsk, now: Moment): Replanned {
         is PlanAsk.Change -> if (ask.at <= live.asOf) {
             Replanned.Refused(Refusal.HourPassed)
         } else {
-            val moved = before.change(live.asOf) { Step(it.copy(plan = ask.plan, at = ask.at, phase = Phase.Scheduled)) }
+            val moved = before.change(
+                live.asOf,
+            ) { Step(it.copy(plan = ask.plan, at = ask.at, phase = Phase.Scheduled)) }
                 .settled(live.asOf)
             val near = moved.state.phase == Phase.AboutToBegin
             val tell = when {

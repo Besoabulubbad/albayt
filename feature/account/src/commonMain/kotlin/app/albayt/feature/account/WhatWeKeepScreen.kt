@@ -175,8 +175,12 @@ fun WhatWeKeepScreen(state: WhatWeKeepUiState, onIntent: (WhatWeKeepIntent) -> U
 @Composable
 private fun Ours(state: WhatWeKeepUiState) {
     SectionHeader(stringResource(Res.string.keep_ours), Modifier.sectionSpace())
-    val kept = ours +
-        listOfNotNull(phone.takeIf { state.addressKept }, reminders.takeIf { state.remindersKept }, lives.takeIf { state.livesKept })
+    val more = listOfNotNull(
+        phone.takeIf { state.addressKept },
+        reminders.takeIf { state.remindersKept },
+        lives.takeIf { state.livesKept },
+    )
+    val kept = ours + more
     RowList {
         kept.forEachIndexed { index, (what, more) ->
             if (index > 0) Divider()

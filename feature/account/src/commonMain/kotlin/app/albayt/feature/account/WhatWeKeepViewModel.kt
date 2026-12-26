@@ -39,13 +39,13 @@ class WhatWeKeepViewModel(
         // What the schedule says is kept for whoever is signed in: their reminders, and the lives they set.
         launch {
             schedule.state.combine(session.state) { lives, who -> lives to who }.collect { (lives, who) ->
-                val known = lives as? ScheduleState.Known
+                val coming = (lives as? ScheduleState.Known)?.lives.orEmpty()
                 val me = (who as? SessionState.SignedIn)?.account?.id
                 setState {
                     copy(
                         // "Tell me of every live" joins this row with its switch, which no page has yet.
-                        remindersKept = me != null && known?.lives.orEmpty().any { it.reminded },
-                        livesKept = me != null && known?.lives.orEmpty().any { it.reciter.id == me && !it.phase.running },
+                        remindersKept = me != null && coming.any { it.reminded },
+                        livesKept = me != null && coming.any { it.reciter.id == me && !it.phase.running },
                     )
                 }
             }

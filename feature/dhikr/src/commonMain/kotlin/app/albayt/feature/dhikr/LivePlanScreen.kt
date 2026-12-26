@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
@@ -133,10 +132,12 @@ fun LivePlanScreen(
 ) {
     val language = LocalAppLanguage.current
     val format = remember(language) { AppFormatter(language) }
-    Box(modifier.fillMaxSize().background(AppTheme.colors.bg).imePadding()) {
+    Box(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
         Column(Modifier.fillMaxSize()) {
             TopBar(
-                title = stringResource(if (state.live == null) Res.string.plan_title_new else Res.string.plan_title_mine),
+                title = stringResource(
+                    if (state.live == null) Res.string.plan_title_new else Res.string.plan_title_mine,
+                ),
                 back = TopBarBack(stringResource(Res.string.dhikr_back)) { onIntent(LivePlanIntent.Back) },
             )
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.s24)) {
@@ -192,7 +193,12 @@ private fun Form(state: LivePlanUiState, format: AppFormatter, onIntent: (LivePl
     Column(sides, verticalArrangement = between) {
         Hour(state, format, onIntent)
         Caption(stringResource(Res.string.plan_zone))
-        if (state.passed) WarningLine(stringResource(Res.string.plan_passed), Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+        if (state.passed) {
+            WarningLine(
+                stringResource(Res.string.plan_passed),
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
     }
     SectionHeader(stringResource(Res.string.plan_repeat))
     Column(sides, verticalArrangement = between) { Repeats(state, onIntent) }
@@ -260,7 +266,11 @@ private fun Repeats(state: LivePlanUiState, onIntent: (LivePlanIntent) -> Unit) 
             verticalArrangement = Arrangement.spacedBy(Space.s8),
         ) {
             WEEK.forEach { day ->
-                Chip(stringResource(day.word()), selected = day in state.days, onClick = { onIntent(LivePlanIntent.Weekly(day)) })
+                Chip(
+                    stringResource(day.word()),
+                    selected = day in state.days,
+                    onClick = { onIntent(LivePlanIntent.Weekly(day)) },
+                )
             }
         }
         if (state.days.isEmpty()) Caption(stringResource(Res.string.plan_no_days))

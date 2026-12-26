@@ -56,6 +56,7 @@ import kotlin.time.Instant
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // words are measured as a phone measures them
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
+@Suppress("TooManyFunctions") // one test for each state of the part, and for each kind of person who looks
 class LiveSectionTest {
 
     @get:Rule
@@ -231,7 +232,9 @@ class LiveSectionTest {
         // Nothing tells this phone now: said, with nothing to press.
         live = live.copy(told = Told.NotTold)
         compose.waitForIdle()
-        compose.onNodeWithText("لا يصل التنبيه إلى هذا الهاتف الآن. نحاول مرة أخرى عند فتح التطبيق.").performScrollTo().assertExists()
+        compose.onNodeWithText(
+            "لا يصل التنبيه إلى هذا الهاتف الآن. نحاول مرة أخرى عند فتح التطبيق.",
+        ).performScrollTo().assertExists()
         assertEquals(0, says("افتح"))
 
         // With no reminder asked for, nothing is said of one, whatever the phone allows.
@@ -275,7 +278,9 @@ class LiveSectionTest {
         // The way in is offered, on trial: said, with its button.
         live = live.copy(viewer = Viewer(wayIn = true, onTrial = true))
         compose.waitForIdle()
-        compose.onNodeWithText("يُرسل التنبيه إلى هاتف صاحب الحساب. والدخول ما زال قيد التجربة.").performScrollTo().assertExists()
+        compose.onNodeWithText(
+            "يُرسل التنبيه إلى هاتف صاحب الحساب. والدخول ما زال قيد التجربة.",
+        ).performScrollTo().assertExists()
         compose.onNode(hasText("دخول") and button).performScrollTo().performClick()
         assertEquals(listOf<ScheduleIntent>(ScheduleIntent.SignIn), asked)
 

@@ -22,7 +22,6 @@ import app.albayt.core.designsystem.component.OnAirPill
 import app.albayt.core.designsystem.component.PersonMic
 import app.albayt.core.designsystem.component.PersonRole
 import app.albayt.core.designsystem.component.ReciterStrip
-import app.albayt.core.designsystem.component.Stepper
 import app.albayt.core.designsystem.component.RoundAct
 import app.albayt.core.designsystem.component.RoundActLook
 import app.albayt.core.designsystem.component.RoundMark
@@ -36,6 +35,7 @@ import app.albayt.core.designsystem.component.StageGrid
 import app.albayt.core.designsystem.component.StagePerson
 import app.albayt.core.designsystem.component.StageSeat
 import app.albayt.core.designsystem.component.StageStrip
+import app.albayt.core.designsystem.component.Stepper
 import app.albayt.core.designsystem.component.WarningLine
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space

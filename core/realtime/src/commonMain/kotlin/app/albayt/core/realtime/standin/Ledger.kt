@@ -46,7 +46,7 @@ import kotlin.time.Duration.Companion.days
 
 /** What reaches a phone from outside the app, as the service sends it: a notification's content, and no verse. */
 sealed interface Push {
-    /** «ذكّرني»: a little before the hour, to each phone of whoever asked. It names the reciter and what was announced. */
+    /** «ذكّرني»: a little before the hour, to each phone of whoever asked: the reciter, and what was announced. */
     data class LiveSoon(val live: LiveId, val title: String, val reciter: String?) : Push
 
     /** The live really began: to those who asked for it, and to those who asked for every live. */
@@ -99,6 +99,7 @@ internal class Ledger(var now: Moment, val numbers: LiveNumbers, seed: Int) {
     val record = ArrayList<RoleChange>()
     val parts = LinkedHashMap<PartId, PartAccess>()
     val lives = LinkedHashMap<LiveId, LiveState>()
+
     /** Who asked to be reminded of which live, and who asked to be told of every live: a person's, not a phone's. */
     val reminded = HashMap<LiveId, Set<PersonId>>()
     val everyLive = HashSet<PersonId>()

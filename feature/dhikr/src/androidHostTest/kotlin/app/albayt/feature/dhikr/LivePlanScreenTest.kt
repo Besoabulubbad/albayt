@@ -91,7 +91,12 @@ class LivePlanScreenTest {
     fun a_new_live_has_what_is_recited_its_title_its_hour_and_its_repeat_and_nothing_that_is_not_built() {
         onThePage()
         compose.onNode(hasText("بث جديد") and heading).assertExists()
-        listOf("ماذا ستقرأ؟", "العنوان", "الموعد", "يتكرر").forEach { compose.onNode(hasText(it) and heading).assertExists() }
+        listOf(
+            "ماذا ستقرأ؟",
+            "العنوان",
+            "الموعد",
+            "يتكرر",
+        ).forEach { compose.onNode(hasText(it) and heading).assertExists() }
         listOf("حزب", "جزء", "سورة", "لا", "كل يوم", "أيام محددة").forEach { compose.onNodeWithText(it).assertExists() }
         compose.onNodeWithText("الحزب ١").assertExists()
         compose.onNodeWithText("اليوم").assertExists()
@@ -233,7 +238,9 @@ class LivePlanScreenTest {
         assertEquals(listOf<LivePlanIntent>(LivePlanIntent.Retry), asked)
         plan = MINE.copy(said = PlanSaid.NotCancelled(Problem.of(Cause.Service)))
         compose.waitForIdle()
-        compose.onNode(hasText("تعذّر إلغاء البث ، الخدمة لا تستجيب الآن ، حاول بعد قليل.") and hasAnyAncestor(saidByItself))
+        compose.onNode(
+            hasText("تعذّر إلغاء البث ، الخدمة لا تستجيب الآن ، حاول بعد قليل.") and hasAnyAncestor(saidByItself),
+        )
             .assertExists()
     }
 
@@ -287,8 +294,8 @@ class LivePlanScreenTest {
         )
         val MINE = WHOLE.copy(live = LiveId("friday"))
 
-        const val NO_BEGIN =
-            "بدء البث من التطبيق يأتي مع الصوت ، في إصدار قادم. الآن تحدّد الموعد ، فيظهر في المواعيد ويُذكَّر به من طلب."
+        const val NO_BEGIN = "بدء البث من التطبيق يأتي مع الصوت ، في إصدار قادم. " +
+            "الآن تحدّد الموعد ، فيظهر في المواعيد ويُذكَّر به من طلب."
         const val TARGET = 48f
         const val LARGEST = 2f
         const val HAIR = 0.5f

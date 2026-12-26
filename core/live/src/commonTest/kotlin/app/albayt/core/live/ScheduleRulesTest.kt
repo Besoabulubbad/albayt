@@ -39,7 +39,11 @@ class ScheduleRulesTest {
             Portion.Range(Ayah(0, 1), Ayah(2, 5)) to false,
         )
         for ((portion, exists) in portions) {
-            assertEquals(if (exists) null else PlanFault.NoSuchPortion, planFault(PLAN.copy(portion = portion)), "$portion")
+            assertEquals(
+                if (exists) null else PlanFault.NoSuchPortion,
+                planFault(PLAN.copy(portion = portion)),
+                "$portion",
+            )
         }
         assertNull(planFault(PLAN.copy(minute = 0)))
         assertNull(planFault(PLAN.copy(minute = 1439)))

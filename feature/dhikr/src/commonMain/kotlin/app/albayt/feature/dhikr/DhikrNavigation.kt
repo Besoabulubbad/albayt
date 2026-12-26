@@ -35,7 +35,14 @@ val dhikrModule: Module = module {
     // Given the screen whose dead ends it counts: ذِكر, or the page of every live.
     viewModel { (screen: ScreenName) -> ScheduleViewModel(get(), get(), get(), get(), get(), get(), screen) }
     // Given the live whose page it is, or none for a new one.
-    viewModel { (live: String) -> LivePlanViewModel(get(), get(), get(), live.takeIf { it.isNotEmpty() }?.let(::LiveId)) }
+    viewModel { (live: String) ->
+        LivePlanViewModel(
+            get(),
+            get(),
+            get(),
+            live.takeIf { it.isNotEmpty() }?.let(::LiveId),
+        )
+    }
     // Given whether the page arrives with its settings open: the row «الإذاعة» of الإعدادات opens it so.
     viewModel { (settingsOpen: Boolean) -> RadioViewModel(get(), get(), settingsOpen) }
 }

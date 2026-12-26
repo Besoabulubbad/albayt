@@ -223,7 +223,9 @@ class LiveScheduleJourneyTest {
         see("الحزب ١")
         see("اليوم")
         see("٧:٠٠ م")
-        see("بدء البث من التطبيق يأتي مع الصوت ، في إصدار قادم. الآن تحدّد الموعد ، فيظهر في المواعيد ويُذكَّر به من طلب.")
+        see(
+            NO_BEGIN,
+        )
         compose.onAllNodes(hasText("حدّد الموعد") and button).assertCountEquals(0)
         tap("جزء")
         compose.onNodeWithContentDescription("الجزء التالي").performClick()
@@ -245,7 +247,8 @@ class LiveScheduleJourneyTest {
         see("الجزء ٢")
         compose.onNodeWithContentDescription("الساعة التالية").performScrollTo().performClick()
         compose.onNode(hasText("احفظ التغيير") and button).performScrollTo().performClick()
-        until { known().lives.first { it.id == set.id }.at?.ms == Instant.parse("2027-01-01T21:00:00Z").toEpochMilliseconds() }
+        val nine = Instant.parse("2027-01-01T21:00:00Z").toEpochMilliseconds()
+        until { known().lives.first { it.id == set.id }.at?.ms == nine }
         see("بثك القادم: اليوم ٩:٠٠ م")
         compose.onNode(hasText("تلاوة الليل") and hasText("غيّره أو ألغِه")).performScrollTo().performClick()
         compose.onNode(hasText("ألغِ هذا البث") and button).performScrollTo().performClick()
@@ -257,7 +260,11 @@ class LiveScheduleJourneyTest {
         until { known().lives.none { it.id == set.id } }
         see("بثك القادم: غدًا ٥:٠٠ ص")
         gone("تلاوة الليل")
-        assertEquals(before, sent.events.toList(), "a person who holds a role is never counted, and the page has no name")
+        assertEquals(
+            before,
+            sent.events.toList(),
+            "a person who holds a role is never counted, and the page has no name",
+        )
     }
 
     @Test
@@ -523,6 +530,8 @@ class LiveScheduleJourneyTest {
         const val REMIND = "ذكّرني"
         const val REMINDED = "طُلب التذكير"
         const val LEAVE = "نذكّرك قبل البث"
+        const val NO_BEGIN = "بدء البث من التطبيق يأتي مع الصوت ، في إصدار قادم. " +
+            "الآن تحدّد الموعد ، فيظهر في المواعيد ويُذكَّر به من طلب."
         const val ALL = "الكل"
         const val SCHEDULE = "مواعيد البث"
         const val NO_WAY_IN = "الاستماع والدخول قريبًا"

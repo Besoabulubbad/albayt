@@ -147,7 +147,11 @@ internal val liveSnapshots = listOf(
     },
     // A live its person set: its plan, «احفظ التغيير» and «ألغِ هذا البث»; the question before; one that is gone.
     SnapshotCase("livePlan_mine", fullMatrix = true, screen = SnapshotScreen.Page) { Plan(mine) },
-    SnapshotCase("livePlan_cancel", fullMatrix = true, screen = SnapshotScreen.Page) { Plan(mine.copy(cancelling = true)) },
+    SnapshotCase(
+        "livePlan_cancel",
+        fullMatrix = true,
+        screen = SnapshotScreen.Page,
+    ) { Plan(mine.copy(cancelling = true)) },
     SnapshotCase("livePlan_cancelNear") { Plan(mine.copy(cancelling = true, near = true)) },
     SnapshotCase("livePlan_notCancelled") {
         Plan(mine.copy(said = PlanSaid.NotCancelled(Problem.of(Cause.Lost))))

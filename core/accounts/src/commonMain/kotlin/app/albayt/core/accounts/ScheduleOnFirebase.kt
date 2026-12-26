@@ -282,7 +282,15 @@ internal class ScheduleOnFirebase(
         val lives = (given["lives"] as? JsonArray)?.map { (it as? JsonObject)?.let(::cardOf) ?: return null }
         val every = (given["everyLive"] as? JsonPrimitive)?.booleanOrNull
         val asOf = given.long("asOf")
-        return if (lives == null || every == null || asOf == null) null else ScheduleState.Known(lives, every, Moment(asOf))
+        return if (lives == null || every == null || asOf == null) {
+            null
+        } else {
+            ScheduleState.Known(
+                lives,
+                every,
+                Moment(asOf),
+            )
+        }
     }
 
     @Suppress("ReturnCount") // each thing a card must have, or the answer is not one

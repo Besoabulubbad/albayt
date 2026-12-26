@@ -72,7 +72,12 @@ internal class AccountNoticeBoard(private val context: Context) : NoticeBoard {
         Notice.NewRequest -> words(R.string.account_new_request_title, R.string.account_new_request_text)
         Notice.MessageToAnswer -> words(R.string.account_their_message_title, R.string.account_their_message_text)
         is Notice.LiveSoon -> ofALive(notice.title, notice.reciter, R.string.live_soon_title, R.string.live_soon_text)
-        is Notice.LiveBegan -> ofALive(notice.title, notice.reciter, R.string.live_began_title, R.string.live_began_text)
+        is Notice.LiveBegan -> ofALive(
+            notice.title,
+            notice.reciter,
+            R.string.live_began_title,
+            R.string.live_began_text,
+        )
     }
 
     /**

@@ -110,7 +110,7 @@ internal fun comingLine(
     return format.parts(listOfNotNull(hour, away, reciterLine(live.reciter, format)))
 }
 
-/** The day and the hour of a live to come, on the phone's own clock («غدًا ٦:٠٠ ص»); «لم يبدأ بعد» for one with no hour. */
+/** A live's day and hour on the phone's own clock («غدًا ٦:٠٠ ص»); «لم يبدأ بعد» for one with no hour. */
 @Composable
 internal fun whenLine(live: LiveToCome, now: Instant, zone: TimeZone, format: AppFormatter): String {
     val at = live.at?.let { liveWhen(it, now, zone) } ?: return stringResource(Res.string.live_no_hour)

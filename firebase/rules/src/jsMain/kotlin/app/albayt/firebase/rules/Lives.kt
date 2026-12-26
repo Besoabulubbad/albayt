@@ -106,13 +106,17 @@ private fun liveFrom(kept: dynamic): LiveState {
         openedAt = moment(kept.openedAt.unsafeCast<Double>()),
         beganAt = beganAt,
         people = if (there && beganAt != null) {
-            mapOf(reciter to Present(role(kept.reciterRole.unsafeCast<String>()), mapOf(device to Link(Way.Inside, beganAt))))
+            mapOf(
+                reciter to Present(role(kept.reciterRole.unsafeCast<String>()), mapOf(device to inside(beganAt))),
+            )
         } else {
             emptyMap()
         },
         stage = if (there) listOf(Seat(reciter, device, micOpen = phase == Phase.Reciting)) else emptyList(),
     )
 }
+
+private fun inside(since: Moment): Link = Link(Way.Inside, since)
 
 private fun liveAsKept(live: LiveState): dynamic {
     val repeat = live.plan.repeat
@@ -186,7 +190,12 @@ fun planFault(plan: String): String? = ruleOfPlans(planFrom(read(plan)))?.name
 fun setLive(id: String, byId: String, byRole: String, plan: String, atMs: Double?, nowMs: Double): String =
     when (
         val opening = openLive(
-            LiveId(id), asker(byId, byRole, ""), planFrom(read(plan)), momentOrNull(atMs), moment(nowMs), emptySet(),
+            LiveId(id),
+            asker(byId, byRole, ""),
+            planFrom(read(plan)),
+            momentOrNull(atMs),
+            moment(nowMs),
+            emptySet(),
         )
     ) {
         is Opening.Refused -> text(json("refused" to opening.why.name))

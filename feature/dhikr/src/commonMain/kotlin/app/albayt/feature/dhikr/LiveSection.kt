@@ -36,7 +36,6 @@ import app.albayt.core.designsystem.component.rememberLoadingBlocksShown
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
-import app.albayt.core.live.LiveId
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.ui.NamedLine
@@ -196,7 +195,8 @@ internal fun ReminderCard(
         viewer.signedIn -> if (part.coming.any { it.reminded }) KeptCard(mayNotify, state.told, onIntent)
         part.coming.isNotEmpty() -> {
             Spacer(Modifier.height(Space.cardGap))
-            val text = if (viewer.wayIn && viewer.onTrial) Res.string.live_visitor_trial else Res.string.live_visitor_text
+            val onTrial = viewer.wayIn && viewer.onTrial
+            val text = if (onTrial) Res.string.live_visitor_trial else Res.string.live_visitor_text
             NoticeCard(
                 stringResource(Res.string.live_visitor_title),
                 stringResource(text),
@@ -255,7 +255,9 @@ private fun KnownPart(
                 action = if (reminds) {
                     {
                         ChoiceButton(
-                            label = stringResource(if (next.reminded) Res.string.live_reminded else Res.string.live_remind),
+                            label = stringResource(
+                                if (next.reminded) Res.string.live_reminded else Res.string.live_remind,
+                            ),
                             on = next.reminded,
                             onClick = { onIntent(ScheduleIntent.Remind(next.id, !next.reminded, mayNotify)) },
                             icon = AppIcon.Reminders,

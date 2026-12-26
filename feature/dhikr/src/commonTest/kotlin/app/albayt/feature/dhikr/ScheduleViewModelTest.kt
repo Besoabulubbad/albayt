@@ -63,7 +63,16 @@ class ScheduleViewModelTest {
     ): ScheduleViewModel {
         if (!visitor && phone.session.state.value is SessionState.SignedOut) phone.signInAs(Cast.sara)
         val counts = Analytics(sent, AnalyticsConsent.Unknown)
-        return ScheduleViewModel(schedule, phone.session, phone.notices, OnAir(this).radio, clock, counts, screen, beats)
+        return ScheduleViewModel(
+            schedule,
+            phone.session,
+            phone.notices,
+            OnAir(this).radio,
+            clock,
+            counts,
+            screen,
+            beats,
+        )
             .also { runCurrent() }
     }
 

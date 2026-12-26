@@ -378,7 +378,10 @@ private fun StepButton(icon: AppIcon, label: String, onClick: (() -> Unit)?) {
     }
     TouchTarget(press.semantics { contentDescription = label }) {
         Box(
-            Modifier.sizeIn(minWidth = STEP_BUTTON, minHeight = STEP_BUTTON).border(Border.hairline, colors.lineSoft, shape),
+            Modifier.sizeIn(
+                minWidth = STEP_BUTTON,
+                minHeight = STEP_BUTTON,
+            ).border(Border.hairline, colors.lineSoft, shape),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, contentDescription = null, tint = tint, size = STEP_ICON)

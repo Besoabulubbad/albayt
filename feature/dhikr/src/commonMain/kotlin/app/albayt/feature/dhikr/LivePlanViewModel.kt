@@ -104,6 +104,7 @@ class LivePlanViewModel(
         )
     }
 
+    @Suppress("CyclomaticComplexMethod") // one line for each thing the page asks: the list is the point
     override fun handle(intent: LivePlanIntent) {
         when (intent) {
             LivePlanIntent.Back -> sendEffect(LivePlanEffect.Back)
@@ -112,11 +113,26 @@ class LivePlanViewModel(
             is LivePlanIntent.Title -> change { copy(title = intent.text) }
             is LivePlanIntent.Day -> day(intent.by)
             is LivePlanIntent.Hour -> change { copy(hour = (hour + intent.by).coerceIn(0, LAST_HOUR)) }
-            is LivePlanIntent.Minute -> change { copy(minute = (minute + intent.by * MINUTES).coerceIn(0, LAST_MINUTE)) }
+            is LivePlanIntent.Minute -> change {
+                copy(
+                    minute = (minute + intent.by * MINUTES).coerceIn(0, LAST_MINUTE),
+                )
+            }
             is LivePlanIntent.Repeats -> change { copy(repeat = intent.repeat) }
-            is LivePlanIntent.Weekly -> change { copy(days = if (intent.day in days) days - intent.day else days + intent.day) }
+            is LivePlanIntent.Weekly -> change {
+                copy(
+                    days = if (intent.day in days) days - intent.day else days + intent.day,
+                )
+            }
             LivePlanIntent.Submit -> submit()
-            LivePlanIntent.AskCancel -> if (live != null && !currentState.busy) setState { copy(cancelling = true, said = null) }
+            LivePlanIntent.AskCancel -> if (live != null && !currentState.busy) {
+                setState {
+                    copy(
+                        cancelling = true,
+                        said = null,
+                    )
+                }
+            }
             LivePlanIntent.Cancel -> cancel()
             LivePlanIntent.Keep -> setState { copy(cancelling = false) }
             LivePlanIntent.Retry -> last?.let(::handle)
@@ -210,7 +226,12 @@ class LivePlanViewModel(
             is Answer.Refused -> setState {
                 copy(busy = false, said = said(answer.why), gone = gone || answer.why == Refusal.LiveEnded).checked()
             }
-            is Answer.Failed -> setState { copy(busy = false, said = failed(Problem.of(answer.cause, again = failures++ > 0))) }
+            is Answer.Failed -> setState {
+                copy(
+                    busy = false,
+                    said = failed(Problem.of(answer.cause, again = failures++ > 0)),
+                )
+            }
         }
     }
 
@@ -228,7 +249,12 @@ class LivePlanViewModel(
     override fun failed(cause: Cause) {
         if (!currentState.busy) return super.failed(cause)
         val problem = Problem.of(cause, again = failures++ > 0)
-        setState { copy(busy = false, said = if (last == LivePlanIntent.Cancel) PlanSaid.NotCancelled(problem) else PlanSaid.NotSet(problem)) }
+        setState {
+            copy(
+                busy = false,
+                said = if (last == LivePlanIntent.Cancel) PlanSaid.NotCancelled(problem) else PlanSaid.NotSet(problem),
+            )
+        }
     }
 
     private companion object {

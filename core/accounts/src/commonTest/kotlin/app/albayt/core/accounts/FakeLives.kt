@@ -102,7 +102,16 @@ internal class FakeLives {
                 Asked.Done(JsonObject(emptyMap()))
             }
             "everyLive" -> {
-                if ((asked.getValue("on") as JsonPrimitive).boolean) everyLive += by.id.value else everyLive -= by.id.value
+                if ((
+                        asked.getValue(
+                            "on",
+                        ) as JsonPrimitive
+                        ).boolean
+                ) {
+                    everyLive += by.id.value
+                } else {
+                    everyLive -= by.id.value
+                }
                 Asked.Done(JsonObject(emptyMap()))
             }
             else -> Asked.Failed(Cause.Unexpected)

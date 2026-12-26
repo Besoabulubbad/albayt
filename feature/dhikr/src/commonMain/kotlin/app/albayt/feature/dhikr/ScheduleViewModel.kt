@@ -55,6 +55,8 @@ import kotlin.time.Instant
  * or `error` while the schedule cannot be known and, on the page of every live, `empty` when it holds none, each
  * once in a visit. Never which live, who recites or when.
  */
+// The three areas of the seam it shows, the surahs' names, the clock, the counts, whose dead ends, and the beat.
+@Suppress("LongParameterList")
 class ScheduleViewModel(
     private val schedule: Schedule,
     private val session: Session,
@@ -105,6 +107,7 @@ class ScheduleViewModel(
         }
     }
 
+    @Suppress("CyclomaticComplexMethod") // one line for each thing the page asks: the list is the point
     override fun handle(intent: ScheduleIntent) {
         when (intent) {
             ScheduleIntent.Back -> sendEffect(ScheduleEffect.Back)

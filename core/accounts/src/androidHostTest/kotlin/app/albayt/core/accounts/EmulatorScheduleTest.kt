@@ -123,7 +123,9 @@ class EmulatorScheduleTest {
     private fun EmulatorPhone.id(): String =
         assertIs<SessionState.SignedIn>(accounts.session.state.value).account.id.value
 
-    private fun EmulatorPhone.known(): ScheduleState.Known = assertIs<ScheduleState.Known>(accounts.schedule.state.value)
+    private fun EmulatorPhone.known(): ScheduleState.Known = assertIs<ScheduleState.Known>(
+        accounts.schedule.state.value,
+    )
 
     private fun EmulatorPhone.card(live: LiveId): LiveCard? = known().lives.firstOrNull { it.id == live }
 
@@ -144,7 +146,8 @@ class EmulatorScheduleTest {
         Moment(house.now() + (after + 5.minutes).inWholeMilliseconds).let { Moment(it.ms - it.ms % MINUTE_MS) }
 
     @Test
-    fun an_owner_sets_a_live_a_member_is_reminded_once_before_its_hour_and_once_quietly_when_it_is_never_begun() = flow {
+    @Suppress("LongMethod") // one flow in its own order, from the live set to nothing of it left
+    fun a_live_is_set_a_member_is_reminded_once_before_its_hour_and_once_quietly_when_it_never_begins() = flow {
         val owner = signedIn(Person("فاطمة", "فاطمة الزهراء"), Role.Owner)
         assertNotNull(owner.accounts.account.setName("فاطمة").valueOrNull())
         val person = Person("سارة", "سارة الأمل")
@@ -161,7 +164,10 @@ class EmulatorScheduleTest {
         // The member sees it at their phone's next asking: its title, who recites, and when.
         assertEquals(Answer.Done(Unit), member.accounts.schedule.refresh())
         val card = assertNotNull(member.card(live))
-        assertEquals(listOf<Any?>(PLAN.title, PLAN.portion, at, Phase.Scheduled), card.run { listOf<Any?>(title, portion, this.at, phase) })
+        assertEquals(PLAN.title, card.title)
+        assertEquals(PLAN.portion, card.portion)
+        assertEquals(at, card.at)
+        assertEquals(Phase.Scheduled, card.phase)
         assertEquals(listOf<String?>(owner.id(), "فاطمة"), card.reciter.run { listOf(id.value, name) })
         // «ذكّرني»: kept for the person and the live, with the moment it was asked and nothing else.
         assertEquals(Answer.Done(Unit), member.accounts.schedule.remind(live, on = true))
@@ -204,7 +210,11 @@ class EmulatorScheduleTest {
         assertNull(member.board.showing[NoticePlace.Live])
         assertEquals(1, member.board.shown.size, "one notice was ever shown")
         for (phone in listOf(owner, member, bystander)) assertNull(phone.card(live))
-        for (path in listOf("plans/${live.value}", "lives/${live.value}", "plans/${live.value}/reminded/${member.id()}")) {
+        for (path in listOf(
+            "plans/${live.value}",
+            "lives/${live.value}",
+            "plans/${live.value}/reminded/${member.id()}",
+        )) {
             assertNull(house.document(path), path)
         }
         // Whatever passes after, nothing more is said of it.
@@ -227,7 +237,11 @@ class EmulatorScheduleTest {
         assertNull(reciter.card(live))
         member.accounts.schedule.refresh()
         assertNull(member.card(live))
-        for (path in listOf("plans/${live.value}", "lives/${live.value}", "plans/${live.value}/reminded/${member.id()}")) {
+        for (path in listOf(
+            "plans/${live.value}",
+            "lives/${live.value}",
+            "plans/${live.value}/reminded/${member.id()}",
+        )) {
             assertNull(house.document(path), path)
         }
         // What was its hour comes and goes: no word is sent to anyone.
@@ -248,7 +262,11 @@ class EmulatorScheduleTest {
         val member = signedIn(Person("سارة", "سارة الأمل"))
         val at = hourIn(3.hours)
         assertEquals(Answer.Refused(Refusal.NotAReciter), member.accounts.schedule.set(planFor(at), at))
-        val fridays = PLAN.copy(title = "تلاوة الجمعة", portion = Portion.Surah(18), repeat = Repeat.OnDays(setOf(Weekday.Friday)))
+        val fridays = PLAN.copy(
+            title = "تلاوة الجمعة",
+            portion = Portion.Surah(18),
+            repeat = Repeat.OnDays(setOf(Weekday.Friday)),
+        )
         val live = assertNotNull(reciter.accounts.schedule.set(planFor(at, fridays), at).valueOrNull())
         // The reciter's time zone is kept where no phone reads it, and is on no card.
         val kept = assertNotNull(house.document("plans/${live.value}"))
@@ -261,11 +279,15 @@ class EmulatorScheduleTest {
         assertEquals(Answer.Done(Unit), reciter.accounts.schedule.change(live, planFor(later, fridays), later))
         assertEquals(later, reciter.card(live)?.at)
         owner.accounts.schedule.refresh()
-        assertEquals(listOf<Any?>("تلاوة الجمعة", Portion.Surah(18), fridays.repeat), owner.card(live)?.run { listOf<Any?>(title, portion, repeat) })
+        assertEquals("تلاوة الجمعة", owner.card(live)?.title)
+        assertEquals(fridays.portion, owner.card(live)?.portion)
+        assertEquals(fridays.repeat, owner.card(live)?.repeat)
         val latest = hourIn(6.hours)
         assertEquals(Answer.Done(Unit), owner.accounts.schedule.change(live, planFor(latest), latest))
         reciter.accounts.schedule.refresh()
-        assertEquals(listOf<Any?>(PLAN.title, latest, reciter.id()), reciter.card(live)?.run { listOf<Any?>(title, this.at, this.reciter.id.value) })
+        assertEquals(PLAN.title, reciter.card(live)?.title)
+        assertEquals(latest, reciter.card(live)?.at)
+        assertEquals(reciter.id(), reciter.card(live)?.reciter?.id?.value)
         // "Tell me of every live" is kept with the account, only while it is asked for.
         assertEquals(Answer.Done(Unit), member.accounts.schedule.tellOfEveryLive(true))
         assertTrue(member.known().everyLive)

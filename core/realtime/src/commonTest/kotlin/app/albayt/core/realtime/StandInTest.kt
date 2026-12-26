@@ -345,7 +345,10 @@ class StandInTest {
             house.pass(10.minutes)
             assertEquals(Answer.Done(Unit), reciter.schedule.change(live, plan, later))
             val moved = member.known().lives.first { it.id == live }
-            assertEquals(listOf("تلاوة الليل", later, Phase.Scheduled, card.reciter), moved.run { listOf(title, at, phase, this.reciter) })
+            assertEquals(
+                listOf("تلاوة الليل", later, Phase.Scheduled, card.reciter),
+                moved.run { listOf(title, at, phase, this.reciter) },
+            )
             assertTrue(moved.reminded, "a reminder stays with a live that was moved")
             assertEquals(
                 listOf<Push>(Push.LiveSoon(live, "تلاوة المساء", Cast.reciter.name), Push.LiveOff(live)),
