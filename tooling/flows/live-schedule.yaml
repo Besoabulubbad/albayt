@@ -1,0 +1,104 @@
+# ذِكر's live part and the main page's row on air (design v10 W2, W2b, W2c, X1, H1b): the next live with «ذكّرني» and
+# the sheet before the phone's own question, the page of every live, then the scripted live going on air (its card
+# on ذِكر, with no way in yet, and «مباشر» on the main page's row) and ending.
+#
+# IT NEEDS A DEVELOPER'S BUILD THAT BINDS THE STAND-IN FOR THE SERVICE. No published build has a schedule, so none
+# shows a live, and this flow fails on one at «البث القادم». Install the build first:
+#   ./gradlew :app:android:installDirectDebug -Palbayt.standIn=true
+# and run it by its name, tooling/flows/run.sh live-schedule. It is tagged `developer`, and `run.sh` with no name
+# leaves such flows out.
+#
+# In that build the stand-in's time passes by itself and its one scripted live plays by itself
+# (docs/specs/realtime.md, "The stand-in in a developer's build"): it is to come for the app's first minute, about
+# to begin from then, on air twenty seconds later, and it ends about five minutes after the app started. So the
+# flow starts the app anew and waits for each state; it takes about six minutes. Nothing in it plays a sound:
+# listening to a live comes with the next piece.
+appId: app.albayt
+tags:
+  - developer
+---
+# The app's process is ended and started again, so that the house is at its first moment. The phone's leave to
+# notify is taken back with the app's state, so the sheet before the phone's question shows (X1).
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+
+# The main page: nothing is on air, and ذِكر's row has no mark.
+- assertNotVisible: "مباشر"
+- tapOn: "ذِكر"
+
+# W2b: the next live, how far it is and who recites; then the week's others.
+- assertVisible: "البث القادم"
+- assertVisible: "تلاوة المساء"
+- assertVisible: "اليوم .* ، بعد .* دقيقة ، القارئ: .*أحمد.*"
+- assertVisible: "هذا الأسبوع"
+- assertVisible: "تلاوة الفجر"
+- assertNotVisible: "مباشر الآن"
+- takeScreenshot: shots/live-to-come
+
+# X1: «ذكّرني» asks before the phone does. «ليس الآن» keeps nothing; «اسمح» keeps the reminder and opens the
+# phone's own question, which is answered here by its own button.
+- tapOn: "ذكّرني"
+- assertVisible: "نذكّرك قبل البث"
+- assertVisible: "نحتاج إذن الإشعارات لنرسل لك تذكيرًا قبل أن يبدأ."
+- takeScreenshot: shots/live-remind-leave
+- tapOn: "ليس الآن"
+- assertVisible: "ذكّرني"
+- tapOn: "ذكّرني"
+- tapOn: "اسمح"
+- runFlow:
+    when:
+      visible:
+        id: "com.android.permissioncontroller:id/permission_allow_button"
+    commands:
+      - tapOn:
+          id: "com.android.permissioncontroller:id/permission_allow_button"
+- assertVisible: "التذكير مفعّل"
+- takeScreenshot: shots/live-reminded
+
+# «الكل»: every live, with what each recites and when it repeats. The reminder asked on ذِكر is the same one here.
+- tapOn: "الكل"
+- assertVisible: "مواعيد البث"
+- assertVisible: "تلاوة المساء"
+- assertVisible: "تلاوة الفجر"
+- assertVisible: "تلاوة الجمعة"
+- assertVisible: "الحزب ١ ، يتكرر: كل يوم"
+- assertVisible: "سورة الكهف ، يتكرر: الجمعة"
+- takeScreenshot: shots/live-every-live
+- back
+
+# The scripted live goes on air, by itself, while the page is in front (W2): its card, who recites, how many
+# listen, what was announced, and no button, since nothing can be heard or entered yet.
+- extendedWaitUntil:
+    visible: "مباشر الآن"
+    timeout: 180000
+- assertVisible: "البث المباشر"
+- assertVisible: "تلاوة المساء"
+- assertVisible: "القارئ: .*أحمد.*"
+- assertVisible: "الحزب ٣"
+- assertVisible: "الاستماع والدخول قريبًا"
+- assertNotVisible: "استمع"
+- assertNotVisible: "انضم للبث"
+- assertVisible: "القادم"
+- assertVisible: "تلاوة الفجر"
+- takeScreenshot: shots/live-on-air
+
+# The main page's row carries «مباشر» while it is on air (H1b), and one tap opens ذِكر.
+- back
+- assertVisible: "مباشر"
+- takeScreenshot: shots/live-on-the-main-page
+
+# It ends, by itself, about five minutes after the app started: the row's mark goes while the page is in front,
+# and ذِكر has the next live in its place.
+- extendedWaitUntil:
+    notVisible: "مباشر"
+    timeout: 400000
+- tapOn: "ذِكر"
+- assertVisible: "البث القادم"
+- assertVisible: "تلاوة الفجر"
+- assertNotVisible: "مباشر الآن"
+- takeScreenshot: shots/live-ended

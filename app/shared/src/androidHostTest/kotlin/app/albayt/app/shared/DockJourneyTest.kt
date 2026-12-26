@@ -42,6 +42,7 @@ import app.albayt.core.navigation.HousePersonKey
 import app.albayt.core.navigation.HouseRecordKey
 import app.albayt.core.navigation.HouseRequestKey
 import app.albayt.core.navigation.HouseRequestsKey
+import app.albayt.core.navigation.LiveScheduleKey
 import app.albayt.core.navigation.MoonCrescentKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.MoonMomentsKey
@@ -481,6 +482,15 @@ class DockJourneyTest {
         // The radio's page under the sheet of its settings, which the row «الإذاعة» of الإعدادات opens. It is known by
         // the sheet's switch. The page under the sheet holds the radio's dial, so it has no dock for the radio.
         RadioSettingsKey -> account(AUTOPLAY, Step(ACCOUNT), Step(SETTINGS), Step(RADIO_ROW)).copy(dial = true)
+        // «مواعيد البث», which «الكل» opens from ذِكر's live part: only a build with a service has a way to it. It is
+        // a page of ذِكر with no dial of its own, so the radio's dock is there; the recitation's is not.
+        LiveScheduleKey -> Place(
+            Walk.WayIn,
+            listOf(Step(DHIKR), Step("الكل")),
+            landmark = "مواعيد البث",
+            dock = false,
+            radio = true,
+        )
         MoonKey -> moon("غيّر المدينة", MOON)
         MoonMonthKey -> moon("الليلة ١٥ ، البدر", MOON, "الشهر")
         MoonCrescentKey -> moon("هلال محرم", MOON, "الهلال القادم")

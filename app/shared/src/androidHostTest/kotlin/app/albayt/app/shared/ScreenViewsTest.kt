@@ -16,6 +16,7 @@ import app.albayt.core.navigation.HousePersonKey
 import app.albayt.core.navigation.HouseRecordKey
 import app.albayt.core.navigation.HouseRequestKey
 import app.albayt.core.navigation.HouseRequestsKey
+import app.albayt.core.navigation.LiveScheduleKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.MoonMonthKey
 import app.albayt.core.navigation.MoonRemindersKey
@@ -104,6 +105,16 @@ class ScreenViewsTest {
         views.moved(listOf(HomeKey, SettingsKey, SettingsMoonKey))
         views.moved(listOf(HomeKey, SettingsKey, SettingsMoonKey, MoonRemindersKey))
         assertEquals("screen_view{screen_name=moon, from=moon_settings}", sent.events.last())
+    }
+
+    @Test
+    fun the_page_of_every_live_is_counted_under_its_own_name_reached_from_dhikr() {
+        assertEquals("live_schedule", screenName(LiveScheduleKey)?.code)
+        views.moved(listOf(HomeKey, DhikrKey))
+        views.moved(listOf(HomeKey, DhikrKey, LiveScheduleKey))
+        assertEquals("screen_view{screen_name=live_schedule, from=dhikr}", sent.events.last())
+        views.moved(listOf(HomeKey, DhikrKey))
+        assertEquals("screen_view{screen_name=dhikr, from=back}", sent.events.last())
     }
 
     @Test

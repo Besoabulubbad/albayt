@@ -2,6 +2,7 @@ package app.albayt.app.shared
 
 import android.content.Context
 import app.albayt.core.analytics.AnalyticsConsent
+import app.albayt.core.analytics.ScreenName
 import app.albayt.core.domain.PlaceWords
 import app.albayt.core.model.NotePlace
 import app.albayt.core.navigation.MushafKey
@@ -13,12 +14,14 @@ import app.albayt.core.realtime.ScheduleState
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SessionState
 import app.albayt.feature.account.AccountViewModel
+import app.albayt.feature.dhikr.ScheduleViewModel
 import app.albayt.feature.mushaf.MushafViewModel
 import app.albayt.feature.quran.SearchViewModel
 import app.albayt.feature.shelf.NoteViewModel
 import io.ktor.client.HttpClientConfig
 import io.ktor.client.engine.HttpClientEngine
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import org.koin.dsl.koinApplication
 import org.koin.dsl.module
 import org.koin.test.verify.definition
@@ -38,6 +41,7 @@ class AppModulesTest {
             // Analytics takes its initial consent as a defaulted enum, not a definition.
             // The recitation player is given its own scope and tick by its module, not by definitions.
             // The recitation's HTTP client picks its platform engine itself.
+            // The lives' schedule keeps its own minute's beat, a defaulted flow and not a definition.
             extraTypes = listOf(
                 Context::class,
                 AnalyticsConsent::class,
@@ -45,6 +49,7 @@ class AppModulesTest {
                 Long::class,
                 HttpClientEngine::class,
                 HttpClientConfig::class,
+                Flow::class,
             ),
             // Search takes its query, the screen that opened it and the place words from its route (parametersOf).
             injections = injectedParameters(
@@ -55,6 +60,8 @@ class AppModulesTest {
                 definition<NoteViewModel>(NotePlace::class),
                 // حسابي takes whether the sheet of the sign-in is open over it, which its key says.
                 definition<AccountViewModel>(Boolean::class),
+                // ذِكر's live part and the page of every live take the screen whose dead ends they count.
+                definition<ScheduleViewModel>(ScreenName::class),
             ),
         )
     }

@@ -1,6 +1,7 @@
 package app.albayt
 
 import android.content.Context
+import app.albayt.core.live.Moment
 import app.albayt.core.realtime.developerStandInModule
 import org.koin.core.module.Module
 
@@ -10,13 +11,16 @@ import org.koin.core.module.Module
  *
  * **The stand-in for the service** (docs/specs/realtime.md, "The stand-in in a developer's build"): a house of
  * people kept in memory, in place of a service that does not exist yet, so that the screens of an account can be
- * walked on a phone. It is off unless the build is given `-Palbayt.standIn=true`, or the name of one of the house's
+ * walked on a phone; its time passes by itself, and its one scripted live plays from its announcement to its end
+ * in the app's first five minutes, so that ذِكر's live part can be seen in each state. It is off unless the build is given `-Palbayt.standIn=true`, or the name of one of the house's
  * people for «تابع بحساب Apple» to sign in. No release build can be given it: the setting is read only here, and
  * only the debug build has it.
  */
 internal object DeveloperBuild {
     fun modules(context: Context): List<Module> {
         val asked = context.getString(R.string.stand_in)
-        return if (asked.isBlank()) emptyList() else listOf(developerStandInModule(asked))
+        // The house's first moment is the phone's own: a live's day and hour then read as they would for real.
+        val now = Moment(System.currentTimeMillis())
+        return if (asked.isBlank()) emptyList() else listOf(developerStandInModule(asked, now))
     }
 }
