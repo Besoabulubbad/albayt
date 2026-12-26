@@ -56,6 +56,7 @@ internal class WrittenSchedule(first: ScheduleState) : Schedule {
 }
 
 /** A card as the service sends it, with what a test does not care about filled in. */
+@Suppress("LongParameterList") // one for each thing a card says, each with what most tests leave as it is
 internal fun card(
     id: String,
     title: String = "تلاوة",

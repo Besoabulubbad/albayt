@@ -353,8 +353,9 @@ class LiveScheduleJourneyTest {
     private fun nothingOfALive(page: String) {
         compose.waitForIdle()
         LIVE_WORDS.forEach { words ->
-            val said = compose.onAllNodes(hasText(words, substring = true) or hasContentDescription(words, substring = true))
-            assertEquals(0, said.fetchSemanticsNodes().size, "«$words» is on $page, in a build with no service")
+            val said = hasText(words, substring = true) or hasContentDescription(words, substring = true)
+            val found = compose.onAllNodes(said).fetchSemanticsNodes().size
+            assertEquals(0, found, "«$words» is on $page, in a build with no service")
         }
     }
 

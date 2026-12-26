@@ -56,15 +56,16 @@ fun standInModule(house: StandInHouse = StandInHouse(), phone: String = "this-ph
  * - Two members have already asked to recite (ADR 0054), one of them with a line in the conversation, so that an
  *   owner and a «مشرف أول» have requests to answer. A build that signs in one of the two has only the other's.
  * - Every request waits a moment, so that what a screen shows while it is asked can be seen.
- * - Its first moment is [start], the phone's own, so that a live's day and hour read as they would on that phone.
+ * - Its first moment is [startMs], the phone's own in milliseconds since 1970, so that a live's day and hour read as
+ *   they would on that phone; with none given it is the stand-in's own first moment.
  * - Time passes by itself, a second at a time. Its schedule starts with three lives to come; after a minute the
  *   first of them, the scripted one, plays by itself, a step every twenty seconds: about to begin, on air with
  *   people in it, a break, the reciter away and back, and its end (the last, about five minutes after the app
  *   starts). So ذِكر and the main page can be seen in each of those states without a second phone.
  * - Nothing is kept: the house is in memory, and ends with the app's process.
  */
-fun developerStandInModule(asked: String, start: Moment = StandInHouse.START): Module {
-    val house = StandInHouse(start)
+fun developerStandInModule(asked: String, startMs: Long? = null): Module {
+    val house = StandInHouse(startMs?.let(::Moment) ?: StandInHouse.START)
     house.slow = DEVELOPER_SLOW
     val one = Cast.everyone.firstOrNull { it.id.value == asked } ?: Cast.moderator
     if (one != Cast.nour) house.withRequest(Cast.nour, DEVELOPER_REQUEST, listOf("السلام عليكم"))

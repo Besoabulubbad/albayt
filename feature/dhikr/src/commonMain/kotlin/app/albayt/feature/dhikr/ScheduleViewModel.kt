@@ -54,7 +54,9 @@ class ScheduleViewModel(
     private val screen: ScreenName,
     /** A beat each time the lines should be read against the clock again: each minute, unless a test holds it. */
     beats: Flow<Unit> = everyMinute(),
-) : ScreenViewModel<ScheduleUiState, ScheduleIntent, ScheduleEffect>(ScheduleUiState(part = quick(schedule.state.value))) {
+) : ScreenViewModel<ScheduleUiState, ScheduleIntent, ScheduleEffect>(
+    ScheduleUiState(part = quick(schedule.state.value)),
+) {
 
     /** The last choice that was not kept: what «أعد المحاولة» asks again. */
     private var asked: Pair<LiveId, Boolean>? = null
@@ -78,21 +80,30 @@ class ScheduleViewModel(
             ScheduleIntent.Shown -> shown()
             ScheduleIntent.OpenAll -> sendEffect(ScheduleEffect.OpenAll)
             ScheduleIntent.Retry -> retry()
-            is ScheduleIntent.Remind -> when {
-                intent.on && !intent.mayNotify -> setState { copy(asking = intent.live, said = null) }
-                else -> keep(intent.live, intent.on)
-            }
-            ScheduleIntent.Allow -> {
-                val live = currentState.asking ?: return
-                setState { copy(asking = null) }
-                sendEffect(ScheduleEffect.AskLeave)
-                keep(live, on = true)
-            }
+            is ScheduleIntent.Remind -> remind(intent)
+            ScheduleIntent.Allow -> allowed()
             ScheduleIntent.NotNow -> setState { copy(asking = null) }
             ScheduleIntent.OpenNotifySettings -> sendEffect(ScheduleEffect.AskLeave)
             ScheduleIntent.RetryRemind -> asked?.let { (live, on) -> keep(live, on) }
             ScheduleIntent.SaidRead -> setState { copy(said = null) }
         }
+    }
+
+    /** «ذكّرني», or taking it back: turning one on asks first where the phone does not let the app notify (X1). */
+    private fun remind(intent: ScheduleIntent.Remind) {
+        if (intent.on && !intent.mayNotify) {
+            setState { copy(asking = intent.live, said = null) }
+        } else {
+            keep(intent.live, intent.on)
+        }
+    }
+
+    /** «اسمح», on the sheet: the reminder is kept, and the phone's own question is opened. */
+    private fun allowed() {
+        val live = currentState.asking ?: return
+        setState { copy(asking = null) }
+        sendEffect(ScheduleEffect.AskLeave)
+        keep(live, on = true)
     }
 
     /** The page is on screen: its lines are counted from now, and the schedule is asked again, quietly. */

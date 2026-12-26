@@ -21,6 +21,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.layout
@@ -29,6 +30,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -207,8 +209,7 @@ fun ListRow(
         ) {
             if (icon != null) Icon(icon, contentDescription = null, tint = colors.textMuted, size = Size.icon)
             Column(Modifier.weight(1f)) {
-                val titleStyle = if (strongTitle) AppTheme.text.subhead else AppTheme.text.label
-                BasicText(title, style = titleStyle.copy(color = colors.text))
+                BasicText(title, style = rowTitle(strongTitle).copy(color = colors.text))
                 if (subtitle != null) {
                     BasicText(
                         subtitle,
@@ -252,16 +253,23 @@ internal fun RowEnd(trailing: RowTrailing) {
             modifier = Modifier.takingRoom(BoardMeasure.rowButton),
             size = Size.iconMedium,
         )
-        is RowTrailing.Bell -> Icon(
-            AppIcon.Reminders,
-            contentDescription = null,
-            tint = when {
-                !trailing.on -> colors.textMuted
-                trailing.inAccent -> colors.accentInk
-                else -> colors.text
-            },
-            size = Size.iconMedium,
-        )
+        is RowTrailing.Bell ->
+            Icon(AppIcon.Reminders, contentDescription = null, tint = trailing.tint(), size = Size.iconMedium)
+    }
+}
+
+/** A row's title: in `label`, or in `subhead` where the board writes a schedule's rows so (W2, W2b). */
+@Composable
+private fun rowTitle(strong: Boolean): TextStyle = if (strong) AppTheme.text.subhead else AppTheme.text.label
+
+/** A bell is in `textMuted` while it is off; on, in `text`, or in `accentInk` on a live's row (W2). */
+@Composable
+private fun RowTrailing.Bell.tint(): Color {
+    val colors = AppTheme.colors
+    return when {
+        !on -> colors.textMuted
+        inAccent -> colors.accentInk
+        else -> colors.text
     }
 }
 

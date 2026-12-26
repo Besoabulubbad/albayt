@@ -137,7 +137,7 @@ class ScheduleViewModelTest {
                 known(
                     card("a", portion = Portion.Surah(2), phase = Phase.Reciting, listeners = 1420),
                     card("b", portion = Portion.Juz(30), reciter = null, at = at),
-                    card("c", portion = Portion.Range(Ayah(2, 142), Ayah(3, 92)), at = null, phase = Phase.AboutToBegin),
+                    card("c", portion = Portion.Range(Ayah(2, 142), Ayah(3, 92)), phase = Phase.AboutToBegin),
                     card("d", portion = Portion.Range(Ayah(2, 142), Ayah(18, 10)), at = at, reminded = true),
                 ),
             ),
@@ -149,7 +149,8 @@ class ScheduleViewModelTest {
         assertEquals(Announced.Range("البقرة", 142, "آل عمران", 92), coming[1].announced)
         assertNull(coming[1].at, "a live set to begin at once has no hour")
         assertTrue(coming[1].soon)
-        assertEquals(Announced.Range("البقرة", 142, null, 10), coming[2].announced, "a surah with no name is not guessed")
+        // A surah the bundled text does not name is not guessed.
+        assertEquals(Announced.Range("البقرة", 142, null, 10), coming[2].announced)
         assertTrue(coming[2].reminded)
     }
 
@@ -462,7 +463,8 @@ class ScheduleViewModelTest {
     fun an_empty_schedule_is_a_dead_end_of_the_page_of_every_live_and_not_of_dhikr() = runAppTest {
         val nothing = known()
         val onDhikr = page(WrittenSchedule(nothing))
-        assertEquals(LivePart.Known(emptyList(), emptyList(), onDhikr.known.now, TimeZone.UTC), onDhikr.state.value.part)
+        assertEquals(emptyList(), onDhikr.known.onAir)
+        assertEquals(emptyList(), onDhikr.known.coming)
         assertEquals(emptyList(), sent.events, "ذِكر has its radio: an empty schedule is no dead end there")
 
         page(WrittenSchedule(nothing), screen = ScreenName.LiveSchedule)

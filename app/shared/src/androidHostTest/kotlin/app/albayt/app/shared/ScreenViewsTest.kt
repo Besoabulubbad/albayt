@@ -110,16 +110,6 @@ class ScreenViewsTest {
     }
 
     @Test
-    fun the_page_of_every_live_is_counted_under_its_own_name_reached_from_dhikr() {
-        assertEquals("live_schedule", screenName(LiveScheduleKey)?.code)
-        views.moved(listOf(HomeKey, DhikrKey))
-        views.moved(listOf(HomeKey, DhikrKey, LiveScheduleKey))
-        assertEquals("screen_view{screen_name=live_schedule, from=dhikr}", sent.events.last())
-        views.moved(listOf(HomeKey, DhikrKey))
-        assertEquals("screen_view{screen_name=dhikr, from=back}", sent.events.last())
-    }
-
-    @Test
     fun the_radios_settings_opened_from_the_settings_are_the_radios_page_reached_from_there() {
         assertEquals("radio", screenName(RadioSettingsKey)?.code)
         views.moved(listOf(HomeKey, AccountKey, SettingsKey))
@@ -250,6 +240,14 @@ class ScreenViewsTest {
             ),
             sent.events,
         )
+
+        // «مواعيد البث», the page of every live, is counted under its own name, reached from ذِكر.
+        assertEquals("live_schedule", screenName(LiveScheduleKey)?.code)
+        views.moved(listOf(HomeKey, DhikrKey))
+        views.moved(listOf(HomeKey, DhikrKey, LiveScheduleKey))
+        assertEquals("screen_view{screen_name=live_schedule, from=dhikr}", sent.events.last())
+        views.moved(listOf(HomeKey, DhikrKey))
+        assertEquals("screen_view{screen_name=dhikr, from=back}", sent.events.last())
     }
 
     @Test

@@ -117,7 +117,8 @@ private fun EveryLive(
             if (!first) Divider()
             first = false
             val about = listOfNotNull(announcedLine(live.announced, format), repeatLine(live.repeat, format))
-            ComingRow(live, part, format, onIntent, mayNotify, note = about.takeIf { it.isNotEmpty() }?.let(format::parts))
+            val note = about.takeIf { it.isNotEmpty() }?.let(format::parts)
+            ComingRow(live, part, format, onIntent, mayNotify, note)
         }
     }
 }

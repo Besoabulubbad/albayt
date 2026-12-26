@@ -178,7 +178,7 @@ private fun ScheduleSheet() = Column {
     }
 }
 
-private fun bell(on: Boolean) = RowTrailing.Bell(on, {}, onLabel = "التذكير مفعّل", offLabel = "بلا تذكير", inAccent = true)
+private fun bell(on: Boolean) = RowTrailing.Bell(on, {}, onLabel = "مفعّل", offLabel = "مغلق", inAccent = true)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -211,12 +211,14 @@ private fun LeaveSheet() = SheetSurface(
     SheetText(title = "نذكّرك قبل البث", text = "نحتاج إذن الإشعارات لنرسل لك تذكيرًا قبل أن يبدأ.")
 }
 
+private const val NINE = "أنس يقرأ الآن ، ٩ على المنصة"
 private val reciter = StagePerson("أنس", picture = 14)
-private val four = listOf(StagePerson("أحمد"), StagePerson("ليلى", picture = 6), StagePerson("عمر"), StagePerson("سارة"))
+private val four =
+    listOf(StagePerson("أحمد"), StagePerson("ليلى", picture = 6), StagePerson("عمر"), StagePerson("سارة"))
 
 @Composable
 private fun StageStripSheet() = Column {
-    StageStrip(reciter, "يقرأ الآن", four, said = "أنس يقرأ الآن ، ٩ على المنصة", more = "+٤", quiet = true, onOpen = noop)
+    StageStrip(reciter, "يقرأ الآن", four, said = NINE, more = "+٤", quiet = true, onOpen = noop)
     StageStrip(StagePerson("أحمد"), "يتحدث الآن", four, said = "أحمد يتحدث الآن ، ٥ على المنصة", onOpen = noop)
     StageStrip(reciter, "يقرأ الآن", emptyList(), said = "أنس يقرأ الآن")
     StageStrip(
@@ -226,7 +228,7 @@ private fun StageStripSheet() = Column {
         said = "ننتظر عودة القارئ",
         heard = false,
     )
-    StageStrip(reciter, "", four, said = "أنس يقرأ الآن ، ٩ على المنصة", more = "+٤", quiet = true, compact = true)
+    StageStrip(reciter, "", four, said = NINE, more = "+٤", quiet = true, compact = true)
 }
 
 @Composable

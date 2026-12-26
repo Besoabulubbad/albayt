@@ -41,9 +41,9 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * The ذِكر page, stateless (design v10 W2c, W2 and W2b; W2b's card while the radio is stopped): the top bar with
- * «الذكر», then the two cards side by side, «تلاوة اليوم» at the start and the radio at the end. From large text they stand
- * one over the other, and whatever does not fit scrolls under the top bar; the design system's `CardPair` lays them
- * out.
+ * «الذكر», then the two cards side by side, «تلاوة اليوم» at the start and the radio at the end. From large text they
+ * stand one over the other, and whatever does not fit scrolls under the top bar; the design system's `CardPair` lays
+ * them out.
  *
  * - **«تلاوة اليوم»** keeps its place and says «قريبًا». A tap does nothing, so it is not a button (W2c's caption).
  * - **The radio's card plays in place.** Its dial's button starts the radio and stops it; the rest of the card

@@ -84,7 +84,14 @@ class LiveSectionTest {
         compose.setContent {
             Scaled {
                 AppTheme {
-                    DhikrScreen(DhikrUiState(), {}, still = true, live = live, onLive = { asked += it }, mayNotify = mayNotify)
+                    DhikrScreen(
+                        state = DhikrUiState(),
+                        onIntent = {},
+                        still = true,
+                        live = live,
+                        onLive = { asked += it },
+                        mayNotify = mayNotify,
+                    )
                 }
             }
         }
@@ -398,7 +405,13 @@ class LiveSectionTest {
             at = NOW + 20.days,
             repeat = Repeat.Once,
         )
-        val soon = dawn.copy(id = LiveId("soon"), title = "تلاوة المساء", at = NOW + 8.minutes, repeat = Repeat.Once, soon = true)
+        val soon = dawn.copy(
+            id = LiveId("soon"),
+            title = "تلاوة المساء",
+            at = NOW + 8.minutes,
+            repeat = Repeat.Once,
+            soon = true,
+        )
 
         /** Every word the live's part can put on a page: none of them is on a page with no service. */
         val LIVE_WORDS = listOf(

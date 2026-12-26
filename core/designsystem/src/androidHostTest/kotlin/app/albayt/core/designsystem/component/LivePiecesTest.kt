@@ -194,7 +194,7 @@ class LivePiecesTest {
                 Column {
                     StageGrid(
                         listOf(
-                            StageSeat(StagePerson("أنس"), PersonMic.Open, MIC_OPEN, PersonRole.Reciter, speaking = true),
+                            StageSeat(StagePerson("أنس"), PersonMic.Open, MIC_OPEN, PersonRole.Reciter, true),
                             StageSeat(StagePerson("أحمد"), PersonMic.Closed, MIC_CLOSED, PersonRole.Moderator),
                             StageSeat(StagePerson("سارة"), PersonMic.Closed, MIC_CLOSED, onClick = { pressed++ }),
                             StageSeat(StagePerson("نور"), PersonMic.Closed, MIC_CLOSED),

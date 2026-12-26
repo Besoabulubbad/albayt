@@ -5,6 +5,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.days
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Instant
@@ -55,9 +56,9 @@ fun liveWhen(at: Instant, now: Instant, zone: TimeZone): LiveWhen {
     }
     val left = at - now
     val away = when {
-        left <= kotlin.time.Duration.ZERO -> null
+        left <= Duration.ZERO -> null
         // A minute that has begun is counted, so the line never says «بعد ٠ دقيقة».
-        left < 1.hours -> LiveAway.Minutes((left.inWholeSeconds + SECONDS_IN_A_MINUTE - 1).toInt() / SECONDS_IN_A_MINUTE)
+        left < 1.hours -> LiveAway.Minutes(((left.inWholeSeconds + MINUTE - 1) / MINUTE).toInt())
         left < 1.days -> LiveAway.Hours(left.inWholeHours.toInt())
         else -> null
     }
@@ -66,4 +67,6 @@ fun liveWhen(at: Instant, now: Instant, zone: TimeZone): LiveWhen {
 
 /** The sixth day after today is the last one said by its weekday alone: the seventh has today's own name. */
 private const val LAST_NAMED_DAY = 6
-private const val SECONDS_IN_A_MINUTE = 60
+
+/** A minute, in seconds. */
+private const val MINUTE = 60

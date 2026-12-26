@@ -21,7 +21,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -44,9 +43,10 @@ import org.jetbrains.compose.resources.stringResource
 class StagePerson(val name: String, val picture: Int? = null)
 
 /**
- * The stage as a strip (the board's `.stg`; L3a): who speaks now at its start, a circle of 40, their name in `label` over one [line] in `meta` («يقرأ الآن», «يتحدث الآن»); then up to four of the
- * [others] as circles of 32 that overlap by 8; then [more] («+٤») in a circle of its own when the stage holds more.
- * It is at least 48 high and keeps 16 from the screen's sides, with 10 under it.
+ * The stage as a strip (the board's `.stg`; L3a): who speaks now at its start, a circle of 40, their name in `label`
+ * over one [line] in `meta` («يقرأ الآن», «يتحدث الآن»); then up to four of the [others] as circles of 32 that
+ * overlap by 8; then [more] («+٤») in a circle of its own when the stage holds more. It is at least 48 high and
+ * keeps 16 from the screen's sides, with 10 under it.
  *
  * - **[heard]:** the speaker's ring, and the four bars of a sound after the line, while the speaker is heard. A
  *   stage nobody is heard on (the reciter is away) has neither.
@@ -151,7 +151,10 @@ private fun StageOthers(others: List<StagePerson>, more: String?, quiet: Boolean
             ) {
                 BasicText(
                     more,
-                    style = AppTheme.text.captionStrong.copy(color = colors.textMuted, fontSize = heldSize(MORE_DIGITS)),
+                    style = AppTheme.text.captionStrong.copy(
+                        color = colors.textMuted,
+                        fontSize = heldSize(MORE_DIGITS),
+                    ),
                     maxLines = 1,
                 )
             }

@@ -12,6 +12,7 @@ kotlin {
             api(project(":core:realtime")) // the live's part is built over the seam's schedule
             api(project(":core:live")) // a live's id and how it repeats, in the rules' own words
             api(libs.kotlinx.datetime) // the time zone the lives' hours are said in is part of the state
+            api(libs.kotlinx.coroutines.core) // the minute's beat the lives' schedule is given is a Flow
             implementation(project(":core:platform")) // the phone's leave to notify, asked before «ذكّرني»
         }
         commonTest.dependencies {

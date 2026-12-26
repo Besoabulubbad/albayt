@@ -45,7 +45,8 @@ internal val liveSnapshots = listOf(
     SnapshotCase("dhikr_liveLater") { Live(LivePart.Known(emptyList(), listOf(dawn, later), now, zone)) },
     // On air with nothing to come, a reciter with no name and a surah the bundled text does not name.
     SnapshotCase("dhikr_liveOnAirAlone") {
-        Live(LivePart.Known(listOf(evening.copy(reciter = null, announced = Announced.Surah(null))), emptyList(), now, zone))
+        val unnamed = evening.copy(reciter = null, announced = Announced.Surah(null))
+        Live(LivePart.Known(listOf(unnamed), emptyList(), now, zone))
     },
     // Nothing on air and nothing announced (the map of stage 5, point 44).
     SnapshotCase("dhikr_liveNone", fullMatrix = true) { Live(LivePart.Known(emptyList(), emptyList(), now, zone)) },
@@ -68,9 +69,12 @@ internal val liveSnapshots = listOf(
 
     // «مواعيد البث»: every live, on air first; then its other states.
     SnapshotCase("liveSchedule", fullMatrix = true, screen = SnapshotScreen.Page) {
-        Schedule(LivePart.Known(listOf(evening), listOf(dawn.copy(reminded = true), monday, friday, later, range), now, zone))
+        val coming = listOf(dawn.copy(reminded = true), monday, friday, later, range)
+        Schedule(LivePart.Known(listOf(evening), coming, now, zone))
     },
-    SnapshotCase("liveSchedule_empty", fullMatrix = true) { Schedule(LivePart.Known(emptyList(), emptyList(), now, zone)) },
+    SnapshotCase("liveSchedule_empty", fullMatrix = true) {
+        Schedule(LivePart.Known(emptyList(), emptyList(), now, zone))
+    },
     SnapshotCase("liveSchedule_offline", fullMatrix = true) { Schedule(LivePart.Unknown(Cause.Offline)) },
     SnapshotCase("liveSchedule_service") { Schedule(LivePart.Unknown(Cause.Service)) },
     SnapshotCase("liveSchedule_notifyOff") {
@@ -133,7 +137,8 @@ private val range = dawn.copy(
     at = now + 20.days,
     repeat = Repeat.Once,
 )
-private val soon = dawn.copy(id = LiveId("soon"), title = "تلاوة المساء", at = now + 8.minutes, repeat = Repeat.Once, soon = true)
+private val soon =
+    dawn.copy(id = LiveId("soon"), title = "تلاوة المساء", at = now + 8.minutes, repeat = Repeat.Once, soon = true)
 private val coming = LivePart.Known(emptyList(), listOf(dawn, monday, friday), now, zone)
 
 @Composable

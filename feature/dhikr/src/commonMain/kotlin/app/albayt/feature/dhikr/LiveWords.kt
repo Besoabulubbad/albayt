@@ -93,7 +93,13 @@ internal fun announcedLine(announced: Announced, format: AppFormatter): String? 
  * whose hour is near says «يبدأ بعد قليل» in that place, on the card and in a row.
  */
 @Composable
-internal fun comingLine(live: LiveToCome, now: Instant, zone: TimeZone, format: AppFormatter, withAway: Boolean): String {
+internal fun comingLine(
+    live: LiveToCome,
+    now: Instant,
+    zone: TimeZone,
+    format: AppFormatter,
+    withAway: Boolean,
+): String {
     val at = live.at?.let { liveWhen(it, now, zone) }
     val hour = if (at == null) {
         stringResource(Res.string.live_no_hour)
@@ -140,7 +146,8 @@ internal fun repeatLine(repeat: Repeat, format: AppFormatter): String? = when (r
 
 /** How many listen, as a screen reader hears the card's number («١٬٤٢٠ يستمعون»). */
 @Composable
-internal fun listenersSaid(count: Int, format: AppFormatter): String = pluralString(LISTENERS, count, format.number(count))
+internal fun listenersSaid(count: Int, format: AppFormatter): String =
+    pluralString(LISTENERS, count, format.number(count))
 
 private fun DayOfWeek.word(): StringResource = when (this) {
     DayOfWeek.MONDAY -> Res.string.live_monday

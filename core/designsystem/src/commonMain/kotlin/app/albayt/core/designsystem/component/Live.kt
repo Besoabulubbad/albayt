@@ -293,7 +293,11 @@ fun ReciterStrip(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = STRIP)
-            .border(if (strong) Border.strong else Border.hairline, if (strong) colors.accentInk else colors.lineSoft, shape)
+            .border(
+                width = if (strong) Border.strong else Border.hairline,
+                color = if (strong) colors.accentInk else colors.lineSoft,
+                shape = shape,
+            )
             .padding(horizontal = Space.s12, vertical = Space.s10),
         verticalArrangement = Arrangement.Center,
     ) {
@@ -430,7 +434,11 @@ fun LiveBottomRow(round: @Composable () -> Unit, wide: @Composable () -> Unit, m
             round()
         }
     } else {
-        Row(frame, horizontalArrangement = Arrangement.spacedBy(Space.s8), verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = frame,
+            horizontalArrangement = Arrangement.spacedBy(Space.s8),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             round()
             Box(Modifier.weight(1f), propagateMinConstraints = true) { wide() }
         }

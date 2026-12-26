@@ -2,7 +2,6 @@ package app.albayt.feature.dhikr
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -73,15 +72,17 @@ import org.jetbrains.compose.resources.stringResource
 /**
  * The live's part of ذِكر, under the two cards (design v10 W2, W2b, W2c, E3), by what the schedule says:
  *
- * | The schedule | What stands here |
- * |---|---|
- * | not here: a build with no service | nothing, as the page has been |
- * | on its way | nothing at first, then grey blocks in the part's shape |
- * | a live on air (W2) | «البث المباشر» with the pill «مباشر الآن»; the live's card; then «القادم» with «الكل» and the next live as a row with its bell |
- * | none on air, one to come (W2b) | «البث القادم» and the live's card with «ذكّرني»; then «هذا الأسبوع» with «الكل» and the week's other lives as rows |
- * | none on air and none to come | «البث المباشر» and a card that says so |
- * | not known, no connection (E3) | «البث المباشر», «لا نعرف مواعيد البث دون اتصال», «أعد المحاولة» |
- * | not known, another cause | «البث المباشر», «تعذّرت معرفة مواعيد البث» with the cause's own line and its button |
+ * - **Not here** (a build with no service): nothing, as the page has been.
+ * - **On its way:** nothing at first, then grey blocks in the part's shape.
+ * - **A live on air (W2):** «البث المباشر» with the pill «مباشر الآن»; the live's card; then «القادم» with «الكل», and
+ *   the next live as a row with its bell.
+ * - **None on air, one to come (W2b):** «البث القادم» and that live's card with «ذكّرني»; then «هذا الأسبوع» with
+ *   «الكل», and the week's other lives as rows.
+ * - **None on air and none to come:** «البث المباشر», and a card that says so.
+ * - **Not known, no connection (E3):** «البث المباشر», «لا نعرف مواعيد البث دون اتصال», «أعد المحاولة».
+ * - **Not known, another cause:** «البث المباشر», «تعذّرت معرفة مواعيد البث» with the cause's own line and its button.
+ *
+ * And, whatever the schedule says:
  *
  * - **The live's card has no way in yet.** «استمع» and «انضم للبث» lead to the live's sound and its own screen,
  *   which come with the next pieces: a button that leads nowhere is not drawn, and the card says «الاستماع والدخول
