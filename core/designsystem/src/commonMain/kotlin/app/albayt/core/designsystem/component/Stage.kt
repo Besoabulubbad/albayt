@@ -44,12 +44,12 @@ import org.jetbrains.compose.resources.stringResource
 class StagePerson(val name: String, val picture: Int? = null)
 
 /**
- * The stage as a strip (the board's `.stg`; L3a): who speaks now at its start, a circle of 40 with the speaker's
- * ring, their name in `label` over one [line] in `meta` («يقرأ الآن», «يتحدث الآن»); then up to four of the
+ * The stage as a strip (the board's `.stg`; L3a): who speaks now at its start, a circle of 40, their name in `label` over one [line] in `meta` («يقرأ الآن», «يتحدث الآن»); then up to four of the
  * [others] as circles of 32 that overlap by 8; then [more] («+٤») in a circle of its own when the stage holds more.
  * It is at least 48 high and keeps 16 from the screen's sides, with 10 under it.
  *
- * - **[heard]:** the four bars of a sound stand after the line while the speaker is heard.
+ * - **[heard]:** the speaker's ring, and the four bars of a sound after the line, while the speaker is heard. A
+ *   stage nobody is heard on (the reciter is away) has neither.
  * - **[quiet]:** the others are drawn muted (`.avs.mt`): "during the recitation only the reciter is heard" (L3a).
  * - **[compact]** (`.stg.two`; L4b, with the keyboard up): one outlined pill, 44 high, with no line under the name.
  * - **From large text (150%)** the others go under the speaker, in from the start by the speaker's circle and its
@@ -103,7 +103,7 @@ fun StageStrip(
                 Modifier.padding(if (compact) Space.s2 else Space.s4),
                 speaker.picture,
                 if (compact) PersonCircleSize.Small else PersonCircleSize.Medium,
-                speaking = true,
+                speaking = heard,
             )
             Column(Modifier.weight(1f)) {
                 BasicText(

@@ -147,7 +147,8 @@ class LivePiecesTest {
         assertEquals(UNDO, does, "a screen reader is told what a press on the chosen button does")
 
         enabled = false
-        compose.onNode(hasText(REMINDED) and button).assertIsNotEnabled().performClick()
+        compose.onNode(button).assertIsNotEnabled()
+        compose.onNodeWithText(REMINDED).performClick()
         assertEquals(2, pressed, "a button that is busy does nothing")
     }
 

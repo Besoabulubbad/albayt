@@ -29,11 +29,13 @@ import app.albayt.core.designsystem.resources.ic_circle_alert
 import app.albayt.core.designsystem.resources.ic_clock
 import app.albayt.core.designsystem.resources.ic_copy
 import app.albayt.core.designsystem.resources.ic_download
+import app.albayt.core.designsystem.resources.ic_ear
 import app.albayt.core.designsystem.resources.ic_ellipsis
 import app.albayt.core.designsystem.resources.ic_ellipsis_vertical
 import app.albayt.core.designsystem.resources.ic_external_link
 import app.albayt.core.designsystem.resources.ic_eye
 import app.albayt.core.designsystem.resources.ic_flag
+import app.albayt.core.designsystem.resources.ic_hand
 import app.albayt.core.designsystem.resources.ic_info
 import app.albayt.core.designsystem.resources.ic_layers
 import app.albayt.core.designsystem.resources.ic_lightbulb
@@ -62,6 +64,7 @@ import app.albayt.core.designsystem.resources.ic_shield
 import app.albayt.core.designsystem.resources.ic_skip_back
 import app.albayt.core.designsystem.resources.ic_skip_forward
 import app.albayt.core.designsystem.resources.ic_sliders_horizontal
+import app.albayt.core.designsystem.resources.ic_square
 import app.albayt.core.designsystem.resources.ic_sun
 import app.albayt.core.designsystem.resources.ic_target
 import app.albayt.core.designsystem.resources.ic_timer
