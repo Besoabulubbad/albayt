@@ -3,6 +3,7 @@ package app.albayt.core.update
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import app.albayt.core.common.net
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -25,7 +26,8 @@ internal class UpdatedReceiver : BroadcastReceiver() {
         // Android may still be taking away the notifications of the app it replaced, this one with them: the
         // notice is looked at once more, and Android is asked to keep the process until then.
         val held: PendingResult? = goAsync()
-        CoroutineScope(parts.dispatchers.default).launch {
+        // Under the net: a second look that fails is reported, and does not end the app.
+        CoroutineScope(parts.dispatchers.default + net()).launch {
             try {
                 delay(LOOK_AGAIN)
                 parts.notifications.doneStill()
