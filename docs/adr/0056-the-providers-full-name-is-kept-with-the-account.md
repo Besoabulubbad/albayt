@@ -1,8 +1,8 @@
 # 0056 — The provider's full name is kept with the account, so that a search finds it
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-26
-- **Deciders:** the owner; written by engineering from his answer as the main session passed it on
+- **Deciders:** the owner
 - **Tags:** accounts, privacy, firebase
 - **Amends:** [0054](0054-accounts-roles-and-live-reminders-on-firebase.md) (what an account's record holds)
 
@@ -10,7 +10,7 @@
 
 ADR 0054 lists an account's record: the name the person chose, the picture's number, the account number, the day it was made. It says that "nothing else about a person is kept that the screens do not show them". The owner's page finds a person "by the name people see, the full name, the account number, or the whole email" ([realtime.md](../specs/realtime.md)), and shows the full name to the roles the rules name. The full name comes from Google or Apple and Firebase Authentication keeps it by itself; Authentication cannot be searched by a name. The plan of the accounts' trial asked what to do with it ([accounts-on-firebase.md](../research/accounts-on-firebase.md), open question 3). On 26 December 2026 the owner answered, as it reached engineering: keep it, give it its row in «ما نحفظه عنك», and it may be copied into the database so that a search finds it.
 
-This ADR is **proposed**: engineering did not hear the answer itself. Whoever did marks it accepted, or corrects it.
+Accepted on 26 December 2026. The owner first said "3 yes keep full name" to a summary that wrongly said only owners would see it; told of the slip and asked again who sees it, he answered: "owners and top moderators".
 
 ## Decision drivers
 
@@ -26,7 +26,7 @@ This ADR is **proposed**: engineering did not hear the answer itself. Whoever di
 
 ## Decision outcome
 
-**Proposed: option 1.**
+**Chosen: option 1.**
 
 - **The account's record gains two fields:** `fullName`, as the provider gave it and kept as the rules keep any name; and `fullNameKey`, the same without its letters' case, which is what a search looks for. A provider that gives no name leaves both empty.
 - **The record is read by its person alone,** as before. No other document holds a full name.
@@ -34,7 +34,7 @@ This ADR is **proposed**: engineering did not hear the answer itself. Whoever di
 - **It is found whole or not at all:** by the whole full name, whatever its letters' case; never by a part of it.
 - **It goes with the account:** deleting the account deletes the record, and the name with it.
 - **«ما نحفظه عنك» gains a row** for it, which says who sees it. The row is built with the app's side.
-- **Who is shown it stays the rules' to say** (`seesFullNames` of `:core:live`): an owner and a «مشرف أول», as [ADR 0041](0041-round-2-and-the-apps-own-update.md) decided. **Open:** the answer as it reached engineering says "shown to owners only". If that is meant as said, `seesFullNames` becomes the owners' alone and ADR 0041 is amended by the acceptance of this one; the functions follow the rule and need no change. The row's words wait on it.
+- **Who is shown it stays the rules' to say** (`seesFullNames` of `:core:live`): an owner and a «مشرف أول», as [ADR 0041](0041-round-2-and-the-apps-own-update.md) decided. The owner confirmed this on 26 December 2026 ("owners and top moderators"), so ADR 0041 stands as it is. The row in «ما نحفظه عنك» says so: «الاسم الكامل» with «يراه الملّاك والمشرف الأول».
 
 ### Consequences
 
