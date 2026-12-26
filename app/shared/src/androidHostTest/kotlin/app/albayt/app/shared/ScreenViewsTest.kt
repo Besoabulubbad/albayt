@@ -10,6 +10,10 @@ import app.albayt.core.navigation.AccountKey
 import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.HomeKey
+import app.albayt.core.navigation.HouseAccountsKey
+import app.albayt.core.navigation.HouseKey
+import app.albayt.core.navigation.HousePersonKey
+import app.albayt.core.navigation.HouseRecordKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.MoonMonthKey
 import app.albayt.core.navigation.MoonRemindersKey
@@ -101,7 +105,7 @@ class ScreenViewsTest {
 
     @Test
     fun the_radios_settings_opened_from_the_settings_are_the_radios_page_reached_from_there() {
-        assertEquals("radio", screenName(RadioSettingsKey).code)
+        assertEquals("radio", screenName(RadioSettingsKey)?.code)
         views.moved(listOf(HomeKey, AccountKey, SettingsKey))
         views.moved(listOf(HomeKey, AccountKey, SettingsKey, RadioSettingsKey))
         assertEquals("screen_view{screen_name=radio, from=settings}", sent.events.last())
@@ -184,7 +188,7 @@ class ScreenViewsTest {
         views.moved(listOf(HomeKey, QuranHubKey))
         views.moved(listOf(HomeKey, QuranHubKey, CollectionKey("c")))
         views.moved(listOf(HomeKey, QuranHubKey, CollectionKey("c"), NoteKey(67, 3, 3)))
-        assertEquals("note", screenName(NoteKey(67, 1, 5)).code)
+        assertEquals("note", screenName(NoteKey(67, 1, 5))?.code)
         assertEquals(
             listOf(
                 "screen_view{screen_name=note, from=index}",
@@ -208,8 +212,8 @@ class ScreenViewsTest {
 
     @Test
     fun dhikr_and_the_radios_own_page_are_counted_under_the_plans_names_with_the_door_each_was_reached_through() {
-        assertEquals("dhikr", screenName(DhikrKey).code)
-        assertEquals("radio", screenName(RadioKey).code)
+        assertEquals("dhikr", screenName(DhikrKey)?.code)
+        assertEquals("radio", screenName(RadioKey)?.code)
 
         // The main page's row opens ذِكر; the card's words open the radio's page; Back walks out the same way.
         views.moved(listOf(HomeKey))
@@ -290,8 +294,8 @@ class ScreenViewsTest {
 
     @Test
     fun settings_and_the_account_have_their_own_names() {
-        assertEquals("settings", screenName(SettingsKey).code)
-        assertEquals("account", screenName(AccountKey).code)
+        assertEquals("settings", screenName(SettingsKey)?.code)
+        assertEquals("account", screenName(AccountKey)?.code)
     }
 
     /**
@@ -299,10 +303,32 @@ class ScreenViewsTest {
      * for an account; the pictures have a name of their own; the rules had theirs.
      */
     @Test
+    fun the_owners_pages_have_no_name_and_nothing_is_sent_from_them() {
+        val pages = listOf(HouseKey, HouseAccountsKey, HousePersonKey("48217730"), HouseRecordKey)
+        pages.forEach { assertNull(screenName(it), "$it") }
+
+        val views = ScreenViews(Analytics(sent))
+        views.moved(listOf(HomeKey, AccountKey, SettingsKey))
+        val before = sent.events.toList()
+        // Into the owner's page, through it and back inside it: no screen is counted.
+        views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey))
+        views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey, HouseAccountsKey))
+        views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey, HouseAccountsKey, HousePersonKey("48217730")))
+        views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey, HouseAccountsKey))
+        views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey))
+        views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey, HouseRecordKey))
+        views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey))
+        assertEquals(before, sent.events)
+        // Back out of it, to a screen that has a name: the way back, which names no screen.
+        views.moved(listOf(HomeKey, AccountKey, SettingsKey))
+        assertEquals(before + "screen_view{screen_name=settings, from=back}", sent.events)
+    }
+
+    @Test
     fun the_pages_of_an_account_have_their_names_and_the_sign_in_is_counted_as_reached_from_the_main_page() {
-        assertEquals("sign_in", screenName(SignInKey).code)
-        assertEquals("picture", screenName(PictureKey).code)
-        assertEquals("rules", screenName(RulesKey).code)
+        assertEquals("sign_in", screenName(SignInKey)?.code)
+        assertEquals("picture", screenName(PictureKey)?.code)
+        assertEquals("rules", screenName(RulesKey)?.code)
 
         val views = ScreenViews(Analytics(sent))
         views.moved(listOf(HomeKey))

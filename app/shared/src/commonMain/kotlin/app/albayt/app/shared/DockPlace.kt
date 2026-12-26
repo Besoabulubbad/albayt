@@ -8,6 +8,10 @@ import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.DownloadsKey
 import app.albayt.core.navigation.HomeKey
+import app.albayt.core.navigation.HouseAccountsKey
+import app.albayt.core.navigation.HouseKey
+import app.albayt.core.navigation.HousePersonKey
+import app.albayt.core.navigation.HouseRecordKey
 import app.albayt.core.navigation.MoonCrescentKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.MoonMomentsKey
@@ -90,6 +94,11 @@ private fun recitationsDockShowsOn(key: AppNavKey): Boolean = when (key) {
     SignInKey -> false
     PictureKey -> false
     RulesKey -> false
+    // The owner's page («إدارة البيت», O2 to O5): pages of الإعدادات.
+    HouseKey -> false
+    HouseAccountsKey -> false
+    is HousePersonKey -> false
+    HouseRecordKey -> false
     SettingsKey -> false
     SettingsAppearanceKey -> false
     SettingsTextFormKey -> false
@@ -133,6 +142,11 @@ private fun radiosDockShowsOn(key: AppNavKey): Boolean = when (key) {
     SignInKey -> false
     PictureKey -> false
     RulesKey -> false
+    // The owner's page («إدارة البيت», O2 to O5): pages of الإعدادات.
+    HouseKey -> false
+    HouseAccountsKey -> false
+    is HousePersonKey -> false
+    HouseRecordKey -> false
     SettingsKey -> false
     SettingsAppearanceKey -> false
     SettingsTextFormKey -> false

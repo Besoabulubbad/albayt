@@ -17,6 +17,7 @@ class NavigationTest {
         HomeKey, MoonKey, MoonMonthKey, MoonCrescentKey, MoonMomentsKey, MoonSunKey, MoonWhyKey, MoonNowKey,
         MoonRemindersKey, AccountKey, SettingsKey, SettingsAppearanceKey, SettingsTextFormKey, SettingsMoonKey,
         AboutKey, SourcesKey, WhatWeKeepKey, SignInKey, PictureKey, RulesKey,
+        HouseKey, HouseAccountsKey, HousePersonKey("48217730"), HouseRecordKey,
         QuranHubKey,
         MushafKey(), MushafKey(page = 44), MushafKey(verseKey = "16:90"),
         MushafSearchKey(), MushafSearchKey("صبر"), MushafSearchKey(from = SearchDoor.Index),
