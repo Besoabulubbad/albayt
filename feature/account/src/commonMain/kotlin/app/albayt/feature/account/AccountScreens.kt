@@ -32,6 +32,7 @@ import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.live.RequestState
 import app.albayt.core.live.Role
 import app.albayt.core.live.deleteRefusal
 import app.albayt.core.platform.AppVersion
@@ -59,6 +60,14 @@ import app.albayt.feature.account.resources.account_sign_out
 import app.albayt.feature.account.resources.account_since
 import app.albayt.feature.account.resources.account_title
 import app.albayt.feature.account.resources.keep_title
+import app.albayt.feature.account.resources.reciting_ask
+import app.albayt.feature.account.resources.reciting_ask_about
+import app.albayt.feature.account.resources.reciting_row_accepted
+import app.albayt.feature.account.resources.reciting_row_declined
+import app.albayt.feature.account.resources.reciting_row_sent
+import app.albayt.feature.account.resources.reciting_row_talked
+import app.albayt.feature.account.resources.reciting_row_writing
+import app.albayt.feature.account.resources.reciting_title
 import app.albayt.feature.account.resources.month_1
 import app.albayt.feature.account.resources.month_10
 import app.albayt.feature.account.resources.month_11
@@ -147,7 +156,7 @@ fun AccountScreen(
         Page(stringResource(Res.string.account_title), { onIntent(AccountIntent.Back) }, Modifier) {
             when (val who = state.who) {
                 is AccountWho.Visitor -> VisitorRows(who, onIntent)
-                is AccountWho.Member -> if (who.name != null) MemberPage(who, who.name, onIntent)
+                is AccountWho.Member -> if (who.name != null) MemberPage(who, who.name, state.reciting, onIntent)
             }
         }
         Copied(state.copied, onIntent)
@@ -178,7 +187,12 @@ private fun VisitorRows(who: AccountWho.Visitor, onIntent: (AccountIntent) -> Un
 
 /** The account's head (A1, A1b), the rows under it, and خروج alone, as the board draws it. */
 @Composable
-private fun MemberPage(who: AccountWho.Member, name: String, onIntent: (AccountIntent) -> Unit) {
+private fun MemberPage(
+    who: AccountWho.Member,
+    name: String,
+    reciting: RecitingRow?,
+    onIntent: (AccountIntent) -> Unit,
+) {
     val format = formatter()
     val number = who.number.toLongOrNull()?.let(format::digits) ?: who.number
     AccountHead(
@@ -195,6 +209,7 @@ private fun MemberPage(who: AccountWho.Member, name: String, onIntent: (AccountI
         picture = HeadAct(stringResource(Res.string.account_picture)) { onIntent(AccountIntent.OpenPicture) },
         edit = HeadAct(stringResource(Res.string.account_edit)) { onIntent(AccountIntent.Edit) },
     )
+    RecitingRow(reciting, onIntent)
     PlacesRows(rules = true, onIntent, Modifier.padding(bottom = Space.s8))
     RowList {
         ListRow(
@@ -211,6 +226,34 @@ private fun MemberPage(who: AccountWho.Member, name: String, onIntent: (AccountI
                 onClick = { onIntent(AccountIntent.AskDelete) },
             )
         }
+    }
+}
+
+/**
+ * The row of the request to become a reciter (ADR 0054), in a list of its own over the places: «اطلب أن تتلو» for a
+ * member with no request, and «طلبك أن تتلو» with where it stands for a person who has one.
+ */
+@Composable
+private fun RecitingRow(row: RecitingRow?, onIntent: (AccountIntent) -> Unit) {
+    if (row == null) return
+    val (title, line) = when (row) {
+        RecitingRow.Ask -> Res.string.reciting_ask to Res.string.reciting_ask_about
+        is RecitingRow.Mine -> Res.string.reciting_title to when (row.state) {
+            RequestState.BeingWritten, RequestState.TakenBack -> Res.string.reciting_row_writing
+            RequestState.Sent -> Res.string.reciting_row_sent
+            RequestState.InConversation -> Res.string.reciting_row_talked
+            RequestState.Accepted -> Res.string.reciting_row_accepted
+            RequestState.Declined -> Res.string.reciting_row_declined
+        }
+    }
+    RowList(Modifier.padding(bottom = Space.s8)) {
+        ListRow(
+            title = stringResource(title),
+            subtitle = stringResource(line),
+            icon = AppIcon.Reciter,
+            trailing = RowTrailing.Chevron,
+            onClick = { onIntent(AccountIntent.OpenReciting) },
+        )
     }
 }
 

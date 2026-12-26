@@ -55,6 +55,13 @@ import app.albayt.feature.account.resources.record_ownership_given
 import app.albayt.feature.account.resources.record_ownership_taken
 import app.albayt.feature.account.resources.record_taken
 import app.albayt.feature.account.resources.record_top_owner
+import app.albayt.feature.account.resources.requests_title
+import app.albayt.feature.account.resources.requests_waiting_few
+import app.albayt.feature.account.resources.requests_waiting_many
+import app.albayt.feature.account.resources.requests_waiting_one
+import app.albayt.feature.account.resources.requests_waiting_other
+import app.albayt.feature.account.resources.requests_waiting_two
+import app.albayt.feature.account.resources.requests_waiting_zero
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -111,6 +118,11 @@ fun HouseScreen(state: HouseUiState, onIntent: (HouseIntent) -> Unit, modifier: 
                     onClick = { onIntent(HouseIntent.OpenAccounts) },
                 )
             }
+            if (state.requests != null) {
+                RowList(Modifier.padding(bottom = Space.s8)) {
+                    RequestsRow(state.requests, format) { onIntent(HouseIntent.OpenRequests) }
+                }
+            }
             RowList {
                 ListRow(
                     title = stringResource(Res.string.house_record),
@@ -125,6 +137,31 @@ fun HouseScreen(state: HouseUiState, onIntent: (HouseIntent) -> Unit, modifier: 
         }
     }
 }
+
+/**
+ * «طلبات التلاوة» (ADR 0054): the requests to become a reciter, with how many wait for an answer: «لا طلب ينتظر
+ * ردًّا», «طلب واحد ينتظر ردًّا», «٣ طلبات تنتظر ردًّا». A row of «إدارة البيت» for an owner, and of الإعدادات for
+ * a «مشرف أول», who has no such page.
+ */
+@Composable
+internal fun RequestsRow(waiting: Int, format: AppFormatter, onOpen: () -> Unit) {
+    ListRow(
+        title = stringResource(Res.string.requests_title),
+        subtitle = pluralString(Waiting, waiting, format.number(waiting)),
+        icon = AppIcon.Reciter,
+        trailing = RowTrailing.Chevron,
+        onClick = onOpen,
+    )
+}
+
+private val Waiting = Plural(
+    Res.string.requests_waiting_zero,
+    Res.string.requests_waiting_one,
+    Res.string.requests_waiting_two,
+    Res.string.requests_waiting_few,
+    Res.string.requests_waiting_many,
+    Res.string.requests_waiting_other,
+)
 
 @Composable
 private fun accountsLine(accounts: AccountsCount, format: AppFormatter): String {

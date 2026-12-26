@@ -20,10 +20,24 @@ data class RequestForm(
     val recitedBefore: String = "",
     val suitableTimes: String = "",
     val timeZone: String = "",
-)
+) {
+    companion object {
+        /** The longest one answer may be. The service's own guard against a flood; a page keeps its fields to it. */
+        const val LONGEST_ANSWER = 2000
+    }
+}
 
-/** One line of a request's conversation. Text only. */
-data class Said(val by: PersonId, val text: String, val at: Moment)
+/**
+ * One line of a request's conversation. Text only. It says which side wrote it, and not who: [byThePerson] for the
+ * request's own person, and otherwise one of those who answer. So nothing in a conversation names anyone, and an
+ * account that is deleted leaves nothing of itself in another person's request.
+ */
+data class Said(val byThePerson: Boolean, val text: String, val at: Moment) {
+    companion object {
+        /** The longest one line may be, and the sentence of a decline with it. */
+        const val LONGEST = 1000
+    }
+}
 
 /**
  * A request with everything of it: where it stands ([request]), whose it is, what was written, and its one
@@ -41,8 +55,15 @@ data class RequestPage(
 /**
  * [mine] is the person's own request, or null when they have none. [toAnswer] are the requests this person may
  * answer, newest first, or null for someone who answers none (anyone but an owner and a «مشرف أول»).
+ *
+ * [served]: somebody is signed in, to a service that keeps requests. False in a build with no service and for a
+ * visitor, to whom nothing of a request is offered: "the app says only what is true of its build" (ADR 0048).
  */
-data class RequestsState(val mine: RequestPage? = null, val toAnswer: List<RequestPage>? = null)
+data class RequestsState(
+    val mine: RequestPage? = null,
+    val toAnswer: List<RequestPage>? = null,
+    val served: Boolean = false,
+)
 
 /**
  * The request to become a reciter: written, sent, taken back; its conversation; its answer; and the room its
@@ -50,6 +71,13 @@ data class RequestsState(val mine: RequestPage? = null, val toAnswer: List<Reque
  */
 interface RecitingRequests {
     val state: StateFlow<RequestsState>
+
+    /**
+     * Asks the service again for what is so now: an answer, a new message, a new request to answer. A page asks it
+     * as it opens, since nothing tells a phone of any of them yet; a service that sends its state by itself answers
+     * at once. What was known stays when it cannot be asked.
+     */
+    suspend fun refresh(): Answer<Unit, RequestRefusal>
 
     /** Begins a request, with nothing written yet. */
     suspend fun begin(): Answer<RequestPage, RequestRefusal>

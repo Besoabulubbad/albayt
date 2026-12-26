@@ -226,6 +226,11 @@ internal class StandInRequests(
         }
     }
 
+    /** The stand-in shows every phone the house as it is: there is nothing to fetch, only somebody to be. */
+    override suspend fun refresh(): Answer<Unit, RequestRefusal> = service.asked(phone) {
+        if (me().role.signedIn) Answer.Done(Unit) else Answer.Refused(RequestRefusal.NeedsAccount)
+    }
+
     override suspend fun begin(): Answer<RequestPage, RequestRefusal> = service.asked(phone) {
         val me = me().id
         // A request that was answered is over; a new one begins with nothing of it.
@@ -267,7 +272,7 @@ internal class StandInRequests(
         if (words.isEmpty()) {
             Answer.Failed(Cause.Unexpected)
         } else {
-            step(of, RequestAsk.Write) { it.copy(conversation = it.conversation + Said(me().id, words, now)) }
+            step(of, RequestAsk.Write) { it.copy(conversation = it.conversation + Said(me().id == of, words, now)) }
         }
     }
 

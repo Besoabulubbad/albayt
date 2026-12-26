@@ -8,6 +8,7 @@ import app.albayt.core.navigation.HouseAccountsKey
 import app.albayt.core.navigation.HouseRecordKey
 import app.albayt.core.realtime.House
 import app.albayt.core.realtime.NoService
+import app.albayt.core.realtime.RecitingRequests
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SignInProvider
 import app.albayt.core.realtime.standin.Cast
@@ -35,9 +36,10 @@ class HouseViewModelTest {
     private val house = StandInHouse()
     private val clock = HouseClock(house)
 
-    private fun page(session: Session, service: House) = HouseViewModel(session, service, clock)
+    private fun page(session: Session, service: House, requests: RecitingRequests = NoService.requests) =
+        HouseViewModel(session, service, clock, requests)
 
-    private fun page(phone: StandInPhone) = page(phone.session, phone.house)
+    private fun page(phone: StandInPhone) = page(phone.session, phone.house, phone.requests)
 
     private fun TestScope.settle() = testScheduler.advanceUntilIdle()
 
@@ -140,7 +142,7 @@ class HouseViewModelTest {
                 val house = StandInHouse()
                 val phone = house.phoneOf(Cast.owner)
                 house.failWith(cause)
-                val page = HouseViewModel(phone.session, phone.house, HouseClock(house))
+                val page = HouseViewModel(phone.session, phone.house, HouseClock(house), phone.requests)
                 settle()
                 assertEquals(AccountsCount.Unknown(Problem.of(cause)), page.state.value.accounts, "$cause")
                 assertNull(page.state.value.closed, "$cause: a failure closes nothing")

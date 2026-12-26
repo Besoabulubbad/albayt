@@ -12,6 +12,8 @@ import app.albayt.core.navigation.HouseAccountsKey
 import app.albayt.core.navigation.HouseKey
 import app.albayt.core.navigation.HousePersonKey
 import app.albayt.core.navigation.HouseRecordKey
+import app.albayt.core.navigation.HouseRequestKey
+import app.albayt.core.navigation.HouseRequestsKey
 import app.albayt.core.navigation.MoonCrescentKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.MoonMomentsKey
@@ -27,6 +29,7 @@ import app.albayt.core.navigation.PictureKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.RadioSettingsKey
+import app.albayt.core.navigation.RecitingRequestKey
 import app.albayt.core.navigation.RulesKey
 import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsKey
@@ -99,6 +102,10 @@ private fun recitationsDockShowsOn(key: AppNavKey): Boolean = when (key) {
     HouseAccountsKey -> false
     is HousePersonKey -> false
     HouseRecordKey -> false
+    // The request to become a reciter, and its answering: pages of حسابي and of «إدارة البيت».
+    RecitingRequestKey -> false
+    HouseRequestsKey -> false
+    is HouseRequestKey -> false
     SettingsKey -> false
     SettingsAppearanceKey -> false
     SettingsTextFormKey -> false
@@ -147,6 +154,10 @@ private fun radiosDockShowsOn(key: AppNavKey): Boolean = when (key) {
     HouseAccountsKey -> false
     is HousePersonKey -> false
     HouseRecordKey -> false
+    // The request to become a reciter, and its answering: pages of حسابي and of «إدارة البيت».
+    RecitingRequestKey -> false
+    HouseRequestsKey -> false
+    is HouseRequestKey -> false
     SettingsKey -> false
     SettingsAppearanceKey -> false
     SettingsTextFormKey -> false

@@ -1,6 +1,7 @@
 package app.albayt.feature.account
 
 import app.albayt.core.common.Problem
+import app.albayt.core.live.RequestState
 import app.albayt.core.live.Role
 import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.realtime.SignInProvider
@@ -71,8 +72,21 @@ data class LeaveSheet(val busy: Boolean = false, val failed: Problem? = null)
 data class DeleteSheet(val busy: Boolean = false, val failed: Problem? = null, val refused: Boolean = false)
 
 /**
+ * The row of حسابي that leads to the person's request to become a reciter (ADR 0054). A member with no request is
+ * offered to ask; a person who has one, answered or not, is shown where it stands. Nobody else has the row.
+ */
+sealed interface RecitingRow {
+    /** «اطلب أن تتلو». */
+    data object Ask : RecitingRow
+
+    /** «طلبك أن تتلو», with where it stands. */
+    data class Mine(val state: RequestState) : RecitingRow
+}
+
+/**
  * حسابي (design v10 A1, A1b; A4, A4b and the «عدّل» sheet over it). At most one sheet is open: [signIn], [naming],
- * [leaving] or [deleting]. [copied] says that the account's number was just copied.
+ * [leaving] or [deleting]. [copied] says that the account's number was just copied. [reciting] is the row of the
+ * request to recite, for a person who has one.
  */
 data class AccountUiState(
     val who: AccountWho,
@@ -81,6 +95,7 @@ data class AccountUiState(
     val leaving: LeaveSheet? = null,
     val deleting: DeleteSheet? = null,
     val copied: Boolean = false,
+    val reciting: RecitingRow? = null,
 ) : UiState
 
 sealed interface AccountIntent : UiIntent {
@@ -91,6 +106,9 @@ sealed interface AccountIntent : UiIntent {
 
     /** «ما نحفظه عنك», from the sign-in sheet's last line. */
     data object OpenWhatWeKeep : AccountIntent
+
+    /** The row «اطلب أن تتلو», or «طلبك أن تتلو». */
+    data object OpenReciting : AccountIntent
 
     /** A press on the head's circle, or on the row «صورتك» of the «عدّل» sheet (A1c). */
     data object OpenPicture : AccountIntent

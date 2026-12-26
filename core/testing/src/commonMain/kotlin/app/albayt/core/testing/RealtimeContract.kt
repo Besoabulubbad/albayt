@@ -580,7 +580,13 @@ private val requestPromises = listOf(
         member.requests.say(me, "مساء الجمعة").done()
         val conversation = assertNotNull(member.requests.state.value.mine).conversation
         assertEquals(listOf("متى يناسبك؟", "مساء الجمعة"), conversation.map { it.text })
-        assertEquals(listOf(senior.me().id, me), conversation.map { it.by })
+        // A line says which side wrote it, and never who.
+        assertEquals(listOf(false, true), conversation.map { it.byThePerson })
+        // Asking again changes nothing that is so, for either side.
+        assertEquals(Answer.Done(Unit), member.requests.refresh())
+        assertEquals(Answer.Done(Unit), senior.requests.refresh())
+        assertEquals(conversation, assertNotNull(member.requests.state.value.mine).conversation)
+        assertTrue(member.requests.state.value.served && senior.requests.state.value.served)
         assertEquals(conversation, assertNotNull(senior.requests.state.value.toAnswer).single().conversation)
         // Words with nothing in them are a fault of the app, not a reason of the rules.
         assertEquals(Answer.Failed(Cause.Unexpected), member.requests.say(me, "   "))

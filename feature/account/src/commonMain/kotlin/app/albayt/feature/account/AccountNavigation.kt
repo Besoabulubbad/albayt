@@ -14,9 +14,12 @@ import app.albayt.core.navigation.HouseAccountsKey
 import app.albayt.core.navigation.HouseKey
 import app.albayt.core.navigation.HousePersonKey
 import app.albayt.core.navigation.HouseRecordKey
+import app.albayt.core.navigation.HouseRequestKey
+import app.albayt.core.navigation.HouseRequestsKey
 import app.albayt.core.navigation.MoonRemindersKey
 import app.albayt.core.navigation.Navigator
 import app.albayt.core.navigation.PictureKey
+import app.albayt.core.navigation.RecitingRequestKey
 import app.albayt.core.navigation.RulesKey
 import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsKey
@@ -51,6 +54,10 @@ fun EntryProviderScope<NavKey>.accountEntries(navigator: Navigator, update: Upda
     entry<HouseAccountsKey> { AccountsRoute(navigator) }
     entry<HousePersonKey> { key -> PersonRoute(navigator, key.number) }
     entry<HouseRecordKey> { RecordRoute(navigator) }
+    // The request to become a reciter (ADR 0054): a member's own, and its answering by those who give the role.
+    entry<RecitingRequestKey> { RecitingRequestRoute(navigator) }
+    entry<HouseRequestsKey> { RequestsRoute(navigator) }
+    entry<HouseRequestKey> { key -> RequestAnswerRoute(navigator, key.person) }
     entry<SettingsAppearanceKey> { AppearanceSettingsRoute(navigator) }
     entry<SettingsTextFormKey> { TextFormSettingsRoute(navigator) }
     entry<SettingsMoonKey> { MoonSettingsRoute(navigator) }
@@ -164,6 +171,52 @@ fun RecordRoute(navigator: Navigator, viewModel: RecordViewModel = koinViewModel
     RecordScreen(state, viewModel::onIntent)
 }
 
+/** «طلبك أن تتلو» with its ViewModel and navigation; [RecitingRequestScreen] is the stateless part. */
+@Composable
+fun RecitingRequestRoute(navigator: Navigator, viewModel: RecitingRequestViewModel = koinViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    CollectEffects(viewModel.effects) { effect ->
+        when (effect) {
+            RecitingRequestEffect.Back -> navigator.back()
+        }
+    }
+    // Each time the page comes to the front: nothing tells a phone of an answer or a message yet.
+    LaunchedEffect(viewModel) { viewModel.onIntent(RecitingRequestIntent.Shown) }
+    RecitingRequestScreen(state, viewModel::onIntent, reducedMotion = koinInject<MotionSettings>().reduceMotion)
+}
+
+/** «طلبات التلاوة» with its ViewModel and navigation; [RequestsScreen] is the stateless part. */
+@Composable
+fun RequestsRoute(navigator: Navigator, viewModel: RequestsViewModel = koinViewModel()) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    CollectEffects(viewModel.effects) { effect ->
+        when (effect) {
+            RequestsEffect.Back -> navigator.back()
+            is RequestsEffect.Open -> navigator.goTo(effect.key)
+        }
+    }
+    // Each time the page comes to the front, also on the way back from a request.
+    LaunchedEffect(viewModel) { viewModel.onIntent(RequestsIntent.Shown) }
+    RequestsScreen(state, viewModel::onIntent)
+}
+
+/** One request, for one who answers it; [RequestAnswerScreen] is the stateless part. */
+@Composable
+fun RequestAnswerRoute(
+    navigator: Navigator,
+    person: String,
+    viewModel: RequestAnswerViewModel = koinViewModel { parametersOf(person) },
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    CollectEffects(viewModel.effects) { effect ->
+        when (effect) {
+            RequestAnswerEffect.Back -> navigator.back()
+        }
+    }
+    LaunchedEffect(viewModel) { viewModel.onIntent(RequestAnswerIntent.Shown) }
+    RequestAnswerScreen(state, viewModel::onIntent, reducedMotion = koinInject<MotionSettings>().reduceMotion)
+}
+
 /** الإعدادات with its ViewModel and navigation; [SettingsScreen] is the stateless part. */
 @Composable
 fun SettingsRoute(navigator: Navigator, update: UpdateActions, viewModel: SettingsViewModel = koinViewModel()) {
@@ -234,13 +287,17 @@ fun WhatWeKeepRoute(navigator: Navigator, viewModel: WhatWeKeepViewModel = koinV
  */
 val accountModule: Module = module {
     // حسابي takes whether the sheet «الدخول» is open over it as it opens (its key says so).
-    viewModel { (signIn: Boolean) -> AccountViewModel(signIn, get(), get(), get()) }
+    viewModel { (signIn: Boolean) -> AccountViewModel(signIn, get(), get(), get(), get()) }
     viewModelOf(::PictureViewModel)
     viewModelOf(::HouseViewModel)
     viewModelOf(::AccountsViewModel)
     // A person's page takes the number of the account it is opened for (its key holds it).
     viewModel { (number: String) -> PersonViewModel(number, get(), get()) }
     viewModelOf(::RecordViewModel)
+    viewModelOf(::RecitingRequestViewModel)
+    viewModelOf(::RequestsViewModel)
+    // One request takes whose it is (its key holds it).
+    viewModel { (person: String) -> RequestAnswerViewModel(person, get(), get(), get()) }
     viewModelOf(::SettingsViewModel)
     viewModelOf(::AppearanceSettingsViewModel)
     viewModelOf(::TextFormSettingsViewModel)

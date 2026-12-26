@@ -37,6 +37,7 @@ import app.albayt.core.platform.Reminders
 import app.albayt.core.platform.UpdateState
 import app.albayt.core.realtime.House
 import app.albayt.core.realtime.NoService
+import app.albayt.core.realtime.RecitingRequests
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.StandInHouse
@@ -85,6 +86,7 @@ class SettingsViewModelTest {
         reminders: Reminders = NoReminders,
         session: Session = NoService.session,
         house: House = NoService.house,
+        requests: RecitingRequests = NoService.requests,
     ) = SettingsViewModel(
         AppSettings(preferences),
         updates,
@@ -96,6 +98,7 @@ class SettingsViewModelTest {
         DeviceRadioChoices(preferences),
         session,
         house,
+        requests,
     )
 
     // ---- The privacy row's line follows who is there

@@ -4,6 +4,7 @@ import app.albayt.core.common.Problem
 import app.albayt.core.live.HouseRefusal
 import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.realtime.HouseState
+import app.albayt.core.realtime.RequestsState
 import app.albayt.core.realtime.SessionState
 import app.albayt.core.ui.UiEffect
 import app.albayt.core.ui.UiIntent
@@ -55,11 +56,14 @@ sealed interface AccountsCount {
  *
  * - [closed]: the page is not this person's to see, in the rules' own reason. Nothing else of it is drawn.
  * - [lastChange]: when the newest line of the record was written; null while the record is empty.
+ * - [requests]: how many requests to become a reciter wait for an answer (ADR 0054); null in a build whose service
+ *   keeps none, where the row is not drawn.
  */
 data class HouseUiState(
     val closed: HouseRefusal? = null,
     val accounts: AccountsCount = AccountsCount.Asking,
     val lastChange: ChangeTime? = null,
+    val requests: Int? = null,
 ) : UiState
 
 sealed interface HouseIntent : UiIntent {
@@ -69,6 +73,9 @@ sealed interface HouseIntent : UiIntent {
     data object Shown : HouseIntent
     data object OpenAccounts : HouseIntent
     data object OpenRecord : HouseIntent
+
+    /** «طلبات التلاوة». */
+    data object OpenRequests : HouseIntent
 }
 
 sealed interface HouseEffect : UiEffect {
@@ -86,3 +93,9 @@ internal fun closedFor(session: SessionState, allowed: Boolean): HouseRefusal? =
     session is SessionState.SignedIn -> HouseRefusal.NotForYourRole
     else -> HouseRefusal.NeedsAccount
 }
+
+/**
+ * How many requests to become a reciter wait for an answer, for a person who answers them; null for anyone else,
+ * and in a build whose service keeps none.
+ */
+internal fun waiting(state: RequestsState): Int? = state.toAnswer?.count { it.request.state.open }
