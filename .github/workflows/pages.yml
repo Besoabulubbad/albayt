@@ -1,0 +1,47 @@
+# Publishes the public pages (site/) with GitHub Pages' own actions (site/README.md, docs/specs/public-pages.md).
+# Run by hand only: merging publishes nothing. The site's check runs first, so pages with a gap left in them, a
+# broken link or anything loaded from another host are never published.
+name: Public pages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One publishing at a time; one that has begun is left to finish.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Check and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: The site's check
+        run: tooling/check/site.sh
+
+      # The pages and what they load, without the folder's own README.
+      - name: What is published
+        run: |
+          mkdir _site
+          cp -R site/. _site/
+          rm _site/README.md
+
+      - uses: actions/configure-pages@v6
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+      - id: deployment
+        uses: actions/deploy-pages@v5
