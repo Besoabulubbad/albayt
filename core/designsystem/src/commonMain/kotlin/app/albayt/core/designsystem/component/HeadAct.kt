@@ -1,5 +1,6 @@
 package app.albayt.core.designsystem.component
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -97,6 +99,30 @@ fun AccountHead(
             if (edit != null && !under) Chip(edit.label, selected = false, onClick = edit.onClick, action = true)
         }
         if (edit != null && under) Chip(edit.label, selected = false, onClick = edit.onClick, action = true)
+    }
+}
+
+/**
+ * Grey blocks in the shape of another person's head (design answers §24; O4), for a person's page that is on its
+ * way: a `surface2` circle of 52, a block for the name and two for the lines under it, in the head's own room. They
+ * stand still, and a screen reader is given nothing of them.
+ */
+@Composable
+fun AccountHeadBlocks(modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = Space.screenGutter, end = Space.screenGutter, top = Space.s4, bottom = Space.s12)
+            .clearAndSetSemantics { },
+        horizontalArrangement = Arrangement.spacedBy(Space.s12),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(Measure.avatarLarge).background(AppTheme.colors.surface2, CircleShape))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.s8)) {
+            LoadingBlock(Modifier.fillMaxWidth(NAME_BLOCK))
+            LoadingBlock(Modifier.fillMaxWidth(LINE_BLOCK))
+            LoadingBlock(Modifier.fillMaxWidth(NAME_BLOCK))
+        }
     }
 }
 

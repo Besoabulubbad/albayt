@@ -53,6 +53,8 @@ ICONS = [
     "mic-off",
     # «قواعد البيت» (A1, A8): the rules, and later a moderator.
     "shield",
+    # «الحسابات والأدوار» (O2): the accounts, and later how many are listening.
+    "users",
 ]
 
 

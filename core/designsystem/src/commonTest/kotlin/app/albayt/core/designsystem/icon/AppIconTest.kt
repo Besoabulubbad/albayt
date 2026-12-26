@@ -42,8 +42,10 @@ class AppIconTest {
                 setOf(AppIcon.Diyaa, AppIcon.ThemeLight, AppIcon.WithSun, AppIcon.DailyReading), // sun
                 setOf(AppIcon.Info, AppIcon.Why), // info: a quiet note, and why the moon changes
                 setOf(AppIcon.Forward, AppIcon.Later), // chevron-left: opens the next place, and the month after
-                setOf(AppIcon.Moments, AppIcon.Pending), // clock: a time, and the moon's notable moments
+                // clock: a time, the moon's notable moments, and the record of what was changed when
+                setOf(AppIcon.Moments, AppIcon.Pending, AppIcon.Record),
                 setOf(AppIcon.Reciter, AppIcon.MicOpen), // mic: the recitation, and a microphone that is open
+                setOf(AppIcon.Rules, AppIcon.House), // shield: the rules, and the owner's page
             ),
             shared,
         )
