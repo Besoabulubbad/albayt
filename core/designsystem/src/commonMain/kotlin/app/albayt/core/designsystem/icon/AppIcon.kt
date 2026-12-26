@@ -67,6 +67,7 @@ import app.albayt.core.designsystem.resources.ic_target
 import app.albayt.core.designsystem.resources.ic_timer
 import app.albayt.core.designsystem.resources.ic_trash_2
 import app.albayt.core.designsystem.resources.ic_user
+import app.albayt.core.designsystem.resources.ic_users
 import app.albayt.core.designsystem.resources.ic_x
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
@@ -158,6 +159,9 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     Warning(Res.drawable.ic_circle_alert),
     Info(Res.drawable.ic_info),
     Rules(Res.drawable.ic_shield), // «قواعد البيت» (A1, A8)
+    House(Res.drawable.ic_shield), // «إدارة البيت», the row on top of الإعدادات (O1)
+    People(Res.drawable.ic_users), // «الحسابات والأدوار» (O2)
+    Record(Res.drawable.ic_clock), // «سجل التغييرات» (O2): what was changed, and when
 }
 
 /**

@@ -1,0 +1,90 @@
+# «الأدوار», as a «مشرف أول» has it (design v10 O1, O3b, O4): the row on top of الإعدادات in his form, the search with no
+# list, a person found by the whole sign-in email and shown without it, an owner he may not open, three roles and no
+# more, and a role given and undone by «تراجع».
+#
+# IT NEEDS A DEVELOPER'S BUILD THAT BINDS THE STAND-IN FOR THE SERVICE, WITH A «مشرف أول» BEHIND «تابع بحساب Apple».
+# Install the build first:
+#   ./gradlew :app:android:installDirectDebug -Palbayt.standIn=yusuf
+# and run it by its name, tooling/flows/run.sh owners-page-roles. It is tagged `developer`, and `run.sh` with no name
+# leaves such flows out. What an owner has is another build's: owners-page.yaml, whose head says the rest.
+appId: app.albayt
+tags:
+  - developer
+---
+- launchApp
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+
+- tapOn: "دخول"
+- tapOn: "تابع بحساب Apple"
+- assertVisible: "يوسف"
+- assertVisible: "مشرف أول"
+
+# O1, for him: «الأدوار», and no «إدارة البيت».
+- tapOn: "الإعدادات"
+- assertVisible: "الأدوار"
+- assertVisible: "دور المشرف ، ودور القارئ"
+- assertNotVisible: "إدارة البيت"
+- takeScreenshot: shots/roles-way-in
+- tapOn: "الأدوار"
+
+# O3b: the field is in use, with what finds a person under it, and nobody is listed before he types.
+- assertVisible: "ابحث بالاسم أو رقم الحساب ، أو البريد كاملًا."
+- assertNotVisible: "ملّاك"
+- assertNotVisible: "عبد الله الأمين"
+- takeScreenshot: shots/roles-search
+
+# A part of an email finds nobody.
+- inputText: "sara@example"
+- pressKey: Enter
+- assertVisible: "لم نجد أحدًا"
+- takeScreenshot: shots/roles-nobody
+
+# An owner is found by the whole email: the tag and the full name, and a row that leads nowhere.
+- eraseText
+- inputText: "fatima@example.org"
+- pressKey: Enter
+- assertVisible: "فاطمة الزهراء"
+- assertVisible: "مالك"
+- tapOn: "فاطمة الزهراء"
+- assertVisible: "ابحث بالاسم أو رقم الحساب ، أو البريد كاملًا."
+- assertNotVisible: "الدور"
+- takeScreenshot: shots/roles-owner-found
+
+# A member is found the same way; her page shows no email, and three roles.
+- eraseText
+- inputText: "sara@example.org"
+- pressKey: Enter
+- assertVisible: "سارة الأمل"
+- tapOn: "سارة الأمل"
+- assertVisible: "الدور"
+- assertVisible: "بلا دور"
+- assertVisible: "يبدأ البث ويديره"
+- assertVisible: "يشرف داخل البث ، ويقرأ الآراء"
+- assertNotVisible: "مشرف أول"
+- assertNotVisible: "مالك"
+- assertNotVisible: ".*@.*"
+- takeScreenshot: shots/roles-person
+
+# A role given, and undone from the line that says so.
+- tapOn: "مشرف"
+- assertVisible: "أُعطي دور المشرف إلى: .*"
+- takeScreenshot: shots/roles-given
+- tapOn: "تراجع"
+- extendedWaitUntil:
+    notVisible: "أُعطي دور المشرف إلى: .*"
+    timeout: 10000
+- takeScreenshot: shots/roles-undone
+
+# Out again.
+- back
+- back
+- back
+- tapOn: "خروج"
+- tapOn:
+    text: "خروج"
+    index: 1
+- assertVisible: "دخول"

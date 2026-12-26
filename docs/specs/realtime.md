@@ -50,7 +50,7 @@ Bound since 26 December 2026, with the first screens over the seam ([screens/acc
 - **Every request waits six tenths of a second,** so that what a screen shows while it is asked can be seen.
 - **Nothing is kept.** The house is in the app's memory: closing the app's process empties it, and the phone is signed out at the next start. Time does not pass in it yet (`keepTime` joins with the schedule's screens).
 - **Where it lives.** `app/android/src/debug/kotlin/app/albayt/DeveloperBuild.kt` reads the setting and binds `developerStandInModule` (`:core:realtime`); the builds that are handed out or measured (`release`, `benchmark`) compile `src/published/kotlin/app/albayt/DeveloperBuild.kt` in its place, which holds nothing. The setting reaches only the debug build, as a value of that build alone (`app/android/build.gradle.kts`). So a release build has no line that names the stand-in, whatever it is given.
-- **The scripted drive** `tooling/flows/account.yaml` needs such a build, says so in its head, and is left out of the run of every flow.
+- **The scripted drives** `tooling/flows/account.yaml`, `owners-page.yaml` (an owner's: `-Palbayt.standIn=fatima`) and `owners-page-roles.yaml` (a «مشرف أول»'s: `yusuf`) need such a build, say so in their heads, and are left out of the run of every flow.
 - **The iPhone app** has no such build yet.
 
 ## The areas
@@ -197,4 +197,5 @@ This page's own:
 - `signed_in` and the three `open_` properties as the session and the parts say them, which the tracking plan's owner reads first; and the last answer about what is open, kept for a phone with no connection.
 - ~~«ما نحفظه عنك»: the word kept on the phone that a role is held joins what that page lists.~~ Done with حسابي signed in (A9): a person who holds a role reads it under the line that stands in the switch's place ([screens/account.md](screens/account.md)). No published build writes it today, since none has a session.
 - أسئلتي, «رأيك» and the announcement line: no interface here names them yet; each joins with its page (version 7 and the owner's page).
+- ~~The owner's page over `House`.~~ Its first part is built (26 December 2026; [screens/account.md](screens/account.md), "«إدارة البيت»"): the accounts, a person's role and the record, with nothing added to the seam. What it showed the seam lacks is in the map's points 54 to 56: the list of everyone comes whole, nothing tells a «مشرف أول» of a role changed elsewhere, and one person is asked for through the search. Opening and closing a part (`setPart`) has no screen yet.
 - The voice, and the live as the third sound.

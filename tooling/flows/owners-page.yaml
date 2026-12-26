@@ -1,0 +1,131 @@
+# «إدارة البيت», as an owner has it (design v10 O1 to O5): the row on top of الإعدادات, the owner's page, the accounts
+# and their search, a person's account with a role given and taken back after the one question, the record of
+# changes, and another owner's page.
+#
+# IT NEEDS A DEVELOPER'S BUILD THAT BINDS THE STAND-IN FOR THE SERVICE, WITH AN OWNER BEHIND «تابع بحساب Apple».
+# No published build has a service, so none shows «دخول», and this flow fails on one at its first line. Install the
+# build first:
+#   ./gradlew :app:android:installDirectDebug -Palbayt.standIn=fatima
+# and run it by its name, tooling/flows/run.sh owners-page. It is tagged `developer`, and `run.sh` with no name
+# leaves such flows out. What a «مشرف أول» has is another build's: owners-page-roles.yaml.
+#
+# In that build the stand-in runs the service's real rules, every request waits six tenths of a second, and nothing
+# is kept once the app's process ends, so the flow always begins signed out, with twelve accounts and an empty
+# record (docs/specs/realtime.md, "The stand-in in a developer's build"). The service's clock stands at its first
+# moment, 1 January 2027, so the record's "when" is a day and not «اليوم». Words are typed in Latin letters, as the
+# other flows type: a person is searched for by the sign-in email, which an owner may.
+appId: app.albayt
+tags:
+  - developer
+---
+- launchApp
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+
+# An owner signs in: the tag beside the name.
+- tapOn: "دخول"
+- tapOn: "تابع بحساب Apple"
+- assertVisible: "فاطمة"
+- assertVisible: "مالك"
+
+# O1: the row on top of الإعدادات, which only an owner and a «مشرف أول» have.
+- tapOn: "الإعدادات"
+- assertVisible: "إدارة البيت"
+- assertVisible: "الأدوار ، سجل التغييرات"
+- takeScreenshot: shots/owners-way-in
+- tapOn: "إدارة البيت"
+
+# O2: the rows whose pages exist, each with what the service says.
+- assertVisible: "الحسابات والأدوار"
+- assertVisible: "١٢ حسابًا"
+- assertVisible: "سجل التغييرات"
+- assertVisible: "لا تغيير بعد"
+- assertNotVisible: "ما هو مفتوح"
+- assertNotVisible: "محطات الإذاعة"
+- takeScreenshot: shots/owners-page
+
+# O3: everyone, with full names and sign-in emails; the chips narrow the list.
+- tapOn: "الحسابات والأدوار"
+- assertVisible: "ملّاك"
+- assertVisible: "عبد الله الأمين"
+- assertVisible: "abdullah@example.org"
+- takeScreenshot: shots/owners-accounts
+- tapOn: "أعضاء"
+- assertVisible: "sara@example.org"
+- assertNotVisible: "abdullah@example.org"
+- scrollUntilVisible:
+    element: "بريد مخفي ، .*"
+- takeScreenshot: shots/owners-accounts-members
+- tapOn: "الكل"
+
+# The field asks the service to find: here by the whole sign-in email.
+- tapOn: "اسم ، بريد ، أو رقم حساب"
+- inputText: "sara@example.org"
+- pressKey: Enter
+- assertVisible: "سارة الأمل"
+- assertNotVisible: "abdullah@example.org"
+- takeScreenshot: shots/owners-accounts-found
+
+# O4: who the person is, and the four roles an owner may give.
+- tapOn: "سارة الأمل"
+- assertVisible: "رقم الحساب .* ، منذ مايو ٢٠٢٦"
+- assertVisible: "الدور"
+- assertVisible: "بلا دور"
+- assertVisible: "يبدأ البث ويديره"
+- assertVisible: "يشرف داخل البث ، ويقرأ الآراء"
+- assertVisible: "يعطي دور المشرف والقارئ ويزيلهما"
+- takeScreenshot: shots/owners-person
+
+# Giving a role asks nothing: a line says so for five seconds, with «تراجع».
+- tapOn: "قارئ"
+- assertVisible: "أُعطي دور القارئ إلى: .*"
+- assertVisible: "تراجع"
+- takeScreenshot: shots/owners-role-given
+- extendedWaitUntil:
+    notVisible: "أُعطي دور القارئ إلى: .*"
+    timeout: 10000
+
+# O4b: taking it away is asked about first. «تراجع» changes nothing; the other answer takes it.
+- tapOn: "عضو"
+- assertVisible: "تزيل دور القارئ عن: .*"
+- assertVisible: "يزول عن هذا الحساب بدء البث وإدارته فورًا ، حتى في بث يجري الآن. ويبقى الحساب بلا دور."
+- takeScreenshot: shots/owners-role-question
+- tapOn: "تراجع"
+- assertNotVisible: "تزيل دور القارئ عن: .*"
+- tapOn: "عضو"
+- tapOn: "أزل دور القارئ"
+- assertNotVisible: "أزل دور القارئ"
+- takeScreenshot: shots/owners-role-taken
+
+# O2 again, then O5: the record says who did what to whom, newest first.
+- back
+- back
+- assertVisible: "آخر تغيير .*"
+- tapOn: "سجل التغييرات"
+- assertVisible: "أُزيل دور القارئ عن: .*"
+- assertVisible: "أُعطي دور القارئ إلى: .*"
+- assertVisible: "من قِبل: .*"
+- takeScreenshot: shots/owners-record
+- back
+
+# O4c: the first owner's page, as another owner sees it: the role's card, and no button.
+- tapOn: "الحسابات والأدوار"
+- tapOn: "عبد الله الأمين"
+- assertVisible: "يفعل كل شيء في إدارة البيت. الملّاك يُسمَّون على الخادم ، لا من التطبيق."
+- assertNotVisible: "أزل الملكية"
+- assertNotVisible: "بلا دور"
+- takeScreenshot: shots/owners-owner
+- back
+- back
+- back
+
+# Out again: الإعدادات, then حسابي, where خروج asks first.
+- back
+- tapOn: "خروج"
+- tapOn:
+    text: "خروج"
+    index: 1
+- assertVisible: "دخول"
