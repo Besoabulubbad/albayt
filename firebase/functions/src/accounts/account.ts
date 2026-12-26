@@ -7,6 +7,7 @@ import type { UserRecord } from "firebase-admin/auth";
 import { FieldValue } from "firebase-admin/firestore";
 import { type AccountRecord, type Answer, type House, Failed, GONE, SERVER } from "./house.js";
 import { accountOf, claim, dayOf, done, forgetPhone, nameKey, noteOf, refused } from "./house.js";
+import { forgetPerson } from "./lives.js";
 import * as rules from "./rules.js";
 
 /** What a person is answered of their own account. */
@@ -213,7 +214,7 @@ export async function deleteAccount(house: House, id: string, stopAfter = DELETI
     },
     // 2. The request to recite and its conversation.
     () => db.recursiveDelete(db.doc(`requests/${id}`)),
-    // 3. Its name on any list of people a part is open for; a live it set and never began.
+    // 3. Its name on any list of people a part is open for; a live it set and never began; its reminders.
     async () => {
       await db.runTransaction(async (tx) => {
         const lists = db.doc("private/parts");
@@ -223,10 +224,7 @@ export async function deleteAccount(house: House, id: string, stopAfter = DELETI
         );
         if (JSON.stringify(without) !== JSON.stringify(chosen)) tx.set(lists, { chosen: without });
       });
-      const lives = await db.collection("lives").where("reciter.id", "==", id).get();
-      for (const live of lives.docs) {
-        if (["Scheduled", "AboutToBegin"].includes(live.get("phase") as string)) await live.ref.delete();
-      }
+      await forgetPerson(house, id);
     },
     // 4. Its lines of the record: the line stays, and the person's id in it is replaced.
     async () => {

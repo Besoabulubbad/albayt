@@ -91,6 +91,12 @@ enum class Refusal {
     /** No report, question or nudge of this person's to take back, or no report to answer. */
     NothingThere,
 
+    /** The live has begun: it is ended, not changed or cancelled. */
+    AlreadyBegun,
+
+    /** The hour a live was set or moved to has passed. */
+    HourPassed,
+
     /** It is so already: the request arrived twice, or after what it asks for was done. Nothing changes. */
     AlreadySo,
 }
@@ -121,6 +127,12 @@ sealed interface Notice {
     data class PhaseIs(val phase: Phase) : Notice
     data object AboutToBegin : Notice
     data object Began : Notice
+
+    /**
+     * To those who asked to be reminded and were told that it is about to begin: it is not so any more. The live
+     * was cancelled, moved to an hour that is not near, or never begun. Their phones take down what they showed.
+     */
+    data object CalledOff : Notice
     data class Ended(val reason: EndReason, val chatKept: Boolean) : Notice
     data object ReciterIsAway : Notice
     data object ReciterIsBack : Notice

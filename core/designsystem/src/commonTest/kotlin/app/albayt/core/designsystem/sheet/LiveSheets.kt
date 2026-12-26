@@ -35,6 +35,7 @@ import app.albayt.core.designsystem.component.StageGrid
 import app.albayt.core.designsystem.component.StagePerson
 import app.albayt.core.designsystem.component.StageSeat
 import app.albayt.core.designsystem.component.StageStrip
+import app.albayt.core.designsystem.component.Stepper
 import app.albayt.core.designsystem.component.WarningLine
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
@@ -71,6 +72,8 @@ internal val liveSnapshots = listOf(
     SnapshotCase("liveBottomRow", fullMatrix = true) { BottomRowSheet() },
     // L6b and S0: the warning line, and the line only a reciter has.
     SnapshotCase("liveLines", fullMatrix = true) { LinesSheet() },
+    // The stepper of S1: with its line, alone, at its first value and at its last.
+    SnapshotCase("liveStepper", fullMatrix = true) { StepperSheet() },
 )
 
 private val noop: () -> Unit = {}
@@ -290,6 +293,14 @@ private fun BottomRowSheet() = Column(verticalArrangement = Arrangement.spacedBy
         round = { RoundAct(AppIcon.Hand, "اطلب الانضمام", noop, look = RoundActLook.On, mark = RoundMark.Check) },
         wide = { Button("اسأل عن الآية ١٥٢", noop, icon = AppIcon.Ask, enabled = false) },
     )
+}
+
+@Composable
+private fun StepperSheet() = Column(verticalArrangement = Arrangement.spacedBy(Space.s10)) {
+    Stepper("الحزب ٣", noop, noop, "الحزب السابق", "الحزب التالي", sides, line = "البقرة ١٤٢ إلى ٢٠٢ ، ١٠ صفحات")
+    Stepper("سورة الكهف", noop, noop, "السورة السابقة", "السورة التالية", sides)
+    Stepper("الحزب ١", null, noop, "الحزب السابق", "الحزب التالي", sides)
+    Stepper("الجمعة ٨ يناير", noop, null, "اليوم السابق", "اليوم التالي", sides)
 }
 
 @Composable

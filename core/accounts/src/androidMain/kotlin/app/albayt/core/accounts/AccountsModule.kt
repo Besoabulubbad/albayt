@@ -67,6 +67,8 @@ fun accountsModule(application: Application, early: Scope.() -> Flow<Boolean>): 
                     board = AccountNoticeBoard(application),
                     now = System::currentTimeMillis,
                 ),
+                // The phone's own time zone, by its name: a live is set for an hour where its reciter is.
+                zone = { java.util.TimeZone.getDefault().id },
             )
             front.onFront = { scope.launch { accounts.refresh() } }
             Bound(accounts, scope)

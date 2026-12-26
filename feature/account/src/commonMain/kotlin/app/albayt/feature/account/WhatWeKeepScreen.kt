@@ -33,6 +33,8 @@ import app.albayt.feature.account.resources.keep_ours_full_name
 import app.albayt.feature.account.resources.keep_ours_full_name_text
 import app.albayt.feature.account.resources.keep_ours_ids
 import app.albayt.feature.account.resources.keep_ours_ids_text
+import app.albayt.feature.account.resources.keep_ours_lives
+import app.albayt.feature.account.resources.keep_ours_lives_text
 import app.albayt.feature.account.resources.keep_ours_name
 import app.albayt.feature.account.resources.keep_ours_number
 import app.albayt.feature.account.resources.keep_ours_phone
@@ -41,6 +43,8 @@ import app.albayt.feature.account.resources.keep_ours_picture
 import app.albayt.feature.account.resources.keep_ours_picture_text
 import app.albayt.feature.account.resources.keep_ours_record
 import app.albayt.feature.account.resources.keep_ours_record_text
+import app.albayt.feature.account.resources.keep_ours_reminders
+import app.albayt.feature.account.resources.keep_ours_reminders_text
 import app.albayt.feature.account.resources.keep_ours_request
 import app.albayt.feature.account.resources.keep_ours_request_text
 import app.albayt.feature.account.resources.keep_ours_role
@@ -94,6 +98,12 @@ private val ours: List<Pair<StringResource, StringResource?>> = listOf(
 private val phone: Pair<StringResource, StringResource?> =
     Res.string.keep_ours_phone to Res.string.keep_ours_phone_text
 
+/** The lives' reminders the person asked for, and the lives they set: each a row only while the service keeps it. */
+private val reminders: Pair<StringResource, StringResource?> =
+    Res.string.keep_ours_reminders to Res.string.keep_ours_reminders_text
+private val lives: Pair<StringResource, StringResource?> =
+    Res.string.keep_ours_lives to Res.string.keep_ours_lives_text
+
 /**
  * «ما نحفظه عنك» (design v10 A9): for a signed-in person «عندنا», what the service keeps of them; then what stays on
  * the phone, and «ما نعدّه» with its switch. «لا نحفظه أبدًا» speaks of the live and joins with it. «احذف حسابي» stands
@@ -101,7 +111,8 @@ private val phone: Pair<StringResource, StringResource?> =
  *
  * - **«عندنا»** shows only to a signed-in person: a build with no service has no such person and no such group.
  *   **A row is shown only for what is kept today:** the questions, the blocked people and the lives' reminders have
- *   none until their parts are built, and the phone's address has one only while the service holds it.
+ *   none until their parts are built, and the phone's address has one only while the service holds it. So do the
+ *   lives' reminders the person asked for, and the lives they set with their time zone.
  * - **The counts and the account:** a signed-in person who is counted reads under «ما نعدّه» that the counts are not
  *   joined to the account; where the phone's address is kept, that it is the number Google knows the install by,
  *   which the counting tool carries too, and that nothing we are shown joins them.
@@ -119,7 +130,7 @@ fun WhatWeKeepScreen(state: WhatWeKeepUiState, onIntent: (WhatWeKeepIntent) -> U
             back = TopBarBack(stringResource(Res.string.account_back)) { onIntent(WhatWeKeepIntent.Back) },
         )
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.s24)) {
-            if (state.signedIn) Ours(state.addressKept)
+            if (state.signedIn) Ours(state)
             SectionHeader(stringResource(Res.string.keep_phone), Modifier.sectionSpace())
             RowList {
                 ListRow(title = stringResource(Res.string.keep_phone_shelf))
@@ -162,10 +173,16 @@ fun WhatWeKeepScreen(state: WhatWeKeepUiState, onIntent: (WhatWeKeepIntent) -> U
  * row, then where it is kept and when it goes (docs/design-requests.md, "Three sets of words rewritten"; ADR 0054).
  */
 @Composable
-private fun Ours(addressKept: Boolean) {
+private fun Ours(state: WhatWeKeepUiState) {
     SectionHeader(stringResource(Res.string.keep_ours), Modifier.sectionSpace())
+    val more = listOfNotNull(
+        phone.takeIf { state.addressKept },
+        reminders.takeIf { state.remindersKept },
+        lives.takeIf { state.livesKept },
+    )
+    val kept = ours + more
     RowList {
-        (if (addressKept) ours + phone else ours).forEachIndexed { index, (what, more) ->
+        kept.forEachIndexed { index, (what, more) ->
             if (index > 0) Divider()
             ListRow(title = stringResource(what), subtitle = more?.let { stringResource(it) })
         }

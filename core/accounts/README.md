@@ -1,8 +1,9 @@
 # `:core:accounts`
 
 The first real side of the seam to the service, on Android: the session, the person's own account, roles with the
-owner's page, and the request to become a reciter, on Firebase (ADR 0054, ADR 0057). Everything else of the seam it
-answers as a build with no service does.
+owner's page, the request to become a reciter, what the phone is told of the account, and the lives' schedule
+(`ScheduleOnFirebase`), on Firebase (ADR 0054, ADR 0057). A live and the pass into its voice it answers as a build
+with no service does.
 
 - `commonMain`: the rules (`AccountsOnFirebase` for the session and the account, `HouseOnFirebase` for roles and
   the owner's page, `RequestsOnFirebase` for the request to recite) over four narrow things (`Ports.kt`: the provider's sheet, the sign-in, the functions, what the

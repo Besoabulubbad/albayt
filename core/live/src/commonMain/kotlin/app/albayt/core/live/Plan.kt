@@ -25,6 +25,7 @@ sealed interface Portion {
     companion object {
         const val HIZBS = 60
         const val HIZBS_IN_A_JUZ = 2
+        const val SURAHS = 114
 
         /**
          * "Each time, the portion is filled in with the hizb after the last one recited" (the answers, point 16).

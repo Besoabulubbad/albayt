@@ -19,11 +19,13 @@ import app.albayt.core.designsystem.component.ChoiceButton
 import app.albayt.core.designsystem.component.ComingLiveCard
 import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.ListRow
+import app.albayt.core.designsystem.component.LiveAct
 import app.albayt.core.designsystem.component.LiveBlocks
 import app.albayt.core.designsystem.component.LiveCard
 import app.albayt.core.designsystem.component.LocalReducedMotion
 import app.albayt.core.designsystem.component.ModalSheet
 import app.albayt.core.designsystem.component.NoticeCard
+import app.albayt.core.designsystem.component.ReciterStrip
 import app.albayt.core.designsystem.component.RowList
 import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.SectionHeader
@@ -34,7 +36,6 @@ import app.albayt.core.designsystem.component.rememberLoadingBlocksShown
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
-import app.albayt.core.live.LiveId
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
 import app.albayt.core.ui.NamedLine
@@ -53,6 +54,14 @@ import app.albayt.feature.dhikr.resources.live_leave_allow
 import app.albayt.feature.dhikr.resources.live_leave_later
 import app.albayt.feature.dhikr.resources.live_leave_text
 import app.albayt.feature.dhikr.resources.live_leave_title
+import app.albayt.feature.dhikr.resources.live_mine_next
+import app.albayt.feature.dhikr.resources.live_mine_none
+import app.albayt.feature.dhikr.resources.live_mine_open
+import app.albayt.feature.dhikr.resources.live_mine_owner
+import app.albayt.feature.dhikr.resources.live_mine_reciter
+import app.albayt.feature.dhikr.resources.live_mine_section
+import app.albayt.feature.dhikr.resources.live_needs_account
+import app.albayt.feature.dhikr.resources.live_new
 import app.albayt.feature.dhikr.resources.live_next
 import app.albayt.feature.dhikr.resources.live_next_one
 import app.albayt.feature.dhikr.resources.live_no_way_in
@@ -60,6 +69,9 @@ import app.albayt.feature.dhikr.resources.live_none_text
 import app.albayt.feature.dhikr.resources.live_none_title
 import app.albayt.feature.dhikr.resources.live_not_kept
 import app.albayt.feature.dhikr.resources.live_now
+import app.albayt.feature.dhikr.resources.live_off_open
+import app.albayt.feature.dhikr.resources.live_off_text
+import app.albayt.feature.dhikr.resources.live_off_title
 import app.albayt.feature.dhikr.resources.live_offline_text
 import app.albayt.feature.dhikr.resources.live_offline_title
 import app.albayt.feature.dhikr.resources.live_remind
@@ -67,7 +79,13 @@ import app.albayt.feature.dhikr.resources.live_remind_undo
 import app.albayt.feature.dhikr.resources.live_reminded
 import app.albayt.feature.dhikr.resources.live_retry
 import app.albayt.feature.dhikr.resources.live_section
+import app.albayt.feature.dhikr.resources.live_sign_in
 import app.albayt.feature.dhikr.resources.live_unknown_title
+import app.albayt.feature.dhikr.resources.live_untold_text
+import app.albayt.feature.dhikr.resources.live_untold_title
+import app.albayt.feature.dhikr.resources.live_visitor_text
+import app.albayt.feature.dhikr.resources.live_visitor_title
+import app.albayt.feature.dhikr.resources.live_visitor_trial
 import app.albayt.feature.dhikr.resources.live_week
 import org.jetbrains.compose.resources.stringResource
 
@@ -90,10 +108,11 @@ import org.jetbrains.compose.resources.stringResource
  *   which come with the next pieces: a button that leads nowhere is not drawn, and the card says «الاستماع والدخول
  *   قريبًا» in their place.
  * - **«ذكّرني»** is the card's button for the next live and the bell of a row for the others; a row is its bell's
- *   switch, whole. The choice shown is the service's. A choice on its way holds the card's button still.
- * - **While a reminder is asked for, a card under the part says what that is today:** the choice is kept, and the
- *   notice itself is not sent yet. Where the phone does not let the app notify ([mayNotify] off), it says so too,
- *   with «افتح الإعدادات».
+ *   switch, whole. The choice shown is the service's. A choice on its way holds the card's button still. It is
+ *   offered to someone signed in: a visitor's card and rows have none, and a card under the part says why.
+ * - **While a reminder is asked for, a card under the part says what it brings,** and where it does not reach this
+ *   phone, why ([KeptCard]).
+ * - **Whoever may set a live has their line over the part (S0),** with the lives they set.
  */
 @Composable
 internal fun LiveSection(
@@ -112,8 +131,79 @@ internal fun LiveSection(
             UnknownCard(part.cause, onIntent)
         }
         is LivePart.Known -> {
-            KnownPart(part, state.busy, format, onIntent, mayNotify, still)
-            if (part.coming.any { it.reminded }) KeptCard(mayNotify, onIntent)
+            if (state.viewer.recites) MineStrip(part, state.viewer, format, onIntent)
+            KnownPart(part, state, format, onIntent, mayNotify, still)
+            ReminderCard(state, part, mayNotify, onIntent)
+        }
+    }
+}
+
+/**
+ * The line of whoever may set a live (S0), between the two cards and the live's part: what they hold, their next
+ * live or that they have set none, and «بث جديد». Under it, the lives they set and that have not begun, each a row
+ * that opens its page, where it is changed or taken off the schedule.
+ *
+ * No «ابدأ» stands here yet: a live is begun with its sound, which is not built (docs/specs/screens/dhikr.md, "«بث
+ * جديد»").
+ */
+@Composable
+private fun MineStrip(part: LivePart.Known, viewer: Viewer, format: AppFormatter, onIntent: (ScheduleIntent) -> Unit) {
+    val mine = part.coming.filter { it.mine }
+    val next = mine.firstOrNull()
+    ReciterStrip(
+        title = stringResource(if (viewer.owner) Res.string.live_mine_owner else Res.string.live_mine_reciter),
+        modifier = Modifier.padding(horizontal = Space.screenGutter).padding(top = Space.cardGap),
+        line = if (next == null) {
+            stringResource(Res.string.live_mine_none)
+        } else {
+            stringResource(Res.string.live_mine_next, whenLine(next, part.now, part.zone, format))
+        },
+        action = LiveAct(stringResource(Res.string.live_new), { onIntent(ScheduleIntent.NewLive) }),
+    )
+    if (mine.isEmpty()) return
+    PlainHeader(stringResource(Res.string.live_mine_section))
+    RowList {
+        mine.forEachIndexed { index, live ->
+            if (index > 0) Divider()
+            val about = listOfNotNull(whenLine(live, part.now, part.zone, format), repeatLine(live.repeat, format))
+            ListRow(
+                title = live.title,
+                subtitle = format.parts(about),
+                note = stringResource(Res.string.live_mine_open),
+                strongTitle = true,
+                trailing = RowTrailing.Chevron,
+                onClick = { onIntent(ScheduleIntent.OpenMine(live.id)) },
+            )
+        }
+    }
+}
+
+/**
+ * Under the part, what a reminder is for whoever looks. A visitor is offered none: a reminder is sent to the phone
+ * of an account, so the card says that, with «دخول» where this build offers the way in. For someone signed in who
+ * asked for one, the card says what it brings ([KeptCard]).
+ */
+@Composable
+internal fun ReminderCard(
+    state: ScheduleUiState,
+    part: LivePart.Known,
+    mayNotify: Boolean,
+    onIntent: (ScheduleIntent) -> Unit,
+) {
+    val viewer = state.viewer
+    when {
+        viewer.signedIn -> if (part.coming.any { it.reminded }) KeptCard(mayNotify, state.told, onIntent)
+        part.coming.isNotEmpty() -> {
+            Spacer(Modifier.height(Space.cardGap))
+            val onTrial = viewer.wayIn && viewer.onTrial
+            val text = if (onTrial) Res.string.live_visitor_trial else Res.string.live_visitor_text
+            NoticeCard(
+                stringResource(Res.string.live_visitor_title),
+                stringResource(text),
+                Modifier.padding(horizontal = Space.screenGutter),
+                stringResource(Res.string.live_sign_in).takeIf { viewer.wayIn },
+                { onIntent(ScheduleIntent.SignIn) }.takeIf { viewer.wayIn },
+            )
         }
     }
 }
@@ -121,12 +211,15 @@ internal fun LiveSection(
 @Composable
 private fun KnownPart(
     part: LivePart.Known,
-    busy: Set<LiveId>,
+    state: ScheduleUiState,
     format: AppFormatter,
     onIntent: (ScheduleIntent) -> Unit,
     mayNotify: Boolean,
     still: Boolean,
 ) {
+    val busy = state.busy
+    // «ذكّرني» is offered to someone signed in: a visitor's card and rows have none.
+    val reminds = state.viewer.signedIn
     val all = stringResource(Res.string.live_all)
     val openAll = { onIntent(ScheduleIntent.OpenAll) }
     val next = part.coming.firstOrNull()
@@ -141,7 +234,7 @@ private fun KnownPart(
             part.onAir.forEach { live -> OnAirCard(live, format) }
             if (next != null) {
                 SectionHeader(stringResource(Res.string.live_next), link = all, onLink = openAll)
-                RowList { ComingRow(next, part, format, onIntent, mayNotify) }
+                RowList { ComingRow(next, part, format, onIntent, mayNotify, reminds = reminds) }
             }
         }
         next != null -> {
@@ -159,22 +252,29 @@ private fun KnownPart(
                 title = next.title,
                 line = comingLine(next, part.now, part.zone, format, withAway = true),
                 modifier = Modifier.padding(horizontal = Space.screenGutter),
-            ) {
-                ChoiceButton(
-                    label = stringResource(if (next.reminded) Res.string.live_reminded else Res.string.live_remind),
-                    on = next.reminded,
-                    onClick = { onIntent(ScheduleIntent.Remind(next.id, !next.reminded, mayNotify)) },
-                    icon = AppIcon.Reminders,
-                    undoes = stringResource(Res.string.live_remind_undo),
-                    enabled = next.id !in busy,
-                )
-            }
+                action = if (reminds) {
+                    {
+                        ChoiceButton(
+                            label = stringResource(
+                                if (next.reminded) Res.string.live_reminded else Res.string.live_remind,
+                            ),
+                            on = next.reminded,
+                            onClick = { onIntent(ScheduleIntent.Remind(next.id, !next.reminded, mayNotify)) },
+                            icon = AppIcon.Reminders,
+                            undoes = stringResource(Res.string.live_remind_undo),
+                            enabled = next.id !in busy,
+                        )
+                    }
+                } else {
+                    null
+                },
+            )
             if (week.isNotEmpty()) {
                 SectionHeader(stringResource(Res.string.live_week), link = all, onLink = openAll)
                 RowList {
                     week.forEachIndexed { index, live ->
                         if (index > 0) Divider()
-                        ComingRow(live, part, format, onIntent, mayNotify)
+                        ComingRow(live, part, format, onIntent, mayNotify, reminds = reminds)
                     }
                 }
             }
@@ -208,7 +308,10 @@ internal fun OnAirCard(live: LiveOnAir, format: AppFormatter) {
     )
 }
 
-/** A live to come as a row (W2's «القادم», W2b's «هذا الأسبوع»): its title, when and who, and its bell. */
+/**
+ * A live to come as a row (W2's «القادم», W2b's «هذا الأسبوع»): its title, when and who, and its bell. Without
+ * [reminds] (a visitor's) it has no bell and is not a switch: its lines are heard together all the same.
+ */
 @Composable
 internal fun ComingRow(
     live: LiveToCome,
@@ -217,19 +320,25 @@ internal fun ComingRow(
     onIntent: (ScheduleIntent) -> Unit,
     mayNotify: Boolean,
     note: String? = null,
+    reminds: Boolean = true,
 ) {
     ListRow(
         title = live.title,
+        modifier = if (reminds) Modifier else Modifier.semantics(mergeDescendants = true) {},
         subtitle = comingLine(live, part.now, part.zone, format, withAway = false),
         note = note,
         strongTitle = true,
-        trailing = RowTrailing.Bell(
-            on = live.reminded,
-            onChange = { on -> onIntent(ScheduleIntent.Remind(live.id, on, mayNotify)) },
-            onLabel = stringResource(Res.string.live_bell_on),
-            offLabel = stringResource(Res.string.live_bell_off),
-            inAccent = true,
-        ),
+        trailing = if (reminds) {
+            RowTrailing.Bell(
+                on = live.reminded,
+                onChange = { on -> onIntent(ScheduleIntent.Remind(live.id, on, mayNotify)) },
+                onLabel = stringResource(Res.string.live_bell_on),
+                offLabel = stringResource(Res.string.live_bell_off),
+                inAccent = true,
+            )
+        } else {
+            RowTrailing.None
+        },
     )
 }
 
@@ -262,33 +371,50 @@ internal fun UnknownCard(cause: Cause, onIntent: (ScheduleIntent) -> Unit) {
 }
 
 /**
- * Under the part while a reminder is asked for: the choice is kept, and no build sends a live's reminder yet (ADR
- * 0054, amended: "Not carried out by this: the live's reminders"), so the page says so and promises nothing. Where
- * the phone does not let the app notify ([mayNotify] off) it is said under the errors' own line for that leave,
- * with its button.
+ * Under the part while a reminder is asked for: what it brings, a notice a little before the live's hour and another
+ * when it begins (ADR 0054), and that listening is not in the app yet. Where it does not reach this phone, the card
+ * says why, with the way to mend it:
+ *
+ * - the phone does not let the app notify ([mayNotify] off): the errors' own line for that leave, and «افتح
+ *   الإعدادات»;
+ * - the person turned «أخبار حسابك» off on this phone: «افتح أخبار حسابك»;
+ * - nothing tells this phone now: said, with nothing to press.
  */
 @Composable
-internal fun KeptCard(mayNotify: Boolean, onIntent: (ScheduleIntent) -> Unit) {
+internal fun KeptCard(mayNotify: Boolean, told: Told, onIntent: (ScheduleIntent) -> Unit) {
     val sides = Modifier.padding(horizontal = Space.screenGutter)
     Spacer(Modifier.height(Space.cardGap))
-    if (mayNotify) {
-        NoticeCard(stringResource(Res.string.live_kept_title), stringResource(Res.string.live_kept_text), sides)
-    } else {
-        val words = NamedLine.NotificationsOff.lines.words()
-        NoticeCard(
-            words.line,
-            stringResource(Res.string.live_blocked_text),
+    when {
+        !mayNotify -> {
+            val words = NamedLine.NotificationsOff.lines.words()
+            NoticeCard(
+                words.line,
+                stringResource(Res.string.live_blocked_text),
+                sides,
+                words.action(ProblemButton.OpenSettings),
+                { onIntent(ScheduleIntent.OpenNotifySettings) },
+            )
+        }
+        told == Told.TurnedOff -> NoticeCard(
+            stringResource(Res.string.live_off_title),
+            stringResource(Res.string.live_off_text),
             sides,
-            words.action(ProblemButton.OpenSettings),
-            { onIntent(ScheduleIntent.OpenNotifySettings) },
+            stringResource(Res.string.live_off_open),
+            { onIntent(ScheduleIntent.OpenNews) },
         )
+        told == Told.NotTold -> NoticeCard(
+            stringResource(Res.string.live_untold_title),
+            stringResource(Res.string.live_untold_text),
+            sides,
+        )
+        else -> NoticeCard(stringResource(Res.string.live_kept_title), stringResource(Res.string.live_kept_text), sides)
     }
 }
 
 /**
  * The sheet before the phone's own question about notifications (X1), over the page: «اسمح» keeps the choice and
- * opens that question; «ليس الآن», the scrim and Back keep nothing, so it can be asked again. Its words are not the
- * board's, which promise a reminder: no build sends one yet, and the sheet says so.
+ * opens that question; «ليس الآن», the scrim and Back keep nothing, so it can be asked again. It says what the leave
+ * is for: a reminder a little before the live's hour, and another when it begins.
  */
 @Composable
 internal fun LeaveSheet(state: ScheduleUiState, onIntent: (ScheduleIntent) -> Unit, still: Boolean) {
@@ -321,6 +447,7 @@ internal fun BoxScope.SaidLine(said: ScheduleSaid?, onIntent: (ScheduleIntent) -
         is ScheduleSaid.NotKept -> stringResource(Res.string.live_not_kept, words?.body.orEmpty())
         ScheduleSaid.LiveGone -> stringResource(Res.string.live_gone)
         ScheduleSaid.LiveBegan -> stringResource(Res.string.live_began)
+        ScheduleSaid.NeedsAccount -> stringResource(Res.string.live_needs_account)
     }
     val retry = words?.action(ProblemButton.Retry)
     Box(Modifier.align(Alignment.BottomCenter)) {

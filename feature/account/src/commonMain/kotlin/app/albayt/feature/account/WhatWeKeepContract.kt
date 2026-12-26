@@ -18,6 +18,10 @@ import app.albayt.core.ui.UiState
  * [addressKept]: the service holds this phone's address with the person's account, so that a notice reaches it
  * (ADR 0054, its amendment). The page then has its row, and says that it is the number Google knows the install by.
  * A row is shown only for what is kept today.
+ *
+ * [remindersKept]: the person asked to be reminded of a live, or to be told of every live, and the service keeps
+ * that with their account (ADR 0054, amended). [livesKept]: they set a live that has not begun, and the service keeps
+ * its plan with their time zone. Each has its row while it is so.
  */
 data class WhatWeKeepUiState(
     val counts: Boolean,
@@ -26,6 +30,8 @@ data class WhatWeKeepUiState(
     val signedIn: Boolean = false,
     val holdsRole: Boolean = false,
     val addressKept: Boolean = false,
+    val remindersKept: Boolean = false,
+    val livesKept: Boolean = false,
 ) : UiState
 
 sealed interface WhatWeKeepIntent : UiIntent {

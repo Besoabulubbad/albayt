@@ -4,9 +4,12 @@ import android.content.Context
 import app.albayt.core.common.Cause
 import app.albayt.core.live.AccountRefusal
 import app.albayt.core.live.HouseRefusal
+import app.albayt.core.live.LiveId
+import app.albayt.core.live.Moment
 import app.albayt.core.live.PartAccess
 import app.albayt.core.live.PartId
 import app.albayt.core.live.PersonId
+import app.albayt.core.live.Plan
 import app.albayt.core.live.Role
 import app.albayt.core.live.RoleChange
 import app.albayt.core.live.RoleRefusal
@@ -16,6 +19,7 @@ import app.albayt.core.realtime.House
 import app.albayt.core.realtime.OwnAccount
 import app.albayt.core.realtime.Realtime
 import app.albayt.core.realtime.RecitingRequests
+import app.albayt.core.realtime.Schedule
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SignInProvider
 import app.albayt.core.realtime.valueOrNull
@@ -206,8 +210,11 @@ internal class EmulatorHouse(private val scope: CoroutineScope) : ContractWorld 
     private val run = UUID.randomUUID().toString().take(RUN)
     private var phones = 0
 
-    /** The session, the account, the owner's page and the requests to recite have something real behind them. */
-    override val areas: Set<Area> = setOf(Area.Session, Area.Account, Area.House, Area.Requests)
+    /**
+     * The session, the account, the owner's page, the requests to recite and the lives' schedule have something
+     * real behind them.
+     */
+    override val areas: Set<Area> = setOf(Area.Session, Area.Account, Area.House, Area.Requests, Area.Schedule)
 
     init {
         // A house begins with nothing in its database: what an earlier test left (a request that an owner of this
@@ -347,17 +354,36 @@ internal class EmulatorHouse(private val scope: CoroutineScope) : ContractWorld 
             override suspend fun decline(of: PersonId, with: String?) = real.requests.decline(of, with).told()
             override suspend fun openRoom(of: PersonId, open: Boolean) = real.requests.openRoom(of, open).told()
         }
+
+        /** A live set, changed or cancelled is on every other phone's schedule at that phone's next asking. */
+        override val schedule: Schedule = object : Schedule by real.schedule {
+            override suspend fun set(plan: Plan, at: Moment?) = real.schedule.set(plan, at).told()
+            override suspend fun change(live: LiveId, plan: Plan, at: Moment) =
+                real.schedule.change(live, plan, at).told()
+
+            override suspend fun cancel(live: LiveId) = real.schedule.cancel(live).told()
+        }
     }
 
     /**
-     * Time passes in the house, and the day's sweep runs at the moment it has come to. Every request carries the
-     * house's moment ([Wire]), which the functions read in the emulator alone.
+     * Time passes in the house: the tick runs at the moment it has come to, which moves what the clock moves for
+     * the lives, and then the day's sweep. Every request carries the house's moment ([Wire]), which the functions
+     * read in the emulator alone.
      */
     override suspend fun pass(time: Duration) {
         ahead += time
+        clock("tick")
+        clock("sweep")
+        // What time brought (a live that is near its hour or over, a request swept thirty days after its answer)
+        // reaches a phone at its next asking.
+        started.forEach { it.accounts.refresh() }
+    }
+
+    /** The emulator's own way to run a tick or a sweep at the house's moment; what it answers, as it said it. */
+    suspend fun clock(ask: String): JsonObject {
         val asked = buildJsonObject {
             putJsonObject("data") {
-                put("ask", "sweep")
+                put("ask", ask)
                 put("now", now())
             }
         }
@@ -365,9 +391,8 @@ internal class EmulatorHouse(private val scope: CoroutineScope) : ContractWorld 
             contentType(ContentType.Application.Json)
             setBody(asked.toString())
         }
-        check(answer.status.isSuccess()) { "the sweep did not run: ${answer.status}" }
-        // What time brought (a request swept thirty days after its answer) reaches a phone at its next asking.
-        started.forEach { it.accounts.refresh() }
+        check(answer.status.isSuccess()) { "the $ask did not run: ${answer.status}" }
+        return Json.parseToJsonElement(answer.bodyAsText()).jsonObject["result"]?.jsonObject ?: JsonObject(emptyMap())
     }
 
     /** The role of the account [id], written in its record as the administrator. */

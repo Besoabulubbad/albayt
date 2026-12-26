@@ -16,6 +16,7 @@ import { getMessaging } from "firebase-admin/messaging";
 import { RateLimiter } from "../recitation.js";
 import * as account from "./account.js";
 import { type Answer, type House, type Tell, Failed } from "./house.js";
+import * as lives from "./lives.js";
 import * as owners from "./owners.js";
 import { request as askOfARequest, requests as readRequests } from "./requests.js";
 import { asSent, refusedAs } from "./sender.js";
@@ -132,6 +133,15 @@ export function accountsFunctions(inEmulator: boolean) {
         setPart: (by, asked) => owners.setPart(theHouse(), by, asked.part, asked.access, asked.people),
         request: (by, asked, at, trial) => askOfARequest(theHouse(), by, asked, at, trial.failClaim === true),
         requests: (by, _, at) => readRequests(theHouse(), by, at),
+        // The lives' schedule (`lives.ts`).
+        schedule: (by, _, at) => lives.schedule(theHouse(), by, at),
+        setLive: (by, asked, at) => lives.setLive(theHouse(), by, asked, at),
+        changeLive: (by, asked, at) => lives.changeLive(theHouse(), by, asked, at),
+        cancelLive: (by, asked, at) => lives.cancelLive(theHouse(), by, asked, at),
+        beginLive: (by, asked, at) => lives.askOfALive(theHouse(), by, asked, "Begin", at),
+        endLive: (by, asked, at) => lives.askOfALive(theHouse(), by, asked, "End", at),
+        remind: (by, asked, at) => lives.remind(theHouse(), by, asked, at),
+        everyLive: (by, asked) => lives.everyLive(theHouse(), by, asked),
       }),
     ),
     tick: onSchedule({ schedule: "every 1 minutes", region: REGION, maxInstances: 1, timeoutSeconds: 50 }, async () => {

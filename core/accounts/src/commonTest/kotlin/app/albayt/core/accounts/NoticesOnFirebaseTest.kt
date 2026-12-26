@@ -1,7 +1,18 @@
 package app.albayt.core.accounts
 
 import app.albayt.core.common.Cause
+import app.albayt.core.live.Asker
+import app.albayt.core.live.Ayah
+import app.albayt.core.live.DeviceId
+import app.albayt.core.live.LiveId
+import app.albayt.core.live.LocalDay
+import app.albayt.core.live.Moment
+import app.albayt.core.live.Opening
+import app.albayt.core.live.PersonId
+import app.albayt.core.live.Plan
+import app.albayt.core.live.Portion
 import app.albayt.core.live.Role
+import app.albayt.core.live.openLive
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.NoService
 import app.albayt.core.realtime.NoticesState
@@ -414,12 +425,91 @@ class NoticesOnFirebaseTest {
         accounts.session.signIn(google)
         // The word that a version was published (ADR 0049) has no kind, or another: not the account's.
         assertFalse(accounts.told(mapOf("version" to "4001")))
-        assertFalse(accounts.told(mapOf("kind" to "live-began", "live" to "one")))
+        assertFalse(accounts.told(mapOf("kind" to "live-paused", "live" to "one")))
         assertFalse(accounts.told(emptyMap()))
         // A role this app cannot name, a role that is none, and no role at all: nothing is shown.
         for (role in listOf("Caliph", "Member", "Visitor", null)) {
             assertTrue(accounts.told(listOfNotNull("kind" to "role-given", role?.let { "role" to it }).toMap()))
         }
+        assertTrue(phone.board.shown.isEmpty())
+    }
+
+    // A live the person asked to be reminded of.
+
+    /** A live set for three hours on by a reciter with a name, as the service keeps it. */
+    private fun Phone.aLive(title: String = "تلاوة المساء"): String {
+        service.records["ahmad"] = FakeService.Record("أحمد", 12, "33091248", "Reciter", FakeService.SINCE)
+        val reciter = Asker(PersonId("ahmad"), Role.Reciter, DeviceId(""))
+        val plan = Plan(title, Portion.Range(Ayah(2, 255), Ayah(2, 257)), LocalDay(0), minute = 0)
+        val opened =
+            openLive(
+                LiveId("live-1"),
+                reciter,
+                plan,
+                Moment(service.now + 3 * HOUR_MS),
+                Moment(service.now),
+                emptySet(),
+            )
+        service.lives.lives["live-1"] = assertIs<Opening.Opened>(opened).state
+        return "live-1"
+    }
+
+    @Test
+    fun a_word_of_a_live_is_shown_in_the_apps_words_with_who_recites_and_what_was_announced_and_no_verse() = runTest {
+        val phone = phone()
+        val accounts = phone.start()
+        accounts.session.signIn(google)
+        val live = phone.aLive()
+        val before = phone.service.lives.asks.size
+        assertTrue(accounts.told(mapOf("kind" to "live-soon", "live" to live)))
+        // The word held its kind and the live: the schedule was asked, and the words are from its answer.
+        assertTrue(phone.service.lives.asks.size > before)
+        assertEquals(Notice.LiveSoon("تلاوة المساء", "أحمد"), phone.board.showing[NoticePlace.Live])
+        assertTrue(accounts.told(mapOf("kind" to "live-began", "live" to live)))
+        assertEquals(Notice.LiveBegan("تلاوة المساء", "أحمد"), phone.board.showing[NoticePlace.Live])
+        assertEquals(2, phone.board.shown.size, "one notice for a word, in the live's own place")
+        // Nothing of a notice can say where the recitation is: it has what was announced and a name, and no more.
+        assertTrue(phone.board.shown.none { "255" in it.toString() })
+        // It is off: what was shown is taken down, and nothing is shown in its place.
+        assertTrue(accounts.told(mapOf("kind" to "live-off", "live" to live)))
+        assertNull(phone.board.showing[NoticePlace.Live])
+        assertEquals(2, phone.board.shown.size)
+    }
+
+    @Test
+    fun a_live_that_is_gone_is_told_of_no_more_and_one_that_cannot_be_asked_about_is_told_of_without_its_words() =
+        runTest {
+            val phone = phone()
+            val accounts = phone.start()
+            accounts.session.signIn(google)
+            // The word of a live that was cancelled since arrives late: the schedule no longer has it.
+            assertTrue(accounts.told(mapOf("kind" to "live-soon", "live" to "live-9")))
+            assertTrue(phone.board.shown.isEmpty())
+            // A word with no live in it says nothing.
+            assertTrue(accounts.told(mapOf("kind" to "live-soon")))
+            assertTrue(phone.board.shown.isEmpty())
+            // The schedule cannot be asked when the word arrives: the reminder is still owed. With what was last known
+            // of the live it has its words; of a live this phone never knew, it is said without them.
+            val live = phone.aLive()
+            accounts.schedule.refresh()
+            phone.service.lives.failing = Asked.Failed(Cause.Offline)
+            assertTrue(accounts.told(mapOf("kind" to "live-soon", "live" to live)))
+            assertEquals(Notice.LiveSoon("تلاوة المساء", "أحمد"), phone.board.showing[NoticePlace.Live])
+            assertTrue(accounts.told(mapOf("kind" to "live-began", "live" to "live-7")))
+            assertEquals(Notice.LiveBegan(null, null), phone.board.showing[NoticePlace.Live])
+        }
+
+    @Test
+    fun a_word_of_a_live_is_shown_to_nobody_but_the_person_it_was_sent_for() = runTest {
+        val phone = phone()
+        val accounts = phone.start()
+        accounts.session.signIn(google)
+        val live = phone.aLive()
+        accounts.notices.want(false)
+        assertTrue(accounts.told(mapOf("kind" to "live-soon", "live" to live)))
+        accounts.notices.want(true)
+        accounts.session.signOut()
+        assertTrue(accounts.told(mapOf("kind" to "live-began", "live" to live)))
         assertTrue(phone.board.shown.isEmpty())
     }
 
@@ -473,5 +563,6 @@ class NoticesOnFirebaseTest {
     private companion object {
         /** The phone's clock as the tests begin. */
         const val START = 1_800_000_000_000L
+        const val HOUR_MS = 3_600_000L
     }
 }

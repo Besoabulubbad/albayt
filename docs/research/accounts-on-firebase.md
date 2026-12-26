@@ -178,6 +178,7 @@ Firebase also logs the address a sign-in came from: "Firebase Authentication kee
 - Nothing is written from a phone, by anyone, in any role.
 - A person reads their own account and what hangs under it, and nobody else's.
 - `house/parts` and `lives` are read by everyone.
+  - *As built (26 December 2026):* the functions write nothing to `lives`. A live is kept once, in `plans/{live}`, which no rule names, and the schedule is what `house` answers a person who is signed in ([realtime.md](../specs/realtime.md), "The schedule, on Firebase"). The rule above still stands over an empty collection, and should close when the rules are next deployed.
 - A request and its conversation are read by its person, and by an owner or a «مشرف أول»; for those two the rule looks at the asker's own account record and at the claim, and both must agree. That look is a billed reading, "even if your rules reject the request" ([Firestore: rules conditions](https://firebase.google.com/docs/firestore/security/rules-conditions)).
 - Everything else is read by nobody: the numbers, the owners, the record, the phones' addresses.
 - A claim is read in the rules as `request.auth.token.role` ([rules and auth](https://firebase.google.com/docs/rules/rules-and-auth)).

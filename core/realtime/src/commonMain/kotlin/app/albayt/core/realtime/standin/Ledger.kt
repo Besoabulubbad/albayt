@@ -21,8 +21,11 @@ import app.albayt.core.live.PartId
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.Plan
+import app.albayt.core.live.PlanAsk
 import app.albayt.core.live.PresenceAsk
 import app.albayt.core.live.ReciterRequest
+import app.albayt.core.live.Refusal
+import app.albayt.core.live.Replanned
 import app.albayt.core.live.RequestNotice
 import app.albayt.core.live.Role
 import app.albayt.core.live.RoleChange
@@ -30,7 +33,9 @@ import app.albayt.core.live.SubjectId
 import app.albayt.core.live.Tell
 import app.albayt.core.live.decide
 import app.albayt.core.live.openLive
+import app.albayt.core.live.replan
 import app.albayt.core.realtime.Account
+import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.Face
 import app.albayt.core.realtime.RequestForm
 import app.albayt.core.realtime.Said
@@ -41,11 +46,17 @@ import kotlin.time.Duration.Companion.days
 
 /** What reaches a phone from outside the app, as the service sends it: a notification's content, and no verse. */
 sealed interface Push {
-    /** «ذكّرني»: a little before the hour. It names the reciter and what was announced. */
+    /** «ذكّرني»: a little before the hour, to each phone of whoever asked: the reciter, and what was announced. */
     data class LiveSoon(val live: LiveId, val title: String, val reciter: String?) : Push
 
     /** The live really began: to those who asked for it, and to those who asked for every live. */
     data class LiveBegan(val live: LiveId, val title: String, val reciter: String?) : Push
+
+    /**
+     * To a phone that was told a live is near: it is not so any more (cancelled, moved away, never begun). Quiet:
+     * the phone shows nothing, and takes down what it showed.
+     */
+    data class LiveOff(val live: LiveId) : Push
 
     /** A role was given. A role lost is quiet. */
     data class RoleGiven(val role: Role) : Push
@@ -88,8 +99,10 @@ internal class Ledger(var now: Moment, val numbers: LiveNumbers, seed: Int) {
     val record = ArrayList<RoleChange>()
     val parts = LinkedHashMap<PartId, PartAccess>()
     val lives = LinkedHashMap<LiveId, LiveState>()
-    val reminded = HashMap<LiveId, Set<DeviceId>>()
-    val everyLive = HashSet<DeviceId>()
+
+    /** Who asked to be reminded of which live, and who asked to be told of every live: a person's, not a phone's. */
+    val reminded = HashMap<LiveId, Set<PersonId>>()
+    val everyLive = HashSet<PersonId>()
     val blocked = HashMap<PersonId, Set<PersonId>>()
     val requests = HashMap<PersonId, KeptRequest>()
     val subjects: List<Subject> = listOf(
@@ -165,17 +178,39 @@ internal class Ledger(var now: Moment, val numbers: LiveNumbers, seed: Int) {
         }
     }
 
+    /**
+     * What the people who asked are told from outside the app: on each of their phones that is told of their
+     * account. Of a live that begins, its reciter is not told: he began it.
+     */
     private fun remind(live: LiveState, what: Notice) {
         val reciter = face(live.reciter)?.name
         val asked = reminded[live.id].orEmpty()
         when (what) {
-            Notice.AboutToBegin -> asked.forEach {
-                pushed += Pushed(it, Push.LiveSoon(live.id, live.plan.title, reciter))
-            }
-            Notice.Began -> (asked + everyLive).forEach {
-                pushed += Pushed(it, Push.LiveBegan(live.id, live.plan.title, reciter))
-            }
+            Notice.AboutToBegin -> push(asked, Push.LiveSoon(live.id, live.plan.title, reciter))
+            Notice.Began -> push(asked + everyLive - live.reciter, Push.LiveBegan(live.id, live.plan.title, reciter))
+            Notice.CalledOff -> push(asked, Push.LiveOff(live.id))
             else -> Unit
+        }
+        // A live that is over holds nobody's reminder.
+        if (live.phase == Phase.Ended) reminded.remove(live.id)
+    }
+
+    /** A live that has not begun is changed, or taken off the schedule, as the rules decide. */
+    fun replanned(id: LiveId, by: Asker, ask: PlanAsk): Answer<Unit, Refusal> {
+        val live = lives[id] ?: return Answer.Refused(Refusal.LiveEnded)
+        return when (val answer = live.replan(Holder(by.id, by.role), ask, now)) {
+            is Replanned.Refused -> Answer.Refused(answer.why)
+            is Replanned.Changed -> {
+                lives[id] = answer.state
+                answer.tell.forEach { told(live, answer.state, it, by) }
+                Answer.Done(Unit)
+            }
+            is Replanned.Cancelled -> {
+                answer.tell.forEach { told(live, live, it, by) }
+                lives.remove(id)
+                reminded.remove(id)
+                Answer.Done(Unit)
+            }
         }
     }
 
@@ -234,6 +269,8 @@ internal class Ledger(var now: Moment, val numbers: LiveNumbers, seed: Int) {
                 reminded.remove(live)
             }
         }
+        reminded.keys.toList().forEach { reminded[it] = reminded.getValue(it) - id }
+        everyLive -= id
         people.remove(id)
         identities.entries.removeAll { it.value == id }
         devices.entries.removeAll { it.value == id }

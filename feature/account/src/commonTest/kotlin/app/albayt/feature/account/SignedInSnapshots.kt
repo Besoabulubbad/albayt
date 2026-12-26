@@ -143,6 +143,29 @@ internal val signedInSnapshots = listOf(
         val told = WhatWeKeepUiState(counts = true, counting = true, told = true, signedIn = true, addressKept = true)
         WhatWeKeepScreen(told, {})
     },
+    // The lives' reminders, and for whoever set a live its plan with their time zone: a row each, while it is kept.
+    SnapshotCase("what_we_keep_reminders", fullMatrix = true) {
+        val reminded = WhatWeKeepUiState(
+            counts = true,
+            counting = true,
+            told = true,
+            signedIn = true,
+            addressKept = true,
+            remindersKept = true,
+        )
+        WhatWeKeepScreen(reminded, {})
+    },
+    SnapshotCase("what_we_keep_lives") {
+        val reciter = WhatWeKeepUiState(
+            counts = true,
+            counting = true,
+            signedIn = true,
+            holdsRole = true,
+            remindersKept = true,
+            livesKept = true,
+        )
+        WhatWeKeepScreen(reciter, {})
+    },
     SnapshotCase("what_we_keep_role", fullMatrix = true) {
         val role = WhatWeKeepUiState(counts = true, counting = true, signedIn = true, holdsRole = true)
         WhatWeKeepScreen(role, {})
