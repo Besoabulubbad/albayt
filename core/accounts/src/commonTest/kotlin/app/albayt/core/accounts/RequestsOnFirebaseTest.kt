@@ -258,6 +258,17 @@ class RequestsOnFirebaseTest {
         assertEquals(RequestState.Accepted, asker.requests.state.value.mine?.request?.state)
         assertEquals(RequestRefusal.HoldsARole, asker.requests.begin().refusalOrNull())
 
+        // An owner accepts: the record of changes on that phone has the line before the answer, with nothing asked.
+        val (_, owner) = signedIn(service, "fatima", Role.Owner)
+        val (_, third) = signedIn(service, "nour")
+        val asking = third.account.state.value.account!!.id
+        third.requests.begin()
+        third.requests.send()
+        owner.requests.refresh()
+        assertEquals(RequestState.Accepted, owner.requests.accept(asking).valueOrNull()?.request?.state)
+        val line = assertNotNull(owner.house.state.value.record).first().change
+        assertEquals(listOf(asking, Role.Member, Role.Reciter), listOf(line.of, line.from, line.to))
+
         val (other, second) = signedIn(service, "omar")
         second.requests.begin()
         second.requests.write(form)

@@ -55,7 +55,8 @@ import kotlin.random.Random
  * - **A sign-in that is no more** ends the session ([ended]), and the request that learned it answers that nobody
  *   is signed in.
  *
- * [me] is who is signed in, or null; [ask] is one request to `house` as that person.
+ * [me] is who is signed in, or null; [ask] is one request to `house` as that person; [roleGiven] is told when
+ * accepting gave a role, so that an owner's record of changes has its line before the answer.
  */
 @Suppress("TooManyFunctions") // the seam's ten requests, and the steps they share
 internal class RequestsOnFirebase(
@@ -63,6 +64,7 @@ internal class RequestsOnFirebase(
     private val ask: suspend (JsonObject) -> Asked,
     private val drafts: KeptSession,
     private val ended: suspend () -> Unit,
+    private val roleGiven: suspend () -> Unit = {},
 ) : RecitingRequests {
 
     private val gate = Mutex()
@@ -170,7 +172,8 @@ internal class RequestsOnFirebase(
         return answer
     }
 
-    override suspend fun accept(of: PersonId): Answer<RequestPage, RequestRefusal> = other(of, "Accept")
+    override suspend fun accept(of: PersonId): Answer<RequestPage, RequestRefusal> =
+        other(of, "Accept").also { if (it is Answer.Done) roleGiven() }
 
     override suspend fun decline(of: PersonId, with: String?): Answer<RequestPage, RequestRefusal> {
         val sentence = with?.trim()?.takeIf(String::isNotEmpty)

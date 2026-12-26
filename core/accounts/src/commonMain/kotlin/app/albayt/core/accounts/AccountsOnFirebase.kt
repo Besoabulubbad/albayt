@@ -118,6 +118,7 @@ internal class AccountsOnFirebase(
         ask = { what -> ask(HOUSE, what) },
         drafts = kept,
         ended = { gate.withLock { if (signedIn() != null) forgetThisPhone() } },
+        roleGiven = { ownersPage.roleGiven() },
     )
     override val requests: RecitingRequests get() = requestsSide
 
