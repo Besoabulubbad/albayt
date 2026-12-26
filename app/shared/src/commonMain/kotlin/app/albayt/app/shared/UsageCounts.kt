@@ -63,6 +63,7 @@ import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.RadioSettingsKey
 import app.albayt.core.navigation.RecitingRequestKey
 import app.albayt.core.navigation.RulesKey
+import app.albayt.core.navigation.SettingsAccountNewsKey
 import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsKey
 import app.albayt.core.navigation.SettingsMoonKey
@@ -109,6 +110,8 @@ internal fun screenName(key: AppNavKey): ScreenName? = when (key) {
     SettingsAppearanceKey -> ScreenName.AppearanceSettings
     SettingsTextFormKey -> ScreenName.TextFormSettings
     SettingsMoonKey -> ScreenName.MoonSettings
+    // Nothing of an account is counted: the page of its notices has no name (tracking plan, rule 6).
+    SettingsAccountNewsKey -> null
     AboutKey -> ScreenName.About
     SourcesKey -> ScreenName.Sources
     WhatWeKeepKey -> ScreenName.WhatWeKeep

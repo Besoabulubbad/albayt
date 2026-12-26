@@ -296,6 +296,50 @@ class StandInTest {
         }
 
     @Test
+    fun `a phone is told of its person's account only while they want it and the phone allows it`() = runTest {
+        val house = StandInHouse()
+        val owner = house.phone("owner").apply { signInAs(Cast.owner) }
+        val sara = house.phone("sara")
+        assertEquals(NoticesState.NotHere, sara.notices.state.value, "nobody is signed in: nothing is told")
+        sara.signInAs(Cast.sara)
+        assertEquals(NoticesState.Here(wanted = true, allowed = true), sara.notices.state.value)
+        val tablet = house.phone("sara-tablet").apply { signInAs(Cast.sara) }
+
+        // Turned off on one phone: that phone is told nothing more, and the other still is.
+        assertEquals(Answer.Done(Unit), sara.notices.want(false))
+        assertEquals(NoticesState.Here(wanted = false, allowed = true), sara.notices.state.value)
+        owner.house.setRole(Cast.sara.id, Role.Moderator)
+        assertEquals(listOf(Pushed(tablet.device, Push.RoleGiven(Role.Moderator))), house.pushed)
+
+        // Turned on again, and then the phone itself no longer lets the app notify.
+        sara.notices.want(true)
+        sara.allowsNotices = false
+        assertTrue(assertIs<NoticesState.Here>(sara.notices.state.value).allowed, "not known until it is looked at")
+        sara.notices.leaveAnswered()
+        assertEquals(NoticesState.Here(wanted = true, allowed = false), sara.notices.state.value)
+        assertFalse(assertIs<NoticesState.Here>(sara.notices.state.value).arrive)
+        owner.house.setRole(Cast.sara.id, Role.Reciter)
+        assertEquals(listOf(tablet.device, tablet.device), house.pushed.map { it.to })
+        sara.allowsNotices = true
+        sara.notices.leaveAnswered()
+        owner.house.setRole(Cast.sara.id, Role.Moderator)
+        assertEquals(setOf(sara.device, tablet.device), house.pushed.drop(2).map { it.to }.toSet())
+
+        // A choice that could not be asked stays as it was, and says why.
+        house.failWith(Cause.Offline)
+        assertEquals(Answer.Failed(Cause.Offline), sara.notices.want(false))
+        assertEquals(NoticesState.Here(wanted = true, allowed = true), sara.notices.state.value)
+        house.failWith(null)
+
+        // Signed out, the phone is nobody's: it is told nothing, and says nothing of notices.
+        val before = house.pushed.size
+        sara.session.signOut()
+        assertEquals(NoticesState.NotHere, sara.notices.state.value)
+        owner.house.setRole(Cast.sara.id, Role.Reciter)
+        assertEquals(listOf(tablet.device), house.pushed.drop(before).map { it.to })
+    }
+
+    @Test
     fun `a role given is pushed to its person's phones a role taken is quiet and a request's news is only that`() =
         runTest {
             val house = StandInHouse()

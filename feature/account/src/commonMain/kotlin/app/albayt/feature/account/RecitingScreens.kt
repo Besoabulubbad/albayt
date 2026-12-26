@@ -59,11 +59,13 @@ import app.albayt.feature.account.resources.reciting_draft_failed
 import app.albayt.feature.account.resources.reciting_failed
 import app.albayt.feature.account.resources.reciting_intro_1
 import app.albayt.feature.account.resources.reciting_intro_2
-import app.albayt.feature.account.resources.reciting_intro_3
 import app.albayt.feature.account.resources.reciting_intro_4
 import app.albayt.feature.account.resources.reciting_intro_text
 import app.albayt.feature.account.resources.reciting_intro_title
 import app.albayt.feature.account.resources.reciting_kept
+import app.albayt.feature.account.resources.reciting_notice_arrives
+import app.albayt.feature.account.resources.reciting_notice_never
+import app.albayt.feature.account.resources.reciting_notice_not_here
 import app.albayt.feature.account.resources.reciting_open_text
 import app.albayt.feature.account.resources.reciting_send
 import app.albayt.feature.account.resources.reciting_send_failed
@@ -93,6 +95,7 @@ import app.albayt.feature.account.resources.request_decline_failed
 import app.albayt.feature.account.resources.request_decline_field
 import app.albayt.feature.account.resources.request_decline_note
 import app.albayt.feature.account.resources.request_decline_text
+import app.albayt.feature.account.resources.request_decline_text_told
 import app.albayt.feature.account.resources.request_decline_title
 import app.albayt.feature.account.resources.request_declined_at
 import app.albayt.feature.account.resources.request_declined_with
@@ -104,6 +107,8 @@ import app.albayt.feature.account.resources.request_no
 import app.albayt.feature.account.resources.request_title
 import app.albayt.feature.account.resources.requests_answered
 import app.albayt.feature.account.resources.requests_empty
+import app.albayt.feature.account.resources.requests_empty_arrives
+import app.albayt.feature.account.resources.requests_empty_not_here
 import app.albayt.feature.account.resources.requests_empty_text
 import app.albayt.feature.account.resources.requests_failed
 import app.albayt.feature.account.resources.requests_open
@@ -129,7 +134,8 @@ import org.jetbrains.compose.resources.stringResource
  * - **Accepted, declined:** the answer, with the decline's sentence if one was given and the day asking again
  *   becomes possible; what was written and what was said, read and not changed.
  *
- * The page says only what is true: nothing tells a phone of an answer or a message yet, and it says so.
+ * The page says only what is true: whether a notice of an answer or of a message comes to this phone, and it
+ * promises none that will not come.
  */
 @Composable
 fun RecitingRequestScreen(
@@ -168,7 +174,7 @@ private fun Intro(state: RecitingRequestUiState, onIntent: (RecitingRequestInten
     Column(Modifier.padding(top = Space.s12), verticalArrangement = Arrangement.spacedBy(Space.s8)) {
         Words(stringResource(Res.string.reciting_intro_1))
         Words(stringResource(Res.string.reciting_intro_2))
-        Words(stringResource(Res.string.reciting_intro_3))
+        Words(stringResource(state.notice.words()))
         Words(stringResource(Res.string.reciting_intro_4))
     }
     Refused(state.refused)
@@ -284,6 +290,7 @@ private fun Sent(
                     standing.since.words(format),
                 ),
                 stringResource(Res.string.reciting_open_text),
+                stringResource(state.notice.words()),
             ),
         )
         is RequestStanding.Accepted -> Standing(
@@ -306,6 +313,7 @@ private fun Sent(
         main = true,
         reducedMotion = reducedMotion,
         format = format,
+        told = state.notice != NoticeLine.Never,
     )
     Refused(state.refused)
     Asked(state, RecitingWork.TakingBack, onIntent, reducedMotion)
@@ -434,7 +442,13 @@ fun RequestsScreen(state: RequestsUiState, onIntent: (RequestsIntent) -> Unit, m
             is RequestList.Known -> if (requests.rows.isEmpty()) {
                 EmptyState(
                     title = stringResource(Res.string.requests_empty),
-                    body = stringResource(Res.string.requests_empty_text),
+                    body = stringResource(
+                        when (state.notice) {
+                            NoticeLine.Arrives -> Res.string.requests_empty_arrives
+                            NoticeLine.NotOnThisPhone -> Res.string.requests_empty_not_here
+                            NoticeLine.Never -> Res.string.requests_empty_text
+                        },
+                    ),
                     action = null,
                     onAction = {},
                     modifier = Modifier.padding(top = Space.s24),
@@ -522,7 +536,7 @@ fun RequestAnswerScreen(
             if (state.stage !is AnswerStage.Shown) Refused(state.refused)
         }
         AcceptSheet(state.accepting, name, onIntent, reducedMotion, format)
-        DeclineSheet(state.declining, name, onIntent, reducedMotion, format)
+        DeclineSheet(state.declining, name, state.told, onIntent, reducedMotion, format)
     }
 }
 
@@ -564,6 +578,7 @@ private fun Opened(
         main = false,
         reducedMotion = reducedMotion,
         format = format,
+        told = state.told,
     )
     Column(
         Modifier.fillMaxWidth().padding(horizontal = Space.screenGutter).padding(top = Space.s16),
@@ -631,11 +646,15 @@ private fun AcceptSheet(
     }
 }
 
-/** «اعتذر», with the sentence it may carry: what the person will read, and when they may ask again. */
+/**
+ * «اعتذر», with the sentence it may carry: what the person will read, and when they may ask again. [told]: the
+ * service tells the person's phones of the answer, which the sheet then says.
+ */
 @Composable
 private fun DeclineSheet(
     sheet: DeclineSheet?,
     name: PersonName?,
+    told: Boolean,
     onIntent: (RequestAnswerIntent) -> Unit,
     reducedMotion: Boolean,
     format: AppFormatter,
@@ -666,7 +685,9 @@ private fun DeclineSheet(
     ) {
         SheetText(
             title = stringResource(Res.string.request_decline_title, name?.inSentence(format).orEmpty()),
-            text = stringResource(Res.string.request_decline_text),
+            text = stringResource(
+                if (told) Res.string.request_decline_text_told else Res.string.request_decline_text,
+            ),
         )
         if (shown != null) {
             val text = shown.text
@@ -687,3 +708,10 @@ private fun DeclineSheet(
 
 /** How long a line of confirmation stands: four seconds. */
 private const val LINE_MS = 4_000L
+
+/** Whether a notice of the answer or of a message reaches this phone, as the person's own page says it. */
+private fun NoticeLine.words(): StringResource = when (this) {
+    NoticeLine.Arrives -> Res.string.reciting_notice_arrives
+    NoticeLine.NotOnThisPhone -> Res.string.reciting_notice_not_here
+    NoticeLine.Never -> Res.string.reciting_notice_never
+}

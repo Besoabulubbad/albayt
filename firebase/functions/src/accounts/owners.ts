@@ -83,7 +83,9 @@ export async function give(
     const email = (await house.auth.getUser(of)).email;
     if (email) await db.doc("private/owners").update({ others: FieldValue.arrayRemove(email, email.toLowerCase()) });
   }
-  await tellPhones(house, of, "role");
+  // "Losing a role is one quiet line and no notification": the phone is still told, so that it asks who its person
+  // is now, and shows nothing.
+  await tellPhones(house, of, said.quiet ? { kind: "role-taken" } : { kind: "role-given", role: said.given.to });
   return done({ line: said.given, quiet: said.quiet });
 }
 

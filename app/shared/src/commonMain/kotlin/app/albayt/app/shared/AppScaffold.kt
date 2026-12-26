@@ -81,6 +81,7 @@ import app.albayt.core.platform.InstallStart
 import app.albayt.core.platform.MotionSettings
 import app.albayt.core.platform.ReminderOpened
 import app.albayt.core.platform.UpdateState
+import app.albayt.core.realtime.House
 import app.albayt.feature.account.UpdateActions
 import app.albayt.feature.account.accountEntries
 import app.albayt.feature.dhikr.dhikrEntries
@@ -265,10 +266,12 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
 @Composable
 private fun OpenFromNotifications(navigator: StackNavigator, stack: List<NavKey>, views: ScreenViews) {
     val asked by AppEntry.ask.collectAsState()
+    val house = koinInject<House>()
     LaunchedEffect(asked) {
         asked?.let { ask ->
             views.through(ask.door) {
-                navigator.resetTo(ask.path)
+                // A page an owner reaches another way is opened over the owner's own pages.
+                navigator.resetTo(ask.ownersPath?.takeIf { house.state.value.browses } ?: ask.path)
                 stack.toList()
             }
         }

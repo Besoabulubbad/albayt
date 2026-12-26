@@ -116,7 +116,8 @@ class RecitingRequestJourneyTest {
         see("اكتب طلبك ، ويقرؤه الملّاك والمشرف الأول")
         tap(ASK)
         see("اطلب أن تتلو في البيت")
-        see("لا يصلك تنبيه بالرد أو برسالة بعد: تجدهما هنا حين تفتح البيت.")
+        // The stand-in tells this phone, and the test phone allows it: the page says a notice comes.
+        see("يصلك تنبيه بالرد وبكل رسالة جديدة ، وتجدهما هنا.")
         assertTrue("screen_view{screen_name=reciting_request, from=account}" in sent.events)
         tap("ابدأ الطلب")
         see(QUESTIONS.first())

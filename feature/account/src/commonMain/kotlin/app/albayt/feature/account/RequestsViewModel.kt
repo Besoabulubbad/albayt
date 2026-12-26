@@ -7,6 +7,8 @@ import app.albayt.core.live.RequestRefusal
 import app.albayt.core.navigation.HouseRequestKey
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.Face
+import app.albayt.core.realtime.NoService
+import app.albayt.core.realtime.Notices
 import app.albayt.core.realtime.RecitingRequests
 import app.albayt.core.realtime.RequestPage
 import app.albayt.core.realtime.RequestsState
@@ -32,7 +34,10 @@ class RequestsViewModel(
     private val session: Session,
     private val requests: RecitingRequests,
     private val clock: AppClock,
-) : ScreenViewModel<RequestsUiState, RequestsIntent, RequestsEffect>(RequestsUiState()) {
+    notices: Notices = NoService.notices,
+) : ScreenViewModel<RequestsUiState, RequestsIntent, RequestsEffect>(
+    RequestsUiState(notice = notices.state.value.line()),
+) {
 
     private var asked = false
     private var closedByService: RequestRefusal? = null
@@ -49,6 +54,7 @@ class RequestsViewModel(
                 setState { follow() }
             }
         }
+        launch { notices.state.collect { setState { copy(notice = it.line()) } } }
     }
 
     override fun handle(intent: RequestsIntent) {

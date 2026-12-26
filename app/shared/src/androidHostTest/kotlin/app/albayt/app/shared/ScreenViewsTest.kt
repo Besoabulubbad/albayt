@@ -7,6 +7,7 @@ import app.albayt.core.analytics.UserProperty
 import app.albayt.core.domain.Appearance
 import app.albayt.core.model.TextForm
 import app.albayt.core.navigation.AccountKey
+import app.albayt.core.navigation.AppNavKey
 import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.HomeKey
@@ -30,6 +31,7 @@ import app.albayt.core.navigation.RadioSettingsKey
 import app.albayt.core.navigation.RecitingRequestKey
 import app.albayt.core.navigation.RulesKey
 import app.albayt.core.navigation.SearchDoor
+import app.albayt.core.navigation.SettingsAccountNewsKey
 import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsKey
 import app.albayt.core.navigation.SettingsMoonKey
@@ -259,6 +261,17 @@ class ScreenViewsTest {
             assertEquals(Entry.Widget, AppEntry.ask.value?.door, "a widget does not inherit another ask's door")
             AppEntry.openDownloads()
             assertEquals(Entry.Notification, AppEntry.ask.value?.door, "the downloads' notification opens its page")
+            // The account's notices (ADR 0054): each opens the page it is about, over the pages it is reached by.
+            AppEntry.openAccount()
+            assertEquals(listOf<AppNavKey>(AccountKey), AppEntry.ask.value?.path)
+            AppEntry.openRecitingRequest()
+            assertEquals(listOf(AccountKey, RecitingRequestKey), AppEntry.ask.value?.path)
+            assertEquals(Entry.Notification, AppEntry.ask.value?.door)
+            AppEntry.openRequestsToAnswer()
+            // For a «مشرف أول» the list's row is in الإعدادات; for an owner it is on the owner's page.
+            assertEquals(listOf(AccountKey, SettingsKey, HouseRequestsKey), AppEntry.ask.value?.path)
+            assertEquals(listOf(AccountKey, SettingsKey, HouseKey, HouseRequestsKey), AppEntry.ask.value?.ownersPath)
+            assertEquals(Entry.Notification, AppEntry.ask.value?.door)
         } finally {
             // The ask is the app's one: none is left for a test that opens the shell.
             AppEntry.reached()
@@ -321,6 +334,8 @@ class ScreenViewsTest {
         val requests = listOf(HouseRequestsKey, HouseRequestKey("sara"))
         val pages = listOf(HouseKey, HouseAccountsKey, HousePersonKey("48217730"), HouseRecordKey) + requests
         pages.forEach { assertNull(screenName(it), "$it") }
+        // Nor has the page of the account's notices: nothing of an account is counted (tracking plan, rule 6).
+        assertNull(screenName(SettingsAccountNewsKey))
 
         val views = ScreenViews(Analytics(sent))
         views.moved(listOf(HomeKey, AccountKey, SettingsKey))

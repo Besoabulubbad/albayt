@@ -123,6 +123,12 @@ sealed interface MoonPageKey : AppNavKey
  */
 @Serializable data object SettingsMoonKey : AppNavKey
 
+/**
+ * «أخبار حسابك»: whether this phone is told, by a notification, of what happens to its person's account (ADR 0054).
+ * A page of الإعدادات, for a signed-in person in a build whose service tells phones.
+ */
+@Serializable data object SettingsAccountNewsKey : AppNavKey
+
 /** «عن البيت» (A8). */
 @Serializable data object AboutKey : AppNavKey
 

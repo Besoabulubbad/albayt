@@ -141,7 +141,7 @@ class AccountJourneyTest {
         )
         see(APPLE)
         see(
-            "نحفظ الاسم الذي تختاره ، وصورتك ، وبريد دخولك ، وأسئلتك. " +
+            "نحفظ الاسم الذي تختاره ، وصورتك ، وبريد دخولك واسمك من Google. " +
                 "كل ما نحفظه مكتوب في «ما نحفظه عنك». بدخولك تقبل قواعد البيت.",
         )
 
@@ -224,7 +224,7 @@ class AccountJourneyTest {
         val before = sent.events.toList()
         assertFalse(before.any { it.startsWith("sign_in_result") }, "$before")
         tap(SETTINGS)
-        see("اسمك ، وأسئلتك ، وما نعدّه")
+        see("اسمك ، ودورك ، وما نعدّه")
         tap(WHAT_WE_KEEP)
         see("عندنا")
         listOf(

@@ -18,6 +18,7 @@ import * as account from "./account.js";
 import { type Answer, type House, type Tell, Failed } from "./house.js";
 import * as owners from "./owners.js";
 import { request as askOfARequest, requests as readRequests } from "./requests.js";
+import { asSent, refusedAs } from "./sender.js";
 import { sweep, tick as runTick } from "./tick.js";
 import { pass, passToARequest } from "./voice.js";
 
@@ -43,14 +44,13 @@ const minuteOfDay = (at: number): number => Math.floor((at % 86_400_000) / 60_00
 type Asked = Record<string, unknown>;
 type Ask = (by: string, asked: Asked, at: number, trial: Trial) => Promise<Answer<unknown>>;
 
-/** The sender outside the emulator: Cloud Messaging, as the project itself. */
+/** The sender outside the emulator: Cloud Messaging, as the project itself. Nothing of a message is logged. */
 const toCloudMessaging: Tell = async (message) => {
   try {
-    await getMessaging().send({ ...message.to, data: message.data, android: { priority: "high", ttl: message.ttlMs } });
+    await getMessaging().send(asSent(message));
     return "sent";
   } catch (error) {
-    const code = (error as { code?: unknown }).code;
-    return code === "messaging/registration-token-not-registered" ? "gone" : "failed";
+    return refusedAs((error as { code?: unknown }).code);
   }
 };
 

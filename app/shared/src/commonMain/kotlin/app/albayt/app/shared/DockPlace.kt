@@ -32,6 +32,7 @@ import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.RadioSettingsKey
 import app.albayt.core.navigation.RecitingRequestKey
 import app.albayt.core.navigation.RulesKey
+import app.albayt.core.navigation.SettingsAccountNewsKey
 import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsKey
 import app.albayt.core.navigation.SettingsMoonKey
@@ -112,6 +113,7 @@ private fun recitationsDockShowsOn(key: AppNavKey): Boolean = when (key) {
     SettingsAppearanceKey -> false
     SettingsTextFormKey -> false
     SettingsMoonKey -> false
+    SettingsAccountNewsKey -> false
     AboutKey -> false
     SourcesKey -> false
     WhatWeKeepKey -> false
@@ -166,6 +168,7 @@ private fun radiosDockShowsOn(key: AppNavKey): Boolean = when (key) {
     SettingsAppearanceKey -> false
     SettingsTextFormKey -> false
     SettingsMoonKey -> false
+    SettingsAccountNewsKey -> false
     AboutKey -> false
     SourcesKey -> false
     WhatWeKeepKey -> false

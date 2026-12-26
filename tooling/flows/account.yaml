@@ -77,7 +77,7 @@ tags:
 - tapOn: "الإعدادات"
 - scrollUntilVisible:
     element: "ما نحفظه عنك"
-- assertVisible: "اسمك ، وأسئلتك ، وما نعدّه"
+- assertVisible: "اسمك ، ودورك ، وما نعدّه"
 - tapOn: "ما نحفظه عنك"
 - assertVisible: "عندنا"
 - assertVisible: "رقم حسابك"

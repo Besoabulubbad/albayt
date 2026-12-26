@@ -14,4 +14,5 @@ interface Realtime {
     val requests: RecitingRequests
     val lives: Lives
     val voice: VoiceDoor
+    val notices: Notices
 }

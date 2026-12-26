@@ -98,27 +98,34 @@ test("no message can carry a verse, a name or a text: each holds its kind and, f
   assert.equal(sent.length, 3);
   for (const message of sent) {
     assert.deepEqual(Object.keys(message).sort(), ["data", "to", "ttlMs"]);
-    const allowed = message.to.fid === undefined ? ["kind", "live"] : ["kind"];
+    const allowed = message.to.fid === undefined ? ["kind", "live"] : ["kind", "role"];
     assert.deepEqual(Object.keys(message.data).sort(), allowed);
     const text = JSON.stringify(message.data);
     for (const never of ["255", "البقرة", "اسم", "عنوان", "قارئ", person.id, "notification", "title", "body"]) {
       assert.ok(!text.includes(never), `a message holds ${never}`);
     }
   }
-  assert.deepEqual(sent.find((message) => message.to.fid !== undefined), { to: { fid }, data: { kind: "role" }, ttlMs: 60 * MINUTE });
+  assert.deepEqual(sent.find((message) => message.to.fid !== undefined), {
+    to: { fid },
+    data: { kind: "role-given", role: "Reciter" },
+    ttlMs: 24 * 60 * MINUTE,
+  });
 });
 
 test("the day's sweep takes off the phones not seen for two months and the marks of lives that are gone", async () => {
   const person = await member();
   const [old, fresh] = [address(), address()];
   const now = Date.now();
+  for (const fid of [old, fresh]) await did("account", person.token, { ask: "phone", address: fid });
   await put(`accounts/${person.id}/phones/${old}`, { seen: now - 61 * 86_400_000 });
   await put(`accounts/${person.id}/phones/${fresh}`, { seen: now - 59 * 86_400_000 });
   await remove("lives/soon1");
   const swept = await clock("sweep", now);
   assert.equal(swept.phones, 1);
   assert.equal(await look(`accounts/${person.id}/phones/${old}`), null);
+  assert.equal(await look(`addresses/${old}`), null);
   assert.ok(await look(`accounts/${person.id}/phones/${fresh}`));
+  assert.deepEqual(await look(`addresses/${fresh}`), { account: person.id });
   assert.equal(await look("told/soon1-soon"), null);
   assert.ok(await look("told/late-began"), "the mark of a live that is still there stays");
 });

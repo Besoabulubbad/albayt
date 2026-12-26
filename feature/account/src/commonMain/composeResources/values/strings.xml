@@ -46,7 +46,7 @@
     <string name="sign_in_text">القراءة والتلاوة والإذاعة والاستماع للبث بلا حساب. الحساب للسؤال عن آية ، والكتابة في الاستراحة ، وطلب الانضمام.</string>
     <string name="sign_in_google">تابع بحساب Google</string>
     <string name="sign_in_apple">تابع بحساب Apple</string>
-    <string name="sign_in_kept">نحفظ الاسم الذي تختاره ، وصورتك ، وبريد دخولك ، وأسئلتك. كل ما نحفظه مكتوب في «ما نحفظه عنك». بدخولك تقبل قواعد البيت.</string>
+    <string name="sign_in_kept">نحفظ الاسم الذي تختاره ، وصورتك ، وبريد دخولك واسمك من Google. كل ما نحفظه مكتوب في «ما نحفظه عنك». بدخولك تقبل قواعد البيت.</string>
     <!-- While the provider's sheet is in front or its answer is checked: the design's words for entering (answers, point 13) -->
     <string name="sign_in_busy">جارٍ الدخول</string>
     <string name="sign_in_failed">تعذّر الدخول</string>
@@ -75,7 +75,7 @@
     <string name="leave_failed">تعذّر الخروج</string>
     <string name="delete_title">تحذف حسابك؟</string>
     <string name="delete_text">يُحذف الآن اسمك وصورتك وبريد دخولك ودورك ، ولا يُستعاد شيء منها. وإن دخلت بعدها فهو حساب جديد برقم جديد.</string>
-    <string name="delete_stays">يبقى رقم حسابك محجوزًا بلا صاحب ، وسطور سجلّ الأدوار بعلامة مكان اسمك ، ونُسخ Google الاحتياطية حتى ١٨٠ يومًا. وما على هاتفك يبقى عليه: علاماتك ومجموعاتك وملاحظاتك.</string>
+    <string name="delete_stays">يبقى رقم حسابك محجوزًا بلا صاحب ، وسطور سجلّ الأدوار بعلامة مكان اسمك. وعند Google: نُسخها الاحتياطية حتى ١٨٠ يومًا ، وقاعدة البيانات كما كانت قبل ساعة ، وعنوان اتصال دخولك بضعة أسابيع. وما على هاتفك يبقى عليه: علاماتك ومجموعاتك وملاحظاتك.</string>
     <string name="delete_yes">احذف حسابي</string>
     <string name="delete_busy">جارٍ الحذف</string>
     <string name="delete_failed">تعذّر الحذف</string>
@@ -113,6 +113,33 @@
     <string name="settings_line_month">بداية الشهر %1$s</string>
     <string name="settings_line_reminders_on">التنبيهات مفعّلة</string>
     <string name="settings_line_reminders_off">التنبيهات متوقفة</string>
+    <!-- The row «أخبار حسابك», for a signed-in person where the service tells phones (ADR 0054), and its line -->
+    <string name="settings_news">أخبار حسابك</string>
+    <string name="settings_news_on">يصلك تنبيه بها على هذا الهاتف</string>
+    <string name="settings_news_off">التنبيه بها متوقف</string>
+    <string name="settings_news_refused">هاتفك لا يسمح بالتنبيه بها</string>
+    <string name="settings_news_failed">تعذّر تشغيل التنبيه بها</string>
+    <!-- Its page -->
+    <string name="news_switch">نبّهني على هذا الهاتف</string>
+    <string name="news_switch_on">يصلك تنبيه حين يحدث شيء مما يلي.</string>
+    <string name="news_switch_off">متوقف الآن ، وتشغّله من هنا متى شئت.</string>
+    <string name="news_working">جارٍ الحفظ</string>
+    <string name="news_failed_on">تعذّر تشغيل التنبيه</string>
+    <string name="news_failed_off">تعذّر إيقاف التنبيه</string>
+    <string name="news_refused">هاتفك لا يسمح للبيت بهذا التنبيه. اسمح به ، أو شغّله من إعدادات الهاتف ، إشعارات البيت.</string>
+    <string name="news_allow">اسمح</string>
+    <string name="news_what">ما ننبّهك به</string>
+    <string name="news_answer">الرد على طلبك أن تتلو</string>
+    <string name="news_answer_about">قبوله ، أو الاعتذار عنه</string>
+    <string name="news_message">رسالة جديدة في محادثة طلبك</string>
+    <string name="news_message_about">أن هناك رسالة ، لا نصّها</string>
+    <string name="news_role">دور يُعطى لك في البيت</string>
+    <string name="news_role_about">وإن أُزيل دور فلا تنبيه به</string>
+    <string name="news_requests">طلبات التلاوة التي تجيب عنها</string>
+    <string name="news_requests_about">طلب جديد ، أو رسالة جديدة في طلب</string>
+    <string name="news_names_nobody">التنبيه لا يذكر اسم أحد ، ولا ينقل نص رسالة.</string>
+    <string name="news_kept">ليصلك التنبيه نحفظ مع حسابك عنوان هذا الهاتف عند خدمة الإشعارات ، ولا شيء غيره من هاتفك. يُحذف من عندنا فور إيقافك التنبيه هنا ، وحين تخرج من حسابك أو تحذفه.</string>
+    <string name="news_closed">هذه الصفحة تحتاج دخولًا بحساب.</string>
     <!-- The row «الإذاعة»: the radio's own settings (R3), opened as a sheet over the radio's page. Its line says the
          two choices kept there, in the words of R3's own controls («مؤقت النوم», «شغّلها عند فتح ذِكر»); the line
          itself is ours (docs/design-requests.md, "Decided, not asked"). %1$s is the number of minutes. -->
@@ -236,14 +263,15 @@
     <string name="keep_ours_role">دورك ، ومتى انضممت</string>
     <string name="keep_ours_record">سطور سجلّ الأدوار التي تذكرك</string>
     <string name="keep_ours_record_text">من أعطاك دورًا أو أخذه ومتى ، ومن أعطيته أنت. يراها الملّاك</string>
-    <string name="keep_ours_questions">أسئلتك</string>
-    <string name="keep_ours_blocked">من حجبتهم</string>
-    <string name="keep_ours_reminders">البثوث التي طلبت التذكير بها</string>
-    <string name="keep_ours_reminders_text">وعنوان هاتفك الذي يصله التنبيه</string>
+    <!-- A row is shown only for what is kept today (the owner, 26 December 2026): the questions, the blocked people
+         and the lives' reminders have no row until their parts are built. The phone's address has one while the
+         service holds it: for a person who lets the app notify of their account (ADR 0054, its amendment) -->
+    <string name="keep_ours_phone">عنوان هذا الهاتف للتنبيه</string>
+    <string name="keep_ours_phone_text">ليصله تنبيه بأخبار حسابك. وهو الرقم الذي تعرف به Google هذا التثبيت</string>
     <string name="keep_ours_request">طلبك أن تتلو ، ومحادثته</string>
     <string name="keep_ours_request_text">يُحذفان بعد ثلاثين يومًا من الرد</string>
     <string name="keep_ours_text">محفوظة لدى خدمة Firebase من Google.</string>
-    <string name="keep_ours_deleted">حين تحذف حسابك تُحذف فورًا ، إلا ثلاثة: رقم حسابك يبقى محجوزًا بلا صاحب ، وسطور سجلّ الأدوار تبقى بعلامة مكان اسمك ، ونُسخ Google الاحتياطية تُمحى خلال ١٨٠ يومًا.</string>
+    <string name="keep_ours_deleted">حين تحذف حسابك تُحذف فورًا ، ويبقى خمسة: رقم حسابك محجوزًا بلا صاحب ، وسطور سجلّ الأدوار بعلامة مكان اسمك ، ونُسخ Google الاحتياطية حتى ١٨٠ يومًا ، وقاعدة البيانات كما كانت قبل ساعة لمن يدير المشروع وحده ، وعنوان الاتصال الذي جاء منه دخولك في سجل Google بضعة أسابيع.</string>
     <string name="keep_phone">على هاتفك</string>
     <string name="keep_phone_text">تبقى على هاتفك ولا تصل إلينا. إن كان النسخ الاحتياطي في هاتفك يعمل ، حُفظت معه لتجدها في هاتفك الجديد.</string>
     <string name="keep_phone_shelf">ملاحظاتك ومجموعاتك وعلاماتك</string>
@@ -252,6 +280,8 @@
     <string name="keep_told">ليصلك خبر التحديث</string>
     <string name="keep_told_number">رقم عشوائي لهذا التثبيت</string>
     <string name="keep_told_text">عند خدمة الإشعارات ، ليبلغ هاتفك خبر النسخة الجديدة فور نشرها. لا اسم ولا رقم هاتف.</string>
+    <!-- Where the same number is kept with the account, as the phone's address (ADR 0054, its amendment) -->
+    <string name="keep_told_text_account">عند خدمة الإشعارات ، ليبلغ هاتفك خبر النسخة الجديدة فور نشرها. وهو نفسه عنوان هاتفك المحفوظ مع حسابك.</string>
     <string name="keep_counted">ما نعدّه</string>
     <string name="keep_switch">ساعدنا بتحسين البيت</string>
     <string name="keep_switch_on">نعدّ ما يُستخدم في البيت بأعداد مجهولة ، لنحسّنه. يعمل الآن ، وتوقفه من هنا متى شئت.</string>
@@ -269,10 +299,13 @@
     <string name="keep_role">لا نعدّ استخدامك ، لأن لك دورًا في البيت.</string>
     <string name="keep_role_text">يحفظ هاتفك أنّ لك دورًا ، لا أيّ دور هو ، لئلا يُعدّ استخدامك وهو بلا اتصال.</string>
     <string name="keep_if_off">إن أوقفته: يتوقف العدّ فورًا ، ونحذف ما عددناه من هاتفك.</string>
+    <!-- For a signed-in person: the counts and the account (the owner's answer of 26 December 2026; ADR 0054) -->
+    <string name="keep_not_joined">لا نربط الأعداد بحسابك ، ولا نعطي أداة العدّ شيئًا منه.</string>
+    <string name="keep_not_joined_told">لا نربط الأعداد بحسابك ، ولا نعطي أداة العدّ شيئًا منه. عنوان هاتفك المحفوظ مع حسابك هو الرقم الذي تعرف به Google هذا التثبيت ، وأداة العدّ تحمله مع الأعداد: لا نربطها به ، ولا يُعرض علينا ما يربطها.</string>
     <string name="settings_privacy">الخصوصية</string>
     <string name="settings_keep_about">ما على هاتفك ، وما نعدّه</string>
     <!-- The board's line (A3), for a signed-in person -->
-    <string name="settings_keep_about_account">اسمك ، وأسئلتك ، وما نعدّه</string>
+    <string name="settings_keep_about_account">اسمك ، ودورك ، وما نعدّه</string>
 
     <!-- «إدارة البيت»: the owner's page (design v10 O1 to O5). Only an owner and a «مشرف أول» see any of it, and no
          published build does until the service exists. No line follows a person's gender, and a name is never put
@@ -411,7 +444,17 @@
     <string name="reciting_intro_text">القارئ يتلو القرآن في بث البيت لمن يحضر. تكتب طلبك بكلماتك ، فيقرؤه الملّاك والمشرف الأول ، ويكتبون إليك هنا.</string>
     <string name="reciting_intro_1">أربعة أسئلة ، وتحت كل سؤال لماذا نسأله. لا رقم هاتف ولا عنوان ولا وثيقة.</string>
     <string name="reciting_intro_2">يُحفظ ما تكتبه على هاتفك وأنت تكتب ، ولا يقرؤه أحد قبل أن ترسله.</string>
-    <string name="reciting_intro_3">لا يصلك تنبيه بالرد أو برسالة بعد: تجدهما هنا حين تفتح البيت.</string>
+    <!-- Whether a notice of the answer or of a message reaches this phone (ADR 0054): it does; the service tells
+         phones and not this one now; or nothing tells any phone of this build. A page never promises one that will
+         not come. -->
+    <string name="reciting_notice_arrives">يصلك تنبيه بالرد وبكل رسالة جديدة ، وتجدهما هنا.</string>
+    <string name="reciting_notice_not_here">لا يصلك تنبيه بالرد أو برسالة على هذا الهاتف: تجدهما هنا حين تفتح البيت. وتشغّل التنبيه من الإعدادات ، «أخبار حسابك».</string>
+    <string name="reciting_notice_never">لا يصلك تنبيه بالرد أو برسالة: تجدهما هنا حين تفتح البيت.</string>
+    <!-- Before the phone's own question, once, after the first request is sent (the sheet is X1's) -->
+    <string name="notice_leave_title">نخبرك بالرد</string>
+    <string name="notice_leave_text">نحتاج إذن التنبيهات لنخبرك حين يُردّ على طلبك ، أو تصلك رسالة فيه.</string>
+    <string name="notice_leave_allow">اسمح</string>
+    <string name="notice_leave_later">ليس الآن</string>
     <string name="reciting_intro_4">يُحذف الطلب ومحادثته بعد ثلاثين يومًا من الرد ، وفورًا إن سحبته.</string>
     <string name="reciting_begin">ابدأ الطلب</string>
     <string name="reciting_beginning">جارٍ البدء</string>
@@ -444,7 +487,7 @@
     <!-- %1$s is when: «اليوم ، ٩:١٢ ص», «أمس ، ٧:٠٥ م», «٢١ ديسمبر» -->
     <string name="reciting_sent_at">أُرسل %1$s.</string>
     <string name="reciting_talked_at">آخر رسالة %1$s.</string>
-    <string name="reciting_open_text">يقرؤه الملّاك والمشرف الأول. لا يصلك تنبيه بالرد أو برسالة بعد: تجدهما هنا حين تفتح البيت.</string>
+    <string name="reciting_open_text">يقرؤه الملّاك والمشرف الأول.</string>
     <string name="reciting_take_back">اسحب الطلب</string>
     <string name="reciting_take_back_title">تسحب طلبك؟</string>
     <string name="reciting_take_back_text">يُحذف الطلب ومحادثته فورًا ، ولا يُستعاد شيء منهما. وتستطيع أن تطلب من جديد متى شئت.</string>
@@ -474,7 +517,9 @@
     <string name="conversation_empty">لا رسالة بعد.</string>
     <string name="conversation_over">أُجيب عن الطلب ، فلا يُكتب في محادثته بعدها.</string>
     <string name="conversation_field">رسالتك</string>
-    <string name="conversation_field_note">نص فقط. تُقرأ حين يُفتح البيت ، فلا تنبيه بها بعد.</string>
+    <string name="conversation_field_note">نص فقط. تُقرأ حين يُفتح البيت ، فلا تنبيه بها.</string>
+    <!-- Where the service tells phones: the other side is told that there is a message, and nothing of it -->
+    <string name="conversation_field_note_told">نص فقط. يصل قارئها تنبيه بأن هناك رسالة ، لا بنصّها ، إن سمح هاتفه بالتنبيهات.</string>
     <string name="conversation_send">أرسل</string>
     <string name="conversation_sending">جارٍ الإرسال</string>
     <string name="conversation_failed">لم تُرسل الرسالة</string>
@@ -501,7 +546,9 @@
     <string name="requests_open">تنتظر ردًّا</string>
     <string name="requests_answered">أُجيب عنها</string>
     <string name="requests_empty">لا طلب بعد</string>
-    <string name="requests_empty_text">حين يطلب عضو أن يتلو يظهر طلبه هنا. ولا يصلك تنبيه به بعد: تجده حين تفتح هذه الصفحة.</string>
+    <string name="requests_empty_text">حين يطلب عضو أن يتلو يظهر طلبه هنا. ولا يصلك تنبيه به: تجده حين تفتح هذه الصفحة.</string>
+    <string name="requests_empty_arrives">حين يطلب عضو أن يتلو يظهر طلبه هنا ، ويصلك تنبيه به.</string>
+    <string name="requests_empty_not_here">حين يطلب عضو أن يتلو يظهر طلبه هنا. ولا يصلك تنبيه به على هذا الهاتف: تجده حين تفتح هذه الصفحة. وتشغّل التنبيه من الإعدادات ، «أخبار حسابك».</string>
     <string name="requests_failed">تعذّر عرض الطلبات</string>
     <string name="requests_row_sent">أُرسل %1$s</string>
     <string name="requests_row_talked">في محادثة ، آخر رسالة %1$s</string>
@@ -523,6 +570,7 @@
     <string name="request_decline">اعتذر</string>
     <string name="request_decline_title">تعتذر عن طلب: %1$s؟</string>
     <string name="request_decline_text">يقرأ من طلب اعتذارك حين يفتح البيت ، ويمكن الطلب من جديد بعد أسبوع. ولا يُكتب في المحادثة بعدها.</string>
+    <string name="request_decline_text_told">يصل من طلب تنبيه بالاعتذار إن سمح هاتفه بالتنبيهات ، ويقرؤه في البيت. ويمكن الطلب من جديد بعد أسبوع. ولا يُكتب في المحادثة بعدها.</string>
     <string name="request_decline_field">جملة لمن طلب ، إن شئت</string>
     <string name="request_decline_note">تُقرأ مع الاعتذار. اتركها فارغة إن لم تشأ.</string>
     <string name="request_declining">جارٍ الإرسال</string>

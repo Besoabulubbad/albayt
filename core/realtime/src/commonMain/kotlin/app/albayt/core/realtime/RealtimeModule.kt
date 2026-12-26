@@ -113,4 +113,5 @@ private fun Module.areas() {
     single<RecitingRequests> { get<Realtime>().requests }
     single<Lives> { get<Realtime>().lives }
     single<VoiceDoor> { get<Realtime>().voice }
+    single<Notices> { get<Realtime>().notices }
 }

@@ -9,6 +9,11 @@ plugins {
 val accountsEmulator = providers.gradleProperty("accountsEmulator").map(String::toBoolean).orElse(false)
 
 kotlin {
+    android {
+        androidResources {
+            enable = true // the words of the account's notifications
+        }
+    }
     sourceSets {
         commonMain.dependencies {
             // The seam this module stands behind (docs/specs/realtime.md), and the live's words it answers in.
@@ -34,6 +39,11 @@ kotlin {
             implementation(libs.androidx.credentials)
             runtimeOnly(libs.androidx.credentials.playServicesAuth)
             implementation(libs.googleid)
+            // A phone is told of its person's account (ADR 0054): the phone's address at Firebase Cloud Messaging,
+            // which is the install's own id, and Android's notifications to say what arrived.
+            implementation(libs.firebase.messaging)
+            implementation(libs.firebase.installations)
+            implementation(libs.androidx.core) // NotificationCompat
             implementation(project(":core:platform")) // NetworkInfo: whether the phone has a connection
             api(libs.koin.core) // accountsModule is public
         }

@@ -60,6 +60,7 @@ import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.RadioSettingsKey
 import app.albayt.core.navigation.RecitingRequestKey
 import app.albayt.core.navigation.RulesKey
+import app.albayt.core.navigation.SettingsAccountNewsKey
 import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsKey
 import app.albayt.core.navigation.SettingsMoonKey
@@ -437,9 +438,9 @@ class DockJourneyTest {
 
     private fun account(landmark: String, vararg way: Step) = Place(Walk.Account, way.toList(), landmark, dock = false)
 
-    /** A page of a signed-in person, reached from حسابي by one press on what says [press]. */
-    private fun signedIn(landmark: String, press: String) =
-        Place(Walk.SignedIn, listOf(Step(ACCOUNT), Step(press)), landmark, dock = false)
+    /** A page of a signed-in person, reached from حسابي by a press on each thing that says one of [presses]. */
+    private fun signedIn(landmark: String, vararg presses: String) =
+        Place(Walk.SignedIn, listOf(Step(ACCOUNT)) + presses.map(::Step), landmark, dock = false)
 
     /** A page of «إدارة البيت», reached from the row on top of الإعدادات by the presses of [way]. */
     private fun owner(landmark: String, vararg way: String) = Place(
@@ -522,6 +523,8 @@ class DockJourneyTest {
         SettingsAppearanceKey -> account("فاتح", Step(ACCOUNT), Step(SETTINGS), Step("المظهر"))
         SettingsTextFormKey -> account("نص مشكول", Step(ACCOUNT), Step(SETTINGS), Step("عرض الآيات وأسماء السور"))
         SettingsMoonKey -> account("من البدر", Step(ACCOUNT), Step(SETTINGS), Step(MOON))
+        // The account's notices on this phone (ADR 0054): a row of الإعدادات for a signed-in person alone.
+        SettingsAccountNewsKey -> signedIn("نبّهني على هذا الهاتف", SETTINGS, "أخبار حسابك")
         AboutKey -> account("بيت هادئ للقرآن والذكر. غير ربحي ، بلا إعلانات.", Step(ACCOUNT), Step("عن البيت"))
         SourcesKey -> account(
             "نص القرآن ، وبيانات السور والأجزاء",

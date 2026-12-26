@@ -26,12 +26,19 @@ const refusedStep = async (as: Person, name: string, more: Record<string, unknow
   assert.ok(called.result?.refused, `${name} was not refused: ${JSON.stringify(called)}`);
   return called.result.refused;
 };
-/** Who was told since the last look, by the kinds of the cast, and that each was told the kind and nothing more. */
+const QUIET = ["requests-taken-back"];
+/**
+ * Who was told since the last look, by the kinds of the cast, and that each was told the kind and nothing more, for
+ * a day, and urgently unless the phone shows nothing for it.
+ */
 const told = (): string[] =>
   wire.take().map((message) => {
     assert.deepEqual(Object.keys(message.data), ["kind"], "a message carries its kind and nothing else");
+    assert.equal(message.ttlMs, DAY);
+    assert.equal(message.quiet, QUIET.includes(message.data.kind) ? true : undefined);
     return `${phones.get(message.to.fid as string)}:${message.data.kind}`;
   }).sort();
+const answering = (kind: string): string[] => ["Owner", "SeniorModerator", "TopOwner"].map((who) => `${who}:${kind}`);
 
 async function withAPhone(who: Person, name: string): Promise<Person> {
   const fid = address();
@@ -67,7 +74,7 @@ test("a request is written, sent and talked over, and only its person and those 
   assert.equal(await refusedStep(asker, "Write", { text: "سلام" }), "NotSent");
 
   assert.equal(await step(asker, "Send", { form: { ...FORM, times: "بعد العشاء" } }), "Sent");
-  assert.deepEqual(told(), ["Owner:request", "SeniorModerator:request", "TopOwner:request"]);
+  assert.deepEqual(told(), answering("requests-new"), "a new request is told to those who answer, and to nobody else");
   assert.equal(await refusedStep(asker, "Send"), "AlreadySo");
   const kept = (await phoneGets(`requests/${asker.id}`, person("SeniorModerator").token)) as Record<string, unknown>;
   assert.deepEqual(kept.form, { ...FORM, times: "بعد العشاء" });
@@ -75,9 +82,9 @@ test("a request is written, sent and talked over, and only its person and those 
 
   // The conversation: text, either side, each told only that there is a message.
   assert.equal(await step(asker, "Write", { text: "  السلام عليكم  " }), "InConversation");
-  assert.deepEqual(told(), ["Owner:request", "SeniorModerator:request", "TopOwner:request"]);
+  assert.deepEqual(told(), answering("requests-message"));
   assert.equal(await step(person("SeniorModerator"), "Write", { person: asker.id, text: "وعليكم السلام" }), "InConversation");
-  assert.deepEqual(told(), ["asker:request"]);
+  assert.deepEqual(told(), ["asker:request-message"], "the house wrote: its person is told, and not the others who answer");
   const lines = [...(await everything()).entries()].filter(([path]) => path.startsWith(`requests/${asker.id}/said/`));
   assert.deepEqual(lines.map(([, line]) => [line.side, line.text]).sort(), [["answer", "وعليكم السلام"], ["person", "السلام عليكم"]]);
   // A line names a side and never a person: nothing is left to take out when an account is deleted.
@@ -100,19 +107,19 @@ test("a request is written, sent and talked over, and only its person and those 
   assert.equal(await refusedStep(asker, "OpenRoom"), "OnlyThoseWhoAnswer");
   assert.equal(await refusedStep(asker, "EnterRoom"), "RoomClosed");
   await step(person("Owner"), "OpenRoom", { person: asker.id });
-  assert.deepEqual(told(), ["asker:request"]);
+  assert.deepEqual(told(), [], "the room's word joins with the room: no phone is told of it yet");
   assert.equal(await refusedStep(person("TopOwner"), "OpenRoom", { person: asker.id }), "AlreadySo");
   await step(asker, "EnterRoom");
   await step(person("SeniorModerator"), "EnterRoom", { person: asker.id });
   assert.equal(await refusedStep(person("Moderator"), "EnterRoom", { person: asker.id }), "NotYours");
   await step(person("TopOwner"), "CloseRoom", { person: asker.id });
-  told();
+  assert.deepEqual(told(), []);
 
   // Accepted: the role is given through the rule that gives any role, so it is in the record of changes.
   assert.equal(await step(person("SeniorModerator"), "Accept", { person: asker.id }), "Accepted");
   assert.equal(((await look(`accounts/${asker.id}`)) as { role: string }).role, "Reciter");
   assert.equal(said((await renew(asker)) as string).role, "Reciter");
-  assert.deepEqual(told(), ["asker:request", "asker:role"]);
+  assert.deepEqual(told(), ["asker:request-accepted"], "one message: the answer, and not the role a second time");
   const record = (await did("house", person("Owner").token, { ask: "record" })).lines as Record<string, unknown>[];
   assert.deepEqual(
     [record[0].by, record[0].of, record[0].from, record[0].to],
@@ -129,7 +136,7 @@ test("a decline carries its sentence, and asking again waits a week", async () =
   await step(asker, "Send");
   told();
   assert.equal(await step(person("Owner"), "Decline", { person: asker.id, text: "ليس الآن", trial: { now } }), "Declined");
-  assert.deepEqual(told(), ["second:request"]);
+  assert.deepEqual(told(), ["second:request-declined"]);
   const kept = (await phoneGets(`requests/${asker.id}`, asker.token)) as Record<string, unknown>;
   assert.equal(kept.sentence, "ليس الآن");
   assert.equal(((await look(`accounts/${asker.id}`)) as { role: string }).role, "Member");
@@ -146,7 +153,7 @@ test("a request taken back is deleted at once, with its conversation", async () 
   await step(person("Owner"), "Write", { person: asker.id, text: "ردّ يُحذف" });
   told();
   assert.equal(await step(asker, "TakeBack"), "TakenBack");
-  assert.deepEqual(told(), ["Owner:request", "SeniorModerator:request", "TopOwner:request"]);
+  assert.deepEqual(told(), answering("requests-taken-back"), "quietly, so that a list on screen follows");
   const text = await allText();
   for (const gone of [`requests/${asker.id}`, "نصّ يُحذف", "سطر يُحذف", "ردّ يُحذف"]) {
     assert.ok(!text.includes(gone), `${gone} is still kept`);
@@ -279,7 +286,7 @@ test("a line sent twice under one name is one line, and a request begun anew hol
   told();
   const line = { text: "مساء الجمعة", id: "line-0123456789abcdef" };
   assert.equal(await step(asker, "Write", line), "InConversation");
-  assert.deepEqual(told(), ["Owner:request", "SeniorModerator:request", "TopOwner:request"]);
+  assert.deepEqual(told(), answering("requests-message"));
   // Its answer was lost on the way, and the phone sends it again: nothing is written, and nobody is told twice.
   const again = await pageAfter(asker, "Write", line);
   assert.equal(again.state, "InConversation");
@@ -330,4 +337,46 @@ test("the app names no riwayah: the old field is taken and not kept, and one kep
   // It goes with its request: taken back, nothing of it is kept.
   await step(earlier, "TakeBack");
   assert.ok(!(await allText()).includes("struck question"));
+});
+
+test("a word about a request names nobody and quotes nothing, and goes to no phone but its person's or the answerers'", async () => {
+  const asker = await withAPhone(await member({ fullName: "Never In A Word" }), "named");
+  await did("account", asker.token, { ask: "name", name: "اسم لا يُرسل" });
+  const bystander = await withAPhone(await member(), "bystander");
+  wire.take();
+  await step(asker, "Start", { form: { ...FORM, what: "نصّ الطلب" } });
+  await step(asker, "Send");
+  await step(asker, "Write", { text: "رسالة لا تُقتبس" });
+  await step(person("Owner"), "Write", { person: asker.id, text: "ردّ لا يُقتبس" });
+  await step(person("Owner"), "Decline", { person: asker.id, text: "جملة الاعتذار" });
+  const sent = wire.take();
+  assert.equal(sent.length, 3 + 3 + 1 + 1);
+  const never = ["نصّ", "رسالة", "ردّ", "جملة", "اسم", "Never", asker.id, person("Owner").id, bystander.id, "title", "body"];
+  for (const message of sent) {
+    assert.deepEqual(Object.keys(message).sort(), ["data", "to", "ttlMs"]);
+    assert.deepEqual(Object.keys(message.to), ["fid"]);
+    const text = JSON.stringify(message.data);
+    for (const word of never) assert.ok(!text.includes(word), `a word holds ${word}`);
+    assert.notEqual(phones.get(message.to.fid as string), "bystander");
+  }
+  // The one who wrote for the house, and the one who answered, are not told of their own doing.
+  const kinds = sent.map((message) => `${phones.get(message.to.fid as string)}:${message.data.kind}`);
+  assert.ok(!kinds.includes("named:requests-message") && !kinds.includes("Owner:request-message"));
+});
+
+test("those who answer are told on every phone of theirs, and a phone signed out of is told nothing", async () => {
+  const senior = person("SeniorModerator");
+  const second = address();
+  phones.set(second, "SeniorModerator-2");
+  await did("account", senior.token, { ask: "phone", address: second });
+  const owners = [...phones.entries()].find(([, name]) => name === "Owner")?.[0] as string;
+  await did("account", person("Owner").token, { ask: "leave", address: owners });
+  const asker = await withAPhone(await member(), "fourth");
+  wire.take();
+  await step(asker, "Start", { form: FORM });
+  await step(asker, "Send");
+  assert.deepEqual(told(), ["SeniorModerator-2:requests-new", "SeniorModerator:requests-new", "TopOwner:requests-new"]);
+  await did("account", person("Owner").token, { ask: "phone", address: owners });
+  await step(asker, "TakeBack");
+  told();
 });

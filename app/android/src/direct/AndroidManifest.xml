@@ -2,8 +2,14 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <application>
-        <!-- Hears that a version was published, and asks for it at once (ADR 0049). Only the app that updates
-             itself has it. -->
+        <!-- The phone is registered with Firebase Cloud Messaging by its install's own id, which is how a function
+             sends a word to one phone (ADR 0054; https://firebase.google.com/docs/cloud-messaging/android/get-started).
+             The word of a published version goes to a subject, as before. -->
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
+        <!-- Hears that a version was published, and asks for it at once (ADR 0049); and, for a signed-in person who
+             lets the app notify, a word about their account (ADR 0054). Only the app that updates itself has it. -->
         <service
             android:name=".UpdatePushService"
             android:exported="false">

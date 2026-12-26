@@ -156,6 +156,41 @@ class ArchitectureTest {
     }
 
     /**
+     * The word of a published version (ADR 0049) goes to a subject, and the phone that is told of an account is
+     * registered by its install's own id (ADR 0054, its amendment). The messaging library says a registration in
+     * one of two ways, by the kind it made; the app's one messaging service listens to its subjects again at
+     * either, and at each start, and hands the update's word on when the account's side says it is not its own.
+     * That a subject's message then arrives is a phone's to show (docs/specs/realtime.md).
+     */
+    @Test
+    fun `the update's word is listened for whichever way the phone is registered`() {
+        val root = generateSequence(java.io.File("").absoluteFile) { it.parentFile }
+            .first { java.io.File(it, "settings.gradle.kts").exists() }
+        val manifest = java.io.File(root, "app/android/src/direct/AndroidManifest.xml").readText()
+        val byInstall = Regex("""firebase_messaging_installation_id_enabled"\s+android:value="true"""")
+        check(byInstall.containsMatchIn(manifest)) {
+            "the handed-out app registers by its install's id, or no function can send a word to one phone"
+        }
+        check(Regex("""com\.google\.firebase\.MESSAGING_EVENT""").findAll(manifest).count() == 1) {
+            "the app has one messaging service: a second would take the update's word from the first"
+        }
+        val service = java.io.File(root, "app/android/src/direct/kotlin/app/albayt/UpdatePush.kt").readText()
+            .replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), "")
+        fun body(of: String): String = service.substringAfter("override fun $of(").substringBefore("override fun ")
+        check("UpdatePush.listen()" in body("onNewToken") && "UpdatePush.listen()" in body("onRegistered")) {
+            "the subjects are listened to again at a registration of either kind"
+        }
+        val atEachStart = service.substringAfter("fun follow(").substringBefore("fun listen(")
+        check("messaging.subscribeToTopic(EVERYONE)" in service && "listen()" in atEachStart) {
+            "the subject of every phone is asked for at each start"
+        }
+        val received = body("onMessageReceived")
+        check("AccountPushes" in received && received.indexOf("AccountPushes") < received.indexOf("UpdateSchedule")) {
+            "a word that is not the account's is handed to the update's check"
+        }
+    }
+
+    /**
      * The sign-in's web client id is read by its name, since a settings file without one makes no such resource.
      * Nothing else names it, so the shrinker takes it out of a release unless it is told to keep it: without that a
      * release has no sign-in, and says nothing (found on the shrunk app, 26 December 2026; ADR 0057).

@@ -404,6 +404,8 @@ export interface Sent {
   to: { topic?: string; condition?: string; fid?: string };
   data: Record<string, string>;
   ttlMs: number;
+  /** On a word a phone shows nothing for. */
+  quiet?: true;
 }
 
 /**

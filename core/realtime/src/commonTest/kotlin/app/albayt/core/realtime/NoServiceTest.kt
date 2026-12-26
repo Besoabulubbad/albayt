@@ -48,6 +48,7 @@ class NoServiceTest {
         assertSame(NoService.requests, bound.get<RecitingRequests>())
         assertSame(NoService.lives, bound.get<Lives>())
         assertSame(NoService.voice, bound.get<VoiceDoor>())
+        assertSame(NoService.notices, bound.get<Notices>())
     }
 
     @Test
@@ -61,6 +62,8 @@ class NoServiceTest {
         assertTrue(!NoService.requests.state.value.served, "nothing of a request is offered")
         assertEquals(LiveLink.Out, NoService.lives.state.value)
         assertEquals(PassState.None, NoService.voice.state.value)
+        // Nothing tells such a phone of anything, so no page promises a notice.
+        assertEquals(NoticesState.NotHere, NoService.notices.state.value)
     }
 
     @Test
@@ -100,6 +103,10 @@ class NoServiceTest {
         assertEquals(unexpected, NoService.lives.ask(live, PresenceAsk.Enter()))
         assertEquals(unexpected, NoService.voice.ask(VoiceRoom.OfLive(live)))
         NoService.voice.handBack()
+        assertEquals(unexpected, NoService.notices.want(true))
+        assertEquals(unexpected, NoService.notices.want(false))
+        NoService.notices.leaveAnswered()
+        assertEquals(NoticesState.NotHere, NoService.notices.state.value)
         assertTrue(NoService.lives.told.toList().isEmpty())
         // Asked all of that, it is as it was.
         assertEquals(SessionState.SignedOut(offered = emptySet()), NoService.session.state.value)
