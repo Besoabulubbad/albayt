@@ -63,6 +63,9 @@ include(":feature:mushaf")
 include(":feature:shelf")
 include(":feature:dhikr")
 
+// The live's rules as the functions import them (docs/research/accounts-on-firebase-emulator.md)
+include(":firebase:rules")
+
 // Tooling
 include(":tooling:konsist")
 include(":tooling:detekt-rules")
