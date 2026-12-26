@@ -12,6 +12,7 @@ import app.albayt.feature.account.resources.house_closed_account
 import app.albayt.feature.account.resources.house_closed_role
 import app.albayt.feature.account.resources.record_day
 import app.albayt.feature.account.resources.record_day_year
+import app.albayt.feature.account.resources.record_the_service
 import app.albayt.feature.account.resources.refused_already
 import app.albayt.feature.account.resources.refused_gives_nothing
 import app.albayt.feature.account.resources.refused_no_account
@@ -55,6 +56,7 @@ internal fun PersonName.words(): String = when (this) {
     is PersonName.Chosen -> name
     PersonName.NotChosen -> stringResource(Res.string.accounts_nameless)
     PersonName.Deleted -> stringResource(Res.string.accounts_deleted)
+    PersonName.TheService -> stringResource(Res.string.record_the_service)
 }
 
 /**

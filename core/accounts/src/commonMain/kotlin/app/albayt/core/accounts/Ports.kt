@@ -4,9 +4,10 @@ import app.albayt.core.common.Cause
 import app.albayt.core.realtime.Account
 import kotlinx.serialization.json.JsonObject
 
-// What the session and the account need of the phone and of Firebase, as four narrow things. The rules of this
-// module are written over them and name no library (`AccountsOnFirebase`); Android answers each with the library
-// that owns it (docs/specs/realtime.md, "The Android side"; ADR 0057). The iPhone answers them when its turn comes.
+// What the session, the account and the owner's page need of the phone and of Firebase, as four narrow things. The
+// rules of this module are written over them and name no library (`AccountsOnFirebase`, `HouseOnFirebase`); Android
+// answers each with the library that owns it, or with the app's own HTTP client (docs/specs/realtime.md, "The
+// Android side"; ADR 0057). The iPhone answers them when its turn comes.
 
 /** What the provider's own sheet came back with. */
 internal sealed interface SheetAnswer {
@@ -102,4 +103,11 @@ internal interface KeptSession {
 
     /** Whether the way in was offered when the app last knew, so that the first frame of the next start is right. */
     var wayIn: Boolean
+
+    /**
+     * The record of changes as the service last gave it to an owner, in the service's own words, or null. It is
+     * kept so that an owner's pages say what was last known from the first moment of a start and with no
+     * connection, and it goes with the account: [keep] with null forgets it too.
+     */
+    var record: String?
 }

@@ -357,6 +357,14 @@ class HousePagesTest {
                 HouseRole.Owner,
                 at(LocalDate(2025, 3, 1), 8, 0),
             ),
+            // The service names an owner from its list: nobody gave it, and nobody was deleted.
+            RecordEntry(
+                PersonName.TheService,
+                abuYusuf,
+                HouseRole.Member,
+                HouseRole.TopOwner,
+                at(LocalDate(2025, 2, 1), 8, 0),
+            ),
         )
         compose.setContent { AppTheme { RecordScreen(RecordUiState(entries = entries), {}) } }
         compose.waitForIdle()
@@ -367,6 +375,7 @@ class HousePagesTest {
             "أُزيل دور القارئ عن: ${isolated("حساب محذوف")}" to "من قِبل: ${isolated("ليلى")} ، ٢١ ديسمبر",
             "أُزيلت الملكية عن: ${isolated("أبو يوسف")}" to "من قِبل: ${isolated("حساب محذوف")} ، ٢ مارس ٢٠٢٥",
             "أُعطيت الملكية إلى: ${isolated("ليلى")}" to "من قِبل: ${isolated("حساب بلا اسم")} ، ١ مارس ٢٠٢٥",
+            "صار المالك الأول: ${isolated("أبو يوسف")}" to "من قِبل: ${isolated("الخادم")} ، ١ فبراير ٢٠٢٥",
         )
         for ((what, who) in lines) {
             compose.onNodeWithText(what).assert(hasText(who))

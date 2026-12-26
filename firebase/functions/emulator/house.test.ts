@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import * as rules from "../rules/albayt-rules.mjs";
 import { type Kind, type Person, KINDS, Wire, address, call, cast, change, clock, did, empty, everything } from "./world.ts";
-import { look, member, phoneGets, put, refusal, renew, said } from "./world.ts";
+import { look, member, phoneGets, put, refusal, remove, renew, said } from "./world.ts";
 
 let people: Record<Kind, Person | null>;
 let owners: Record<string, unknown>;
@@ -105,6 +105,8 @@ test("the rows of the plan's table, each by its own name", async () => {
 
 test("a role given is the person's at once: in the record, on their phones, and on the token they renew", async () => {
   const given = await member();
+  await did("account", given.token, { ask: "name", name: "المعطى" });
+  await did("account", given.token, { ask: "picture", picture: 7 });
   const [one, two] = [address(), address()];
   await did("account", given.token, { ask: "phone", address: one });
   await did("account", given.token, { ask: "phone", address: two });
@@ -134,6 +136,16 @@ test("a role given is the person's at once: in the record, on their phones, and 
     { by: lines[0].by, of: lines[0].of, from: lines[0].from, to: lines[0].to, quiet: lines[0].quiet },
     { by: person("Owner").id, of: given.id, from: "Member", to: "Moderator", quiet: false },
   );
+  // Each of the two is there as anyone may see them: the name they chose and the number of their picture.
+  const owner = (await look(`accounts/${person("Owner").id}`)) as { name: string | null; picture: number | null };
+  assert.deepEqual(
+    { byName: lines[0].byName, byPicture: lines[0].byPicture, ofName: lines[0].ofName, ofPicture: lines[0].ofPicture },
+    { byName: owner.name, byPicture: owner.picture, ofName: "المعطى", ofPicture: 7 },
+  );
+  // The line of an owner the service itself named has nobody's name or picture where the giver stands.
+  const named = lines.filter((line) => line.by === "(server)");
+  assert.ok(named.length > 0, "the owners of this house were named by the service");
+  for (const line of named) assert.deepEqual({ name: line.byName, picture: line.byPicture }, { name: null, picture: null });
 
   // Taken: a quiet line, and the person's very next request is refused though the old token still says the role.
   await did("house", person("Owner").token, { ask: "give", of: given.id, to: "SeniorModerator" });
@@ -234,6 +246,12 @@ test("ownership taken by the top owner is taken off the owners' list too, so the
 test("a part is open for nobody, for the people named, or for everyone, as an owner sets it", async () => {
   const [named, other] = [await member(), await member()];
   const owner = person("Owner").token;
+  // What is open for whoever asks, which any signed-in person asks of themselves. Until an owner says otherwise,
+  // «دراسة» alone, for everyone.
+  const openFor = async (as: string): Promise<unknown> => (await did("house", as, { ask: "open" })).open;
+  await remove("house/parts");
+  for (const kind of SIGNED_IN) assert.deepEqual(await openFor(person(kind).token), ["study"], kind);
+  assert.equal((await call("house", null, { ask: "open" })).error?.message, "NeedsAccount");
   assert.equal(await refusal("house", owner, { ask: "setPart", part: "no-such", access: "Everyone" }), "NoSuchPart");
   assert.equal(
     await refusal("house", owner, { ask: "setPart", part: "furqan", access: "Chosen", people: [named.id, "nobody-at-all"] }),
@@ -250,10 +268,17 @@ test("a part is open for nobody, for the people named, or for everyone, as an ow
   assert.deepEqual(((await look(`accounts/${other.id}`)) as { open: string[] }).open, []);
   const read = (await did("house", owner, { ask: "parts" })).parts as Record<string, { access: string; people: string[] }>;
   assert.deepEqual(read.furqan, { access: "Chosen", people: [named.id] });
+  // Asked by each of themselves: open for the person named, and for nobody else, an owner either.
+  assert.deepEqual(await openFor(named.token), ["furqan", "study"]);
+  assert.deepEqual(await openFor(other.token), ["study"]);
+  assert.deepEqual(await openFor(owner), ["study"]);
+  assert.ok(!JSON.stringify(await call("house", named.token, { ask: "open" })).includes(named.id), "it names nobody");
   // For everyone, then closed: the name leaves the list and the person's account.
   await did("house", owner, { ask: "setPart", part: "furqan", access: "Everyone" });
   assert.deepEqual(((await look(`accounts/${named.id}`)) as { open: string[] }).open, []);
+  for (const as of [named.token, other.token, owner]) assert.deepEqual(await openFor(as), ["furqan", "study"]);
   await did("house", owner, { ask: "setPart", part: "furqan", access: "Closed" });
+  for (const as of [named.token, other.token, owner]) assert.deepEqual(await openFor(as), ["study"]);
   assert.equal(((await phoneGets("house/parts", null)) as { parts: Record<string, string> }).parts.furqan, "Closed");
   for (const kind of ["Member", "Reciter", "Moderator", "SeniorModerator"] as Kind[]) {
     assert.equal(await refusal("house", person(kind).token, { ask: "setPart", part: "study", access: "Closed" }), "NotForYourRole");

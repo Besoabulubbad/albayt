@@ -128,6 +128,7 @@ export function accountsFunctions(inEmulator: boolean) {
         find: (by, asked) => owners.find(theHouse(), by, asked.how, asked.text),
         record: (by) => owners.record(theHouse(), by),
         parts: (by) => owners.parts(theHouse(), by),
+        open: (by) => owners.open(theHouse(), by),
         setPart: (by, asked) => owners.setPart(theHouse(), by, asked.part, asked.access, asked.people),
         request: (by, asked, at, trial) => askOfARequest(theHouse(), by, asked, at, trial.failClaim === true),
       }),

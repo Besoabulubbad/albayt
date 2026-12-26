@@ -104,6 +104,14 @@ interface ContractWorld {
     /** The causes this house's service can be made to fail with ([failWith]): all nine, unless it says otherwise. */
     val causes: Set<Cause> get() = Cause.entries.toSet()
 
+    /**
+     * Whether a phone nobody is signed in on is told anything by this house's service: it is, unless the house says
+     * otherwise. A side of the seam that asks the service nothing for a person who has not signed in (ADR 0057)
+     * says no, and such a phone is then held to being told of nothing, where the contract would have it told what
+     * is open for everyone.
+     */
+    val tellsVisitors: Boolean get() = true
+
     /** A phone nothing else uses, with [who] signed in on it; signed out for a newcomer and a visitor. */
     suspend fun phone(who: Who): Realtime
 
@@ -429,7 +437,10 @@ private val housePromises = listOf(
         assertFalse(part in other.house.state.value.open)
         assertFalse(part in visitor.house.state.value.open, "open for chosen people needs their account")
         owner.house.setPart(part, PartAccess.Everyone).done()
-        assertTrue(listOf(member, other, visitor).all { part in it.house.state.value.open })
+        assertTrue(listOf(member, other).all { part in it.house.state.value.open })
+        // "Everyone, signed in or not": a phone nobody is signed in on has it too, where its side of the seam asks
+        // the service anything for such a phone; where it asks nothing, it is told of nothing.
+        assertEquals(tellsVisitors, part in visitor.house.state.value.open, "a visitor's phone")
         owner.house.setPart(part, PartAccess.Closed).done()
         assertTrue(listOf(owner, member, other, visitor).none { part in it.house.state.value.open })
         assertEquals(PartAccess.Closed, assertNotNull(owner.house.state.value.parts).first { it.id == part }.access)

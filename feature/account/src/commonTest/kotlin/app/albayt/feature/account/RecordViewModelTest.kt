@@ -1,8 +1,15 @@
 package app.albayt.feature.account
 
 import app.albayt.core.live.HouseRefusal
+import app.albayt.core.live.Moment
+import app.albayt.core.live.PersonId
 import app.albayt.core.live.Role
+import app.albayt.core.live.RoleChange
+import app.albayt.core.realtime.Face
+import app.albayt.core.realtime.House
+import app.albayt.core.realtime.HouseState
 import app.albayt.core.realtime.NoService
+import app.albayt.core.realtime.RecordLine
 import app.albayt.core.realtime.SignInProvider
 import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.StandInHouse
@@ -10,6 +17,7 @@ import app.albayt.core.realtime.standin.StandInPhone
 import app.albayt.core.realtime.valueOrNull
 import app.albayt.core.testing.runAppTest
 import app.cash.turbine.test
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.TestScope
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
@@ -137,6 +145,23 @@ class RecordViewModelTest {
         owner.house.setRole(assertNotNull(account).id, Role.Reciter)
         settle()
         assertEquals(PersonName.NotChosen, page.state.value.entries.single().of)
+    }
+
+    @Test
+    fun a_line_the_service_itself_wrote_says_so_where_the_giver_stands() = runAppTest {
+        // The service names an owner from its own list, and nobody gave the role: the real service's record
+        // begins with such a line, which the stand-in never writes.
+        val top = house.phoneOf(Cast.topOwner)
+        val me = Face(Cast.topOwner.id, Cast.topOwner.name, Cast.topOwner.picture)
+        val named = RoleChange(PersonId("(server)"), me.id, Role.Member, Role.TopOwner, Moment(0))
+        val given = object : House by top.house {
+            override val state = MutableStateFlow(
+                HouseState(record = listOf(RecordLine(named, by = null, of = me, byService = true))),
+            )
+        }
+        val entry = RecordViewModel(top.session, given, clock).state.value.entries.single()
+        assertEquals(PersonName.TheService to PersonName.Chosen("عبد الله"), entry.by to entry.of)
+        assertEquals(RecordKind.TopOwnerNamed, entry.kind)
     }
 
     @Test

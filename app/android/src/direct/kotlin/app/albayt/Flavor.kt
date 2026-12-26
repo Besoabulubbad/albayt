@@ -15,9 +15,10 @@ import org.koin.core.module.Module
  * (`albayt.updateFeed`, `albayt.updateFeedEarly`).
  *
  * It is also the app a person can sign in to, while the sign-in is being tried (ADR 0057;
- * docs/specs/screens/account.md, "Who is offered the way in"): the session and the person's own account on Firebase
- * take the place of "no service", in a build that was given the app's Firebase settings with the sign-in's client in
- * them. The way in is offered only to a person who turned «النسخ المبكرة» on, and that switch is this app's alone.
+ * docs/specs/screens/account.md, "Who is offered the way in"): the session, the person's own account, and roles with
+ * the owner's page on Firebase take the place of "no service", in a build that was given the app's Firebase settings
+ * with the sign-in's client in them. The way in is offered only to a person who turned «النسخ المبكرة» on, and that
+ * switch is this app's alone.
  */
 internal object Flavor {
     fun modules(context: Application): List<Module> {
