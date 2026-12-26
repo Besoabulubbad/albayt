@@ -1,0 +1,131 @@
+# The requests to become a reciter, as an owner answers them (ADR 0054; docs/specs/screens/account.md, "The request
+# to recite"): the row of «إدارة البيت» with how many wait, the list, one request with its conversation, «اعتذر» with
+# its sentence, «اقبل» after its question, and the line the record gains.
+#
+# IT NEEDS A DEVELOPER'S BUILD THAT BINDS THE STAND-IN FOR THE SERVICE, WITH AN OWNER BEHIND «تابع بحساب Apple».
+# No published build has a service, so none shows «دخول», and this flow fails on one at its first line. Install the
+# build first:
+#   ./gradlew :app:android:installDirectDebug -Palbayt.standIn=fatima
+# and run it by its name, tooling/flows/run.sh reciting-requests. It is tagged `developer`, and `run.sh` with no
+# name leaves such flows out. A «مشرف أول»'s build (`yusuf`) has the same list behind the row «طلبات التلاوة» of
+# الإعدادات. What a member has is another build's: reciting-request.yaml.
+#
+# In that build two members have already asked: نور, with one line in the conversation, and ليلى, who joined today
+# (docs/specs/realtime.md, "The stand-in in a developer's build"). Nothing is kept once the app's process ends, so
+# the flow always begins with those two. The service's clock stands at its first moment, 1 January 2027, and the
+# phone's does not, so a "when" is a day and not «اليوم». Words are typed in Latin letters, as the other flows type.
+appId: app.albayt
+tags:
+  - developer
+---
+- launchApp
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+
+# An owner signs in, and is not offered to ask.
+- tapOn: "دخول"
+- tapOn: "تابع بحساب Apple"
+- assertVisible: "فاطمة"
+- assertNotVisible: "اطلب أن تتلو"
+
+# The row of «إدارة البيت», with how many wait.
+- tapOn: "الإعدادات"
+- tapOn: "إدارة البيت"
+- assertVisible: "طلبات التلاوة"
+- assertVisible: "طلبان ينتظران ردًّا"
+- takeScreenshot: shots/requests-row
+- tapOn: "طلبات التلاوة"
+
+# The list: who asks, since when they are in the house, the request's first words, and where it stands.
+- assertVisible: "تنتظر ردًّا"
+- assertVisible: "نور"
+- assertVisible: "ليلى"
+- assertVisible: "سورة الكهف ، كل جمعة"
+- assertVisible: "في محادثة ، آخر رسالة .*"
+- takeScreenshot: shots/requests-list
+
+# One request: the whole of it, and its conversation.
+- tapOn: "نور"
+- assertVisible: "طلب تلاوة"
+- assertVisible: "جزء عمّ ، لمن يبدأ الحفظ"
+- assertVisible: "حفص عن عاصم"
+- takeScreenshot: shots/request
+- scrollUntilVisible:
+    element: "رسالتك"
+- assertVisible: "السلام عليكم"
+- tapOn: "رسالتك"
+- inputText: "Salam"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "أرسل"
+- tapOn: "أرسل"
+- scrollUntilVisible:
+    element: "البيت ، .*"
+    direction: UP
+- assertVisible: "Salam"
+- takeScreenshot: shots/request-talked
+
+# «اعتذر», with a sentence: «تراجع» changes nothing; the other answer declines.
+- scrollUntilVisible:
+    element: "اعتذر"
+- tapOn: "اعتذر"
+- assertVisible: "تعتذر عن طلب: .*"
+- assertVisible: "يقرأ من طلب اعتذارك حين يفتح البيت ، ويمكن الطلب من جديد بعد أسبوع. ولا يُكتب في المحادثة بعدها."
+- takeScreenshot: shots/request-decline
+- tapOn: "تراجع"
+- assertNotVisible: "تعتذر عن طلب: .*"
+- tapOn: "اعتذر"
+- tapOn: "جملة لمن طلب ، إن شئت"
+- inputText: "Not yet"
+- hideKeyboard
+- tapOn:
+    text: "اعتذر"
+    index: 1
+- scrollUntilVisible:
+    element: "اعتُذر عن هذا الطلب .*"
+    direction: UP
+- assertVisible: "كُتب مع الاعتذار:"
+- assertVisible: "Not yet"
+- takeScreenshot: shots/request-declined
+- back
+
+# The list keeps it among the answered. The other is accepted after its question.
+- assertVisible: "أُجيب عنها"
+- tapOn: "ليلى"
+- scrollUntilVisible:
+    element: "اقبل"
+- tapOn: "اقبل"
+- assertVisible: "تقبل طلب: .*"
+- assertVisible: "يصير لهذا الحساب دور القارئ فورًا ، ويُكتب ذلك في سجل التغييرات. ولا يُكتب في المحادثة بعدها."
+- takeScreenshot: shots/request-accept
+- tapOn:
+    text: "اقبل"
+    index: 1
+- scrollUntilVisible:
+    element: "قُبل هذا الطلب .*"
+    direction: UP
+- assertNotVisible: "اعتذر"
+- takeScreenshot: shots/request-accepted
+- back
+- assertNotVisible: "تنتظر ردًّا"
+- back
+
+# «إدارة البيت»: none waits, and the record has the line of the role that was given.
+- assertVisible: "لا طلب ينتظر ردًّا"
+- tapOn: "سجل التغييرات"
+- assertVisible: "أُعطي دور القارئ إلى: .*"
+- assertVisible: "من قِبل: .*"
+- takeScreenshot: shots/requests-record
+- back
+- back
+- back
+
+# Out again.
+- tapOn: "خروج"
+- tapOn:
+    text: "خروج"
+    index: 1
+- assertVisible: "دخول"

@@ -3,6 +3,7 @@ package app.albayt.app.shared
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.analytics.AnalyticsConsent
 import app.albayt.core.analytics.Entry
+import app.albayt.core.analytics.ScreenName
 import app.albayt.core.analytics.UserProperty
 import app.albayt.core.domain.Appearance
 import app.albayt.core.model.TextForm
@@ -14,6 +15,8 @@ import app.albayt.core.navigation.HouseAccountsKey
 import app.albayt.core.navigation.HouseKey
 import app.albayt.core.navigation.HousePersonKey
 import app.albayt.core.navigation.HouseRecordKey
+import app.albayt.core.navigation.HouseRequestKey
+import app.albayt.core.navigation.HouseRequestsKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.MoonMonthKey
 import app.albayt.core.navigation.MoonRemindersKey
@@ -24,6 +27,7 @@ import app.albayt.core.navigation.PictureKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.RadioSettingsKey
+import app.albayt.core.navigation.RecitingRequestKey
 import app.albayt.core.navigation.RulesKey
 import app.albayt.core.navigation.SearchDoor
 import app.albayt.core.navigation.SettingsAppearanceKey
@@ -303,8 +307,19 @@ class ScreenViewsTest {
      * for an account; the pictures have a name of their own; the rules had theirs.
      */
     @Test
+    fun a_members_own_request_to_recite_is_a_screen_with_a_name_and_nothing_else_of_it_is_sent() {
+        assertEquals(ScreenName.RecitingRequest, screenName(RecitingRequestKey))
+        val views = ScreenViews(Analytics(sent))
+        views.moved(listOf(HomeKey, AccountKey))
+        val before = sent.events.toList()
+        views.moved(listOf(HomeKey, AccountKey, RecitingRequestKey))
+        assertEquals(before + "screen_view{screen_name=reciting_request, from=account}", sent.events)
+    }
+
+    @Test
     fun the_owners_pages_have_no_name_and_nothing_is_sent_from_them() {
-        val pages = listOf(HouseKey, HouseAccountsKey, HousePersonKey("48217730"), HouseRecordKey)
+        val requests = listOf(HouseRequestsKey, HouseRequestKey("sara"))
+        val pages = listOf(HouseKey, HouseAccountsKey, HousePersonKey("48217730"), HouseRecordKey) + requests
         pages.forEach { assertNull(screenName(it), "$it") }
 
         val views = ScreenViews(Analytics(sent))
@@ -317,6 +332,11 @@ class ScreenViewsTest {
         views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey, HouseAccountsKey))
         views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey))
         views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey, HouseRecordKey))
+        views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey))
+        // The requests to recite, and one of them (ADR 0054): the pages of those who answer.
+        views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey, HouseRequestsKey))
+        views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey, HouseRequestsKey, HouseRequestKey("sara")))
+        views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey, HouseRequestsKey))
         views.moved(listOf(HomeKey, AccountKey, SettingsKey, HouseKey))
         assertEquals(before, sent.events)
         // Back out of it, to a screen that has a name: the way back, which names no screen.

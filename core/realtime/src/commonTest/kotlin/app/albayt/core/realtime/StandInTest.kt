@@ -12,6 +12,7 @@ import app.albayt.core.live.Plan
 import app.albayt.core.live.Portion
 import app.albayt.core.live.PresenceAsk
 import app.albayt.core.live.Refusal
+import app.albayt.core.live.RequestState
 import app.albayt.core.live.Role
 import app.albayt.core.live.StageAsk
 import app.albayt.core.live.StateAsk
@@ -446,4 +447,28 @@ class StandInTest {
         // over, so at this moment it is still about to begin.
         assertEquals(Phase.AboutToBegin, house.phone("a").known().lives.first { it.id == house.scriptedLive }.phase)
     }
+
+    @Test
+    fun `a house can start with a request already sent which those who answer find and its person reads`() =
+        runTest {
+            val form = RequestForm(wouldRecite = "جزء عمّ", riwayah = "حفص عن عاصم")
+            val house = StandInHouse()
+                .withRequest(Cast.nour, form, listOf("السلام عليكم", "وعليكم السلام", "متى؟"))
+                .withRequest(Cast.layla, form)
+                // The rules refuse a person who holds a role: nothing is forced.
+                .withRequest(Cast.reciter, form)
+            val owner = house.phone("owner").also { it.signInAs(Cast.owner) }
+            val asked = assertNotNull(owner.requests.state.value.toAnswer)
+            assertEquals(setOf(Cast.nour.id, Cast.layla.id), asked.map { it.person.id }.toSet())
+            val nour = house.phone("nour").also { it.signInAs(Cast.nour) }
+            val mine = assertNotNull(nour.requests.state.value.mine)
+            assertEquals(RequestState.InConversation, mine.request.state)
+            assertEquals(form, mine.form)
+            assertEquals(listOf(true, false, true), mine.conversation.map { it.byThePerson })
+            val layla = house.phone("layla").also { it.signInAs(Cast.layla) }
+            assertEquals(RequestState.Sent, layla.requests.state.value.mine?.request?.state)
+            // It is a request like any other: its person takes it back, and it is gone.
+            assertEquals(Answer.Done(Unit), layla.requests.takeBack())
+            assertEquals(listOf(Cast.nour.id), owner.requests.state.value.toAnswer?.map { it.person.id })
+        }
 }

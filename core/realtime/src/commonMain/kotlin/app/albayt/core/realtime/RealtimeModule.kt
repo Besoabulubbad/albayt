@@ -47,6 +47,8 @@ fun standInModule(house: StandInHouse = StandInHouse(), phone: String = "this-ph
  * - Google signs in a person who has no account yet: a first sign-in, which asks for a name (A4b).
  * - Apple signs in one of the house's people, who has a name, a picture and a role: the one [asked] for by their
  *   name in the cast ("fatima" for an owner, "sara" for a member with no role), or the moderator.
+ * - Two members have already asked to recite (ADR 0054), one of them with a line in the conversation, so that an
+ *   owner and a «مشرف أول» have requests to answer. A build that signs in one of the two has only the other's.
  * - Every request waits a moment, so that what a screen shows while it is asked can be seen.
  * - Nothing is kept: the house is in memory, and ends with the app's process.
  */
@@ -54,6 +56,8 @@ fun developerStandInModule(asked: String): Module {
     val house = StandInHouse()
     house.slow = DEVELOPER_SLOW
     val one = Cast.everyone.firstOrNull { it.id.value == asked } ?: Cast.moderator
+    if (one != Cast.nour) house.withRequest(Cast.nour, DEVELOPER_REQUEST, listOf("السلام عليكم"))
+    if (one != Cast.layla) house.withRequest(Cast.layla, DEVELOPER_REQUEST.copy(wouldRecite = "سورة الكهف ، كل جمعة"))
     house.phone(DEVELOPER_PHONE)
         .holds(Cast.newcomer, SignInProvider.Google)
         .holds(one.identity, SignInProvider.Apple)
@@ -61,6 +65,16 @@ fun developerStandInModule(asked: String): Module {
 }
 
 private const val DEVELOPER_PHONE = "this-phone"
+
+/** What a member of a developer's build has written to ask to recite. Nobody's words: a made-up request. */
+private val DEVELOPER_REQUEST = RequestForm(
+    wouldRecite = "جزء عمّ ، لمن يبدأ الحفظ",
+    lookingFor = "أن أتلو لمن يستمع ويتابع في مصحفه",
+    riwayah = "حفص عن عاصم",
+    recitedBefore = "في حلقة الحي ، كل أسبوع",
+    suitableTimes = "مساء الجمعة والسبت ، بعد العشاء",
+    timeZone = "Asia/Amman",
+)
 private val DEVELOPER_SLOW = 600.milliseconds
 
 private fun Module.areas() {
