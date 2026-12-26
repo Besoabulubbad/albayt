@@ -18,6 +18,7 @@ import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.TextForm
 import app.albayt.core.navigation.HouseAccountsKey
 import app.albayt.core.navigation.HouseKey
+import app.albayt.core.navigation.HouseRequestsKey
 import app.albayt.core.navigation.RadioSettingsKey
 import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsMoonKey
@@ -204,6 +205,65 @@ class SettingsViewModelTest {
         phone.session.signOut()
         testScheduler.runCurrent()
         assertNull(settings.state.value.house)
+    }
+
+    // ---- «طلبات التلاوة», for one who answers them and has no owner's page
+
+    @Test
+    fun the_requests_row_is_a_senior_moderators_alone_with_how_many_wait_and_it_opens_the_list() = runAppTest {
+        val house = StandInHouse()
+        house.asks(Cast.sara)
+        house.asks(Cast.nour)
+        val expected = mapOf(
+            // An owner finds the requests on the owner's page.
+            Cast.topOwner to null,
+            Cast.owner to null,
+            Cast.seniorModerator to 2,
+            Cast.moderator to null,
+            Cast.reciter to null,
+            Cast.omar to null,
+        )
+        for ((person, waiting) in expected) {
+            val phone = house.phoneOf(person)
+            val settings = viewModel(session = phone.session, house = phone.house, requests = phone.requests)
+            assertEquals(waiting, settings.state.value.requests, "${person.role}, before anything is collected")
+            testScheduler.runCurrent()
+            assertEquals(waiting, settings.state.value.requests, "${person.role}")
+        }
+        assertNull(viewModel().state.value.requests, "every published build")
+
+        val senior = house.phoneOf(Cast.seniorModerator, "the-senior")
+        val asked = AskedRequests(senior.requests)
+        val settings = viewModel(session = senior.session, house = senior.house, requests = asked)
+        testScheduler.runCurrent()
+        settings.effects.test {
+            settings.onIntent(SettingsIntent.OpenRequests)
+            assertEquals(SettingsEffect.Open(HouseRequestsKey), awaitItem())
+        }
+        // An answered request no longer waits; one more sent does.
+        senior.requests.decline(Cast.sara.id)
+        testScheduler.runCurrent()
+        assertEquals(1, settings.state.value.requests)
+        // The role taken: the row goes, and opens nothing.
+        house.phoneOf(Cast.owner, "an-owner").house.setRole(Cast.seniorModerator.id, Role.Member)
+        testScheduler.runCurrent()
+        assertNull(settings.state.value.requests)
+        settings.effects.test {
+            settings.onIntent(SettingsIntent.OpenRequests)
+            settings.onIntent(SettingsIntent.Back)
+            assertEquals(SettingsEffect.Back, awaitItem(), "the row that went opened nothing")
+        }
+    }
+
+    @Test
+    fun an_owner_in_a_build_with_no_owners_page_finds_the_requests_in_the_settings() = runAppTest {
+        // The requests are served and the owner's page is not: the row stands where the person can reach it.
+        val house = StandInHouse()
+        house.asks(Cast.sara)
+        val owner = house.phoneOf(Cast.owner)
+        val settings = viewModel(session = owner.session, house = NoService.house, requests = owner.requests)
+        assertNull(settings.state.value.house)
+        assertEquals(1, settings.state.value.requests)
     }
 
     // ---- What each row's line is made of

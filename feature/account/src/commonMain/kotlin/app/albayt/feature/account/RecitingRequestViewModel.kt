@@ -280,8 +280,10 @@ class RecitingRequestViewModel(
     // ---- The conversation
 
     private fun wrote(text: String) {
-        val composer = currentState.composer
-        if (composer.sending) return
+        val state = currentState
+        // Nothing is written after the answer: the field is not there, and a key that arrives late changes nothing.
+        val open = (state.stage as? RecitingStage.Sent)?.standing is RequestStanding.Open
+        if (!open || state.composer.sending) return
         setState { copy(composer = Composer(text.take(Said.LONGEST)), refused = null) }
     }
 

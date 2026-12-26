@@ -142,7 +142,8 @@ class RequestAnswerViewModel(
     // ---- The conversation
 
     private fun wrote(text: String) {
-        if (currentState.composer.sending) return
+        val state = currentState
+        if (!state.open() || state.composer.sending) return
         setState { copy(composer = Composer(text.take(Said.LONGEST)), refused = null) }
     }
 
