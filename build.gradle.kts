@@ -103,6 +103,8 @@ dependencyAnalysis {
                 // The stand-in for the service is bound by the debug build alone, of either flavour
                 // (docs/specs/realtime.md); here too the analyser asks for `directDebugImplementation`.
                 exclude(":core:realtime")
+                // The session and the account on Firebase are bound by every `direct` build (ADR 0057).
+                exclude(":core:accounts")
             }
         }
     }

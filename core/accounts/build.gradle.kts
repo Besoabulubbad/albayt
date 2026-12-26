@@ -22,6 +22,7 @@ kotlin {
             implementation(libs.ktor.http)
             implementation(libs.ktor.utils) // IOException, caught when there is no connection
             implementation(libs.kotlinx.serialization.json)
+            implementation(libs.kotlinx.serialization.core) // SerializationException: an answer that is not JSON
         }
         androidMain.dependencies {
             // Firebase Authentication, at the version the pinned list holds together (ADR 0048, ADR 0057).
@@ -37,7 +38,6 @@ kotlin {
             api(libs.koin.core) // accountsModule is public
         }
         commonTest.dependencies {
-            implementation(project(":core:testing"))
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.ktor.client.mock)
         }
@@ -45,6 +45,7 @@ kotlin {
             implementation(project(":core:testing")) // the seam's contract
             implementation(libs.robolectric)
             implementation(libs.robolectric.annotations)
+            implementation(libs.robolectric.shadowsFramework) // RuntimeEnvironment
             implementation(libs.junit)
             implementation(libs.ktor.client.okhttp)
         }
