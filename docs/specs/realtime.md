@@ -490,7 +490,7 @@ The rules (`RoomVoice`) are shared Kotlin over three narrow things, and name no 
 | `play` (the store's build) | Nothing of it: no module, no library, no permission. `check…StoreRules` fails a `play` build that holds `:core:voice`, the microphone's two permissions, the camera's, screen sharing's, the local network's, a network configuration, or plain traffic | It has no way in and no service, so the library would be weight that nothing can reach, and the store asks an app to declare a microphone and a foreground service of that kind. It joins when the live opens to everyone |
 | The iPhone | Nothing yet | LiveKit's Swift library behind a Swift class in `iosApp/` (ADR 0058): read, not built |
 
-- **The app's size** (the `direct` release, shrunk, unsigned, measured 26 December 2026): see [the trial's page](../research/voice-server.md#the-module-in-the-app-26-december-2026).
+- **The app's size** (the `direct` release, shrunk, unsigned): 10.8 MB before, 33.5 MB after, which is 22.8 MB more, where ADR 0058 told the owner of 16 for one kind of processor. [The measurement](../research/voice-server.md#the-module-in-the-app-26-december-2026), and the two ways back to 16, which are his to choose.
 - **For which processors.** The library's native code is carried for the two kinds phones have (`arm64-v8a`, `armeabi-v7a`). Its code for the two Intel kinds, 31 MB that no phone the app runs on would load, is left out of the app, and on such a device the voice is not bound (**proposed**; `carries`).
 
 ### The address, and the house's Wi-Fi
