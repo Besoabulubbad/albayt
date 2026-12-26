@@ -451,7 +451,7 @@ class StandInTest {
     @Test
     fun `a house can start with a request already sent which those who answer find and its person reads`() =
         runTest {
-            val form = RequestForm(wouldRecite = "جزء عمّ", riwayah = "حفص عن عاصم")
+            val form = RequestForm(wouldRecite = "جزء عمّ", lookingFor = "أن أتلو لمن يستمع")
             val house = StandInHouse()
                 .withRequest(Cast.nour, form, listOf("السلام عليكم", "وعليكم السلام", "متى؟"))
                 .withRequest(Cast.layla, form)

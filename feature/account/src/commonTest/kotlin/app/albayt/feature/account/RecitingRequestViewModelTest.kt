@@ -77,7 +77,7 @@ class RecitingRequestViewModelTest {
         page.effects.test {
             page.onIntent(RecitingRequestIntent.Shown)
             page.onIntent(RecitingRequestIntent.Begin)
-            page.onIntent(RecitingRequestIntent.Typed(RequestQuestion.Riwayah, "حفص"))
+            page.onIntent(RecitingRequestIntent.Typed(RequestQuestion.LookingFor, "أن أتلو"))
             page.onIntent(RecitingRequestIntent.Send)
             page.onIntent(RecitingRequestIntent.AskTakeBack)
             page.onIntent(RecitingRequestIntent.Say)
@@ -272,15 +272,15 @@ class RecitingRequestViewModelTest {
                 page.onIntent(RecitingRequestIntent.Begin)
                 settle()
                 house.failWith(cause)
-                page.onIntent(RecitingRequestIntent.Typed(RequestQuestion.Riwayah, "ورش"))
+                page.onIntent(RecitingRequestIntent.Typed(RequestQuestion.RecitedBefore, "في المسجد"))
                 settle()
                 assertEquals(Problem.of(cause), page.state.value.draftFailed, "$cause")
-                assertEquals("ورش", page.state.value.form.riwayah, "$cause: the words stay")
+                assertEquals("في المسجد", page.state.value.form.recitedBefore, "$cause: the words stay")
                 house.failWith(null)
                 page.onIntent(RecitingRequestIntent.Retry)
                 settle()
                 assertNull(page.state.value.draftFailed, "$cause, mended")
-                assertEquals("ورش", phone.requests.state.value.mine?.form?.riwayah)
+                assertEquals("في المسجد", phone.requests.state.value.mine?.form?.recitedBefore)
             }
         }
 
@@ -309,7 +309,7 @@ class RecitingRequestViewModelTest {
         testScheduler.advanceTimeBy(1.seconds)
         assertEquals(RecitingWork.Sending, page.state.value.work)
         // A field takes no key while the request is on its way.
-        page.onIntent(RecitingRequestIntent.Typed(RequestQuestion.Riwayah, "ورش"))
+        page.onIntent(RecitingRequestIntent.Typed(RequestQuestion.RecitedBefore, "في المسجد"))
         settle()
         house.slow = 0.seconds
         assertNull(page.state.value.work)
@@ -326,7 +326,7 @@ class RecitingRequestViewModelTest {
         assertNull(house.phoneOf(Cast.moderator).requests.state.value.toAnswer)
         assertNull(house.phoneOf(Cast.nour).requests.state.value.mine)
         // What was sent is not rewritten.
-        page.onIntent(RecitingRequestIntent.Typed(RequestQuestion.Riwayah, "ورش"))
+        page.onIntent(RecitingRequestIntent.Typed(RequestQuestion.RecitedBefore, "في المسجد"))
         settle()
         assertEquals(sent, page.state.value.form)
     }

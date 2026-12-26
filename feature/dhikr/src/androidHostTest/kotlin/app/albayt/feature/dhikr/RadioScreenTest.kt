@@ -94,6 +94,12 @@ class RadioScreenTest {
 
     private fun row(title: String) = compose.onNode(hasText(title) and button)
 
+    /**
+     * The reciter's name in the page's head. The row «المحطة» says the same name and nothing else, since the app
+     * names no riwayah, so the name is on the page twice: here, and in that row.
+     */
+    private val inTheHead = hasText(STATION) and !hasText("المحطة")
+
     // The top bar
 
     @Test
@@ -126,7 +132,7 @@ class RadioScreenTest {
     @Test
     fun stopped_it_names_the_reciter_says_press_to_listen_and_its_dial_is_the_play() {
         show()
-        compose.onNodeWithText(STATION).assertExists()
+        compose.onNode(inTheHead).assertExists()
         compose.onNodeWithText(PRESS).assertExists()
         listOf("الآن", "على الهواء", "بعدها", NEEDS, FAILED, LOADING, RETRY).forEach { assertEquals(0, says(it), it) }
         compose.onNodeWithContentDescription(PLAY).assert(button and quiet).assertIsEnabled().performClick()
@@ -208,8 +214,11 @@ class RadioScreenTest {
     @Test
     fun the_stations_row_says_the_one_station_as_one_thing_and_is_not_a_button() {
         show(onAir)
-        val station = compose.onNode(hasText("المحطة") and hasText("علي جابر ، حفص عن عاصم"))
+        val station = compose.onNode(hasText("المحطة") and hasText(STATION))
         station.assertExists()
+        // The reciter's name and nothing else: the app names no riwayah (the owner, 26 December 2026).
+        val words = station.fetchSemanticsNode().config[SemanticsProperties.Text].map { it.text }
+        assertEquals(listOf("المحطة", STATION), words)
         station.assert(SemanticsMatcher.keyNotDefined(SemanticsProperties.Role))
         station.assert(SemanticsMatcher.keyNotDefined(SemanticsActions.OnClick))
         station.performClick()
@@ -302,9 +311,10 @@ class RadioScreenTest {
         textScale = LARGEST
         show(onAir)
         val screen = compose.onRoot().getBoundsInRoot().rect()
-        listOf("على الهواء ، الآن: سورة البقرة", "بعدها: سورة آل عمران", STATION).forEach { words ->
-            val at = compose.onNodeWithText(words).getBoundsInRoot().rect()
-            assertTrue(at.left >= 0f && at.right <= screen.right, "$words at $at is inside $screen")
+        val head = listOf(hasText("على الهواء ، الآن: سورة البقرة"), hasText("بعدها: سورة آل عمران"), inTheHead)
+        head.forEach { words ->
+            val at = compose.onNode(words).getBoundsInRoot().rect()
+            assertTrue(at.left >= 0f && at.right <= screen.right, "${words.description} at $at is inside $screen")
         }
     }
 

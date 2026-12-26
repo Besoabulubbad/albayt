@@ -1,5 +1,5 @@
 # The request to become a reciter, as a member has it (ADR 0054; docs/specs/screens/account.md, "The request to
-# recite"): the row of حسابي, the page that says what a request is, the five questions, what is typed found again
+# recite"): the row of حسابي, the page that says what a request is, the four questions, what is typed found again
 # after leaving, the request sent, a line written in its conversation, and the request taken back after the one
 # question.
 #
@@ -39,7 +39,7 @@ tags:
 - takeScreenshot: shots/reciting-intro
 - tapOn: "ابدأ الطلب"
 
-# The five questions, each with why it is asked. Three are answered, and the page is left.
+# The four questions, each with why it is asked. Two are answered, and the page is left.
 - assertVisible: "ماذا تحب أن تتلو ، ولمن؟"
 - assertVisible: "ليُعرف أي بث يناسب تلاوتك ، ومن يحضره."
 - takeScreenshot: shots/reciting-questions
@@ -53,13 +53,6 @@ tags:
     index: 0
 - inputText: "To recite for those who follow"
 - hideKeyboard
-- scrollUntilVisible:
-    element: "بأي رواية تتلو؟"
-- tapOn:
-    text: "إجابتك"
-    index: 0
-- inputText: "Hafs"
-- hideKeyboard
 - back
 - assertVisible: "طلبك أن تتلو"
 - assertVisible: "لم يُرسل بعد"
@@ -69,8 +62,7 @@ tags:
 - tapOn: "طلبك أن تتلو"
 - assertVisible: "Juz Amma, for beginners"
 - scrollUntilVisible:
-    element: "أجب عن الأسئلة الخمسة ليُرسل الطلب."
-- assertVisible: "Hafs"
+    element: "أجب عن الأسئلة الأربعة ليُرسل الطلب."
 - tapOn:
     text: "إجابتك"
     index: 0
@@ -85,7 +77,7 @@ tags:
 - hideKeyboard
 - scrollUntilVisible:
     element: "أرسل الطلب"
-- assertNotVisible: "أجب عن الأسئلة الخمسة ليُرسل الطلب."
+- assertNotVisible: "أجب عن الأسئلة الأربعة ليُرسل الطلب."
 - takeScreenshot: shots/reciting-written
 - tapOn: "أرسل الطلب"
 

@@ -5,14 +5,14 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { type Kind, type Person, Wire, address, allText, call, cast, clock, did, empty, everything, look } from "./world.ts";
-import { member, phoneGets, phoneReads, refusal, renew, said } from "./world.ts";
+import { member, phoneGets, phoneReads, put, refusal, renew, said } from "./world.ts";
 
 let people: Record<Kind, Person | null>;
 const wire = new Wire();
 const person = (kind: Kind): Person => people[kind] as Person;
 const phones = new Map<string, string>();
 const DAY = 86_400_000;
-const FORM = { what: "جزء عمّ", seeking: "أن أقرأ لمن يستمع", riwayah: "حفص عن عاصم", before: "في المسجد", times: "بعد الفجر", zone: "Asia/Amman" };
+const FORM = { what: "جزء عمّ", seeking: "أن أقرأ لمن يستمع", before: "في المسجد", times: "بعد الفجر", zone: "Asia/Amman" };
 
 const ask = (as: Person, step: string, more: Record<string, unknown> = {}) =>
   call("house", as.token, { ask: "request", step, ...more });
@@ -303,4 +303,31 @@ test("a line sent twice under one name is one line, and a request begun anew hol
   assert.ok(![...(await everything()).keys()].some((path) => path.startsWith(`requests/${asker.id}/said/`)));
   const text = await allText();
   assert.ok(!text.includes("مساء الجمعة"), "a line of the old conversation is still kept");
+});
+
+test("the app names no riwayah: the old field is taken and not kept, and one kept before is never given", async () => {
+  // A phone that has not updated still sends the answer to a question the page no longer asks.
+  const old = { ...FORM, riwayah: "an answer to the struck question" };
+  const asker = await member();
+  const begun = await pageAfter(asker, "Start", { form: old });
+  assert.deepEqual(begun.form, FORM, "taken, and the field is not in what is given back");
+  assert.deepEqual(((await look(`requests/${asker.id}`)) as { form: unknown }).form, FORM, "nor in what is kept");
+  const sent = await pageAfter(asker, "Send", { form: old });
+  assert.deepEqual(sent.form, FORM);
+  assert.deepEqual(((await look(`requests/${asker.id}`)) as { form: unknown }).form, FORM);
+
+  // A request kept before the ruling holds the field in the database. It is given to nobody: not to its person,
+  // not to those who answer, not in a step's answer.
+  const earlier = await member();
+  await put(`requests/${earlier.id}`, { state: "Sent", since: Date.now(), roomOpen: false, form: old });
+  assert.deepEqual((await reads(earlier)).mine?.form, FORM);
+  const listed = ((await reads(person("Owner"))).toAnswer ?? []).filter((page) => page.person === earlier.id);
+  assert.deepEqual(listed.map((page) => page.form), [FORM]);
+  assert.deepEqual((await pageAfter(person("Owner"), "Write", { person: earlier.id, text: "سلام" })).form, FORM);
+  for (const given of [await reads(earlier), await reads(person("Owner"))]) {
+    assert.ok(!JSON.stringify(given).includes("riwayah") && !JSON.stringify(given).includes("struck question"));
+  }
+  // It goes with its request: taken back, nothing of it is kept.
+  await step(earlier, "TakeBack");
+  assert.ok(!(await allText()).includes("struck question"));
 });

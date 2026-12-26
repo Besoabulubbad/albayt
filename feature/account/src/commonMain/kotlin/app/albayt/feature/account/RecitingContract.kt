@@ -17,11 +17,13 @@ import kotlinx.datetime.LocalDate
 // person's own page, «طلبك أن تتلو»; and, for those who may give the reciter's role, the list «طلبات التلاوة» and one
 // request opened. Each follows the seam's `RecitingRequests` and decides nothing (docs/specs/realtime.md).
 
-/** The five questions of a request, in the order the page asks them (ADR 0054). */
+/**
+ * The four questions of a request, in the order the page asks them (ADR 0054). Which reading a person recites in is
+ * not asked: the app names no riwayah (the owner, 26 December 2026).
+ */
 enum class RequestQuestion {
     WouldRecite,
     LookingFor,
-    Riwayah,
     RecitedBefore,
     SuitableTimes,
 }
@@ -30,7 +32,6 @@ enum class RequestQuestion {
 fun RequestForm.answer(question: RequestQuestion): String = when (question) {
     RequestQuestion.WouldRecite -> wouldRecite
     RequestQuestion.LookingFor -> lookingFor
-    RequestQuestion.Riwayah -> riwayah
     RequestQuestion.RecitedBefore -> recitedBefore
     RequestQuestion.SuitableTimes -> suitableTimes
 }
@@ -41,7 +42,6 @@ fun RequestForm.answered(question: RequestQuestion, text: String): RequestForm {
     return when (question) {
         RequestQuestion.WouldRecite -> copy(wouldRecite = kept)
         RequestQuestion.LookingFor -> copy(lookingFor = kept)
-        RequestQuestion.Riwayah -> copy(riwayah = kept)
         RequestQuestion.RecitedBefore -> copy(recitedBefore = kept)
         RequestQuestion.SuitableTimes -> copy(suitableTimes = kept)
     }
@@ -91,7 +91,7 @@ sealed interface RecitingStage {
     /** No request: the page says what one is, and offers to begin. */
     data object None : RecitingStage
 
-    /** Being written: the five questions, each with why it is asked. */
+    /** Being written: the four questions, each with why it is asked. */
     data object Writing : RecitingStage
 
     /** Sent, in conversation, accepted or declined. */

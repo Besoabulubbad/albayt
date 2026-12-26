@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.StateFlow
 internal val FORM = RequestForm(
     wouldRecite = "جزء عمّ ، لمن يبدأ الحفظ",
     lookingFor = "أن أتلو لمن يستمع ويتابع في مصحفه",
-    riwayah = "حفص عن عاصم",
     recitedBefore = "في حلقة الحي ، كل أسبوع",
     suitableTimes = "مساء الجمعة والسبت ، بعد العشاء",
 )

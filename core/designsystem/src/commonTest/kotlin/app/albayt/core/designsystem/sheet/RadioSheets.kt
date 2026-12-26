@@ -100,7 +100,7 @@ private fun RadioPageSheet() = Column {
     RowList {
         ListRow(
             "المحطة",
-            subtitle = "علي جابر ، حفص عن عاصم",
+            subtitle = STATION,
             icon = AppIcon.OnAir,
             trailing = RowTrailing.Chevron,
             onClick = noop,
@@ -191,7 +191,7 @@ private fun StationOptionsSheet() = Column(
     OptionBox("محطة ثالثة", selected = false, onSelect = noop, subtitle = "تُضاف لاحقًا", enabled = false)
     OptionBox("نهاية السورة", selected = false, onSelect = noop, subtitle = "يتوقف عند آخر آية")
     BasicText(
-        "محطة لكل قارئ ، برواية حفص. تغيير المحطة يدخلك في الموضع الذي بلغته.",
+        "محطة لكل قارئ. تغيير المحطة يدخلك في الموضع الذي بلغته.",
         style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted),
         modifier = Modifier.padding(top = Space.s4),
     )

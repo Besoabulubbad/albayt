@@ -41,7 +41,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class RequestsOnFirebaseTest {
 
-    private val form = RequestForm("جزء عمّ", "أن أتلو", "حفص عن عاصم", "في المسجد", "بعد الفجر", "Asia/Amman")
+    private val form = RequestForm("جزء عمّ", "أن أتلو", "في المسجد", "بعد الفجر", "Asia/Amman")
 
     /**
      * The sign-in one phone's library keeps, over the one [service]: the fake service holds one phone's sign-in, and
@@ -168,13 +168,14 @@ class RequestsOnFirebaseTest {
         assertEquals(RequestState.Sent, again.requests.send().valueOrNull()?.request?.state)
         val sent = assertIs<JsonObject>(service.houseAsks.single()["form"])
         assertEquals(
-            listOf("جزء عمّ", "أن أتلو", "حفص عن عاصم", "في المسجد", "بعد الفجر", "Asia/Amman"),
-            listOf("what", "seeking", "riwayah", "before", "times", "zone").map { sent.word(it) },
+            listOf("جزء عمّ", "أن أتلو", "في المسجد", "بعد الفجر", "Asia/Amman"),
+            listOf("what", "seeking", "before", "times", "zone").map { sent.word(it) },
         )
         assertNull(phone.kept.draft)
         assertEquals(form, again.requests.state.value.mine?.form)
         // What was sent is not rewritten: the rules' own word, asked on the phone.
-        assertEquals(RequestRefusal.AlreadySo, again.requests.write(form.copy(riwayah = "ورش")).refusalOrNull())
+        val rewritten = again.requests.write(form.copy(wouldRecite = "سورة الكهف"))
+        assertEquals(RequestRefusal.AlreadySo, rewritten.refusalOrNull())
         assertNull(phone.kept.draft)
     }
 

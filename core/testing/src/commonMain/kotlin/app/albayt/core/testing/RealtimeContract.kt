@@ -217,7 +217,6 @@ private val AYAH = Ayah(1, 1)
 private val FORM = RequestForm(
     wouldRecite = "جزء كل أسبوع",
     lookingFor = "أن أقرأ لمن يستمع",
-    riwayah = "حفص",
     recitedBefore = "في المسجد",
     suitableTimes = "مساء الجمعة",
     timeZone = "Asia/Amman",
@@ -575,7 +574,10 @@ private val requestPromises = listOf(
         assertTrue(assertNotNull(senior.requests.state.value.toAnswer).isEmpty())
         assertEquals(RequestRefusal.NotSent, senior.requests.say(me, "السلام عليكم").refusalOrNull())
         assertEquals(RequestState.Sent, member.requests.send().done().request.state)
-        assertEquals(RequestRefusal.AlreadySo, member.requests.write(FORM.copy(riwayah = "ورش")).refusalOrNull())
+        assertEquals(
+            RequestRefusal.AlreadySo,
+            member.requests.write(FORM.copy(wouldRecite = "سورة الكهف")).refusalOrNull(),
+        )
         val asked = assertNotNull(senior.requests.state.value.toAnswer).single()
         assertEquals(member.me().face, asked.person)
         assertEquals(member.me().since, asked.memberSince)

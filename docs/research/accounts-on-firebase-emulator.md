@@ -83,6 +83,8 @@ The app's Firebase side of the request ([realtime.md](../specs/realtime.md), "Th
 - **A request begun anew holds nothing of the last.** Beginning again a week after a decline wrote the new request over the old document and left the old conversation's lines under it, where the new request would have shown them. The lines are now deleted in the same transaction. Found by holding the functions to the seam's promise "a new request begins with nothing of the last".
 - **The app's side against the emulators:** `EmulatorContractTest` (23 promises, six of them the request's) and `EmulatorRequestFlowTest` (4), in `:core:accounts`. A test there empties the emulator's database as its house is made, and every request carries the house's moment, which the functions read in the emulator alone.
 
+**The riwayah, struck the same day** (the owner, 26 December 2026: the app names none). `house` no longer keeps or gives the form's field `riwayah`: `FORM` lost it, so a request that still arrives with it is taken and the field is dropped; and a form is given through `shown`, which passes only today's fields, so one kept before is given to nobody. Nothing is migrated: the field goes with its request. One test more holds both, from outside (55). **Not on the real project until `house` is deployed again.**
+
 ### Step 5. Every refusal, from outside
 
 **Against the database's rules:** 978 tries.

@@ -55,8 +55,6 @@ import app.albayt.feature.account.resources.reciting_q_before
 import app.albayt.feature.account.resources.reciting_q_before_why
 import app.albayt.feature.account.resources.reciting_q_looking
 import app.albayt.feature.account.resources.reciting_q_looking_why
-import app.albayt.feature.account.resources.reciting_q_riwayah
-import app.albayt.feature.account.resources.reciting_q_riwayah_why
 import app.albayt.feature.account.resources.reciting_q_times
 import app.albayt.feature.account.resources.reciting_q_times_why
 import app.albayt.feature.account.resources.reciting_q_would
@@ -90,7 +88,6 @@ import org.jetbrains.compose.resources.stringResource
 internal fun RequestQuestion.words(): StringResource = when (this) {
     RequestQuestion.WouldRecite -> Res.string.reciting_q_would
     RequestQuestion.LookingFor -> Res.string.reciting_q_looking
-    RequestQuestion.Riwayah -> Res.string.reciting_q_riwayah
     RequestQuestion.RecitedBefore -> Res.string.reciting_q_before
     RequestQuestion.SuitableTimes -> Res.string.reciting_q_times
 }
@@ -99,7 +96,6 @@ internal fun RequestQuestion.words(): StringResource = when (this) {
 internal fun RequestQuestion.why(): StringResource = when (this) {
     RequestQuestion.WouldRecite -> Res.string.reciting_q_would_why
     RequestQuestion.LookingFor -> Res.string.reciting_q_looking_why
-    RequestQuestion.Riwayah -> Res.string.reciting_q_riwayah_why
     RequestQuestion.RecitedBefore -> Res.string.reciting_q_before_why
     RequestQuestion.SuitableTimes -> Res.string.reciting_q_times_why
 }
