@@ -5,7 +5,7 @@
  */
 import { FieldValue } from "firebase-admin/firestore";
 import { type AccountRecord, type Answer, type House, Failed, GONE, SERVER } from "./house.js";
-import { accountOf, claim, done, refused, tellPhones } from "./house.js";
+import { accountOf, claim, done, nameKey, refused, tellPhones } from "./house.js";
 import * as rules from "./rules.js";
 
 /** A person as the asker's role may see them: the full name to an owner and a «مشرف أول», the email to an owner. */
@@ -25,13 +25,12 @@ const AT_ONCE = 100;
 
 async function rows(house: House, by: rules.Holder, people: Map<string, AccountRecord>): Promise<PersonRow[]> {
   const ids = [...people.keys()];
-  const signIns = new Map<string, { fullName: string | null; email: string | null }>();
-  if (rules.seesFullNames(by.role)) {
+  // The email is asked of Authentication, where alone it is kept, and only for an asker who may see it.
+  const emails = new Map<string, string | null>();
+  if (rules.seesEmails(by.role)) {
     for (let from = 0; from < ids.length; from += AT_ONCE) {
       const found = await house.auth.getUsers(ids.slice(from, from + AT_ONCE).map((uid) => ({ uid })));
-      for (const user of found.users) {
-        signIns.set(user.uid, { fullName: user.displayName ?? null, email: user.email ?? null });
-      }
+      for (const user of found.users) emails.set(user.uid, user.email ?? null);
     }
   }
   return ids.map((id) => {
@@ -45,8 +44,9 @@ async function rows(house: House, by: rules.Holder, people: Map<string, AccountR
       since: kept.since,
       canBe: rules.canBe(by, { id, role: kept.role }),
     };
-    if (rules.seesFullNames(by.role)) row.fullName = signIns.get(id)?.fullName ?? null;
-    if (rules.seesEmails(by.role)) row.email = signIns.get(id)?.email ?? null;
+    // Who is shown the full name is the rules' to say (`seesFullNames`), never this function's.
+    if (rules.seesFullNames(by.role)) row.fullName = kept.fullName ?? null;
+    if (rules.seesEmails(by.role)) row.email = emails.get(id) ?? null;
     return row;
   });
 }
@@ -97,7 +97,7 @@ export async function browse(house: House, by: string): Promise<Answer<{ people:
   return done({ people: await rows(house, { id: by, role: asker.role }, people) });
 }
 
-/** One person: by the name people see, the account number, or the whole email. */
+/** One person: by the name people see, the full name, the account number, or the whole email. */
 export async function find(
   house: House,
   by: string,
@@ -121,6 +121,11 @@ export async function find(
   } else if (how === "name") {
     const named = await db.collection("accounts").where("name", "==", rules.nameAsKept(text)).limit(20).get();
     for (const kept of named.docs) people.set(kept.id, kept.data() as AccountRecord);
+  } else if (how === "fullName") {
+    // The whole full name, whatever its letters' case; never a part of it.
+    const key = nameKey(rules.nameAsKept(text));
+    const named = key === "" ? null : await db.collection("accounts").where("fullNameKey", "==", key).limit(20).get();
+    for (const kept of named?.docs ?? []) people.set(kept.id, kept.data() as AccountRecord);
   } else {
     throw new Failed("invalid-argument", "How");
   }

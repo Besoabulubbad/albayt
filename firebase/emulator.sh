@@ -9,8 +9,8 @@
 #   - the tool is given an empty folder for its settings, so it holds no sign-in, though the tool on the owner's Mac
 #     is signed in as him;
 #   - the secrets are made up here, in a file git ignores, so the emulator has none to look for;
-#   - nothing here deploys, and `emulator.json` is the emulators' own settings file: `firebase.json`, which a deploy
-#     reads, names neither the database's rules nor the new functions.
+#   - nothing here deploys. The emulators read `emulator.json`; the real project is reached only by
+#     `deploy-accounts.sh`, which this script never calls.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -33,11 +33,9 @@ if [[ ! -f functions/rules/albayt-rules.mjs ]]; then
     exit 1
 fi
 
-# Whatever happens, what was made for the emulator alone is taken away again: the made-up secrets, the emulator's
-# own files, and the accounts' functions as built, so that a deploy of today finds nothing of them.
-tidy() {
-    rm -rf functions/.secret.local functions/.env.local functions/*-debug.log functions/lib/accounts "$TRIAL/secrets.txt"
-}
+# Whatever happens, what was made for the emulator alone is taken away again: the made-up secrets and the
+# emulator's own files.
+tidy() { rm -rf functions/.secret.local functions/.env.local functions/*-debug.log "$TRIAL/secrets.txt"; }
 trap tidy EXIT
 
 # The voice server's key, made up afresh for each run. Without this file the emulator would look for real secrets.
@@ -48,8 +46,7 @@ printf 'LIVEKIT_API_KEY=trial-%s\nLIVEKIT_API_SECRET=%s\nQF_CLIENT_ID=made-up\nQ
 umask 022
 
 export TRIAL_DIR="$TRIAL" TRIAL_SINK="http://127.0.0.1:9311"
-# Today's functions and, for the emulator alone, the accounts' functions beside them.
-(cd functions && npm run --silent build:emulator)
+(cd functions && npm run --silent build)
 
 run="${*:-node --experimental-strip-types --test --test-concurrency=1 emulator/*.test.ts}"
 code=0
