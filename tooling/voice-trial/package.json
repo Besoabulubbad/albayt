@@ -1,0 +1,17 @@
+{
+  "name": "albayt-voice-trial",
+  "private": true,
+  "type": "module",
+  "description": "The second trial's tests from outside the voice server (docs/research/voice-server.md). Nothing here is in the app.",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "test": "node --experimental-strip-types --test --test-concurrency=1 settings.test.ts voice.test.ts state.test.ts"
+  },
+  "devDependencies": {
+    "@livekit/protocol": "1.56.0",
+    "@livekit/rtc-node": "1.2.4",
+    "@types/node": "22.15.30"
+  }
+}

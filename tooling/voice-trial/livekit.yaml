@@ -3,7 +3,8 @@
 # Every key here is read by `settings.test.ts`, which fails on a key it does not know. Whatever is not written here
 # is off or at the server's default, and `server.sh` starts the server with an empty environment, so that no
 # LIVEKIT_* variable of the shell can switch anything on. No key and no secret is in this file: `server.sh` hands
-# the server a file from the build folder, which git ignores.
+# the server a file from the build folder, which git ignores. The server is started from a copy of this file in
+# that folder, with the Mac's address written where this one says THIS_MAC.
 
 # Signalling and the server's own API, over plain HTTP. A published app needs TLS in front of it.
 port: 7880
@@ -15,6 +16,11 @@ rtc:
   udp_port: 7882
   # The Mac's address on its Wi-Fi is given by `server.sh` (--node-ip). Nothing outside is asked for it.
   use_external_ip: false
+  # Left alone, the server tells every phone to ask three servers of Twilio's and Google's for its own address
+  # (STUN), which shows them the phone's address. A phone that reaches the server directly needs none. The
+  # server has no setting for "none", so it is given itself: `server.sh` writes the Mac's address for THIS_MAC.
+  stun_servers:
+    - THIS_MAC:7882
 
 room:
   # A room is made by the service alone. A pass, however it is made, opens no room of its own.

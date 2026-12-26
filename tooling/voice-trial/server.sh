@@ -27,23 +27,24 @@ if [[ ! -f "$kept/keys.env" ]]; then
 fi
 chmod 600 "$kept/keys.env" "$kept/keys.yaml"
 
+settings="$kept/settings.yaml"
 if [[ "${1:-}" == "--alone" ]]; then
     # Sound on the loopback interface alone, under two names: 127.0.0.1 for this Mac's own programs, and 10.0.2.2,
     # which is this Mac as its Android emulator sees it. The settings are the same file with those lines added.
     address=10.0.2.2
-    settings="$kept/alone.yaml"
     sed 's/^rtc:$/rtc:\
   interfaces:\
     includes: [lo0]\
   enable_loopback_candidate: true\
-  advertise_internal_ip: true/' "$here/livekit.yaml" > "$settings"
+  advertise_internal_ip: true/' "$here/livekit.yaml" > "$settings.new"
     bind=(--bind 127.0.0.1)
 else
-    settings="$here/livekit.yaml"
     address="$(ipconfig getifaddr en0 || true)"
     [[ -n "$address" ]] || { echo "This Mac has no address on its Wi-Fi (en0). Join the Wi-Fi, or run with --alone." >&2; exit 1; }
+    cp "$here/livekit.yaml" "$settings.new"
     bind=()
 fi
+sed "s/THIS_MAC/$address/" "$settings.new" > "$settings" && rm "$settings.new"
 echo "The voice server: ws://$address:7880 (signalling, TCP), sound on UDP 7882, or TCP 7881 when UDP is closed." >&2
 
 # An empty environment: the server reads its settings from the file and from nowhere else.
