@@ -95,6 +95,66 @@ class ArchitectureTest {
             }
     }
 
+    /**
+     * The service is behind the seam (docs/specs/realtime.md; ADR 0054, ADR 0056): the sign-in's libraries, and
+     * the module that holds them, are named by that module and by the Android shell that binds it. A feature and
+     * the app's own rules (`core:domain`) are handed the seam's interfaces and learn nothing of Firebase.
+     */
+    @Test
+    fun `the sign-in's libraries are named only by the module behind the seam`() {
+        scope.files
+            .filterNot { it.path.contains("/core/accounts/src/android") }
+            .assertFalse(additionalMessage = "Sign-in is behind the seam: ask core:realtime's Session.") { file ->
+                file.imports.any { import -> SIGN_IN_LIBRARIES.any { import.name.startsWith(it) } }
+            }
+        scope.files
+            .filterNot { it.path.contains("/core/accounts/") || it.path.contains("/app/android/") }
+            .assertFalse(additionalMessage = "Only the Android shell binds the module behind the seam.") { file ->
+                file.imports.any { it.name.startsWith(ACCOUNTS) }
+            }
+        scope.files
+            .filter { it.path.contains("/feature/") || it.path.contains("/core/domain/") }
+            .assertFalse(additionalMessage = "A feature and core:domain learn nothing of Firebase.") { file ->
+                file.imports.any { import ->
+                    (FIREBASE_PACKAGES + SIGN_IN_LIBRARIES + ACCOUNTS).any { import.name.startsWith(it) }
+                }
+            }
+    }
+
+    /**
+     * "Usage counts are never tied to an account. The counting library is given no user id" (ADR 0054). The module
+     * that knows who is signed in and the modules that count know nothing of each other, in their code and in what
+     * their builds bring; and no line of the app sets a user id on anything.
+     */
+    @Test
+    fun `who is signed in is never handed to the counting library`() {
+        val product = scope.files.filterNot { TEST_SOURCE_SETS.any { set -> it.path.contains("/src/$set/") } }
+        product.assertFalse(additionalMessage = "No user id is given to any library, ever.") { file ->
+            listOf("setUserId", "setUserProperty(\"user", "user_id").any { it in file.code() }
+        }
+        product.filter { it.path.contains("/core/accounts/") }
+            .assertFalse(additionalMessage = "The sign-in's module knows nothing of counting.") { file ->
+                file.imports.any { import -> (ANALYTICS_SDKS + COUNTING_MODULES).any { import.name.startsWith(it) } }
+            }
+        product.filter { file -> COUNTING_OWNERS.any { file.path.contains(it) } }
+            .assertFalse(additionalMessage = "The counting modules know nothing of who is signed in.") { file ->
+                file.imports.any { import ->
+                    (SIGN_IN_LIBRARIES + ACCOUNTS + "app.albayt.core.realtime.").any { import.name.startsWith(it) }
+                }
+            }
+        val root = generateSequence(java.io.File("").absoluteFile) { it.parentFile }
+            .first { java.io.File(it, "settings.gradle.kts").exists() }
+        val signIn = java.io.File(root, "core/accounts/build.gradle.kts").readText()
+        val counting = listOf("core/firebase", "core/analytics")
+            .joinToString("\n") { java.io.File(root, "$it/build.gradle.kts").readText() }
+        check(listOf("analytics", "crashlytics", ":core:firebase").none { it in signIn }) {
+            "core:accounts brings a counting library or the counting module"
+        }
+        check(listOf("firebase.auth", "credentials", "googleid", ":core:accounts").none { it in counting }) {
+            "a counting module brings the sign-in's libraries or its module"
+        }
+    }
+
     @Test
     fun `analytics events are sent only through core analytics and its Firebase seam`() {
         scope.files
@@ -282,9 +342,20 @@ class ArchitectureTest {
             "app.albayt.core.update.",
             // Of the service a feature sees the seam, never what stands behind it.
             STAND_IN,
+            ACCOUNTS,
         )
         val MATERIAL_PACKAGES = listOf("androidx.compose.material3", "androidx.compose.material.")
-        val FIREBASE_OWNERS = listOf("/core/firebase/", "/core/analytics/", "/app/shared/", "/app/android/")
+        const val ACCOUNTS = "app.albayt.core.accounts."
+
+        /** Firebase Authentication, Android's Credential Manager and Google's id library (ADR 0056). */
+        val SIGN_IN_LIBRARIES = listOf(
+            "com.google.firebase.auth",
+            "androidx.credentials",
+            "com.google.android.libraries.identity",
+        )
+        val COUNTING_MODULES = listOf("app.albayt.core.analytics.", "app.albayt.core.firebase.")
+        val FIREBASE_OWNERS =
+            listOf("/core/firebase/", "/core/analytics/", "/core/accounts/", "/app/shared/", "/app/android/")
         val SINK_OWNERS = listOf("/core/analytics/", "/core/firebase/", "/core/testing/", "/app/shared/")
         val COUNTING_OWNERS = listOf("/core/analytics/", "/core/firebase/")
         val FIREBASE_PACKAGES = listOf("dev.gitlive.firebase", "com.google.firebase")
