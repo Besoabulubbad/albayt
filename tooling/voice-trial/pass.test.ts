@@ -90,8 +90,6 @@ test("the reciter's pass opens the room and his microphone; a listener's opens t
   const who = identity(reciter.id, room);
   await until("the listener hears the reciter", () => listens.lastHeard(who, RECITER) !== undefined);
   // The server's own answer to the listener's pass asking to publish.
-  const answer = await askToPublish(forListener.pass);
-  assert.equal(answer.reason, "NOT_ALLOWED");
   await assert.rejects(listens.speak(MEMBER), /NOT_ALLOWED/);
   await sleep(1000);
   assert.deepEqual(listens.hears(now() - 800), { [who]: [RECITER] });
@@ -101,6 +99,15 @@ test("the reciter's pass opens the room and his microphone; a listener's opens t
   const said = JSON.stringify(inRoom);
   for (const person of [listener, reciter]) assert.ok(!said.includes(person.id), "no account's id reaches the voice server");
   assert.ok(inRoom.every((person) => !person.name && !person.metadata));
+
+  // The same pass on a second connection, by a changed app: refused the microphone too. One person is one
+  // connection to the server, so the second takes the first one's place; a listener is given another phone.
+  const answer = await askToPublish(forListener.pass);
+  assert.equal(answer.reason, "NOT_ALLOWED");
+  await until("the first connection of that pass is put out", () => listens.events.some((event) => event.what.startsWith("disconnected")));
+  const another = await Phone.join((await ask(listener, room, "phone-a")).given!.pass);
+  phones[1] = another;
+  await until("the listener hears the reciter again", () => another.lastHeard(who, RECITER) !== undefined);
 });
 
 test("a person of the stage speaks in the break by the service's word to the server, and is closed again at play", async () => {
@@ -112,8 +119,7 @@ test("a person of the stage speaks in the break by the service's word to the ser
   const who = identity(onStage.id, room);
   // The break: the function that decides "open the microphone" (not built yet) asks the server this.
   assert.equal((await setLeave(room, who, true)).status, 200);
-  await until("the phone learns of its leave", () => speaks.room.localParticipant!.permissions?.canPublish === true);
-  await speaks.speak(MEMBER);
+  await speaks.speakOnceGiven(MEMBER);
   await until("the stage's person is heard", () => hears.lastHeard(who, MEMBER) !== undefined);
   // Play.
   const asked = now();

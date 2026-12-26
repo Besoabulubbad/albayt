@@ -19,7 +19,7 @@ import org.junit.runner.RunWith
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * The trial on a phone or an emulator (docs/research/voice-server.md). It is run by `tooling/voice-trial/emulator.sh`,
+ * The trial on a phone or an emulator (docs/research/voice-server.md). It is run by `tooling/voice-trial/emulator.ts`,
  * which makes the room, stands a reciter in it who sends the reciter's pitch, and hands this test its address and a
  * listener's pass. Each number is reported as it is measured; what is asserted is what must hold on any device.
  */
@@ -28,7 +28,7 @@ class VoiceTrialTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context: Context = instrumentation.targetContext
     private val asked: Bundle = InstrumentationRegistry.getArguments()
-    private val url: String = requireNotNull(asked.getString("url")) { "run it through tooling/voice-trial/emulator.sh" }
+    private val url: String = requireNotNull(asked.getString("url")) { "run it through tooling/voice-trial/emulator.ts" }
     private val pass: String = requireNotNull(asked.getString("pass"))
     private var client: VoiceClient? = null
 

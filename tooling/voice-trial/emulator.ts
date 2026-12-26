@@ -22,8 +22,8 @@ const DEVICE = "emulator-5554";
 const ADB = join(homedir(), "Library/Android/sdk/platform-tools/adb");
 const APP = "app.albayt.tooling.voiceclient";
 const APKS = join(HERE, "../voice-client/build/outputs/apk");
-/** This Mac as the emulator sees it. */
-const FROM_PHONE = "ws://10.0.2.2:7880";
+/** This Mac as the emulator sees it; PHONE_URL names another address, as the Mac's own on its Wi-Fi. */
+const FROM_PHONE = process.env.PHONE_URL ?? "ws://10.0.2.2:7880";
 const RECITER = 400;
 const OWN = 1000;
 

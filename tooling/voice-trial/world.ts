@@ -243,6 +243,8 @@ export class Phone {
     const began = now();
     await room.connect(SOCKET, pass, { autoSubscribe: true, dynacast: false });
     this.joinMs = now() - began;
+    // The room's own word, as a phone that joins is handed it.
+    if (room.metadata) this.told.push({ at: now(), topic: "room", from: null, payload: JSON.parse(room.metadata) as Record<string, unknown> });
   }
 
   private async listen(track: RemoteTrack, who: string): Promise<void> {
@@ -252,12 +254,16 @@ export class Phone {
     for await (const frame of stream) {
       ear.frames += 1;
       const at = now();
-      for (const hz of PITCHES) {
-        if (level(frame.data, hz) > LOUD) {
+      // A pitch is present when it is loud and no other is twice as loud: a tone a little off its pitch (a phone's
+      // own clock, a microphone at another rate) spills into its neighbours, far below itself.
+      const levels = PITCHES.map((hz) => level(frame.data, hz));
+      const loudest = Math.max(...levels);
+      PITCHES.forEach((hz, i) => {
+        if (levels[i] > LOUD && levels[i] >= loudest / 2) {
           ear.last.set(hz, at);
           if (!ear.first.has(hz)) ear.first.set(hz, at);
         }
-      }
+      });
     }
   }
 
@@ -294,6 +300,22 @@ export class Phone {
     this.published = await this.room.localParticipant!.publishTrack(track, options);
     this.tone(hz);
     return this.published;
+  }
+
+  /**
+   * Opens the microphone as soon as the server lets it: the service's word reaches the server before this phone
+   * is told, and LiveKit's client for Node does not say when it was, so the ask is made again for a short while.
+   */
+  async speakOnceGiven(hz: number, withinMs = 3000): Promise<LocalTrackPublication> {
+    const began = now();
+    for (;;) {
+      try {
+        return await this.speak(hz);
+      } catch (error) {
+        if (!/NOT_ALLOWED/.test(String(error)) || now() - began > withinMs) throw error;
+        await sleep(20);
+      }
+    }
   }
 
   /** Changes the pitch from the next frame; 0 is silence. */

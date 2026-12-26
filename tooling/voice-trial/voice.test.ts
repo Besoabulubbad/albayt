@@ -100,11 +100,11 @@ test("a person given the microphone is heard, and leave taken away in the middle
     // The break: the service gives the stage's person the microphone, and the person opens it.
     const gave = await setLeave(room, ids.member, true);
     assert.equal(gave.status, 200, JSON.stringify(gave.body));
-    await until("the phone learns of its leave", () => member.room.localParticipant!.permissions?.canPublish === true).catch(() => {});
     listener.clearEar();
     const opened = now();
-    await member.speak(MEMBER);
-    given.push((await until("the member is heard", () => listener.firstHeard(ids.member, MEMBER) !== undefined)) + (now() - opened) * 0);
+    await member.speakOnceGiven(MEMBER);
+    await until("the member is heard", () => listener.firstHeard(ids.member, MEMBER) !== undefined);
+    given.push(now() - opened);
     await sleep(400);
     assert.deepEqual(listener.hears(now() - 300), { [ids.reciter]: [RECITER], [ids.member]: [MEMBER] }, "in the break, exactly the open microphones");
 
@@ -122,7 +122,7 @@ test("a person given the microphone is heard, and leave taken away in the middle
     // And the phone that lost its leave cannot open the microphone again.
     await assert.rejects(member.speak(MEMBER), /NOT_ALLOWED/);
   }
-  record("milliseconds from the member's publish to the listener hearing it", spread(given));
+  record("milliseconds from the service giving the microphone to the listener hearing the member", spread(given));
   record("milliseconds the member was still heard after the service took the leave away", spread(taken));
   record("milliseconds until the listener was told the track is gone", spread(unpublished));
   assert.ok(Math.max(...taken) < 1000, `the leave taken away lands within a second: ${JSON.stringify(spread(taken))}`);
@@ -131,8 +131,7 @@ test("a person given the microphone is heard, and leave taken away in the middle
 test("a moderator's mute lands within a second, the person may open the microphone again, and nobody opens it for them", async () => {
   const { room, listener, member, ids } = await aLive("mute");
   await setLeave(room, ids.member, true);
-  await until("the phone learns of its leave", () => member.room.localParticipant!.permissions?.canPublish === true).catch(() => {});
-  const publication = await member.speak(MEMBER);
+  const publication = await member.speakOnceGiven(MEMBER);
   await until("the member is heard", () => listener.lastHeard(ids.member, MEMBER) !== undefined);
   const track = publication.sid!;
   const landed: number[] = [];
@@ -167,8 +166,7 @@ test("a removed person is out within a second and the old pass no longer opens t
   const speaker = await join(pass);
   const who = identity("speaker", room);
   await setLeave(room, who, true);
-  await until("the phone learns of its leave", () => speaker.room.localParticipant!.permissions?.canPublish === true).catch(() => {});
-  await speaker.speak(MEMBER);
+  await speaker.speakOnceGiven(MEMBER);
   await until("the speaker is heard", () => listener.lastHeard(who, MEMBER) !== undefined);
   await sleep(300);
   const asked = now();

@@ -4,7 +4,8 @@
 // Android library is tried in one place, with what it adds written down, before `:core:voice` is built.
 //
 //   ./gradlew :tooling:voice-client:assembleDebug :tooling:voice-client:assembleDebugAndroidTest
-//   tooling/voice-trial/emulator.sh        the trial on the emulator, with this Mac's voice server
+//   node --experimental-strip-types tooling/voice-trial/emulator.ts     the trial on the emulator, with this Mac's server
+//   ./gradlew :tooling:voice-client:assembleMeasure                     the library's weight in a shrunk build
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -27,6 +28,18 @@ android {
         versionCode = 1
         versionName = "trial"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildTypes {
+        // What a published app would carry of the library: shrunk as a release is, for the one kind of processor the
+        // phones of today have. It is built to be weighed (docs/research/voice-server.md) and is never handed out.
+        create("measure") {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            signingConfig = signingConfigs.getByName("debug")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            ndk { abiFilters += "arm64-v8a" }
+        }
     }
 
     compileOptions {

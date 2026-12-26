@@ -86,8 +86,12 @@ class Ear : AudioTrackSink {
         val mono = ShortArray(numberOfFrames) { all.get(it * numberOfChannels) }
         total += 1
         val at = System.nanoTime()
-        for (hz in PITCHES) {
-            if (pitchLevel(mono, numberOfFrames, sampleRate, hz) > LOUD) {
+        // A pitch is present when it is loud and no other is twice as loud: a tone a little off its pitch spills
+        // into its neighbours, far below itself.
+        val levels = PITCHES.map { pitchLevel(mono, numberOfFrames, sampleRate, it) }
+        val loudest = levels.max()
+        PITCHES.forEachIndexed { i, hz ->
+            if (levels[i] > LOUD && levels[i] >= loudest / 2) {
                 blocks.merge(hz, 1, Int::plus)
                 last[hz] = at
             }
