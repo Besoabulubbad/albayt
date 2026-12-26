@@ -36,7 +36,7 @@ data class LiveOnAir(
 /**
  * A live that is to come (W2b, and the rows of W2): [at] is its hour, null for one set to begin at once that has
  * not begun; [soon] says its hour is near or the reciter is getting ready (the rules' "about to begin");
- * [reminded] is this phone's own «ذكّرني».
+ * [reminded] is «ذكّرني» of whoever is signed in; [mine]: they set this live, and may change it and take it off.
  */
 data class LiveToCome(
     val id: LiveId,
@@ -47,7 +47,35 @@ data class LiveToCome(
     val repeat: Repeat,
     val soon: Boolean,
     val reminded: Boolean,
+    val mine: Boolean = false,
 )
+
+/**
+ * Who looks at the schedule, as the session says: whether anybody is signed in, whether this build offers a way in
+ * to someone who is not ([wayIn]), and whether their role may set a live ([recites]: a «قارئ», and an owner, who
+ * recites with no other role).
+ */
+data class Viewer(
+    val signedIn: Boolean = false,
+    val wayIn: Boolean = false,
+    /** The way in is offered on trial, and the page that offers it says so. */
+    val onTrial: Boolean = false,
+    val recites: Boolean = false,
+    /** An owner, who recites with no other role: the line says what he may do, not a role he does not hold. */
+    val owner: Boolean = false,
+)
+
+/** Whether a reminder that is kept reaches this phone, as the seam's notices say. */
+enum class Told {
+    /** The service has this phone's address for its person: a word arrives, where the phone lets the app notify. */
+    Arrives,
+
+    /** The person turned the account's notices off on this phone, and a live's reminder with them. */
+    TurnedOff,
+
+    /** Nothing tells this phone now: its build's service tells none, or the phone could not be given to it. */
+    NotTold,
+}
 
 /** ذِكر's live part, by what the schedule says (docs/specs/realtime.md, "The schedule"). */
 sealed interface LivePart {
@@ -82,6 +110,9 @@ sealed interface ScheduleSaid {
 
     /** It has begun: there is nothing left to be reminded of. */
     data object LiveBegan : ScheduleSaid
+
+    /** Nobody is signed in: a reminder is sent to the phone of an account. */
+    data object NeedsAccount : ScheduleSaid
 }
 
 /**
@@ -91,9 +122,13 @@ sealed interface ScheduleSaid {
  * - [busy]: the lives whose choice is on its way to the service.
  * - [refreshing]: «أعد المحاولة» was pressed, and the schedule is being asked again.
  * - [said]: the one line over the page.
+ * - [viewer]: who looks, which decides whether «ذكّرني» is offered and whether the reciter's line stands (S0).
+ * - [told]: whether a reminder reaches this phone.
  */
 data class ScheduleUiState(
     val part: LivePart = LivePart.NotHere,
+    val viewer: Viewer = Viewer(signedIn = true),
+    val told: Told = Told.Arrives,
     val asking: LiveId? = null,
     val busy: Set<LiveId> = emptySet(),
     val refreshing: Boolean = false,
@@ -133,6 +168,18 @@ sealed interface ScheduleIntent : UiIntent {
 
     /** The line over the page has been read, or its time is over. */
     data object SaidRead : ScheduleIntent
+
+    /** «دخول», where a reminder needs an account and this build offers the way in. */
+    data object SignIn : ScheduleIntent
+
+    /** «افتح أخبار حسابك», where the account's notices are turned off on this phone. */
+    data object OpenNews : ScheduleIntent
+
+    /** «بث جديد», on the reciter's line (S0). */
+    data object NewLive : ScheduleIntent
+
+    /** A press on a live the person set: its page, where it is changed or taken off the schedule. */
+    data class OpenMine(val live: LiveId) : ScheduleIntent
 }
 
 sealed interface ScheduleEffect : UiEffect {
@@ -143,4 +190,13 @@ sealed interface ScheduleEffect : UiEffect {
 
     /** Open the phone's own question about notifications, or its settings where the phone asks no more. */
     data object AskLeave : ScheduleEffect
+
+    /** Open the way in. */
+    data object OpenSignIn : ScheduleEffect
+
+    /** Open «أخبار حسابك», where the account's notices are turned on and off for this phone. */
+    data object OpenNews : ScheduleEffect
+
+    /** Open the page where a live is set, or with [live] the page of one the person set. */
+    data class OpenPlan(val live: LiveId?) : ScheduleEffect
 }

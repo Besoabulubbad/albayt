@@ -23,6 +23,8 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -316,6 +318,74 @@ fun ReciterStrip(
     }
 }
 
+/**
+ * A stepper (the board's `.stp`; S1): a value between two round buttons, less at its start and more at its end, in
+ * an outlined box of radius 16 with 8 inside. The value is [value] in `title`, with [line] under it in `meta` where
+ * there is one, both in the middle. Each button is a circle of 44 with a hairline around it, the minus and the plus
+ * the board draws, and a whole target; one that has nowhere to go ([onLess] or [onMore] null) is drawn muted and
+ * cannot be pressed.
+ *
+ * A screen reader hears the value as one thing with what it is ([said], «الحزب ٣»), and each button by what a press
+ * does ([lessLabel], [moreLabel]): the two marks alone say nothing.
+ */
+@Composable
+fun Stepper(
+    value: String,
+    onLess: (() -> Unit)?,
+    onMore: (() -> Unit)?,
+    lessLabel: String,
+    moreLabel: String,
+    modifier: Modifier = Modifier,
+    line: String? = null,
+    said: String? = null,
+) {
+    val colors = AppTheme.colors
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .border(Border.hairline, colors.lineSoft, RoundedCornerShape(Radius.option))
+            .padding(Space.s8),
+        horizontalArrangement = Arrangement.spacedBy(STEP_GAP),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StepButton(AppIcon.Remove, lessLabel, onLess)
+        Column(
+            Modifier.weight(1f).semantics(mergeDescendants = true) {
+                if (said != null) text = AnnotatedString(said)
+            },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            BasicText(value, style = AppTheme.text.title.copy(color = colors.text, textAlign = TextAlign.Center))
+            if (line != null) {
+                BasicText(line, style = AppTheme.text.meta.copy(color = colors.textMuted, textAlign = TextAlign.Center))
+            }
+        }
+        StepButton(AppIcon.Add, moreLabel, onMore)
+    }
+}
+
+/** One of a stepper's two buttons (the board's `.ib` with a hairline): a circle of 44 inside a whole target. */
+@Composable
+private fun StepButton(icon: AppIcon, label: String, onClick: (() -> Unit)?) {
+    val colors = AppTheme.colors
+    val shape = RoundedCornerShape(Radius.pill)
+    val tint = if (onClick != null) colors.text else colors.textMuted
+    val press = if (onClick != null) {
+        Modifier.tappable(shape, Role.Button, onClick, ink = tint)
+    } else {
+        // Nowhere to go: it is still named, and says that it is off.
+        Modifier.semantics { disabled() }
+    }
+    TouchTarget(press.semantics { contentDescription = label }) {
+        Box(
+            Modifier.sizeIn(minWidth = STEP_BUTTON, minHeight = STEP_BUTTON).border(Border.hairline, colors.lineSoft, shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = tint, size = STEP_ICON)
+        }
+    }
+}
+
 /** How the round button of a live's bottom row looks (the board's `.hb`, `.hb.on`, `.hb.mic`). */
 enum class RoundActLook {
     /** A `line` outline and no fill: the hand, before it is raised; the chat. */
@@ -447,6 +517,11 @@ fun LiveBottomRow(round: @Composable () -> Unit, wide: @Composable () -> Unit, m
 
 /** `.strip`: the reciter's line is at least this tall. */
 private val STRIP: Dp = 56.dp
+
+// The board's `.stp` and its two `.ib`: 14 between its three parts, a circle of 44, a mark of 20.
+private val STEP_GAP: Dp = 14.dp
+private val STEP_BUTTON: Dp = 44.dp
+private val STEP_ICON: Dp = 20.dp
 
 /** `.hbk`: the mark's disc stands this far outside the button's corner. */
 private val MARK_OUTSIDE: Dp = 4.dp

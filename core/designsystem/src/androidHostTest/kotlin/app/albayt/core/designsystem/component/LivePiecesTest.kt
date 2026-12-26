@@ -286,7 +286,35 @@ class LivePiecesTest {
         assertEquals(1, started)
     }
 
+    @Test
+    fun a_stepper_names_its_two_buttons_says_its_value_as_one_thing_and_stops_at_its_ends() {
+        var value = 1
+        compose.setContent {
+            AppTheme {
+                Stepper(
+                    value = "الحزب $value",
+                    onLess = if (value > 1) ({ value-- }) else null,
+                    onMore = { value++ },
+                    lessLabel = "الحزب السابق",
+                    moreLabel = "الحزب التالي",
+                    line = "من أول المصحف",
+                    said = "الحزب $value ، من أول المصحف",
+                )
+            }
+        }
+        compose.onNodeWithText("الحزب 1 ، من أول المصحف").assertExists()
+        // At its first value the way down is off, and is still named; the way up is a whole target.
+        compose.onNodeWithContentDescription("الحزب السابق").assertIsNotEnabled()
+        val more = compose.onNodeWithContentDescription("الحزب التالي")
+        val target = more.getBoundsInRoot().rect()
+        assertTrue(target.height >= WHOLE - HAIR && target.width >= WHOLE - HAIR, "the way up is $target")
+        more.performClick()
+        compose.runOnIdle { assertEquals(2, value) }
+    }
+
     private companion object {
+        /** A whole target to touch. */
+        const val WHOLE = 48f
         const val RECITER = "القارئ: أنس"
         const val TITLE = "تلاوة المساء"
         const val LINE = "الحزب ٣"

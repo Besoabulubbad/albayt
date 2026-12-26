@@ -189,3 +189,10 @@ enum class SearchDoor { Index, Reader }
  * build with the service has a way to it.
  */
 @Serializable data object LiveScheduleKey : AppNavKey
+
+/**
+ * «بث جديد» (S1): the page where a «قارئ» or an owner sets a live, opened from their line on ذِكر (S0). With [live],
+ * the id of a live they set that has not begun, it is that live's page: its plan to change, and the way to take it
+ * off the schedule. The key holds nothing else of the live, and the page reads the rest from the schedule.
+ */
+@Serializable data class LivePlanKey(val live: String? = null) : AppNavKey

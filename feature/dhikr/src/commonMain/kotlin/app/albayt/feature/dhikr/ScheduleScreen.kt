@@ -44,7 +44,8 @@ import org.jetbrains.compose.resources.stringResource
  * - **A build with no service** has no way to this page. Reached all the same it draws its bar and nothing under
  *   it: there is no schedule to say anything of.
  * - **«ذكّرني»** is the row's bell, as on ذِكر, with the same sheet before the phone's own question (X1) and the
- *   same card under the list while a reminder is asked for, which says that none is sent yet.
+ *   same card under the list: what a reminder brings for someone who asked for one, and for a visitor that one
+ *   needs an account.
  *
  * With [still], whatever moves is held still: so do the theme's reduced motion and the pictures.
  */
@@ -70,8 +71,8 @@ fun ScheduleScreen(
                     LivePart.Loading -> if (rememberLoadingBlocksShown(true)) LiveBlocks()
                     is LivePart.Unknown -> UnknownCard(part.cause, onIntent)
                     is LivePart.Known -> {
-                        EveryLive(part, format, onIntent, mayNotify)
-                        if (part.coming.any { it.reminded }) KeptCard(mayNotify, onIntent)
+                        EveryLive(part, format, onIntent, mayNotify, reminds = state.viewer.signedIn)
+                        ReminderCard(state, part, mayNotify, onIntent)
                     }
                 }
             }
@@ -87,6 +88,7 @@ private fun EveryLive(
     format: AppFormatter,
     onIntent: (ScheduleIntent) -> Unit,
     mayNotify: Boolean,
+    reminds: Boolean,
 ) {
     if (part.onAir.isEmpty() && part.coming.isEmpty()) {
         NoticeCard(
@@ -118,7 +120,7 @@ private fun EveryLive(
             first = false
             val about = listOfNotNull(announcedLine(live.announced, format), repeatLine(live.repeat, format))
             val note = about.takeIf { it.isNotEmpty() }?.let(format::parts)
-            ComingRow(live, part, format, onIntent, mayNotify, note)
+            ComingRow(live, part, format, onIntent, mayNotify, note, reminds)
         }
     }
 }

@@ -1,17 +1,23 @@
 package app.albayt.feature.dhikr
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.albayt.core.analytics.ScreenName
+import app.albayt.core.navigation.LivePlanKey
 import app.albayt.core.navigation.LiveScheduleKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.Navigator
 import app.albayt.core.navigation.RadioKey
+import app.albayt.core.navigation.SettingsAccountNewsKey
+import app.albayt.core.navigation.SignInKey
 import app.albayt.core.platform.NotificationPermission
 import app.albayt.core.platform.rememberNotificationPermission
+import app.albayt.core.realtime.Notices
 import app.albayt.core.ui.CollectEffects
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -69,12 +75,39 @@ private fun ScheduleEffects(lives: ScheduleViewModel, navigator: Navigator, noti
             ScheduleEffect.Back -> navigator.back()
             ScheduleEffect.OpenAll -> navigator.goTo(LiveScheduleKey)
             ScheduleEffect.AskLeave -> notifications.request(orSettings = true)
+            ScheduleEffect.OpenSignIn -> navigator.goTo(SignInKey)
+            ScheduleEffect.OpenNews -> navigator.goTo(SettingsAccountNewsKey)
+            is ScheduleEffect.OpenPlan -> navigator.goTo(LivePlanKey(effect.live?.value))
         }
     }
+    // Whenever the phone's answer about notifications changes, the seam reads the leave again: a phone that now
+    // lets the app notify is given to the service, so that a reminder reaches it.
+    val notices = koinInject<Notices>()
+    val allowed = notifications.allowed
+    LaunchedEffect(notices, allowed) { notices.leaveAnswered() }
     LifecycleResumeEffect(lives) {
         lives.onIntent(ScheduleIntent.Shown)
         onPauseOrDispose { }
     }
+}
+
+/**
+ * «بث جديد» (S1) with its ViewModel and navigation; [LivePlanScreen] is the stateless part. With [live], the page of
+ * a live the person set.
+ */
+@Composable
+fun LivePlanRoute(
+    navigator: Navigator,
+    live: String? = null,
+    viewModel: LivePlanViewModel = koinViewModel { parametersOf(live.orEmpty()) },
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    CollectEffects(viewModel.effects) { effect ->
+        when (effect) {
+            LivePlanEffect.Back -> navigator.back()
+        }
+    }
+    LivePlanScreen(state = state, onIntent = viewModel::onIntent)
 }
 
 /**

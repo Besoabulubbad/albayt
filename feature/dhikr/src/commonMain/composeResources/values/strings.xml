@@ -138,26 +138,26 @@
     <string name="live_repeats_daily">يتكرر: كل يوم</string>
     <string name="live_repeats_on">يتكرر: %1$s</string>
 
-    <!-- «ذكّرني» (W2b), and the same button once the choice is kept. The second and what a press on it does are ours: the board draws no reminder that is on. It says that a reminder was asked for, and not that one is on: no build sends a live's reminder yet (ADR 0054, amended 26 December 2026: "Not carried out by this: the live's reminders") -->
+    <!-- «ذكّرني» (W2b), and the same button once the choice is kept. The second and what a press on it does are ours: the board draws no reminder that is on -->
     <string name="live_remind">ذكّرني</string>
     <string name="live_reminded">طُلب التذكير</string>
     <string name="live_remind_undo">ألغِ التذكير</string>
-    <!-- What a screen reader hears of a row's bell, as the state of its switch: asked for, or not. Ours; like the button, it does not say that a reminder is on -->
+    <!-- What a screen reader hears of a row's bell, as the state of its switch: asked for, or not. Ours -->
     <string name="live_bell_on">طُلب التذكير</string>
     <string name="live_bell_off">لم يُطلب التذكير</string>
     <!-- A row of a live that is on air, on the page of every live: its first word is the pill's -->
     <string name="live_row_now">مباشر الآن</string>
 
-    <!-- Before the phone's question about notifications (X1). The board's words are «نذكّرك قبل البث» and «نحتاج إذن الإشعارات لنرسل لك تذكيرًا قبل أن يبدأ.»: they promise a reminder, and no build sends one yet, so the sheet says what is true today. Ours; the board's return with the push -->
-    <string name="live_leave_title">التذكير قبل البث</string>
-    <string name="live_leave_text">نحفظ طلبك من الآن. التنبيه نفسه لا يُرسل بعد ، ويأتي في إصدار قادم ، وحينها يحتاج إذن الإشعارات.</string>
+    <!-- Before the phone's question about notifications (X1). The title is the board's; its line is the board's «نحتاج إذن الإشعارات لنرسل لك تذكيرًا قبل أن يبدأ.», said as what the service now does: a word a little before the hour, and another when the live begins (ADR 0054) -->
+    <string name="live_leave_title">نذكّرك قبل البث</string>
+    <string name="live_leave_text">نحتاج إذن الإشعارات لنرسل لك تذكيرًا قبل موعده بقليل ، وآخر حين يبدأ.</string>
     <string name="live_leave_allow">اسمح</string>
     <string name="live_leave_later">ليس الآن</string>
-    <!-- Under the part while a reminder is asked for: the choice is kept, and nothing is sent yet. Ours, until the push is built -->
-    <string name="live_kept_title">طلب التذكير محفوظ</string>
-    <string name="live_kept_text">التنبيه قبل البث لا يُرسل بعد ، ويأتي في إصدار قادم. والموعد هنا حتى ذلك الحين.</string>
+    <!-- Under the part while a reminder is asked for: what it brings, and that listening is not in the app yet. Ours -->
+    <string name="live_kept_title">نذكّرك بهذا البث</string>
+    <string name="live_kept_text">يصلك تنبيه قبل موعده بقليل ، وآخر حين يبدأ. الاستماع من التطبيق يأتي في إصدار قادم.</string>
     <!-- The same, where the phone does not let the app notify: under the errors' own line for that leave. Ours -->
-    <string name="live_blocked_text">طلب التذكير محفوظ ، والتنبيه قبل البث لا يُرسل بعد. حين يبدأ إرساله يحتاج هذا الإذن.</string>
+    <string name="live_blocked_text">طلب التذكير محفوظ ، ولا يصل تنبيهه إلى هذا الهاتف حتى تسمح بالإشعارات.</string>
 
     <!-- The schedule is not known (E3), and with a connection and no answer (the map of stage 5, point 31). The second title is ours, after «تعذّر تشغيل الإذاعة» -->
     <string name="live_offline_title">لا نعرف مواعيد البث دون اتصال</string>
@@ -172,4 +172,82 @@
     <string name="live_not_kept">تعذّر حفظ التذكير ، %1$s</string>
     <string name="live_gone">لم يعد هذا البث في المواعيد.</string>
     <string name="live_began">بدأ هذا البث.</string>
+
+    <!-- The same card where the person turned «أخبار حسابك» off on this phone, and where nothing tells this phone now. Ours -->
+    <string name="live_off_title">أخبار حسابك متوقفة على هذا الهاتف</string>
+    <string name="live_off_text">طلب التذكير محفوظ ، ولا يصل تنبيهه إلى هذا الهاتف حتى تشغّلها.</string>
+    <string name="live_off_open">افتح أخبار حسابك</string>
+    <string name="live_untold_title">طلب التذكير محفوظ</string>
+    <string name="live_untold_text">لا يصل التنبيه إلى هذا الهاتف الآن. نحاول مرة أخرى عند فتح التطبيق.</string>
+    <!-- For a visitor, in the place of «ذكّرني»: a reminder is sent to the phone of an account. The button is drawn only where the build offers the way in. Ours -->
+    <string name="live_visitor_title">التذكير ببث يحتاج حسابًا</string>
+    <string name="live_visitor_text">يُرسل التنبيه إلى هاتف صاحب الحساب.</string>
+    <string name="live_visitor_trial">يُرسل التنبيه إلى هاتف صاحب الحساب. والدخول ما زال قيد التجربة.</string>
+    <string name="live_sign_in">دخول</string>
+    <string name="live_needs_account">التذكير يحتاج حسابًا.</string>
+
+    <!-- The line of whoever may set a live (S0). The board's «أنت قارئ في البيت» follows its reader's gender; a role is said as what the person holds, and an owner, who recites with no other role, is told what he may do. «بثك القادم» and «بث جديد» are the board's; the line with no live to come is ours -->
+    <string name="live_mine_reciter">لك دور القارئ في البيت</string>
+    <string name="live_mine_owner">لك أن تتلو في البيت</string>
+    <string name="live_mine_next">بثك القادم: %1$s</string>
+    <string name="live_mine_none">لم تحدّد بثًا بعد</string>
+    <string name="live_new">بث جديد</string>
+    <!-- The lives the person set, under their line: a press opens one to change it or take it off. Ours -->
+    <string name="live_mine_section">ما حدّدته من بث</string>
+    <string name="live_mine_open">غيّره أو ألغِه</string>
+
+    <!-- «بث جديد» (S1): the page where a live is set. Its title, «ماذا ستقرأ؟», the segments, «العنوان», «الموعد» and «يتكرر» with its three choices are the board's. The rest is ours: the board draws no picker for the day, the hour or the weekdays, and no page of a live that is already set (docs/design-requests.md, "Decided, not asked") -->
+    <string name="plan_title_new">بث جديد</string>
+    <string name="plan_title_mine">بثك</string>
+    <string name="plan_what">ماذا ستقرأ؟</string>
+    <string name="plan_hizb">حزب</string>
+    <string name="plan_juz">جزء</string>
+    <string name="plan_surah">سورة</string>
+    <string name="plan_less_hizb">الحزب السابق</string>
+    <string name="plan_more_hizb">الحزب التالي</string>
+    <string name="plan_less_juz">الجزء السابق</string>
+    <string name="plan_more_juz">الجزء التالي</string>
+    <string name="plan_less_surah">السورة السابقة</string>
+    <string name="plan_more_surah">السورة التالية</string>
+    <string name="plan_surah_number">السورة %1$s</string>
+    <string name="plan_name">العنوان</string>
+    <string name="plan_name_hint">تلاوة المساء</string>
+    <string name="plan_name_note">يظهر للجميع في المواعيد ، وفي التذكير.</string>
+    <string name="plan_name_long">أطول عنوان %1$s حرفًا.</string>
+    <string name="plan_when">الموعد</string>
+    <string name="plan_less_day">اليوم السابق</string>
+    <string name="plan_more_day">اليوم التالي</string>
+    <string name="plan_less_hour">الساعة السابقة</string>
+    <string name="plan_more_hour">الساعة التالية</string>
+    <string name="plan_less_minute">خمس دقائق أقل</string>
+    <string name="plan_more_minute">خمس دقائق أكثر</string>
+    <string name="plan_hour_said">الساعة %1$s</string>
+    <string name="plan_minute_value">الدقيقة %1$s</string>
+    <string name="plan_zone">بتوقيت هاتفك. يراه كل مستمع بتوقيته.</string>
+    <string name="plan_passed">هذا الموعد مضى. اختر موعدًا قادمًا.</string>
+    <string name="plan_repeat">يتكرر</string>
+    <string name="plan_once">لا</string>
+    <string name="plan_daily">كل يوم</string>
+    <string name="plan_days">أيام محددة</string>
+    <string name="plan_no_days">اختر يومًا واحدًا على الأقل.</string>
+    <string name="plan_repeat_note">يبقى في ساعته عندك حين يتغير التوقيت.</string>
+    <!-- No live can be begun from the app until its sound is built: said in one plain line. Ours -->
+    <string name="plan_no_begin">بدء البث من التطبيق يأتي مع الصوت ، في إصدار قادم. الآن تحدّد الموعد ، فيظهر في المواعيد ويُذكَّر به من طلب.</string>
+    <string name="plan_set">حدّد الموعد</string>
+    <string name="plan_save">احفظ التغيير</string>
+    <string name="plan_cancel">ألغِ هذا البث</string>
+    <string name="plan_cancel_title">تلغي هذا البث؟</string>
+    <string name="plan_cancel_text">يُزال من المواعيد. من طلب التذكير به لا يصله تنبيه.</string>
+    <string name="plan_cancel_text_near">يُزال من المواعيد. من وصله تنبيه بقرب موعده يُسحب تنبيهه.</string>
+    <string name="plan_cancel_yes">ألغِ البث</string>
+    <string name="plan_cancel_no">تراجع</string>
+    <!-- What the service refused, each in its own sentence. Ours -->
+    <string name="plan_not_a_reciter">ليس لك دور يحدّد بثًا.</string>
+    <string name="plan_not_yours">هذا البث ليس لك.</string>
+    <string name="plan_begun">بدأ هذا البث ، فلا يُغيَّر ولا يُلغى.</string>
+    <string name="plan_gone">لم يعد هذا البث في المواعيد.</string>
+    <string name="plan_needs_account">تحديد بث يحتاج حسابًا.</string>
+    <string name="plan_not_set">تعذّر حفظ الموعد ، %1$s</string>
+    <string name="plan_not_cancelled">تعذّر إلغاء البث ، %1$s</string>
+    <string name="plan_refused">تعذّر ذلك الآن.</string>
 </resources>
