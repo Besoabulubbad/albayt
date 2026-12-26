@@ -12,7 +12,7 @@ Built 26 December 2026 in `core:designsystem` (stage 5, version 9 of [its map](.
 |---|---|---|
 | The live's card, `LiveCard` (`.lcard`) | W2, W2c, W2d | Who recites and how many listen, the title, one line, and under a hairline up to two buttons: the outlined one at its own width, the main one taking the rest. From 130% the two stand one over the other. With no way in it draws no button, and a line of words stands in their place. W2d's form («تستمع الآن», «أوقف», «افتح البث») is the same card with other words and the four bars of a sound after its line |
 | A live to come, `ComingLiveCard` | W2b, S0 | The title, when and who, and the caller's one choice under them |
-| A button that holds a choice, `ChoiceButton` | W2b's «ذكّرني» | Off, the outlined button with its icon. On, a `text` fill with a check, as the board draws what is chosen: never by colour alone. Busy, the disabled look |
+| A button that holds a choice, `ChoiceButton` | W2b's «ذكّرني» | Off, the outlined button with its icon. On, a `text` fill with a check, as the board draws what is chosen: never by colour alone. Busy, the disabled look. Its words are the caller's |
 | A schedule's row | W2, W2b | `ListRow` with its title in `subhead` and a bell at its end, in the accent while it is on. The row is the bell's switch, whole |
 | A section's head with the pill at its end | W2 | `SectionHeader` with «مباشر الآن» |
 | The pill that is off, `OnAirPill` (`.livepill.off`) | L6a | A `surface2` fill, its word in `textMuted`, and no dot |
@@ -29,7 +29,7 @@ Built 26 December 2026 in `core:designsystem` (stage 5, version 9 of [its map](.
 - **A person is drawn by `PersonCircle`** in the strip and in the grid ([account.md](account.md), "A person, as drawn"): nothing of a person's look is drawn twice.
 - **The sound's mark is the four bars** the radio's stations already have (`OnAirBars`): the board draws the same drawing for a station that is chosen, a reciter who is heard and a line that is listened to.
 - **A role under a name in the grid is the role's own word** for everyone who holds it («مشرف», never «مشرفة»), as its tag is.
-- **Checked by** `LivePiecesTest` (what a screen reader meets on the card and on the stage; each thing's size to touch; where the card's two buttons and the bottom row's two stand at each text size; a card with no way in draws no button), `AppIconTest`, and 144 pictures in light and dark at 100, 130 and 200%, also at 320 dp.
+- **Checked by** `LivePiecesTest` (what a screen reader meets on the card and on the stage; each thing's size to touch; where the card's two buttons and the bottom row's two stand at each text size; a card with no way in draws no button), `AppIconTest`, and 132 pictures in light and dark at 100, 130 and 200%, also at 320 dp. The sheet of every icon changed with the three that joined (12 pictures); no other picture of the design system did.
 
 **Not built, and where each comes**
 
