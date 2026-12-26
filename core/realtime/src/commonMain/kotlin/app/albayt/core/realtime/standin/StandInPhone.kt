@@ -22,6 +22,8 @@ import app.albayt.core.realtime.House
 import app.albayt.core.realtime.HouseState
 import app.albayt.core.realtime.LiveLink
 import app.albayt.core.realtime.Lives
+import app.albayt.core.realtime.Notices
+import app.albayt.core.realtime.NoticesState
 import app.albayt.core.realtime.OwnAccount
 import app.albayt.core.realtime.OwnAccountState
 import app.albayt.core.realtime.PassState
@@ -78,6 +80,16 @@ class StandInPhone internal constructor(
     private val requestsState = MutableStateFlow(RequestsState())
     private val liveState = MutableStateFlow<LiveLink>(LiveLink.Out)
     private val passState = MutableStateFlow<PassState>(PassState.None)
+    private val noticesState = MutableStateFlow<NoticesState>(NoticesState.NotHere)
+
+    /** The person's choice on this phone: told of their account's news, until they turn it off. */
+    private var wantsNotices = true
+
+    /**
+     * Whether the phone lets the app notify: Android's leave, which a test gives or takes as a person would in the
+     * phone's own settings. The seam learns of it when it is told to look ([Notices.leaveAnswered]).
+     */
+    var allowsNotices = true
     private val toldHere =
         MutableSharedFlow<Notice>(extraBufferCapacity = TOLD_KEPT, onBufferOverflow = BufferOverflow.DROP_OLDEST)
 
@@ -150,6 +162,10 @@ class StandInPhone internal constructor(
         }
         liveState.value = link(ledger)
         passState.value = ledger.stillGood(passState.value, asker(ledger))
+        val shownLeave = (noticesState.value as? NoticesState.Here)?.allowed ?: allowsNotices
+        noticesState.value = if (person == null) NoticesState.NotHere else NoticesState.Here(wantsNotices, shownLeave)
+        // The service tells a phone only while its person wants it and the phone allows it.
+        if (wantsNotices && shownLeave) ledger.silent -= device else ledger.silent += device
         // A phone with no connection hears nothing, and what it missed is not said again: its state is whole.
         if (!cut) told.forEach(toldHere::tryEmit)
     }
@@ -250,6 +266,23 @@ class StandInPhone internal constructor(
     override val schedule: Schedule = StandInSchedule(service, this, scheduleState)
     override val requests: RecitingRequests = StandInRequests(service, this, requestsState)
     override val voice: VoiceDoor = StandInVoice(service, this, passState)
+
+    // The account's notices on this phone.
+
+    override val notices: Notices = object : Notices {
+        override val state: StateFlow<NoticesState> = noticesState
+
+        override suspend fun want(on: Boolean): Answer<Unit, Nothing> = service.asked(this@StandInPhone) {
+            wantsNotices = on
+            Answer.Done(Unit)
+        }
+
+        override suspend fun leaveAnswered() {
+            noticesState.value = (noticesState.value as? NoticesState.Here)?.copy(allowed = allowsNotices)
+                ?: noticesState.value
+            settle()
+        }
+    }
 
     // A live.
 

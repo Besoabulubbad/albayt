@@ -1,6 +1,7 @@
 package app.albayt.core.accounts
 
 import app.albayt.core.common.Cause
+import app.albayt.core.live.Role
 import app.albayt.core.realtime.Account
 import app.albayt.core.realtime.RequestForm
 import kotlinx.serialization.json.JsonObject
@@ -121,4 +122,100 @@ internal interface KeptSession {
 
     /** Keeps [form] as what [person] is writing, or forgets it with null. False when the phone could not write it. */
     fun keepDraft(person: String, form: RequestForm?): Boolean
+
+    /**
+     * The person turned the account's notices off on this phone. It is the phone's own choice, so it stays through
+     * a sign-out: a phone that was told to stay quiet stays quiet for whoever signs in on it next.
+     */
+    var noticesOff: Boolean
+
+    /**
+     * The address the messaging service last said this phone is reached at (the install's own id), or null. It is
+     * read so that it can be given to the service for a signed-in person who lets the app notify, and for nothing
+     * else.
+     */
+    var address: String?
+
+    /**
+     * The address the service was last given for an account, or null when the service holds none of this phone. It
+     * is kept so that it can be taken back, and so that nothing is shown that was meant for another person. [keep]
+     * with null forgets it too.
+     */
+    var given: GivenAddress?
 }
+
+// What telling this phone of its person's account needs of the phone (ADR 0054; docs/specs/realtime.md, "A phone is
+// told"): its address at the messaging service, its own notifications, and a clock. Android answers them with
+// Firebase Cloud Messaging and its own notification manager.
+
+/** What the messaging service answered when asked where this phone is reached. */
+internal sealed interface Reached {
+    /** The phone is registered with the messaging service under [address], the install's own id. */
+    class At(val address: String) : Reached
+    data class Failed(val cause: Cause) : Reached
+}
+
+/** This phone at the messaging service. */
+internal fun interface PhoneAddress {
+    /** Registers the phone if it is not yet, and says the address it is reached at. */
+    suspend fun now(): Reached
+}
+
+/** The page a notice is about: the one its tap opens, and the place it takes among the phone's notifications. */
+internal enum class NoticePlace { Account, OwnRequest, RequestsToAnswer }
+
+/**
+ * What a phone shows its person of their account. None names another person or holds a word anyone wrote: the
+ * service sends the kind alone (`firebase/functions/src/accounts/house.ts`, `PhoneWord`).
+ */
+internal sealed interface Notice {
+    val place: NoticePlace
+
+    /** They were given [role]. */
+    data class RoleGiven(val role: Role) : Notice {
+        override val place get() = NoticePlace.Account
+    }
+
+    /** Their request to recite was accepted. */
+    data object Accepted : Notice {
+        override val place get() = NoticePlace.OwnRequest
+    }
+
+    /** Their request to recite was declined. */
+    data object Declined : Notice {
+        override val place get() = NoticePlace.OwnRequest
+    }
+
+    /** The house wrote in their request's conversation. */
+    data object Message : Notice {
+        override val place get() = NoticePlace.OwnRequest
+    }
+
+    /** For one who answers: a request to recite arrived. */
+    data object NewRequest : Notice {
+        override val place get() = NoticePlace.RequestsToAnswer
+    }
+
+    /** For one who answers: a request's person wrote in its conversation. */
+    data object MessageToAnswer : Notice {
+        override val place get() = NoticePlace.RequestsToAnswer
+    }
+}
+
+/** The phone's own notifications, as the account uses them. */
+internal interface NoticeBoard {
+    /** Whether the phone lets the app notify of the account: its leave, and the account's channel not turned off. */
+    fun allowed(): Boolean
+
+    /** Shows [notice] in its place, over what that place said before. */
+    fun show(notice: Notice)
+
+    /** What [place] said is seen or no longer so: its notice goes. */
+    fun clear(place: NoticePlace)
+}
+
+/** What telling this phone needs of it. [now] is the phone's clock, in milliseconds. */
+internal class Telling(val address: PhoneAddress, val board: NoticeBoard, val now: () -> Long)
+
+/** The address the service holds of this phone: whose account it was given for, and when it was last given. */
+internal data class GivenAddress(val person: String, val address: String, val at: Long)

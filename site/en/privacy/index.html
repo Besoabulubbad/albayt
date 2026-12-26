@@ -71,6 +71,7 @@
     <p><strong>For a person who signed in,</strong> the phone also keeps:</p>
     <ul>
       <li>The sign-in itself, and a copy of your account as the service last gave it: the name people see, your picture's number, your account number, your role, and the day you joined.</li>
+      <li>For notices of your account's news: your phone's address at the notification service, which account it was given for and when, and that you turned "<span lang="ar" dir="rtl">أخبار حسابك</span>" off, if you did. Outside the backup.</li>
       <li>What you write in a request to recite before you send it. It stays on the phone until you send it or delete it, and it stays through a sign-out so that its person finds it again.</li>
       <li>On an owner's phone: the last copy it was given of the record of role changes.</li>
     </ul>
@@ -105,7 +106,8 @@
     <h3>What the counting tool adds by itself</h3>
     <ul>
       <li>Its own events: first open, the start of a session, how long a screen stayed open, an update of the app or of the system, the app's removal, and its data being cleared.</li>
-      <li>A random number for this install, which tells one phone from another. We never join it to an account and never keep it anywhere but on the phone.</li>
+      <li>A random number of the tool's own for this install, which tells one phone from another. We never join it to an account and never keep it anywhere but on the phone.</li>
+      <li>The tool carries a second number with the counts: the install's number at Firebase, which is the one the notification service knows the phone by. That number is kept with the account of a person who signed in and allowed notices, as their phone's address: <a href="#phone-address">Your phone's address for notices</a>.</li>
       <li>Whether the device is a phone or a tablet, its system and that system's main version, the app's version, and the phone's language.</li>
       <li>The country and the region within it, which the tool takes from your connection, and how far the phone's clock is from world time. We did not ask for them, and the tool has no setting that stops the country. The city is not kept.</li>
     </ul>
@@ -114,7 +116,7 @@
     <ul>
       <li>Nothing about what you read or hear: no surah, ayah, page, juz, hizb, word or root.</li>
       <li>No place from us: no city, no coordinates, no time zone.</li>
-      <li>No identity: no name, no account, no account number, no advertising ID. The counts are never tied to an account, also when you are signed in.</li>
+      <li>No identity: no name, no account, no account number, no advertising ID. We never join the counts to an account, also when you are signed in, and we are shown nothing that would.</li>
       <li>Nothing you write: no note, no search, no name.</li>
     </ul>
     <p>In the tool's settings at Google, data sharing, Google signals and ads personalisation are all off. The counts are kept 14 months.</p>
@@ -161,25 +163,27 @@
       <li>What Google tells us it is you by <span class="more">A number from Google and a number from us for your account; nobody sees them</span></li>
       <li>Your role, and when you joined</li>
       <li>The lines of the record of roles that mention you <span class="more">Who gave you a role or took it and when, and whom you gave one to. The owners see them</span></li>
-      <li>Your questions</li>
-      <li>The people you blocked</li>
-      <li>The lives you asked to be reminded of <span class="more">And the address of your phone that the reminder reaches</span></li>
       <li>Your request to recite, and its conversation <span class="more">Both are deleted thirty days after the answer</span></li>
+      <li>This phone's address for notices <span class="more">So that a notice of your account's news reaches it. It is the number Google knows this install by</span></li>
     </ul>
     <p>Under them the page says:</p>
     <ul class="said">
       <li>Kept with Google's Firebase.</li>
-      <li>When you delete your account they are deleted at once, except three: your account number stays taken with nobody, the lines of the record of roles stay with a mark in your name's place, and Google's backups are erased within 180 days.</li>
+      <li>When you delete your account they are deleted at once, and five things remain: your account number, taken with nobody; the lines of the record of roles, with a mark in your name's place; Google's backups, for up to 180 days; the database as it was an hour before, for whoever administers the project alone; and the address your sign-in came from, in Google's log for a few weeks.</li>
     </ul>
     <p>The detail is on the page <a href="../delete-account/#remains">Deleting an account</a>.</p>
-    <div class="later">
-      <p>Three of these rows are ahead of what is built, and nothing of them is kept today:</p>
-      <ul>
-        <li>Your questions and the people you blocked: both come with what is not built yet.</li>
-        <!-- A11. This sentence changes in the release that sends the phone's notification address: docs/specs/public-pages.md, "When the phone's notification address is sent". -->
-        <li>The lives you asked to be reminded of, and the address of your phone that the reminder reaches: the reminders are not built. The accounts' service is able to keep the notification address of a phone you signed in from, but no published version of the app sends it, so none is kept with any account today.</li>
-      </ul>
-    </div>
+    <p>The app's page shows a row only for what is kept today. Your questions, the people you blocked and the lives you ask to be reminded of are not built yet, so they have no row and nothing of them is kept.</p>
+
+    <h3 id="phone-address">Your phone's address for notices</h3>
+    <p>The row "This phone's address for notices" is there while the address is kept, and it is kept only when three things hold: you are signed in, your phone lets the app notify, and you have not turned "<span lang="ar" dir="rtl">أخبار حسابك</span>" (your account's news) off in the settings. The app does not ask for leave to notify at the sign-in: it asks once, after you send your first request to recite.</p>
+    <ul>
+      <li><strong>What is kept:</strong> the address with your account, when the phone last gave it, and beside it that this address is your account's. Nothing else of the phone.</li>
+      <li><strong>What your phone is told:</strong> that your request to recite was accepted or declined, that there is a new message in its conversation, or that you were given a role or had one taken. And for those who answer the requests, an owner and a senior moderator: that a request arrived, that there is a message in one, or that one was taken back.</li>
+      <li><strong>What the notice carries:</strong> the kind of what happened, and the role when one was given. No name, no account's id, and no word of a request, a message or a decline. The words you read are written by the app on your phone. A role taken away shows no notice.</li>
+      <li><strong>What this address is:</strong> it is the install's random number at Firebase, the same number the notification service knows your phone by for the word of an update. The counting tool carries it with the counts, and crash reports are held at Google under it. So Google holds this install's counts beside a number, and we hold the same number beside your account. We do not join the counts to it, and we are shown nothing that would. A person who holds a role is not counted at all.</li>
+      <li><strong>When it is removed:</strong> at once when you turn "<span lang="ar" dir="rtl">أخبار حسابك</span>" off; when you return to the app after stopping its notifications in your phone; when you sign out on that phone; with the account's deletion; when the notification service says it is no longer registered; and after two months in which the phone did not give it.</li>
+      <li><strong>A sign-out with no connection</strong> cannot remove it: it stays with the account until someone signs in on that phone and allows notices, when it becomes theirs alone, or until the two months pass. What is sent to it meanwhile is shown to nobody by the phone.</li>
+    </ul>
 
     <h3>Three of the rows, in detail</h3>
     <ul>
@@ -199,7 +203,7 @@
     <p>What you write before you send it stays on your phone, and nothing of it reaches the service but that you began a request.</p>
     <p><strong>Who reads it:</strong> you, and the owners and a senior moderator once you have sent it. With the request they are given the name you chose, your picture's number and the day you joined. They are not given your full name, your email or your account number with it.</p>
     <p><strong>How long it is kept:</strong> while the request is open, and thirty days after its answer; then it is deleted with its conversation. If you take it back it is deleted at once, with its conversation. If you begin a new request after a decline, the old one and its conversation are deleted.</p>
-    <p>If the request is accepted you hold the reciter's role, and that is written as a line of the record of roles. No notification reaches your phone for an answer or a message: you find them when you open the app.</p>
+    <p>If the request is accepted you hold the reciter's role, and that is written as a line of the record of roles. A notice of the answer and of each new message reaches your phone, if its address is kept with your account: <a href="#phone-address">Your phone's address for notices</a>. You find them in the app either way.</p>
 
     <h3>Also kept, and not a row of the app's page</h3>
     <ul>
@@ -222,7 +226,7 @@
       <li><strong>Whoever administers the project at Google:</strong> can read everything kept in it.</li>
       <li><strong>Google:</strong> holds and processes it for the project.</li>
     </ul>
-    <p>No phone writes to the database or reads from it: everything is asked of our service, which checks who is asking. The counts are never tied to an account.</p>
+    <p>No phone writes to the database or reads from it: everything is asked of our service, which checks who is asking. We never join the counts to an account.</p>
 
     <h3>Where it is held</h3>
     <ul>
@@ -252,9 +256,10 @@
     <p>Every server your phone contacts sees the connection's address (the IP address), the time of the request and what was asked for, as any server does. These are the ones the app contacts:</p>
     <ul>
       <li><strong>Google, through Firebase:</strong> for the counts and the crash reports, which the switch stops; for the word of an update; for our small services; and for the sign-in and the account of a person who signs in.</li>
-      <li><strong>The word of an update:</strong> the app's page says "A random number for this install", "With the notification service, so that your phone learns of a new version as soon as it is published. No name and no phone number." This does not follow the switch. The number stays with the notification service while the app is installed. The app does not read it, and no account is tied to it. Google says that the notification service runs on its global network.</li>
+      <li><strong>The word of an update:</strong> the app's page says "A random number for this install", "With the notification service, so that your phone learns of a new version as soon as it is published. No name and no phone number." This does not follow the switch. The number stays with the notification service while the app is installed. The app does not read it and no account is tied to it, except for a person who signed in and allowed notices of their account's news: the app then reads it, and it is kept with their account as their phone's address, and the app's page says, in place of "No name and no phone number": "It is the same as your phone's address kept with your account." The detail is under <a href="#phone-address">Your phone's address for notices</a>. Google says that the notification service runs on its global network.</li>
       <li><strong>The sign-in, for a person who begins one:</strong> when you press <span lang="ar" dir="rtl">«تابع بحساب Google»</span> ("Continue with Google"), Google's services on your phone show their sheet for you to choose the account, and Google is given our project's sign-in id, a random word made for that request, and the app's package name and signature. Firebase's sign-in service is then handed Google's signed word about you, which holds your id at Google, your email, your full name and the address of your photo. With every sign-in and every renewal of it, the service is also given your connection's address, the version of its library and your phone's system, and the app's id in Firebase.</li>
-      <li><strong>The accounts' service, which runs at Google in Belgium:</strong> the app asks it for a person who signed in: at the sign-in, each time the app is opened and each time it is returned to, and with everything you ask for in your account. A request carries the sign-in's pass and what is asked, and nothing else.</li>
+      <li><strong>The accounts' service, which runs at Google in Belgium:</strong> the app asks it for a person who signed in: at the sign-in, each time the app is opened and each time it is returned to, and with everything you ask for in your account. A request carries the sign-in's pass and what is asked, and nothing else. Among what is asked: keeping your phone's address for notices, and removing it.</li>
+      <li><strong>The notification service at Google:</strong> our service sends through it the notice of your account's news to your phone's address: the kind of what happened, and the role when one was given, and nothing else.</li>
       <li><strong>Quran Foundation:</strong> the fonts of the Mushaf's pages and of the surah names come from it, downloaded when the app is first opened; and the recitation and the radio are heard or downloaded from its servers, surah by surah. So it sees the connection's address and which file was asked for, and from that which surah.</li>
       <li><strong>Our "recitation" service, which runs at Google in the United States:</strong> when you ask for a surah that is not on your phone, the app asks it for the address of that surah's file and its timings, by the surah's number. The service writes nothing of the request anywhere, and nothing in its log. In its memory alone it counts how many requests came from the connection's address in a minute, to turn back a flood, and that goes when it stops. Google's log of requests to it keeps the connection's address and the time for 30 days.</li>
       <li><strong>GitHub:</strong> the version that updates itself asks it for the new version, when the app is opened and about twice a day, and downloads it from there.</li>
@@ -269,6 +274,7 @@
       <li><strong>Usage counts:</strong> 14 months, or until you turn the switch off, when their deletion is asked for.</li>
       <li><strong>Crash reports:</strong> 90 days at most.</li>
       <li><strong>The install's number with the notification service:</strong> while the app is installed.</li>
+      <li><strong>Your phone's address for notices, with your account:</strong> until you turn "<span lang="ar" dir="rtl">أخبار حسابك</span>" off, stop the notifications, sign out on that phone, or the account is deleted, or two months pass in which the phone did not give it.</li>
       <li><strong>The account:</strong> until you delete it. No length of time deletes it by itself.</li>
       <li><strong>The request to recite and its conversation:</strong> while it is open, and thirty days after its answer. If you take it back it is deleted at once.</li>
       <li><strong>The record of role changes:</strong> it has no end date today.</li>

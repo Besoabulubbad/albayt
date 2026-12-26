@@ -2,6 +2,9 @@ package app.albayt.feature.account
 
 import app.albayt.core.domain.UsageCounting
 import app.albayt.core.platform.AppUpdates
+import app.albayt.core.realtime.NoService
+import app.albayt.core.realtime.Notices
+import app.albayt.core.realtime.NoticesState
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SessionState
 import app.albayt.core.ui.ScreenViewModel
@@ -9,18 +12,26 @@ import app.albayt.core.ui.ScreenViewModel
 /**
  * «ما نحفظه عنك»: the switch of usage counts, and whom the page is for. A signed-in person is shown what the service
  * keeps of them, and a person who holds a role the line that stands in the switch's place; the session says both,
- * from the page's first frame ([Session]; docs/specs/realtime.md).
+ * from the page's first frame ([Session]; docs/specs/realtime.md). Whether the service holds this phone's address
+ * with the account is what the seam says of the account's notices ([Notices]): it holds one exactly while the phone
+ * is told.
  */
-class WhatWeKeepViewModel(private val usage: UsageCounting, updates: AppUpdates, session: Session) :
-    ScreenViewModel<WhatWeKeepUiState, WhatWeKeepIntent, WhatWeKeepEffect>(
-        // The word of a new version reaches only the app that updates itself, in a build that has Firebase.
-        WhatWeKeepUiState(counts = usage.available, told = updates.supported && usage.available)
-            .of(session.state.value),
-    ) {
+class WhatWeKeepViewModel(
+    private val usage: UsageCounting,
+    updates: AppUpdates,
+    session: Session,
+    notices: Notices = NoService.notices,
+) : ScreenViewModel<WhatWeKeepUiState, WhatWeKeepIntent, WhatWeKeepEffect>(
+    // The word of a new version reaches only the app that updates itself, in a build that has Firebase.
+    WhatWeKeepUiState(counts = usage.available, told = updates.supported && usage.available)
+        .of(session.state.value)
+        .copy(addressKept = notices.state.value.kept()),
+) {
 
     init {
         launch { usage.on.collect { setState { copy(counting = it) } } }
         launch { session.state.collect { state -> setState { of(state) } } }
+        launch { notices.state.collect { state -> setState { copy(addressKept = state.kept()) } } }
     }
 
     override fun handle(intent: WhatWeKeepIntent) {
@@ -31,6 +42,9 @@ class WhatWeKeepViewModel(private val usage: UsageCounting, updates: AppUpdates,
         }
     }
 }
+
+/** The service holds this phone's address exactly while the phone is told of its person's account. */
+private fun NoticesState.kept(): Boolean = this is NoticesState.Here && arrive
 
 /** The page as [session] says whom it is for. While a sign-in is under way nothing is known, and it stays as it was. */
 private fun WhatWeKeepUiState.of(session: SessionState): WhatWeKeepUiState = when (session) {

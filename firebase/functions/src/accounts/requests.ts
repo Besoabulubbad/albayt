@@ -2,7 +2,7 @@
  * The request to become a reciter, with its conversation and its answers (ADR 0054). Every step is judged by the
  * rules' `decideRequest`; this file keeps what the rules leave to the service: the texts, and for how long.
  */
-import { type AccountRecord, type Answer, type House, Failed } from "./house.js";
+import { type AccountRecord, type Answer, type House, type PhoneWord, Failed } from "./house.js";
 import { accountOf, claim, done, refused, tellPhones } from "./house.js";
 import * as rules from "./rules.js";
 
@@ -225,22 +225,38 @@ export async function request(
   });
   if ("refused" in outcome) return refused(outcome.refused, outcome.role);
 
-  if (outcome.role !== null) {
-    if (!failClaim) await claim(house, whose, outcome.role.to);
-    await tellPhones(house, whose, "role");
-  }
+  // Accepting gave the role. Its person is told once, that the request was accepted, and not a second time that a
+  // role was given.
+  if (outcome.role !== null && !failClaim) await claim(house, whose, outcome.role.to);
   for (const told of outcome.tell) {
-    // A push "that says only that there is one": the kind, and nothing of the request.
-    if (told.to === "ThePerson") await tellPhones(house, whose, "request");
-    else await tellThoseWhoAnswer(house, by);
+    // A push "that says only that there is one": the kind, and nothing of the request or of who wrote.
+    const word = (told.to === "ThePerson" ? TO_THE_PERSON : TO_THOSE_WHO_ANSWER)[told.what];
+    if (word === undefined) continue;
+    if (told.to === "ThePerson") await tellPhones(house, whose, word);
+    else await tellThoseWhoAnswer(house, by, word);
   }
   // The request as it now is, for the phone that asked: it listens to nothing, and shows what it is answered.
   return done({ state: outcome.done.state, page: outcome.done.state === "TakenBack" ? null : await pageOf(house, whose) });
 }
 
+/**
+ * What the rules say is told, as the word a phone is sent. The room's opening and closing are told to no phone yet:
+ * no page asks for the room, and its word joins with it.
+ */
+const TO_THE_PERSON: Record<string, PhoneWord | undefined> = {
+  NewMessage: { kind: "request-message" },
+  Accepted: { kind: "request-accepted" },
+  Declined: { kind: "request-declined" },
+};
+const TO_THOSE_WHO_ANSWER: Record<string, PhoneWord | undefined> = {
+  Sent: { kind: "requests-new" },
+  NewMessage: { kind: "requests-message" },
+  TakenBack: { kind: "requests-taken-back" },
+};
+
 /** Every owner and «مشرف أول», but the one who is asking. */
-async function tellThoseWhoAnswer(house: House, but: string): Promise<void> {
+async function tellThoseWhoAnswer(house: House, but: string, word: PhoneWord): Promise<void> {
   const roles = rules.ROLES.filter((role) => rules.answersRequests(role));
   const answering = await house.db.collection("accounts").where("role", "in", roles).get();
-  for (const account of answering.docs) if (account.id !== but) await tellPhones(house, account.id, "request");
+  for (const account of answering.docs) if (account.id !== but) await tellPhones(house, account.id, word);
 }

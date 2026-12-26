@@ -33,5 +33,7 @@ class MainActivity : ComponentActivity() {
     /** A notification's tap says which page it is about. */
     private fun open(intent: Intent) {
         if (intent.getStringExtra(EXTRA_OPEN) == OPEN_DOWNLOADS) AppEntry.openDownloads()
+        // What only one of the two apps can be opened by: a notice of the account, in the app that has accounts.
+        Flavor.opened(intent)
     }
 }

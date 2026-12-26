@@ -93,4 +93,11 @@ object NoService : Realtime {
         override suspend fun ask(room: VoiceRoom) = notHere
         override fun handBack() = Unit
     }
+
+    /** Nothing tells such a phone of anything, so nothing of a notice is offered or promised by it. */
+    override val notices: Notices = object : Notices {
+        override val state: StateFlow<NoticesState> = MutableStateFlow(NoticesState.NotHere)
+        override suspend fun want(on: Boolean) = notHere
+        override suspend fun leaveAnswered() = Unit
+    }
 }

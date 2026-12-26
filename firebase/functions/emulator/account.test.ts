@@ -117,12 +117,41 @@ test("a phone gives its address at a sign-in and takes it off at signing out", a
   await did("account", person.token, { ask: "phone", address: one });
   await did("account", person.token, { ask: "phone", address: two });
   assert.ok(((await look(`accounts/${person.id}/phones/${one}`)) as { seen: number }).seen > 0);
+  assert.deepEqual(await look(`addresses/${one}`), { account: person.id });
   await did("account", person.token, { ask: "leave", address: one });
   assert.equal(await look(`accounts/${person.id}/phones/${one}`), null);
+  assert.equal(await look(`addresses/${one}`), null, "nothing of the address is left");
+  assert.ok(await look(`accounts/${person.id}/phones/${two}`));
+  // Taking off an address that is not there, or again, changes nothing and is no failure.
+  await did("account", person.token, { ask: "leave", address: one });
   assert.ok(await look(`accounts/${person.id}/phones/${two}`));
   for (const bad of ["", "a/b", "short", 5, "x".repeat(201)]) {
     assert.equal((await call("account", person.token, { ask: "phone", address: bad })).error?.status, "INVALID_ARGUMENT");
   }
+});
+
+test("an address is one account's at a time: another person who signs in on the phone takes it with them", async () => {
+  const [first, second] = [await member(), await member()];
+  const [shared, own] = [address(), address()];
+  await did("account", first.token, { ask: "phone", address: shared });
+  await did("account", first.token, { ask: "phone", address: own });
+  // The first person signed out with no connection, so the address was not taken off; the second signs in.
+  await did("account", second.token, { ask: "phone", address: shared });
+  assert.equal(await look(`accounts/${first.id}/phones/${shared}`), null, "it is no longer the first person's");
+  assert.ok(await look(`accounts/${second.id}/phones/${shared}`));
+  assert.deepEqual(await look(`addresses/${shared}`), { account: second.id });
+  assert.ok(await look(`accounts/${first.id}/phones/${own}`), "their other phone is theirs still");
+  // The first person cannot take it off the second: taking off is of one's own account.
+  await did("account", first.token, { ask: "leave", address: shared });
+  assert.ok(await look(`accounts/${second.id}/phones/${shared}`));
+  assert.deepEqual(await look(`addresses/${shared}`), { account: second.id });
+  // Given again by the same person, it is kept once, with the later moment.
+  const before = ((await look(`accounts/${second.id}/phones/${shared}`)) as { seen: number }).seen;
+  await did("account", second.token, { ask: "phone", address: shared, trial: { now: before + 5 } });
+  assert.equal(((await look(`accounts/${second.id}/phones/${shared}`)) as { seen: number }).seen, before + 5);
+  // No phone reads either document, its own person's included.
+  assert.equal(await phoneReads(`accounts/${second.id}/phones/${shared}`, second.token), 403);
+  assert.equal(await phoneReads(`addresses/${shared}`, second.token), 403);
 });
 
 test("the provider's lasting id is kept with the account from its first day", async () => {

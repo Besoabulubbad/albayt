@@ -35,7 +35,8 @@ tags:
 
 # What a request is, before anything is asked.
 - assertVisible: "اطلب أن تتلو في البيت"
-- assertVisible: "لا يصلك تنبيه بالرد أو برسالة بعد: تجدهما هنا حين تفتح البيت."
+# The stand-in tells this phone of its account, so the page says a notice comes.
+- assertVisible: "يصلك تنبيه بالرد وبكل رسالة جديدة ، وتجدهما هنا."
 - takeScreenshot: shots/reciting-intro
 - tapOn: "ابدأ الطلب"
 
@@ -81,9 +82,18 @@ tags:
 - takeScreenshot: shots/reciting-written
 - tapOn: "أرسل الطلب"
 
-# Sent: where it stands, and that nothing tells the phone of an answer yet.
+# Sent: where it stands, and whether a notice of the answer comes to this phone.
 - assertVisible: "أُرسل طلبك"
-- assertVisible: "يقرؤه الملّاك والمشرف الأول. لا يصلك تنبيه بالرد أو برسالة بعد: تجدهما هنا حين تفتح البيت."
+# Once it is sent, the phone's leave to notify is asked for, once, where the phone does not give it yet. The
+# stand-in does not know the phone's own answer, so the flow takes whichever it meets.
+- runFlow:
+    when:
+      visible: "نخبرك بالرد"
+    commands:
+      - takeScreenshot: shots/reciting-leave-asked
+      - tapOn: "ليس الآن"
+- assertVisible: "يقرؤه الملّاك والمشرف الأول."
+- assertVisible: "يصلك تنبيه بالرد وبكل رسالة جديدة ، وتجدهما هنا."
 - takeScreenshot: shots/reciting-sent
 - scrollUntilVisible:
     element: "رسالتك"

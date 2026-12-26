@@ -23,8 +23,9 @@ import app.albayt.feature.account.resources.Res
 import app.albayt.feature.account.resources.account_back
 import app.albayt.feature.account.resources.keep_counted
 import app.albayt.feature.account.resources.keep_if_off
+import app.albayt.feature.account.resources.keep_not_joined
+import app.albayt.feature.account.resources.keep_not_joined_told
 import app.albayt.feature.account.resources.keep_ours
-import app.albayt.feature.account.resources.keep_ours_blocked
 import app.albayt.feature.account.resources.keep_ours_deleted
 import app.albayt.feature.account.resources.keep_ours_email
 import app.albayt.feature.account.resources.keep_ours_email_text
@@ -34,13 +35,12 @@ import app.albayt.feature.account.resources.keep_ours_ids
 import app.albayt.feature.account.resources.keep_ours_ids_text
 import app.albayt.feature.account.resources.keep_ours_name
 import app.albayt.feature.account.resources.keep_ours_number
+import app.albayt.feature.account.resources.keep_ours_phone
+import app.albayt.feature.account.resources.keep_ours_phone_text
 import app.albayt.feature.account.resources.keep_ours_picture
 import app.albayt.feature.account.resources.keep_ours_picture_text
-import app.albayt.feature.account.resources.keep_ours_questions
 import app.albayt.feature.account.resources.keep_ours_record
 import app.albayt.feature.account.resources.keep_ours_record_text
-import app.albayt.feature.account.resources.keep_ours_reminders
-import app.albayt.feature.account.resources.keep_ours_reminders_text
 import app.albayt.feature.account.resources.keep_ours_request
 import app.albayt.feature.account.resources.keep_ours_request_text
 import app.albayt.feature.account.resources.keep_ours_role
@@ -62,6 +62,7 @@ import app.albayt.feature.account.resources.keep_title
 import app.albayt.feature.account.resources.keep_told
 import app.albayt.feature.account.resources.keep_told_number
 import app.albayt.feature.account.resources.keep_told_text
+import app.albayt.feature.account.resources.keep_told_text_account
 import app.albayt.feature.account.resources.keep_tool
 import app.albayt.feature.account.resources.keep_tool_text
 import app.albayt.feature.account.resources.settings_off
@@ -86,11 +87,12 @@ private val ours: List<Pair<StringResource, StringResource?>> = listOf(
     Res.string.keep_ours_ids to Res.string.keep_ours_ids_text,
     Res.string.keep_ours_role to null,
     Res.string.keep_ours_record to Res.string.keep_ours_record_text,
-    Res.string.keep_ours_questions to null,
-    Res.string.keep_ours_blocked to null,
-    Res.string.keep_ours_reminders to Res.string.keep_ours_reminders_text,
     Res.string.keep_ours_request to Res.string.keep_ours_request_text,
 )
+
+/** The phone's address, a row of «عندنا» only while the service holds it (ADR 0054, its amendment). */
+private val phone: Pair<StringResource, StringResource?> =
+    Res.string.keep_ours_phone to Res.string.keep_ours_phone_text
 
 /**
  * «ما نحفظه عنك» (design v10 A9): for a signed-in person «عندنا», what the service keeps of them; then what stays on
@@ -98,6 +100,11 @@ private val ours: List<Pair<StringResource, StringResource?>> = listOf(
  * on حسابي, under خروج, until the page's own row joins with what an account holds (the map of stage 5, version 7).
  *
  * - **«عندنا»** shows only to a signed-in person: a build with no service has no such person and no such group.
+ *   **A row is shown only for what is kept today:** the questions, the blocked people and the lives' reminders have
+ *   none until their parts are built, and the phone's address has one only while the service holds it.
+ * - **The counts and the account:** a signed-in person who is counted reads under «ما نعدّه» that the counts are not
+ *   joined to the account; where the phone's address is kept, that it is the number Google knows the install by,
+ *   which the counting tool carries too, and that nothing we are shown joins them.
  * - **The switch** «ساعدنا بتحسين البيت» is on until the person turns it off. Its words say which it is now.
  * - Nothing of the switch is drawn before it is read from the device, so it is never seen changing sides.
  * - **A build that counts nothing** shows no «ما نعدّه»: the page never says the app counts when it does not.
@@ -112,7 +119,7 @@ fun WhatWeKeepScreen(state: WhatWeKeepUiState, onIntent: (WhatWeKeepIntent) -> U
             back = TopBarBack(stringResource(Res.string.account_back)) { onIntent(WhatWeKeepIntent.Back) },
         )
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = Space.s24)) {
-            if (state.signedIn) Ours()
+            if (state.signedIn) Ours(state.addressKept)
             SectionHeader(stringResource(Res.string.keep_phone), Modifier.sectionSpace())
             RowList {
                 ListRow(title = stringResource(Res.string.keep_phone_shelf))
@@ -124,14 +131,28 @@ fun WhatWeKeepScreen(state: WhatWeKeepUiState, onIntent: (WhatWeKeepIntent) -> U
             if (state.told) {
                 SectionHeader(stringResource(Res.string.keep_told), Modifier.sectionSpace())
                 RowList {
+                    // The same number is the phone's address, where that is kept with the account.
+                    val kept = state.signedIn && state.addressKept
                     ListRow(
                         title = stringResource(Res.string.keep_told_number),
-                        subtitle = stringResource(Res.string.keep_told_text),
+                        subtitle = stringResource(
+                            if (kept) Res.string.keep_told_text_account else Res.string.keep_told_text,
+                        ),
                     )
                 }
             }
             val counting = state.counting
-            if (state.counts && counting != null) Counted(counting, state.holdsRole, onIntent)
+            if (state.counts && counting != null) {
+                Counted(counting, state.holdsRole, onIntent)
+                // A signed-in person who is counted: the counts and the account, exactly as it is.
+                if (state.signedIn && !state.holdsRole) {
+                    Note(
+                        stringResource(
+                            if (state.addressKept) Res.string.keep_not_joined_told else Res.string.keep_not_joined,
+                        ),
+                    )
+                }
+            }
         }
     }
 }
@@ -141,10 +162,10 @@ fun WhatWeKeepScreen(state: WhatWeKeepUiState, onIntent: (WhatWeKeepIntent) -> U
  * row, then where it is kept and when it goes (docs/design-requests.md, "Three sets of words rewritten"; ADR 0054).
  */
 @Composable
-private fun Ours() {
+private fun Ours(addressKept: Boolean) {
     SectionHeader(stringResource(Res.string.keep_ours), Modifier.sectionSpace())
     RowList {
-        ours.forEachIndexed { index, (what, more) ->
+        (if (addressKept) ours + phone else ours).forEachIndexed { index, (what, more) ->
             if (index > 0) Divider()
             ListRow(title = stringResource(what), subtitle = more?.let { stringResource(it) })
         }

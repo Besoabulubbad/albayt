@@ -1,0 +1,70 @@
+# «أخبار حسابك» (ADR 0054; docs/specs/screens/account.md, "What a phone is told"): the fifth row of الإعدادات for a
+# signed-in person, its page, the switch turned off and on again with the row's line following it, and what the page
+# says the phone is told of and what is kept for it.
+#
+# IT NEEDS A DEVELOPER'S BUILD THAT BINDS THE STAND-IN FOR THE SERVICE, WITH A MEMBER BEHIND «تابع بحساب Apple».
+# No published build shows the row to a visitor, and this flow fails on one at its first line. Install the build
+# first:
+#   ./gradlew :app:android:installDirectDebug -Palbayt.standIn=sara
+# and run it by its name, tooling/flows/run.sh account-news. It is tagged `developer`, and `run.sh` with no name
+# leaves such flows out.
+#
+# The stand-in sends nothing to any phone: this flow shows the page and its switch, never a notification. That one
+# arrives is seen with the real service on two phones (docs/specs/realtime.md, "What to try on your phone", steps 34
+# to 45). The stand-in does not know the phone's own leave to notify either, and says it is given.
+appId: app.albayt
+tags:
+  - developer
+---
+- launchApp
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+
+# A member signs in: الإعدادات gains the row, last of the places' rows.
+- tapOn: "دخول"
+- tapOn: "تابع بحساب Apple"
+- assertVisible: "سارة"
+- tapOn: "الإعدادات"
+- assertVisible: "أخبار حسابك"
+- assertVisible: "يصلك تنبيه بها على هذا الهاتف"
+- takeScreenshot: shots/news-row
+- tapOn: "أخبار حسابك"
+
+# The page: one switch, what the phone is told of, and what is kept for it.
+- assertVisible: "نبّهني على هذا الهاتف"
+- assertVisible: "يصلك تنبيه حين يحدث شيء مما يلي."
+- assertVisible: "الرد على طلبك أن تتلو"
+- assertVisible: "رسالة جديدة في محادثة طلبك"
+- assertVisible: "دور يُعطى لك في البيت"
+- assertNotVisible: "طلبات التلاوة التي تجيب عنها"
+- scrollUntilVisible:
+    element: "التنبيه لا يذكر اسم أحد ، ولا ينقل نص رسالة."
+- takeScreenshot: shots/news-page
+
+# Turned off: the service is told first (the stand-in waits six tenths of a second), then the line changes.
+- scrollUntilVisible:
+    element: "نبّهني على هذا الهاتف"
+    direction: UP
+- tapOn: "نبّهني على هذا الهاتف"
+- assertVisible: "متوقف الآن ، وتشغّله من هنا متى شئت."
+- takeScreenshot: shots/news-off
+- back
+- assertVisible: "التنبيه بها متوقف"
+
+# The request's page then says no notice comes to this phone, and where to turn it on.
+- back
+- tapOn: "اطلب أن تتلو"
+- assertVisible: "لا يصلك تنبيه بالرد أو برسالة على هذا الهاتف: تجدهما هنا حين تفتح البيت. وتشغّل التنبيه من الإعدادات ، «أخبار حسابك»."
+- takeScreenshot: shots/news-request-not-told
+- back
+
+# Turned on again.
+- tapOn: "الإعدادات"
+- tapOn: "أخبار حسابك"
+- tapOn: "نبّهني على هذا الهاتف"
+- assertVisible: "يصلك تنبيه حين يحدث شيء مما يلي."
+- back
+- assertVisible: "يصلك تنبيه بها على هذا الهاتف"

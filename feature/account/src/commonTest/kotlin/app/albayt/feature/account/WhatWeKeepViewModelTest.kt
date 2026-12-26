@@ -10,6 +10,7 @@ import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.NoAppUpdates
 import app.albayt.core.realtime.NoService
+import app.albayt.core.realtime.Notices
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.StandInHouse
@@ -51,7 +52,44 @@ class WhatWeKeepViewModelTest {
         sink: RecordingSink = sent,
         updates: AppUpdates = NoAppUpdates(AppVersion(1000, "1.0")),
         session: Session = NoService.session,
-    ) = WhatWeKeepViewModel(UsageCounting(Analytics(sink), UsageStore(prefs, FakeKeptApart())), updates, session)
+        notices: Notices = NoService.notices,
+    ) = WhatWeKeepViewModel(
+        UsageCounting(Analytics(sink), UsageStore(prefs, FakeKeptApart())),
+        updates,
+        session,
+        notices,
+    )
+
+    // ---- The phone's address: a row only while the service holds it
+
+    @Test
+    fun the_phones_address_has_its_row_only_while_the_service_holds_it() = runAppTest {
+        assertFalse(viewModel().state.value.addressKept, "a build with no service keeps no address")
+        val phone = StandInHouse().phone("this-phone")
+        val viewModel = viewModel(session = phone.session, notices = phone.notices)
+        assertFalse(viewModel.state.value.addressKept, "nobody is signed in")
+        phone.signInAs(Cast.sara)
+        testScheduler.runCurrent()
+        assertTrue(viewModel.state.value.addressKept, "told of the account: the address is kept with it")
+        // A page made anew says so from its first frame.
+        assertTrue(viewModel(session = phone.session, notices = phone.notices).state.value.addressKept)
+        // Turned off, it is taken back at once; and a phone that does not let the app notify gives none.
+        phone.notices.want(false)
+        testScheduler.runCurrent()
+        assertFalse(viewModel.state.value.addressKept)
+        phone.notices.want(true)
+        testScheduler.runCurrent()
+        assertTrue(viewModel.state.value.addressKept)
+        phone.allowsNotices = false
+        phone.notices.leaveAnswered()
+        testScheduler.runCurrent()
+        assertFalse(viewModel.state.value.addressKept)
+        phone.allowsNotices = true
+        phone.notices.leaveAnswered()
+        phone.session.signOut()
+        testScheduler.runCurrent()
+        assertFalse(viewModel.state.value.addressKept)
+    }
 
     // ---- Whom the page is for
 

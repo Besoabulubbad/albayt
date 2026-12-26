@@ -77,6 +77,14 @@ class AppSettingsTest {
         assertEquals(true, AppSettings(preferences).updateLeaveAsked.first())
     }
 
+    @Test
+    fun the_leave_to_notify_of_the_account_is_asked_for_once_of_its_own_and_that_is_kept() = runTest {
+        settings.setUpdateLeaveAsked()
+        assertEquals(false, settings.accountLeaveAsked.first(), "asked for the update is not asked for the account")
+        settings.setAccountLeaveAsked()
+        assertEquals(true, AppSettings(preferences).accountLeaveAsked.first())
+    }
+
     /** Preferences in memory. */
     private class Prefs : PreferencesRepository {
         private val values = MutableStateFlow<Map<String, String>>(emptyMap())

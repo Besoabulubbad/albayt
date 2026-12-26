@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The account's notifications (ADR 0054; docs/specs/screens/account.md, "What a phone is told"). No frame of the
+  design draws them: the words are engineering's, in the manner of design/v10/COPY.md, and are listed in
+  docs/design-requests.md, "Decided, not asked". None names another person or holds a word anyone wrote, and none
+  follows its reader's gender: a role is said as «دور القارئ», never as what the person became.
+-->
+<resources>
+    <!-- The channel, as the phone's own settings list it beside «تحديثات البيت» -->
+    <string name="account_channel">أخبار حسابك</string>
+    <string name="account_channel_about">الرد على طلبك أن تتلو ، ورسالة جديدة فيه ، ودور يُعطى لك في البيت.</string>
+
+    <!-- A role was given: %1$s is the role, as «دور القارئ» -->
+    <string name="account_role_title">صار لك %1$s في البيت</string>
+    <string name="account_role_text">اضغط لتفتح حسابك.</string>
+    <string name="account_role_reciter">دور القارئ</string>
+    <string name="account_role_moderator">دور المشرف</string>
+    <string name="account_role_senior">دور المشرف الأول</string>
+    <string name="account_role_owner">دور المالك</string>
+
+    <!-- The person's own request to recite -->
+    <string name="account_accepted_title">قُبل طلبك أن تتلو</string>
+    <string name="account_accepted_text">صار لك دور القارئ في البيت. اضغط لتفتح طلبك.</string>
+    <string name="account_declined_title">اعتُذر عن طلبك أن تتلو</string>
+    <string name="account_declined_text">اضغط لتقرأ الرد في صفحة طلبك.</string>
+    <string name="account_message_title">رسالة جديدة في طلبك أن تتلو</string>
+    <string name="account_message_text">من البيت. اضغط لتقرأها.</string>
+
+    <!-- For those who answer the requests: an owner and a «مشرف أول» -->
+    <string name="account_new_request_title">طلب تلاوة جديد</string>
+    <string name="account_new_request_text">ينتظر ردًّا. اضغط لتفتح طلبات التلاوة.</string>
+    <string name="account_their_message_title">رسالة جديدة في طلب تلاوة</string>
+    <string name="account_their_message_text">اضغط لتفتح طلبات التلاوة.</string>
+</resources>

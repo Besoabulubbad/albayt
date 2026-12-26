@@ -43,6 +43,7 @@ import app.albayt.feature.account.resources.conversation_empty
 import app.albayt.feature.account.resources.conversation_failed
 import app.albayt.feature.account.resources.conversation_field
 import app.albayt.feature.account.resources.conversation_field_note
+import app.albayt.feature.account.resources.conversation_field_note_told
 import app.albayt.feature.account.resources.conversation_house
 import app.albayt.feature.account.resources.conversation_over
 import app.albayt.feature.account.resources.conversation_send
@@ -311,7 +312,8 @@ internal fun Conversation(lines: List<SaidLine>, person: String?, over: Boolean,
 /**
  * The conversation's field, with «أرسل» under it. While a line is on its way neither can be used and a line says
  * so; a line that was not sent says so, in its cause's words, with «أعد المحاولة», and its words stay in the field.
- * [main]: «أرسل» is the page's one main action.
+ * [main]: «أرسل» is the page's one main action. [told]: the service tells the other side that there is a message,
+ * which the field's note then says; without it the note says the line is read when the app is opened.
  */
 @Composable
 internal fun ComposerField(
@@ -321,6 +323,7 @@ internal fun ComposerField(
     main: Boolean,
     reducedMotion: Boolean,
     format: AppFormatter,
+    told: Boolean = false,
 ) {
     Column(
         Modifier.fillMaxWidth().padding(horizontal = Space.screenGutter).padding(top = Space.s12),
@@ -330,7 +333,9 @@ internal fun ComposerField(
             value = composer.text,
             onValueChange = onWrote,
             placeholder = stringResource(Res.string.conversation_field),
-            note = stringResource(Res.string.conversation_field_note),
+            note = stringResource(
+                if (told) Res.string.conversation_field_note_told else Res.string.conversation_field_note,
+            ),
             count = count(composer.text.length, Said.LONGEST, format),
         )
         Working(Res.string.conversation_sending, composer.sending, reducedMotion)

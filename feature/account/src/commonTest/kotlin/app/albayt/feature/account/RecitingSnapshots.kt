@@ -38,6 +38,25 @@ internal val recitingSnapshots = listOf(
     SnapshotCase("reciting_intro", fullMatrix = true, screen = SnapshotScreen.Page) {
         RecitingRequestScreen(mine(RecitingStage.None), {})
     },
+    // Whether a notice comes to this phone, said where the page speaks of the answer: not on this phone now (turned
+    // off, or the phone does not allow it), and never, in a build whose service tells no phone.
+    SnapshotCase("reciting_intro_not_told_here", fullMatrix = true) {
+        RecitingRequestScreen(mine(RecitingStage.None).copy(notice = NoticeLine.NotOnThisPhone), {})
+    },
+    SnapshotCase("reciting_intro_never_told") {
+        RecitingRequestScreen(mine(RecitingStage.None).copy(notice = NoticeLine.Never), {})
+    },
+    SnapshotCase("reciting_sent_not_told_here", fullMatrix = true) {
+        RecitingRequestScreen(mine(sent(open())).copy(notice = NoticeLine.NotOnThisPhone), {})
+    },
+    SnapshotCase("reciting_sent_never_told") {
+        RecitingRequestScreen(mine(sent(open())).copy(notice = NoticeLine.Never), {})
+    },
+    // The sheet before the phone's own question, once, after the first request was sent.
+    SnapshotCase("reciting_sent_leave_asked", fullMatrix = true) {
+        RecitingRequestScreen(mine(sent(open())).copy(notice = NoticeLine.NotOnThisPhone), {})
+        NoticeLeaveSheet(visible = true, onAllow = {}, onLater = {}, reducedMotion = true)
+    },
     SnapshotCase("reciting_beginning") {
         RecitingRequestScreen(mine(RecitingStage.None).copy(work = RecitingWork.Beginning), {}, reducedMotion = true)
     },
@@ -180,6 +199,14 @@ internal val recitingSnapshots = listOf(
         RequestsScreen(RequestsUiState(requests = RequestList.Known(rows.take(2))), {})
     },
     SnapshotCase("requests_empty", fullMatrix = true) {
+        RequestsScreen(RequestsUiState(requests = RequestList.Known(emptyList()), notice = NoticeLine.Arrives), {})
+    },
+    // A phone that is not told now, and a build whose service tells no phone: no notice is promised.
+    SnapshotCase("requests_empty_not_told_here") {
+        val none = RequestList.Known(emptyList())
+        RequestsScreen(RequestsUiState(requests = none, notice = NoticeLine.NotOnThisPhone), {})
+    },
+    SnapshotCase("requests_empty_never_told") {
         RequestsScreen(RequestsUiState(requests = RequestList.Known(emptyList())), {})
     },
     SnapshotCase("requests_asking") { RequestsScreen(RequestsUiState(), {}) },
@@ -317,8 +344,9 @@ private val written = RequestForm(
 
 private val long = written.copy(wouldRecite = LONG_ANSWER, lookingFor = LONG_ANSWER, recitedBefore = LONG_ANSWER)
 
+/** As on a phone that is told of its person's account, which a signed-in person's phone is once it allows it. */
 private fun mine(stage: RecitingStage, form: RequestForm = written) =
-    RecitingRequestUiState(stage = stage, form = form, timeZone = "Asia/Amman")
+    RecitingRequestUiState(stage = stage, form = form, timeZone = "Asia/Amman", notice = NoticeLine.Arrives)
 
 private fun RecitingRequestUiState.failed(at: RecitingWork, cause: Cause) =
     copy(failed = Problem.of(cause), failedAt = at)
@@ -398,7 +426,8 @@ private val rows = listOf(
 )
 
 /** One request as one who answers sees it: سارة's. */
-private fun answer(standing: RequestStanding) = RequestAnswerUiState(stage = sara(standing), form = written)
+private fun answer(standing: RequestStanding) =
+    RequestAnswerUiState(stage = sara(standing), form = written, told = true)
 
 private fun sara(standing: RequestStanding) =
     AnswerStage.Shown(PersonName.Chosen("سارة"), 25, LocalDate(2026, 5, 6), standing)

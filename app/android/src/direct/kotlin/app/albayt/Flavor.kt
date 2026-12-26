@@ -1,6 +1,10 @@
 package app.albayt
 
 import android.app.Application
+import android.content.Intent
+import app.albayt.app.shared.AppEntry
+import app.albayt.core.accounts.AccountPage
+import app.albayt.core.accounts.accountPageOf
 import app.albayt.core.accounts.accountsModule
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.update.UpdateSchedule
@@ -26,6 +30,19 @@ internal object Flavor {
         val early = context.getString(R.string.update_feed_early)
         val update = if (feed.isBlank()) emptyList() else listOf(updateModule(feed, early))
         return update + listOfNotNull(accountsModule(context) { get<AppSettings>().earlyVersions })
+    }
+
+    /**
+     * The app was opened by [intent]. A tap on one of the account's notices says which page it was about (ADR 0054):
+     * a role given opens حسابي, the person's own request its page, and a request to answer the list of them.
+     */
+    fun opened(intent: Intent?) {
+        when (accountPageOf(intent)) {
+            AccountPage.Account -> AppEntry.openAccount()
+            AccountPage.OwnRequest -> AppEntry.openRecitingRequest()
+            AccountPage.RequestsToAnswer -> AppEntry.openRequestsToAnswer()
+            null -> Unit
+        }
     }
 
     /** The check in the background, about twice a day, and the word that a version was published. */

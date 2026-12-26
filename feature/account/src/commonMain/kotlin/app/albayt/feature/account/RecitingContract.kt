@@ -5,6 +5,7 @@ import app.albayt.core.common.Problem
 import app.albayt.core.live.RequestRefusal
 import app.albayt.core.live.RequestState
 import app.albayt.core.navigation.AppNavKey
+import app.albayt.core.realtime.NoticesState
 import app.albayt.core.realtime.RequestForm
 import app.albayt.core.realtime.RequestPage
 import app.albayt.core.realtime.Said
@@ -113,6 +114,7 @@ enum class RecitingWork { Beginning, Sending, TakingBack }
  * - [draftFailed]: what was typed could not be kept; the words stay in their fields.
  * - [stale]: the service could not be asked again, so what is shown is what the phone last knew.
  * - [takingBack]: the question before «اسحب الطلب» is open. [takenBack]: a line says the request was taken back.
+ * - [notice]: whether a notice of the answer or of a message reaches this phone, which the page's lines say.
  */
 data class RecitingRequestUiState(
     val closed: RequestRefusal? = null,
@@ -129,6 +131,7 @@ data class RecitingRequestUiState(
     val stale: Problem? = null,
     val takingBack: Boolean = false,
     val takenBack: Boolean = false,
+    val notice: NoticeLine = NoticeLine.Never,
 ) : UiState
 
 sealed interface RecitingRequestIntent : UiIntent {
@@ -161,6 +164,33 @@ sealed interface RecitingRequestIntent : UiIntent {
 
 sealed interface RecitingRequestEffect : UiEffect {
     data object Back : RecitingRequestEffect
+
+    /**
+     * The request was sent: an answer will come to it. It is the moment the phone's leave to notify is asked for,
+     * once, by the page's route, for a person the phone does not yet let the app notify.
+     */
+    data object Sent : RecitingRequestEffect
+}
+
+/**
+ * Whether a notice of a request reaches this phone, as a page says it (ADR 0054; the seam's `Notices`). A page
+ * never promises a notice that will not come.
+ */
+enum class NoticeLine {
+    /** The service tells this phone: its person wants it, the phone allows it, and the service has the phone. */
+    Arrives,
+
+    /** The service tells phones, and not this one now: turned off here, not allowed by the phone, or not given yet. */
+    NotOnThisPhone,
+
+    /** Nothing tells any phone of this build: what happened is found when the app is opened. */
+    Never,
+}
+
+/** What the seam says of this phone's notices, as a page's line. */
+internal fun NoticesState.line(): NoticeLine = when (this) {
+    NoticesState.NotHere -> NoticeLine.Never
+    is NoticesState.Here -> if (arrive) NoticeLine.Arrives else NoticeLine.NotOnThisPhone
 }
 
 /** One request as a row of «طلبات التلاوة»: whose it is, since when they are in the house, and its first words. */
@@ -184,11 +214,13 @@ sealed interface RequestList {
 /**
  * «طلبات التلاوة»: the requests those who may give the reciter's role answer, newest first. [closed]: the page is
  * not this person's. [stale]: the service could not be asked again, and the list is the one the phone last had.
+ * [notice]: whether a notice of a new request reaches this phone, which the empty list says.
  */
 data class RequestsUiState(
     val closed: RequestRefusal? = null,
     val requests: RequestList = RequestList.Asking,
     val stale: Problem? = null,
+    val notice: NoticeLine = NoticeLine.Never,
 ) : UiState
 
 sealed interface RequestsIntent : UiIntent {
@@ -227,7 +259,8 @@ data class DeclineSheet(val text: String = "", val busy: Boolean = false, val fa
 
 /**
  * One request, for one who answers it: the whole request, its conversation, «اقبل» and «اعتذر». At most one sheet
- * is open. [refused] is the rules' own no to the last ask.
+ * is open. [refused] is the rules' own no to the last ask. [told]: the service tells the request's person of a
+ * message and of the answer, if their phone allows it, which the field and the decline's sheet say.
  */
 data class RequestAnswerUiState(
     val closed: RequestRefusal? = null,
@@ -239,6 +272,7 @@ data class RequestAnswerUiState(
     val declining: DeclineSheet? = null,
     val refused: RequestRefusal? = null,
     val stale: Problem? = null,
+    val told: Boolean = false,
 ) : UiState
 
 sealed interface RequestAnswerIntent : UiIntent {

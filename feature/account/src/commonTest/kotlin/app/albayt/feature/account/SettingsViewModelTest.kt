@@ -2,6 +2,7 @@ package app.albayt.feature.account
 
 import app.albayt.core.analytics.Analytics
 import app.albayt.core.common.AppClock
+import app.albayt.core.common.Cause
 import app.albayt.core.data.MonthCountStore
 import app.albayt.core.data.PreferencesRepository
 import app.albayt.core.domain.AppSettings
@@ -20,6 +21,7 @@ import app.albayt.core.navigation.HouseAccountsKey
 import app.albayt.core.navigation.HouseKey
 import app.albayt.core.navigation.HouseRequestsKey
 import app.albayt.core.navigation.RadioSettingsKey
+import app.albayt.core.navigation.SettingsAccountNewsKey
 import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsMoonKey
 import app.albayt.core.navigation.SettingsTextFormKey
@@ -38,6 +40,8 @@ import app.albayt.core.platform.Reminders
 import app.albayt.core.platform.UpdateState
 import app.albayt.core.realtime.House
 import app.albayt.core.realtime.NoService
+import app.albayt.core.realtime.Notices
+import app.albayt.core.realtime.NoticesState
 import app.albayt.core.realtime.RecitingRequests
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.standin.Cast
@@ -88,6 +92,7 @@ class SettingsViewModelTest {
         session: Session = NoService.session,
         house: House = NoService.house,
         requests: RecitingRequests = NoService.requests,
+        notices: Notices = NoService.notices,
     ) = SettingsViewModel(
         AppSettings(preferences),
         updates,
@@ -100,6 +105,7 @@ class SettingsViewModelTest {
         session,
         house,
         requests,
+        notices,
     )
 
     // ---- The privacy row's line follows who is there
@@ -205,6 +211,64 @@ class SettingsViewModelTest {
         phone.session.signOut()
         testScheduler.runCurrent()
         assertNull(settings.state.value.house)
+    }
+
+    // ---- «أخبار حسابك», for a signed-in person where the service tells phones
+
+    @Test
+    fun the_news_row_is_a_signed_in_persons_where_phones_are_told_and_its_line_says_how_it_stands() = runAppTest {
+        assertNull(viewModel().state.value.news, "every published build: nothing tells its phones")
+        val phone = StandInHouse().phone("this-phone")
+        val settings = viewModel(session = phone.session, notices = phone.notices)
+        testScheduler.runCurrent()
+        assertNull(settings.state.value.news, "a visitor is told of no account")
+        settings.effects.test {
+            settings.onIntent(SettingsIntent.OpenNews)
+            expectNoEvents()
+        }
+
+        phone.signInAs(Cast.sara)
+        testScheduler.runCurrent()
+        assertEquals(NewsLine.On, settings.state.value.news)
+        // A page made anew has the row from its first frame.
+        assertEquals(NewsLine.On, viewModel(session = phone.session, notices = phone.notices).state.value.news)
+        settings.effects.test {
+            settings.onIntent(SettingsIntent.OpenNews)
+            assertEquals(SettingsEffect.Open(SettingsAccountNewsKey), awaitItem())
+        }
+        assertTrue(sent.events.isEmpty(), "the row counts nothing")
+
+        phone.notices.want(false)
+        testScheduler.runCurrent()
+        assertEquals(NewsLine.Off, settings.state.value.news)
+        phone.notices.want(true)
+        phone.allowsNotices = false
+        phone.notices.leaveAnswered()
+        testScheduler.runCurrent()
+        assertEquals(NewsLine.PhoneRefuses, settings.state.value.news)
+
+        phone.session.signOut()
+        testScheduler.runCurrent()
+        assertNull(settings.state.value.news)
+    }
+
+    @Test
+    fun the_news_row_says_when_the_service_could_not_be_given_this_phone() = runAppTest {
+        val told = MutableStateFlow<NoticesState>(
+            NoticesState.Here(wanted = true, allowed = true, failed = Cause.Service),
+        )
+        val notices = object : Notices by NoService.notices {
+            override val state = told
+        }
+        val settings = viewModel(notices = notices)
+        assertEquals(NewsLine.Failed, settings.state.value.news)
+        // Off, and then not allowed, are said before a failure: they are why nothing is given at all.
+        told.value = NoticesState.Here(wanted = false, allowed = false, failed = Cause.Service)
+        testScheduler.runCurrent()
+        assertEquals(NewsLine.Off, settings.state.value.news)
+        told.value = NoticesState.Here(wanted = true, allowed = false)
+        testScheduler.runCurrent()
+        assertEquals(NewsLine.PhoneRefuses, settings.state.value.news)
     }
 
     // ---- «طلبات التلاوة», for one who answers them and has no owner's page

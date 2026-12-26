@@ -52,6 +52,11 @@ import app.albayt.feature.account.resources.settings_line_reminders_off
 import app.albayt.feature.account.resources.settings_line_reminders_on
 import app.albayt.feature.account.resources.settings_line_text_size
 import app.albayt.feature.account.resources.settings_moon
+import app.albayt.feature.account.resources.settings_news
+import app.albayt.feature.account.resources.settings_news_failed
+import app.albayt.feature.account.resources.settings_news_off
+import app.albayt.feature.account.resources.settings_news_on
+import app.albayt.feature.account.resources.settings_news_refused
 import app.albayt.feature.account.resources.settings_off
 import app.albayt.feature.account.resources.settings_on
 import app.albayt.feature.account.resources.settings_privacy
@@ -136,6 +141,13 @@ fun SettingsScreen(
                 Divider()
                 PlaceRow(Res.string.settings_radio, radioLine(state.radioTimer, state.radioAutoplay), AppIcon.OnAir) {
                     onIntent(SettingsIntent.OpenRadio)
+                }
+                // The account's notices, for a signed-in person where the service tells phones (ADR 0054).
+                state.news?.let { news ->
+                    Divider()
+                    PlaceRow(Res.string.settings_news, stringResource(news.words()), AppIcon.Reminders) {
+                        onIntent(SettingsIntent.OpenNews)
+                    }
                 }
             }
             SectionHeader(stringResource(Res.string.settings_privacy), Modifier.sectionSpace())
@@ -385,3 +397,11 @@ internal fun formatter(): AppFormatter {
 internal fun Modifier.sectionSpace(): Modifier = padding(top = Space.s8, bottom = Space.s6)
 
 internal const val PERCENT = 100
+
+/** What the line of «أخبار حسابك» says. */
+private fun NewsLine.words(): StringResource = when (this) {
+    NewsLine.On -> Res.string.settings_news_on
+    NewsLine.Off -> Res.string.settings_news_off
+    NewsLine.PhoneRefuses -> Res.string.settings_news_refused
+    NewsLine.Failed -> Res.string.settings_news_failed
+}
