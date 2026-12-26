@@ -1,6 +1,6 @@
 # The seam to the service
 
-Everything in the app that talks to a server goes through one seam, `:core:realtime`. The brief asks that "everything that talks to the server" stay "behind one interface ... so the server can be swapped"; this page says what that interface is, what it promises to a screen, and what a real service must do behind it. Today nothing real is behind it: a published build is bound to nothing, and tests and a developer's build that asks for it are bound to a stand-in that keeps a whole house in memory.
+Everything in the app that talks to a server goes through one seam, `:core:realtime`. The brief asks that "everything that talks to the server" stay "behind one interface ... so the server can be swapped"; this page says what that interface is, what it promises to a screen, and what a real service must do behind it. Since 26 December 2026 one real thing is behind it, on Android and for two of its areas: the session and the person's own account, on Firebase ([The Android side](#the-android-side-the-session-and-the-account-on-firebase)). Everything else is bound to nothing, and tests and a developer's build that asks for it are bound to a stand-in that keeps a whole house in memory.
 
 **Where this comes from.** The map of stage 5 ([stage-5-map.md](stage-5-map.md)), version 4 of its cut; [ADR 0054](../adr/0054-accounts-roles-and-live-reminders-on-firebase.md) (accounts, roles, the schedule and reminders in Firebase; the voice server apart, entered with a pass; the request to become a reciter); [ADR 0040](../adr/0040-roles-and-access.md) and [ADR 0041](../adr/0041-round-2-and-the-apps-own-update.md) (roles and the owner's page); [live-rules.md](live-rules.md), whose rules the seam speaks; [errors.md](errors.md), whose nine causes a failure is one of. Where those are silent this page takes a proposal and marks it **proposed**; they are gathered in [the last part](#proposed).
 
@@ -31,10 +31,11 @@ Every area is the same two things:
 |---|---|---|
 | Nothing (`NoService`) | Every build, by default (`realtimeModule`, among the app's own modules) | No session at all: signed out, with no way to sign in offered; no schedule, not even an empty one; no part of the app said to be open or closed; out of every live. "The app says only what is true of its build" (ADR 0048; the map's point 29, **proposed** there and taken) |
 | The stand-in (`standInModule`) | Tests, and a developer's build that asks for it ([below](#the-stand-in-in-a-developers-build)) | A whole house in memory ([below](#the-stand-in)) |
-| The real service | A build that has one, from the module that owns its library | Firebase, by ADR 0054. Not built |
+| The session and the account on Firebase (`accountsModule`, `:core:accounts`) | The Android app that is handed out as a file, when its build was given the app's Firebase settings with the sign-in's client in them ([The Android side](#the-android-side-the-session-and-the-account-on-firebase)) | Two areas, real: `Session` and `OwnAccount`. The other five are `NoService`'s |
+| The rest of the real service | A build that has one, from the module that owns its library (`serviceModule`) | Firebase, by ADR 0054. Not built |
 
 - A build's own modules come after the app's, so a later binding takes the place of `NoService` (`initKoin(extra = ...)`).
-- **A published build has no session.** `AppModulesTest` holds the app's own modules to it; `NoServiceTest` holds every state and every answer of `NoService`.
+- **A build with no service has no session.** `AppModulesTest` holds the app's own modules to it; `NoServiceTest` holds every state and every answer of `NoService`. A published build that binds the session on Firebase offers its way in only to a person who chose the app's early versions; to everyone else its session is `NoService`'s, state for state (`AccountsOnFirebaseTest`).
 - **The stand-in is never shipped as the service.** No file of the app names it but the seam's own module (`ArchitectureTest`). A developer's build binds it through that module's own function (`developerStandInModule`), which the debug build's source calls and no other source does.
 
 ### The stand-in in a developer's build
@@ -61,14 +62,14 @@ For each: what it promises a screen, then what a Firebase implementation must do
 
 Signed out, signing in, or signed in with an account.
 
-- **Signed out says which ways in the build has** (`offered`: Google, Apple, both, or none). A screen draws a button for each and no other, and with none it draws no way in at all.
+- **Signed out says which ways in the build has** (`offered`: Google, Apple, both, or none). A screen draws a button for each and no other, and with none it draws no way in at all. It also says when those ways are on trial (`onTrial`): offered to this person because they asked for the app's early versions, which a screen that offers them says in one line.
 - **Signing in** is one request by provider. It answers when everything is over: the provider's own sheet, its answer checked by the service, and the account made at a first sign-in. A sheet the person closed is its own answer (`Cancelled`), and nothing is said.
 - **A first sign-in gives an account with no name yet,** and the first name the provider gave, if it gave one, for A4b's field to start with (the map's point 2: it may give none).
 - **Signed in starts signed in.** An implementation that keeps a sign-in across starts begins in "signed in" with the account as the phone last had it, never in "signed out" first: a person who holds a role holds it from the app's first moment.
 - **Signing out** forgets what came from the service. A live being heard goes on as a visitor's listening (the map's point 8, **proposed** there and taken).
 - **Deleting the account** deletes it at once and signs the phone out. An owner's is refused (`AnOwnerStays`; the map's point 7, **proposed** there and taken).
 
-Behind it, Firebase: Authentication with Google and Apple and nothing else; the provider's sheet is shown by the implementation, which is given what the platform needs for it (an activity on Android) where it is bound, never through this interface. `offered` is what that build was given the settings for. The account is the Firestore record keyed by the sign-in's id; the role is read from the sign-in's claims. Deleting is the function that deletes the record, what is kept under it, the device addresses and the sign-in itself.
+Behind it, Firebase: Authentication with Google and Apple and nothing else; the provider's sheet is shown by the implementation, which is given what the platform needs for it (an activity on Android) where it is bound, never through this interface. `offered` is what that build was given the settings for. The account is the Firestore record keyed by the sign-in's id; the role is read from the sign-in's claims. Deleting is the function that deletes the record, what is kept under it, the device addresses and the sign-in itself. **As built on Android** ([below](#the-android-side-the-session-and-the-account-on-firebase)): Google alone; the account and its role are what the function `account` answers from the record, with the claim kept in step.
 
 ### The account (`OwnAccount`)
 
@@ -78,7 +79,7 @@ The signed-in person's own: the name people see, the picture's number (one of 36
 - **A change of role by someone else arrives by itself,** in this state and in the session's.
 - **Blocking is asked inside a live;** the list is kept with the account across lives, and a person is taken off it here.
 
-Behind it, Firebase: writes to the person's own record that the rules of Firestore allow (the name, the picture) and refuse for everything else (the number, the role, the day); a listener on the record for changes made elsewhere.
+Behind it, Firebase: writes to the person's own record that the rules of Firestore allow (the name, the picture) and refuse for everything else (the number, the role, the day); a listener on the record for changes made elsewhere. **As built on Android:** no phone writes or listens; a change is asked of the function `account`, and a change made elsewhere arrives when the service is asked again, at a start and at each return to the app.
 
 ### Roles and the owner's page (`House`)
 
@@ -137,6 +138,96 @@ Only its shape: a pass is asked for a room (a live, or the room of a request to 
 
 Behind it, Firebase: "a pass that a function makes after checking the person's role", with the voice server's key in the secret store. Whoever plays the sound hands the pass to the voice library; none of that is here.
 
+## The Android side: the session and the account on Firebase
+
+Built 26 December 2026: the first real thing behind the seam, in `:core:accounts` ([ADR 0054](../adr/0054-accounts-roles-and-live-reminders-on-firebase.md), [ADR 0057](../adr/0057-the-sign-ins-libraries-on-android.md)). It answers two areas, `Session` and `OwnAccount`. Every other area is answered as a build with no service answers it (`NoService`), so no screen of the owner's page, the schedule, a request to recite or a live is offered by a build that binds it.
+
+**Where it is bound.** In the Android app that is handed out as a file (the `direct` flavour), by `accountsModule`, after the app's own modules. It binds nothing, and the app is then a build with no service as before, when:
+
+- the build was not given the app's Firebase settings (`app/android/google-services.json`, which is not in the repository); or
+- the settings hold no web client for Google's sheet to answer to. The build reads the client's id from the settings file (the Google services plugin's `default_web_client_id`); it is typed nowhere.
+
+The store's build (`play`) and the iPhone app bind nothing: the store's build has no switch «النسخ المبكرة» (below), and nothing of Firebase's account is in the iPhone app yet.
+
+**Who is offered the way in.** The session offers Google only while the person has «النسخ المبكرة» on in الإعدادات, and says that the way in is on trial (`SignedOut.onTrial`), which حسابي says in one line ([screens/account.md](screens/account.md), "Who is offered the way in"). For everyone else the session is `NoService`'s, state for state, and no library of the sign-in runs. The last answer is kept on the phone, so the first frame of a start is right before the setting is read. A person who is signed in stays so whatever the switch says. Apple is not offered: it comes with the iPhone app.
+
+**The flow of a sign-in.**
+
+1. The press on «تابع بحساب Google» is `Session.signIn(Google)`. A phone that says it has no connection is answered at once, `offline`, and no sheet is shown.
+2. The state is "signing in". Google's own sheet is shown through Android's Credential Manager, as the button's flow (`GetSignInWithGoogleOption`), with the project's web client id and a random word made for that request ([Android: Sign in with Google](https://developer.android.com/identity/sign-in/credential-manager-siwg-implementation)). The activity it is shown over is handed in where the module is bound, never through the seam.
+3. Google's signed word is handed to Firebase Authentication, which checks it with Google (`GoogleAuthProvider.getCredential`, `signInWithCredential`; [Firebase: Google sign-in on Android](https://firebase.google.com/docs/auth/android/google-signin)).
+4. The function `account` is asked to `enter`, with the sign-in's pass. It makes the account at a first sign-in, with its eight digits, the provider's lasting id and the full name (ADR 0056); names an owner from the owners' list; and answers the account. When it says the claim was changed, the pass is renewed at once.
+5. The account is kept on the phone and the state is "signed in", with the first name Google's sheet gave for A4b's field. The first name is kept nowhere: after a restart the field of an account with no name yet starts empty.
+
+A sign-in that ends anywhere before step 5 leaves the phone signed out, with no sign-in kept by Firebase's library and nothing kept by the app.
+
+**What each ending is.**
+
+| What happened | The answer |
+|---|---|
+| The person closed Google's sheet; or Google did not let it finish ("can also signal that the request was not authorized", [Android: troubleshooting](https://developer.android.com/identity/sign-in/credential-manager-troubleshooting-guide)) | Refused, `Cancelled`. Nothing is said: Google's own page said what it had to |
+| The phone has no Google Play services, or they are off or too old ("no provider dependencies found") | Refused, `NotOffered`, and the session offers no way in for the rest of that run of the app. The page becomes a visitor's with no way in |
+| No connection as the press is made | Failed, `offline` |
+| Firebase or the function could not be reached | Failed: `offline` when the phone says it has no connection, else `lost` |
+| Firebase refused (too many tries, the provider not switched on, a word it does not take); the function answered an error, did not answer in thirty seconds, or is not there | Failed, `service` |
+| The account could not be written on the phone | Failed, `storage`, and the phone is signed out again |
+| Anything else: a sheet that failed in a way the code cannot name, an answer that cannot be read, a request the function calls wrong | Failed, `unexpected` |
+
+The kind of each failure, never its words, is written in the phone's log under the app's tag, so that a trial can see which it was.
+
+**The account's requests.** `setName` and `setPicture` are asked of `account`; its answer is the rules' own, and the state changes when it has answered. Nothing is judged on the phone and no phone writes to the database. `unblock` is not built in the service (the blocked list comes with the live) and is answered as a fault of the app; no screen of this build asks it.
+
+**The role.** It is the one `account` answers, read from the account's record at that moment, which is where a role's truth is; the pass is renewed whenever the answer says its claim changed, so the claim on the phone is that role too. The service is asked again at each start and each time the app returns to the front, quietly: a role given or taken elsewhere, a name or a picture changed on another phone, arrive that way, and a service that cannot be asked changes nothing and says nothing. There is no listener on the database: a change made elsewhere arrives at the next return to the app, not within a second.
+
+**Kept across starts.** Firebase's library keeps the sign-in. The app keeps the account as the service last gave it, in a small file of its own (`session`) that the phone's backup leaves out. A start begins "signed in" with that account, before anything is asked, so a person who holds a role holds it from the first moment and with no connection.
+
+**Lost cleanly.** When the function does not know the pass's person (the account was deleted from another phone, the sign-in was deleted), or a pass is refused even after being renewed once, or Firebase's library says the sign-in can no longer be renewed, the phone is signed out: Firebase's sign-in, the kept account and Google's remembered choice are forgotten, the state is "signed out", and the request that learned it answers `NeedsAccount`. A kept sign-in with no kept account beside it, which is what a backup carries to another phone, is dropped at the start.
+
+**Signing out** asks the service nothing and cannot fail for want of a connection. **Deleting the account** is `account`'s deletion: done, the phone is signed out; an owner's is refused by the service (`AnOwnerStays`); signing in again afterwards makes a new account with a new number.
+
+**Not in it:** the phone's messaging address is not given to the service, so no phone is told of a role by a push, and nothing of a phone is kept with an account by this version. It joins with the reminders, where what ties an install to an account is decided.
+
+### Proven against the emulator suite
+
+`:core:accounts` has two test classes that run Firebase's own Android library (under Robolectric, with the main thread running by itself) and the app's own requests against the Firebase emulator suite, under the made-up project `demo-albayt`. The only thing replaced is Google's sheet, by the Authentication emulator's made-up sign-in, which takes plain JSON in place of Google's signed word. They run only when asked for, since they need the emulators:
+
+```bash
+./gradlew :firebase:rules:toFunctions && (cd firebase/functions && npm ci)   # once
+firebase/emulator.sh "cd ../.. && ./gradlew :core:accounts:testAndroidHostTest -PaccountsEmulator=true"
+```
+
+- **`EmulatorContractTest`:** the 11 promises of the contract that speak of the session and the account alone ([below](#the-contract)), all kept.
+- **`EmulatorFlowTest`** (8): the whole flow from the first press to signing in again and finding the same account and number, with what the service keeps read from outside; the way in offered only with early versions on; a role given elsewhere arriving at the next start, kept, and on the renewed pass; an owner's account refused; an account deleted, gone from the database and from Authentication, and the same Google account signing in to a new account with a new number; an account deleted from another phone; a sign-in ended by the service; a sign-in with no kept account dropped; a service that does not answer, by four causes, each by a real exchange.
+- **What a fake shows instead** (`AccountsOnFirebaseTest`, 33; `HttpFunctionsTest`, 9): what no emulator can be made to give: a phone too full, a sheet that fails or is not there, a page left in the middle, a pass that ran out, every one of the nine causes at every step, and each request as it leaves the phone.
+- **Found by trying:** Firebase Authentication 25.0.0 runs under Robolectric. It cannot be ended and made again inside one process, so "the app closed and opened" is the app's side made anew over the sign-in the library holds; that the library reads its sign-in back from the phone after the process has ended is its own promise and is seen on a real phone. The emulator does not give Firebase's documented error for a deleted sign-in (it gives "an internal error" that names the server's code in its words), so the server's four codes for a sign-in that is over are read there too.
+
+### Only a real phone shows
+
+- Google's own sheet, and that Google lets this app's signature in.
+- That the sign-in is still there after the app's process has ended and after the phone restarts.
+- What Google's sheet answers on a phone with no Google account, and without Google Play services.
+- That a pass an hour old is renewed by itself, and that the real service refuses one it should (the emulator does not: [the emulator's half](../research/accounts-on-firebase-emulator.md)).
+- The time a first answer takes from Google's servers.
+
+### What to try on your phone
+
+For the owner, with the early version that carries this. Each line is one thing to do and what should happen.
+
+1. **Turn on «النسخ المبكرة»** in الإعدادات, and go back to the main page. The chip at the top says «دخول» where it said «حسابي».
+2. **Press «دخول», then «تابع بحساب Google».** Google's own sheet appears with your Google accounts. Choose one.
+3. **Choose the name people see.** The field starts with your first name from Google. Change it if you like and press «تابع». حسابي now shows your name, the month you joined and an account number of eight digits. Write the number down.
+4. **Press «عدّل»** and change the name; then press the circle and choose a picture. Each is kept at once.
+5. **Close the app completely** (swipe it away from the recent apps) **and open it again.** You are still signed in: the main page shows your circle, not «دخول».
+6. **Restart the phone and open the app.** The same.
+7. **Turn off Wi-Fi and mobile data and open حسابي.** Your name and number are still there. Try to change the name: it says «تعذّر الحفظ ، لا اتصال الآن.» Turn the connection back on and press «أعد المحاولة».
+8. **Press خروج, then «خروج» in the question.** حسابي is a visitor's again, with the row «دخول».
+9. **Sign in again with the same Google account.** No name is asked for: the same name, the same picture and the same number are there.
+10. **If your address is on the owners' list:** the tag «مالك» is beside your name, «ما نحفظه عنك» says «لا نعدّ استخدامك ، لأن لك دورًا في البيت.», and «احذف حسابي» is not shown under خروج. If the tag is not there, close the app and open it once more.
+11. **«احذف حسابي»,** with a Google account that is not an owner's: sign in, note the number, press «احذف حسابي» under خروج, read the question, press «احذف حسابي». حسابي is a visitor's. Sign in again with the same Google account: a name is asked for again, and the number is a new one.
+12. **Turn «النسخ المبكرة» off while signed out.** The chip says «حسابي» again and nothing offers a sign-in.
+
+If any step does otherwise, the phone's log says which kind of failure it was, with no word of yours in it: `adb logcat -s albayt`.
+
 ## The stand-in
 
 `StandInHouse`: the service standing in for itself, in memory. Screens are built over it before any server exists.
@@ -157,7 +248,9 @@ It does not: check that an ayah exists (the rules hold none of the Quran's data)
 `RealtimeContract` (`:core:testing`): what every implementation of the seam must do, as one suite of 36 named promises. It speaks only the seam's interfaces and the rules of `:core:live`, which are its oracle wherever a refusal is the rules' to give.
 
 - It is a list of promises and not a class of tests, so the module of any implementation runs it in one test of its own, over a house that implementation gives (`ContractWorld`: a phone for each of ten kinds of person, time that can be made to pass, a service that can be made unreachable).
-- **The stand-in passes it** (`StandInContractTest`). **The Firebase implementation will pass the same list,** over its test house on the emulator, before it is bound to any build.
+- **A service is built an area at a time,** so each promise names the areas it cannot be checked without (`Area`), and a house says which areas it has something real behind and which causes its service can be made to fail with. A house is held to every promise that needs nothing it does not have (`RealtimeContract.askedOf`); what such a promise says of another area it says only where the house has that area.
+- **The stand-in passes all 36** (`StandInContractTest`).
+- **The session and the account on Firebase pass the 11 asked of them** (`EmulatorContractTest`, `:core:accounts`), against the emulator suite: the seven of the session, the three of the account, and "a service that cannot be asked is said with its cause", by the four causes a real exchange can be made to give (no connection, a connection cut, a service that refuses, a request it calls wrong). The other 25 need the owner's page, the schedule, the requests to recite or a live, and wait for those.
 - Each promise is checked over a house of its own. One that does not hold is named with why, and the others are still checked.
 
 Beside it, for the stand-in (`:core:realtime`'s own tests): every state and answer of `NoService`; the stand-in's people, schedule, script, clock, slowness and lost connections; and a walk in which ten phones of every kind ask whatever comes to them, a few hundred times from a seed and over six seeds, while the script runs, with every value every flow gave held to what the documents say can be (never more than nine on the stage, nobody but the reciter heard while reciting, no place outside a running live, no chat text after the end, no phase that cannot follow the one before).
@@ -193,9 +286,9 @@ This page's own:
 
 ## Left for the pieces that follow
 
-- The real service behind the seam, with the providers' own sign-in (the map's version 6). The sheet of the sign-in is built over `Session` (version 5): with the stand-in, a press signs in one of its people.
+- ~~The real service behind the seam, with the providers' own sign-in (the map's version 6).~~ Built for the session and the account, on Android, with Google's sign-in ([The Android side](#the-android-side-the-session-and-the-account-on-firebase)). Left: the other five areas; Apple; the iPhone's side; the phone's messaging address, with the reminders; a listener, if a change must arrive within a second.
 - `signed_in` and the three `open_` properties as the session and the parts say them, which the tracking plan's owner reads first; and the last answer about what is open, kept for a phone with no connection.
-- ~~«ما نحفظه عنك»: the word kept on the phone that a role is held joins what that page lists.~~ Done with حسابي signed in (A9): a person who holds a role reads it under the line that stands in the switch's place ([screens/account.md](screens/account.md)). No published build writes it today, since none has a session.
+- ~~«ما نحفظه عنك»: the word kept on the phone that a role is held joins what that page lists.~~ Done with حسابي signed in (A9): a person who holds a role reads it under the line that stands in the switch's place ([screens/account.md](screens/account.md)). It is written from the first sign-in of a person who holds a role.
 - أسئلتي, «رأيك» and the announcement line: no interface here names them yet; each joins with its page (version 7 and the owner's page).
 - ~~The owner's page over `House`.~~ Its first part is built (26 December 2026; [screens/account.md](screens/account.md), "«إدارة البيت»"): the accounts, a person's role and the record, with nothing added to the seam. What it showed the seam lacks is in the map's points 54 to 56: the list of everyone comes whole, nothing tells a «مشرف أول» of a role changed elsewhere, and one person is asked for through the search. Opening and closing a part (`setPart`) has no screen yet.
 - The voice, and the live as the third sound.
