@@ -14,6 +14,7 @@ import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.patch
@@ -27,6 +28,7 @@ import io.ktor.http.isSuccess
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -51,6 +53,7 @@ internal const val PROJECT = "demo-albayt"
 private const val HOST = "127.0.0.1"
 private const val AUTH_PORT = 9109
 private const val STORE = "http://$HOST:8180/v1/projects/$PROJECT/databases/(default)/documents"
+private const val EMULATOR = "http://$HOST:8180/emulator/v1/projects/$PROJECT/databases/(default)"
 private const val AUTH = "http://$HOST:$AUTH_PORT/identitytoolkit.googleapis.com/v1/projects/$PROJECT"
 internal const val FUNCTIONS = "http://$HOST:5101/$PROJECT/${HttpFunctions.REGION}"
 
@@ -176,6 +179,17 @@ internal class EmulatorHouse(private val scope: CoroutineScope) : ContractWorld 
 
     /** The session, the account and the requests to recite have something real behind them. */
     override val areas: Set<Area> = setOf(Area.Session, Area.Account, Area.Requests)
+
+    init {
+        // A house begins with nothing in its database: what an earlier test left (a request that an owner of this
+        // one would be given to answer) is taken away, by the emulator's own way of emptying itself.
+        if (emulatorsAsked()) {
+            runBlocking {
+                val answer = http.delete("$EMULATOR/documents") { header(HttpHeaders.Authorization, ADMIN) }
+                check(answer.status.isSuccess()) { "the database was not emptied: ${answer.status}" }
+            }
+        }
+    }
 
     /**
      * No connection, a connection cut, a service that refuses, a request it calls wrong. The phone's own store
