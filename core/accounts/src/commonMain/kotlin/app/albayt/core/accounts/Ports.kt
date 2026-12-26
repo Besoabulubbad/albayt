@@ -1,0 +1,105 @@
+package app.albayt.core.accounts
+
+import app.albayt.core.common.Cause
+import app.albayt.core.realtime.Account
+import kotlinx.serialization.json.JsonObject
+
+// What the session and the account need of the phone and of Firebase, as four narrow things. The rules of this
+// module are written over them and name no library (`AccountsOnFirebase`); Android answers each with the library
+// that owns it (docs/specs/realtime.md, "The Android side"; ADR 0056). The iPhone answers them when its turn comes.
+
+/** What the provider's own sheet came back with. */
+internal sealed interface SheetAnswer {
+    /**
+     * The person chose an account. [idToken] is the provider's signed word for who they are, which only the
+     * service can check; [firstName] is the first name the provider gave, if it gave one.
+     */
+    class Chosen(val idToken: String, val firstName: String?) : SheetAnswer
+
+    /** The person closed the sheet. Nothing happened. */
+    data object Closed : SheetAnswer
+
+    /** This phone cannot show the sheet at all: it has nothing of the provider's to show it with. */
+    data object NoneHere : SheetAnswer
+
+    data class Failed(val cause: Cause) : SheetAnswer
+}
+
+/** Google's own sheet, where a person chooses the account they sign in with. */
+internal interface ProviderSheet {
+    suspend fun ask(): SheetAnswer
+
+    /**
+     * The provider forgets which account it last gave this app, so that the next sheet offers every account of the
+     * phone again. It is asked at every sign-out, and never fails: a provider that cannot be told is not waited for.
+     */
+    suspend fun forget()
+}
+
+/** What the service's own sign-in answered to the provider's word. */
+internal sealed interface Entered {
+    /** Signed in. [id] is the service's own id for the person, the key of their account. */
+    class As(val id: String) : Entered
+    data class Failed(val cause: Cause) : Entered
+}
+
+/** The sign-in's pass, which every request to a function carries. */
+internal sealed interface Pass {
+    /** [role] is the role the pass itself says its person holds (the claim), or null when it says none. */
+    class Held(val word: String, val role: String?) : Pass
+
+    /** The sign-in is no more: its person was deleted or closed by the service, or nobody is signed in. */
+    data object Ended : Pass
+    data class Failed(val cause: Cause) : Pass
+}
+
+/** The sign-in as the service's own library keeps it on this phone (Firebase Authentication). */
+internal interface SignIns {
+    /** The id of the sign-in this phone keeps from an earlier start, or null. Read without waiting. */
+    val kept: String?
+
+    /** Hands the provider's word to the service, which checks it with the provider. */
+    suspend fun enter(idToken: String): Entered
+
+    /** The pass as the phone holds it, or a new one when [renew] is asked or the old one has run out. */
+    suspend fun pass(renew: Boolean): Pass
+
+    /** Forgets the sign-in on this phone. It asks nobody and never fails. */
+    fun leave()
+}
+
+/** What a function answered. */
+internal sealed interface Asked {
+    class Done(val given: JsonObject) : Asked
+
+    /** The rules said no; [why] is their own word. */
+    class Refused(val why: String) : Asked
+
+    /**
+     * The function did not take the pass. [noAccount]: it said that whoever asks has no account any more, which is
+     * so when the account or its sign-in was deleted.
+     */
+    class Unknown(val noAccount: Boolean) : Asked
+    data class Failed(val cause: Cause) : Asked
+}
+
+/** The service's functions, asked as whoever holds [pass]. */
+internal fun interface Functions {
+    suspend fun ask(function: String, pass: String, asked: JsonObject): Asked
+}
+
+/**
+ * What the phone keeps of the session between two starts, in a small file of its own that the phone's backup
+ * leaves out: the account as the service last gave it, so that a person is signed in, and holds their role, from
+ * the app's first moment and with no connection; and whether the way in was last shown.
+ */
+internal interface KeptSession {
+    /** The account kept, or null when there is none or it cannot be read. */
+    fun account(): Account?
+
+    /** Keeps [account], or forgets it with null. False when the phone could not write it. */
+    fun keep(account: Account?): Boolean
+
+    /** Whether the way in was offered when the app last knew, so that the first frame of the next start is right. */
+    var wayIn: Boolean
+}

@@ -11,8 +11,12 @@ sealed interface SessionState {
      * Nobody is signed in. [offered] are the ways to sign in that this build has: a screen draws a button for each
      * and none besides, and with none it draws no way in at all, since "the app says only what is true of its
      * build" (ADR 0048).
+     *
+     * [onTrial]: the ways in are being tried, and are offered to this person because they asked for the app's
+     * early versions. A screen that offers them says so in one line (docs/specs/screens/account.md, "Who is
+     * offered the way in").
      */
-    data class SignedOut(val offered: Set<SignInProvider>) : SessionState
+    data class SignedOut(val offered: Set<SignInProvider>, val onTrial: Boolean = false) : SessionState
 
     /** The provider's own sheet is in front, or its answer is being checked. */
     data class SigningIn(val with: SignInProvider) : SessionState
