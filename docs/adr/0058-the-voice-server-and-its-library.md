@@ -72,7 +72,7 @@ It is **proposed** and not accepted: no real phone and no iPhone has been in a r
 - Good: the Mac carried nine speakers and fifty listeners for an hour at three quarters of one core.
 - Bad: about 16 MB more in the Android app. Nothing lighter carries a voice both ways.
 - Bad: a new place to fetch from, JitPack, for one library. It is held to one group; a copy of that library under our own control is the way out if JitPack ever fails.
-- Bad: the service must reach the server, and so must a listener outside the house: the Mac needs a public address with TLS in front of it. Not designed and not tried here; it is the next thing to decide.
+- Bad: the service must reach the server, and so must a listener outside the house: the Mac needs a public address with TLS in front of it. Not designed and not tried here; it is the next thing to decide. *Decided for the first tests by [ADR 0059](0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md): phones on the house's Wi-Fi, and the service's orders fetched by the Mac, so the service never needs to reach it.*
 - Bad: a live stops when the Mac sleeps, loses its Wi-Fi or its power. ADR 0036 and ADR 0054 accepted this for the trials and the first rehearsals.
 - Neutral: the server's log, at the level the trial used, holds each phone's address and model. It is raised or not kept before real people join.
 - **Accepted with these still owed** (the owner's hour with a real phone is done): a capture of what the Android library sends on a real network; the iPhone's side built and read the same way; the public address. And when accepted: `THIRD_PARTY.md` and the in-app «مصادر النص والصوت» name the libraries.
