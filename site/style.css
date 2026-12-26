@@ -1,0 +1,352 @@
+/*
+ * The public pages of «البيت». The colours, the type scale, the radii and the spaces are copied by value from
+ * design/v10/tokens.json (docs/specs/public-pages.md, "The look"); the site is outside the app and its design
+ * system, so it cannot name them. Sizes are in rem (a token's number over 16) so that the reader's own text size
+ * is followed. Nothing is loaded from another host, and there is no script.
+ */
+
+:root {
+  color-scheme: light dark;
+
+  /* color.*.light */
+  --bg: #ffffff;
+  --surface: #f2f2f0;
+  --line: #8a8a88;
+  --line-soft: #e2e2df;
+  --text: #0b0b0c;
+  --text-muted: #5f5f5c;
+  --accent: #f2b705;
+  --on-accent: #0b0b0c;
+  --accent-ink: #0b0b0c;
+  --accent-tint: #fcefc2;
+  --on-accent-tint: #5a4300;
+
+  /* space.* and space.roles.* */
+  --s4: 0.25rem;
+  --s8: 0.5rem;
+  --s12: 0.75rem;
+  --s16: 1rem;
+  --s24: 1.5rem;
+  --s32: 2rem;
+  --s48: 3rem;
+  --gutter: 1rem;
+
+  /* radius.* */
+  --r-option: 1rem;
+  --r-card: 1.25rem;
+  --r-pill: 999px;
+
+  /* size.columnMaxWidth, size.minWidth, size.tapTarget, border.hairline */
+  --column: 35rem;
+  --min-width: 20rem;
+  --tap: 3rem;
+  --hairline: 1px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* color.*.dark */
+    --bg: #0b0b0c;
+    --surface: #1a1a1c;
+    --line: #6b6b6d;
+    --line-soft: #2a2a2c;
+    --text: #f2f2f0;
+    --text-muted: #a0a09c;
+    --accent: #ffd43b;
+    --on-accent: #0b0b0c;
+    --accent-ink: #ffd43b;
+    --accent-tint: #3a3110;
+    --on-accent-tint: #ffe89a;
+  }
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-width: var(--min-width);
+  background: var(--bg);
+  color: var(--text);
+  /* font.ui is IBM Plex Sans Arabic. The site ships no font file: it is used where the reader has it, and the
+     reader's own font is used where not. */
+  font-family: "IBM Plex Sans Arabic", system-ui, -apple-system, "Segoe UI", "Noto Sans Arabic", "Geeza Pro",
+    Tahoma, sans-serif;
+  /* type.body */
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1.6;
+  overflow-wrap: break-word;
+}
+
+.column {
+  max-width: var(--column);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* The head: the name, and the way to the page's other language. */
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s12);
+  min-height: 3.5rem; /* measure.topBar */
+  padding-block: var(--s8);
+  border-block-end: var(--hairline) solid var(--line-soft);
+}
+
+.head .name {
+  /* type.title */
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.head .other {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding-inline: var(--s12);
+  /* type.label */
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+main {
+  padding-block: var(--s24) var(--s48);
+}
+
+h1 {
+  /* type.display */
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 1.3;
+  margin: 0 0 var(--s8);
+}
+
+h2 {
+  /* type.title */
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.35;
+  margin: var(--s32) 0 var(--s8);
+}
+
+h3 {
+  /* type.subhead */
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.5;
+  margin: var(--s16) 0 var(--s4);
+}
+
+p {
+  margin: 0 0 var(--s12);
+}
+
+ul,
+ol {
+  margin: 0 0 var(--s12);
+  padding-inline-start: 1.25rem;
+}
+
+li {
+  margin-block-end: var(--s8);
+}
+
+li > ul {
+  margin-block-start: var(--s8);
+}
+
+strong {
+  font-weight: 500;
+}
+
+/* colorNotes.accentInk: words that carry the accent are black in light and yellow in dark, never yellow on white. */
+a {
+  color: var(--accent-ink);
+  text-decoration: underline;
+  text-decoration-thickness: var(--hairline);
+  text-underline-offset: 0.2em;
+}
+
+a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--s4);
+}
+
+/* A line of meta under the title: the page's date. type.meta */
+.meta {
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+  margin-block-end: var(--s24);
+}
+
+/* The short answer at the top of a page. */
+.lead {
+  background: var(--surface);
+  border-radius: var(--r-card);
+  padding: var(--s12) var(--s16);
+  margin-block-end: var(--s24);
+}
+
+.lead > :last-child {
+  margin-block-end: 0;
+}
+
+/* What is not built yet, said as such. colors accentTint and onAccentTint. */
+.later {
+  background: var(--accent-tint);
+  color: var(--on-accent-tint);
+  border-radius: var(--r-option);
+  padding: var(--s12) var(--s16);
+  margin-block-end: var(--s12);
+}
+
+.later > :last-child {
+  margin-block-end: 0;
+}
+
+.later a {
+  color: inherit;
+}
+
+/* The page's own list of its parts. */
+.parts {
+  list-style: none;
+  padding: 0;
+  margin-block-end: var(--s24);
+  border-block-start: var(--hairline) solid var(--line-soft);
+}
+
+.parts li {
+  margin: 0;
+  border-block-end: var(--hairline) solid var(--line-soft);
+}
+
+.parts a {
+  display: flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding-block: var(--s8);
+  text-decoration: none;
+  color: var(--text);
+}
+
+/* The rows of the first page: one way out each. measure.rowTall, radius.card */
+.rows {
+  list-style: none;
+  padding: 0;
+  margin: var(--s24) 0;
+  display: grid;
+  gap: var(--s8);
+}
+
+.rows li {
+  margin: 0;
+}
+
+.rows a {
+  display: block;
+  min-height: 3.5rem;
+  padding: var(--s12) var(--s16);
+  background: var(--surface);
+  border-radius: var(--r-card);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.rows .what {
+  display: block;
+  font-weight: 500;
+}
+
+.rows .about {
+  display: block;
+  /* type.meta */
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* The app's own words, quoted as it says them. */
+.said {
+  list-style: none;
+  padding: 0;
+  border: var(--hairline) solid var(--line-soft);
+  border-radius: var(--r-card);
+}
+
+.said li {
+  margin: 0;
+  padding: var(--s8) var(--s16);
+  border-block-end: var(--hairline) solid var(--line-soft);
+}
+
+.said li:last-child {
+  border-block-end: 0;
+}
+
+.said .more {
+  display: block;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* An Arabic name inside an English line keeps its own direction. */
+[lang="ar"] {
+  unicode-bidi: isolate;
+}
+
+.foot {
+  border-block-start: var(--hairline) solid var(--line-soft);
+  padding-block: var(--s16) var(--s32);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.foot a {
+  color: inherit;
+}
+
+.foot ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s4) var(--s16);
+}
+
+.foot li {
+  margin: 0;
+}
+
+.foot li a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+}
+
+@media print {
+  .head .other,
+  .parts {
+    display: none;
+  }
+}
