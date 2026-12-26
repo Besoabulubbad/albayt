@@ -1,31 +1,32 @@
 # Where the work stands
 
-**Updated 26 December 2026.** This page says what is being done now, what comes next, and what is left. It is changed with every version ([the working rhythm](docs/guides/working-rhythm.md)), so it is never more than one version behind. Why and in what order is in [the plan](docs/plan.md).
+**Updated 27 December 2026.** This page says what is being done now, what comes next, and what is left. It is changed with every version ([the working rhythm](docs/guides/working-rhythm.md)), so it is never more than one version behind. Why and in what order is in [the plan](docs/plan.md).
 
 البيت is being built to its final version, design v10: قُرآن as a place to read and research, ذِكر with a Quran radio and one live room, the moon and حسابي, for Android and iPhone together.
 
 ## Now
 
-**Version 0.17.0 is the newest early version** (26 December 2026). One thing, for a signed-in person on early versions:
+**Version 0.18.0 is the newest early version** (27 December 2026; the owner, going to sleep: "I want to see a build when I wake up. Screens and rules of course."). For a signed-in person on early versions, ذِكر's live part is real:
+
+- **The lives' schedule is the service's** (ADR 0054, amended). ذِكر shows the next live and the week's, on the phone's own clock; the schedule is asked again when the page comes on screen and with each minute.
+- **«ذكّرني»** is kept with the account, and the phone is sent a notice ten minutes before the live's hour and again when it begins. The notice names the live and its reciter and no ayah. Where the phone does not let the app notify, the page asks first and says plainly when a reminder is kept but cannot reach this phone.
+- **«بث جديد»: a «قارئ» and an owner set a live** from a line on ذِكر: what is recited (a hizb, a juz or a surah), a title, the day and hour on their own clock, and whether it repeats. They change it and cancel it. A button that is held repeats, so the last surah is seconds away. With «أيام محددة» the live's own day is always one of its days (engineering's ruling).
+- **Nothing begins a live yet.** The page says so in one line: beginning one comes with its sound.
+- **«ما نحفظه عنك» and [the public page](https://besoabulubbad.github.io/albayt/privacy/)** say what a reminder and a live that was set keep, and when each is deleted. The schedule is kept where only the service reads it; a person who is not signed in is sent nothing and sees no schedule.
+
+**Behind it, in the project's Firebase:** the functions `account`, `house` and `tick` were deployed again (27 December); the database's rules and index did not change.
+
+**Not verified, and only phones can:** a reminder arriving on a real phone; «بث جديد» on the real service (it was driven on an emulator over the stand-in, and against the emulator suite); and what 0.17.0 lists below.
+
+**Not in the app, the same night:** the owner tried the voice server with his own phone and accepted its library for the app ([ADR 0058](docs/adr/0058-the-voice-server-and-its-library.md)); the first voice is for phones on his Wi-Fi ([ADR 0059](docs/adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md)). The voice module, the tracking rules and the listener's page are being built.
+
+Before it, **version 0.17.0** (26 December 2026). One thing, for a signed-in person on early versions:
 
 - **A phone is told of its person's account** (ADR 0054; the owner: "We need something nice", and of the point it raised: "1, and do push notification for those and for newer updates"). A notice when a request to recite is answered, when there is a new message in its conversation, when a new request arrives (to those who answer), and when a role is given. A role taken shows nothing. A notice names no other person and quotes no message; a tap opens its page. The app asks to notify once, after the first request is sent, and «أخبار حسابك» in الإعدادات turns it off, which takes the phone's address back from the service at once.
 - **What that keeps, said plainly.** For a signed-in person who lets the app notify, the install's own number is kept with the account, since nothing else addresses one phone. It is the number Google knows the install by, also for its counts. We join nothing and are shown nothing that would. «ما نحفظه عنك» and [the public page](https://besoabulubbad.github.io/albayt/privacy/) say so; the owner chose this over counting nothing on such a phone.
 - **«ما نحفظه عنك» lists only what is kept today,** and says the five things that remain after an account is deleted.
 
 **Not verified, and only phones can:** that a notice arrives; that the word of a new version still arrives now that the app registers by the install's number.
-
-Before it, the same day, **version 0.16.0** (the owner, leaving for some hours: "I would like to see another update before the live. Chose them wisely"). For a person on early versions who has signed in:
-
-- **«إدارة البيت», for real** (O1 to O5), for an owner and a «مشرف أول»: the accounts and their search, a person's account, a role given and taken with its question, the record of changes. Asked of the service in Belgium; what a «مشرف أول» may not see (an email) the service does not send.
-- **«اطلب أن تتلو»** (ADR 0054; the owner asked for it in his own words). A member writes a request: what they would like to recite and for whom, what they look for in reciting here, what they have recited for others, and the days and hours that suit them. The draft stays on the phone until it is sent. Then its states (sent, in conversation, accepted, declined, taken back), a conversation in text with whoever answers, and for those «طلبات التلاوة» in «إدارة البيت» with «اقبل» and «اعتذر». **Not in it:** the private room to hear the person (it needs the voice), and a push when an answer comes: the page says that an answer is found when the app is opened.
-- **The app names no riwayah** (the owner, the same day): not in the request, not in the radio's row, nowhere a person reads.
-- **After the app updates itself, the way back stays.** On phones where Android does not open the app again, «اكتمل تحديث البيت» waits in the notifications until it is seen. Two causes were found and mended: the new version's own check cleared it within a second, and Android's own clearing could land just after it.
-
-**Also in 0.16.0, from 0.15.0, which went to early versions the same day:** sign-in by Google on trial (only with «النسخ المبكرة» on), «احذف حسابي», the truer «ما نحفظه عنك», and a write the person asked for outliving its page (29 of 31 writes tried could be lost when the page closed at once).
-
-**The owner signed in for real with 0.15.0** on his phone and is the top owner by the server's own list. That is the first proof on a device of Google's sheet, the functions in Belgium, the database and its rules.
-
-**Not verified for 0.16.0, and only a phone can:** «إدارة البيت» on the real service; two real accounts talking in a request; the notice after an update on a Samsung phone.
 
 **Not for everyone yet:** it waits for the owner's word. Everyone is on 0.14.1, which still has the writes that can be lost.
 
