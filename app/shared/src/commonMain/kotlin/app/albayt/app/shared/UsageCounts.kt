@@ -38,6 +38,10 @@ import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.DownloadsKey
 import app.albayt.core.navigation.HomeKey
+import app.albayt.core.navigation.HouseAccountsKey
+import app.albayt.core.navigation.HouseKey
+import app.albayt.core.navigation.HousePersonKey
+import app.albayt.core.navigation.HouseRecordKey
 import app.albayt.core.navigation.MoonCrescentKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.MoonMomentsKey
@@ -67,12 +71,15 @@ import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
 /**
- * The name each screen is counted under (tracking plan, rule 9). Every screen has one: a screen added to the app
- * without a name here does not compile, so none is left unmeasured by accident. Only the name is counted, never
- * what the screen was opened with (a page, a verse, the words of a search).
+ * The name each screen is counted under (tracking plan, rule 9). Every screen has a line here: a screen added to the
+ * app without one does not compile, so none is left unmeasured by accident. Only the name is counted, never what the
+ * screen was opened with (a page, a verse, the words of a search).
+ *
+ * Null for the screens only an owner or a «مشرف أول» sees: they "have no `screen_name`: nothing is sent from them"
+ * (tracking plan, "Parameter values"; rule 6).
  */
 @Suppress("CyclomaticComplexMethod") // one line for each screen: the list is the point
-internal fun screenName(key: AppNavKey): ScreenName = when (key) {
+internal fun screenName(key: AppNavKey): ScreenName? = when (key) {
     HomeKey -> ScreenName.Main
     MoonKey -> ScreenName.Moon
     MoonMonthKey -> ScreenName.MoonMonth
@@ -88,6 +95,8 @@ internal fun screenName(key: AppNavKey): ScreenName = when (key) {
     SignInKey -> ScreenName.SignIn
     PictureKey -> ScreenName.Picture
     RulesKey -> ScreenName.Rules
+    // «إدارة البيت» and its pages (O2 to O5): no name, and nothing is sent from them.
+    HouseKey, HouseAccountsKey, is HousePersonKey, HouseRecordKey -> null
     SettingsKey -> ScreenName.Settings
     // The pages of الإعدادات, each also opened from its own place: the door says which way was taken.
     SettingsAppearanceKey -> ScreenName.AppearanceSettings
@@ -132,17 +141,23 @@ internal class ScreenViews(private val analytics: Analytics) {
         if (stack == before) return
         val top = stack.lastOrNull() as? AppNavKey ?: return
         val last = before.lastOrNull() as? AppNavKey
-        val entry = door
         val back = stack.size < before.size && before.take(stack.size) == stack
-        analytics.log(
-            when {
-                entry != null -> AnalyticsEvent.ScreenView(screenName(top), entry)
-                last == null -> AnalyticsEvent.ScreenView(screenName(top), Entry.Launch)
-                back -> AnalyticsEvent.ScreenView(screenName(top), Entry.Back)
-                else -> AnalyticsEvent.ScreenView(screenName(top), screenName(last))
-            },
-        )
         before = stack.toList()
+        view(top, last, back, door)?.let(analytics::log)
+    }
+
+    /**
+     * The count of [top] coming to the front after [last], or null where nothing is counted: a screen with no name,
+     * and a step whose door would be one (the screens only an owner or a «مشرف أول» sees).
+     */
+    private fun view(top: AppNavKey, last: AppNavKey?, back: Boolean, entry: Entry?): AnalyticsEvent.ScreenView? {
+        val name = screenName(top) ?: return null
+        return when {
+            entry != null -> AnalyticsEvent.ScreenView(name, entry)
+            last == null -> AnalyticsEvent.ScreenView(name, Entry.Launch)
+            back -> AnalyticsEvent.ScreenView(name, Entry.Back)
+            else -> screenName(last)?.let { AnalyticsEvent.ScreenView(name, it) }
+        }
     }
 }
 

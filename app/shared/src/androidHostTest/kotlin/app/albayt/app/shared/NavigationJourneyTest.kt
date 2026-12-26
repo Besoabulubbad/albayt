@@ -215,7 +215,7 @@ class NavigationJourneyTest {
         see(TEXT_FORM_NOTE)
         tap("نص بلا تشكيل")
         val settings = GlobalContext.get().get<AppSettings>()
-        compose.waitUntil(WAIT) { runBlocking { settings.textForm.first() } == TextForm.Bare }
+        compose.until(WAIT) { runBlocking { settings.textForm.first() } == TextForm.Bare }
         // Back returns to the index, where it was opened from, with the menu closed behind it.
         back()
         see(FIRST_SURAH)
@@ -239,9 +239,9 @@ class NavigationJourneyTest {
         tap(LOOK)
         tap("داكن")
         val settings = GlobalContext.get().get<AppSettings>()
-        compose.waitUntil(WAIT) { runBlocking { settings.look.first().appearance } == Appearance.Dark }
+        compose.until(WAIT) { runBlocking { settings.look.first().appearance } == Appearance.Dark }
         tap("حسب الجهاز")
-        compose.waitUntil(WAIT) { runBlocking { settings.look.first().appearance } == Appearance.System }
+        compose.until(WAIT) { runBlocking { settings.look.first().appearance } == Appearance.System }
     }
 
     @Test
@@ -299,6 +299,9 @@ class NavigationJourneyTest {
         // The privacy row's line names what is on the phone and what is counted, and no name or question.
         see("ما على هاتفك ، وما نعدّه")
         absent("اسمك ، وأسئلتك ، وما نعدّه")
+        // No row on top: «إدارة البيت» is an owner's and «الأدوار» a «مشرف أول»'s, and a build with no service has
+        // neither (`OwnersPageJourneyTest` walks the pages behind them with the stand-in bound).
+        listOf("إدارة البيت", "الأدوار", "الأدوار ، سجل التغييرات", "دور المشرف ، ودور القارئ").forEach(::absent)
         compose.onNodeWithText("ما نحفظه عنك").performScrollTo().performClick()
         see("على هاتفك")
         listOf("عندنا", "الاسم الذي يراه الناس", "رقم حسابك", "لا نعدّ استخدامك ، لأن لك دورًا في البيت.")

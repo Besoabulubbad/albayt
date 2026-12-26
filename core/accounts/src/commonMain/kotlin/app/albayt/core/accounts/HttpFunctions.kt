@@ -27,7 +27,7 @@ import kotlin.time.Duration.Companion.seconds
  * `forgetInstall` already are: `{"data":{…}}` goes out with the sign-in's pass in `Authorization`, and
  * `{"result":{…}}` or `{"error":{"status":…,"message":…}}` comes back
  * (https://firebase.google.com/docs/functions/callable-reference). So no functions library of Firebase's is in the
- * app, and a request carries exactly these two things and nothing the app did not put there (ADR 0056).
+ * app, and a request carries exactly these two things and nothing the app did not put there (ADR 0057).
  *
  * [base] is where the functions are, without a last slash: the function's name is added to it.
  *

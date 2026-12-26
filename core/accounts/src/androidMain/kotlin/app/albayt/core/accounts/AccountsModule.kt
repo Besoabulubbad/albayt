@@ -18,7 +18,7 @@ import org.koin.core.scope.Scope
 
 /**
  * The session and the person's own account on Firebase, in place of "no service" (docs/specs/realtime.md, "What is
- * bound"; ADR 0054, ADR 0056). It is given after the app's own modules, by the build that has the service.
+ * bound"; ADR 0054, ADR 0057). It is given after the app's own modules, by the build that has the service.
  *
  * **Null when this build has no sign-in,** and the app is then bound to nothing, as before: a build that was not
  * given the app's Firebase settings, or whose settings hold no web client for Google's sheet to answer to. Neither

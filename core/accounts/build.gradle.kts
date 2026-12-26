@@ -16,7 +16,7 @@ kotlin {
             implementation(project(":core:live"))
             implementation(project(":core:common")) // a failure is one of the nine causes
             implementation(libs.kotlinx.coroutines.core)
-            // The functions are asked with the callable protocol over the app's own HTTP client (ADR 0056): no
+            // The functions are asked with the callable protocol over the app's own HTTP client (ADR 0057): no
             // functions library of Firebase's is added.
             implementation(libs.ktor.client.core)
             implementation(libs.ktor.http)
@@ -24,11 +24,11 @@ kotlin {
             implementation(libs.kotlinx.serialization.json)
         }
         androidMain.dependencies {
-            // Firebase Authentication, at the version the pinned list holds together (ADR 0048, ADR 0056).
+            // Firebase Authentication, at the version the pinned list holds together (ADR 0048, ADR 0057).
             implementation(project.dependencies.platform(libs.firebase.bom))
             implementation(libs.firebase.auth)
             implementation(libs.firebase.common) // FirebaseApp: is Firebase there at all, and the project's id
-            // Google's sheet (ADR 0056): Credential Manager, its Play services side for phones before Android 14,
+            // Google's sheet (ADR 0057): Credential Manager, its Play services side for phones before Android 14,
             // and the library that reads Google's answer.
             implementation(libs.androidx.credentials)
             runtimeOnly(libs.androidx.credentials.playServicesAuth)

@@ -62,6 +62,28 @@ sealed interface MoonPageKey : AppNavKey
 @Serializable data object RulesKey : AppNavKey
 
 /**
+ * «إدارة البيت» (O2): the owners' page, opened from the row on top of الإعدادات that only an owner has. The service
+ * says whom it is for; the page shows nothing to anyone else.
+ */
+@Serializable data object HouseKey : AppNavKey
+
+/**
+ * The accounts: «الحسابات» for an owner (O3), who has the list of everyone, and «الأدوار» for a «مشرف أول» (O3b), who
+ * has no list and finds one person at a time. One page; the service says which of the two it is.
+ */
+@Serializable data object HouseAccountsKey : AppNavKey
+
+/**
+ * «حساب» (O4, O4c): one person's account as an owner or a «مشرف أول» may see it, with the role given and taken.
+ * [number] is the account's own number, the eight digits its person can read and send; the key holds nothing else of
+ * the person, and the page asks the service for the rest.
+ */
+@Serializable data class HousePersonKey(val number: String) : AppNavKey
+
+/** «سجل التغييرات» (O5): who gave or took which role, newest first. The owners' alone. */
+@Serializable data object HouseRecordKey : AppNavKey
+
+/**
  * الإعدادات (A3): a short list of rows, each of which opens the page of one place's settings, with the update's row
  * (U7) under them (owner, 26 December 2026).
  */

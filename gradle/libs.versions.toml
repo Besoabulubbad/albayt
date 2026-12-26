@@ -32,7 +32,7 @@ detekt = "1.23.8"
 firebaseBom = "35.3.0"
 firebaseCrashlyticsPlugin = "3.0.8"
 googleServices = "4.6.0"
-# The sign-in sheet (ADR 0056): Android's Credential Manager, its Play services side, and Google's id library.
+# The sign-in sheet (ADR 0057): Android's Credential Manager, its Play services side, and Google's id library.
 credentials = "1.6.0"
 googleid = "1.2.1"
 detektCompose = "0.7.0"
@@ -117,7 +117,7 @@ firebase-crashlytics = { module = "com.google.firebase:firebase-crashlytics" }
 firebase-installations = { module = "com.google.firebase:firebase-installations" }
 firebase-messaging = { module = "com.google.firebase:firebase-messaging" }
 firebase-common = { module = "com.google.firebase:firebase-common" }
-# Accounts (ADR 0054, ADR 0056): the sign-in, on Android. Its version is the pinned list's (firebase-bom).
+# Accounts (ADR 0054, ADR 0057): the sign-in, on Android. Its version is the pinned list's (firebase-bom).
 firebase-auth = { module = "com.google.firebase:firebase-auth" }
 androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
 androidx-credentials-playServicesAuth = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }

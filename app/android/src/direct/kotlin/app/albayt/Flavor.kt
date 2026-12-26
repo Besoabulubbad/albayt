@@ -14,7 +14,7 @@ import org.koin.core.module.Module
  * published addresses; a developer's build has none and updates nothing, unless a trial names them
  * (`albayt.updateFeed`, `albayt.updateFeedEarly`).
  *
- * It is also the app a person can sign in to, while the sign-in is being tried (ADR 0056;
+ * It is also the app a person can sign in to, while the sign-in is being tried (ADR 0057;
  * docs/specs/screens/account.md, "Who is offered the way in"): the session and the person's own account on Firebase
  * take the place of "no service", in a build that was given the app's Firebase settings with the sign-in's client in
  * them. The way in is offered only to a person who turned «النسخ المبكرة» on, and that switch is this app's alone.

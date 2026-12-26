@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import * as rules from "../rules/albayt-rules.mjs";
 import { address, allText, call, did, empty, look, member, personal, put, refusal } from "./world.ts";
-import { renew, said, signIn, signInKept, token } from "./world.ts";
+import { phoneGets, phoneReads, renew, said, signIn, signInKept, token } from "./world.ts";
 
 before(empty);
 after(empty);
@@ -178,18 +178,47 @@ test("the owners' list names the top owner and an owner at their sign-in, and no
   assert.equal(((await did("account", owner.token, { ask: "enter" })).account as { role: string }).role, "Owner");
 });
 
-test("no email and no full name is in any document of the database but the owners' list", async () => {
+test("the provider's full name is kept with the account, follows the provider, and is read by its person alone", async (t) => {
+  const person = await signIn({ fullName: "  Maryam   Bint Ahmad " });
+  await did("account", person.token, { ask: "enter" });
+  const kept = (await look(`accounts/${person.id}`)) as Record<string, unknown>;
+  assert.equal(kept.fullName, "Maryam Bint Ahmad", "kept as the rules keep any name");
+  assert.equal(kept.fullNameKey, "maryam bint ahmad");
+  // Its person reads it in their own record, under the database's rules; nobody else reads that record.
+  assert.equal(((await phoneGets(`accounts/${person.id}`, person.token)) as Record<string, unknown>).fullName, "Maryam Bint Ahmad");
+  const other = await member();
+  assert.equal(await phoneReads(`accounts/${person.id}`, other.token), 403);
+  assert.equal(await phoneReads(`accounts/${person.id}`, null), 403);
+  // What the person is answered of their own account is what the seam's account holds: the name people see.
+  const entered = await did("account", person.token, { ask: "enter" });
+  assert.deepEqual(Object.keys(entered.account as object).sort(), ["name", "number", "picture", "role", "since"]);
+  assert.deepEqual(await look(`accounts/${person.id}`), kept, "a second request changes nothing");
+  // The provider changed the name: the next request after a sign-in keeps the new one.
+  const again = await signIn({ sub: person.sub, email: person.email, fullName: "Maryam Al-Ahmad" });
+  assert.equal(again.id, person.id);
+  // Firebase's own profile keeps the first name it was given; the provider's part of the sign-in has the new one.
+  const signedIn = (await signInKept(person.id)) as { displayName?: string; providerUserInfo: { displayName?: string }[] };
+  assert.equal(signedIn.providerUserInfo[0].displayName, "Maryam Al-Ahmad");
+  const followed = signedIn.displayName?.trim().replace(/\s+/g, " ") === "Maryam Al-Ahmad";
+  t.diagnostic(`after the provider changed the name, the profile's own name ${followed ? "followed it" : "did not follow it"}`);
+  await did("account", again.token, { ask: "enter" });
+  const now = (await look(`accounts/${person.id}`)) as Record<string, unknown>;
+  assert.deepEqual([now.fullName, now.fullNameKey], ["Maryam Al-Ahmad", "maryam al-ahmad"]);
+  assert.deepEqual({ ...now, fullName: 0, fullNameKey: 0 }, { ...kept, fullName: 0, fullNameKey: 0 }, "and nothing else");
+  personal("Maryam Bint Ahmad", "Maryam Al-Ahmad");
+});
+
+test("no email is in any document but the owners' list, and a full name is in its own person's record alone", async () => {
   const person = await member({ email: "found-nowhere@example.com", fullName: "Found Nowhere Atall" });
   await did("account", person.token, { ask: "name", name: "اسم ظاهر" });
   const everything = await (await import("./world.ts")).everything();
   for (const [path, fields] of everything) {
     const text = JSON.stringify(fields);
-    if (path === "private/owners") continue;
-    assert.ok(!text.includes("@example.com"), `${path} holds an email`);
-    assert.ok(!text.includes("Found Nowhere"), `${path} holds a full name`);
+    if (path !== "private/owners") assert.ok(!text.includes("@example.com"), `${path} holds an email`);
+    if (path !== `accounts/${person.id}`) assert.ok(!text.toLowerCase().includes("found nowhere"), `${path} holds a full name`);
     assert.ok(!text.includes("/photos/"), `${path} holds a photo's address`);
   }
-  assert.ok((await allText()).includes(person.id));
+  assert.equal((everything.get(`accounts/${person.id}`) as Record<string, unknown>).fullName, "Found Nowhere Atall");
 });
 
 test("with no sign-in every ask needs an account, and nothing is read", async () => {

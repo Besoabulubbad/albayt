@@ -96,7 +96,7 @@ class ArchitectureTest {
     }
 
     /**
-     * The service is behind the seam (docs/specs/realtime.md; ADR 0054, ADR 0056): the sign-in's libraries, and
+     * The service is behind the seam (docs/specs/realtime.md; ADR 0054, ADR 0057): the sign-in's libraries, and
      * the module that holds them, are named by that module and by the Android shell that binds it. A feature and
      * the app's own rules (`core:domain`) are handed the seam's interfaces and learn nothing of Firebase.
      */
@@ -347,7 +347,7 @@ class ArchitectureTest {
         val MATERIAL_PACKAGES = listOf("androidx.compose.material3", "androidx.compose.material.")
         const val ACCOUNTS = "app.albayt.core.accounts."
 
-        /** Firebase Authentication, Android's Credential Manager and Google's id library (ADR 0056). */
+        /** Firebase Authentication, Android's Credential Manager and Google's id library (ADR 0057). */
         val SIGN_IN_LIBRARIES = listOf(
             "com.google.firebase.auth",
             "androidx.credentials",

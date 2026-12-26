@@ -72,7 +72,8 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0053](0053-the-work-serves-its-community-and-is-used-with-our-word.md) | The work serves its community, and any other use of it is with our word: PolyForm Strict 1.0.0 | accepted | 2026-12-25 |
 | [0054](0054-accounts-roles-and-live-reminders-on-firebase.md) | Accounts, roles and the live's reminders live in Firebase; the voice server stays on the owner's Mac; a person can ask to become a reciter | accepted | 2026-12-26 |
 | [0055](0055-the-lives-rules-run-inside-the-functions-as-javascript.md) | The live's rules run inside the functions as JavaScript, compiled from the same Kotlin | accepted | 2026-12-26 |
-| [0056](0056-the-sign-ins-libraries-on-android.md) | The sign-in's libraries on Android (Firebase Authentication, Credential Manager, Google's id library), what each sends, and the two left out | accepted | 2026-12-26 |
+| [0056](0056-the-providers-full-name-is-kept-with-the-account.md) | The provider's full name is kept with the account, so that a search finds it | accepted | 2026-12-26 |
+| [0057](0057-the-sign-ins-libraries-on-android.md) | The sign-in's libraries on Android (Firebase Authentication, Credential Manager, Google's id library), what each sends, and the two left out | accepted | 2026-12-26 |
 
 ## How these were decided
 

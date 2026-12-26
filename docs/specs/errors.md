@@ -222,7 +222,7 @@ The update is the one part of the app that already names its causes: `UpdateFail
 
 ### K. حسابي, الإعدادات and the usage counts
 
-Sign-in, the name people see, the picture and signing out are built over the stand-in for the service (26 December 2026; rows K5 to K8), and no published build shows them. «رأيك», «أسئلتي», the blocked list and «احذف حسابي» are not built; their failures are written when their pages are (stage 5). What those pages will be handed is fixed since 26 December 2026 by the seam to the service ([realtime.md](realtime.md)): every request answers as done, as refused with the rules' own reason, or as failed with one of the nine causes, so a refusal is never said in a failure's words and a cause is never guessed. A service that does not answer is `service`; a phone with no connection is `offline`; a request the app should not have sent is `unexpected`.
+Sign-in, the name people see, the picture and signing out are built over the stand-in for the service (26 December 2026; rows K5 to K8), and so is the owner's page (rows K9 to K12); no published build shows them. «رأيك», «أسئلتي», the blocked list and «احذف حسابي» are not built; their failures are written when their pages are (stage 5). What those pages will be handed is fixed since 26 December 2026 by the seam to the service ([realtime.md](realtime.md)): every request answers as done, as refused with the rules' own reason, or as failed with one of the nine causes, so a refusal is never said in a failure's words and a cause is never guessed. A service that does not answer is `service`; a phone with no connection is `offline`; a request the app should not have sent is `unexpected`.
 
 | # | Where | What fails, and how the code learns of it | The person sees today | Try again | Recorded today | Marks |
 |---|---|---|---|---|---|---|
@@ -234,6 +234,10 @@ Sign-in, the name people see, the picture and signing out are built over the sta
 | K6 | `AccountViewModel.kt` `saveName`: `OwnAccount.setName` | The name people see cannot be kept, after a first sign-in or from «عدّل»: any of the causes of K5 | The name's sheet stays with what was typed, and under the field «تعذّر الحفظ» with the cause's line. A name the service does not take is a refusal, not a failure: it is said as the field's fault | «أعد المحاولة», or the sheet's own button | Nothing | |
 | K7 | `feature/account/PictureViewModel.kt` `choose`: `OwnAccount.setPicture` | A chosen picture cannot be kept | The ring returns to the picture the account keeps, and a line at the page's foot says «تعذّر الحفظ» with the cause's line | «أعد المحاولة», the same picture again; or another press | Nothing | |
 | K8 | `AccountViewModel.kt` `answerLeave`: `Session.signOut` | The phone cannot sign out | The question stays, with «تعذّر الخروج» and the cause's line; the person is still signed in | «أعد المحاولة», or «خروج» again | Nothing | |
+| K9 | `feature/account/HouseViewModel.kt` `count`: `House.everyone` | The accounts cannot be counted for the row «الحسابات والأدوار» of «إدارة البيت»: any of the causes of K5 | The row says «تعذّر العدّ» with the cause's line; a count that was known before stays. The row still opens the accounts (K10) | By itself, each time the page comes back to the front; and the accounts' own «أعد المحاولة» | Nothing: a person who holds a role is never counted | |
+| K10 | `feature/account/AccountsViewModel.kt` `ask`: `House.everyone`, `House.find` | The list of everyone, or a search for a person, cannot be asked | «تعذّر عرض الحسابات» with the cause's line, and what was typed stays in the field. A list that was only being asked again stays as it was, and nothing is said | «أعد المحاولة», the same words again | Nothing | |
+| K11 | `feature/account/PersonViewModel.kt` `load`: `House.find` | A person's page cannot ask who its person is | «تعذّر فتح الحساب» with the cause's line. An account that is no longer there is not a failure: «لم يعد هذا الحساب موجودًا», with the way back | «أعد المحاولة» | Nothing | |
+| K12 | `PersonViewModel.kt` `give`, `answer`: `House.setRole` | A role cannot be given or taken | The role shown stays the service's. «تعذّر الحفظ» with the cause's line: under the options for a role given, in the question for one taken, which stays open. A refusal is not a failure: it is said in the rules' own sentence, and a role that is none (a fault of the app) as the unexpected cause | «أعد المحاولة», the same role again; in the question, its own button | Nothing | |
 
 ### L. ذِكر, the radio and the live
 
@@ -245,7 +249,7 @@ Sign-in, the name people see, the picture and signing out are built over the sta
 
 ### What part 1 adds up to
 
-Counted from the tables above: **108 places**. Of them **33 are swallowed** (S), and one more is quiet (B9: recorded, and the person told nothing). **43 say one generic or untrue sentence** (G or U: 27 generic, 24 untrue, 8 both). **8 have no way to try again** (N). **5 can lose what the person made or chose** (L). **19 close the app** (C). 20 carry no mark: the app already answers them truly, or nothing can fail there.
+Counted from the tables above: **112 places**. Of them **33 are swallowed** (S), and one more is quiet (B9: recorded, and the person told nothing). **43 say one generic or untrue sentence** (G or U: 27 generic, 24 untrue, 8 both). **8 have no way to try again** (N). **5 can lose what the person made or chose** (L). **19 close the app** (C). 24 carry no mark: the app already answers them truly, or nothing can fail there.
 
 The five worst, by what they cost a person:
 

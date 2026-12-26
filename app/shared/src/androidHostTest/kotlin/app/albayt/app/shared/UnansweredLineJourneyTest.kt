@@ -88,7 +88,7 @@ class UnansweredLineJourneyTest {
             see("افحص الآن")
             // A second failure while the line stands takes its place: one line, never two.
             tap("افحص الآن")
-            compose.waitUntil(WAIT) { failures.seen.size == 2 }
+            compose.until(WAIT) { failures.seen.size == 2 }
             assertEquals(1, compose.onAllNodesWithText(UNEXPECTED).fetchSemanticsNodes().size)
             // And it goes by itself, after the line's time.
             gone(UNEXPECTED)
@@ -111,7 +111,7 @@ class UnansweredLineJourneyTest {
             // The search has its own words: what could not be done, why, and the one button.
             see("تعذّر البحث.")
             see("أعد المحاولة")
-            compose.waitUntil(WAIT) { failures.seen.isNotEmpty() }
+            compose.until(WAIT) { failures.seen.isNotEmpty() }
             compose.waitForIdle()
             assertEquals(1, compose.onAllNodesWithText(UNEXPECTED).fetchSemanticsNodes().size, "no second line")
         }

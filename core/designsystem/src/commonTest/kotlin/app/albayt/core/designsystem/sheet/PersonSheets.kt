@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.AccountHead
+import app.albayt.core.designsystem.component.AccountHeadBlocks
 import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.HeadAct
 import app.albayt.core.designsystem.component.PersonCircle
@@ -20,6 +21,7 @@ import app.albayt.core.designsystem.component.PersonCircleSize
 import app.albayt.core.designsystem.component.PersonMic
 import app.albayt.core.designsystem.component.PersonRole
 import app.albayt.core.designsystem.component.PersonRow
+import app.albayt.core.designsystem.component.PersonRowBlocks
 import app.albayt.core.designsystem.component.PicturePicker
 import app.albayt.core.designsystem.component.RoleTag
 import app.albayt.core.designsystem.component.RowList
@@ -61,6 +63,13 @@ internal val personSnapshots = listOf(
     SnapshotCase("personHead", fullMatrix = true) { OthersHeadsSheet() },
     SnapshotCase("accountRows", fullMatrix = true) { AccountsSheet() },
     SnapshotCase("personRows", fullMatrix = true) { RowsOfPeopleSheet() },
+    // A person's page and a list of people while they are on their way: grey blocks in their shape.
+    SnapshotCase("personBlocks") {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.s12)) {
+            AccountHeadBlocks()
+            PersonRowBlocks()
+        }
+    },
 )
 
 private val noop: () -> Unit = {}

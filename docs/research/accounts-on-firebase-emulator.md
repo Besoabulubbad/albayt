@@ -2,7 +2,8 @@
 
 - **Date:** 2026-12-26
 - **What this is:** the result of the first half of the third trial of stage 5: everything of [the plan](accounts-on-firebase.md) that an emulator can prove, built and run on this Mac. It is not the trial's whole result. The second half is the real project, after the owner's yes, and the trial's decision follows that.
-- **For the owner:** "In one page" and "What the yes is asked for".
+- **For the owner:** "In one page", "What the yes is asked for", and, now that the yes is given, "The real project, step by step".
+- **Since it was written** (26 December 2026, later the same day): the owner's yes to every line of the list reached engineering through the main session, with line 10 struck for now, and his answer to question 3 (the full name is kept). The change that followed lifts the guards for three functions, keeps the full name with the account, and adds the script and the steps of the last part. **Nothing has been deployed by it:** each step is run by the main session, on its own word.
 - **Nothing real was touched.** No command reached the project, nothing was deployed or switched on, no secret was read or written but a made-up one, and no address of a real person is in any file. How that was held is in "How nothing real was touched".
 
 ## In one page
@@ -30,13 +31,13 @@ All of it is in `firebase/`, beside what was there, and none of it can be deploy
 | The test program | `firebase/functions/emulator/`: `world.ts` and eight test files |
 | The way out | `firebase/functions/scripts/way-out.ts` |
 
-**Three guards keep it in the emulator** until the owner's yes:
+**Three guards kept it in the emulator** until the owner's yes:
 
-1. `firebase.json` names neither the database's rules nor the index: no deploy of today carries them.
-2. `npm run build`, which a deploy runs, leaves `src/accounts` out. The accounts' functions are not in what is uploaded.
-3. `index.ts` makes them only inside the emulator suite. Outside it nothing asks for the voice server's secrets and no scheduled job is declared.
+1. `firebase.json` named neither the database's rules nor the index.
+2. `npm run build`, which a deploy runs, left `src/accounts` out.
+3. `index.ts` made the functions only inside the emulator suite.
 
-A test holds the second and third: it builds the functions as a deploy does, loads them as Google's servers would, and finds today's three functions and nothing else (`test/guard.test.ts`).
+**Lifted with the yes, for `account`, `house` and `tick`** (the change after this half). `voicePass` and the emulator's own clock are still made inside the emulator only: a function that names a secret cannot be deployed before the secret exists, and line 10 is struck for now. `test/guard.test.ts` now holds the other side: built as a deploy builds them and loaded as Google's servers would, the functions are today's three, where and as they were, and those three in Belgium, and nothing names the voice server's secrets.
 
 ## What passed
 
@@ -134,7 +135,7 @@ After the tests, everything the emulators and the functions printed was read for
 | A function's first answer on Google's servers; the times of a role reaching a phone | A Mac's times are not Google's | The real project |
 | A limit on each caller | The emulator "does not replicate production rate limiting" ([emulator: Authentication](https://firebase.google.com/docs/emulator-suite/connect_auth)), and the functions' own limit of 60 requests a minute for a person is lifted there so that the tests can ask 10,000 times. The limiter itself is the one the recitation uses, with its own test | Not yet |
 | **Step 2 before the sheet's answer; step 9; step 10** | They are the app's side, and nothing was to be added to the app in this half. No Firebase library was added to any Gradle module | The piece that builds the app's Firebase side |
-| Finding a person by their full name | The full name is only in Authentication, which cannot be searched by a name. It would have to be copied into the database, which the plan's open question 3 has not decided. Found by the name people see, the account number and the whole email | The owner's answer to question 3 |
+| ~~Finding a person by their full name~~ | When this was written the full name was only in Authentication, which cannot be searched by a name. **Built since,** on the owner's answer to question 3: see "The full name" below | Done, in the emulator |
 | A visitor's pass into the voice | Not decided in the documents (live-rules.md, "Left for the pieces that follow"). The pass is given to signed-in people only | The live |
 | A sign-in that was revoked without being deleted | Only deletion was tried | The real project |
 
@@ -216,14 +217,166 @@ The plan's list (part 1), as it now stands. Lines 0 to 6, 8, 11, 12 and 14 are a
 
 **Also yours, though not a switch:** [ADR 0055](../adr/0055-the-lives-rules-run-inside-the-functions-as-javascript.md), proposed. Merging this half's change accepts its build side for now: `:core:live` is also built and tested for Node, and the build fetches Node, Yarn and a test runner by itself. Nothing in the app changes with it.
 
-**Still open from the plan and met again here:** question 3 (the full name: kept, and whether it may be copied into the database to be searched); question 14 (the words about deletion: what remains is exactly a taken number and the record's lines with a mark, and Google's backups); question 18 (how long the record is kept: nothing sweeps it yet).
+**Answered since** (the owner, 26 December 2026, as it reached engineering through the main session): yes to every line, with line 10 struck until the voice's trial, so three functions are deployed and not four; and question 3, below.
+
+**Still open from the plan and met again here:** question 14 (the words about deletion: what remains is exactly a taken number and the record's lines with a mark, and Google's backups); question 18 (how long the record is kept: nothing sweeps it yet).
+
+## The full name (question 3, answered)
+
+The owner's answer, as it reached engineering: the provider's full name is kept, has its row in «ما نحفظه عنك», and may be copied into the database so that a search finds it. Proposed as [ADR 0056](../adr/0056-the-providers-full-name-is-kept-with-the-account.md), since ADR 0054's list of an account's record did not have it.
+
+- **Where it is kept.** In the account's own record, `accounts/{id}`: `fullName`, as the provider gave it and kept as the rules keep any name, and `fullNameKey`, the same without its letters' case, which is what a search looks for. That record is read by its person alone, as before; no other document holds a full name, and a test reads every document for it.
+- **It follows the provider.** It is copied at the first request after each sign-in. Found in building: Firebase's own profile keeps the first name it was given and does not follow a change at Google; the provider's part of the sign-in does. So the name is read from the provider's part. This answers the plan's "whether Firebase's copy follows at the next sign-in is not checked": in the emulator, the profile's does not and the provider's part does.
+- **Found by it.** `house` finds a person by the whole full name, whatever its letters' case, and never by a part of it. The answer no longer asks Authentication for anyone's name; it asks it for emails only, and only for an owner.
+- **It goes with the account.** It is in the record, so deleting the account deletes it; the deletion's test already looked for the full name in everything that is left.
+- **Who is shown it is the rules' to say, and here the answer and the rules differ.** The answer as it reached engineering says "shown to owners only". The rules of `:core:live` (`seesFullNames`), ADR 0041, the seam and its contract give it to an owner and a «مشرف أول». **The functions follow the rules as they are,** because who sees what is never a function's own to decide, and changing a shared rule on a retelling is not engineering's to do. If owners alone is what he means, it is one line of `:core:live` with its tests and pages, and the functions follow without a change. Until he says, a «مشرف أول» is shown full names, as ADR 0041 decided.
+- **The row in «ما نحفظه عنك»** is the app's, and is owed with the app's Firebase side (`design-requests.md`, "Decided, not asked"). Its second line must say who sees it, which waits on the point above.
+- **Tests:** in the emulator, the name kept, following the provider, read by its person alone, in no other document, and found by owners and a «مشرف أول» and by nobody else.
+
+## The real project, step by step
+
+**Nothing below has been run.** It is written for the main session, which runs each step on the owner's word for that step, and for the owner, who does the steps that need his Google account. The words the tool prints were read in the pinned tool's own code (`firebase-tools` 15.38.1); they were not seen on the real project.
+
+**Three things to know first.**
+
+- **A deploy of rules makes a missing database by itself, with no question, in the United States.** Read in the tool's code: `firebase deploy --only firestore` on a project with no database creates `(default)` in `nam5` unless `firebase.json` names a place. The database's place can never be changed and becomes the project's default place for good. So `firebase.json` now names Belgium, and the script's step `rules` first looks at the database and refuses unless it is there and in Belgium. **Never run `firebase deploy` for the database by hand.**
+- **Never deploy every function.** The steps deploy `account`, `house` and `tick` by name. Today's three functions are not named and are left as they are.
+- **Every step is `firebase/deploy-accounts.sh <step> --project quran-community-380a5`,** run from the repository's root in a terminal. It says what it will do and what undoes it, and does nothing until `yes` is typed. With `--plan` at the end it only says it. It refuses any other project.
+
+**How the script itself was tried,** since it could not be tried on the project: with a stand-in in place of the Firebase tool that only writes down what it was asked, and an empty folder for the tool's settings. Every step names the project on every command and refuses any other; with no terminal no step does anything; typed at a made-up terminal, `yes` runs the step's commands in their order, anything else stops it, and a database that is missing or elsewhere stops `rules` before any deploy (`functions/test/deploy-script.test.ts`, `log-exclusion.test.ts`). With this change the emulator's tests are 52 of 52 and `npm test` is 35 of 35. **Not tried, and it cannot be from here:** the real tool's answers. The step `rules` reads the database's place from the tool's answer as its code writes it; if the answer has another shape, the step refuses, which is the safe side.
+
+What a deploy holds, read from the built code (`firebase/deploy-accounts.sh listing --project quran-community-380a5`; it reaches no project):
+
+```
+account         europe-west1  callable   at most 5 at once, 60 s    [new]
+announceUpdate  us-central1   callable   at most 1 at once, 180 s   [deployed today; this change leaves it as it is]
+forgetInstall   us-central1   callable   at most 2 at once, 30 s    [deployed today; this change leaves it as it is]
+house           europe-west1  callable   at most 5 at once, 60 s    [new]
+recitation      us-central1   callable   at most 5 at once, 30 s  secrets: QF_CLIENT_ID, QF_CLIENT_SECRET  [deployed today; this change leaves it as it is]
+tick            europe-west1  scheduled  at most 1 at once, 50 s  "every 1 minutes"  [new]
+```
+
+"Deployed today" is what the repository's own pages say is deployed; this listing asks no project. The tool's own dry run, which does ask the project, is part of the steps `rules` and `functions`.
+
+### In order
+
+| # | Who | What | It worked when | Undone by |
+|---|---|---|---|---|
+| 0 | The owner | The billing page: a budget alert at a small amount | An email arrives when a mark is passed. It stops nothing | Deleting the alert |
+| 3 | The owner | Switch on Google's sign-in ([below](#the-owners-steps)) | Authentication, "Sign-in method" shows Google as "Enabled" | Switching the provider off. Accounts already made stay until deleted |
+| 4 | The owner | Keep Google's sign-in in testing, with your own account on its list ([below](#the-owners-steps)) | The page says "Testing", and your address is under "Test users" | Taking a name off |
+| 5 | The main session, with whoever holds the keys' passwords | The fingerprints of the release key and of this Mac's developer key ([below](#line-5-the-fingerprints)) | `apps:android:sha:list` shows both, SHA-1 and SHA-256 | `apps:android:sha:delete` |
+| 6 | The main session | `firebase/deploy-accounts.sh database --project quran-community-380a5` | "Successfully created", then a table whose "Location" is `europe-west1` | The database can be deleted. **Its place cannot be changed** |
+| 7 | The main session | `firebase/deploy-accounts.sh rules --project quran-community-380a5` | "The database is in europe-west1."; a dry run that ends "Dry run complete!"; then, after the second `yes`, "released rules firestore.rules to cloud.firestore", "deployed indexes in firestore.indexes.json successfully for (default) database", "Deploy complete!". Rules take "several minutes to fully propagate" | Deploying the earlier rules; the index is deleted in the console (Firestore, Indexes) |
+| 8 | The owner | The owners' record ([below](#the-owners-steps)) | The document `private/owners` shows `top` with your address and `others` as an empty list | Deleting the document |
+| 9 | The main session | `firebase/deploy-accounts.sh functions --project quran-community-380a5` | Gradle builds the rules; the listing above; "Dry run complete!"; then, after the second `yes`, a "Function URL" line for `account` and for `house`, each in `europe-west1`, and "Deploy complete!". **The first time, the tool asks one question** of its own: "How many days do you want to keep container images before they're deleted?" The functions' images are kept in a store in Belgium that this deploy makes; one day is the tool's own offer and keeps it small | `npx --prefix firebase/functions firebase functions:delete account house tick --region europe-west1 --project quran-community-380a5` |
+| 9a | The main session | Ask the functions and the database from outside, with no sign-in ([below](#from-outside-with-no-sign-in)) | Each answers as written there | Nothing to undo |
+| 11 | The main session | `firebase/deploy-accounts.sh logs --project quran-community-380a5` | It prints the project's exclusions, `forget-install-requests` among them, and the one to be added; after the second `yes`, "Added 'accounts-requests'" | `node firebase/functions/scripts/log-exclusion.mjs quran-community-380a5 delete accounts-requests` |
+| 12 | The main session | `firebase/deploy-accounts.sh settings /a/path/outside/the/repository/google-services.json --project quran-community-380a5` | A list of the Android apps, then "App configuration is written in" and the path. With several apps the tool asks which; the app is `app.albayt` | Deleting the file |
+| 13 | The owner | One real sign-in, a role given and taken, a reminder, the test account deleted ([below](#the-owners-steps)) | **Not possible yet:** no build of the app signs in | It undoes itself |
+| 13a | The main session | The way out: `firebase auth:export`, and the database's export if a bucket is wanted | `scripts/way-out.ts` finds the test person by Google's id | Deleting the files, and the bucket |
+| 14 | The owner | Say whether what was switched on stays | | |
+
+Line 10 is struck for now: no secret is set, and `voicePass` is not deployed.
+
+**What line 9 also makes in the project,** which the plan's list did not name, read in the tool's code: the Cloud Scheduler API is switched on if it was off (the project has had no scheduled job), and the functions' images get a store in Belgium with a rule for cleaning it. A dry run, by the tool's own words, "may still enable APIs on the target project".
+
+**If a step fails,** nothing is half-done that the next run cannot finish: a deploy can be run again. If a function answers `Unexpected`, its own log says a fixed word and the tool's log says why; as with `forgetInstall` (ADR 0048), the functions' own account may be refused an act, and a role for it is then one more line to ask the owner for.
+
+### Line 5, the fingerprints
+
+Not in the script: a key's password is typed by whoever holds it, and is written nowhere. A fingerprint is not a secret.
+
+```bash
+npx --prefix firebase/functions firebase apps:list ANDROID --project quran-community-380a5     # the id of app.albayt
+keytool -list -v -keystore <the release keystore> -alias <its alias>                           # asks the password; prints SHA1 and SHA256
+keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey                    # this Mac's developer key
+npx --prefix firebase/functions firebase apps:android:sha:create <the app's id> <a fingerprint> --project quran-community-380a5   # once for each of the four
+npx --prefix firebase/functions firebase apps:android:sha:list <the app's id> --project quran-community-380a5
+```
+
+### From outside, with no sign-in
+
+After line 9. These are what anyone on the internet can ask; they show that the deployed functions and rules are the tested ones as far as that can be shown before a sign-in exists. `URL` is the "Function URL" the deploy printed for each function.
+
+```bash
+# A request with no sign-in is refused before anything is read.
+curl -s -X POST "$URL" -H 'Content-Type: application/json' -d '{"data":{"ask":"enter"}}'
+#   {"error":{"message":"NeedsAccount","status":"UNAUTHENTICATED"}}
+
+# A made-up token, which the emulator would have taken, is refused by the real thing.
+curl -s -X POST "$URL" -H 'Content-Type: application/json' -H 'Authorization: Bearer made.up.token' -d '{"data":{"ask":"enter"}}'
+#   {"error":{"message":"Unauthenticated","status":"UNAUTHENTICATED"}}
+
+# The database: what nobody reads is refused (403); what everyone reads is allowed, and is not there yet (404).
+D='https://firestore.googleapis.com/v1/projects/quran-community-380a5/databases/(default)/documents'
+curl -s -o /dev/null -w '%{http_code}\n' "$D/private/owners"      # 403
+curl -s -o /dev/null -w '%{http_code}\n' "$D/accounts"            # 403
+curl -s -o /dev/null -w '%{http_code}\n' "$D/house/parts"         # 404
+curl -s -o /dev/null -w '%{http_code}\n' -X PATCH "$D/accounts/someone" -H 'Content-Type: application/json' -d '{"fields":{}}'   # 403
+```
+
+An expired token and one made for another project need a real sign-in to make, and wait for line 13.
+
+### The owner's steps
+
+Written so that they can be followed on a phone or a laptop. The pages are Google's and their words change; where a word differs a little, the step is the same.
+
+**Line 3. Switch on Google's sign-in.**
+
+1. Open [console.firebase.google.com](https://console.firebase.google.com) and choose the project (its name on the page may be the old one; its id ends in `380a5`).
+2. In the menu: Build, then Authentication. Press "Get started" if it is shown.
+3. Open the tab "Sign-in method". Press "Google".
+4. Turn on "Enable".
+5. "Public-facing name for project": type البيت.
+6. "Support email for project": choose the address you answered for question 2.
+7. Press "Save". Google now shows as "Enabled".
+
+Nothing else on that page is pressed: not "Upgrade", not "Phone", not any other provider.
+
+**Line 4. Keep it in testing.**
+
+1. Open [console.cloud.google.com](https://console.cloud.google.com), with the same project chosen at the top.
+2. In the search at the top, type "Google Auth Platform" and open it. Open "Audience".
+3. Under "Publishing status" it must say "Testing". If it says "In production", press "Back to testing". Do not press "Publish app".
+4. Under "Test users", press "Add users", type the Google address you will sign in with, and save.
+
+Only the people on that list can sign in. Which state Google leaves this page in after line 3 was not checked: look, and leave it in testing.
+
+**Line 8. The owners' record.** After line 7.
+
+1. In the Firebase console: Build, then Firestore Database, the tab "Data".
+2. Press "Start collection". "Collection ID": `private`. Next.
+3. "Document ID": `owners` (type it; do not press "Auto-ID").
+4. First field. "Field": `top`. "Type": string. "Value": the Google address you will sign in with, whole.
+5. Press "Add field". "Field": `others`. "Type": array. Leave it with nothing in it.
+6. Press "Save".
+
+It must read exactly so, with these names in small letters:
+
+```
+private            (collection)
+  owners           (document)
+    top:    "the address you sign in with"      (string)
+    others: []                                  (array, empty)
+```
+
+Your address is then in one document that no phone can read, and in no file. The first time that address signs in, its account is the top owner. Another owner is made later by adding their address to `others`.
+
+**Line 13. The real sign-in.** It needs a build of the app that signs in, which is the next piece of work; this page is changed when it exists. What you will do then, in a quarter of an hour:
+
+1. Sign in on your phone with the address of line 8. حسابي shows you as an owner.
+2. A second Google account, added to line 4's list, signs in on another phone. From «إدارة البيت» give it «قارئ», then take it away. Both phones show the change; engineering writes down how long each took.
+3. Ask to be reminded of a test live, and see the reminder arrive.
+4. On the second phone: حسابي, «احذف حسابي».
+5. In the console, look: under Authentication, "Users", the second account is gone; under Firestore, `accounts` has no document of it, `numbers` still has its number with nothing in it, and `record` has its lines with `(deleted)` in its place.
 
 ## How to run it
 
 ```bash
 ./gradlew :firebase:rules:toFunctions     # the live's rules, as the functions import them
 cd firebase/functions && npm ci           # once
-cd .. && ./emulator.sh                    # the emulators, the 51 tests, and the reading of the output
+cd .. && ./emulator.sh                    # the emulators, their tests, and the reading of the output
 ```
 
 The output is kept in `firebase/.trial/`, which git ignores.

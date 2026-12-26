@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- What a backup and a move to another phone leave out, from Android 12. The install's number that waits to be
      forgotten (ADR 0048) stays on the phone it was made on. So does the account a person is signed in with
-     (ADR 0056): a sign-in that reaches another phone without it is dropped there, and the person signs in again. -->
+     (ADR 0057): a sign-in that reaches another phone without it is dropped there, and the person signs in again. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="usage.xml" />

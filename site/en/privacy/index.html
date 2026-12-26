@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Privacy, Albayt</title>
+<meta name="description" content="What the app «البيت» (Albayt) keeps about you, what never reaches us, and how to stop the counting and delete your account.">
+<link rel="alternate" hreflang="ar" href="../../privacy/">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<header class="column head">
+  <a class="name" href="../" lang="ar" dir="rtl">البيت</a>
+  <a class="other" href="../../privacy/" lang="ar" dir="rtl" hreflang="ar">العربية</a>
+</header>
+
+<main class="column">
+  <h1>Privacy</h1>
+  <p class="meta">Last changed: 26 December 2026</p>
+
+  <div class="lead">
+    <ul>
+      <li>Reading, listening and the radio need no account.</li>
+      <li>What you write and keep in the app stays on your phone and does not reach us.</li>
+      <li>We count what is used, as anonymous counts, and one switch stops it. No name, no city, and nothing about what you read or hear.</li>
+      <li>An account exists only for a person who signs in, and is deleted when you ask.</li>
+    </ul>
+  </div>
+
+  <nav aria-label="Parts of this page">
+    <ul class="parts">
+      <li><a href="#who">Who runs Albayt</a></li>
+      <li><a href="#phone">What stays on your phone</a></li>
+      <li><a href="#counted">What we count</a></li>
+      <li><a href="#reports">Crash and problem reports</a></li>
+      <li><a href="#account">The account</a></li>
+      <li><a href="#live">The live room</a></li>
+      <li><a href="#others">Who the app contacts</a></li>
+      <li><a href="#kept-for">How long things are kept</a></li>
+      <li><a href="#yours">Seeing, changing and deleting what is yours</a></li>
+      <li><a href="#children">Children</a></li>
+      <li><a href="#changes">Changes to this page</a></li>
+    </ul>
+  </nav>
+
+  <section id="who">
+    <h2>Who runs Albayt</h2>
+    <p><span lang="ar" dir="rtl">«البيت»</span> (Albayt) is a non-profit project with no advertising, run by one person: Mohammad Abu Lubad. It is not a company or a registered body.</p>
+    <p>For any question about this page: <a href="mailto:abulubad.dev@gmail.com" dir="ltr">abulubad.dev@gmail.com</a>.</p>
+    <p>The app's code is <a href="https://github.com/Besoabulubbad/albayt">public</a>, so that anyone can read it and check that the app does what it says.</p>
+    <p>This page describes the app as it is today on Android phones. What is not built yet is written here as not built.</p>
+  </section>
+
+  <section id="phone">
+    <h2>What stays on your phone</h2>
+    <p>The app's own page <span lang="ar" dir="rtl">«ما نحفظه عنك»</span> ("What we keep about you") says:</p>
+    <ul class="said">
+      <li>Your notes, your collections and your bookmarks</li>
+      <li>Your last searches, and your city</li>
+      <li>They stay on your phone and do not reach us. If your phone's backup is on, they are kept with it, so that you find them on your new phone.</li>
+    </ul>
+    <p>These also stay on your phone and do not reach us:</p>
+    <ul>
+      <li>Your settings.</li>
+      <li>The recitation you downloaded, and the fonts of the Mushaf's pages.</li>
+      <li>The moon's reminders: your phone works them out and its own alarm sets them. Nothing of them is sent.</li>
+    </ul>
+    <p><strong>Your city</strong> is chosen from a list inside the app. If you press <span lang="ar" dir="rtl">«استخدم موقعي التقريبي»</span> ("Use my approximate location"), the app asks your phone for its approximate place, at that moment only, and takes the nearest city of the list. The city's number in the list is kept, on your phone only. Your position is not kept, and nothing is sent.</p>
+    <p>The backup is your phone's service, not ours.</p>
+  </section>
+
+  <section id="counted">
+    <h2>What we count</h2>
+    <p>We count what is used in the app, as anonymous counts, to improve it. Counting is on from the first time the app is opened, until you turn it off. The app tells you so in a line on its main page, from the second time you open it, and the line stays until you answer it.</p>
+    <p>The counts are processed by Google's Firebase, with its two tools Analytics and Crashlytics.</p>
+
+    <h3>What the app's own page says</h3>
+    <ul class="said">
+      <li>Screens and buttons, crash reports and what could not be done
+        <span class="more">Which are used and how much, and in which part of the app something could not be done and why, such as a lost connection or too little room. No name, no city, and nothing about what you read or hear.</span></li>
+      <li>The words of searches that found nothing
+        <span class="more">The words alone, with no link to you or to your phone. Deleted after six months.</span></li>
+      <li>What the counting tool records by itself
+        <span class="more">A random number for this install, your phone's kind and language, and your country and region from your connection. The city is turned off.</span></li>
+      <li>People who hold a role
+        <span class="more">The use of an owner, a moderator and a reciter is not counted.</span></li>
+    </ul>
+    <div class="later">
+      <p>The words of searches that found nothing are on the app's page, but no version sends them yet: the place that would keep them is not built. When it is built: the words alone are sent, two to fifty Arabic letters, after a random wait of up to a day, and kept with the week only, with no install, no account and no connection address. A search that holds a digit, a Latin letter or @ is never sent.</p>
+    </div>
+
+    <h3>What the app sends</h3>
+    <ul>
+      <li>Codes and counts, never words: which screen was opened and through which door, which button was pressed, how many results a search found as a rough group, and whether a download finished or failed.</li>
+      <li>How long listening lasted, as a rough group and not to the minute.</li>
+      <li>Some of your choices in the settings, such as the theme, the text size and the form verses are shown in.</li>
+      <li>Whether an account is signed in on the phone, and whether a part of the app is open on it: the one word "yes" or "no" for each.</li>
+    </ul>
+
+    <h3>What the counting tool adds by itself</h3>
+    <ul>
+      <li>Its own events: first open, the start of a session, how long a screen stayed open, an update of the app or of the system, the app's removal, and its data being cleared.</li>
+      <li>A random number for this install, which tells one phone from another. We never join it to an account and never keep it anywhere but on the phone.</li>
+      <li>Whether the device is a phone or a tablet, its system and that system's main version, the app's version, and the phone's language.</li>
+      <li>The country and the region within it, which the tool takes from your connection, and how far the phone's clock is from world time. We did not ask for them, and the tool has no setting that stops the country. The city is not kept.</li>
+    </ul>
+
+    <h3>What is never sent</h3>
+    <ul>
+      <li>Nothing about what you read or hear: no surah, ayah, page, juz, hizb, word or root.</li>
+      <li>No place from us: no city, no coordinates, no time zone.</li>
+      <li>No identity: no name, no account, no account number, no advertising ID. The counts are never tied to an account, also when you are signed in.</li>
+      <li>Nothing you write: no note, no search, no name.</li>
+    </ul>
+    <p>In the tool's settings at Google, data sharing, Google signals and ads personalisation are all off. The counts are kept 14 months.</p>
+
+    <h3>The switch</h3>
+    <p><span lang="ar" dir="rtl">«ساعدنا بتحسين البيت»</span> ("Help us improve Albayt"), in: <span lang="ar" dir="rtl">حسابي ← الإعدادات ← «ما نحفظه عنك»</span>. It stops the counts and the crash reports together. If you turn it off:</p>
+    <ul>
+      <li>Counting stops at once, and whatever was waiting to be sent is deleted.</li>
+      <li>What your phone sent before is asked to be deleted: the phone sends its install's random number, and nothing else, to a small service of ours, which asks Google to delete that install's counts. The service keeps nothing and logs nothing. If the request does not arrive, the number waits on the phone and is sent again at each start until it is answered.</li>
+      <li>Crash reports already sent are not deleted at once: Firebase removes them with the install's number, and none is kept longer than 90 days.</li>
+      <li>Nothing is sent afterwards, not even that you turned it off.</li>
+    </ul>
+
+    <h3>Who is not counted</h3>
+    <ul>
+      <li>A person who holds a role: an owner, a moderator and a reciter, whatever their switch says. The phone keeps that its person holds a role, not which role, so that their use is not counted while it has no connection.</li>
+      <li>The iPhone app: it is not handed out today, and nothing is counted in it.</li>
+    </ul>
+  </section>
+
+  <section id="reports">
+    <h2>Crash and problem reports</h2>
+    <p>They are under the same switch. A crash that happens while the switch is off is deleted on the phone and never sent.</p>
+    <ul>
+      <li><strong>A crash report</strong> carries the kind of error and its place in the code. The error's own words are taken out before it is sent, since they could name a page or a verse. The same goes for an error the app caught and did not expect, without stopping.</li>
+      <li><strong>Crashlytics adds to the report:</strong> two more random numbers of the install, the phone's make, model and system version, and the last things the app counted before it, which are codes only. It keeps the report 90 days.</li>
+      <li><strong>A problem</strong>, such as a download that did not finish, is counted as three codes: the cause you were told, the part of the app, and the class of the service's answer if it answered. Once for each different report in one run of the app.</li>
+    </ul>
+  </section>
+
+  <section id="account">
+    <h2>The account</h2>
+    <p>This part is only for a person who signs in. A version of the app that does not offer signing in keeps none of it. Reading, listening and the radio need no account.</p>
+    <p>Signing in is with a Google account, through Firebase's sign-in service. We hold no password and no phone number.</p>
+
+    <h3>What is kept, as the app's own page lists it</h3>
+    <ul class="said">
+      <li>The name people see</li>
+      <li>Your picture <span class="more">Its number among 36 pictures</span></li>
+      <li>Your account number</li>
+      <li>The sign-in email <span class="more">Seen by the owners alone</span></li>
+      <li>Your role, and when you joined</li>
+      <li>Your questions</li>
+      <li>The people you blocked</li>
+      <li>The lives you asked to be reminded of <span class="more">And the address of your phone that the reminder reaches</span></li>
+      <li>Your request to recite, and its conversation <span class="more">Both are deleted thirty days after the answer</span></li>
+    </ul>
+    <p>They are kept with Google's Firebase. When you delete your account they are deleted, except what the page <a href="../delete-account/#remains">Deleting an account</a> names.</p>
+    <div class="later">
+      <p>Your questions, the people you blocked, the lives' reminders and the request to recite come with what is not built yet. None of them is kept before that.</p>
+    </div>
+
+    <h3>Also kept, and not yet listed on the app's page</h3>
+    <ul>
+      <li><strong>Your full name</strong> as your Google account has it. Google's sign-in record keeps it by itself, and a copy is kept with your account so that those who may search can find you by it. The owners and a senior moderator see it.</li>
+      <li><strong>The sign-in's id</strong> that Firebase gives your account, and Google's own id for it. They are how the service knows that the person signing in is you. They are shown to nobody.</li>
+      <li><strong>When the sign-in was made, the last sign-in, and whether your email is verified.</strong> The sign-in record keeps them by itself.</li>
+      <li><strong>The address of your Google account's photo.</strong> It arrives with the sign-in. We empty it where we can, and never read or show it. A copy stays in Google's own part of the sign-in record, which we cannot empty.</li>
+      <li><strong>The notification address of each phone you signed in from,</strong> and when it last gave it: so that your phones are told of a role given to you or taken. It is removed when you sign out of that phone.</li>
+      <li><strong>When your role last changed.</strong></li>
+      <li><strong>The record of role changes:</strong> a line for each role given to you, or given by you to someone else: by whom, to whom, from which role to which, and when.</li>
+      <li><strong>A part of the app opened for you by name,</strong> if there is one.</li>
+      <li><strong>The connection's address:</strong> Google keeps the address a sign-in came from for a few weeks. The address of your phone's requests to the accounts' service is not kept in Google's log.</li>
+    </ul>
+
+    <h3>Who sees what</h3>
+    <ul>
+      <li><strong>You:</strong> everything in your account.</li>
+      <li><strong>People:</strong> the name you chose, your picture and your role. Your full name and your email are not seen by people.</li>
+      <li><strong>A senior moderator</strong> (<span lang="ar" dir="rtl">مشرف أول</span>): also your account number, when you joined and your full name, if they look you up. A person is looked up by the name people see, by the whole full name, by the account number, or by the whole sign-in email by someone who already knows it. The email itself is not shown to them.</li>
+      <li><strong>The owners:</strong> also the sign-in email, the list of all accounts, and the record of role changes.</li>
+      <li><strong>Whoever administers the project at Google:</strong> can read everything kept in it.</li>
+      <li><strong>Google:</strong> holds and processes it for the project.</li>
+    </ul>
+    <p>No phone writes to the database directly: every change is asked of our service, which checks who is asking. The counts are never tied to an account.</p>
+
+    <h3>Where it is held</h3>
+    <ul>
+      <li><strong>The sign-in record</strong>, with your email and your full name: at Firebase's sign-in service, which Google runs from the United States only.</li>
+      <li><strong>The account's record and what is under it,</strong> with the copy of your full name: in a Firebase database in Belgium, with the accounts' service beside it.</li>
+      <li><strong>The notification service:</strong> on Google's global network.</li>
+    </ul>
+  </section>
+
+  <section id="live">
+    <h2>The live room</h2>
+    <div class="later">
+      <p>The live room is not built yet. When it is built:</p>
+      <ul>
+        <li>During the recitation only the reciter is heard.</li>
+        <li>Nothing is recorded.</li>
+        <li>Chat text is deleted when a live ends.</li>
+        <li>Listeners never see a guessed verse.</li>
+      </ul>
+      <p>This page will be changed then, to say what the live adds to what is kept.</p>
+    </div>
+  </section>
+
+  <section id="others">
+    <h2>Who the app contacts</h2>
+    <p>Every server your phone contacts sees the connection's address (the IP address), the time of the request and what was asked for, as any server does. These are the ones the app contacts:</p>
+    <ul>
+      <li><strong>Google, through Firebase:</strong> for the counts and the crash reports, which the switch stops; for the word of an update; for our small services; and for the account of a person who signs in.</li>
+      <li><strong>The word of an update:</strong> the app's page says "A random number for this install", "With the notification service, so that your phone learns of a new version as soon as it is published. No name and no phone number." This does not follow the switch. The number stays with the notification service while the app is installed. The app does not read it, and no account is tied to it.</li>
+      <li><strong>Quran Foundation:</strong> the fonts of the Mushaf's pages and of the surah names come from it, downloaded when the app is first opened; and the recitation and the radio are heard or downloaded from its servers, surah by surah. So it sees the connection's address and which file was asked for, and from that which surah.</li>
+      <li><strong>Our "recitation" service, which runs at Google in the United States:</strong> when you ask for a surah that is not on your phone, the app asks it for the address of that surah's file and its timings, by the surah's number. The service keeps nothing of the request and logs nothing of it. Google's log of requests to it keeps the connection's address and the time for 30 days.</li>
+      <li><strong>GitHub:</strong> the version that updates itself asks it for the new version, when the app is opened and about twice a day, and downloads it from there.</li>
+    </ul>
+    <p>The radio asks nobody what is being recited now: your phone works it out from the clock. The moon is computed on your phone. There is no advertising in the app, and no advertising ID.</p>
+  </section>
+
+  <section id="kept-for">
+    <h2>How long things are kept</h2>
+    <ul>
+      <li><strong>What is on your phone:</strong> with you, not with us.</li>
+      <li><strong>Usage counts:</strong> 14 months, or until you turn the switch off, when their deletion is asked for.</li>
+      <li><strong>Crash reports:</strong> 90 days at most.</li>
+      <li><strong>The install's number with the notification service:</strong> while the app is installed.</li>
+      <li><strong>The account:</strong> until you delete it. No length of time deletes it by itself.</li>
+      <li><strong>A phone's notification address:</strong> until you sign out of it, or the account is deleted, or two months pass in which the phone does not give its address.</li>
+      <li><strong>The record of role changes:</strong> it has no end date today.</li>
+      <li><strong>Google's logs:</strong> the address of a sign-in for a few weeks; the address of requests to the recitation service for 30 days. The address of requests to the accounts' service, and of the request to delete the counts, is not kept.</li>
+      <li><strong>After an account is deleted:</strong> Google removes the sign-in's data from its systems and its backups within 180 days.</li>
+      <li><strong>When they are built:</strong> the words of searches that found nothing, six months; the request to recite and its conversation, thirty days after the answer.</li>
+    </ul>
+  </section>
+
+  <section id="yours">
+    <h2>Seeing, changing and deleting what is yours</h2>
+    <ul>
+      <li><strong>See:</strong> <span lang="ar" dir="rtl">حسابي</span> (My account), and the page <span lang="ar" dir="rtl">«ما نحفظه عنك»</span> (<span lang="ar" dir="rtl">حسابي ← الإعدادات ← «ما نحفظه عنك»</span>). What that page does not list yet is listed on this one.</li>
+      <li><strong>Change:</strong> the name people see, with <span lang="ar" dir="rtl">«عدّل»</span>, and your picture, from <span lang="ar" dir="rtl">«صورتك»</span>, both in <span lang="ar" dir="rtl">حسابي</span>. Your email and your full name come from your Google account and are changed there. The full name kept with your account follows Google's at your next sign-in.</li>
+      <li><strong>Stop the counting:</strong> with the switch <span lang="ar" dir="rtl">«ساعدنا بتحسين البيت»</span>.</li>
+      <li><strong>Sign out:</strong> <span lang="ar" dir="rtl">«خروج»</span> in <span lang="ar" dir="rtl">حسابي</span>. What is on your phone stays on it: your bookmarks, your collections and your notes. You return to your account whenever you sign in again.</li>
+      <li><strong>Delete your account:</strong> on the page <a href="../delete-account/">Deleting an account</a>.</li>
+      <li><strong>Take a copy:</strong> the app has no way to take a copy of what is kept. Write to <a href="mailto:abulubad.dev@gmail.com" dir="ltr">abulubad.dev@gmail.com</a>.</li>
+    </ul>
+  </section>
+
+  <section id="children">
+    <h2>Children</h2>
+    <p>The app asks nobody's age, and keeps nothing more about anyone than this page says. Reading, listening and the radio need no account. Signing in is with a Google account, and the age rules for that are Google's.</p>
+  </section>
+
+  <section id="changes">
+    <h2>Changes to this page</h2>
+    <p>If what the app keeps changes, this page changes with it, and the date of the last change is at its top. Everything that changed in it is kept in <a href="https://github.com/Besoabulubbad/albayt/commits/main/site/en/privacy/index.html">its history</a>.</p>
+    <p>This site is plain pages: no program runs in your browser, there is no tracker, and no file is loaded from another server. GitHub hosts it, and so sees your connection's address, as any server does.</p>
+  </section>
+</main>
+
+<footer class="column foot">
+  <ul>
+    <li><a href="../">Albayt</a></li>
+    <li><a href="../privacy/">Privacy</a></li>
+    <li><a href="../delete-account/">Deleting an account</a></li>
+    <li><a href="https://github.com/Besoabulubbad/albayt">The code</a></li>
+  </ul>
+</footer>
+</body>
+</html>

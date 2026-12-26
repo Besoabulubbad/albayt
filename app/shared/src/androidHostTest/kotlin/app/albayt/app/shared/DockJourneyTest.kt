@@ -36,6 +36,10 @@ import app.albayt.core.navigation.CollectionKey
 import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.DownloadsKey
 import app.albayt.core.navigation.HomeKey
+import app.albayt.core.navigation.HouseAccountsKey
+import app.albayt.core.navigation.HouseKey
+import app.albayt.core.navigation.HousePersonKey
+import app.albayt.core.navigation.HouseRecordKey
 import app.albayt.core.navigation.MoonCrescentKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.MoonMomentsKey
@@ -201,7 +205,7 @@ class DockJourneyTest {
 
     /**
      * The pages only a build with a service has: حسابي under the sheet «الدخول» for a visitor, then «قواعد البيت» and
-     * «صورتك» for a person who is signed in.
+     * «صورتك» for a person who is signed in, then «إدارة البيت» and its pages for an owner.
      */
     @Test
     fun the_dock_is_on_no_page_of_an_account_with_a_service_and_the_sound_goes_on() {
@@ -209,6 +213,8 @@ class DockJourneyTest {
         walk(Walk.WayIn)
         runBlocking { house.phone(PHONE).signInAs(Cast.sara) }
         walk(Walk.SignedIn)
+        becomesAnOwner()
+        walk(Walk.Owner)
     }
 
     @Test
@@ -257,6 +263,8 @@ class DockJourneyTest {
         walkWithTheRadio(Walk.WayIn)
         runBlocking { house.phone(PHONE).signInAs(Cast.sara) }
         walkWithTheRadio(Walk.SignedIn)
+        becomesAnOwner()
+        walkWithTheRadio(Walk.Owner)
     }
 
     @Test
@@ -281,7 +289,7 @@ class DockJourneyTest {
         compose.waitUntil(WAIT) { !radioDockShows() }
         gone(STOP_RADIO)
         assertEquals(RadioState.Off, radio.state.value)
-        compose.waitUntil(WAIT) { sound.stops == 1 && !sound.playing }
+        compose.until(WAIT) { sound.stops == 1 && !sound.playing }
         assertEquals(listOf("radio_play{from=dhikr}"), sent.events.filter { it.startsWith("radio_play") })
         assertEquals(
             listOf("radio_stop{minutes_bucket=0-1, reason=user}"),
@@ -338,7 +346,7 @@ class DockJourneyTest {
         gone(DOCK_LINE)
         gone(CLOSE)
         assertFalse(listening.state.value.active, "the recitation is over")
-        compose.waitUntil(WAIT) { sound.stops == 1 && !sound.playing }
+        compose.until(WAIT) { sound.stops == 1 && !sound.playing }
         assertEquals(listOf("audio_play{mode=ayah}"), sent.events.filter { it.startsWith("audio_play") })
         assertEquals(
             listOf("audio_stop{minutes_bucket=0-1, reason=user}"),
@@ -367,7 +375,7 @@ class DockJourneyTest {
         tapSaid(CLOSE)
         gone(DOCK_LINE)
         assertFalse(listening.state.value.active, "the recitation is over")
-        compose.waitUntil(WAIT) { sound.stops == 1 }
+        compose.until(WAIT) { sound.stops == 1 }
         assertEquals(
             listOf("audio_stop{minutes_bucket=0-1, reason=user}"),
             sent.events.filter { it.startsWith("audio_stop") },
@@ -388,6 +396,9 @@ class DockJourneyTest {
 
         /** The pages of a person who is signed in. */
         SignedIn,
+
+        /** «إدارة البيت» and its pages, which only an owner has. */
+        Owner,
     }
 
     /**
@@ -424,6 +435,14 @@ class DockJourneyTest {
     /** A page of a signed-in person, reached from حسابي by one press on what says [press]. */
     private fun signedIn(landmark: String, press: String) =
         Place(Walk.SignedIn, listOf(Step(ACCOUNT), Step(press)), landmark, dock = false)
+
+    /** A page of «إدارة البيت», reached from the row on top of الإعدادات by the presses of [way]. */
+    private fun owner(landmark: String, vararg way: String) = Place(
+        walk = Walk.Owner,
+        way = listOf(Step(ACCOUNT), Step(SETTINGS), Step(HOUSE)) + way.map(::Step),
+        landmark = landmark,
+        dock = false,
+    )
 
     private fun moon(landmark: String, vararg way: String) = Place(Walk.Moon, way.map(::Step), landmark, dock = false)
 
@@ -480,6 +499,7 @@ class DockJourneyTest {
         SignInKey -> Place(Walk.WayIn, listOf(Step(SIGN_IN)), landmark = "ادخل لتسأل وتشارك", dock = false)
         RulesKey -> signedIn("البيت للقرآن وذكر الله.", RULES)
         PictureKey -> signedIn("حرف اسمك", "صورتك")
+        HouseKey, HouseAccountsKey, is HousePersonKey, HouseRecordKey -> ownersPlace(key)
         SettingsKey -> account("الخصوصية", Step(ACCOUNT), Step(SETTINGS))
         // The pages of الإعدادات, each known by a choice that only its own page offers.
         SettingsAppearanceKey -> account("فاتح", Step(ACCOUNT), Step(SETTINGS), Step("المظهر"))
@@ -505,7 +525,29 @@ class DockJourneyTest {
         )
     }
 
+    /**
+     * «إدارة البيت» and its pages (O2 to O5): pages of الإعدادات, for an owner alone, with no dock for either sound.
+     * The person whose page is opened is the first of the list, by the full name only an owner is shown.
+     */
+    private fun ownersPlace(key: AppNavKey): Place = when (key) {
+        HouseKey -> owner(HOUSE_ACCOUNTS)
+        HouseAccountsKey -> owner("ملّاك", HOUSE_ACCOUNTS)
+        is HousePersonKey -> owner("الدور", HOUSE_ACCOUNTS, "عبد الله الأمين")
+        HouseRecordKey -> owner("كل دور يُعطى أو يُزال يُكتب هنا: لمن ، ومن قِبل من ، ومتى.", "سجل التغييرات")
+        else -> error("$key is no page of the owner's")
+    }
+
     private fun pagesOf(walk: Walk): List<AppNavKey> = everyKey().filter { place(it).walk == walk }
+
+    /** The person on this phone signs out, and an owner signs in: the main page's circle is then hers. */
+    private fun becomesAnOwner() {
+        runBlocking {
+            val phone = house.phone(PHONE)
+            phone.session.signOut()
+            phone.signInAs(Cast.owner)
+        }
+        compose.waitForIdle()
+    }
 
     /** Walks to every page of [walk] from the main page, and back, and reads on each whether the dock is there. */
     private fun walk(walk: Walk) {
@@ -607,10 +649,11 @@ class DockJourneyTest {
         tap("استمع")
         // The reader's own bar, with its close, and no dock under it.
         see(CLOSE)
-        // When the sound does not come, the failure says what the player held: a wait that only ran out says
-        // nothing (26 December 2026: it ran out twice in four whole runs beside the page check, and never alone).
+        // The player reads from the device on another thread before the sound starts, so this wait lets the app
+        // go on between its looks ([until]). When the sound does not come, the failure says what the player held:
+        // a wait that only ran out says nothing.
         try {
-            compose.waitUntil(WAIT) { listening.state.value.active && sound.playing }
+            compose.until(WAIT) { listening.state.value.active && sound.playing }
         } catch (e: ComposeTimeoutException) {
             val held = "${listening.state.value}, playing=${sound.playing}, stops=${sound.stops}"
             throw AssertionError("no sound: $held", e)
@@ -722,6 +765,8 @@ class DockJourneyTest {
         const val SIGN_IN = "دخول"
         const val RULES = "قواعد البيت"
         const val SETTINGS = "الإعدادات"
+        const val HOUSE = "إدارة البيت"
+        const val HOUSE_ACCOUNTS = "الحسابات والأدوار"
         const val FIRST_SURAH = "الفاتحة"
 
         /** The main page's row that opens ذِكر, and the title of the radio's card on that page. */
@@ -804,6 +849,8 @@ class DockJourneyTest {
                             only != null -> only.get(null)
                             type == CollectionKey::class.java -> CollectionKey(id = "")
                             type == NoteKey::class.java -> NoteKey(surah = 1, fromAyah = 2, toAyah = 2)
+                            // A person's page cannot be without its person: the walk reaches it through a row.
+                            type == HousePersonKey::class.java -> HousePersonKey(number = "")
                             else -> type.getDeclaredConstructor().newInstance()
                         }
                         keys += made as AppNavKey

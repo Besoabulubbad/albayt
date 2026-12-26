@@ -35,7 +35,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 
 /**
- * The first real thing behind the seam (docs/specs/realtime.md, "The Android side"; ADR 0054, ADR 0056): the
+ * The first real thing behind the seam (docs/specs/realtime.md, "The Android side"; ADR 0054, ADR 0057): the
  * session and the person's own account, on Firebase. Everything else of the seam is answered as a build with no
  * service answers it ([NoService]), so no screen of the owner's page, the schedule, a request to recite or a live
  * is offered by a build that binds this.

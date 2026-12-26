@@ -13,7 +13,7 @@ import java.util.concurrent.Executor
 import kotlin.coroutines.resume
 
 /**
- * Firebase Authentication as the session uses it (ADR 0054, ADR 0056;
+ * Firebase Authentication as the session uses it (ADR 0054, ADR 0057;
  * https://firebase.google.com/docs/auth/android/google-signin): the provider's word is handed to Firebase, which
  * checks it with Google; Firebase keeps the sign-in on the phone between starts and renews its pass by itself.
  *

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Deleting an account, Albayt</title>
+<meta name="description" content="How to delete your account in «البيت» (Albayt), in the app or without it, and what is deleted, what remains and why.">
+<link rel="alternate" hreflang="ar" href="../../delete-account/">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<header class="column head">
+  <a class="name" href="../" lang="ar" dir="rtl">البيت</a>
+  <a class="other" href="../../delete-account/" lang="ar" dir="rtl" hreflang="ar">العربية</a>
+</header>
+
+<main class="column">
+  <h1>Deleting an account</h1>
+  <p class="meta">Last changed: 26 December 2026</p>
+
+  <div class="lead">
+    <p>You ask for your account in <span lang="ar" dir="rtl">«البيت»</span> (Albayt) to be deleted, and it is deleted. This page says how to ask, what is deleted, what remains and why, and how to delete the counts of a phone that has no account.</p>
+  </div>
+
+  <nav aria-label="Parts of this page">
+    <ul class="parts">
+      <li><a href="#in-app">In the app</a></li>
+      <li><a href="#by-request">Without the app</a></li>
+      <li><a href="#deleted">What is deleted</a></li>
+      <li><a href="#remains">What remains, and why</a></li>
+      <li><a href="#counts">The counts of a phone with no account</a></li>
+    </ul>
+  </nav>
+
+  <section id="in-app">
+    <h2>In the app</h2>
+    <div class="later">
+      <p>The button <span lang="ar" dir="rtl">«احذف حسابي»</span> ("Delete my account") is not built in the app yet. When it is built you find it in: <span lang="ar" dir="rtl">حسابي ← الإعدادات ← الخصوصية ← «احذف حسابي»</span>, and on the page <span lang="ar" dir="rtl">«ما نحفظه عنك»</span>. It deletes the account at once.</p>
+      <p>Until then, the way is the request in the next part.</p>
+    </div>
+  </section>
+
+  <section id="by-request">
+    <h2>Without the app</h2>
+    <ol>
+      <li>Write to <a href="mailto:abulubad.dev@gmail.com" dir="ltr">abulubad.dev@gmail.com</a> from the sign-in's own email: the email of the Google account you signed in with.</li>
+      <li>Say that you ask for your account in Albayt to be deleted. Give your account number if you know it: eight digits, shown in <span lang="ar" dir="rtl">حسابي</span>.</li>
+      <li>We find the account by its email, delete it as the app deletes it, and answer you at the same email when it is done.</li>
+    </ol>
+    <p>This is done within 30 days of your message reaching us.</p>
+    <p>We do not delete an account on a message from an email other than the sign-in's, since it does not tell us that the one asking is the account's person.</p>
+    <p>An account that holds an owner's role is not deleted until the role is given up first.</p>
+  </section>
+
+  <section id="deleted">
+    <h2>What is deleted</h2>
+    <p>Deleted at once, when the deletion is run:</p>
+    <ul>
+      <li>Your account's record: the name people see, the copy of your full name, your picture's number, your role, and the day you joined.</li>
+      <li>The notification address of each phone you signed in from.</li>
+      <li>Your name on the list of any part of the app opened for you.</li>
+      <li>The sign-in itself at Firebase: the sign-in email, your full name, and what is with them in the sign-in record.</li>
+    </ul>
+    <div class="later">
+      <p>And with what is not built yet, when it is built: your questions, the people you blocked, your request to recite and its conversation, and a live you set that has not begun.</p>
+    </div>
+    <p>Your Google account itself is not touched: it is Google's.</p>
+  </section>
+
+  <section id="remains">
+    <h2>What remains, and why</h2>
+    <ul>
+      <li><strong>Your account number stays taken, with nobody.</strong> So that one number is never given twice. It points at no one.</li>
+      <li><strong>Lines of the record of role changes.</strong> If you were given a role, or gave one to someone else, the line stays, with a mark that says "deleted" in your place. It stays so that the owners know who changed what. It does not name you or point at you.</li>
+      <li><strong>Google's copies.</strong> Google removes the sign-in's data from its systems and its backups within 180 days. The database can be read as it was an hour before, and only whoever administers the project at Google is able to do that.</li>
+      <li><strong>Google's logs.</strong> The address a sign-in came from, for a few weeks.</li>
+      <li><strong>What is on your phone.</strong> Your bookmarks, your collections and your notes are on your phone and are not the account's, so they stay.</li>
+      <li><strong>Usage counts.</strong> They were never tied to your account, so deleting the account does not delete them. The next part says how they are deleted.</li>
+    </ul>
+  </section>
+
+  <section id="counts">
+    <h2>The counts of a phone with no account</h2>
+    <p>Usage counts belong to the install, not to an account, and deleting them needs no account and no message:</p>
+    <ol>
+      <li>Open: <span lang="ar" dir="rtl">حسابي ← الإعدادات ← «ما نحفظه عنك»</span>.</li>
+      <li>Turn off the switch <span lang="ar" dir="rtl">«ساعدنا بتحسين البيت»</span>.</li>
+    </ol>
+    <p>Counting stops at once, and the phone asks for what it sent before to be deleted. Crash reports already sent are removed by Firebase with the install's number, and none is kept longer than 90 days. The detail is on the page <a href="../privacy/#counted">Privacy</a>.</p>
+    <p>If you removed the app while the switch was on, we cannot find your phone's counts: we keep the install's random number nowhere but on the phone. Those counts are deleted when their time has passed, which is 14 months.</p>
+  </section>
+</main>
+
+<footer class="column foot">
+  <ul>
+    <li><a href="../">Albayt</a></li>
+    <li><a href="../privacy/">Privacy</a></li>
+    <li><a href="../delete-account/">Deleting an account</a></li>
+    <li><a href="https://github.com/Besoabulubbad/albayt">The code</a></li>
+  </ul>
+</footer>
+</body>
+</html>

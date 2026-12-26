@@ -18,6 +18,8 @@ An icon is bundled while a screen uses it or `design/v10/ICONS.md` lists it. On 
 
 `shield` joined the same day, from the same package, for the row «قواعد البيت» of حسابي and of «عن البيت» (A1, A8); it was converted by itself, with the script's own function.
 
+`users` joined on the same day, from the same package and in the same way, for the row «الحسابات والأدوار» of «إدارة البيت» (O2); the same function gave `shield` back byte for byte from that package, which is how the source was checked. With it the bundled set is 55 Lucide icons and the filled `bookmark-check`.
+
 ## The profile pictures
 
 36 pictures a person may choose one of (design v10 A1c, A1d), each in a light and a dark colouring, with their list: `design/v10/brand/avatars/light/*.svg`, `dark/*.svg` and `avatars.json`, in this repository. **Drawn for the app** by its designer and handed over with design v10 on 23 December 2026 (`design/v10/ICONS.md`, "Profile pictures": "Drawn for the app, not from Lucide"); they are the project's own work, under its own licence, and nobody else's terms apply, so `THIRD_PARTY.md` has no line for them. The set is the one without eyes or mouths (the owner, 26 December 2026).

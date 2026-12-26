@@ -270,4 +270,123 @@
     <string name="settings_keep_about">ما على هاتفك ، وما نعدّه</string>
     <!-- The board's line (A3), for a signed-in person -->
     <string name="settings_keep_about_account">اسمك ، وأسئلتك ، وما نعدّه</string>
+
+    <!-- «إدارة البيت»: the owner's page (design v10 O1 to O5). Only an owner and a «مشرف أول» see any of it, and no
+         published build does until the service exists. No line follows a person's gender, and a name is never put
+         into a grammatical case: it stands after a colon, as its person wrote it (the owner, 26 December 2026;
+         docs/design-requests.md, "Three sets of words rewritten"). A line about another person speaks of «الحساب». -->
+    <!-- O1, the row on top of الإعدادات. An owner's second line names what the page has today; the board's is
+         «الأدوار ، ما هو مفتوح ، الإذاعة», for the page with all of its rows -->
+    <string name="house_title">إدارة البيت</string>
+    <string name="house_about">الأدوار ، سجل التغييرات</string>
+    <!-- For a «مشرف أول» the row reads «الأدوار» (O1's caption), which is also his page's title (O3b). Its second
+         line is engineering's: the two roles that are his to give -->
+    <string name="house_roles">الأدوار</string>
+    <string name="house_roles_about">دور المشرف ، ودور القارئ</string>
+    <!-- O2, the rows whose pages exist -->
+    <string name="house_accounts">الحسابات والأدوار</string>
+    <string name="house_accounts_zero">لا حساب</string>
+    <string name="house_accounts_one">حساب واحد</string>
+    <string name="house_accounts_two">حسابان</string>
+    <string name="house_accounts_few">%1$s حسابات</string>
+    <string name="house_accounts_many">%1$s حسابًا</string>
+    <string name="house_accounts_other">%1$s حساب</string>
+    <string name="house_accounts_asking">جارٍ العدّ</string>
+    <string name="house_accounts_failed">تعذّر العدّ</string>
+    <string name="house_record">سجل التغييرات</string>
+    <!-- %1$s is «اليوم», «أمس» or a day, «٢١ ديسمبر» -->
+    <string name="house_record_last">آخر تغيير %1$s</string>
+    <string name="house_record_none">لا تغيير بعد</string>
+    <!-- A page of the owner's that is not this person's to see: the rules' two reasons, and nothing else on it -->
+    <string name="house_closed_role">ليس لك دور يفتح هذه الصفحة.</string>
+    <string name="house_closed_account">هذه الصفحة تحتاج دخولًا بحساب.</string>
+
+    <!-- O3 «الحسابات», for an owner; O3b «الأدوار», for a «مشرف أول» -->
+    <string name="accounts_title">الحسابات</string>
+    <string name="accounts_search">اسم ، بريد ، أو رقم حساب</string>
+    <string name="accounts_search_clear">امسح</string>
+    <string name="accounts_find_hint">ابحث بالاسم أو رقم الحساب ، أو البريد كاملًا.</string>
+    <string name="accounts_all">الكل</string>
+    <string name="accounts_owners">ملّاك</string>
+    <string name="accounts_moderators">مشرفون</string>
+    <string name="accounts_reciters">قرّاء</string>
+    <string name="accounts_members">أعضاء</string>
+    <string name="accounts_email_hidden">بريد مخفي</string>
+    <!-- An account whose person has not chosen a name yet (A4b), and one deleted since, in a row and in a sentence -->
+    <string name="accounts_nameless">حساب بلا اسم</string>
+    <string name="accounts_deleted">حساب محذوف</string>
+    <!-- A search that found nobody; nobody under the chosen chip (the design's own «لا أحد») -->
+    <string name="accounts_nobody">لم نجد أحدًا</string>
+    <string name="accounts_nobody_here">لا أحد</string>
+    <string name="accounts_failed">تعذّر عرض الحسابات</string>
+
+    <!-- O4 «حساب». %1$s is the month's name and %2$s the year -->
+    <string name="person_title">حساب</string>
+    <string name="person_since">منذ %1$s %2$s</string>
+    <string name="person_role">الدور</string>
+    <string name="role_member">عضو</string>
+    <string name="role_member_about">بلا دور</string>
+    <string name="role_reciter">قارئ</string>
+    <string name="role_reciter_about">يبدأ البث ويديره</string>
+    <string name="role_moderator">مشرف</string>
+    <string name="role_moderator_about">يشرف داخل البث ، ويقرأ الآراء</string>
+    <string name="role_senior">مشرف أول</string>
+    <string name="role_senior_about">يعطي دور المشرف والقارئ ويزيلهما</string>
+    <!-- O4c -->
+    <string name="role_owner">مالك</string>
+    <string name="role_owner_about">يفعل كل شيء في إدارة البيت. الملّاك يُسمَّون على الخادم ، لا من التطبيق.</string>
+    <string name="person_remove_ownership">أزل الملكية</string>
+    <string name="person_remove_ownership_note">يرى هذا الزر المالك الأول وحده.</string>
+    <!-- Under the role of a «مشرف أول» as another «مشرف أول» sees it: engineering's -->
+    <string name="person_senior_note">يعطي هذا الدور ويزيله المالك وحده.</string>
+    <string name="person_failed">تعذّر فتح الحساب</string>
+    <string name="person_gone">لم يعد هذا الحساب موجودًا</string>
+    <string name="person_changed_elsewhere">تغيّر دور هذا الحساب من حساب آخر.</string>
+    <!-- A role as a sentence names it -->
+    <string name="role_the_reciter">دور القارئ</string>
+    <string name="role_the_moderator">دور المشرف</string>
+    <string name="role_the_senior">دور المشرف الأول</string>
+    <string name="role_the_ownership">الملكية</string>
+    <!-- O4b, the question before a role is taken away or lowered, and before ownership is taken (O4c). The board's
+         «تزيل الإشراف عن أبي يوسف؟» and «يفقد أدوات المشرف فورًا … ويبقى عضوًا.» follow a name's case and a person's
+         gender. %1$s is the role as a sentence names it, %2$s the name as its person wrote it -->
+    <string name="take_title">تزيل %1$s عن: %2$s؟</string>
+    <string name="take_reciter">يزول عن هذا الحساب بدء البث وإدارته فورًا ، حتى في بث يجري الآن.</string>
+    <string name="take_moderator">تزول عن هذا الحساب أدوات المشرف فورًا ، حتى في بث يجري الآن.</string>
+    <string name="take_senior">يزول عن هذا الحساب إعطاء الأدوار وأدوات المشرف فورًا ، حتى في بث يجري الآن.</string>
+    <string name="take_senior_giving">يزول عن هذا الحساب إعطاء الأدوار وإزالتها فورًا.</string>
+    <string name="take_ownership">يزول عن هذا الحساب كل ما للمالك فورًا ، حتى في بث يجري الآن ، ويبقى بلا دور. والملكية لا تُعطى إلا من الخادم.</string>
+    <string name="take_then_member">ويبقى الحساب بلا دور.</string>
+    <string name="take_then_role">ويصير للحساب %1$s.</string>
+    <string name="take_words">%1$s %2$s</string>
+    <string name="take_yes">أزل %1$s</string>
+    <string name="take_no">تراجع</string>
+    <!-- The line that says a role was given, for five seconds, with «تراجع» (O4b's caption) -->
+    <string name="person_undo">تراجع</string>
+    <!-- Why the service would not change a role: the rules' own reasons (ADR 0040, ADR 0041) -->
+    <string name="refused_own">لا أحد يغيّر دوره بنفسه.</string>
+    <string name="refused_gives_nothing">ليس لك دور يعطي الأدوار ويزيلها.</string>
+    <string name="refused_no_account">لم يعد هذا الحساب موجودًا.</string>
+    <string name="refused_top_owner">المالك الأول لا يُزال.</string>
+    <string name="refused_server">الملّاك يُسمَّون على الخادم ، لا من التطبيق.</string>
+    <string name="refused_only_top_owner">المالك الأول وحده يزيل الملكية.</string>
+    <string name="refused_owner_member">إزالة الملكية تترك الحساب بلا دور ، لا غير.</string>
+    <string name="refused_only_owner">دور المشرف الأول يعطيه المالك ويزيله ، لا غيره.</string>
+    <string name="refused_already">لهذا الحساب هذا الدور الآن.</string>
+
+    <!-- O5 «سجل التغييرات»: who did what to whom, and when. The board's «عبد الله جعل أبا يوسف مشرفًا» and «ليلى جعلت
+         نور قارئة» follow a name's case and two people's gender; these hold for anyone. In the first four, the last
+         value is the name of the person whose role it is; %1$s and %2$s are roles as a sentence names them -->
+    <string name="record_given">أُعطي %1$s إلى: %2$s</string>
+    <string name="record_given_instead">أُعطي %1$s بدل %2$s إلى: %3$s</string>
+    <string name="record_taken">أُزيل %1$s عن: %2$s</string>
+    <string name="record_ownership_given">أُعطيت الملكية إلى: %1$s</string>
+    <string name="record_ownership_taken">أُزيلت الملكية عن: %1$s</string>
+    <string name="record_top_owner">صار المالك الأول: %1$s</string>
+    <string name="record_by">من قِبل: %1$s</string>
+    <!-- A day of this year, «٢١ ديسمبر», and of another, «٢١ ديسمبر ٢٠٢٥» -->
+    <string name="record_day">%1$s %2$s</string>
+    <string name="record_day_year">%1$s %2$s %3$s</string>
+    <string name="record_empty">لا تغيير بعد</string>
+    <string name="record_empty_text">كل دور يُعطى أو يُزال يُكتب هنا: لمن ، ومن قِبل من ، ومتى.</string>
 </resources>

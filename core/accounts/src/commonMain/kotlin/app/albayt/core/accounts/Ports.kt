@@ -6,7 +6,7 @@ import kotlinx.serialization.json.JsonObject
 
 // What the session and the account need of the phone and of Firebase, as four narrow things. The rules of this
 // module are written over them and name no library (`AccountsOnFirebase`); Android answers each with the library
-// that owns it (docs/specs/realtime.md, "The Android side"; ADR 0056). The iPhone answers them when its turn comes.
+// that owns it (docs/specs/realtime.md, "The Android side"; ADR 0057). The iPhone answers them when its turn comes.
 
 /** What the provider's own sheet came back with. */
 internal sealed interface SheetAnswer {

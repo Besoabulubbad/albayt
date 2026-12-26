@@ -1,12 +1,17 @@
 package app.albayt.core.designsystem.component
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -15,9 +20,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
+import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.person.Picture
 import app.albayt.core.designsystem.tokens.BoardMeasure
 import app.albayt.core.designsystem.tokens.Measure
+import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.TextScales
 
@@ -86,3 +93,46 @@ fun PersonRow(
         if (under) RowEnd(trailing)
     }
 }
+
+/**
+ * Grey blocks in the shape of the accounts' rows (design answers §24; the board's `.acc`), for a list of people that
+ * is on its way: for each row a `surface2` circle where the person's comes, a block for the name and one for the
+ * line under it, in the list's own surface and corners. They stand still, and a screen reader is given nothing of
+ * them. The caller shows them only once the wait has lasted ([rememberLoadingBlocksShown]).
+ */
+@Composable
+fun PersonRowBlocks(modifier: Modifier = Modifier, rows: Int = PERSON_BLOCK_ROWS) {
+    Column(modifier.fillMaxWidth().clearAndSetSemantics { }) {
+        repeat(rows) { index ->
+            RowListPart(first = index == 0, last = index == rows - 1) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = BoardMeasure.accountRow)
+                        .padding(horizontal = Space.rowPaddingH, vertical = Space.s8),
+                    horizontalArrangement = Arrangement.spacedBy(Space.s10),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(Measure.avatarSmall).background(AppTheme.colors.surface2, CircleShape))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.s8)) {
+                        LoadingBlock(Modifier.fillMaxWidth(PERSON_NAME_BLOCK))
+                        LoadingBlock(Modifier.fillMaxWidth(PERSON_LINE_BLOCK))
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** One grey block of a person's loading state (the board's `.sk`): a `surface2` pill, 14 high. */
+@Composable
+internal fun LoadingBlock(modifier: Modifier = Modifier) {
+    Box(modifier.height(BoardMeasure.block).background(AppTheme.colors.surface2, RoundedCornerShape(Radius.pill)))
+}
+
+/** How many rows stand for a list that is on its way: enough to say "a list", fewer than a screen. */
+private const val PERSON_BLOCK_ROWS = 5
+
+/** How much of the row's width the block of a name takes, and the block of the line under it. */
+internal const val PERSON_NAME_BLOCK = 0.4f
+internal const val PERSON_LINE_BLOCK = 0.6f
