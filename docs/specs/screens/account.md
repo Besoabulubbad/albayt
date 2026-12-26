@@ -70,7 +70,7 @@ Built 26 December 2026, version 5 of [the map of stage 5](../stage-5-map.md), ov
   - **The store's build and the iPhone app** have no way in: the first has no such switch, and the second has nothing of the service yet.
   - **A phone with no Google Play services** has no way in after its first try, and nothing false is said: the sheet closes and the page is a visitor's ([realtime.md](../realtime.md), "What each ending is"). *For the designer:* a line that says why ([design-requests.md](../../design-requests.md)).
 - **Where else it is reached:** in the tests, the pictures and the journeys, with the stand-in bound; and in a developer's build that is given `-Palbayt.standIn=true` ([realtime.md](../realtime.md), "What is bound", says exactly how). There «تابع بحساب Google» signs in a person with no account yet, and «تابع بحساب Apple» one of the house's people.
-- **What a signed-in person is not shown yet:** the owner's page («إدارة البيت»), the schedule and the live. Those areas of the seam are still bound to nothing, so their rows are not offered, to an owner either.
+- **What a signed-in person is not shown yet:** the owner's page («إدارة البيت»), the schedule and the live. Those areas of the seam are still bound to nothing, so their rows are not offered, to an owner either. The request to recite is real since the same day, and its rows are offered.
 - **The service decides, and the page follows the session.** A request changes nothing on a page by itself. Every answer is one of three (realtime.md): done, which says nothing; refused, in the rules' own reason; or failed, by one of the nine causes, said in that cause's one line with «أعد المحاولة» ([errors.md](../errors.md), rows K5 to K8). A sheet that failed stays, with what was typed.
 - **Whom a page is for is known in its first frame:** the session always has a value, so no page of an account has a loading state of its own, and none is drawn as a visitor's first and a person's a moment later. What takes time is a request, and each says so where it was asked.
 
@@ -101,7 +101,7 @@ Built 26 December 2026, version 5 of [the map of stage 5](../stage-5-map.md), ov
   - **Since when** is the month and the year the account was made, in the months' names the board writes («مارس»: يناير to ديسمبر), also for an account made today.
   - **The number's line is a button** that copies the number, and a line at the page's foot says «نُسخ رقم الحساب» for four seconds. What is copied is the number as the service wrote it, in Latin digits, so that it finds the person wherever it is pasted; the page shows it in Arabic-Indic digits.
   - **A press on the circle** opens «صورتك»; **«عدّل»** opens the sheet of the name.
-- **The rows** are the ones whose pages exist: الإعدادات, «قواعد البيت» and «عن البيت» in one list, then خروج alone, as the board draws it. أسئلتي, مرجعياتي, «رأيك» and, for a moderator, «الآراء» join with their pages.
+- **The rows** are the ones whose pages exist: الإعدادات, «قواعد البيت» and «عن البيت» in one list, then خروج alone, as the board draws it. Over them, for a member and for a person who has a request, the row of the request to recite ([below](#the-request-to-recite-اطلب-أن-تتلو-طلبك-أن-تتلو-طلبات-التلاوة-and-one-request)). أسئلتي, مرجعياتي, «رأيك» and, for a moderator, «الآراء» join with their pages.
 - **A role given or taken by someone else** reaches the head by itself, as the session says it.
 - **A person signed out elsewhere** (the account deleted, the sign-in ended by the service) finds the page a visitor's, with every sheet closed.
 
@@ -175,7 +175,7 @@ Built 26 December 2026, the first part of version 8 of [the map of stage 5](../s
 - **It comes and goes with the role,** as the service says it: given or taken by someone else while الإعدادات is open, the row is there or gone at once.
 
 **«إدارة البيت» (O2).** Owners only.
-- **The rows whose pages exist,** each in its own list as the board groups them: «الحسابات والأدوار» and «سجل التغييرات». «ما هو مفتوح», «مواضيع الأسئلة», «محطات الإذاعة» and «سطر الإعلان» join with their pages.
+- **The rows whose pages exist,** each in its own list as the board groups them: «الحسابات والأدوار» and «سجل التغييرات», and between them «طلبات التلاوة», which no frame draws ([below](#the-request-to-recite-اطلب-أن-تتلو-طلبك-أن-تتلو-طلبات-التلاوة-and-one-request)). «ما هو مفتوح», «مواضيع الأسئلة», «محطات الإذاعة» and «سطر الإعلان» join with their pages.
 - **«الحسابات والأدوار» says how many accounts there are:** «حساب واحد», «حسابان», «٣ حسابات», «٢٬١٤٠ حسابًا». The count is asked when the page opens and each time it comes back to the front; while it is asked again the known count stays. The first time, the line keeps its room and says «جارٍ العدّ» only once the wait has lasted. A count that could not be asked says so in the row, «تعذّر العدّ ، لا اتصال الآن.»; the row still opens the accounts, which say it in full.
 - **«سجل التغييرات» says when the newest line was written:** «آخر تغيير اليوم», «آخر تغيير أمس», «آخر تغيير ٢١ ديسمبر»; «لا تغيير بعد» for an empty record. It follows the record by itself.
 
@@ -263,6 +263,115 @@ Built 26 December 2026, the first part of version 8 of [the map of stage 5](../s
 - **A developer's build keeps the service's clock at its first moment,** 1 January 2027, so the record there says a day and never «اليوم».
 - The way in from a person in a live (L3c) joins with the live.
 - Not seen on a phone or an emulator. `tooling/flows/owners-page.yaml` and `owners-page-roles.yaml` are written for a developer's build (an owner's, and a «مشرف أول»'s) and were not run. The iPhone's pictures are the weekly check's.
+
+### The request to recite: «اطلب أن تتلو», «طلبك أن تتلو», «طلبات التلاوة» and one request
+
+Built 26 December 2026, the request's own version of [the map of stage 5](../stage-5-map.md), to [ADR 0054](../../adr/0054-accounts-roles-and-live-reminders-on-firebase.md) ("A person can ask to become a reciter, with a full request and a conversation") and the rules of [live-rules.md](../live-rules.md), "The request to become a reciter" (`decideRequest`). Over the seam's `RecitingRequests` ([realtime.md](../realtime.md)): the stand-in in tests and in a developer's build, and, in the Android app that is handed out as a file, the real service ([realtime.md](../realtime.md), "The Android side").
+
+**No frame of the design draws any of it.** Its look is engineering's, from pieces that exist: the tall field of A5 for each answer, the sentence and the conversation's field; a card for where the request stands, for what was written and for each line of the conversation; a section's head; `PersonRow` for the list, with M5's lines (who, since when in the house); O2's row with a count; the question sheets of خروج and O4b. The design system has no chat bubble yet (the live's chat, L4, is not built), so a line of the conversation is the plainest honest thing: one card, with which side wrote it and when over its words. Every word is engineering's, in the manner of `design/v10/COPY.md`, and is listed in [design-requests.md](../../design-requests.md), "Decided, not asked", for the owner's eye.
+
+- **The service decides; the app only shows or hides** (ADR 0036). A press changes nothing by itself. Every answer is one of three: done, which shows the request as the service now has it; refused, said in the rules' own reason; or failed, by one of the nine causes, said in that cause's line with «أعد المحاولة» ([errors.md](../errors.md)).
+- **Nothing tells a phone of an answer, a message or a new request yet.** The phones' addresses are not kept with accounts ([realtime.md](../realtime.md), "Not in it"), so no push is sent, though the service already knows whom it would tell. Every page that could promise otherwise says so in a plain line: «لا يصلك تنبيه بالرد أو برسالة بعد: تجدهما هنا حين تفتح البيت.» Each page asks the service what is so as it comes to the front; the real service is also asked at each start and each time the app returns.
+- **The private room to hear the person is not built and not drawn.** It needs the voice, which is a later stage. No page names it; the seam and the service already hold its steps.
+- **No line follows a person's gender, and no name is put into a case** ([design-requests.md](../../design-requests.md), "Three sets of words rewritten"): a name stands after a colon, a sentence about another person speaks of «الحساب» or «من طلب», and the house's side of a conversation is «البيت».
+- **While something is asked for,** grey blocks stand in a person's row's shape once the wait has lasted 400 ms.
+
+**The row of حسابي.**
+- **«اطلب أن تتلو»,** with «اكتب طلبك ، ويقرؤه الملّاك والمشرف الأول», in a list of its own under the account's head, with the reciter's icon: for a signed-in member who holds no role and has no request.
+- **«طلبك أن تتلو»,** once there is a request, with where it stands as its second line: «لم يُرسل بعد», «أُرسل ، ولم يُردّ عليه بعد», «في محادثة», «قُبل», «اعتُذر عنه». A person whose request was accepted holds a role now and still has the row, to read the answer for as long as the service keeps it (thirty days).
+- **Who has no row:** a visitor (whose row «دخول» already says «وطلب الانضمام»); a person who has not chosen a name yet; a person who holds a role and has no request (a «قارئ», a «مشرف», a «مشرف أول», an owner: the rules' `HoldsARole`, "a person has one role, and theirs is taken"); and everyone in a build whose service keeps no requests, which is every published build but the Android app handed out as a file, for a person who chose «النسخ المبكرة» and signed in.
+- **It follows the request by itself,** as the seam says it.
+
+**«طلبك أن تتلو»,** one page for the whole of the person's request. What it shows is where the service says the request stands.
+
+| The request | The page |
+|---|---|
+| None | «اطلب أن تتلو في البيت»: what a reciter does and who reads a request; four plain lines (five questions and no phone number, address or document; what is typed is kept on the phone and read by nobody before it is sent; no notice of an answer yet; kept thirty days after the answer and deleted at once if taken back); «ابدأ الطلب» |
+| Being written | The five questions; «أرسل الطلب»; «احذف ما كتبت» |
+| Sent | «أُرسل طلبك», when, who reads it and how an answer is learnt of; what was written; the conversation with its field; «اسحب الطلب» |
+| In conversation | The same, under «طلبك في محادثة» with when the last line was written |
+| Accepted | «قُبل طلبك», «قُبل اليوم ، ٩:١٢ ص ، وصار لك دور القارئ.», how long it is kept; what was written and what was said, read and not changed |
+| Declined | «اعتُذر عن طلبك», when; the sentence under «كُتب لك مع الاعتذار:» if one was given; «تستطيع أن تطلب من جديد من يوم ٨ يناير.»; from that day «تستطيع أن تطلب من جديد الآن. حين تبدأ طلبًا جديدًا يُحذف هذا الطلب ومحادثته.» with «اطلب من جديد» |
+| Taken back | It is deleted at once: the page is the first row's again, with the line «حُذف طلبك وما كُتب فيه» for four seconds |
+
+- **The five questions,** each a label, a tall field, one plain line that says why it is asked, and how much is written of the 2,000 characters an answer may be:
+
+  | The question | Why it is asked |
+  |---|---|
+  | «ماذا تحب أن تتلو ، ولمن؟» | «ليُعرف أي بث يناسب تلاوتك ، ومن يحضره.» |
+  | «ما الذي تبحث عنه في التلاوة هنا؟» | «ليُعرف هل يعطيك البيت ما تريده.» |
+  | «بأي رواية تتلو؟» | «لتُكتب روايتك مع بثك ، فيعرفها من يسمع.» |
+  | «ماذا تلوت لغيرك من قبل؟» | «ليُعرف ما اعتدته: مسجد ، أو حلقة ، أو بث ، أو لا شيء بعد. ولا يُشترط شيء منها.» |
+  | «أي الأيام والساعات تناسبك؟» | «ليُعرف أي أوقات البث تناسبك.» |
+
+  Under the last, the phone's own time zone as the phone names it: «يُرسل مع طلبك توقيت هاتفك: Asia/Amman ، ليُفهم أي ساعة تقصد.» It is sent with the request and shown with it to those who answer.
+- **What is typed is kept from each key,** and found again as it was: on leaving the page, after the app is closed, and with no connection in the real app, where it is kept on the phone and reaches the service only with «أرسل الطلب». It is written with `ScreenViewModel.write` ([errors.md](../errors.md), "A write outlives its page"), one writing at a time, the newest words last. Words that could not be kept say so, «تعذّر حفظ ما كتبت ، …», with «أعد المحاولة», and stay in their fields.
+- **«أرسل الطلب» cannot be pressed until every question has words,** and a line says so: «أجب عن الأسئلة الخمسة ليُرسل الطلب.» While the request is on its way no field takes a key and a line says «جارٍ الإرسال». What was sent is not rewritten.
+- **«اسحب الطلب» asks first,** at any moment before an answer: «تسحب طلبك؟», «يُحذف الطلب ومحادثته فورًا ، ولا يُستعاد شيء منهما. وتستطيع أن تطلب من جديد متى شئت.», «اسحب الطلب» in the danger's look over «ليس الآن». While it is being written the same question is asked in other words, «تحذف ما كتبت؟», «يُحذف ما كتبته في هذا الطلب ، ولا يُستعاد.», «احذف ما كتبت». Leaving the sheet is «ليس الآن».
+- **Asking again after a decline** is offered from the day it is possible, a week later on the phone's calendar. The service decides: a phone whose clock is ahead is answered «لم يمضِ أسبوع على الاعتذار بعد.»
+- **A page with nobody to show it to is closed:** its bar, the rules' reason and the way back. «هذه الصفحة تحتاج دخولًا بحساب.» for a visitor and a build with no service; «لك دور في البيت ، والطلب لمن لا دور له.» for a person who holds a role and has no request, said only once the service has answered that they have none.
+- **Before the service has answered,** nothing is said to be so: a request the phone already has is shown at once; with none on the phone the page waits, and if the service could not be asked it says «تعذّر فتح الطلب» with the cause's line and «أعد المحاولة». When a request is on the page and the service cannot be asked again, the request stays and a line over it says «تعذّر التحديث ، لا اتصال الآن.» with «أعد المحاولة».
+
+**The conversation,** on the person's page and on the page of those who answer.
+- **Text only, either side, while the request is open.** Oldest first, so the newest line is at the bottom. A line says which side wrote it and when, never who of the house: «أنت ، اليوم ، ٩:١٢ ص» and «البيت ، أمس ، ٧:٠٥ م» to the person; the person's name and «البيت» to those who answer. The service keeps a line with its side and not its writer ([accounts-on-firebase-emulator.md](../../research/accounts-on-firebase-emulator.md)).
+- **Its field** is a tall one, «رسالتك», with «نص فقط. تُقرأ حين يُفتح البيت ، فلا تنبيه بها بعد.», how much of a line's 1,000 characters is written, and «أرسل». While a line is on its way neither can be used and a line says «جارٍ الإرسال».
+- **A line that was not sent says so,** «لم تُرسل الرسالة ، لا اتصال الآن.», with «أعد المحاولة»; its words stay in the field. Sent again, it is one line: the real service is given the same name for it.
+- **Nothing is written after the answer:** the field is gone, and a line says «أُجيب عن الطلب ، فلا يُكتب في محادثته بعدها.» An empty conversation says «لا رسالة بعد.»
+
+**The row of those who answer** (an owner, a «مشرف أول»: those who may give the reciter's role).
+- **«طلبات التلاوة»,** with how many wait for an answer: «لا طلب ينتظر ردًّا», «طلب واحد ينتظر ردًّا», «طلبان ينتظران ردًّا», «٣ طلبات تنتظر ردًّا», «١١ طلبًا ينتظر ردًّا». The reciter's icon.
+- **For an owner it is a row of «إدارة البيت»** (O2), in a list of its own between the accounts and the record. **For a «مشرف أول»,** who never sees that page, it stands in the list on top of الإعدادات, under «الأدوار». In a build whose service keeps requests and has no owner's page yet, an owner finds it there too.
+- **The count is asked for** as the page opens and each time it comes back to the front, quietly; what was known stays when it cannot be asked.
+- **Nobody else has the row,** and no published build but the one named above draws it.
+
+**«طلبات التلاوة»,** the list.
+- **Newest first, in two groups:** «تنتظر ردًّا» (sent, in conversation) over «أُجيب عنها» (accepted, declined: the service keeps them thirty days). A request still being written is its person's alone and is on no list.
+- **A row** is the design system's `PersonRow`: the circle, the name the person chose, «في البيت منذ مايو ٢٠٢٦», the first words of what they would recite (a line's worth, cut at a word), and where it stands: «أُرسل اليوم ، ٩:١٢ ص», «في محادثة ، آخر رسالة أمس ، ٧:٠٥ م», «قُبل ٢١ ديسمبر», «اعتُذر عنه ٩ ديسمبر». No full name, no email and no account number: the service gives none with a request.
+- **No request at all:** «لا طلب بعد», «حين يطلب عضو أن يتلو يظهر طلبه هنا. ولا يصلك تنبيه به بعد: تجده حين تفتح هذه الصفحة.» **A failure:** «تعذّر عرض الطلبات» with the cause's line and «أعد المحاولة»; with a list on the page, a line over it. **Closed** to anyone who answers none: «يجيب عن الطلبات المالك والمشرف الأول ، لا غيرهما.»
+
+**One request, «طلب تلاوة».**
+- **Who asks:** the account's head with nothing to press (the circle, the name, since when in the house); where the request stands; «الطلب», the five answers with the phone's time zone; the conversation with its field; then «اقبل» over «اعتذر».
+- **«اقبل» asks first:** «تقبل طلب: نور؟», «يصير لهذا الحساب دور القارئ فورًا ، ويُكتب ذلك في سجل التغييرات. ولا يُكتب في المحادثة بعدها.», «اقبل» over «تراجع». The role is given through the rule that gives any role, so «سجل التغييرات» gains its line, «أُعطي دور القارئ إلى: نور».
+- **«اعتذر» opens a sheet with a sentence it may carry:** «تعتذر عن طلب: نور؟», «يقرأ من طلب اعتذارك حين يفتح البيت ، ويمكن الطلب من جديد بعد أسبوع. ولا يُكتب في المحادثة بعدها.», a field «جملة لمن طلب ، إن شئت» with «تُقرأ مع الاعتذار. اتركها فارغة إن لم تشأ.», «اعتذر» in the danger's look over «تراجع». A sentence with nothing in it is no sentence.
+- **While either is asked** neither button can be pressed and a line says «جارٍ القبول» or «جارٍ الإرسال»; a failure is said in the sheet with «أعد المحاولة», and the sentence stays in its field.
+- **After the answer** the page says «قُبل هذا الطلب اليوم ، ٩:١٢ ص.» or «اعتُذر عن هذا الطلب …» with the sentence under «كُتب مع الاعتذار:»; nothing can be written or pressed.
+- **A request that is no longer there** (taken back, or thirty days past its answer): «لم يعد هذا الطلب موجودًا», «سُحب ، أو مضى ثلاثون يومًا على الرد عليه.»
+
+**Every refusal the rules give is said as what it is,** under what was asked, and the service is then asked what is so, since most mean that something changed under the page:
+
+| The rules' reason | The page says |
+|---|---|
+| Nobody is signed in | The page closes: «هذه الصفحة تحتاج دخولًا بحساب.» |
+| The person holds a role | The page closes: «لك دور في البيت ، والطلب لمن لا دور له.» |
+| It is neither theirs nor theirs to answer | The page closes: «هذا الطلب ليس لك أن تراه.» |
+| Only those who answer do this | «يجيب عن الطلبات المالك والمشرف الأول ، لا غيرهما.» |
+| Only its person does this | «يكتب الطلب ويرسله ويسحبه من طلب ، لا غيره.» |
+| One request at a time | «لك طلب قائم ، ولا يُفتح طلبان معًا.» |
+| A week has not passed since the decline | «لم يمضِ أسبوع على الاعتذار بعد.» |
+| There is no request | «لم يعد هذا الطلب موجودًا.» |
+| It was not sent yet | «لم يُرسل هذا الطلب بعد.» |
+| It was answered or taken back | «انتهى هذا الطلب: أُجيب عنه أو سُحب ، فلا يُغيَّر فيه شيء.» |
+| The rule that gives any role refused | «لم يُقبل الطلب: قواعد البيت لا تعطي هذا الحساب دور القارئ الآن.» (as when the person was given the role elsewhere while the request waited) |
+| It is so already | Nothing: the page shows how it is |
+
+The room's own reason («its room is not open») is never said: no page asks for the room, and one that did is at fault and says so as the unexpected cause.
+
+**What is kept, and where it is said.** «ما نحفظه عنك» has the row since the accounts' rewrite: «طلبك أن تتلو ، ومحادثته», «يُحذفان بعد ثلاثين يومًا من الرد». It stays true and was not changed. What the page itself adds: taking back deletes at once; and what is being written is kept on the phone, in the session's own small file, which the phone's backup leaves out, by whose it is, until it is sent, deleted, or its account is deleted on that phone.
+
+**Counted** (tracking plan v3.17): `screen_view` of `reciting_request`, the person's own page, and nothing else. Nothing of a request is an event: not that one was begun, sent, answered or taken back, and no word of it. The two pages of those who answer have no screen name, like the owner's (rule 6).
+
+**In a developer's build** ([realtime.md](../realtime.md), "The stand-in in a developer's build") two members have already asked, نور with one line in the conversation and ليلى, so that an owner's or a «مشرف أول»'s build has requests to answer; a member's build (`sara`) begins with none.
+
+**Checked by:** `RecitingRequestViewModelTest` (24: a build with no service; a visitor and a person signed out while it is open; a member and every role; the service asked as the page comes to the front, and nothing shown as so before it answers; each of the nine causes for the page, for beginning, for keeping what was typed, for sending, for a line and for taking back; what was typed kept though the page closed at once, one writing at a time, kept to its length; sent only once complete, with the phone's time zone, and not rewritten; the conversation both ways; taking back and deleting what was written; accepted; declined with and without a sentence, the day, a second short of a week, and a phone ahead of the service; an answer that came first; each of the thirteen refusals), `RequestsViewModelTest` (8), `RequestAnswerViewModelTest` (13: whom the page is for; the whole request; the conversation; «اقبل» with the role given and the record's line, by an owner and by a «مشرف أول»; «اعتذر» with and without its sentence; each cause; a request taken back or answered by another first; each refusal), `RecitingRowsTest` (5) and `SettingsViewModelTest` (2 more); in the real shell `RecitingRequestJourneyTest` (4: a member writes, leaves, closes the app, returns, sends, talks and takes it back, with only the screen's name counted; an owner answers from the owner's page, the record has its line, and the person reads the answer; a «مشرف أول» declines with a sentence, and the person cannot ask again for a week, on the page or at the service; nobody else has a way in), `DockJourneyTest` (no dock for either sound on the three pages) and `ScreenViewsTest`; behind the seam `StandInContractTest`, `RequestsOnFirebaseTest` (10) and, against the Firebase emulator suite, the seam's promises and the whole flow ([realtime.md](../realtime.md), "Proven against the emulator suite"). 846 new pictures, none changed. The shared code and its tests are common to both platforms.
+
+**Not done, or not seen.**
+- **The private room,** and **the push** for an answer or a message: above.
+- **The iPhone app** has no service, so no row; its pictures are the weekly check's.
+- **A draft is one phone's.** Begun on one phone, a request is «being written» on another phone of the same account with its fields empty; sent from there, it is sent with what that phone holds.
+- **The list is asked for whole,** with every request's conversation: right for a house of this size, and the service's to page when it is not.
+- **Nothing tells an open page of a change made elsewhere** in the real app until it is asked again: a person with the page open reads a new message when they leave it and return, or return to the app.
+- **The pages were not laid out and read by a test of their own** as O1 to O5 were (`HousePagesTest`): their words are held by the journeys and the pictures.
+- Not seen on a phone or an emulator. `tooling/flows/reciting-request.yaml` (a member's build, `sara`) and `reciting-requests.yaml` (an owner's, `fatima`) are written for a developer's build and were not run.
 
 ### A person, as drawn (A1, A1b, A1c, A1d, A4b, O3, O4, and the people of L3c, L4 and M5)
 

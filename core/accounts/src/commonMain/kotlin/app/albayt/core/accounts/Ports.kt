@@ -103,18 +103,14 @@ internal interface KeptSession {
 
     /** Whether the way in was offered when the app last knew, so that the first frame of the next start is right. */
     var wayIn: Boolean
-}
 
-/**
- * What a person is writing to ask to become a reciter, kept on this phone until it is sent (ADR 0054): a request
- * still being written is its person's alone. It is kept by whose it is, so that nobody who signs in on the same
- * phone afterwards is shown another person's words; and it is in the same small file as the session, which the
- * phone's backup leaves out.
- */
-internal interface KeptDraft {
-    /** What [person] was writing, or null when this phone keeps nothing of theirs. */
-    fun read(person: String): RequestForm?
+    /**
+     * What [person] is writing to ask to become a reciter (ADR 0054), or null when this phone keeps nothing of
+     * theirs. It is kept here until it is sent: a request still being written is its person's alone. It is kept by
+     * whose it is, so that nobody who signs in on the same phone afterwards is given another person's words.
+     */
+    fun draft(person: String): RequestForm?
 
     /** Keeps [form] as what [person] is writing, or forgets it with null. False when the phone could not write it. */
-    fun keep(person: String, form: RequestForm?): Boolean
+    fun keepDraft(person: String, form: RequestForm?): Boolean
 }

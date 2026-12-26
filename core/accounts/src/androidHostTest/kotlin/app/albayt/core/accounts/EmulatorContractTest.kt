@@ -42,18 +42,20 @@ class EmulatorContractTest {
     }
 
     private fun keepsEveryPromise() = runTest(timeout = 10.minutes) {
-        val asked = RealtimeContract.askedOf(setOf(Area.Session, Area.Account))
+        val asked = RealtimeContract.askedOf(AREAS)
         val broken = RealtimeContract.failures(this) { EmulatorHouse(quiet) }
         assertTrue(broken.isEmpty(), "${broken.size} of ${asked.size} do not hold:\n" + broken.joinToString("\n"))
     }
 
     @Test
     fun the_promises_asked_are_the_ones_the_page_names() {
-        // The seven of the session, the three of the account, and the service that cannot be asked.
-        assertEquals(PROMISES, RealtimeContract.askedOf(setOf(Area.Session, Area.Account)).size)
+        // The seven of the session, the three of the account, the service that cannot be asked, and six of the
+        // seven of the request to recite: the seventh is its room, which needs the voice.
+        assertEquals(PROMISES, RealtimeContract.askedOf(AREAS).size)
     }
 
     private companion object {
-        const val PROMISES = 11
+        const val PROMISES = 17
+        val AREAS = setOf(Area.Session, Area.Account, Area.Requests)
     }
 }

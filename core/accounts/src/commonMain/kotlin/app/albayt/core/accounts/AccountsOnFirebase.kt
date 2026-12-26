@@ -12,6 +12,7 @@ import app.albayt.core.realtime.NoService
 import app.albayt.core.realtime.OwnAccount
 import app.albayt.core.realtime.OwnAccountState
 import app.albayt.core.realtime.Realtime
+import app.albayt.core.realtime.RecitingRequests
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SessionRefusal
 import app.albayt.core.realtime.SessionState
@@ -62,8 +63,8 @@ import kotlinx.serialization.json.put
  *   stays so whatever [early] says.
  *
  * **The request to become a reciter** is the third area with something real behind it ([RequestsOnFirebase]): asked
- * of the function `house` with the same pass, and following who is signed in. [drafts] is what the phone keeps of a
- * request being written; [now] is the phone's clock.
+ * of the function `house` with the same pass, and following who is signed in. What is being written is kept on the
+ * phone, with the session ([KeptSession.draft]).
  *
  * [connected] is the phone's own word on whether it has a connection; [scope] carries the quiet work.
  */
@@ -76,8 +77,6 @@ internal class AccountsOnFirebase(
     private val connected: suspend () -> Boolean,
     early: Flow<Boolean>,
     private val scope: CoroutineScope,
-    drafts: KeptDraft,
-    now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
 ) : Realtime by NoService {
 
     /** One thing at a time changes who is signed in. */
@@ -93,9 +92,8 @@ internal class AccountsOnFirebase(
     private val requestsSide = RequestsOnFirebase(
         me = { signedIn()?.account },
         ask = { what -> ask(what, HOUSE) },
-        drafts = drafts,
+        drafts = kept,
         ended = { gate.withLock { if (signedIn() != null) forgetThisPhone() } },
-        now = now,
     )
     override val requests: RecitingRequests get() = requestsSide
 

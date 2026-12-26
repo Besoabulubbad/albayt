@@ -55,16 +55,14 @@ import kotlin.random.Random
  * - **A sign-in that is no more** ends the session ([ended]), and the request that learned it answers that nobody
  *   is signed in.
  *
- * [me] is who is signed in, or null; [ask] is one request to `house` as that person; [now] is the phone's clock, for
- * the one rule asked on the phone.
+ * [me] is who is signed in, or null; [ask] is one request to `house` as that person.
  */
 @Suppress("TooManyFunctions") // the seam's ten requests, and the steps they share
 internal class RequestsOnFirebase(
     private val me: () -> Account?,
     private val ask: suspend (JsonObject) -> Asked,
-    private val drafts: KeptDraft,
+    private val drafts: KeptSession,
     private val ended: suspend () -> Unit,
-    private val now: () -> Long,
 ) : RecitingRequests {
 
     private val gate = Mutex()
@@ -89,7 +87,7 @@ internal class RequestsOnFirebase(
 
     /** An account deleted on this phone takes what it was writing with it. */
     fun forget(person: PersonId) {
-        drafts.keep(person.value, null)
+        drafts.keepDraft(person.value, null)
     }
 
     override suspend fun refresh(): Answer<Unit, RequestRefusal> = gate.withLock {
@@ -97,9 +95,10 @@ internal class RequestsOnFirebase(
         when (val asked = ask(READ)) {
             is Asked.Done -> {
                 val mine = (asked.given["mine"] as? JsonObject)?.let(::pageOf)?.withDraft(who)
-                val toAnswer = (asked.given["toAnswer"] as? JsonArray)?.mapNotNull { (it as? JsonObject)?.let(::pageOf) }
+                val toAnswer = (asked.given["toAnswer"] as? JsonArray)
+                    ?.mapNotNull { (it as? JsonObject)?.let(::pageOf) }
                 // What this phone was writing for a request that is no longer being written has nothing to be for.
-                if (mine?.request?.state != RequestState.BeingWritten) drafts.keep(who.id.value, null)
+                if (mine?.request?.state != RequestState.BeingWritten) drafts.keepDraft(who.id.value, null)
                 if (me()?.id == who.id) requests.value = RequestsState(mine, toAnswer, served = true)
                 Answer.Done(Unit)
             }
@@ -111,7 +110,7 @@ internal class RequestsOnFirebase(
 
     override suspend fun begin(): Answer<RequestPage, RequestRefusal> = own("Start") { who ->
         // A request begun anew begins with nothing: what this phone held of the last one goes first.
-        drafts.keep(who.id.value, null)
+        drafts.keepDraft(who.id.value, null)
     }
 
     /**
@@ -122,11 +121,13 @@ internal class RequestsOnFirebase(
         val who = me() ?: return Answer.Refused(RequestRefusal.NeedsAccount)
         val mine = requests.value.mine
         val holder = Holder(who.id, who.role)
-        when (val may = decideRequest(mine?.request, holder, holder, RequestAsk.Send, Moment(now()))) {
+        // The rule does not depend on the moment: it is asked at the request's own.
+        val at = mine?.request?.since ?: Moment(0)
+        when (val may = decideRequest(mine?.request, holder, holder, RequestAsk.Send, at)) {
             is RequestOutcome.Refused -> Answer.Refused(may.why)
             is RequestOutcome.Done -> when {
                 mine == null -> Answer.Refused(RequestRefusal.NoRequest)
-                !drafts.keep(who.id.value, form) -> Answer.Failed(Cause.Storage)
+                !drafts.keepDraft(who.id.value, form) -> Answer.Failed(Cause.Storage)
                 else -> mine.copy(form = form).also { page -> requests.update { it.copy(mine = page) } }
                     .let { Answer.Done(it) }
             }
@@ -135,10 +136,10 @@ internal class RequestsOnFirebase(
 
     override suspend fun send(): Answer<RequestPage, RequestRefusal> {
         val who = me() ?: return Answer.Refused(RequestRefusal.NeedsAccount)
-        val form = drafts.read(who.id.value) ?: requests.value.mine?.form
+        val form = drafts.draft(who.id.value) ?: requests.value.mine?.form
         val answer = step(who, who.id, "Send") { if (form != null) put("form", form) }
         // Sent, what was being written is the service's to keep.
-        if (answer is Answer.Done) drafts.keep(who.id.value, null)
+        if (answer is Answer.Done) drafts.keepDraft(who.id.value, null)
         return answer
     }
 
@@ -146,7 +147,7 @@ internal class RequestsOnFirebase(
         val who = me() ?: return Answer.Refused(RequestRefusal.NeedsAccount)
         return when (val asked = stepAsked(who, who.id, "TakeBack")) {
             is Answer.Done -> {
-                drafts.keep(who.id.value, null)
+                drafts.keepDraft(who.id.value, null)
                 requests.update { it.copy(mine = null) }
                 Answer.Done(Unit)
             }
@@ -262,23 +263,24 @@ internal class RequestsOnFirebase(
 
     /** While it is being written, the request's words are this phone's: the ones it kept, if it kept any. */
     private fun RequestPage.withDraft(who: Account): RequestPage =
-        if (request.state != RequestState.BeingWritten) this else copy(form = drafts.read(who.id.value) ?: form)
+        if (request.state != RequestState.BeingWritten) this else copy(form = drafts.draft(who.id.value) ?: form)
 
     private fun RequestsState.with(page: RequestPage, mine: Boolean): RequestsState = if (mine) {
         copy(mine = page)
     } else {
         // Newest first, as the service gives them.
         val others = toAnswer.orEmpty().filter { it.person.id != page.person.id } + page
-        copy(toAnswer = others.sortedWith(compareByDescending<RequestPage> { it.request.since }.thenBy { it.person.id.value }))
+        val newestFirst = compareByDescending<RequestPage> { it.request.since }.thenBy { it.person.id.value }
+        copy(toAnswer = others.sortedWith(newestFirst))
     }
 
     /** A request in a function's answer; null for an answer that is not one. */
     private fun pageOf(given: JsonObject): RequestPage? {
-        val person = given.word("person")?.let(::PersonId)
+        val person = given.word("person")?.let(::PersonId) ?: return null
         val state = given.word("state")?.let { word -> RequestState.entries.firstOrNull { it.name == word } }
         val since = (given["since"] as? JsonPrimitive)?.longOrNull
         val memberSince = (given["memberSince"] as? JsonPrimitive)?.intOrNull
-        if (person == null || state == null || since == null || memberSince == null) return null
+        if (state == null || since == null || memberSince == null) return null
         val form = given["form"] as? JsonObject
         val said = (given["said"] as? JsonArray).orEmpty().mapNotNull { line ->
             val words = (line as? JsonObject)?.word("text")

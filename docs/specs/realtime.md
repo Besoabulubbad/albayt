@@ -1,6 +1,6 @@
 # The seam to the service
 
-Everything in the app that talks to a server goes through one seam, `:core:realtime`. The brief asks that "everything that talks to the server" stay "behind one interface ... so the server can be swapped"; this page says what that interface is, what it promises to a screen, and what a real service must do behind it. Since 26 December 2026 one real thing is behind it, on Android and for two of its areas: the session and the person's own account, on Firebase ([The Android side](#the-android-side-the-session-and-the-account-on-firebase)). Everything else is bound to nothing, and tests and a developer's build that asks for it are bound to a stand-in that keeps a whole house in memory.
+Everything in the app that talks to a server goes through one seam, `:core:realtime`. The brief asks that "everything that talks to the server" stay "behind one interface ... so the server can be swapped"; this page says what that interface is, what it promises to a screen, and what a real service must do behind it. Since 26 December 2026 one real thing is behind it, on Android and for three of its areas: the session, the person's own account and the request to become a reciter, on Firebase ([The Android side](#the-android-side-the-session-and-the-account-on-firebase)). Everything else is bound to nothing, and tests and a developer's build that asks for it are bound to a stand-in that keeps a whole house in memory.
 
 **Where this comes from.** The map of stage 5 ([stage-5-map.md](stage-5-map.md)), version 4 of its cut; [ADR 0054](../adr/0054-accounts-roles-and-live-reminders-on-firebase.md) (accounts, roles, the schedule and reminders in Firebase; the voice server apart, entered with a pass; the request to become a reciter); [ADR 0040](../adr/0040-roles-and-access.md) and [ADR 0041](../adr/0041-round-2-and-the-apps-own-update.md) (roles and the owner's page); [live-rules.md](live-rules.md), whose rules the seam speaks; [errors.md](errors.md), whose nine causes a failure is one of. Where those are silent this page takes a proposal and marks it **proposed**; they are gathered in [the last part](#proposed).
 
@@ -31,7 +31,7 @@ Every area is the same two things:
 |---|---|---|
 | Nothing (`NoService`) | Every build, by default (`realtimeModule`, among the app's own modules) | No session at all: signed out, with no way to sign in offered; no schedule, not even an empty one; no part of the app said to be open or closed; out of every live. "The app says only what is true of its build" (ADR 0048; the map's point 29, **proposed** there and taken) |
 | The stand-in (`standInModule`) | Tests, and a developer's build that asks for it ([below](#the-stand-in-in-a-developers-build)) | A whole house in memory ([below](#the-stand-in)) |
-| The session and the account on Firebase (`accountsModule`, `:core:accounts`) | The Android app that is handed out as a file, when its build was given the app's Firebase settings with the sign-in's client in them ([The Android side](#the-android-side-the-session-and-the-account-on-firebase)) | Two areas, real: `Session` and `OwnAccount`. The other five are `NoService`'s |
+| The session, the account and the requests to recite on Firebase (`accountsModule`, `:core:accounts`) | The Android app that is handed out as a file, when its build was given the app's Firebase settings with the sign-in's client in them ([The Android side](#the-android-side-the-session-and-the-account-on-firebase)) | Three areas, real: `Session`, `OwnAccount` and `RecitingRequests`. The other four are `NoService`'s |
 | The rest of the real service | A build that has one, from the module that owns its library (`serviceModule`) | Firebase, by ADR 0054. Not built |
 
 - A build's own modules come after the app's, so a later binding takes the place of `NoService` (`initKoin(extra = ...)`).
@@ -48,10 +48,11 @@ Bound since 26 December 2026, with the first screens over the seam ([screens/acc
   ```
   Without the setting, or with it empty, the debug build is bound to nothing, like every other build. It can also be kept in `~/.gradle/gradle.properties` as `albayt.standIn=true`; never in the repository's own `gradle.properties`.
 - **Who signs in.** «تابع بحساب Google» signs in a person who has no account yet, so the first sign-in asks for a name (A4b). «تابع بحساب Apple» signs in one of the house's people ([the cast](#the-stand-in)): the moderator with `true`, or the person the setting names by their name in the cast: `-Palbayt.standIn=fatima` for an owner, `abdullah` for the top owner, `yusuf` for a «مشرف أول», `ahmad` for a reciter, `sara` for a member with no role. A name that is nobody's is the moderator.
+- **Two members have already asked to recite** (ADR 0054): نور, with one line in the conversation, and ليلى. So an owner's and a «مشرف أول»'s build has requests to answer. A build that signs in one of the two has only the other's.
 - **Every request waits six tenths of a second,** so that what a screen shows while it is asked can be seen.
 - **Nothing is kept.** The house is in the app's memory: closing the app's process empties it, and the phone is signed out at the next start. Time does not pass in it yet (`keepTime` joins with the schedule's screens).
 - **Where it lives.** `app/android/src/debug/kotlin/app/albayt/DeveloperBuild.kt` reads the setting and binds `developerStandInModule` (`:core:realtime`); the builds that are handed out or measured (`release`, `benchmark`) compile `src/published/kotlin/app/albayt/DeveloperBuild.kt` in its place, which holds nothing. The setting reaches only the debug build, as a value of that build alone (`app/android/build.gradle.kts`). So a release build has no line that names the stand-in, whatever it is given.
-- **The scripted drives** `tooling/flows/account.yaml`, `owners-page.yaml` (an owner's: `-Palbayt.standIn=fatima`) and `owners-page-roles.yaml` (a «مشرف أول»'s: `yusuf`) need such a build, say so in their heads, and are left out of the run of every flow.
+- **The scripted drives** `tooling/flows/account.yaml`, `owners-page.yaml` and `reciting-requests.yaml` (an owner's: `-Palbayt.standIn=fatima`), `owners-page-roles.yaml` (a «مشرف أول»'s: `yusuf`) and `reciting-request.yaml` (a member's: `sara`) need such a build, say so in their heads, and are left out of the run of every flow.
 - **The iPhone app** has no such build yet.
 
 ## The areas
@@ -109,13 +110,15 @@ Behind it, Firebase: the schedule is read from Firestore, with its own offline c
 ADR 0054. One request at a time for a person, so a request is named by whose it is.
 
 - **Its state:** the person's own request with everything of it (what was written, its conversation, a decline's sentence), and, for those who may answer (an owner, a «مشرف أول»), the requests to answer, newest first. Null for anyone who answers none.
-- **Written, sent, taken back.** What is written is kept while it is being written; what was sent is not rewritten (**proposed**). Taking it back deletes it and its conversation at once.
-- **The conversation** is text, either side, while the request is open.
+- **Whether it is served** (`served`): somebody is signed in, to a service that keeps requests. False for a visitor and in a build with no service, so that no screen offers a request there ("the app says only what is true of its build").
+- **Asking again** (`refresh`): what is so now. A service that sends its state by itself answers at once; one that is asked, as the Android side is, asks now. A page asks it as it opens, since nothing tells a phone of an answer, a message or a new request yet.
+- **Written, sent, taken back.** What is written is kept while it is being written; what was sent is not rewritten (**proposed**). Taking it back deletes it and its conversation at once. Where what is being written is kept is the implementation's: the stand-in keeps it with the request, the Android side on the phone.
+- **The conversation** is text, either side, while the request is open. A line says which side wrote it (`byThePerson`) and never who: nothing in a conversation names a person, so a deleted account leaves nothing of itself in another person's request.
 - **Its answer:** accepting gives the reciter's role through the rule that gives any role, so it is in the record of changes; declining may carry a sentence, and asking again waits a week.
 - **Its room** is opened and closed by those who answer. Entering is asked here; the sound is asked of the voice's door.
 - **Kept for thirty days after its answer,** then nothing of it is.
 
-Every step is the rules' `decideRequest`. Behind it, Firebase: the request and its conversation are documents that only its person and those who answer can read (the rules of Firestore, tested from outside); each step is a function; a new message is told by a push "that says only that there is one"; a scheduled function deletes what is thirty days past its answer.
+Every step is the rules' `decideRequest`. Behind it, Firebase: the request and its conversation are documents that only its person and those who answer can read (the rules of Firestore, tested from outside); each step is a function; a new message is told by a push "that says only that there is one"; a scheduled function deletes what is thirty days past its answer. **As built on Android** ([below](#the-android-side-the-session-and-the-account-on-firebase)): every step and the reading itself are asks of the function `house`; no phone reads the database; nothing is pushed yet.
 
 ### A live (`Lives`)
 
@@ -140,7 +143,7 @@ Behind it, Firebase: "a pass that a function makes after checking the person's r
 
 ## The Android side: the session and the account on Firebase
 
-Built 26 December 2026: the first real thing behind the seam, in `:core:accounts` ([ADR 0054](../adr/0054-accounts-roles-and-live-reminders-on-firebase.md), [ADR 0057](../adr/0057-the-sign-ins-libraries-on-android.md)). It answers two areas, `Session` and `OwnAccount`. Every other area is answered as a build with no service answers it (`NoService`), so no screen of the owner's page, the schedule, a request to recite or a live is offered by a build that binds it.
+Built 26 December 2026: the first real thing behind the seam, in `:core:accounts` ([ADR 0054](../adr/0054-accounts-roles-and-live-reminders-on-firebase.md), [ADR 0057](../adr/0057-the-sign-ins-libraries-on-android.md)). It answers three areas: `Session`, `OwnAccount` and, since the same day, `RecitingRequests` ([The requests to recite](#the-requests-to-recite-on-firebase), below). Every other area is answered as a build with no service answers it (`NoService`), so no screen of the owner's page, the schedule or a live is offered by a build that binds it.
 
 **Where it is bound.** In the Android app that is handed out as a file (the `direct` flavour), by `accountsModule`, after the app's own modules. It binds nothing, and the app is then a build with no service as before, when:
 
@@ -187,18 +190,33 @@ The kind of each failure, never its words, is written in the phone's log under t
 
 **Not in it:** the phone's messaging address is not given to the service, so no phone is told of a role by a push, and nothing of a phone is kept with an account by this version. It joins with the reminders, where what ties an install to an account is decided.
 
+### The requests to recite, on Firebase
+
+`RequestsOnFirebase` (`:core:accounts`), asked as the account is: every request is one call of the function `house` with the sign-in's pass, renewed once if it is not taken, and its answer is the rules' own word passed on.
+
+- **Reading is an ask too.** `house` `requests` answers what whoever asks may read, by the rules' "Read": their own request whole, and for an owner and a «مشرف أول» every request that was sent, newest first, each with its conversation; `toAnswer` is null for anyone else. A person is given with the name they chose, their picture's number and the day their account was made, and nothing else of them. No phone reads the database, and no library of Firestore is in the app (ADR 0057).
+- **When it is asked:** when a person signs in; at each start and each time the app returns to the front, after the account, quietly; and by every page of a request as it comes to the front (`refresh`). So an answer, a message or a new request arrives when the app or the page is opened, and never by itself.
+- **A step's answer carries the request as it now is** (`page`), so the state changes with the answer and nothing is asked twice. For one who answers, the request takes its place in their list.
+- **What is being written stays on the phone.** `begin` asks the service, which judges it (a role held, a request already open, a week since a decline) and keeps that one was begun, with no word of it. `write` leaves the phone nothing: it is kept in the session's own small file, by whose it is, and whether it may still be written is the rules' own word, asked on the phone over what the service last said. `send` sends the kept words with the step. A phone too full to keep them answers `storage`.
+- **A line that got no answer is sent again under the same name.** The phone names each line of the conversation; the function writes a line under its name, so the same words sent twice because the first answer was lost are one line, and nobody is told twice.
+- **A new request begins with nothing of the last:** beginning again after an answer deletes the old conversation's lines, in the same transaction.
+- **A sign-in that is no more** is lost as the account's requests lose it: the phone is signed out, and the request answers `NeedsAccount`.
+- **The room's three steps** are passed on as they are; no screen asks them.
+- **Not in it:** the push that tells of a message or an answer (the service already works out whom it would tell; no phone's address is kept with an account yet), a listener, and the list in pages.
+
 ### Proven against the emulator suite
 
-`:core:accounts` has two test classes that run Firebase's own Android library (under Robolectric, with the main thread running by itself) and the app's own requests against the Firebase emulator suite, under the made-up project `demo-albayt`. The only thing replaced is Google's sheet, by the Authentication emulator's made-up sign-in, which takes plain JSON in place of Google's signed word. They run only when asked for, since they need the emulators:
+`:core:accounts` has three test classes that run Firebase's own Android library (under Robolectric, with the main thread running by itself) and the app's own requests against the Firebase emulator suite, under the made-up project `demo-albayt`. The only thing replaced is Google's sheet, by the Authentication emulator's made-up sign-in, which takes plain JSON in place of Google's signed word. They run only when asked for, since they need the emulators:
 
 ```bash
 ./gradlew :firebase:rules:toFunctions && (cd firebase/functions && npm ci)   # once
 firebase/emulator.sh "cd ../.. && ./gradlew :core:accounts:testAndroidHostTest -PaccountsEmulator=true"
 ```
 
-- **`EmulatorContractTest`:** the 11 promises of the contract that speak of the session and the account alone ([below](#the-contract)), all kept.
+- **`EmulatorContractTest`:** the 17 promises of the contract that speak of the session, the account and the request to recite ([below](#the-contract)), all kept.
+- **`EmulatorRequestFlowTest`** (4): a request from its first word to the role: begun, with no word of it in the database; written, closed and found again; sent, read whole by an owner, talked over both ways, accepted, the role in the account's record and on the person's phone at its next asking; declined with its sentence, refused a second short of a week and begun anew a week later with nothing of the old in the database; taken back and in no document; swept thirty days after its answer; and an account deleted from another phone, lost cleanly by the request that learns it. Time passes in the emulator alone: every request there carries the house's moment. Roles below an owner's are written as the administrator, since the owner's page is not in this module yet.
 - **`EmulatorFlowTest`** (8): the whole flow from the first press to signing in again and finding the same account and number, with what the service keeps read from outside; the way in offered only with early versions on; a role given elsewhere arriving at the next start, kept, and on the renewed pass; an owner's account refused; an account deleted, gone from the database and from Authentication, and the same Google account signing in to a new account with a new number; an account deleted from another phone; a sign-in ended by the service; a sign-in with no kept account dropped; a service that does not answer, by four causes, each by a real exchange.
-- **What a fake shows instead** (`AccountsOnFirebaseTest`, 33; `HttpFunctionsTest`, 9): what no emulator can be made to give: a phone too full, a sheet that fails or is not there, a page left in the middle, a pass that ran out, every one of the nine causes at every step, and each request as it leaves the phone.
+- **What a fake shows instead** (`AccountsOnFirebaseTest`, 33; `RequestsOnFirebaseTest`, 10; `HttpFunctionsTest`, 9): what no emulator can be made to give: a phone too full, a sheet that fails or is not there, a page left in the middle, a pass that ran out, every one of the nine causes at every step, and each request as it leaves the phone.
 - **Found by trying:** Firebase Authentication 25.0.0 runs under Robolectric. It cannot be ended and made again inside one process, so "the app closed and opened" is the app's side made anew over the sign-in the library holds; that the library reads its sign-in back from the phone after the process has ended is its own promise and is seen on a real phone. The emulator does not give Firebase's documented error for a deleted sign-in (it gives "an internal error" that names the server's code in its words), so the server's four codes for a sign-in that is over are read there too.
 
 ### Only a real phone shows
@@ -226,6 +244,15 @@ For the owner, with the early version that carries this. Each line is one thing 
 11. **«احذف حسابي»,** with a Google account that is not an owner's: sign in, note the number, press «احذف حسابي» under خروج, read the question, press «احذف حسابي». حسابي is a visitor's. Sign in again with the same Google account: a name is asked for again, and the number is a new one.
 12. **Turn «النسخ المبكرة» off while signed out.** The chip says «حسابي» again and nothing offers a sign-in.
 
+**The request to recite,** once `house` is deployed with it (signed in, early versions on):
+
+13. **With an account that holds no role, open حسابي.** A row «اطلب أن تتلو» is under your name. Open it, read the page, press «ابدأ الطلب».
+14. **Answer two questions, press Back, close the app completely, open it and return to the row.** It says «طلبك أن تتلو», «لم يُرسل بعد», and your two answers are in their fields.
+15. **Turn the connection off and type in a field.** Nothing complains: what you write is kept on the phone. Press «أرسل الطلب» once all five are answered: it says «تعذّر إرسال الطلب ، لا اتصال الآن.» Turn the connection on and press «أعد المحاولة»: «أُرسل طلبك».
+16. **On the owner's phone, open الإعدادات.** A row «طلبات التلاوة» is on top, with «طلب واحد ينتظر ردًّا» («إدارة البيت» itself is not there for a real account yet, so the row stands in الإعدادات). Open it, then the request: your five answers are there, with the phone's time zone.
+17. **Write a line in the conversation from each phone,** then leave the page and return on the other: the line is there. Nothing notifies either phone.
+18. **«اسحب الطلب»,** then its question: the page is the first one again, and the row says «اطلب أن تتلو».
+
 If any step does otherwise, the phone's log says which kind of failure it was, with no word of yours in it: `adb logcat -s albayt`.
 
 ## The stand-in
@@ -250,7 +277,8 @@ It does not: check that an ayah exists (the rules hold none of the Quran's data)
 - It is a list of promises and not a class of tests, so the module of any implementation runs it in one test of its own, over a house that implementation gives (`ContractWorld`: a phone for each of ten kinds of person, time that can be made to pass, a service that can be made unreachable).
 - **A service is built an area at a time,** so each promise names the areas it cannot be checked without (`Area`), and a house says which areas it has something real behind and which causes its service can be made to fail with. A house is held to every promise that needs nothing it does not have (`RealtimeContract.askedOf`); what such a promise says of another area it says only where the house has that area.
 - **The stand-in passes all 36** (`StandInContractTest`).
-- **The session and the account on Firebase pass the 11 asked of them** (`EmulatorContractTest`, `:core:accounts`), against the emulator suite: the seven of the session, the three of the account, and "a service that cannot be asked is said with its cause", by the four causes a real exchange can be made to give (no connection, a connection cut, a service that refuses, a request it calls wrong). The other 25 need the owner's page, the schedule, the requests to recite or a live, and wait for those.
+- **A service that is asked, and does not send, is held to the same promises.** Where a promise reads on one phone what another did, the app on that phone first comes back to the front (`ContractWorld.comesBack`): nothing for a service that sends its state, the asking for one that is asked.
+- **The session, the account and the requests to recite on Firebase pass the 17 asked of them** (`EmulatorContractTest`, `:core:accounts`), against the emulator suite: the seven of the session, the three of the account, "a service that cannot be asked is said with its cause", by the four causes a real exchange can be made to give (no connection, a connection cut, a service that refuses, a request it calls wrong), and six of the seven of the request to recite. The seventh is its room, which needs the voice; the line of the record that accepting writes is read where the house has the owner's page. The other 19 need the owner's page, the schedule, a live or the voice, and wait for those.
 - Each promise is checked over a house of its own. One that does not hold is named with why, and the others are still checked.
 
 Beside it, for the stand-in (`:core:realtime`'s own tests): every state and answer of `NoService`; the stand-in's people, schedule, script, clock, slowness and lost connections; and a walk in which ten phones of every kind ask whatever comes to them, a few hundred times from a seed and over six seeds, while the script runs, with every value every flow gave held to what the documents say can be (never more than nine on the stage, nobody but the reciter heard while reciting, no place outside a running live, no chat text after the end, no phase that cannot follow the one before).
@@ -286,9 +314,10 @@ This page's own:
 
 ## Left for the pieces that follow
 
-- ~~The real service behind the seam, with the providers' own sign-in (the map's version 6).~~ Built for the session and the account, on Android, with Google's sign-in ([The Android side](#the-android-side-the-session-and-the-account-on-firebase)). Left: the other five areas; Apple; the iPhone's side; the phone's messaging address, with the reminders; a listener, if a change must arrive within a second.
+- ~~The real service behind the seam, with the providers' own sign-in (the map's version 6).~~ Built for the session, the account and the request to recite, on Android, with Google's sign-in ([The Android side](#the-android-side-the-session-and-the-account-on-firebase)). Left: the other four areas; Apple; the iPhone's side; the phone's messaging address, with the reminders; a listener, if a change must arrive within a second.
 - `signed_in` and the three `open_` properties as the session and the parts say them, which the tracking plan's owner reads first; and the last answer about what is open, kept for a phone with no connection.
 - ~~«ما نحفظه عنك»: the word kept on the phone that a role is held joins what that page lists.~~ Done with حسابي signed in (A9): a person who holds a role reads it under the line that stands in the switch's place ([screens/account.md](screens/account.md)). It is written from the first sign-in of a person who holds a role.
 - أسئلتي, «رأيك» and the announcement line: no interface here names them yet; each joins with its page (version 7 and the owner's page).
+- ~~The request to recite over `RecitingRequests`.~~ Built (26 December 2026; [screens/account.md](screens/account.md), "The request to recite"), over the stand-in and over the real service on Android. It gave the seam three things: `served`, `refresh`, and a line that names its side and not its writer. Left: its room, with the voice; the push; a listener.
 - ~~The owner's page over `House`.~~ Its first part is built (26 December 2026; [screens/account.md](screens/account.md), "«إدارة البيت»"): the accounts, a person's role and the record, with nothing added to the seam. What it showed the seam lacks is in the map's points 54 to 56: the list of everyone comes whole, nothing tells a «مشرف أول» of a role changed elsewhere, and one person is asked for through the search. Opening and closing a part (`setPart`) has no screen yet.
 - The voice, and the live as the third sound.

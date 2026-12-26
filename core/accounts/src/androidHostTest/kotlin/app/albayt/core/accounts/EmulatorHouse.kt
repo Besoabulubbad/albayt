@@ -2,6 +2,7 @@ package app.albayt.core.accounts
 
 import android.content.Context
 import app.albayt.core.common.Cause
+import app.albayt.core.live.Role
 import app.albayt.core.realtime.Realtime
 import app.albayt.core.realtime.SignInProvider
 import app.albayt.core.realtime.valueOrNull
@@ -95,14 +96,21 @@ internal class MadeUpSheet(var person: Person?) : ProviderSheet {
  * The functions, with a service that can be made not to answer, each time by a real exchange: a request to an
  * address nothing listens at, a function the emulator does not have, a request the function itself calls wrong.
  */
-internal class Wire(client: HttpClient) : Functions {
+internal class Wire(client: HttpClient, private val now: () -> Long) : Functions {
     var failing: Cause? = null
     val connected: suspend () -> Boolean = { failing != Cause.Offline }
     private val there = HttpFunctions(client, FUNCTIONS, connected)
     private val nowhere = HttpFunctions(client, NOWHERE, connected)
 
+    /**
+     * Every request carries the house's moment, which the functions read in the emulator alone (`trial.now`), so
+     * that a week or a month can pass in a test.
+     */
+    private fun JsonObject.atTheHousesMoment() =
+        JsonObject(this + ("trial" to buildJsonObject { put("now", now()) }))
+
     override suspend fun ask(function: String, pass: String, asked: JsonObject): Asked = when (failing) {
-        null -> there.ask(function, pass, asked)
+        null -> there.ask(function, pass, asked.atTheHousesMoment())
         Cause.Offline, Cause.Lost -> nowhere.ask(function, pass, asked)
         Cause.Service -> there.ask("noSuchFunction", pass, asked)
         Cause.Unexpected -> there.ask(function, pass, buildJsonObject { put("ask", "no-such-ask") })
@@ -147,8 +155,6 @@ internal class EmulatorPhone(
             connected = house.wire.connected,
             early = early,
             scope = scope,
-            drafts = kept,
-            now = { house.now() },
         )
         return accounts
     }
@@ -157,11 +163,19 @@ internal class EmulatorPhone(
 /** The emulators as a house: its phones, and what only the administrator can do or see. */
 internal class EmulatorHouse(private val scope: CoroutineScope) : ContractWorld {
     private val http = HttpClient(OkHttp)
-    val wire = Wire(http)
+
+    /** How far the house's clock is ahead of this Mac's: time passes when a test says so ([pass]). */
+    private var ahead = Duration.ZERO
+
+    /** The moment it is in the house. */
+    fun now(): Long = System.currentTimeMillis() + ahead.inWholeMilliseconds
+
+    val wire = Wire(http, ::now)
     private val run = UUID.randomUUID().toString().take(RUN)
     private var phones = 0
 
-    override val areas: Set<Area> = setOf(Area.Session, Area.Account)
+    /** The session, the account and the requests to recite have something real behind them. */
+    override val areas: Set<Area> = setOf(Area.Session, Area.Account, Area.Requests)
 
     /**
      * No connection, a connection cut, a service that refuses, a request it calls wrong. The phone's own store
@@ -185,15 +199,60 @@ internal class EmulatorHouse(private val scope: CoroutineScope) : ContractWorld 
             Who.Visitor, Who.Newcomer -> return phone.accounts
             Who.TopOwner -> owners(top = person.email)
             Who.Owner -> owners(others = listOf(person.email))
-            Who.Member, Who.OtherMember, Who.ThirdMember -> Unit
-            Who.SeniorModerator, Who.Moderator, Who.Reciter ->
-                error("no promise asked of this house needs a $who: roles are given through the owner's page")
+            Who.Member, Who.OtherMember, Who.ThirdMember, Who.SeniorModerator, Who.Moderator, Who.Reciter -> Unit
         }
-        checkNotNull(phone.accounts.session.signIn(SignInProvider.Google).valueOrNull()) { "$who was not signed in" }
+        val account = checkNotNull(phone.accounts.session.signIn(SignInProvider.Google).valueOrNull()) {
+            "$who was not signed in"
+        }
+        // A role below an owner's is given through the owner's page, which this module does not have yet: the
+        // administrator writes it in the account's record, where a role's truth is, and the phone asks again.
+        val role = when (who) {
+            Who.SeniorModerator -> Role.SeniorModerator
+            Who.Moderator -> Role.Moderator
+            Who.Reciter -> Role.Reciter
+            else -> null
+        }
+        if (role != null) {
+            role(account.id.value, role)
+            phone.accounts.refresh()
+            check(phone.accounts.account.state.value.account?.role == role) { "$who was not given the role" }
+        }
         return phone.accounts
     }
 
-    override suspend fun pass(time: Duration) = error("no promise asked of this house needs time to pass")
+    /** Time passes in the house, and the day's sweep runs at the moment it has come to. */
+    override suspend fun pass(time: Duration) {
+        ahead += time
+        val asked = buildJsonObject {
+            putJsonObject("data") {
+                put("ask", "sweep")
+                put("now", now())
+            }
+        }
+        val answer = http.post("$FUNCTIONS/trialClock") {
+            contentType(ContentType.Application.Json)
+            setBody(asked.toString())
+        }
+        check(answer.status.isSuccess()) { "the sweep did not run: ${answer.status}" }
+    }
+
+    /** The app comes back to the front on [phone]: the service is asked again, as `FrontActivity` has it asked. */
+    override suspend fun comesBack(phone: Realtime) {
+        (phone as AccountsOnFirebase).refresh()
+    }
+
+    /** The role of the account [id], written in its record as the administrator. */
+    suspend fun role(id: String, role: Role) {
+        val fields = buildJsonObject {
+            putJsonObject("fields") { putJsonObject("role") { put("stringValue", role.name) } }
+        }
+        val answer = http.patch("$STORE/accounts/$id?updateMask.fieldPaths=role") {
+            header(HttpHeaders.Authorization, ADMIN)
+            contentType(ContentType.Application.Json)
+            setBody(fields.toString())
+        }
+        check(answer.status.isSuccess()) { "the role was not written: ${answer.status}" }
+    }
 
     override suspend fun failWith(cause: Cause?) {
         wire.failing = cause

@@ -68,7 +68,7 @@ private const val DEVELOPER_PHONE = "this-phone"
 
 /** What a member of a developer's build has written to ask to recite. Nobody's words: a made-up request. */
 private val DEVELOPER_REQUEST = RequestForm(
-    wouldRecite = "جزء عمّ ، لمن يبدأ الحفظ",
+    wouldRecite = "جزء عم ، لمن يبدأ الحفظ",
     lookingFor = "أن أتلو لمن يستمع ويتابع في مصحفه",
     riwayah = "حفص عن عاصم",
     recitedBefore = "في حلقة الحي ، كل أسبوع",

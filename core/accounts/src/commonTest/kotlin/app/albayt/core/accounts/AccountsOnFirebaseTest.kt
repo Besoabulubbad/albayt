@@ -328,7 +328,8 @@ class AccountsOnFirebaseTest {
         assertEquals(SessionState.SignedIn(now), accounts.session.state.value)
         assertEquals(OwnAccountState(now), accounts.account.state.value)
         assertEquals(now, phone.kept.account())
-        assertEquals(listOf(false, true), phone.service.passes, "the pass is renewed at once when its claim changed")
+        // The pass is renewed at once when its claim changed; the requests to recite are then asked for with it.
+        assertEquals(listOf(false, true, false), phone.service.passes)
         assertEquals("Moderator", phone.service.claim)
     }
 
@@ -573,7 +574,6 @@ class AccountsOnFirebaseTest {
         accounts.session.signIn(google)
         assertSame(NoService.house, accounts.house)
         assertSame(NoService.schedule, accounts.schedule)
-        assertSame(NoService.requests, accounts.requests)
         assertSame(NoService.lives, accounts.lives)
         assertSame(NoService.voice, accounts.voice)
     }

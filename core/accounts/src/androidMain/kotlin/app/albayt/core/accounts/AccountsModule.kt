@@ -39,16 +39,14 @@ fun accountsModule(application: Application, early: Scope.() -> Flow<Boolean>): 
         val network = get<NetworkInfo>()
         val connected: suspend () -> Boolean = { network.connected.first() }
         val scope = CoroutineScope(SupervisorJob() + get<DispatcherProvider>().default)
-        val kept = PhoneKeptSession(application)
         AccountsOnFirebase(
             sheet = GoogleSheet(application, front, client, ::said),
             signIns = FirebaseSignIns({ FirebaseAuth.getInstance(firebase) }, connected, ::said),
             functions = HttpFunctions(get(), HttpFunctions.addressOf(project), connected, said = ::said),
-            kept = kept,
+            kept = PhoneKeptSession(application),
             connected = connected,
             early = early(),
             scope = scope,
-            drafts = kept,
         ).also { accounts -> front.onFront = { scope.launch { accounts.refresh() } } }
     }
 }

@@ -6,6 +6,7 @@ import app.albayt.core.live.LocalDay
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Role
 import app.albayt.core.realtime.Account
+import app.albayt.core.realtime.RequestForm
 
 /**
  * What the phone keeps of the session between two starts: a small file of the app's own, `session`, which the
@@ -16,11 +17,11 @@ import app.albayt.core.realtime.Account
  * A file that cannot be read, or that holds an account this version cannot understand, is as good as none: the
  * phone starts signed out and the person signs in again.
  *
- * The same file holds what a person is writing to ask to become a reciter ([KeptDraft]; ADR 0054), by whose it is,
- * until it is sent, deleted or taken back. It stays through a sign-out, so that its person finds it again; nobody
+ * The same file holds what a person is writing to ask to become a reciter (ADR 0054), by whose it is, until it is
+ * sent, deleted or taken back ([draft]). It stays through a sign-out, so that its person finds it again; nobody
  * else who signs in on this phone is given it.
  */
-internal class PhoneKeptSession(context: Context, name: String = FILE) : KeptSession, KeptDraft {
+internal class PhoneKeptSession(context: Context, name: String = FILE) : KeptSession {
 
     private val file = context.getSharedPreferences(name, Context.MODE_PRIVATE)
 
@@ -57,29 +58,23 @@ internal class PhoneKeptSession(context: Context, name: String = FILE) : KeptSes
         return edit.commit()
     }
 
-    override fun read(person: String): RequestForm? = try {
+    override fun draft(person: String): RequestForm? = try {
         if (file.getString(DRAFT_OF, null) != person) {
             null
         } else {
-            RequestForm(
-                wouldRecite = file.getString(DRAFT + 0, null).orEmpty(),
-                lookingFor = file.getString(DRAFT + 1, null).orEmpty(),
-                riwayah = file.getString(DRAFT + 2, null).orEmpty(),
-                recitedBefore = file.getString(DRAFT + 3, null).orEmpty(),
-                suitableTimes = file.getString(DRAFT + 4, null).orEmpty(),
-                timeZone = file.getString(DRAFT + 5, null).orEmpty(),
-            )
+            // In the order the page asks them, then the phone's time zone.
+            val words = DRAFT.map { file.getString(it, null).orEmpty() }.iterator()
+            RequestForm(words.next(), words.next(), words.next(), words.next(), words.next(), words.next())
         }
     } catch (@Suppress("SwallowedException") e: ClassCastException) {
         null
     }
 
-    override fun keep(person: String, form: RequestForm?): Boolean {
+    override fun keepDraft(person: String, form: RequestForm?): Boolean {
         // Forgetting what another person was writing is not this person's to ask.
         if (form == null && file.getString(DRAFT_OF, null) != person) return true
         val edit = file.edit()
-        edit.remove(DRAFT_OF)
-        DRAFT_FIELDS.forEach { edit.remove(DRAFT + it) }
+        (DRAFT + DRAFT_OF).forEach(edit::remove)
         if (form != null) {
             edit.putString(DRAFT_OF, person)
             val words = listOf(
@@ -90,7 +85,7 @@ internal class PhoneKeptSession(context: Context, name: String = FILE) : KeptSes
                 form.suitableTimes,
                 form.timeZone,
             )
-            words.forEachIndexed { index, text -> edit.putString(DRAFT + index, text) }
+            DRAFT.zip(words).forEach { (key, text) -> edit.putString(key, text) }
         }
         // Written before the answer: words that could not be kept are said as such (the cause "storage").
         return edit.commit()
@@ -115,7 +110,9 @@ internal class PhoneKeptSession(context: Context, name: String = FILE) : KeptSes
         private const val SINCE = "since"
         private const val WAY_IN = "wayIn"
         private const val DRAFT_OF = "draft.of"
-        private const val DRAFT = "draft."
-        private val DRAFT_FIELDS = 0..5
+
+        /** A request's five answers, in the order the page asks them, and the phone's time zone. */
+        private val DRAFT =
+            listOf("draft.what", "draft.seeking", "draft.riwayah", "draft.before", "draft.times", "draft.zone")
     }
 }
