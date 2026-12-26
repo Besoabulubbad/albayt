@@ -20,7 +20,7 @@
   <p class="meta">Last changed: 26 December 2026</p>
 
   <div class="lead">
-    <p>You ask for your account in <span lang="ar" dir="rtl">«البيت»</span> (Albayt) to be deleted, and it is deleted. This page says how to ask, what is deleted, what remains and why, and how to delete the counts of a phone that has no account.</p>
+    <p>You delete your account in <span lang="ar" dir="rtl">«البيت»</span> (Albayt) from the app, or ask for it to be deleted by a message. This page says how, what is deleted, what remains and why, and how to delete the counts of a phone that has no account.</p>
   </div>
 
   <nav aria-label="Parts of this page">
@@ -35,10 +35,14 @@
 
   <section id="in-app">
     <h2>In the app</h2>
-    <div class="later">
-      <p>The button <span lang="ar" dir="rtl">«احذف حسابي»</span> ("Delete my account") is not built in the app yet. When it is built you find it in: <span lang="ar" dir="rtl">حسابي ← الإعدادات ← الخصوصية ← «احذف حسابي»</span>, and on the page <span lang="ar" dir="rtl">«ما نحفظه عنك»</span>. It deletes the account at once.</p>
-      <p>Until then, the way is the request in the next part.</p>
-    </div>
+    <p>The way: <span lang="ar" dir="rtl">حسابي ← «احذف حسابي»</span> (My account, then "Delete my account").</p>
+    <ol>
+      <li>Open <span lang="ar" dir="rtl">حسابي</span>, signed in with your account.</li>
+      <li>Press <span lang="ar" dir="rtl">«احذف حسابي»</span>, which is under <span lang="ar" dir="rtl">«خروج»</span> ("Sign out").</li>
+      <li>The app asks first, <span lang="ar" dir="rtl">«تحذف حسابك؟»</span> ("Delete your account?"), and says what is deleted and what remains. Press <span lang="ar" dir="rtl">«احذف حسابي»</span> in the question.</li>
+    </ol>
+    <p>The account is deleted at once, and the phone is left with no account signed in. If you sign in afterwards with the same Google account, it is a new account with a new number.</p>
+    <p>An account that holds an owner's role is not shown <span lang="ar" dir="rtl">«احذف حسابي»</span>, and the service refuses to delete it.</p>
   </section>
 
   <section id="by-request">
@@ -50,29 +54,31 @@
     </ol>
     <p>This is done within 30 days of your message reaching us.</p>
     <p>We do not delete an account on a message from an email other than the sign-in's, since it does not tell us that the one asking is the account's person.</p>
-    <p>An account that holds an owner's role is not deleted until the role is given up first.</p>
+    <p>An account that holds an owner's role is not deleted while it holds the role.</p>
   </section>
 
   <section id="deleted">
     <h2>What is deleted</h2>
     <p>Deleted at once, when the deletion is run:</p>
     <ul>
-      <li>Your account's record: the name people see, the copy of your full name, your picture's number, your role, and the day you joined.</li>
-      <li>The notification address of each phone you signed in from.</li>
-      <li>Your name on the list of any part of the app opened for you.</li>
+      <li>Your account's record: the name people see, the copy of your full name, your picture's number, your role, the day you joined, and what Google tells us it is you by.</li>
+      <li>Your request to recite and its conversation, if you have one.</li>
       <li>The sign-in itself at Firebase: the sign-in email, your full name, and what is with them in the sign-in record.</li>
+      <li>On the phone you deleted it from: the sign-in, and the copy of the account that the phone keeps.</li>
     </ul>
     <div class="later">
-      <p>And with what is not built yet, when it is built: your questions, the people you blocked, your request to recite and its conversation, and a live you set that has not begun.</p>
+      <!-- A11. The phone's notification address moves out of this box in the release that sends it: docs/specs/public-pages.md, "When the phone's notification address is sent". -->
+      <p>The deletion also deletes what the service is able to keep and does not keep today: the notification address of each phone you signed in from, your questions, the people you blocked, your name on the list of a part opened for you, and a live you set that has not begun.</p>
     </div>
     <p>Your Google account itself is not touched: it is Google's.</p>
   </section>
 
   <section id="remains">
     <h2>What remains, and why</h2>
+    <p>Before it deletes, the app says: "Your account number stays taken with nobody, the lines of the record of roles stay with a mark in your name's place, and Google's backups for up to 180 days. What is on your phone stays on it: your bookmarks, your collections and your notes." In detail:</p>
     <ul>
       <li><strong>Your account number stays taken, with nobody.</strong> So that one number is never given twice. It points at no one.</li>
-      <li><strong>Lines of the record of role changes.</strong> If you were given a role, or gave one to someone else, the line stays, with a mark that says "deleted" in your place. It stays so that the owners know who changed what. It does not name you or point at you.</li>
+      <li><strong>Lines of the record of role changes.</strong> If you were given a role or had one taken, or gave or took one from someone else, the line stays, with a mark in your name's place, which the app shows as <span lang="ar" dir="rtl">«حساب محذوف»</span> ("a deleted account"). It stays so that the owners know who changed what. It holds neither your name nor your id. An owner's phone may show the line with your name until it next asks the service.</li>
       <li><strong>Google's copies.</strong> Google removes the sign-in's data from its systems and its backups within 180 days. The database can be read as it was an hour before, and only whoever administers the project at Google is able to do that.</li>
       <li><strong>Google's logs.</strong> The address a sign-in came from, for a few weeks.</li>
       <li><strong>What is on your phone.</strong> Your bookmarks, your collections and your notes are on your phone and are not the account's, so they stay.</li>
