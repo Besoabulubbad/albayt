@@ -28,7 +28,8 @@ class VoiceTrialTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context: Context = instrumentation.targetContext
     private val asked: Bundle = InstrumentationRegistry.getArguments()
-    private val url: String = requireNotNull(asked.getString("url")) { "run it through tooling/voice-trial/emulator.ts" }
+    private val url: String =
+        requireNotNull(asked.getString("url")) { "run it through tooling/voice-trial/emulator.ts" }
     private val pass: String = requireNotNull(asked.getString("pass"))
     private var client: VoiceClient? = null
 
@@ -42,7 +43,7 @@ class VoiceTrialTest {
     }
 
     @Test
-    fun a_listener_joins_hears_the_reciter_and_may_not_speak(): Unit = runBlocking {
+    fun aListenerJoinsHearsTheReciterAndMayNotSpeak(): Unit = runBlocking {
         val voice = VoiceClient(context, speaker = false).also { client = it }
         val joined = voice.join(url, pass)
         report("join_ms", joined)
@@ -63,7 +64,7 @@ class VoiceTrialTest {
     }
 
     @Test
-    fun a_person_given_the_microphone_is_heard_until_the_leave_is_taken(): Unit = runBlocking {
+    fun aPersonGivenTheMicrophoneIsHeardUntilTheLeaveIsTaken(): Unit = runBlocking {
         val voice = VoiceClient(context, speaker = true).also { client = it }
         report("join_ms", voice.join(url, pass))
         // The script outside sees this phone in the room and asks the server to give it the microphone.
@@ -79,7 +80,7 @@ class VoiceTrialTest {
     }
 
     @Test
-    fun the_room_takes_the_sound_from_another_player_and_does_not_give_way_by_itself(): Unit = runBlocking {
+    fun theRoomTakesTheSoundFromAnotherPlayerAndDoesNotGiveWayByItself(): Unit = runBlocking {
         val audio = context.getSystemService(AudioManager::class.java)
         // Another player of this phone, as the radio would be: media, with the sound for itself.
         val radioHeard = CopyOnWriteArrayList<Int>()

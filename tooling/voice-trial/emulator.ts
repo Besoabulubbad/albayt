@@ -65,13 +65,13 @@ async function sound(): Promise<void> {
   await reciter.speak(RECITER);
 
   // A listener: joins, hears the reciter's pitch in the sound it decoded, and may not open the microphone.
-  const first = await runTest("a_listener_joins_hears_the_reciter_and_may_not_speak", passFor(room, "android-listener", false));
+  const first = await runTest("aListenerJoinsHearsTheReciterAndMayNotSpeak", passFor(room, "android-listener", false));
   record("the emulator as a listener", { passed: first.passed, ...first.said });
   if (!first.passed) console.log(first.raw.split("\n").slice(-30).join("\n"));
 
   // A person of the stage: given the microphone by the service, heard by the listener, and the leave taken away.
   const who = identity("android-speaker", room);
-  const second = runTest("a_person_given_the_microphone_is_heard_until_the_leave_is_taken", passFor(room, "android-speaker", false));
+  const second = runTest("aPersonGivenTheMicrophoneIsHeardUntilTheLeaveIsTaken", passFor(room, "android-speaker", false));
   const inRoom = async () => ((await people(room)).body.participants as { identity: string }[] | undefined)?.some((p) => p.identity === who) ?? false;
   const waited = now();
   while (!(await inRoom())) {
@@ -97,7 +97,7 @@ async function sound(): Promise<void> {
   if (!done.passed) console.log(done.raw.split("\n").slice(-30).join("\n"));
 
   // Who has the phone's sound when a live and another player want it.
-  const third = await runTest("the_room_takes_the_sound_from_another_player_and_does_not_give_way_by_itself", passFor(room, "android-focus", false));
+  const third = await runTest("theRoomTakesTheSoundFromAnotherPlayerAndDoesNotGiveWayByItself", passFor(room, "android-focus", false));
   record("the emulator: the live and another player", { passed: third.passed, ...third.said });
   if (!third.passed) console.log(third.raw.split("\n").slice(-30).join("\n"));
 

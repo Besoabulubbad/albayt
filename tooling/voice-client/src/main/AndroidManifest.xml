@@ -15,7 +15,10 @@
     <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
 
     <!-- What LiveKit's library asks for and a voice-only app takes out: the camera, and sharing the screen. -->
-    <uses-permission android:name="android.permission.CAMERA" tools:node="remove" />
+    <uses-permission
+        android:name="android.permission.CAMERA"
+        tools:ignore="PermissionImpliesUnsupportedChromeOsHardware"
+        tools:node="remove" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" tools:node="remove" />
 
     <!-- Plain ws:// to a Mac on the same Wi-Fi is for this trial alone. A published app speaks wss:// only. -->

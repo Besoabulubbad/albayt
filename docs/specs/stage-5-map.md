@@ -538,6 +538,8 @@ The plan: "three short trials, each ending in a written result in `docs/research
 
 **Trial 2. The voice server on the MacBook**
 
+*Run on 26 December 2026, on the Mac and an emulator: [its result](../research/voice-server.md), with [ADR 0058](../adr/0058-the-voice-server-and-its-library.md) proposed. Left: the owner's hour with a real phone, the iPhone, and the server reached from outside the house.*
+
 - **What it must answer.**
   1. Does the candidate (LiveKit, self-hosted; ADR 0036) start on the MacBook with one command and carry one voice to two phones on the Wi-Fi? How late is the sound, and is joining under three seconds ([testing/live.md](../testing/live.md), layer 6)?
   2. Is "only the reciter is heard" held by the server and not by the app: a client made to send sound without leave is refused, and a mute lands within a second (layer 3)?

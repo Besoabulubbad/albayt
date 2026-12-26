@@ -15,8 +15,8 @@ import androidx.core.content.ContextCompat
  *   adb shell am start -n app.albayt.tooling.voiceclient/.TrialActivity \
  *       --es url ws://10.0.2.2:7880 --es pass <a pass> --ei speak 0 --ez service true
  *
- * It asks for the microphone, for leave to notify and for the local network, then starts the run: inside the service, or with nothing to
- * hold it but this screen, so that the two can be compared when the app leaves the screen.
+ * It asks for the microphone, for leave to notify and for the local network, then starts the run: inside the service,
+ * or with nothing to hold it but this screen, so that the two can be compared when the app leaves the screen.
  */
 class TrialActivity : Activity() {
 
@@ -42,7 +42,10 @@ class TrialActivity : Activity() {
                 setIntent(intent)
                 requestPermissions(missing.toTypedArray(), 0)
             }
-            asked.inService -> ContextCompat.startForegroundService(this, asked.into(Intent(this, VoiceService::class.java)))
+            asked.inService -> ContextCompat.startForegroundService(
+                this,
+                asked.into(Intent(this, VoiceService::class.java)),
+            )
             else -> Trial.start(this, asked)
         }
     }

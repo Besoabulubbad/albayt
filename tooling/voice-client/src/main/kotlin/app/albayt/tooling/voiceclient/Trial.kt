@@ -66,8 +66,8 @@ object Trial {
                 val joined = voice.join(asked.url, asked.pass)
                 Log.i(TAG, "joined in $joined ms")
                 if (asked.speakHz > 0) {
-                    val given = voice.hasLeave()
-                    Log.i(TAG, "microphone: ${if (given) voice.openMicrophone(asked.speakHz) ?: "open" else "no leave"}")
+                    val opened = if (voice.hasLeave()) voice.openMicrophone(asked.speakHz) ?: "open" else "no leave"
+                    Log.i(TAG, "microphone: $opened")
                 }
                 var second = 0
                 while (isActive) {

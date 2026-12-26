@@ -1,0 +1,277 @@
+# Trial 2: the voice server on the MacBook
+
+- **Date:** 2026-12-26
+- **What this is:** the written result of the second trial of stage 5 ([the map](../specs/stage-5-map.md), "The three trials"): LiveKit, self-hosted, stood up on the owner's Mac and tried against the trial's seven questions. Its decision is proposed in [ADR 0058](../adr/0058-the-voice-server-and-its-library.md).
+- **For the owner:** "In one page", "For the owner's hour" and "What is on the Mac now".
+- **What it stood on:** this Mac (Apple M4 Pro, 12 cores, 24 GB, macOS 27.2.1), LiveKit's server 1.14.1 and its command-line tool 3.0.2 from Homebrew, LiveKit's Android library 2.32.0, LiveKit's client for Node 1.2.4 as the simulated phones, and one Android emulator (Android 17). No real phone, no iPhone, no real Firebase project. Other builds ran on the Mac throughout; where that matters it is said.
+- **Nothing was recorded, and nothing real was touched.** The sound of the trial was tones made by a program. The functions ran in the emulator suite under the made-up project `demo-albayt`. The server's key was made up on this Mac, lives in the build folder, which git ignores, and is in no file of the repository.
+
+## In one page
+
+| # | The question | The answer | How sure |
+|---|---|---|---|
+| 1 | One command, one voice to two phones, how late, joining under three seconds | **Yes on the Mac and on the emulator; not yet with real phones.** `tooling/voice-trial/server.sh` starts it in under a second. Between two programs on the Mac a tone is heard 51 ms after it is sent (middle of 20) and a newcomer hears the reciter 42 to 67 ms after asking to join. The Android emulator joins in 0.6 s and hears the reciter 0.12 s later | Tried. Two real phones on the Wi-Fi are the owner's hour |
+| 2 | "Only the reciter is heard" held by the server; a mute within a second | **Yes, with one rule the service must keep.** A phone without leave that asks to publish is answered `NOT_ALLOWED` by the server. Leave taken away is silent on the listener's side in 0 to 9 ms, a mute in 28 to 237 ms. **But** a token saved while a person held the microphone still publishes after the leave is taken the plain way; taking it by removing the person with the server's "revoke" closes that, and a test holds it | Tried from outside, every refusal read from the server |
+| 3 | Nine speakers and simulated listeners; 50 listeners for 60 minutes | **Carried for the full hour:** 9 speakers and 50 listeners, each listener taking all nine voices, 81 million packets, none lost. The server used three quarters of one of the Mac's twelve cores and never more than 318 MB, with no growth through the hour | Tried once, with the load tool on the same Mac |
+| 4 | Nothing recorded; a test reads the settings | **Yes.** Recording and bringing sound in are separate programs of LiveKit's that are not installed, and the settings name no way to reach one. A test reads every key of the settings, and another asks the running server to record with the server's own key and is refused | Tried |
+| 5 | How shared code drives it; what each library adds | **Android tried, the iPhone read only.** The Android library adds 14.1 MB of native code and 1.7 MB of other code to a shrunk build, the microphone's permission, and two things to switch off: it would ask Google's and Twilio's servers for the phone's address, and it asks for the camera. Both are switched off and tested | Android tried on the emulator; the iPhone is a reading of its documentation |
+| 6 | Sound in the background; giving way to the radio and the recitation | **On Android, yes with a service, no without.** Held by a foreground service the sound went on for all 90 seconds off screen, for a listener and for a speaker; without one it stopped after 7. The room takes the phone's sound from another player by itself, and does not give it back by itself: the app must | Tried on the emulator; the iPhone not tried |
+| 7 | Does the state travel in the server's messages or beside them | **Recommended: beside, as the seam already has it, with the voice server carrying only a number.** The server's messages are fast (3 ms to fifty phones here) but a repeated message arrives twice, two messages sent together arrive in either order and not the same order on every phone, and a phone that is away gets nothing later | Tried with fifty simulated phones; the database's own times are not measured |
+
+**Three things the trial found that nobody had asked:**
+
+1. **The service must be able to call the voice server.** Giving and taking the microphone, a mute, a removal and making a room are all asks of the server's own API by whoever holds its key. That is the function. A function in Google's cloud cannot reach a Mac on a home Wi-Fi. So before the first live with the real service, the Mac's server needs an address the function can reach, over TLS. A listener outside the owner's house needs the same. It is the one thing in the way that this trial did not try.
+2. **A phone on the same Wi-Fi as the Mac is asked a second question by Android 16 and later**, before the microphone's: leave to reach devices on the local network. Without it the app's packets to the Mac are dropped with no word of why. A server with a public address needs none of it.
+3. **Left alone, LiveKit's server tells every phone to ask Twilio's and Google's servers for its own address.** It is switched off in the settings, and a test reads what a joining phone is told.
+
+## What was built
+
+| What | Where |
+|---|---|
+| The server's settings, with every key read by a test | `tooling/voice-trial/livekit.yaml` |
+| The one command that starts it; `--alone` for this Mac's own programs only | `tooling/voice-trial/server.sh` |
+| The test program: the service, simulated phones that send and measure tones, and a changed app on a bare socket | `tooling/voice-trial/world.ts` |
+| Recording off, read two ways (6 tests) | `tooling/voice-trial/settings.test.ts` |
+| Who is heard, leave given and taken, a mute, a removal, a saved token, passes, voice only, delay and joining (8 tests) | `tooling/voice-trial/voice.test.ts` |
+| The pass from the function `voicePass`, in the emulator suite, to the real server (6 tests) | `tooling/voice-trial/pass.test.ts`; `firebase/emulator.sh` takes the trial's key when `VOICE_KEYS` names it |
+| The state's travel with fifty phones (3 tests) | `tooling/voice-trial/state.test.ts`, `state-phones.ts` |
+| The load, with the Mac's numbers written each minute | `tooling/voice-trial/load.sh` |
+| The trial's phone: LiveKit's Android library in a developer's app of its own | `:tooling:voice-client` |
+| The trial on the emulator: sound both ways, the background, who has the phone's sound | `tooling/voice-trial/emulator.ts`, and the app's `VoiceTrialTest` |
+
+```bash
+brew install livekit livekit-cli                 # once
+tooling/voice-trial/server.sh --alone            # the server, for this Mac's own programs
+cd tooling/voice-trial && npm ci && npm test     # 17 tests from outside, about four minutes
+VOICE_KEYS="$PWD/build/voice-trial/keys.env" firebase/emulator.sh \
+    "node --experimental-strip-types --test --test-concurrency=1 ../../tooling/voice-trial/pass.test.ts"
+tooling/voice-trial/load.sh 50 60                # the hour's load
+```
+
+The last run of each, on 26 December 2026: 17 of 17, 6 of 6, and the functions' own emulator suite still 58 of 58 after the one change to its script.
+
+## 1. One command, one voice, how late, how long to join
+
+**The command.** `tooling/voice-trial/server.sh`. It makes the trial's key on its first run, writes the Mac's Wi-Fi address into a copy of the settings, and starts the server with an empty environment, so that nothing in the shell can change a setting. The server was listening 7 ms after its first line of log.
+
+**What it needs of the network:**
+
+| Port | What | Who must reach it |
+|---|---|---|
+| 7880, TCP | Signalling and the server's own API, over plain HTTP | Every phone, and the service |
+| 7882, UDP | All sound, on one port | Every phone |
+| 7881, TCP | Sound, when UDP is closed to a phone | A phone whose network blocks UDP |
+
+- LiveKit's default is a range of ten thousand UDP ports; the settings take its one-port choice so that the firewall and a router have one thing to let in ([ports and firewall](https://docs.livekit.io/home/self-hosting/ports-firewall/)).
+- **The Mac's firewall is on, and it asks.** The first time the server listens beyond the Mac itself, macOS shows: «Do you want the application "livekit-server" to accept incoming network connections?» with **Deny** and **Allow**. Press **Allow**. The load tool `lk` raises the same question for itself. Until it is answered, nothing reaches the server at the Mac's Wi-Fi address, not even from the Mac: a request to `192.168.1.23:7880` waited three seconds and gave up, while a program signed by Apple on another port answered at once. During the evening of the trial both were allowed on the Mac's screen (the firewall's list shows `livekit-server` and `lk` with "Allow incoming connections"); engineering pressed nothing.
+- **Plain HTTP.** The trial's phone speaks `ws://` to an address on the Wi-Fi. A published app speaks `wss://` only, so the server needs a name and a certificate in front of it before any published build joins ([LiveKit's own words](https://docs.livekit.io/home/self-hosting/local/) on development mode; its sample settings: "for production setups, this port should be placed behind a load balancer with TLS"). Not tried.
+- **This Mac has addresses the whole internet can see** (IPv6), and the server listens for sound on each of them. A home router normally lets nothing in. Not looked into further; the settings can name the one interface to use.
+
+**How late the sound is.** A speaker's program sends silence, then a tone; a listener's program measures when the tone is in the sound it decoded. Twenty times:
+
+| Where | Least | Middle | 9 in 10 under | Most |
+|---|---|---|---|---|
+| Two programs on the Mac, the server on the Mac alone | 48 ms | 51 ms | 53 ms | 54 ms |
+| The same, the server on its Wi-Fi address | 50 ms | 60 ms | 62 ms | 63 ms |
+| The same as the first, last of a whole run of the tests | 59 ms | 63 ms | 67 ms | 80 ms |
+| The same, while a build ran beside it | 73 ms | 75 ms | 217 ms | 288 ms |
+
+That is the server, the codec and the listener's buffer. It has no microphone, no loudspeaker and no Wi-Fi in it, so a real phone's delay is longer and is not known.
+
+**Joining.** From asking to join to hearing the reciter's tone, twenty newcomers: 34 to 485 ms across four runs, the middle between 42 and 67 ms. (One earlier run gave 378 to 2,115 ms: the test program still held some thirty phones of its earlier tests, and LiveKit's client for Node slows as one program holds more of them. It is the test's slowness, seen again with fifty, and the tests now let their phones go.) On the Android emulator, in five runs: joined in 584 to 612 ms, the reciter's tone in the decoded sound 116 to 133 ms later. All far under the bar of three seconds, and none of them a phone on Wi-Fi.
+
+**"Heard" means heard.** Nothing above is "connected". The listener measures the pitch in the sound: the reciter sends 400 Hz, and the Android side counted that pitch in 305 blocks of 10 ms over three seconds, and no other pitch. The emulator's own microphone was mixed with a 1000 Hz tone, and the Mac's listener heard 1000 Hz from the emulator, 660 to 775 ms after the service gave it the microphone, and 400 Hz from the reciter.
+
+## 2. "Only the reciter is heard", held by the server
+
+Who may speak is what `:core:live` says ([live-rules.md](../specs/live-rules.md), "The stage"): in تلاوة the reciter alone; in a break, those of the stage who open their microphone; a moderator's mute closes one and its person may open it again. The pass is `voicePass`'s own (a listener's says `canPublish: false`; the reciter's allows the microphone and nothing else). Leave given and taken in the middle is asked of the server by the service.
+
+| What was tried | What the server did |
+|---|---|
+| A bare socket with a listener's pass asks the server to take a microphone track | Answered `NOT_ALLOWED`; no track |
+| LiveKit's own client asked to publish with a listener's pass | "track microphone rejected by the server: NOT_ALLOWED" |
+| Three seconds of what a listener hears meanwhile | The reciter, at the reciter's pitch, and nothing else |
+| The service gives a person of the stage the microphone | Heard by the listener 342 to 390 ms later (the phone's own publishing is most of it) |
+| The service takes the leave away while the phone goes on sending | Last heard 0 to 9 ms after the ask; the listener is told the track is gone in 2 to 21 ms. Ten times in each of four runs |
+| The phone that lost its leave asks to publish again | `NOT_ALLOWED` |
+| A moderator's mute | Last heard 28 to 237 ms after the ask, ten times in each of three runs |
+| The service asks the server to open a muted microphone | Refused: `412`, "remote unmute not enabled" |
+| The muted person opens their own microphone | Heard again |
+| A person is removed | Last heard 0 to 3 ms after; the old pass answered `401`, "invalid token: revoked" |
+| A phone asks the server's API for leave, a list, a mute, a removal, a room, a message or the room's word, with its own pass | `401`, "permissions denied", all seven |
+| The reciter's pass asks to publish a camera, or the screen's sound | `NOT_ALLOWED` |
+| The reciter's phone sends a data message | Reaches no other phone |
+| A pass past its ten minutes; signed with another secret; under an unknown key; for a room nobody made | `401` "token is expired"; `401` "signature is invalid"; `401` "invalid API key"; `404` "requested room does not exist" |
+
+All under the bar of one second, between programs on one Mac.
+
+**The pass from the function.** `voicePass` ran in the emulator suite with the server's key as its secret, and its passes were shown to the real server: the reciter's opens the room and his microphone; a listener's opens the room, hears him, and is refused the microphone; a person of the stage speaks after the service's word and is silent 0 ms after "play"; the rules refuse a pass before a live begins, to a removed person and to a phone the live does not hold, before the server is ever shown one. Its answer is `{pass, room, until}`, which is the seam's `VoicePass(room, word, until)` ([realtime.md](../specs/realtime.md), "The pass into the voice"). The function answered in 9 ms (middle of ten, in the emulator). What the voice server learns of a person is a name made from the room and the account, and nothing else: no account's id reached it.
+
+### What the service must do, found here
+
+1. **Taking the microphone back must also take back the tokens.** When the service gives a person the microphone, the server hands that phone a fresh token that says "may publish", good for ten minutes. If the leave is then taken with `UpdateParticipant` alone, a changed app that saved that token can leave, come back with it, and publish during the recitation: tried, and it did (`voice.test.ts`, "leave taken away is not kept in a token the phone saved"). The server's `token_revocation` setting refuses older tokens after such a change, but with a minute's allowance, so a token less than a minute old survives. What closes it exactly is `RemoveParticipant` with `revoke_token_ts`: every token of that person up to that second is refused, also for a person who has already gone. So **at "play", and whenever a person leaves the stage, the service removes each person who held the microphone and they come back in with a fresh listener's pass.** Their phone reconnects once; nobody else notices. With it, the saved token, the first pass and every token in between were answered `401`. A fresh pass works from the next second.
+2. **A room is made by the service.** With `auto_create: false` a pass opens no room of its own. The service makes the room when a live begins.
+3. **A removed person stays out by the rules, not by the server alone.** The server refuses the old tokens; a new pass is refused by `voiceRefusal`.
+4. **A pass opens the room for up to a minute past its end.** The server allows a clock a minute's difference. Ten minutes is eleven.
+5. **One person, one connection.** A second connection with the same pass takes the first one's place. A person on two phones needs a name for each phone; today's name is made from the room and the account alone. For the stage of this trial that is right (a seat is on one phone); for listening on two phones it is a question, not answered here.
+6. **LiveKit's Android library stops a phone without leave before it asks the server.** So the app's own "the microphone did not open" comes from the library, and the server's refusal is what protects against a changed app. Both were seen.
+
+## 3. The load
+
+`tooling/voice-trial/load.sh 50 60`: LiveKit's own load tool ([its benchmark page](https://docs.livekit.io/home/self-hosting/benchmark/)) as nine speakers and fifty listeners in one room, each listener taking all nine voices (the tool's default takes six of nine; `--layout 3x3` takes all). **It ran for 60 minutes**, 19:04 to 20:04 on 26 December 2026, with the tool on the same Mac and one reading a minute.
+
+| Minute | Server, share of one core | Server, memory | The tool, share of one core | In the room |
+|---|---|---|---|---|
+| 1 | 46% | 215 MB | 62% | 59 |
+| 5 | 92% | 317 MB | 116% | 59 |
+| 10 | 84% | 307 MB | 104% | 59 |
+| 15 | 76% | 317 MB | 94% | 59 |
+| 20 | 69% | 318 MB | 83% | 59 |
+| 30 | 64% | 318 MB | 77% | 59 |
+| 40 | 71% | 318 MB | 86% | 59 |
+| 50 | 71% | 317 MB | 77% | 59 |
+| 59 | 130% | 317 MB | 83% | 59 |
+
+- **The server:** 44% to 130% of one core, 75% on average, on a Mac of twelve. Its memory reached 317 MB in the fifth minute and was never above 318 MB in the hour: it moved between 124 and 317 MB for the first quarter of an hour, as the Mac took memory back from it and gave it again, and stood between 294 and 318 MB for the other three quarters. It did not grow.
+- **The listeners:** 450 of 450 voices received (50 listeners, 9 each), 81,231,788 packets, **0 lost**, 182 kbit/s to each listener. All 59 were in the room at every one of the 58 readings.
+- **What it is not.** Everything was on one Mac, over no network. The Mac was busy beside it: the trial's other tests used the same server in other rooms, an emulator started, and other builds ran (the Mac's load was between 3.6 and 18.7). So the server's numbers are, if anything, high. The phones' battery per hour, which the bar also asks for, needs phones.
+- **The number for the settings page for testers** ([testing/live.md](../testing/live.md), layer 6): 50 listeners with 9 speakers, for one hour, on this Mac, with no network between them.
+
+## 4. Nothing is recorded
+
+LiveKit records through a program of its own, Egress, and brings sound in from outside through another, Ingress. A server reaches either over Redis. Neither is installed on the Mac, and the settings name no Redis.
+
+- **A test reads the settings** (`settings.test.ts`): every key of `livekit.yaml` with its value, fourteen in all, and it fails on a key it does not know, so nothing can be added without being read there. It names outright what must never appear: `redis`, `ingress`, `egress`, `webhook`, `agents`, `sip`, `prometheus`, a key.
+- **A test reads the start script:** the server is started with an empty environment, since LiveKit also takes every setting from `LIVEKIT_*` variables.
+- **A test asks the running server to record**, holding the server's own key, which no phone ever holds. Five ways of recording: `503`, "no response from servers". Bringing sound in: `500`, "ingress not connected (redis required)". A telephone call: `500`, "sip not connected (redis required)".
+- **No pass carries leave to record** or to run a room: the grant of each kind of pass is read key by key, and the reciter's pass asking to record is answered `401`.
+- **The room says it is not recorded,** to the Android library (`isRecording` false) and to the server's own list.
+- **The server's process holds no file open for writing but its log.**
+
+**What the server's log holds.** At the level the trial used (`info`): the room's name, each person's made-up name in it, **each phone's network address**, and what the phone's library says of itself (the phone's model, its Android version, "wifi"). No sound, no word of anybody. Before real people join, the log's level is raised or the log is not kept; not done here, because the trial read it.
+
+## 5. What drives it, and what each library adds
+
+### Android (tried)
+
+`:tooling:voice-client` is LiveKit's library in an app of its own. `VoiceClient` is the whole of what shared code would call: join with an address and a pass; open and close the microphone; what is heard; leave. Behind the seam's `VoiceDoor` it needs one thing the pass does not carry, the server's address, which is the build's to give (`CLAUDE.md`: "the live server's address and keys come from build settings"; the key is no longer the app's at all, since ADR 0054 put it with the function).
+
+| What it adds | Measured |
+|---|---|
+| Size, in a build shrunk as a release is, for one kind of processor (`assembleMeasure`) | 15.0 MB for the whole trial app: 14.1 MB of native code (WebRTC 12.3 MB, LiveKit's own 1.6 MB, a loader 0.2 MB), which an APK stores as it is, and 1.7 MB of other code, Kotlin's and AndroidX's included, which the app already has. Compressed for a download, the native code is 6.7 MB |
+| Permissions it brings | The network (the app has it), the microphone, `MODIFY_AUDIO_SETTINGS`, Bluetooth on Android 11 and older (for a headset), a foreground service, **and the camera and screen sharing with a service for it, which the trial app's manifest removes** |
+| Permissions the app adds for it | The foreground service's two kinds (below), leave to notify, and, only for a server on the same Wi-Fi, Android 16's `ACCESS_LOCAL_NETWORK` |
+| A place to fetch from | One library it names (`audioswitch`, its maker's copy of Twilio's) is published on JitPack alone. The build asks JitPack for that one group and nothing else |
+| Its lowest Android | 5.0; the app's is 8.0 |
+
+**What it sends by itself, and to whom:**
+
+- **To the voice server, ours:** the pass, and what the library is (its version, the phone's model, the Android version, the kind of network). Nothing else was found.
+- **To Twilio and Google, unless stopped:** LiveKit's server, left alone, tells each phone to ask `global.stun.twilio.com` and two of `stun.l.google.com` for the phone's own address; and the Android library, when a server names none, asks Google's two by itself. Either shows those companies the phone's address at the moment it joins a live. **Switched off twice:** the settings name the server itself in their place (LiveKit has no setting for "none"), and the trial's client hands the library an empty list of its own. A test reads what a joining phone is told: this server's address and no other. A phone that reaches the server directly needs no such help, and every connection of the trial was made without it.
+- **To LiveKit's cloud:** only by a part of the library made for their test accounts (`DevelopmentTokenSource`, which names `cloud-api.livekit.io`). The app never calls it. LiveKit's command-line tool can also sign in to their cloud; the trial's scripts tell it to use the trial's key and this Mac only.
+- **How this was read:** the library's source for 2.32.0, the merged manifest, and the server's own answer to a join. **It was not confirmed by watching the network:** the emulator's capture holds only its mobile interface, and the app's traffic went over its Wi-Fi. A capture on a real phone's Wi-Fi is owed before the ADR is accepted.
+
+### The iPhone (read, not tried)
+
+- LiveKit's Swift library is at 2.21.0, taken through Swift Package Manager ([its page](https://github.com/livekit/client-sdk-swift)). It is Swift, so Kotlin cannot call it directly: `iosApp/` holds "the Swift side of the voice library" ([modules.md](../architecture/modules.md)). The shape that follows is a small Kotlin interface (the four things `VoiceClient` does) that a Swift class in `iosApp/` implements and hands to the shared code at start.
+- By its page, the library manages the phone's sound session itself while connected, as playback, changing to play-and-record when a microphone is published, and that can be turned off so that the app's own player decides.
+- Not read there, and so not known: what it needs in `Info.plist` for the microphone and for sound in the background, its size, its lowest iOS, and whether it asks the same outside servers.
+- An iPhone on the same Wi-Fi as the Mac is asked for the local network, as Android now is.
+- **So the trial does not answer "does the iPhone move with Android in this stage or a week behind it".** Nothing of it was built or run.
+
+## 6. Sound in the background, and who has the phone's sound
+
+**Android, tried on the emulator** (`emulator.ts`, the part `background`). The trial app joins, the app is sent off the screen, and for 90 seconds the phone writes each second what it hears while the Mac's listener measures what it sends.
+
+| Held by | A listener, off screen | A speaker, off screen |
+|---|---|---|
+| A foreground service with its notification | Heard the reciter in all 90 of 90 seconds | Was heard for all 90 seconds |
+| Nothing but its screen | 7 seconds, then nothing; Android had put the process aside and the room was "reconnecting" | Was heard for 7 seconds, then not |
+
+- **What it needs:** a service of the kind **media playback** for a person who listens, with **microphone** added for a person who speaks; the two matching permissions; and the notification, which is where L7's control lives. Android gives the microphone's kind only to a service started while the app is on screen, and since Android 14 a service must name its kind ([Android's page](https://developer.android.com/develop/background-work/services/fgs/service-types)). For the reciter that is so: he starts on screen.
+- **A speaker who is not the reciter** has his microphone closed when the app leaves the screen ([testing/live.md](../testing/live.md), layer 3). That is the app's to do, and the service's to hold if the app does not; the trial shows only that without the microphone's kind of service Android silences him within seconds anyway.
+- **The app already has a playback service** (`PlaybackService`, `:core:audio`). Whether the live shares it or has its own is `:core:audio`'s question when the live becomes the third sound ([realtime.md](../specs/realtime.md), "Not yet done"). Not tried.
+
+**Who has the phone's sound** (open point 32), tried with another player standing in for the radio:
+
+- **When a live's sound begins, the other player is told it lost the sound for good.** LiveKit's library asks Android for the sound as it connects. The app's own player is Media3, set to mind the phone's sound (`PlaybackService`), and such a player pauses on that word with nothing more written. Seen: the stand-in was told "lost". The app's real player was not in the trial.
+- **When the other player takes the sound back, the room is told and goes on sounding.** Seen: told "lost", and the reciter still heard a second later. So "the live gives way to the radio and the recitation" is the app's to do: `OneSound` leaves the room, or silences it, when another of the app's sounds begins.
+- The library's handling can also be turned off whole, so that `OneSound` alone asks for the sound. Not tried.
+
+**The iPhone: not tried.** See the reading above.
+
+## 7. How the live's state should travel
+
+Two carriers of the voice server's own were tried with fifty simulated phones in a room (`state.test.ts`): a **message** from the service on the reliable channel, and the **room's word**, one value the server keeps for the room.
+
+| | A message (`SendData`) | The room's word (`UpdateRoomMetadata`) |
+|---|---|---|
+| To fifty phones, 20 changes | 1 to 87 ms, middle 3 ms, 9 in 10 under 4 ms | 1 to 8 ms, middle 3 ms |
+| **Repeated:** sent twice | Handed to every phone twice | Told once |
+| **Late:** two asked at the same moment | The later one arrived first in 5 and in 7 of 10 pairs, **and not in the same order on every phone**: all fifty agreed on only 2 and 4 of 10 pairs | The last one written stays |
+| **Lost:** a phone away at that moment | Gets nothing when it returns | Is handed the present word as it joins |
+| Who can be told | Everyone, or named phones | Everyone alike |
+| Who can send it | The service only; a pass says a phone may not | The service only |
+
+Those times are between programs on one Mac. They say the server adds nothing worth counting; they are not the bar's "9 in 10 listeners within one second on a local network", which needs a network.
+
+**What follows:**
+
+- **Order of arrival means nothing.** Every state needs a number, and a phone takes a state only when its number is higher than the one it holds. With that rule and the room's word read on joining, fifty phones all ended in the last state after changes that were repeated, swapped and missed by phones that dropped and returned; by messages alone, six of the fifty did not (`state.test.ts`, the third test).
+- **The voice server cannot carry the whole of it.** What a phone is sent is the rules' cut for that person ([realtime.md](../specs/realtime.md), "A live"): a moderator's differs from a listener's. The room's word is the same for everyone in the room and is readable by everyone in it, so only what all may see could live there. And a person who listens from ذِكر's card, or reads the schedule, is in no room at all.
+
+**Recommended: beside the voice server, as the seam was drawn** (the map's point 28): the service holds the state and is the only one believed; a phone asks the service for its cut. The voice server carries sound, and one thing more: **the state's number as the room's word**, set by the service after each change. A phone in the room is told at once that there is something newer than it holds and asks for its cut; a phone that joins or returns is handed the number as it joins; a number it already has is nothing. That uses the carrier that did best above for exactly what it is good at, puts no word of the live's state where every phone in the room can read it, and adds no library: the app's own HTTP client, and the voice library that is there anyway.
+
+**What stands open on it:**
+
+- **The time of the ask itself is not measured.** After the number, the phone asks a function. In the emulator a function answers in 9 to 16 ms; on Google's servers that is some hundreds, and a first answer after a pause can be seconds ([the accounts' trial](accounts-on-firebase-emulator.md) lists it among what the emulator cannot show). Whether "9 in 10 within one second" holds is the real project's to say. If it does not, the public cut can ride in the room's word itself, where 8 ms was the most seen.
+- **It needs point 1 of "found that nobody had asked":** the function must reach the voice server to set the word.
+- **A network that delays, repeats and drops packets** was not put between the phones and the server; it needs the administrator's password on this Mac. What was tried is the service repeating and swapping its own messages, and phones leaving and returning.
+
+## For the owner's hour
+
+What you need: this Mac, your Android phone with its cable, a headset, and both on the same Wi-Fi. About an hour. Engineering prepares the build and the passes beforehand and sits beside you; nothing here asks you to type a secret.
+
+| Step | What you do | What it proves |
+|---|---|---|
+| 1 | On the Mac, in the project's folder, run `tooling/voice-trial/server.sh`. If macOS asks whether "livekit-server" may accept incoming connections, press **Allow** (it was allowed on 26 December, so it may not ask) | The server starts with one command, and the Mac lets the Wi-Fi in |
+| 2 | Plug the phone in. Engineering installs the trial app, "Voice trial", from this branch. It is not البيت and does not touch it | A real phone can carry the library |
+| 3 | Open it as a listener. The phone asks to send notifications, and, on Android 16 or later, to find devices on your local network: **Allow** both | What a person on the Mac's own Wi-Fi is asked |
+| 4 | Put the headset on. The Mac plays the reciter's part: a steady tone. Say whether you hear it, and whether it is clean | One voice reaches a real phone over the Wi-Fi: question 1's missing half |
+| 5 | Engineering writes down the seconds from your tap to the first sound, five times | Joining under three seconds, on a phone |
+| 6 | Press the phone's side button, wait two minutes, then put the app away and open another | The sound goes on with the screen off, and what the notification looks like |
+| 7 | Open the app as the reciter: the phone asks for the microphone, **Allow**. Read a few verses aloud. Engineering listens on the Mac through its own headset, and counts the delay with a clap | Your voice reaches a listener; how late the sound really is |
+| 8 | Turn the screen off and go on reading for a minute | The reciter's microphone stays open in the background |
+| 9 | Open the app as a person of the stage and try to speak. Engineering gives you the microphone, then takes it away while you are speaking | "Only the reciter is heard" with a real microphone: you are not heard before, heard during, and cut off within a second after |
+| 10 | While listening, start any music app on the phone; then return | Who has the phone's sound, on a real phone |
+| 11 | Walk to the far room and back while listening | What the Wi-Fi's weak corners do to the sound |
+| 12 | Engineering stops the server with Ctrl-C | Nothing is left running |
+
+With an iPhone in the house the same steps wait for its own trial app, which is not built. What your hour cannot show is a listener outside your house: that needs the server's public address.
+
+## What is on the Mac now
+
+**Installed, with Homebrew, on 26 December 2026:**
+
+| What | Version | Where |
+|---|---|---|
+| `livekit` (the server; the program is `livekit-server`) | 1.14.1 | `/opt/homebrew/Cellar/livekit`, 56 MB |
+| `livekit-cli` (the tool; the program is `lk`) | 3.0.2 | `/opt/homebrew/Cellar/livekit-cli`, 93 MB |
+| `portaudio`, which the tool needs | 19.7.0 | `/opt/homebrew/Cellar/portaudio`, under 1 MB |
+
+- **To remove them:** `brew uninstall livekit livekit-cli portaudio`. Then, in System Settings, Network, Firewall, Options, take `livekit-server` and `lk` off the list.
+- **Nothing is running.** The server and the emulator were stopped at the end, and the trial app was taken off the emulator.
+- **Nothing was written outside** the working copy and Homebrew's folders. The trial's key and its logs are in the working copy's `build/voice-trial/`, which git ignores; deleting the folder removes them, and the next start makes a new key.
+
+## What was not tried
+
+- **Any real phone, and any iPhone.** Every number here is a program or an emulator on one Mac. "Emulator numbers do not count" ([the map](../specs/stage-5-map.md)).
+- **Two phones on the Wi-Fi,** the sound's true delay, a headset, a weak Wi-Fi, battery per hour.
+- **The server reached from outside the house,** TLS in front of it, and the function calling it from Google's servers.
+- **A network that loses packets,** for the sound and for the state.
+- **The iPhone's library:** its bridge, its size, its permissions, its sound in the background, what it sends.
+- **A capture of what the Android library sends,** on a real network.
+- **The reciter's sound settings.** The trial turned the microphone's cleaning off because a tone is not a voice. Whether noise suppression and automatic gain help or harm a recitation is for a reciter's ear.
+- **The tracking library hearing the sound after the server** (the first trial's question 4): the server is here for it, the trial is not run.
+- **A second hour of load,** more than fifty listeners, or the load with the listeners on other machines.
+- **The Mac asleep.** What a phone is told when the Mac's lid closes in the middle of a live.
