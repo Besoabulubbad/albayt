@@ -71,6 +71,7 @@ The app's final version is design v10, adopted by [0036](0036-design-v10-final.m
 | [0052](0052-the-radio-place-is-worked-out-from-a-schedule-and-the-clock.md) | What is on air is worked out from a schedule and the clock, on the phone | accepted | 2026-12-25 |
 | [0053](0053-the-work-serves-its-community-and-is-used-with-our-word.md) | The work serves its community, and any other use of it is with our word: PolyForm Strict 1.0.0 | accepted | 2026-12-25 |
 | [0054](0054-accounts-roles-and-live-reminders-on-firebase.md) | Accounts, roles and the live's reminders live in Firebase; the voice server stays on the owner's Mac; a person can ask to become a reciter | accepted | 2026-12-26 |
+| [0055](0055-the-lives-rules-run-inside-the-functions-as-javascript.md) | The live's rules run inside the functions as JavaScript, compiled from the same Kotlin | proposed | 2026-12-26 |
 
 ## How these were decided
 

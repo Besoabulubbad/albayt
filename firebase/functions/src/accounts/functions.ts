@@ -18,7 +18,7 @@ import { type Answer, type House, type Tell, Failed } from "./house.js";
 import * as owners from "./owners.js";
 import { request as askOfARequest } from "./requests.js";
 import { sweep, tick as runTick } from "./tick.js";
-import { pass } from "./voice.js";
+import { pass, passToARequest } from "./voice.js";
 
 /** Beside the database, which the owner placed in Belgium (26 December 2026). */
 export const REGION = "europe-west1";
@@ -109,6 +109,7 @@ export function accountsFunctions(inEmulator: boolean) {
   };
 
   const options = { region: REGION, maxInstances: 5, timeoutSeconds: 60 };
+  const voiceKey = () => ({ name: voiceKeyName.value(), secret: voiceKeySecret.value() });
   return {
     account: onCall(
       options,
@@ -136,11 +137,8 @@ export function accountsFunctions(inEmulator: boolean) {
     voicePass: onCall(
       { ...options, secrets: [voiceKeyName, voiceKeySecret] },
       callable("voicePass", {
-        live: (by, asked, at) =>
-          pass(theHouse(), by, asked.live, asked.phone, at, () => ({
-            name: voiceKeyName.value(),
-            secret: voiceKeySecret.value(),
-          })),
+        live: (by, asked, at) => pass(theHouse(), by, asked.live, asked.phone, at, voiceKey),
+        request: (by, asked, at) => passToARequest(theHouse(), by, asked.person ?? by, at, voiceKey),
       }),
     ),
     tick: onSchedule({ schedule: "every 1 minutes", region: REGION, maxInstances: 1, timeoutSeconds: 50 }, async () => {

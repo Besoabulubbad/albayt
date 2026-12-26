@@ -11,6 +11,9 @@ kotlin {
     // the rules are compiled to JavaScript, and every test of this module also runs on Node. `:firebase:rules` is what
     // the functions import.
     js {
-        nodejs()
+        nodejs {
+            // The longest tests walk thousands of sequences. Mocha gives a test two seconds unless it is told.
+            testTask { useMocha { timeout = "5m" } }
+        }
     }
 }

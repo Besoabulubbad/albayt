@@ -35,7 +35,9 @@ fi
 
 # Whatever happens, what was made for the emulator alone is taken away again: the made-up secrets, the emulator's
 # own files, and the accounts' functions as built, so that a deploy of today finds nothing of them.
-tidy() { rm -rf functions/.secret.local functions/.env.local functions/*-debug.log functions/lib/accounts; }
+tidy() {
+    rm -rf functions/.secret.local functions/.env.local functions/*-debug.log functions/lib/accounts "$TRIAL/secrets.txt"
+}
 trap tidy EXIT
 
 # The voice server's key, made up afresh for each run. Without this file the emulator would look for real secrets.

@@ -4,13 +4,15 @@
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
     id("albayt.detekt")
-    alias(libs.plugins.dependencyAnalysis)
+    // Not the dependency analyser: it reads JVM classes, and this module has none. It called `:core:live` unused.
 }
 
 kotlin {
     js {
         outputModuleName = "albayt-rules"
-        nodejs()
+        nodejs {
+            testTask { useMocha { timeout = "5m" } }
+        }
         // The functions are ES modules (`"type": "module"` in firebase/functions/package.json).
         useEsModules()
         binaries.library()

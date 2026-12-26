@@ -115,6 +115,43 @@ test("a pass is refused with the rules' reason: before it begins, after it ends,
   }
 });
 
+test("the room of a request to recite is entered by its person and those who answer, while it is open", async () => {
+  await put("private/owners", { top: "pass-top@example.com", others: [] });
+  const top = await member({ email: "pass-top@example.com" });
+  const moderator = await member();
+  await did("house", top.token, { ask: "give", of: moderator.id, to: "Moderator" });
+  const room = (who: Person) => call("voicePass", who.token, { ask: "request", person: outside.id });
+  assert.equal((await room(outside)).result?.refused, "NoRequest");
+  await did("house", outside.token, { ask: "request", step: "Start" });
+  await did("house", outside.token, { ask: "request", step: "Send" });
+  assert.equal((await room(outside)).result?.refused, "RoomClosed");
+  assert.equal((await room(top)).result?.refused, "RoomClosed");
+  await did("house", top.token, { ask: "request", step: "OpenRoom", person: outside.id });
+  for (const who of [outside, top]) {
+    const called = await room(who);
+    answers.push(JSON.stringify(called));
+    const { claims, signature, body } = opened((called.result?.done as { pass: string }).pass);
+    assert.equal(signature, createHmac("sha256", key.secret).update(body).digest("base64url"));
+    // Both sides are heard there: it is how a person who asks to recite is listened to.
+    assert.deepEqual(claims.video, {
+      room: `request-${outside.id}`,
+      roomJoin: true,
+      canSubscribe: true,
+      canPublish: true,
+      canPublishData: false,
+      canPublishSources: ["microphone"],
+    });
+  }
+  assert.equal((await room(moderator)).result?.refused, "NotYours");
+  assert.equal((await room(listener)).result?.refused, "NotYours");
+  assert.equal((await call("voicePass", null, { ask: "request", person: outside.id })).error?.message, "NeedsAccount");
+  // Closed, no pass is given any more.
+  await did("house", top.token, { ask: "request", step: "CloseRoom", person: outside.id });
+  assert.equal((await room(outside)).result?.refused, "RoomClosed");
+  // Its own person may leave the person out: the room is theirs.
+  assert.equal((await call("voicePass", outside.token, { ask: "request" })).result?.refused, "RoomClosed");
+});
+
 test("the voice server's secret is in no answer and in nothing the database holds", async () => {
   assert.ok(key.secret.length >= 32 && answers.length > 10);
   for (const answer of answers) assert.ok(!answer.includes(key.secret));

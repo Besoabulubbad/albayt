@@ -3,7 +3,7 @@
  * rules' `voiceRefusal`. The pass is a LiveKit token: a JWT signed with the voice server's secret, for one room, one
  * person and ten minutes. It is made with Node's own `crypto`; no library of the voice server is here.
  */
-import { type Answer, type House, Failed, accountOf, done, refused } from "./house.js";
+import { type AccountRecord, type Answer, type House, Failed, accountOf, done, refused } from "./house.js";
 import * as rules from "./rules.js";
 import { type VoiceKey, PASS_LIVES_S, claims, signed } from "./token.js";
 
@@ -29,4 +29,36 @@ export async function pass(
   const nowS = Math.floor(at / 1000);
   const token = signed(claims(key(), live, by, rules.isReciter(state, by), nowS), key().secret);
   return done({ pass: token, room: live, until: (nowS + PASS_LIVES_S) * 1000 });
+}
+
+/** The room a request to recite is heard in (ADR 0054): one for each request, named by whose it is. */
+export const roomOfARequest = (whose: string): string => `request-${whose}`;
+
+/**
+ * The pass into the room of a request to recite: to its person and those who answer, while the room is open. Who
+ * may enter is the request's own rule, "enter the room". Both sides speak there: it is how the person is heard.
+ */
+export async function passToARequest(
+  house: House,
+  by: string,
+  whose: unknown,
+  at: number,
+  key: () => VoiceKey,
+): Promise<Answer<{ pass: string; room: string; until: number }>> {
+  if (typeof whose !== "string" || !NAME.test(whose)) throw new Failed("invalid-argument", "Person");
+  const { db } = house;
+  const [asker, person, kept] = await db.getAll(db.doc(`accounts/${by}`), db.doc(`accounts/${whose}`), db.doc(`requests/${whose}`));
+  if (!asker.exists) throw new Failed("unauthenticated", "NoAccount");
+  const was = kept.exists ? (kept.data() as rules.KeptRequest) : null;
+  const answer = rules.decideRequest(
+    was === null ? null : { state: was.state, since: was.since, roomOpen: was.roomOpen },
+    { id: whose, role: person.exists ? (person.data() as AccountRecord).role : "Member" },
+    { id: by, role: (asker.data() as AccountRecord).role },
+    "EnterRoom",
+    at,
+  );
+  if ("refused" in answer) return refused(answer.refused);
+  const room = roomOfARequest(whose);
+  const nowS = Math.floor(at / 1000);
+  return done({ pass: signed(claims(key(), room, by, true, nowS), key().secret), room, until: (nowS + PASS_LIVES_S) * 1000 });
 }
