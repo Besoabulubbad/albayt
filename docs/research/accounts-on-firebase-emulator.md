@@ -248,7 +248,22 @@ The owner's answer, as it reached engineering: the provider's full name is kept,
 
 ## The real project, step by step
 
-**Nothing below has been run.** It is written for the main session, which runs each step on the owner's word for that step, and for the owner, who does the steps that need his Google account. The words the tool prints were read in the pinned tool's own code (`firebase-tools` 15.38.1); they were not seen on the real project.
+**Nothing below had been run when it was written.** It is written for the main session, which runs each step on the owner's word for that step, and for the owner, who does the steps that need his Google account. The words the tool prints were read in the pinned tool's own code (`firebase-tools` 15.38.1); they were not seen on the real project by whoever wrote this page.
+
+### What was done (26 December 2026)
+
+As the main session reported it the same day; it ran the steps, and the owner did those that are his. Written here because no other page records it, and the public pages rest on it ([public-pages.md](../specs/public-pages.md)). Nothing in this list was run or read from the project by the one who wrote it down.
+
+- **The database is in Belgium.** The Firestore API was switched on and the database made in `europe-west1` by the owner's own hand at 08:41 UTC, with the rules and the one index right after (lines 6 and 7).
+- **The four signing fingerprints** were registered that morning (line 5).
+- **Google's sign-in is enabled,** by the owner, and left "In production" by his choice (lines 3 and 4): any Google account can sign in, and the limit on who is offered the way in is the app's own ([screens/account.md](../specs/screens/account.md), "Who is offered the way in").
+- **`account`, `house` and `tick` are deployed, in `europe-west1`, by name, three times that day** (line 9): first at about 11:55, Amman time; again at about 17:40, from `main` at #343 (the asks `open` and `requests`, the record's lines with pictures, a request's steps answering `page`, `Write` taking a line's name); and again at about 18:45, from `main` at #344 (`house` no longer keeps or gives a request's riwayah). So the "not deployed" marks above, for what the request to recite and the riwayah's striking added to `house`, are answered: both are on the real project.
+- **The three older functions were never touched:** `recitation`, `forgetInstall` and `announceUpdate` are where they were, in `us-central1`.
+- **The requests to `account` and `house` are kept out of Google's log** (line 11): the exclusion `accounts-requests` was added at about 11:55, Amman time, and read back. It drops the requests' lines of those two functions in `europe-west1`, as `forget-install-requests` does for `forgetInstall`.
+- **The owners' record** was first written without its `top` field (line 8), found so when the owner signed in and was a member, and corrected by the main session at about 13:05; since then he is the top owner.
+- **A clean-up policy** deletes the functions' images in `europe-west1` that are older than a day (line 9's one question).
+- **Not done:** `voicePass` and its two secrets are not deployed (line 10, struck). No storage bucket was made (line 13a's export of the database was not run).
+- **Not recorded here,** because it was not reported: the budget alert (line 0), the settings file's step (line 12; a published build signs in, so it has its settings), and line 13's own list beyond the owner's first sign-in.
 
 **Three things to know first.**
 
