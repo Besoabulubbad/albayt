@@ -8,15 +8,17 @@ import app.albayt.core.live.RequestRefusal
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * What a person writes to ask to become a reciter (ADR 0054). Every answer is the person's own words: "what they
- * would like to recite and for whom; what they are looking for in reciting here; the reading they recite in; what
- * they have recited for others before; the days and hours that suit them, with their time zone taken from the
- * phone". No phone number, no address, no document.
+ * What a person writes to ask to become a reciter (ADR 0054). Every answer is the person's own words: what they
+ * would like to recite and for whom; what they are looking for in reciting here; what they have recited for others
+ * before; the days and hours that suit them, with their time zone taken from the phone. No phone number, no address,
+ * no document.
+ *
+ * It does not ask which reading a person recites in: the app names no riwayah anywhere (the owner, 26 December
+ * 2026), so the question the ADR first listed is struck.
  */
 data class RequestForm(
     val wouldRecite: String = "",
     val lookingFor: String = "",
-    val riwayah: String = "",
     val recitedBefore: String = "",
     val suitableTimes: String = "",
     val timeZone: String = "",

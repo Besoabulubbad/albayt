@@ -51,7 +51,7 @@ tags:
 - tapOn: "نور"
 - assertVisible: "طلب تلاوة"
 - assertVisible: "جزء عم ، لمن يبدأ الحفظ"
-- assertVisible: "حفص عن عاصم"
+- assertVisible: "في حلقة الحي ، كل أسبوع"
 - takeScreenshot: shots/request
 - scrollUntilVisible:
     element: "رسالتك"

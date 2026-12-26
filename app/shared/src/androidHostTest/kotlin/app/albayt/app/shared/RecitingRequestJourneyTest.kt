@@ -123,14 +123,13 @@ class RecitingRequestJourneyTest {
         QUESTIONS.forEach(::see)
         see("يُرسل مع طلبك توقيت هاتفك: ⁨UTC⁩ ، ليُفهم أي ساعة تقصد.")
 
-        // Three answers, and the page is left: what was typed is kept, and nobody else reads it.
+        // Two answers, and the page is left: what was typed is kept, and nobody else reads it.
         type(0, FORM.wouldRecite)
         type(1, FORM.lookingFor)
-        type(2, FORM.riwayah)
         back()
         see("طلبك أن تتلو")
         see("لم يُرسل بعد")
-        until { mine()?.form?.riwayah == FORM.riwayah }
+        until { mine()?.form?.lookingFor == FORM.lookingFor }
         assertEquals(emptyList(), owner.requests.state.value.toAnswer, "still being written, it is its person's alone")
 
         // The app is closed and opened: the request is found as it was left.
@@ -139,12 +138,12 @@ class RecitingRequestJourneyTest {
         compose.onNodeWithContentDescription(ACCOUNT).performClick()
         tap("طلبك أن تتلو")
         see(FORM.wouldRecite)
-        see(FORM.riwayah)
+        see(FORM.lookingFor)
         // It is not sent before every question has words.
-        see("أجب عن الأسئلة الخمسة ليُرسل الطلب.")
-        type(3, FORM.recitedBefore)
-        type(4, FORM.suitableTimes)
-        gone("أجب عن الأسئلة الخمسة ليُرسل الطلب.")
+        see("أجب عن الأسئلة الأربعة ليُرسل الطلب.")
+        type(2, FORM.recitedBefore)
+        type(3, FORM.suitableTimes)
+        gone("أجب عن الأسئلة الأربعة ليُرسل الطلب.")
         tapScrolled("أرسل الطلب")
         see("أُرسل طلبك")
         see("أُرسل اليوم ، ٦:٠٠ م.")
@@ -209,7 +208,7 @@ class RecitingRequestJourneyTest {
 
         // The whole request, as it was written.
         see("طلب تلاوة")
-        listOf(FORM.wouldRecite, FORM.lookingFor, FORM.riwayah, FORM.recitedBefore, FORM.suitableTimes).forEach(::see)
+        listOf(FORM.wouldRecite, FORM.lookingFor, FORM.recitedBefore, FORM.suitableTimes).forEach(::see)
         see("لا رسالة بعد.")
         type(0, "أهلًا بك")
         tapScrolled("أرسل")
@@ -450,7 +449,6 @@ class RecitingRequestJourneyTest {
         val QUESTIONS = listOf(
             "ماذا تحب أن تتلو ، ولمن؟",
             "ما الذي تبحث عنه في التلاوة هنا؟",
-            "بأي رواية تتلو؟",
             "ماذا تلوت لغيرك من قبل؟",
             "أي الأيام والساعات تناسبك؟",
         )
@@ -459,7 +457,6 @@ class RecitingRequestJourneyTest {
         val FORM = RequestForm(
             wouldRecite = "جزء عمّ ، لمن يبدأ الحفظ",
             lookingFor = "أن أتلو لمن يستمع ويتابع في مصحفه",
-            riwayah = "حفص عن عاصم",
             recitedBefore = "في حلقة الحي ، كل أسبوع",
             suitableTimes = "مساء الجمعة والسبت ، بعد العشاء",
         )

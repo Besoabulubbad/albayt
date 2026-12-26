@@ -6,8 +6,20 @@ import { type AccountRecord, type Answer, type House, Failed } from "./house.js"
 import { accountOf, claim, done, refused, tellPhones } from "./house.js";
 import * as rules from "./rules.js";
 
-/** What the page asks, each in the person's own words. No phone number, no address, no document. */
-const FORM = ["what", "seeking", "riwayah", "before", "times", "zone"] as const;
+/**
+ * What the page asks, each in the person's own words. No phone number, no address, no document. And no riwayah: the
+ * app names none (the owner, 26 December 2026). A request that still arrives with the old field `riwayah`, from a
+ * phone that has not updated, is taken and the field is not kept; one kept before that day is never given
+ * ([shown]) and goes with its request.
+ */
+const FORM = ["what", "seeking", "before", "times", "zone"] as const;
+
+/** What is given of a kept form: the fields the page asks today, and nothing an older version kept beside them. */
+function shown(kept: Record<string, string> | undefined): Record<string, string> {
+  const given: Record<string, string> = {};
+  for (const field of FORM) if (typeof kept?.[field] === "string") given[field] = kept[field];
+  return given;
+}
 /** The function's own guards against a flood. What a text may hold is not decided in the documents. */
 const LONGEST_ANSWER = 2000;
 const LONGEST_LINE = 1000;
@@ -92,7 +104,7 @@ async function pageOf(house: House, whose: string): Promise<RequestPage | null> 
     state: request.state,
     since: request.since,
     roomOpen: request.roomOpen,
-    form: request.form ?? {},
+    form: shown(request.form),
     said: lines.docs.map((line) => line.data() as SaidLine),
     sentence: request.sentence ?? null,
   };

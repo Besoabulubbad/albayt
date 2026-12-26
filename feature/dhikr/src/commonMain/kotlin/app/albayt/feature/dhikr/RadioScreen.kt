@@ -90,8 +90,9 @@ import org.jetbrains.compose.resources.stringResource
  * A radio has no pause: the two bars stop it, and a screen reader hears «أوقف الإذاعة».
  *
  * **The rows** are the same in every state:
- * - «المحطة» says the one station there is, «علي جابر ، حفص عن عاصم». It opens nothing, so it has no arrow and is
- *   not a button: the list of stations (R2) comes when there is a second one.
+ * - «المحطة» says the one station there is by its reciter's name, «علي جابر», and nothing else: the app names no
+ *   riwayah (the owner, 26 December 2026). It opens nothing, so it has no arrow and is not a button: the list of
+ *   stations (R2) comes when there is a second one.
  * - «مؤقت النوم» says what is chosen, in the radio's own words («مطفأ», «١٥ د», «٣٠ د», «ساعة»), or the time left
  *   while a timer counts («بقيت ١٢ دقيقة»). A press opens the radio's settings, where it is chosen. It is not drawn
  *   until the choice is read.

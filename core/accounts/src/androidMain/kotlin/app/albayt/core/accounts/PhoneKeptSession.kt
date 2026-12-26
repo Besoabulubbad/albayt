@@ -65,9 +65,10 @@ internal class PhoneKeptSession(context: Context, name: String = FILE) : KeptSes
         if (file.getString(DRAFT_OF, null) != person) {
             null
         } else {
-            // In the order the page asks them, then the phone's time zone.
+            // In the order the page asks them, then the phone's time zone. A file written before the question
+            // about the reading was struck (26 December 2026) holds one answer more, which is not read.
             val words = DRAFT.map { file.getString(it, null).orEmpty() }.iterator()
-            RequestForm(words.next(), words.next(), words.next(), words.next(), words.next(), words.next())
+            RequestForm(words.next(), words.next(), words.next(), words.next(), words.next())
         }
     } catch (@Suppress("SwallowedException") e: ClassCastException) {
         null
@@ -77,13 +78,12 @@ internal class PhoneKeptSession(context: Context, name: String = FILE) : KeptSes
         // Forgetting what another person was writing is not this person's to ask.
         if (form == null && file.getString(DRAFT_OF, null) != person) return true
         val edit = file.edit()
-        (DRAFT + DRAFT_OF).forEach(edit::remove)
+        (DRAFT + DRAFT_OF + STRUCK).forEach(edit::remove)
         if (form != null) {
             edit.putString(DRAFT_OF, person)
             val words = listOf(
                 form.wouldRecite,
                 form.lookingFor,
-                form.riwayah,
                 form.recitedBefore,
                 form.suitableTimes,
                 form.timeZone,
@@ -122,9 +122,14 @@ internal class PhoneKeptSession(context: Context, name: String = FILE) : KeptSes
         private const val WAY_IN = "wayIn"
         private const val DRAFT_OF = "draft.of"
 
-        /** A request's five answers, in the order the page asks them, and the phone's time zone. */
-        private val DRAFT =
-            listOf("draft.what", "draft.seeking", "draft.riwayah", "draft.before", "draft.times", "draft.zone")
+        /** A request's four answers, in the order the page asks them, and the phone's time zone. */
+        private val DRAFT = listOf("draft.what", "draft.seeking", "draft.before", "draft.times", "draft.zone")
+
+        /**
+         * The answer to a question the page no longer asks, which a file of an earlier version may still hold. It
+         * is never read, and goes at the file's next writing.
+         */
+        private const val STRUCK = "draft.riwayah"
         private const val RECORD = "record"
     }
 }

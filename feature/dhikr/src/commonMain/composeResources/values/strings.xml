@@ -41,7 +41,7 @@
 
     <!-- The three rows of R1 -->
     <string name="radio_station">المحطة</string>
-    <string name="radio_station_about">علي جابر ، حفص عن عاصم</string>
+    <string name="radio_station_about">علي جابر</string>
     <string name="radio_sleep">مؤقت النوم</string>
     <!-- The timer's choices, in the radio's own words (R1, R3): %1$s is the number of minutes -->
     <string name="radio_sleep_off">مطفأ</string>

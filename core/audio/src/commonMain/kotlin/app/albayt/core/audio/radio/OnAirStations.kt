@@ -4,7 +4,7 @@ import app.albayt.core.common.AppError
 import app.albayt.core.common.AppResult
 
 /**
- * The app's one station for now, by its own code: علي جابر, حفص عن عاصم. The code is the app's alone: no screen
+ * The app's one station for now, by its own code: علي جابر. The code is the app's alone: no screen
  * shows it and nothing sends it.
  */
 const val FIRST_STATION: String = "ali_jaber"

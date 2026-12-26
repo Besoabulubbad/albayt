@@ -194,7 +194,7 @@ class RadioJourneyTest {
         see(RADIO_PAGE)
         see(PAGE_ON_AIR)
         see(NEXT)
-        listOf("المحطة", "علي جابر ، حفص عن عاصم", "مؤقت النوم", "مطفأ", OPEN_SURAH).forEach(::see)
+        listOf("المحطة", STATION_NAME, "مؤقت النوم", "مطفأ", OPEN_SURAH).forEach(::see)
         assertTrue(sound.playing, "opening the page does not touch the sound")
         assertFalse(radioDockShows(), "the radio's page holds the dial: no dock")
         assertEquals(1, compose.onAllNodes(hasContentDescription(STOP)).fetchSemanticsNodes().size, "one stop")

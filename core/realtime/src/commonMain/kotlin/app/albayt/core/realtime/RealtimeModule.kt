@@ -70,7 +70,6 @@ private const val DEVELOPER_PHONE = "this-phone"
 private val DEVELOPER_REQUEST = RequestForm(
     wouldRecite = "جزء عم ، لمن يبدأ الحفظ",
     lookingFor = "أن أتلو لمن يستمع ويتابع في مصحفه",
-    riwayah = "حفص عن عاصم",
     recitedBefore = "في حلقة الحي ، كل أسبوع",
     suitableTimes = "مساء الجمعة والسبت ، بعد العشاء",
     timeZone = "Asia/Amman",

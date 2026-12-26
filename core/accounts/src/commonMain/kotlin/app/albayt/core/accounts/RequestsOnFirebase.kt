@@ -302,7 +302,6 @@ internal class RequestsOnFirebase(
             form = RequestForm(
                 wouldRecite = form?.word(WOULD_RECITE).orEmpty(),
                 lookingFor = form?.word(LOOKING_FOR).orEmpty(),
-                riwayah = form?.word(RIWAYAH).orEmpty(),
                 recitedBefore = form?.word(RECITED_BEFORE).orEmpty(),
                 suitableTimes = form?.word(SUITABLE_TIMES).orEmpty(),
                 timeZone = form?.word(TIME_ZONE).orEmpty(),
@@ -315,7 +314,6 @@ internal class RequestsOnFirebase(
     private fun JsonObjectBuilder.put(field: String, form: RequestForm) = putJsonObject(field) {
         put(WOULD_RECITE, form.wouldRecite)
         put(LOOKING_FOR, form.lookingFor)
-        put(RIWAYAH, form.riwayah)
         put(RECITED_BEFORE, form.recitedBefore)
         put(SUITABLE_TIMES, form.suitableTimes)
         put(TIME_ZONE, form.timeZone)
@@ -337,7 +335,6 @@ internal class RequestsOnFirebase(
         // The form's fields, as the function names them.
         const val WOULD_RECITE = "what"
         const val LOOKING_FOR = "seeking"
-        const val RIWAYAH = "riwayah"
         const val RECITED_BEFORE = "before"
         const val SUITABLE_TIMES = "times"
         const val TIME_ZONE = "zone"

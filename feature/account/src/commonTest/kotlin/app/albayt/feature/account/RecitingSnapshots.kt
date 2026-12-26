@@ -69,7 +69,7 @@ internal val recitingSnapshots = listOf(
         RecitingRequestScreen(RecitingRequestUiState(closed = RequestRefusal.NeedsAccount), {})
     },
 
-    // Being written: the five questions, each with why it is asked.
+    // Being written: the four questions, each with why it is asked.
     SnapshotCase("reciting_writing_empty", fullMatrix = true, screen = SnapshotScreen.Page) {
         RecitingRequestScreen(mine(RecitingStage.Writing, RequestForm()), {})
     },
@@ -310,7 +310,6 @@ private fun account(state: RequestState) = AccountUiState(member, reciting = Rec
 private val written = RequestForm(
     wouldRecite = "جزء عمّ ، لمن يبدأ الحفظ",
     lookingFor = "أن أتلو لمن يستمع ويتابع في مصحفه",
-    riwayah = "حفص عن عاصم",
     recitedBefore = "في حلقة الحي ، كل أسبوع",
     suitableTimes = "مساء الجمعة والسبت ، بعد العشاء",
     timeZone = "Asia/Amman",

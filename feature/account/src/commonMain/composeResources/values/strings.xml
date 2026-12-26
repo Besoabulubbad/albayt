@@ -409,20 +409,18 @@
     <!-- With no request: what one is, before «ابدأ الطلب» -->
     <string name="reciting_intro_title">اطلب أن تتلو في البيت</string>
     <string name="reciting_intro_text">القارئ يتلو القرآن في بث البيت لمن يحضر. تكتب طلبك بكلماتك ، فيقرؤه الملّاك والمشرف الأول ، ويكتبون إليك هنا.</string>
-    <string name="reciting_intro_1">خمسة أسئلة ، وتحت كل سؤال لماذا نسأله. لا رقم هاتف ولا عنوان ولا وثيقة.</string>
+    <string name="reciting_intro_1">أربعة أسئلة ، وتحت كل سؤال لماذا نسأله. لا رقم هاتف ولا عنوان ولا وثيقة.</string>
     <string name="reciting_intro_2">يُحفظ ما تكتبه على هاتفك وأنت تكتب ، ولا يقرؤه أحد قبل أن ترسله.</string>
     <string name="reciting_intro_3">لا يصلك تنبيه بالرد أو برسالة بعد: تجدهما هنا حين تفتح البيت.</string>
     <string name="reciting_intro_4">يُحذف الطلب ومحادثته بعد ثلاثين يومًا من الرد ، وفورًا إن سحبته.</string>
     <string name="reciting_begin">ابدأ الطلب</string>
     <string name="reciting_beginning">جارٍ البدء</string>
     <string name="reciting_begin_failed">تعذّر بدء الطلب</string>
-    <!-- The five questions, each with why it is asked -->
+    <!-- The four questions, each with why it is asked. The app names no riwayah, so none asks about one -->
     <string name="reciting_q_would">ماذا تحب أن تتلو ، ولمن؟</string>
     <string name="reciting_q_would_why">ليُعرف أي بث يناسب تلاوتك ، ومن يحضره.</string>
     <string name="reciting_q_looking">ما الذي تبحث عنه في التلاوة هنا؟</string>
     <string name="reciting_q_looking_why">ليُعرف هل يعطيك البيت ما تريده.</string>
-    <string name="reciting_q_riwayah">بأي رواية تتلو؟</string>
-    <string name="reciting_q_riwayah_why">لتُكتب روايتك مع بثك ، فيعرفها من يسمع.</string>
     <string name="reciting_q_before">ماذا تلوت لغيرك من قبل؟</string>
     <string name="reciting_q_before_why">ليُعرف ما اعتدته: مسجد ، أو حلقة ، أو بث ، أو لا شيء بعد. ولا يُشترط شيء منها.</string>
     <string name="reciting_q_times">أي الأيام والساعات تناسبك؟</string>
@@ -433,7 +431,7 @@
     <!-- %1$s and %2$s are how much is written and how much may be: «٣٨ / ٢٠٠٠» -->
     <string name="reciting_count">%1$s / %2$s</string>
     <string name="reciting_send">أرسل الطلب</string>
-    <string name="reciting_send_incomplete">أجب عن الأسئلة الخمسة ليُرسل الطلب.</string>
+    <string name="reciting_send_incomplete">أجب عن الأسئلة الأربعة ليُرسل الطلب.</string>
     <string name="reciting_sending">جارٍ الإرسال</string>
     <string name="reciting_send_failed">تعذّر إرسال الطلب</string>
     <string name="reciting_draft_failed">تعذّر حفظ ما كتبت</string>

@@ -50,7 +50,7 @@ class EmulatorRequestFlowTest {
     private val quiet = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val house = EmulatorHouse(quiet)
     private val form =
-        RequestForm("جزء عمّ", "أن أتلو لمن يستمع", "حفص عن عاصم", "في المسجد", "بعد الفجر", "Asia/Amman")
+        RequestForm("جزء عمّ", "أن أتلو لمن يستمع", "في المسجد", "بعد الفجر", "Asia/Amman")
 
     @Before
     fun onlyWithTheEmulators() = assumeTrue("asked for with -PaccountsEmulator=true", emulatorsAsked())
@@ -91,7 +91,8 @@ class EmulatorRequestFlowTest {
         assertEquals(RequestState.BeingWritten, asker.accounts.requests.begin().valueOrNull()?.request?.state)
         assertEquals(form, asker.accounts.requests.write(form).valueOrNull()?.form)
         val begun = assertNotNull(house.document("requests/$me")).toString()
-        assertTrue(form.wouldRecite !in begun && form.riwayah !in begun, "no word leaves the phone before it is sent")
+        val none = form.wouldRecite !in begun && form.recitedBefore !in begun
+        assertTrue(none, "no word leaves the phone before it is sent")
         assertEquals(Answer.Done(Unit), owner.accounts.requests.refresh())
         assertEquals(emptyList(), owner.accounts.requests.state.value.toAnswer, "being written, it is its person's")
 

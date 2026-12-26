@@ -123,7 +123,7 @@ import org.jetbrains.compose.resources.stringResource
  * "The request to recite"). One page for the whole of it, as the service says where it stands:
  *
  * - **No request:** what one is, who reads it, how an answer is learnt of and how long it is kept; then «ابدأ الطلب».
- * - **Being written:** the five questions, each a tall field with one plain line that says why it is asked, and
+ * - **Being written:** the four questions, each a tall field with one plain line that says why it is asked, and
  *   the phone's time zone under the days and hours; «أرسل الطلب» once each has words; «احذف ما كتبت».
  * - **Sent, in conversation:** where it stands, what was written, the conversation with its field, «اسحب الطلب».
  * - **Accepted, declined:** the answer, with the decline's sentence if one was given and the day asking again
@@ -200,7 +200,7 @@ private fun Asked(
     }
 }
 
-/** The five questions. A field takes no key while the request is on its way. */
+/** The four questions. A field takes no key while the request is on its way. */
 @Composable
 private fun Writing(
     state: RecitingRequestUiState,
