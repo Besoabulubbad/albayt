@@ -165,6 +165,8 @@
       <li>The lines of the record of roles that mention you <span class="more">Who gave you a role or took it and when, and whom you gave one to. The owners see them</span></li>
       <li>Your request to recite, and its conversation <span class="more">Both are deleted thirty days after the answer</span></li>
       <li>This phone's address for notices <span class="more">So that a notice of your account's news reaches it. It is the number Google knows this install by</span></li>
+      <li>Your reminders of lives <span class="more">Which live you asked to be reminded of, and when you asked. Deleted when the live ends or is cancelled, or when you take the reminder back</span></li>
+      <li>The lives you set <span class="more">Its title and its time, and your time zone so that it keeps its hour where you are. Everyone sees it in the schedule but the zone, and it is deleted when it ends or is cancelled</span></li>
     </ul>
     <p>Under them the page says:</p>
     <ul class="said">
@@ -172,14 +174,26 @@
       <li>When you delete your account they are deleted at once, and five things remain: your account number, taken with nobody; the lines of the record of roles, with a mark in your name's place; Google's backups, for up to 180 days; the database as it was an hour before, for whoever administers the project alone; and the address your sign-in came from, in Google's log for a few weeks.</li>
     </ul>
     <p>The detail is on the page <a href="../delete-account/#remains">Deleting an account</a>.</p>
-    <p>The app's page shows a row only for what is kept today. Your questions, the people you blocked and the lives you ask to be reminded of are not built yet, so they have no row and nothing of them is kept.</p>
+    <p>The app's page shows a row only for what is kept today. The row "Your reminders of lives" is there while you have a reminder of a live, and the row "The lives you set" is there for a reciter and an owner while they have a live that has not begun. Your questions and the people you blocked are not built yet, so they have no row and nothing of them is kept.</p>
+
+    <h3 id="schedule">The lives' schedule and its reminders</h3>
+    <p>A reciter and an owner set the time of a live in "<span lang="ar" dir="rtl">ذِكر</span>", and a person who is signed in sees it and asks to be reminded of it. The live itself, its beginning and its sound, is not built yet: no live is begun from the app today.</p>
+    <ul>
+      <li><strong>Who sees the schedule:</strong> a person who is signed in. A phone nobody is signed in on asks the accounts' service nothing, so it has no schedule.</li>
+      <li><strong>What is kept for a live that was set:</strong> its title; what is recited in it, a hizb, a juz or a surah; its day and hour; whether it repeats and on which days; who set it; and the name of their time zone as their phone names it, so that a live that repeats keeps its hour where they are when clocks change.</li>
+      <li><strong>What a signed-in person sees:</strong> the title, what is recited, the time on their own phone's clock, and the name and picture of who set it as they chose them. The time zone is shown to nobody.</li>
+      <li><strong>"<span lang="ar" dir="rtl">ذكّرني</span>" (remind me):</strong> kept with the live: that your account asked to be reminded, and when. Then your phones whose address is kept are sent a notice ten minutes before the time, and another when the live begins. A person who is not signed in has no reminder: a notice is sent to a phone, and a phone's address is kept only with an account.</li>
+      <li><strong>What a live's notice carries:</strong> its kind and the live's id. No title, no name and no verse. Your phone asks for the schedule, and the app then writes the words: the live's title and its reciter's name. No notice names a verse being recited.</li>
+      <li><strong>When it is deleted:</strong> your reminder, when you take it back. The live and every reminder of it, when it is cancelled, or an hour after its time if it was not begun. A live that repeats is then set for its next time, with nobody's reminder.</li>
+      <li><strong>Who changes and cancels it:</strong> whoever set it, and an owner.</li>
+    </ul>
 
     <h3 id="phone-address">Your phone's address for notices</h3>
     <p>The row "This phone's address for notices" is there while the address is kept, and it is kept only when three things hold: you are signed in, your phone lets the app notify, and you have not turned "<span lang="ar" dir="rtl">أخبار حسابك</span>" (your account's news) off in the settings. The app does not ask for leave to notify at the sign-in: it asks once, after you send your first request to recite.</p>
     <ul>
       <li><strong>What is kept:</strong> the address with your account, when the phone last gave it, and beside it that this address is your account's. Nothing else of the phone.</li>
-      <li><strong>What your phone is told:</strong> that your request to recite was accepted or declined, that there is a new message in its conversation, or that you were given a role or had one taken. And for those who answer the requests, an owner and a senior moderator: that a request arrived, that there is a message in one, or that one was taken back.</li>
-      <li><strong>What the notice carries:</strong> the kind of what happened, and the role when one was given. No name, no account's id, and no word of a request, a message or a decline. The words you read are written by the app on your phone. A role taken away shows no notice.</li>
+      <li><strong>What your phone is told:</strong> that your request to recite was accepted or declined, that there is a new message in its conversation, or that you were given a role or had one taken, or that a live you asked to be reminded of is near or was cancelled. And for those who answer the requests, an owner and a senior moderator: that a request arrived, that there is a message in one, or that one was taken back.</li>
+      <li><strong>What the notice carries:</strong> the kind of what happened, the role when one was given, and the live's id when it is about a live. No name, no account's id, and no word of a request, a message or a decline. The words you read are written by the app on your phone. A role taken away shows no notice.</li>
       <li><strong>What this address is:</strong> it is the install's random number at Firebase, the same number the notification service knows your phone by for the word of an update. The counting tool carries it with the counts, and crash reports are held at Google under it. So Google holds this install's counts beside a number, and we hold the same number beside your account. We do not join the counts to it, and we are shown nothing that would. A person who holds a role is not counted at all.</li>
       <li><strong>When it is removed:</strong> at once when you turn "<span lang="ar" dir="rtl">أخبار حسابك</span>" off; when you return to the app after stopping its notifications in your phone; when you sign out on that phone; with the account's deletion; when the notification service says it is no longer registered; and after two months in which the phone did not give it.</li>
       <li><strong>A sign-out with no connection</strong> cannot remove it: it stays with the account until someone signs in on that phone and allows notices, when it becomes theirs alone, or until the two months pass. What is sent to it meanwhile is shown to nobody by the phone.</li>
@@ -240,7 +254,7 @@
   <section id="live">
     <h2>The live room</h2>
     <div class="later">
-      <p>The live room is not built yet. When it is built:</p>
+      <p>The lives' schedule and its reminders are built, and are under <a href="#schedule">the account</a>. The live room itself, with its sound and its chat, is not built yet. When it is built:</p>
       <ul>
         <li>During the recitation only the reciter is heard.</li>
         <li>Nothing is recorded.</li>

@@ -75,6 +75,10 @@ npx firebase deploy --only functions:announceUpdate --project quran-community-38
 
 The database's rules (`firestore.rules`, with its one index) and the functions `account`, `house` and `tick` (`functions/src/accounts/`), which ask the live's shared rules for every answer. How they were tried, and the steps onto the real project: [the result](../docs/research/accounts-on-firebase-emulator.md).
 
+### The lives' schedule (ADR 0054, its second amendment)
+
+`house` sets a live, changes it and cancels it, answers the schedule to whoever is signed in, and keeps «ذكّرني» for a person and a live (`functions/src/accounts/lives.ts`); `tick` moves what the clock moves, and sends each phone of each person who asked the word that a live is near, has begun, or is off. Who may do what, what a plan may be and what time does are the rules of `:core:live`, asked through `:firebase:rules` (`Lives.kt`). No rule and no index of the database changed for it. How it is tried: `emulator/lives.test.ts`, and in the app's own module `EmulatorScheduleTest` ([realtime.md](../docs/specs/realtime.md), "The schedule, on Firebase").
+
 ### What a phone is told (ADR 0054, its amendment)
 
 `account` keeps a phone's address at Cloud Messaging with its account (`phone`), for a signed-in person who lets the app notify, and takes it back (`leave`); `house` tells that person's phones what happened, by kind and with nothing else (`house.ts`, `PhoneWord` and `tellPhones`); `tick`'s daily sweep forgets a phone not seen for two months. A message is a data message with no part Android shows by itself, and an address the sender calls no longer registered is taken off (`sender.ts`). It needs nothing set and no key: the functions send as the project itself, as `announceUpdate` does.

@@ -127,7 +127,9 @@ The numbers A1 to A25 are those of the first writing, so that a row named elsewh
 | A3 | Sign-in is with a Google account through Firebase's sign-in; no password of ours, no phone number; Apple's sign-in is not built and the iPhone app has none | ADR 0054; ADR 0057 ("Owed: the iPhone's side") |
 | A4 | The twelve rows of «عندنا», quoted | `keep_ours_name` to `keep_ours_request_text`; `WhatWeKeepScreen.kt`, `ours`; [account.md](screens/account.md), "«ما نحفظه عنك», for a signed-in person" |
 | A5 | The two lines under them, quoted: kept with Google's Firebase; deleted at once, and five things remain | `keep_ours_text`, `keep_ours_deleted` (five since 26 December 2026: disagreement 13, mended) |
-| A6 | A row is shown only for what is kept today: the questions, the blocked people and the lives' reminders have none, and nothing of them is kept | [account.md](screens/account.md), "«ما نحفظه عنك», exactly as it is" (26 December 2026: disagreement 10, mended in the app) |
+| A36 | Two rows more of «عندنا», quoted, each shown only while it is kept: «تذكيراتك بالبث» and «ما حدّدته من بث», with their lines (since 26 December 2026, with the lives' schedule) | `keep_ours_reminders`, `keep_ours_reminders_text`, `keep_ours_lives`, `keep_ours_lives_text`; `WhatWeKeepViewModel` (`remindersKept`, `livesKept`); ADR 0054, its second amendment |
+| A37 | **The lives' schedule and its reminders** (`#schedule`): who sees the schedule (a person who is signed in; a phone nobody is signed in on asks nothing); what is kept for a live that was set (title, what is recited, day and hour, repeat, who set it, the name of their time zone); what a signed-in person sees, and that the zone is shown to nobody; «ذكّرني» kept with the live for the account, with when; a notice ten minutes before and another when the live begins, to the phones whose address is kept; what a live's notice carries (its kind and the live's id; the app writes the title and the reciter's name; never a verse); when each is deleted; who changes and cancels; that no live is begun from the app yet | ADR 0054, its second amendment; [realtime.md](realtime.md), "The schedule, on Firebase"; [live-rules.md](live-rules.md), "A live's place in the schedule" (`remindBefore`, ten minutes: **if that number changes, this sentence does**); as built: `lives.ts` (`KeptLive`, `cardOf`, `remind`, `after`, `passTime`), `NoticesOnFirebase.ofALive`; `EmulatorScheduleTest` |
+| A6 | A row is shown only for what is kept today: the reminders' row while a reminder is kept, the lives' row for a reciter and an owner while they have a live that has not begun; the questions and the blocked people have none, and nothing of them is kept (changed 26 December 2026: it said the lives' reminders were not built) | [account.md](screens/account.md), "«ما نحفظه عنك», exactly as it is" (26 December 2026: disagreement 10, mended in the app) |
 | A11 | **The phone's address for notices:** kept with the account, with when the phone last gave it and a note of whose it is, only for a signed-in person whose phone lets the app notify and who has not turned «أخبار حسابك» off; what the phone is then told; what a notice carries; that it is the install's number at Firebase, which the counting tool carries with the counts, and that we do not join them and are shown nothing that would; when it is removed; a sign-out with no connection | ADR 0054, its amendment (the owner, 26 December 2026, answer 1); [realtime.md](realtime.md), "A phone is told"; as built: `account.ts` (`phone`, `leave`), `house.ts` (`PhoneWord`, `tellPhones`), `NoticesOnFirebase`; the emulator, `EmulatorNoticesTest` |
 | A7 | The full name: kept by Google's sign-in record by itself, and a copy with the account so that a search finds the person | ADR [0056](../adr/0056-the-providers-full-name-is-kept-with-the-account.md) (accepted); as built: `account.ts` (`fullName`, `fullNameKey`). Who sees it is the app's own row, quoted in A4 |
 | A8 | What Google tells us it is you by: Firebase's id and Google's id for the person | Research, part 3; as built: `account.ts`, `subject`. "Nobody sees them" is the app's row; A19 says who can all the same |
@@ -161,7 +163,7 @@ The numbers A1 to A25 are those of the first writing, so that a row named elsewh
 
 | # | The page says | From |
 |---|---|---|
-| L1 | The live is not built. When it is: only the reciter is heard during the recitation; nothing is recorded; chat text is deleted when a live ends; listeners never see a guessed verse | `CLAUDE.md`, "The live keeps its promises" |
+| L1 | The lives' schedule and its reminders are built, and are under the account (`#schedule`). The live room itself, with its sound and its chat, is not built. When it is: only the reciter is heard during the recitation; nothing is recorded; chat text is deleted when a live ends; listeners never see a guessed verse (changed 26 December 2026: it said "the live is not built") | `CLAUDE.md`, "The live keeps its promises"; [screens/dhikr.md](screens/dhikr.md), "«بث جديد»" |
 | L2 | The page is changed then, to say what the live adds | A duty this page takes on: the live's own pull request changes the privacy page |
 
 ### Privacy: who else (`others`)
@@ -283,6 +285,21 @@ Each is said on the pages as the code has it. The numbers are those of the first
 - **Privacy, «طلب التلاوة»:** a notice of the answer and of a message reaches a phone whose address is kept.
 - **Deleting an account:** the address is in the list of what is deleted, and out of the `later` box; the app's question is quoted with its five; the counts are "not joined", and the number kept nowhere but on the phone is "the tool's".
 - **The English twins:** the same.
+
+`tooling/check/site.sh` and `tooling/check/links.sh` pass. The main session publishes the site with the version.
+
+## With the lives' schedule (26 December 2026)
+
+**Done in the change that builds it,** because the pages said, in both languages, that the lives a person asks to be reminded of "are not built yet ... and nothing of them is kept", which stops being true the day that version is handed out. The sentences that changed, each with its English twin:
+
+- **Privacy, `account`, the list of «عندنا»:** two rows more, quoted from the app (A36).
+- **Privacy, `account`, under the list:** the sentence about what has no row (A6).
+- **Privacy, `account`, a part of its own,** "The lives' schedule and its reminders" (`#schedule`, A37).
+- **Privacy, "Your phone's address for notices":** what the phone is told gains a live that is near or called off; what a notice carries gains the live's id.
+- **Privacy, `live`:** the schedule is built, the room is not (L1).
+- **Deleting an account, "what is deleted":** the person's reminders, and the lives they set that have not begun with the reminders of whoever asked for them.
+
+**Not said, on purpose:** "tell me of every live". The service keeps that choice with an account and no page of the app sets it, so nothing of it is kept for anybody today; it joins the page with its switch.
 
 `tooling/check/site.sh` and `tooling/check/links.sh` pass. The main session publishes the site with the version.
 

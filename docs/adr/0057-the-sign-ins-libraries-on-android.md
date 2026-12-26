@@ -96,6 +96,14 @@ With the phone told of its account ([ADR 0054](0054-accounts-roles-and-live-remi
 - **The manifest of the handed-out app gains one line,** `firebase_messaging_installation_id_enabled`, and no permission: `POST_NOTIFICATIONS` was there for the update's notification. The store's build has none of it.
 - **The counting modules still know nothing of this one,** and it of them: `ArchitectureTest` is unchanged and holds.
 
+### Amended, 26 December 2026: the lives' schedule is asked the same way
+
+With the schedule for real ([realtime.md](../specs/realtime.md), "The schedule, on Firebase"). It adds no library and changes no sentence of this page. *Proposed by engineering with that change.*
+
+- **The schedule is asked of `house`,** as the owner's page and the requests are: the callable protocol over the app's own HTTP client, with the sign-in's pass. Still no functions library, and still no Firestore: no phone reads or writes the database, and nothing is listened to. A page that stands open asks again each minute.
+- **Nothing at all is still sent for a person who does not sign in.** The database's rules would let anyone read the lives' cards, and the seam would show a visitor the schedule; this side does not ask, so a visitor's phone has no schedule and its ذِكر is as it was. That is the smallest answer that keeps this page's first driver, and it is the owner's to change ([the map](../specs/stage-5-map.md), point 57).
+- **One thing more is sent with a request:** the name of the phone's time zone, with a live that is set or changed, and for nothing else.
+
 ### Confirmation
 
 - `ArchitectureTest`: the sign-in's libraries are named only by `:core:accounts`' Android side; a feature and `:core:domain` learn nothing of Firebase; who is signed in is never handed to the counting library.
