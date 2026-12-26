@@ -56,7 +56,7 @@ import org.jetbrains.compose.resources.stringResource
  * - **For an owner** («الحسابات»): the field, the five chips, and everyone: the circle, the name people see with the
  *   role's tag, the full name, and the sign-in email set left to right, or «بريد مخفي» with the account's number
  *   for a person who hid it. Every row opens its person's page.
- * - **For a «مشرف أول»** («الأدوار»): the field, in use with the keyboard up, the line that says
+ * - **For a «مشرف أول»** («الأدوار»): the field, in use with the keyboard up as the page opens, the line that says
  *   what finds a person, and under it only the people who match. No email is drawn. A row opens its person's page
  *   only where the role is his to change, and has no chevron otherwise.
  * - **While the service is asked** and nothing was found before, grey blocks in the rows' shape, once the wait has
@@ -68,8 +68,9 @@ fun AccountsScreen(state: AccountsUiState, onIntent: (AccountsIntent) -> Unit, m
     val title = stringResource(if (state.browses) Res.string.accounts_title else Res.string.house_roles)
     HousePage(title, state.closed, { onIntent(AccountsIntent.Back) }, modifier) {
         val focus = remember { FocusRequester() }
-        // A «مشرف أول» has nothing to read before he types: the field is in use as the page opens (O3b).
-        if (!state.browses) LaunchedEffect(Unit) { focus.requestFocus() }
+        // A «مشرف أول» has nothing to read before he types: the field is in use as the page opens (O3b). On the way
+        // back from a person's page it holds his words and their people, and the keyboard stays down over them.
+        if (!state.browses) LaunchedEffect(Unit) { if (state.words.isEmpty()) focus.requestFocus() }
         SearchField(
             value = state.words,
             onValueChange = { onIntent(AccountsIntent.Typed(it)) },

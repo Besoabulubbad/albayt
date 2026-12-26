@@ -30,6 +30,9 @@ internal val houseSnapshots = listOf(
     SnapshotCase("house", fullMatrix = true, screen = SnapshotScreen.Page) {
         HouseScreen(HouseUiState(accounts = AccountsCount.Known(2140), lastChange = at(today)), {})
     },
+    // While the accounts are counted, as the page is before the wait has lasted: the line keeps its room and says
+    // nothing yet. The same holds for the lists and the person's page that are being asked for, below; the grey
+    // blocks that follow are pictured with the design system's own pieces.
     SnapshotCase("house_counting") { HouseScreen(HouseUiState(lastChange = at(today)), {}) },
     SnapshotCase("house_count_offline", fullMatrix = true) {
         HouseScreen(HouseUiState(accounts = unknown(Cause.Offline), lastChange = at(today.minusDays(1))), {})
