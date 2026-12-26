@@ -184,6 +184,8 @@ Newest first.
 
 | When | What | Pull request |
 |---|---|---|
+| 26 Dec 2026 | **Version 0.17.0 published** to early versions: a phone is told of its person's account | tag `v0.17.0`, #347 |
+| 26 Dec 2026 | The public pages published: what «البيت» is, privacy, deleting an account (https://besoabulubbad.github.io/albayt/) | #335, #346 |
 | 26 Dec 2026 | **Version 0.16.0 published** to early versions: «إدارة البيت» for real, «اطلب أن تتلو», no riwayah named, the notice after an update | tag `v0.16.0`, #341 to #344 |
 | 26 Dec 2026 | The owner signed in for real on his phone and is the top owner by the server's list | version 0.15.0 |
 | 26 Dec 2026 | **Version 0.15.0 published** to early versions: the first real sign-in, «احذف حسابي», true words in «ما نحفظه عنك», and writes that outlive their page | tag `v0.15.0`, #338, #339 |

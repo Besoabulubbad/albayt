@@ -6,7 +6,15 @@
 
 ## Now
 
-**Version 0.16.0 is the newest early version** (26 December 2026; the owner, leaving for some hours: "I would like to see another update before the live. Chose them wisely"). For a person on early versions who has signed in:
+**Version 0.17.0 is the newest early version** (26 December 2026). One thing, for a signed-in person on early versions:
+
+- **A phone is told of its person's account** (ADR 0054; the owner: "We need something nice", and of the point it raised: "1, and do push notification for those and for newer updates"). A notice when a request to recite is answered, when there is a new message in its conversation, when a new request arrives (to those who answer), and when a role is given. A role taken shows nothing. A notice names no other person and quotes no message; a tap opens its page. The app asks to notify once, after the first request is sent, and «أخبار حسابك» in الإعدادات turns it off, which takes the phone's address back from the service at once.
+- **What that keeps, said plainly.** For a signed-in person who lets the app notify, the install's own number is kept with the account, since nothing else addresses one phone. It is the number Google knows the install by, also for its counts. We join nothing and are shown nothing that would. «ما نحفظه عنك» and [the public page](https://besoabulubbad.github.io/albayt/privacy/) say so; the owner chose this over counting nothing on such a phone.
+- **«ما نحفظه عنك» lists only what is kept today,** and says the five things that remain after an account is deleted.
+
+**Not verified, and only phones can:** that a notice arrives; that the word of a new version still arrives now that the app registers by the install's number.
+
+Before it, the same day, **version 0.16.0** (the owner, leaving for some hours: "I would like to see another update before the live. Chose them wisely"). For a person on early versions who has signed in:
 
 - **«إدارة البيت», for real** (O1 to O5), for an owner and a «مشرف أول»: the accounts and their search, a person's account, a role given and taken with its question, the record of changes. Asked of the service in Belgium; what a «مشرف أول» may not see (an email) the service does not send.
 - **«اطلب أن تتلو»** (ADR 0054; the owner asked for it in his own words). A member writes a request: what they would like to recite and for whom, what they look for in reciting here, what they have recited for others, and the days and hours that suit them. The draft stays on the phone until it is sent. Then its states (sent, in conversation, accepted, declined, taken back), a conversation in text with whoever answers, and for those «طلبات التلاوة» in «إدارة البيت» with «اقبل» and «اعتذر». **Not in it:** the private room to hear the person (it needs the voice), and a push when an answer comes: the page says that an answer is found when the app is opened.
