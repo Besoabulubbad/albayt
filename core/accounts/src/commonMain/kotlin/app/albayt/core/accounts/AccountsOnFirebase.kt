@@ -115,7 +115,8 @@ internal class AccountsOnFirebase(
     private fun ways(): Set<SignInProvider> =
         if (wayIn.value && sheetHere.value) setOf(SignInProvider.Google) else emptySet()
 
-    private fun signedOut(): SessionState.SignedOut = ways().let { SessionState.SignedOut(it, onTrial = it.isNotEmpty()) }
+    private fun signedOut(): SessionState.SignedOut =
+        ways().let { SessionState.SignedOut(it, onTrial = it.isNotEmpty()) }
 
     /** The state changes before the answer arrives, and the account's before the session's. */
     private fun show(account: Account?, firstName: String? = null) {
@@ -129,22 +130,15 @@ internal class AccountsOnFirebase(
     override val session: Session = object : Session {
         override val state: StateFlow<SessionState> = sessionState
 
-        override suspend fun signIn(with: SignInProvider): Answer<Account, SessionRefusal> {
-            if (sessionState.value is SessionState.SignedIn) return Answer.Refused(SessionRefusal.AlreadySignedIn)
-            if (with !in ways()) return Answer.Refused(SessionRefusal.NotOffered)
+        override suspend fun signIn(with: SignInProvider): Answer<Account, SessionRefusal> = when {
+            sessionState.value is SessionState.SignedIn -> Answer.Refused(SessionRefusal.AlreadySignedIn)
+            with !in ways() -> Answer.Refused(SessionRefusal.NotOffered)
             // A second press while the first is under way: a screen should never have sent it.
-            if (!gate.tryLock()) return Answer.Failed(Cause.Unexpected)
-            try {
-                // Said at once, before any sheet is in front (docs/specs/screens/account.md, A4).
-                if (!connected()) return Answer.Failed(Cause.Offline)
-                sessionState.value = SessionState.SigningIn(with)
-                return throughTheSheet()
+            !gate.tryLock() -> Answer.Failed(Cause.Unexpected)
+            else -> try {
+                // No connection is said at once, before any sheet is in front (docs/specs/screens/account.md, A4).
+                if (connected()) signInWith(with) else Answer.Failed(Cause.Offline)
             } finally {
-                // Whatever ended it, also the person leaving the page: a sign-in that made no account is none.
-                if (sessionState.value is SessionState.SigningIn) {
-                    signIns.leave()
-                    sessionState.value = signedOut()
-                }
                 gate.unlock()
             }
         }
@@ -157,7 +151,7 @@ internal class AccountsOnFirebase(
 
         override suspend fun deleteAccount(): Answer<Unit, AccountRefusal> = gate.withLock {
             if (signedIn() == null) return Answer.Refused(AccountRefusal.NeedsAccount)
-            when (val asked = ask(buildJsonObject { put("ask", "delete") })) {
+            when (val asked = ask(DELETE)) {
                 is Asked.Done -> {
                     forgetThisPhone()
                     Answer.Done(Unit)
@@ -219,6 +213,19 @@ internal class AccountsOnFirebase(
 
     // The sign-in, from the sheet to an account.
 
+    private suspend fun signInWith(with: SignInProvider): Answer<Account, SessionRefusal> {
+        sessionState.value = SessionState.SigningIn(with)
+        try {
+            return throughTheSheet()
+        } finally {
+            // Whatever ended it, also the person leaving the page: a sign-in that made no account is none.
+            if (sessionState.value is SessionState.SigningIn) {
+                signIns.leave()
+                sessionState.value = signedOut()
+            }
+        }
+    }
+
     private suspend fun throughTheSheet(): Answer<Account, SessionRefusal> = when (val chosen = sheet.ask()) {
         SheetAnswer.Closed -> Answer.Refused(SessionRefusal.Cancelled)
         SheetAnswer.NoneHere -> {
@@ -255,7 +262,7 @@ internal class AccountsOnFirebase(
         }
 
     /** `account`'s `enter`: the account as its record has it now. Refused only when the sign-in is no more. */
-    private suspend fun enter(): Answer<Account, Unit> = when (val asked = ask(buildJsonObject { put("ask", "enter") })) {
+    private suspend fun enter(): Answer<Account, Unit> = when (val asked = ask(ENTER)) {
         is Asked.Done -> {
             val account = accountOf(asked.given)
             // The claim was changed: the pass is renewed at once, so that it says the role the record holds. A
@@ -331,24 +338,34 @@ internal class AccountsOnFirebase(
 
     /** The account in a function's answer, as the seam has it; null for an answer that is not one. */
     private fun accountOf(given: JsonObject): Account? {
-        val id = signIns.kept ?: return null
         val account = given["account"] as? JsonObject ?: return null
-        val number = (account["number"] as? JsonPrimitive)?.content?.let(::AccountNumber)
-        val role = (account["role"] as? JsonPrimitive)?.content?.let { word -> Role.entries.firstOrNull { it.name == word } }
+        val id = signIns.kept ?: return null
+        val number = account.word("number")?.let(::AccountNumber)?.takeIf { it.wellFormed }
+        val role = account.word("role")?.let { word -> Role.entries.firstOrNull { it.name == word && it.signedIn } }
         val since = (account["since"] as? JsonPrimitive)?.intOrNull
-        if (number?.wellFormed != true || role == null || !role.signedIn || since == null) return null
-        return Account(
-            id = PersonId(id),
-            number = number,
-            name = (account["name"] as? JsonPrimitive)?.takeIf { it !is JsonNull && it.isString }?.content,
-            picture = (account["picture"] as? JsonPrimitive)?.intOrNull,
-            role = role,
-            since = LocalDay(since),
-        )
+        return if (number == null || role == null || since == null) {
+            null
+        } else {
+            Account(
+                id = PersonId(id),
+                number = number,
+                name = account.word("name"),
+                picture = (account["picture"] as? JsonPrimitive)?.intOrNull,
+                role = role,
+                since = LocalDay(since),
+            )
+        }
     }
+
+    /** A field that holds text, or null: for a field that is not there, is empty of a value, or holds a number. */
+    private fun JsonObject.word(field: String): String? =
+        (get(field) as? JsonPrimitive)?.takeIf { it !is JsonNull && it.isString }?.content
 
     private companion object {
         /** The function every request here is one of (`firebase/functions/src/accounts/account.ts`). */
         const val ACCOUNT = "account"
+
+        val ENTER = buildJsonObject { put("ask", "enter") }
+        val DELETE = buildJsonObject { put("ask", "delete") }
     }
 }

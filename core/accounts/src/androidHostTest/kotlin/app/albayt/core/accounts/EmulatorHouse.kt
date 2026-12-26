@@ -13,10 +13,10 @@ import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.patch
 import io.ktor.client.request.post
-import io.ktor.client.request.get
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -119,6 +120,7 @@ internal class EmulatorPhone(
 ) {
     private val context: Context get() = RuntimeEnvironment.getApplication()
     val kept = PhoneKeptSession(context, "session-$name")
+
     /**
      * Firebase's own library for this phone, pointed at the emulator before it is used. It is made once: the
      * library cannot be ended and made again inside one process, so a "start" below is the app's side made anew
@@ -128,8 +130,10 @@ internal class EmulatorPhone(
     val auth: FirebaseAuth by lazy {
         val options = FirebaseOptions.Builder()
             .setProjectId(PROJECT).setApplicationId("1:1:android:$name").setApiKey("made-up").build()
-        FirebaseAuth.getInstance(FirebaseApp.initializeApp(context, options, name)).apply { useEmulator(HOST, AUTH_PORT) }
+        val firebase = FirebaseApp.initializeApp(context, options, name)
+        FirebaseAuth.getInstance(firebase).apply { useEmulator(HOST, AUTH_PORT) }
     }
+
     lateinit var accounts: AccountsOnFirebase
         private set
 
@@ -227,7 +231,7 @@ internal class EmulatorHouse(private val scope: CoroutineScope) : ContractWorld 
         val answer = http.post("$AUTH/accounts:lookup") {
             header(HttpHeaders.Authorization, ADMIN)
             contentType(ContentType.Application.Json)
-            setBody(buildJsonObject { putJsonArray("localId") { add(kotlinx.serialization.json.JsonPrimitive(id)) } }.toString())
+            setBody(buildJsonObject { putJsonArray("localId") { add(JsonPrimitive(id)) } }.toString())
         }
         check(answer.status.isSuccess()) { "the sign-in was not read: ${answer.status}" }
         return Json.parseToJsonElement(answer.bodyAsText()).jsonObject["users"]?.jsonArray?.firstOrNull()?.jsonObject

@@ -62,13 +62,16 @@ class AccountsOnFirebaseTest {
         fun start() = AccountsOnFirebase(sheet, service, service, kept, { connected }, early, scope)
     }
 
-    private fun TestScope.phone() = Phone(CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)))
+    private fun TestScope.phone() =
+        Phone(CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler)))
 
     private fun AccountsOnFirebase.me(): Account = assertIs<SessionState.SignedIn>(session.state.value).account
 
     private fun TestScope.watch(accounts: AccountsOnFirebase): List<SessionState> {
         val seen = ArrayList<SessionState>()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { accounts.session.state.collect { seen += it } }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            accounts.session.state.collect { seen += it }
+        }
         return seen
     }
 
@@ -86,7 +89,7 @@ class AccountsOnFirebaseTest {
         assertEquals(SessionRefusal.NotOffered, accounts.session.signIn(google).refusalOrNull())
         assertEquals(SessionRefusal.NotOffered, accounts.session.signIn(SignInProvider.Apple).refusalOrNull())
         assertEquals(0, phone.sheet.asked)
-        assertEquals(0, phone.service.keptReads, "the sign-in's library is not touched for a person who never signed in")
+        assertEquals(0, phone.service.keptReads, "the sign-in's library is not touched for a visitor")
         assertTrue(phone.service.asks.isEmpty() && phone.service.passes.isEmpty())
     }
 
@@ -143,10 +146,13 @@ class AccountsOnFirebaseTest {
         val accounts = phone.start()
         val seen = watch(accounts)
         var stateAtAnswer: SessionState? = null
-        val account = assertNotNull(accounts.session.signIn(google).also { stateAtAnswer = accounts.session.state.value }.valueOrNull())
+        val answer = accounts.session.signIn(google)
+        stateAtAnswer = accounts.session.state.value
+        val account = assertNotNull(answer.valueOrNull())
         assertEquals(listOf(offered, SessionState.SigningIn(google), SessionState.SignedIn(account, "ريم")), seen)
         assertEquals(seen.last(), stateAtAnswer, "the state has changed before the answer arrives")
-        assertEquals(Account(account.id, AccountNumber("48217730"), null, null, Role.Member, LocalDay(FakeService.SINCE)), account)
+        val made = Account(account.id, AccountNumber("48217730"), null, null, Role.Member, LocalDay(FakeService.SINCE))
+        assertEquals(made, account)
         assertEquals(OwnAccountState(account), accounts.account.state.value)
         assertEquals(account, phone.kept.account())
         assertEquals(listOf("account.enter"), phone.service.asks)
@@ -210,7 +216,7 @@ class AccountsOnFirebaseTest {
                 assertEquals(offered, accounts.session.state.value)
                 assertNull(accounts.account.state.value.account)
                 assertNull(phone.kept.account())
-                assertNull(phone.service.keptId, "$cause at step $step: the library keeps no sign-in the app did not finish")
+                assertNull(phone.service.keptId, "$cause at step $step: no sign-in the app did not finish is kept")
             }
         }
     }
@@ -404,7 +410,8 @@ class AccountsOnFirebaseTest {
         val accounts = phone.start()
         val account = assertNotNull(accounts.session.signIn(google).valueOrNull())
         assertEquals("ريم", accounts.account.setName("  ريم  ").valueOrNull()?.name)
-        assertEquals(SessionState.SignedIn(account.copy(name = "ريم")), accounts.session.state.value, "no first name once a name is chosen")
+        // No first name once a name is chosen.
+        assertEquals(SessionState.SignedIn(account.copy(name = "ريم")), accounts.session.state.value)
         assertEquals(AccountRefusal.NameTooShort, accounts.account.setName(" ر ").refusalOrNull())
         assertEquals(AccountRefusal.NameTooLong, accounts.account.setName("ر".repeat(31)).refusalOrNull())
         assertEquals(36, accounts.account.setPicture(36).valueOrNull()?.picture)
@@ -431,7 +438,11 @@ class AccountsOnFirebaseTest {
         val accounts = phone.start()
         val account = accounts.session.signIn(google).valueOrNull()
         for (cause in Cause.entries) {
-            for (breaks in listOf<FakeService.(Cause?) -> Unit>({ failing = it?.let(Asked::Failed) }, { passFails = it })) {
+            val ways: List<FakeService.(Cause?) -> Unit> = listOf(
+                { failing = it?.let(Asked::Failed) },
+                { passFails = it },
+            )
+            for (breaks in ways) {
                 phone.service.breaks(cause)
                 assertEquals(Answer.Failed(cause), accounts.account.setName("سلمى"), "$cause")
                 assertEquals(Answer.Failed(cause), accounts.account.setPicture(1), "$cause")

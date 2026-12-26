@@ -159,7 +159,8 @@ fun AccountScreen(
 private fun VisitorRows(who: AccountWho.Visitor, onIntent: (AccountIntent) -> Unit) {
     val mayEnter = who.ways.isNotEmpty()
     if (mayEnter) {
-        RowList(Modifier.padding(top = Space.s4).then(if (who.onTrial) Modifier else Modifier.padding(bottom = Space.s8))) {
+        val under = if (who.onTrial) Modifier else Modifier.padding(bottom = Space.s8)
+        RowList(Modifier.padding(top = Space.s4).then(under)) {
             ListRow(
                 title = stringResource(Res.string.account_sign_in),
                 subtitle = stringResource(Res.string.account_sign_in_about),

@@ -120,8 +120,11 @@ interface ContractWorld {
  */
 class Promise(val name: String, val needs: Set<Area> = emptySet(), val check: suspend ContractCheck.() -> Unit)
 
-private fun List<Promise>.needing(vararg areas: Area): List<Promise> =
+private fun List<Promise>.needing(areas: Set<Area>): List<Promise> =
     map { Promise(it.name, it.needs + areas, it.check) }
+
+private val OWN = setOf(Area.Session, Area.Account)
+private val EVERY = Area.entries.toSet()
 
 /** A promise being checked: a house of its own, and the test it runs in. */
 class ContractCheck(private val world: ContractWorld, private val test: TestScope) : ContractWorld by world {
@@ -149,13 +152,13 @@ class ContractCheck(private val world: ContractWorld, private val test: TestScop
 object RealtimeContract {
 
     val promises: List<Promise> =
-        sessionPromises.needing(Area.Session, Area.Account) +
-            accountPromises.needing(Area.Session, Area.Account) +
-            housePromises.needing(Area.Session, Area.Account, Area.House) +
-            schedulePromises.needing(*Area.entries.toTypedArray()) +
-            unreachablePromises.needing(Area.Session, Area.Account) +
-            requestPromises.needing(Area.Session, Area.Account, Area.House, Area.Requests, Area.Voice) +
-            livePromises.needing(*Area.entries.toTypedArray())
+        sessionPromises.needing(OWN) +
+            accountPromises.needing(OWN) +
+            housePromises.needing(OWN + Area.House) +
+            schedulePromises.needing(EVERY) +
+            unreachablePromises.needing(OWN) +
+            requestPromises.needing(OWN + Area.House + Area.Requests + Area.Voice) +
+            livePromises.needing(EVERY)
 
     /** The promises a house with [areas] is held to: those that need nothing it does not have. */
     fun askedOf(areas: Set<Area>): List<Promise> = promises.filter { areas.containsAll(it.needs) }

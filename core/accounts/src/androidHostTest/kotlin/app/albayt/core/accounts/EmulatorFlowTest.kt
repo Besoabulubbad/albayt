@@ -23,6 +23,8 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assume.assumeTrue
@@ -69,6 +71,12 @@ class EmulatorFlowTest {
     private suspend fun EmulatorPhone.signIn(): Account =
         assertNotNull(accounts.session.signIn(SignInProvider.Google).valueOrNull(), "the sign-in was not made")
 
+    private val offered = SessionState.SignedOut(setOf(SignInProvider.Google), onTrial = true)
+
+    /** A text field of a document, as the database's own protocol writes one. */
+    private fun JsonObject.text(field: String): String =
+        getValue(field).jsonObject.getValue("stringValue").jsonPrimitive.content
+
     private fun EmulatorPhone.account(): Account =
         assertIs<SessionState.SignedIn>(accounts.session.state.value).account
 
@@ -81,7 +89,9 @@ class EmulatorFlowTest {
         val reem = Person(firstName = "ريم", fullName = "ريم السعيد")
         val phone = house.newPhone(reem)
         val states = ArrayList<SessionState>()
-        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { phone.accounts.session.state.collect { states += it } }
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            phone.accounts.session.state.collect { states += it }
+        }
 
         // The press: Google's sheet, its answer checked by Firebase, and the account made by the first request.
         val made = phone.signIn()
@@ -95,10 +105,10 @@ class EmulatorFlowTest {
         // What the service keeps, read from outside: the record with Google's own lasting id and the full name
         // (ADR 0056), and no email in any document; the sign-in, with the address of Google's photo emptied.
         val record = assertNotNull(house.document("accounts/${made.id.value}"))
-        assertEquals(made.number.digits, record.getValue("number").jsonObject.getValue("stringValue").jsonPrimitive.content)
-        val subject = record.getValue("subject").jsonObject.getValue("mapValue").jsonObject.getValue("fields").jsonObject
-        assertEquals(reem.subject, subject.getValue("google.com").jsonObject.getValue("stringValue").jsonPrimitive.content)
-        assertEquals(reem.fullName, record.getValue("fullName").jsonObject.getValue("stringValue").jsonPrimitive.content)
+        assertEquals(made.number.digits, record.text("number"))
+        val subject = record.getValue("subject").jsonObject.getValue("mapValue").jsonObject.getValue("fields")
+        assertEquals(reem.subject, subject.jsonObject.text("google.com"))
+        assertEquals(reem.fullName, record.text("fullName"))
         assertTrue(reem.email !in record.toString(), "the email is in no document")
         val signIn = assertNotNull(house.signIn(made.id.value))
         assertEquals(reem.fullName, signIn.getValue("displayName").jsonPrimitive.content)
@@ -119,7 +129,7 @@ class EmulatorFlowTest {
 
         // «خروج», and in again with the same Google account: the same account, with its number.
         assertEquals(Answer.Done(Unit), phone.accounts.session.signOut())
-        assertEquals(SessionState.SignedOut(setOf(SignInProvider.Google), onTrial = true), phone.accounts.session.state.value)
+        assertEquals(offered, phone.accounts.session.state.value)
         assertNull(phone.kept.account())
         assertNull(phone.auth.currentUser)
         assertEquals(1, phone.sheet.forgotten, "Google is told to forget its choice")
@@ -130,7 +140,8 @@ class EmulatorFlowTest {
     @Test
     fun the_way_in_is_offered_only_to_a_person_who_asked_for_early_versions() = flow {
         val early = MutableStateFlow(false)
-        val phone = EmulatorPhone(house, "early-${System.nanoTime()}", MadeUpSheet(Person("نور", "نور الهدى")), quiet, early)
+        val sheet = MadeUpSheet(Person("نور", "نور الهدى"))
+        val phone = EmulatorPhone(house, "early-${System.nanoTime()}", sheet, quiet, early)
         val accounts = phone.start()
         // Everyone else: a build with no service, state for state, and Google's sheet is never shown.
         assertEquals(NoService.session.state.value, accounts.session.state.value)
@@ -138,13 +149,14 @@ class EmulatorFlowTest {
         assertEquals(0, phone.sheet.asked)
 
         early.value = true
-        val offered = SessionState.SignedOut(setOf(SignInProvider.Google), onTrial = true)
         assertEquals(offered, phone.awaitSession { it == offered })
         val account = phone.signIn()
 
         // «النسخ المبكرة» turned off again: the person stays signed in, at once and at the next start.
         early.value = false
-        withContext(Dispatchers.Default) { withTimeout(20.seconds) { while (phone.kept.wayIn) kotlinx.coroutines.yield() } }
+        withContext(Dispatchers.Default) {
+            withTimeout(20.seconds) { while (phone.kept.wayIn) yield() }
+        }
         assertEquals(account, phone.account())
         assertEquals(SessionState.SignedIn(account), phone.start().session.state.value)
         // Signed out, the way in is gone with the switch.
@@ -162,7 +174,9 @@ class EmulatorFlowTest {
         house.owners(others = listOf(person.email))
         phone.start()
         assertEquals(Role.Member, phone.account().role, "the role last known, until the service has answered")
-        val owner = assertIs<SessionState.SignedIn>(phone.awaitSession { (it as? SessionState.SignedIn)?.account?.role == Role.Owner })
+        val owner = assertIs<SessionState.SignedIn>(
+            phone.awaitSession { (it as? SessionState.SignedIn)?.account?.role == Role.Owner },
+        )
         assertEquals(Role.Owner, phone.accounts.account.state.value.account?.role)
         assertEquals(owner.account, phone.kept.account(), "and it is kept for the next start")
         // The pass was renewed at once, so its claim is the record's role.
@@ -182,7 +196,7 @@ class EmulatorFlowTest {
         phone.accounts.account.setName("عمر")
 
         assertEquals(Answer.Done(Unit), phone.accounts.session.deleteAccount())
-        assertEquals(SessionState.SignedOut(setOf(SignInProvider.Google), onTrial = true), phone.accounts.session.state.value)
+        assertEquals(offered, phone.accounts.session.state.value)
         assertNull(phone.accounts.account.state.value.account)
         assertNull(phone.kept.account())
         assertNull(phone.auth.currentUser)

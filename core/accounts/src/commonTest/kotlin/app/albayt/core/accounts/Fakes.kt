@@ -79,14 +79,19 @@ internal class FakeService : SignIns, Functions {
 
     override suspend fun pass(renew: Boolean): Pass {
         passes += renew
-        passFails?.let { return Pass.Failed(it) }
-        val id = keptId ?: return Pass.Ended
-        if (renew) {
-            if (id !in signIns) return Pass.Ended
-            renewals += 1
-            claim = records[id]?.role
+        val failed = passFails
+        val id = keptId
+        return when {
+            failed != null -> Pass.Failed(failed)
+            id == null || (renew && id !in signIns) -> Pass.Ended
+            else -> {
+                if (renew) {
+                    renewals += 1
+                    claim = records[id]?.role
+                }
+                Pass.Held("$id#$renewals", claim)
+            }
         }
-        return Pass.Held("$id#$renewals", claim)
     }
 
     override fun leave() {

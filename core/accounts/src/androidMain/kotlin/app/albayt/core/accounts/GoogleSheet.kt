@@ -61,7 +61,8 @@ internal class GoogleSheet(
 
     private fun read(response: GetCredentialResponse): SheetAnswer {
         val credential = response.credential
-        if (credential !is CustomCredential || credential.type != GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
+        val googles = GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+        if (credential !is CustomCredential || credential.type != googles) {
             said("the sheet: an answer of another kind")
             return SheetAnswer.Failed(Cause.Unexpected)
         }

@@ -55,6 +55,7 @@ Three permissions, none of which the phone asks the person for, and none of whic
 - **They are left in for the first version,** and said here. The app takes out what Firebase's libraries ask for on advertising's behalf (ADR 0048); these three could be taken out the same way. They are not, yet, because nothing but a real phone shows Google's sheet, and a sign-in that failed on its first try must not have a removed permission among its possible causes. *Proposed:* take them out once a sign-in has been seen to work on a phone, and try it again.
 - **Components:** two hidden activities and a metadata service of Credential Manager's Play services side, Google sign-in's hub activity and revocation service, and Firebase Authentication's two activities (a web sheet for other providers, and reCAPTCHA). None is exported to other apps by us, and none is started by anything the app does but the press on «تابع بحساب Google».
 - **The store's build** has none of the above: its manifest is unchanged.
+- **Nothing is added to the app's own shrinker rules.** Credential Manager's Play services side brings its own rule, which keeps the one class the library finds by name; the other two say they are safe to shrink (read in the libraries' own packages).
 
 ### Where it lives, and why not beside the counts
 

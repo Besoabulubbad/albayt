@@ -39,7 +39,7 @@ class HttpFunctionsTest {
         connected: Boolean = true,
         said: (String) -> Unit = {},
         answer: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData,
-    ) = HttpFunctions(HttpClient(MockEngine(answer)), "https://europe-west1-demo.cloudfunctions.net", { connected }, 200.milliseconds, said)
+    ) = HttpFunctions(HttpClient(MockEngine(answer)), BASE, { connected }, 200.milliseconds, said)
 
     private suspend fun answered(status: HttpStatusCode, body: String, connected: Boolean = true): Asked =
         functions(connected) { respond(body, status) }.ask("account", "the-pass", asked)
@@ -56,12 +56,13 @@ class HttpFunctionsTest {
         functions.ask("account", "the-pass", asked)
         val request = checkNotNull(sent)
         assertEquals(HttpMethod.Post, request.method)
-        assertEquals("https://europe-west1-demo.cloudfunctions.net/account", request.url.toString())
+        assertEquals("$BASE/account", request.url.toString())
         assertEquals("Bearer the-pass", request.headers[HttpHeaders.Authorization])
         assertEquals("""{"data":{"ask":"name","name":"سلمى"}}""", body)
         // Nothing a library of Firebase's would add by itself: no install's number, no messaging address.
         val names = request.headers.names().map(String::lowercase)
-        assertTrue(names.none { it.startsWith("firebase") || it.startsWith("x-firebase") || it.startsWith("x-goog") }, "$names")
+        val firebases = listOf("firebase", "x-firebase", "x-goog")
+        assertTrue(names.none { name -> firebases.any(name::startsWith) }, "$names")
     }
 
     @Test
@@ -74,9 +75,10 @@ class HttpFunctionsTest {
 
     @Test
     fun a_pass_the_function_does_not_take_says_whether_its_person_is_gone() = runTest {
-        val gone = answered(HttpStatusCode.Unauthorized, """{"error":{"message":"NoAccount","status":"UNAUTHENTICATED"}}""")
+        val refused = """{"error":{"message":"WORD","status":"UNAUTHENTICATED"}}"""
+        val gone = answered(HttpStatusCode.Unauthorized, refused.replace("WORD", "NoAccount"))
         assertTrue(assertIs<Asked.Unknown>(gone).noAccount)
-        val stale = answered(HttpStatusCode.Unauthorized, """{"error":{"message":"Unauthenticated","status":"UNAUTHENTICATED"}}""")
+        val stale = answered(HttpStatusCode.Unauthorized, refused.replace("WORD", "Unauthenticated"))
         assertEquals(false, assertIs<Asked.Unknown>(stale).noAccount)
     }
 
@@ -99,17 +101,20 @@ class HttpFunctionsTest {
 
     @Test
     fun an_answer_that_cannot_be_read_is_a_fault_of_the_app() = runTest {
-        for (body in listOf("", "not json", "[]", """{"result":{}}""", """{"result":{"refused":7}}""", """{"result":"done"}""")) {
+        val unreadable =
+            listOf("", "not json", "[]", """{"result":{}}""", """{"result":{"refused":7}}""", """{"result":"done"}""")
+        for (body in unreadable) {
             assertEquals(Asked.Failed(Cause.Unexpected), answered(HttpStatusCode.OK, body), body)
         }
     }
 
     @Test
     fun a_request_that_never_arrives_is_no_connection_or_a_connection_lost_by_the_phones_own_word() = runTest {
-        val cut: suspend MockRequestHandleScope.(HttpRequestData) -> HttpResponseData = { throw IOException("203.0.113.7 refused") }
         val said = ArrayList<String>()
-        assertEquals(Asked.Failed(Cause.Offline), functions(connected = false, said = said::add, answer = cut).ask("account", "p", asked))
-        assertEquals(Asked.Failed(Cause.Lost), functions(connected = true, said = said::add, answer = cut).ask("account", "p", asked))
+        suspend fun cut(connected: Boolean): Asked =
+            functions(connected, said::add) { throw IOException("203.0.113.7 refused") }.ask("account", "p", asked)
+        assertEquals(Asked.Failed(Cause.Offline), cut(connected = false))
+        assertEquals(Asked.Failed(Cause.Lost), cut(connected = true))
         // What is said in the phone's log is the kind: never the error's own words, which may hold an address.
         assertTrue(said.isNotEmpty() && said.none { "203" in it }, "$said")
     }
@@ -132,5 +137,9 @@ class HttpFunctionsTest {
     @Test
     fun the_functions_address_is_made_from_the_projects_id_and_belgium() {
         assertEquals("https://europe-west1-some-project.cloudfunctions.net", HttpFunctions.addressOf("some-project"))
+    }
+
+    private companion object {
+        const val BASE = "https://europe-west1-demo.cloudfunctions.net"
     }
 }

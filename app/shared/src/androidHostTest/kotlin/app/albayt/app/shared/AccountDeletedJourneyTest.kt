@@ -19,9 +19,9 @@ import app.albayt.core.domain.PrepareQuran
 import app.albayt.core.realtime.SessionState
 import app.albayt.core.realtime.SignInProvider
 import app.albayt.core.realtime.standInModule
-import app.albayt.core.realtime.valueOrNull
 import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.StandInHouse
+import app.albayt.core.realtime.valueOrNull
 import app.albayt.core.testing.RecordingSink
 import kotlinx.coroutines.runBlocking
 import org.junit.After

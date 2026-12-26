@@ -40,7 +40,9 @@ internal class FirebaseSignIns(
     override suspend fun enter(idToken: String): Entered {
         val (id, failed) = suspendCancellableCoroutine { waiting ->
             auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null))
-                .addOnCompleteListener(here) { task -> waiting.resume(task.takeIf { it.isSuccessful }?.result?.user?.uid to task.exception) }
+                .addOnCompleteListener(here) { task ->
+                    waiting.resume(task.takeIf { it.isSuccessful }?.result?.user?.uid to task.exception)
+                }
         }
         return when {
             id != null -> Entered.As(id)
@@ -52,7 +54,9 @@ internal class FirebaseSignIns(
         val user = auth.currentUser ?: return Pass.Ended
         val (result, failed) = suspendCancellableCoroutine { waiting ->
             user.getIdToken(renew)
-                .addOnCompleteListener(here) { task -> waiting.resume(task.takeIf { it.isSuccessful }?.result to task.exception) }
+                .addOnCompleteListener(here) { task ->
+                    waiting.resume(task.takeIf { it.isSuccessful }?.result to task.exception)
+                }
         }
         val word = result?.token
         return when {
