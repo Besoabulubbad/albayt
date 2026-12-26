@@ -75,7 +75,7 @@ class FakeVoice(private val self: VoiceName = VoiceName("this-phone-in-the-room"
     }
 
     /** The voice server says who is speaking now. */
-    fun speaking(vararg who: VoiceName) = change { it.copy(speaking = who.toSet()) }
+    fun speaking(who: Set<VoiceName>) = change { it.copy(speaking = who) }
 
     /** The service gives or takes this phone's leave to speak. Taken, an open microphone closes. */
     fun leave(has: Boolean) = change { it.copy(hasLeave = has, microphoneOpen = it.microphoneOpen && has) }

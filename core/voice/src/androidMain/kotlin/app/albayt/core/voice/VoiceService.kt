@@ -33,14 +33,21 @@ class VoiceService : Service() {
             return START_NOT_STICKY
         }
         val speaks = intent.getBooleanExtra(SPEAKS, false)
-        try {
-            ServiceCompat.startForeground(this, NOTIFICATION, notification(speaks), kinds(speaks))
-        } catch (refused: SecurityException) {
-            // The phone did not let the microphone be named (it gives that only to an app on screen). The sound
-            // is held as a listener's; that the microphone is not held is the phone's own word, and it cuts it.
-            if (speaks) ServiceCompat.startForeground(this, NOTIFICATION, notification(false), kinds(false))
-        }
+        // A phone that does not let the microphone be named (it gives that only to an app on screen) still holds
+        // the sound as a listener's; that the microphone is not held is then the phone's own word, and it cuts it.
+        val held = stands(speaks) || (speaks && stands(speaks = false))
+        if (!held) stopSelf()
         return START_NOT_STICKY
+    }
+
+    /** Stands in the foreground as a listener's or a speaker's hold; false when the phone refuses that. */
+    private fun stands(speaks: Boolean): Boolean = try {
+        ServiceCompat.startForeground(this, NOTIFICATION, notification(speaks), kinds(speaks))
+        true
+    } catch (refused: SecurityException) {
+        false
+    } catch (refused: IllegalStateException) {
+        false
     }
 
     private fun notification(speaks: Boolean): Notification {

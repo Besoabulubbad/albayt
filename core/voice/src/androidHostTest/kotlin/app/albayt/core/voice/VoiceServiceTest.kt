@@ -91,14 +91,11 @@ class VoiceServiceTest {
     }
 
     @Test
-    fun a_phone_that_does_not_let_the_microphone_be_named_still_holds_the_sound_as_a_listeners() {
+    fun a_phone_that_lets_nothing_be_held_ends_the_service_and_nothing_breaks() {
         val service = Robolectric.buildService(VoiceService::class.java, VoiceService.asking(app, true)).create().get()
-        var asked = 0
         shadowOf(service).setThrowInStartForeground(SecurityException("the app is not on screen"))
-        runCatching { service.onStartCommand(VoiceService.asking(app, speaks = true), 0, 1) }
-            .onFailure { asked += 1 }
-        // Robolectric throws at every asking, so the second, as a listener's, is seen as the one that threw on.
-        assertEquals(1, asked, "it asked again, as a listener's, after the phone refused the microphone's kind")
+        service.onStartCommand(VoiceService.asking(app, speaks = true), 0, 1)
+        assertTrue(shadowOf(service).isStoppedBySelf)
     }
 
     @Test
