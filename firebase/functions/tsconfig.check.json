@@ -5,6 +5,6 @@
     "allowImportingTsExtensions": true,
     "rootDir": "."
   },
-  "include": ["src", "emulator", "scripts/way-out.ts", "test/guard.test.ts", "test/token.test.ts", "test/way-out.test.ts"],
+  "include": ["src", "emulator", "scripts/way-out.ts", "test/guard.test.ts", "test/token.test.ts", "test/way-out.test.ts", "test/log-exclusion.test.ts", "test/deploy-script.test.ts"],
   "exclude": []
 }

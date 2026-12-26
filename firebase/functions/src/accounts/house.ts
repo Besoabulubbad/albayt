@@ -45,12 +45,19 @@ export class Failed extends Error {
   }
 }
 
-/** An account's record, `accounts/{id}`. The email and the full name are not here: they stay with the sign-in. */
+/** An account's record, `accounts/{id}`, which its person alone reads. The email is not here: it stays with the sign-in. */
 export interface AccountRecord {
   /** The name people see, or null until it is chosen. */
   name: string | null;
   /** 1 to 36, or null. */
   picture: number | null;
+  /**
+   * The full name as the provider gave it, or null when it gave none (the owner, 26 December 2026: kept, and copied
+   * here so that a search finds it). Shown to the roles the rules name, by `house`; the app shows a person their own.
+   */
+  fullName: string | null;
+  /** [fullName] as a search looks for it: spaces as the rules keep a name, letters without their case. */
+  fullNameKey: string | null;
   /** Eight digits. */
   number: string;
   role: Role;
@@ -73,6 +80,9 @@ export interface AccountRecord {
 export const GONE = "(deleted)";
 /** In a record's line, in place of the one who gave: the service itself made an owner from the owners' list. */
 export const SERVER = "(server)";
+
+/** A full name as a search looks for it. */
+export const nameKey = (kept: string): string => kept.normalize("NFKC").toLowerCase();
 
 const DAY_MS = 86_400_000;
 export const dayOf = (at: number): number => Math.floor(at / DAY_MS);

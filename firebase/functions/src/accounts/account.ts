@@ -6,7 +6,7 @@ import { randomInt } from "node:crypto";
 import type { UserRecord } from "firebase-admin/auth";
 import { FieldValue } from "firebase-admin/firestore";
 import { type AccountRecord, type Answer, type House, Failed, GONE, SERVER } from "./house.js";
-import { accountOf, claim, dayOf, done, refused } from "./house.js";
+import { accountOf, claim, dayOf, done, nameKey, refused } from "./house.js";
 import * as rules from "./rules.js";
 
 /** What a person is answered of their own account. */
@@ -62,6 +62,12 @@ export async function enter(
   }
   const owned = await ownership(house, user);
   const subject = Object.fromEntries(user.providerData.map((provider) => [provider.providerId, provider.uid]));
+  // The full name as the provider gave it, kept as the rules keep any name. A provider may give none. It is read
+  // from the provider's own part of the sign-in, which follows the provider at each sign-in; the profile's name is
+  // set once, at the first, and does not.
+  const fromProvider = user.providerData.map((provider) => provider.displayName).find((name) => name);
+  const given = rules.nameAsKept(fromProvider ?? user.displayName ?? "");
+  const fullName = given === "" ? null : given;
   const record = house.db.doc(`accounts/${id}`);
 
   const entered = await house.db.runTransaction(async (tx) => {
@@ -69,10 +75,18 @@ export async function enter(
     if (kept.exists) {
       const was = kept.data() as AccountRecord;
       const raised = owned !== null && rules.ROLES.indexOf(owned) > rules.ROLES.indexOf(was.role);
-      if (!raised) return { account: was, first: false };
-      tx.update(record, { role: owned, roleAt: at, claimOwed: true });
-      tx.create(house.db.collection("record").doc(), { by: SERVER, of: id, from: was.role, to: owned, at, quiet: false });
-      return { account: { ...was, role: owned, roleAt: at, claimOwed: true }, first: false };
+      // The provider's name follows the provider: a name it changed is the one kept, and one it no longer gives
+      // (Apple gives it once) stays as it was.
+      const renamed = fullName !== null && fullName !== (was.fullName ?? null);
+      const change: Partial<AccountRecord> = {
+        ...(renamed ? { fullName, fullNameKey: nameKey(fullName) } : {}),
+        ...(raised ? { role: owned, roleAt: at, claimOwed: true } : {}),
+      };
+      if (Object.keys(change).length > 0) tx.update(record, change);
+      if (raised) {
+        tx.create(house.db.collection("record").doc(), { by: SERVER, of: id, from: was.role, to: owned, at, quiet: false });
+      }
+      return { account: { ...was, ...change }, first: false };
     }
     // Every reading comes before the first writing, so two sign-ins that draw one number cannot both keep it.
     let number: string | null = null;
@@ -86,6 +100,8 @@ export async function enter(
     const made: AccountRecord = {
       name: null,
       picture: null,
+      fullName,
+      fullNameKey: fullName === null ? null : nameKey(fullName),
       number,
       role,
       since: dayOf(at),

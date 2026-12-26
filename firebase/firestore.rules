@@ -2,8 +2,8 @@ rules_version = '2';
 
 // The database's rules for accounts and roles (ADR 0054; docs/research/accounts-on-firebase.md, part 3).
 //
-// TRIED IN THE EMULATOR ONLY. They are named by `emulator.json`, not by `firebase.json`, so no deploy of today
-// carries them; putting them on the real database is line 7 of the list the owner answers.
+// Put on the real database by `firebase/deploy-accounts.sh rules`, on the owner's yes (line 7 of his list), and
+// held by the tests of `functions/emulator/rules.test.ts`, which try every writing and every reading from outside.
 //
 // Two sentences are the whole of it:
 //   1. Nothing is written from a phone, by anyone, in any role. No rule below allows a write, and what no rule
