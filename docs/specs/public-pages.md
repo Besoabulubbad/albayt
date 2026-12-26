@@ -279,3 +279,7 @@ The pages were written on 26 December 2026, when no published build could sign i
 - **A change to what the app keeps, sends or deletes changes the page, its row here and the page's date, in the same pull request.** The tracking plan, the account's functions, «ما نحفظه عنك» and `THIRD_PARTY.md` are the four places such a change begins.
 - **`tooling/check/site.sh`** holds what a script can: links, nothing from another host, no script, no gap, the twins and their parts, the words' rules. It cannot hold that a sentence is true: that is this table's work, and a reviewer's.
 - **Publishing is by hand** and runs the check first ([site/README.md](../../site/README.md)).
+
+## The gaps, filled (26 December 2026)
+
+By the owner's word the same day: the name shown as who runs the project is the one the licence carries; the contact is his own address, which he asked to be published on these pages (it is in no other file of the repository); a request to delete an account without the app is answered within 30 days. The site is still not published: that is switched on by hand, after the app's own words are brought in step with these pages ("Documents against code", above).
