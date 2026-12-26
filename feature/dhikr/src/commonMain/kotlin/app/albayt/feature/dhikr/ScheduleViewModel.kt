@@ -18,6 +18,8 @@ import app.albayt.core.realtime.ScheduleRefusal
 import app.albayt.core.realtime.ScheduleState
 import app.albayt.core.ui.ScreenViewModel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Instant
 
@@ -50,6 +52,8 @@ class ScheduleViewModel(
     private val analytics: Analytics,
     /** The screen whose dead ends these are: ذِكر, or the page of every live. */
     private val screen: ScreenName,
+    /** A beat each time the lines should be read against the clock again: each minute, unless a test holds it. */
+    beats: Flow<Unit> = everyMinute(),
 ) : ScreenViewModel<ScheduleUiState, ScheduleIntent, ScheduleEffect>(ScheduleUiState(part = quick(schedule.state.value))) {
 
     /** The last choice that was not kept: what «أعد المحاولة» asks again. */
@@ -65,12 +69,7 @@ class ScheduleViewModel(
             }
         }
         // The lines say "in nine hours": they follow the phone's clock while the page stands.
-        launch {
-            while (true) {
-                delay(1.minutes)
-                setState { copy(part = part.at(clock.now())) }
-            }
-        }
+        launch { beats.collect { setState { copy(part = part.at(clock.now())) } } }
     }
 
     override fun handle(intent: ScheduleIntent) {
@@ -196,6 +195,14 @@ class ScheduleViewModel(
     }
 
     private companion object {
+        /** A beat a minute, for as long as it is listened to. */
+        fun everyMinute(): Flow<Unit> = flow {
+            while (true) {
+                delay(1.minutes)
+                emit(Unit)
+            }
+        }
+
         /** A live that is still to come: announced, or about to begin. One that ended is on no card. */
         val Phase.toCome: Boolean get() = this == Phase.Scheduled || this == Phase.AboutToBegin
 
