@@ -56,7 +56,9 @@ Checked for every sequence of events a small live can produce (a reciter, two mo
 
 ### 2. The service from outside
 
-The real service is first held to the seam's own contract, the same 36 promises the stand-in keeps, over its test house; then to what follows.
+The real service is first held to the seam's own contract, the same 37 promises the stand-in keeps, over its test house; then to what follows.
+
+**The schedule's part of it is built** (26 December 2026; [realtime.md](../specs/realtime.md), "The schedule, on Firebase"), and tried in the Firebase emulator suite before any live exists: from outside over plain HTTP (`firebase/functions/emulator/lives.test.ts`, 13: who sets a live, its hour where its reciter is across a change of clocks, a plan that is refused, who changes and cancels, «ذكّرني» as its person's alone, exactly one word for each phone of each person who asked ten minutes before the hour and again at the beginning, a live nobody began, a live that repeats, a cancelled live that tells nobody, and that no word can carry a verse, a name or a text); and through the app's own side of the seam (`EmulatorContractTest`, the contract's 26; `EmulatorScheduleTest`, the whole flow from a live set to its reminder and to nothing of it left).
 
 A test client plays each role in each state and sends what that role may not send: open a microphone during the recitation, write while the chat is off, write more than 300 characters, report one message many times, accept its own request, nudge as a member, end the live while the reciter is present, act after being removed, ask who sent a question or a report, use an expired or borrowed pass.
 
@@ -90,7 +92,7 @@ First built in the second trial (`tooling/voice-trial`, [its result](../research
 - **Reciter:** start now or on a repeating schedule, check, recite, turn the chat on and off, show an ayah, break, answer from the questions list, resume, lose the connection and return, end.
 - Each journey is also done with large text (200%), a small screen, a screen reader, and with every permission refused once (microphone, notifications).
 - No action exists only as a long press.
-- **Before a live is entered: ذِكر and the main page.** Built over the stand-in for the service, with its one scripted live stepped (`LiveScheduleJourneyTest`, in the real shell): nothing on air, with the next live and «ذكّرني», notifications refused and then allowed; the live going on air and ending, on ذِكر and on the main page's row; a schedule that cannot be known; a person who holds a role; and a build with no service, which shows none of it. The pages are also laid out at 200% on the narrowest phone and read as a screen reader reads them (`LiveSectionTest`). One device is enough for these: nobody is inside a live yet.
+- **Before a live is entered: ذِكر and the main page.** Built over the stand-in for the service, with its one scripted live stepped (`LiveScheduleJourneyTest`, in the real shell): nothing on air, with the next live and «ذكّرني» for a member, notifications refused and then allowed; a visitor, who is offered no reminder; a reciter who sets a live from his line, changes it and takes it off (the first of the reciter's journey: nothing begins a live yet); the live going on air and ending, on ذِكر and on the main page's row; a schedule that cannot be known; a person who holds a role; and a build with no service, which shows none of it. The pages are also laid out at 200% on the narrowest phone and read as a screen reader reads them (`LiveSectionTest`). One device is enough for these: nobody is inside a live yet.
 
 ### 6. Load and time
 
