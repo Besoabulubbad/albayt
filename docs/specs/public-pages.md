@@ -118,7 +118,7 @@ When a token changes in the design, it is changed in the stylesheet by hand. Not
 | A4 | The nine rows of «عندنا», quoted | `keep_ours_name` to `keep_ours_request_text`; [design-requests.md](../design-requests.md), "Three sets of words rewritten" |
 | A5 | Kept with Google's Firebase; deleted with the account, except what the deletion page names | `keep_ours_text` for the first half. **The second half differs from the app's line:** disagreement 2 |
 | A6 | Questions, blocked people, a live's reminders and the request to recite are not kept before their parts are built | [stage-5-map.md](stage-5-map.md) (version 7, and the live); [account.md](screens/account.md), "Not done, or not seen" |
-| A7 | The full name, kept by Google's sign-in record by itself | Research, part 3, "Inside Firebase Authentication"; as built: `owners.ts` reads `displayName`. **Not a row of the app's page:** disagreement 3 |
+| A7 | The full name: kept by Google's sign-in record by itself, and a copy with the account so that a search finds the person; seen by the owners and a «مشرف أول» | ADR [0056](../adr/0056-the-providers-full-name-is-kept-with-the-account.md) (proposed); the emulator, "The full name"; as built: `account.ts` (`fullName`, `fullNameKey`), `owners.ts`, `seesFullNames`. **Not yet a row of the app's page:** disagreement 3. **Who sees it is open:** disagreement 4 |
 | A8 | Firebase's id and Google's id for the person, shown to nobody | Research, part 3; as built: `account.ts`, `subject` |
 | A9 | When the sign-in was made, the last sign-in, whether the email is verified | Research, part 3, the same table |
 | A10 | The address of the Google account's photo: emptied where it can be, never read or shown; a copy stays in Google's own part of the record | The emulator, "Smaller, and decided in building"; as built: `account.ts` (`photoURL: null`). **Seen in the emulator only**; what the real service keeps is the real project's step 13 |
@@ -126,16 +126,16 @@ When a token changes in the design, it is changed in the stylesheet by hand. Not
 | A12 | When the role last changed | Research, part 3 (`roleAt`) |
 | A13 | The record of role changes: by whom, to whom, from, to, when | Research, part 3 (`record/{line}`); as built: `account.ts`, `owners.ts` |
 | A14 | A part opened for the person by name | The emulator, "Wrong, or changed in building", 1 (`private/parts`; the account's `open`) |
-| A15 | Google keeps the address of a sign-in for a few weeks, and of each request to our services, with its time, for 30 days | Research, part 3: "Firebase Authentication keeps logged IP addresses for a few weeks"; "What the logs keep"; ADR 0048 |
+| A15 | Google keeps the address of a sign-in for a few weeks; the address of a phone's requests to the accounts' service is not kept in Google's log | Research, part 3: "Firebase Authentication keeps logged IP addresses for a few weeks"; the emulator, "The real project, step by step", line 11; as built: `firebase/functions/scripts/log-exclusion.mjs` (the requests to `account` and `house`). **The owner's yes is given and the step was not run when this was written** |
 | A16 | You see all of your own; people see the chosen name, the picture and the role, never the full name or the email | Research, part 6, "Who can read it"; `name_first_text` («اسمك الكامل وبريدك لا يراهما الناس») |
-| A17 | A «مشرف أول» who looks a person up also sees the account number, the day of joining and the full name | As built: `houseRefusal` (finding one person: owners and a «مشرف أول»); `owners.ts`, `rows` and `seesFullNames` |
+| A17 | A «مشرف أول» who looks a person up also sees the account number, the day of joining and the full name; a person is looked up by the name people see, the whole full name, the account number, or the whole email by someone who knows it, and the email is not shown to them | As built: `houseRefusal` (finding one person: owners and a «مشرف أول»); `owners.ts`, `find`, `rows`, `seesFullNames`, `seesEmails` |
 | A18 | Owners also see the email, the list of all accounts and the record | As built: `seesEmails`, `browse`, `houseRefusal` |
 | A19 | Whoever administers the project at Google can read everything in it | Research, part 6, "Who can read it" |
 | A20 | Google holds and processes it for the project | Research, part 6 (Firebase's own description of itself as the processor) |
 | A21 | No phone writes to the database; every change is asked of the service, which checks who asks | Research, part 3, "Two decisions that shape it"; the emulator (978 tries from outside) |
 | A22 | Counts are never tied to an account | ADR 0054; the plan, rules 2 and 7 |
 | A23 | The sign-in record, with the email and the full name, is held by Firebase's sign-in service, run from the United States only | Research, parts 3 and 6, quoting Firebase's privacy page |
-| A24 | The account's record is in a database in Belgium, with the accounts' service beside it | Research, part 7, "Answered" (Belgium, `europe-west1`); the emulator, "What the yes is asked for", line 9. **Decided, and not made when this was written** |
+| A24 | The account's record, with the copy of the full name, is in a database in Belgium, with the accounts' service beside it | Research, part 7, "Answered" (Belgium, `europe-west1`); ADR 0056; as built: `firebase/firebase.json` (the database's place), `accounts/functions.ts` (`REGION`). **Decided and written into the code; nothing was made in the project when this was written** |
 | A25 | The notification service runs on Google's global network | Research, part 6, "Where it is held" |
 
 ### Privacy: the live (`live`)
@@ -165,11 +165,11 @@ When a token changes in the design, it is changed in the stylesheet by hand. Not
 | K2 | An account is kept until it is deleted; no length of time deletes it | Research, part 6, "What accounts add" ("Until: the account is deleted"); as built: `tick.ts` sweeps requests, phones and marks, never accounts |
 | K3 | A phone's address: until sign-out, deletion, or two months without the phone giving it | As built: `account.ts` (`leave`), `tick.ts` (`PHONE_UNSEEN_MS`) |
 | K4 | The record of role changes has no end date today | Research, part 6, "Kept without an end today"; the emulator ("nothing sweeps it yet") |
-| K5 | Google's logs: a few weeks; 30 days; the request to delete counts is not logged | A15; ADR 0048 (`forget-install-requests`) |
+| K5 | Google's logs: a sign-in's address a few weeks; the recitation service's requests 30 days; the accounts' requests and the request to delete counts not kept | A15; O5; ADR 0048 (`forget-install-requests`) |
 | K6 | After deletion Google removes the sign-in's data from its systems and backups within 180 days | Research, part 3, "Deleting an account", quoting Firebase's privacy page |
 | K7 | When built: failed searches six months; the request to recite thirty days after its answer | The plan, "Searches that find nothing"; ADR 0054 |
 | Y1 | See: حسابي and «ما نحفظه عنك»; what that page does not list yet is listed here | [account.md](screens/account.md); A7 to A15 |
-| Y2 | Change the name with «عدّل» and the picture from «صورتك»; the email and the full name are the Google account's and are changed there | `account_edit`, `account_picture`; research, part 6, "Corrects". Whether Firebase's copy follows a change is **not checked** there, so the page does not say that it does |
+| Y2 | Change the name with «عدّل» and the picture from «صورتك»; the email and the full name are the Google account's and are changed there; the full name kept with the account follows at the next sign-in | `account_edit`, `account_picture`; ADR 0056; the emulator, "The full name" ("It follows the provider"), seen in the emulator only. Of the email nothing is said: whether Firebase's copy follows a change is **not checked** |
 | Y3 | Sign out: what is on the phone stays; the account is there at the next sign-in | `leave_text`, quoted |
 | Y4 | The app has no way to take a copy; a person can write | Research, part 6 ("There is no way to take a copy away"). Writing is a gap, and answering it is a duty the owner takes on by publishing |
 | H1 | The app asks nobody's age and keeps nothing more for anyone; reading needs no account; sign-in is with a Google account, whose age rules are Google's | ADR 0039 ("The app has no age limit"); research, part 6, "Children". The research's proposal (an account only for people old enough to hold their own Google account) is **not decided**, so the page does not say it |
@@ -185,13 +185,13 @@ When a token changes in the design, it is changed in the stylesheet by hand. Not
 | D3 | Within a number of days | **Proposed: 30.** A gap until the owner says the number |
 | D4 | A message from another email deletes nothing | **Proposed here** |
 | D5 | An owner's account is not deleted until the role is given up | As built: `deleteRefusal` (proposed in the code itself; the map's point 7); the emulator, step 8 |
-| D6 | Deleted at once: the record (name, picture's number, role, day); the phones' addresses; the name on a part's list; the sign-in with its email and full name | As built: `account.ts`, `deleteAccount`, steps 1, 3, 6 and 7; the emulator, step 8 |
+| D6 | Deleted at once: the record (name, the full name's copy, picture's number, role, day); the phones' addresses; the name on a part's list; the sign-in with its email and full name | As built: `account.ts`, `deleteAccount`, steps 1, 3, 6 and 7; the emulator, step 8, and "The full name" ("It goes with the account") |
 | D7 | And, when built: questions, blocked people, the request to recite with its conversation, a live set and not begun | The same, steps 1, 2 and 3 |
 | D8 | The Google account itself is not touched | As built: step 7 deletes Firebase's sign-in only |
 | D9 | The number stays taken with nobody, so that it is never given twice | Step 5; research, part 7, question 21 |
 | D10 | Lines of the record stay with a mark in the person's place, so that the owners know who changed what | Step 4; [realtime.md](realtime.md) ("the record of changes keeps its line without the name"); the emulator ("three lines of the record with a mark") |
 | D11 | Google's copies: within 180 days; the database as it was an hour before, readable only by whoever administers the project | Research, part 3, "What remains that we cannot read" |
-| D12 | Google's logs: a few weeks; 30 days | A15 |
+| D12 | Google's logs: a sign-in's address, a few weeks | A15 |
 | D13 | What is on the phone stays | As built: `Session.deleteAccount` ("The phone is signed out when it is done") and `Session.signOut` |
 | D14 | Counts were never tied to the account, so deleting it does not delete them | ADR 0054; the plan, rule 2 |
 | D15 | The counts of a phone: the switch, with no account and no message | C16 to C19 |
@@ -203,8 +203,8 @@ Each is said on the pages as the code has it.
 
 1. **The words of searches that found nothing.** The app's page («ما نعدّه») and the main page's line say they are counted. Nothing sends them: the place that would keep them is not built (the plan, "What is sent today"; `NoUnlinkedSink`). The app's own page says more than the app does.
 2. **«وتُحذف كلها حين تحذف حسابك».** The function leaves a taken number, the record's lines with a mark, and Google's backups (research, question 14; [design-requests.md](../design-requests.md), "Open, for the owner"). The public page does not repeat the line.
-3. **"Nothing kept that is not a row."** The full name, the two ids, the sign-in's times, each phone's address from the sign-in on, `roleAt`, the record's lines, a part opened by name and Google's logs are kept and are not rows of «عندنا» (research, "Against «ما نحفظه عنك»"). The public page lists them.
-4. **Who sees the full name.** The task's summary and the app's row speak of owners. In the code a «مشرف أول» sees the full name too, and the email stays the owners' (`seesFullNames`, `seesEmails`).
+3. **"Nothing kept that is not a row."** The full name (its row is written and owed with the app's Firebase side: [design-requests.md](../design-requests.md)), the two ids, the sign-in's times, each phone's address from the sign-in on, `roleAt`, the record's lines, a part opened by name and Google's log of sign-ins are kept and are not rows of «عندنا» (research, "Against «ما نحفظه عنك»"). The public page lists them.
+4. **Who sees the full name.** The task's summary, and the owner's answer as it reached engineering (ADR 0056, "Open"), say owners only. In the code a «مشرف أول» sees it too, and can look a person up by it (`seesFullNames`; ADR 0041); the email stays the owners'. The page says what the code does. If owners alone is meant, one rule changes and two lines of each privacy page with it.
 5. **Where «احذف حسابي» is.** The task gave حسابي ← «احذف حسابي». The design puts it under الخصوصية in الإعدادات (A3) and on «ما نحفظه عنك» (A9), and it is not built (the map, version 7). The page says so, and that the request by message is the way until then.
 6. **"Nothing about what you read or hear."** True of the counts. But to play a surah that is not on the phone, the phone asks our `recitation` function by the surah's number, and Quran Foundation's servers then serve that file: both see an address and a surah. Google's log of requests to `recitation` keeps the address and the time for 30 days; it was switched off for `forgetInstall` only. Whether the log's line also holds the surah was not read; our own code writes none. The page says all of this under "Who the app contacts".
 7. **`README.md` lists the study of an ayah** under "What it does". It is not built. The first page leaves it out.
@@ -243,14 +243,15 @@ The pages were written on 26 December 2026, when no published build could sign i
 
 1. **Every gap filled,** and the check passing.
 2. **The account's part is read again against the build that offers the sign-in.** It was written from the functions as the emulator's half built them and from the screens over the stand-in. The app's own Firebase side was not built: what its libraries add and send by themselves is not read (research, "Not read").
-3. **The database is in Belgium and the accounts' functions beside it** (A24), as decided. If either is elsewhere, the line changes.
-4. **Google's log of the accounts' functions:** A15 and D12 say 30 days, which is the default. If the owner takes research question 10 (the log switched off, as for `forgetInstall`), those lines change.
-5. **The photo's address on the real service** (A10): the real project's step 13 says what Google's part of the record keeps.
-6. **A way for the owner to run a deletion that was asked by message** (D2). The function deletes at the person's own request only. Until a tool runs the same seven steps for an account the owner names, a deletion by message is done by hand in the console, and "as the app deletes it" is only as true as that hand.
-7. **`forgetInstall` answers** on the day (C18). ADR 0048 saw it deployed and answering on 24 December 2026.
-8. **The app's own page is brought in step,** or the differences stay listed here: disagreements 1, 2 and 3 are the app saying more, or less, than the code.
-9. **The address the site is served from.** Google's review of the sign-in asks for a home page and a privacy page on a domain the project has verified (research, part 7, question 16). Whether the address GitHub Pages gives a repository is accepted for that was not checked. If the site moves to another host, X2 changes.
-10. **A lawyer has been asked** the questions below, or the owner has chosen to publish before that, knowing it.
+3. **The database is in Belgium and the accounts' functions beside it** (A24): steps 6 and 9 of "The real project, step by step" have been run, and say Belgium.
+4. **Google's log of the accounts' functions is switched off** (A15, K5): step 11 of the same list has been run. Until it is, Google keeps the address and the time of each request to them for 30 days, and the pages say less than is kept.
+5. **ADR 0056 is accepted or corrected,** and with it who sees the full name (A7, A17; disagreement 4).
+6. **The photo's address on the real service** (A10): the real project's step 13 says what Google's part of the record keeps.
+7. **A way for the owner to run a deletion that was asked by message** (D2). The function deletes at the person's own request only. Until a tool runs the same seven steps for an account the owner names, a deletion by message is done by hand in the console, and "as the app deletes it" is only as true as that hand.
+8. **`forgetInstall` answers** on the day (C18). ADR 0048 saw it deployed and answering on 24 December 2026.
+9. **The app's own page is brought in step,** or the differences stay listed here: disagreements 1, 2 and 3 are the app saying more, or less, than the code.
+10. **The address the site is served from.** Google's review of the sign-in asks for a home page and a privacy page on a domain the project has verified (research, part 7, question 16). Whether the address GitHub Pages gives a repository is accepted for that was not checked. If the site moves to another host, X2 changes.
+11. **A lawyer has been asked** the questions below, or the owner has chosen to publish before that, knowing it.
 
 ## For a lawyer
 
@@ -260,7 +261,7 @@ The pages were written on 26 December 2026, when no published build could sign i
 2. **Counting that is on by default.** Europe's and the United Kingdom's rules ask for a yes before an app stores or reads such data on a phone. Is "on, said plainly, one tap to stop" enough anywhere, and where must the app ask first?
 3. **A Quran app's use says something about religion,** and an account adds a name and an email to it. Is a clear yes needed before counting, and before an account is made? Jordan's 2023 law is believed to be among those that ask.
 4. **Google's own terms for Firebase** ask for consent from people in Europe. Are they met, and are Google's terms as the one that processes the data accepted in the form the law needs?
-5. **Where it is held.** The email and the full name are in the United States; the rest in Belgium. Is that allowed from where the people are?
+5. **Where it is held.** The email and the full name are in the United States; the account's record, with a copy of the full name, in Belgium. Is that allowed from where the people are?
 6. **Who reads it.** Owners read every email, a «مشرف أول» every full name, and whoever administers the project can read everything. Is saying so enough, and should the people given those roles promise anything in writing?
 7. **Children.** The app asks no age. From what age may a person hold an account, is a parent's yes needed below some age, and what must the stores be told?
 8. **The record of role changes.** How long may it be kept, and must a deleted person's lines go entirely and not only lose the name?

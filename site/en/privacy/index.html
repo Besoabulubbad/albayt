@@ -165,7 +165,7 @@
 
     <h3>Also kept, and not yet listed on the app's page</h3>
     <ul>
-      <li><strong>Your full name</strong> as your Google account has it. Google's sign-in record keeps it by itself.</li>
+      <li><strong>Your full name</strong> as your Google account has it. Google's sign-in record keeps it by itself, and a copy is kept with your account so that those who may search can find you by it. The owners and a senior moderator see it.</li>
       <li><strong>The sign-in's id</strong> that Firebase gives your account, and Google's own id for it. They are how the service knows that the person signing in is you. They are shown to nobody.</li>
       <li><strong>When the sign-in was made, the last sign-in, and whether your email is verified.</strong> The sign-in record keeps them by itself.</li>
       <li><strong>The address of your Google account's photo.</strong> It arrives with the sign-in. We empty it where we can, and never read or show it. A copy stays in Google's own part of the sign-in record, which we cannot empty.</li>
@@ -173,14 +173,14 @@
       <li><strong>When your role last changed.</strong></li>
       <li><strong>The record of role changes:</strong> a line for each role given to you, or given by you to someone else: by whom, to whom, from which role to which, and when.</li>
       <li><strong>A part of the app opened for you by name,</strong> if there is one.</li>
-      <li><strong>The connection's address:</strong> Google keeps the address a sign-in came from for a few weeks, and the address and time of each request to our services for 30 days.</li>
+      <li><strong>The connection's address:</strong> Google keeps the address a sign-in came from for a few weeks. The address of your phone's requests to the accounts' service is not kept in Google's log.</li>
     </ul>
 
     <h3>Who sees what</h3>
     <ul>
       <li><strong>You:</strong> everything in your account.</li>
       <li><strong>People:</strong> the name you chose, your picture and your role. Your full name and your email are not seen by people.</li>
-      <li><strong>A senior moderator</strong> (<span lang="ar" dir="rtl">مشرف أول</span>): also your account number, when you joined and your full name, if they look you up.</li>
+      <li><strong>A senior moderator</strong> (<span lang="ar" dir="rtl">مشرف أول</span>): also your account number, when you joined and your full name, if they look you up. A person is looked up by the name people see, by the whole full name, by the account number, or by the whole sign-in email by someone who already knows it. The email itself is not shown to them.</li>
       <li><strong>The owners:</strong> also the sign-in email, the list of all accounts, and the record of role changes.</li>
       <li><strong>Whoever administers the project at Google:</strong> can read everything kept in it.</li>
       <li><strong>Google:</strong> holds and processes it for the project.</li>
@@ -190,7 +190,7 @@
     <h3>Where it is held</h3>
     <ul>
       <li><strong>The sign-in record</strong>, with your email and your full name: at Firebase's sign-in service, which Google runs from the United States only.</li>
-      <li><strong>The account's record and what is under it:</strong> in a Firebase database in Belgium, with the accounts' service beside it.</li>
+      <li><strong>The account's record and what is under it,</strong> with the copy of your full name: in a Firebase database in Belgium, with the accounts' service beside it.</li>
       <li><strong>The notification service:</strong> on Google's global network.</li>
     </ul>
   </section>
@@ -232,7 +232,7 @@
       <li><strong>The account:</strong> until you delete it. No length of time deletes it by itself.</li>
       <li><strong>A phone's notification address:</strong> until you sign out of it, or the account is deleted, or two months pass in which the phone does not give its address.</li>
       <li><strong>The record of role changes:</strong> it has no end date today.</li>
-      <li><strong>Google's logs:</strong> the address of a sign-in for a few weeks; requests to our services for 30 days, except the request to delete the counts, which is not logged.</li>
+      <li><strong>Google's logs:</strong> the address of a sign-in for a few weeks; the address of requests to the recitation service for 30 days. The address of requests to the accounts' service, and of the request to delete the counts, is not kept.</li>
       <li><strong>After an account is deleted:</strong> Google removes the sign-in's data from its systems and its backups within 180 days.</li>
       <li><strong>When they are built:</strong> the words of searches that found nothing, six months; the request to recite and its conversation, thirty days after the answer.</li>
     </ul>
@@ -242,7 +242,7 @@
     <h2>Seeing, changing and deleting what is yours</h2>
     <ul>
       <li><strong>See:</strong> <span lang="ar" dir="rtl">حسابي</span> (My account), and the page <span lang="ar" dir="rtl">«ما نحفظه عنك»</span> (<span lang="ar" dir="rtl">حسابي ← الإعدادات ← «ما نحفظه عنك»</span>). What that page does not list yet is listed on this one.</li>
-      <li><strong>Change:</strong> the name people see, with <span lang="ar" dir="rtl">«عدّل»</span>, and your picture, from <span lang="ar" dir="rtl">«صورتك»</span>, both in <span lang="ar" dir="rtl">حسابي</span>. Your email and your full name come from your Google account and are changed there.</li>
+      <li><strong>Change:</strong> the name people see, with <span lang="ar" dir="rtl">«عدّل»</span>, and your picture, from <span lang="ar" dir="rtl">«صورتك»</span>, both in <span lang="ar" dir="rtl">حسابي</span>. Your email and your full name come from your Google account and are changed there. The full name kept with your account follows Google's at your next sign-in.</li>
       <li><strong>Stop the counting:</strong> with the switch <span lang="ar" dir="rtl">«ساعدنا بتحسين البيت»</span>.</li>
       <li><strong>Sign out:</strong> <span lang="ar" dir="rtl">«خروج»</span> in <span lang="ar" dir="rtl">حسابي</span>. What is on your phone stays on it: your bookmarks, your collections and your notes. You return to your account whenever you sign in again.</li>
       <li><strong>Delete your account:</strong> on the page <a href="../delete-account/">Deleting an account</a>.</li>
