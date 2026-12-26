@@ -68,7 +68,7 @@ The app uses a feature through its navigation entries and its Koin module; the a
 
 | Module | Owns | May depend on | State |
 |---|---|---|---|
-| `:server` | Our small service beside the voice server: accounts, roles and who may give them, the parts of the app opened for some people or for everyone, the schedule, questions, stations, and the pass that lets a person into a live | `:core:live`, `:core:model` | Stage 5 |
+| `:server` | The program on the Mac beside the voice server ([ADR 0059](../adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md)): it fetches the service's orders (a room made or closed, leave to speak given or taken, a mute, a removal, the room's word) and carries them out on the voice server. Accounts, roles, the schedule and the pass are the functions' (ADR 0054), not its | `:core:live`, `:core:model` | Stage 5 |
 | `:firebase:rules` | The live's rules as the functions import them: `:core:live` compiled to JavaScript for Node behind a handful of exported functions that speak text and numbers (a role, a request and a refusal by their names in the rules; anything with parts as JSON). It decides nothing of its own. `./gradlew :firebase:rules:toFunctions` puts the built package in `firebase/functions/rules/`, which is not committed. [ADR 0055](../adr/0055-the-lives-rules-run-inside-the-functions-as-javascript.md) | `:core:live`, and no library | Exists. The functions that import it are deployed step by step, on the owner's word for each (`firebase/deploy-accounts.sh`) |
 
 ## Outside Gradle
