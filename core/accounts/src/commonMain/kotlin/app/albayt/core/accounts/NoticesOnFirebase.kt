@@ -39,7 +39,9 @@ import kotlin.time.Duration.Companion.seconds
  *   when it is opened, and on a page that is open.
  *
  * [me] is who is signed in, or null; [ask] is one request to the function `account` as that person; [ended] is told
- * when the service no longer knows them.
+ * when the service no longer knows them; [again] asks the service what is so now, the schedule too, and then runs
+ * what it is handed; [live] says what a notice of a live says, from the schedule as it was just asked, or null for a
+ * live that is on it no more.
  */
 @Suppress("LongParameterList") // the session's three, the phone's three, and the two a word sets going
 internal class NoticesOnFirebase(
@@ -50,6 +52,7 @@ internal class NoticesOnFirebase(
     private val telling: Telling,
     private val again: (then: suspend () -> Unit) -> Unit,
     private val nothingWaits: () -> Boolean,
+    private val live: (String) -> LiveWords? = { LiveWords(null, null) },
     private val leaveWaits: Duration = LEAVE_WAITS,
 ) : Notices {
 
@@ -152,8 +155,38 @@ internal class NoticesOnFirebase(
         // Shown only to the person the service was given this phone's address for: a word meant for another person,
         // or for nobody, is the account's all the same, and nobody's to see.
         val who = me()?.takeIf { !kept.noticesOff && kept.given?.person == it.id.value }
-        if (who != null) show(kind, data[ROLE])
+        if (who != null) {
+            if (kind in LIVE_KINDS) data[LIVE]?.let { ofALive(kind, it) } else show(kind, data[ROLE])
+        }
         return true
+    }
+
+    /**
+     * A word of a live the person asked to be reminded of (`lives.ts`). It holds its kind and the live's id: who
+     * recites and what was announced are asked of the schedule, so the notice is in the app's words and says what
+     * is so now. A live that is gone by then is told of no more. No word of it names a verse.
+     */
+    private fun ofALive(kind: String, id: String) {
+        val board = telling.board
+        if (kind == LIVE_OFF) {
+            // It was cancelled, moved away or never begun: what was said of it goes, and nothing is shown.
+            board.clear(NoticePlace.Live)
+            again { }
+            return
+        }
+        again {
+            val words = live(id)
+            val still = me()?.takeIf { !kept.noticesOff && kept.given?.person == it.id.value }
+            if (words != null && still != null) {
+                board.show(
+                    if (kind == LIVE_BEGAN) {
+                        Notice.LiveBegan(words.title, words.reciter)
+                    } else {
+                        Notice.LiveSoon(words.title, words.reciter)
+                    },
+                )
+            }
+        }
     }
 
     private fun show(kind: String, role: String?) {
@@ -238,6 +271,14 @@ internal class NoticesOnFirebase(
         const val KIND = "kind"
         const val ROLE = "role"
 
+        /** The field of a live's word that says which live. */
+        const val LIVE = "live"
+
+        private const val LIVE_SOON = "live-soon"
+        private const val LIVE_BEGAN = "live-began"
+        private const val LIVE_OFF = "live-off"
+        private val LIVE_KINDS = setOf(LIVE_SOON, LIVE_BEGAN, LIVE_OFF)
+
         private const val ROLE_GIVEN = "role-given"
         private const val ROLE_TAKEN = "role-taken"
         private const val TAKEN_BACK = "requests-taken-back"
@@ -252,7 +293,7 @@ internal class NoticesOnFirebase(
             "requests-new",
             "requests-message",
             TAKEN_BACK,
-        )
+        ) + LIVE_KINDS
 
         private const val PHONE = "phone"
         private const val LEAVE = "leave"

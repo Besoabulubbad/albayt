@@ -14,6 +14,7 @@ import app.albayt.core.navigation.HousePersonKey
 import app.albayt.core.navigation.HouseRecordKey
 import app.albayt.core.navigation.HouseRequestKey
 import app.albayt.core.navigation.HouseRequestsKey
+import app.albayt.core.navigation.LivePlanKey
 import app.albayt.core.navigation.LiveScheduleKey
 import app.albayt.core.navigation.MoonCrescentKey
 import app.albayt.core.navigation.MoonKey
@@ -86,6 +87,7 @@ private fun recitationsDockShowsOn(key: AppNavKey): Boolean = when (key) {
     RadioKey -> false
     RadioSettingsKey -> false
     LiveScheduleKey -> false
+    is LivePlanKey -> false
     // The Moon's pages.
     MoonKey -> false
     MoonMonthKey -> false
@@ -131,6 +133,8 @@ private fun radiosDockShowsOn(key: AppNavKey): Boolean = when (key) {
     RadioSettingsKey -> false
     // «مواعيد البث» is a page of ذِكر with no dial of its own: the radio's dock shows there, as in its own place.
     LiveScheduleKey -> true
+    // A page of ذِكر, but one that is written on: nothing stands over its field and its foot.
+    is LivePlanKey -> false
     // قُرآن's pages are the recitation's place, not the radio's.
     QuranHubKey -> false
     is MushafSearchKey -> false

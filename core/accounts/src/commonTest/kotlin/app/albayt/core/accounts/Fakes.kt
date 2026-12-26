@@ -153,6 +153,8 @@ internal class FakeService : SignIns, Functions {
         val ask = (asked["ask"] as JsonPrimitive).content
         // The requests to recite are listed apart ([houseAsks]), so that what the owner's page asks stays its own.
         if (function == "house" && (ask == "request" || ask == "requests")) return aRequest(pass, asked)
+        // The lives' schedule is listed apart too ([lives]), for the same reason.
+        if (function == "house" && ask in FakeLives.ASKS) return aLive(pass, asked)
         asks += "$function.$ask"
         this.asked += asked
         failing?.let { return it }
@@ -202,6 +204,18 @@ internal class FakeService : SignIns, Functions {
     }
 
     val requests = HashMap<String, KeptRequest>()
+
+    /** The lives' schedule, as `house` answers it. */
+    val lives = FakeLives()
+
+    private fun aLive(pass: String, asked: JsonObject): Asked {
+        if (pass.substringAfter('#').toInt() < freshFrom) return Asked.Unknown(noAccount = false)
+        val by = pass.substringBefore('#')
+        val asker = records[by] ?: return Asked.Unknown(noAccount = true)
+        return lives.ask(Holder(PersonId(by), Role.valueOf(asker.role)), asked, now) { id ->
+            records[id]?.let { it.name to it.picture } ?: (null to null)
+        }
+    }
 
     /** What reached `house`, each as its ask, its step and whatever else it carried. */
     val houseAsks = ArrayList<JsonObject>()

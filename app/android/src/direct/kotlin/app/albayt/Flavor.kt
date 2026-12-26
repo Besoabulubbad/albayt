@@ -40,13 +40,15 @@ internal object Flavor {
 
     /**
      * The app was opened by [intent]. A tap on one of the account's notices says which page it was about (ADR 0054):
-     * a role given opens حسابي, the person's own request its page, and a request to answer the list of them.
+     * a role given opens حسابي, the person's own request its page, a request to answer the list of them, and a live
+     * the person asked to be reminded of opens ذِكر.
      */
     fun opened(intent: Intent?) {
         when (accountPageOf(intent)) {
             AccountPage.Account -> AppEntry.openAccount()
             AccountPage.OwnRequest -> AppEntry.openRecitingRequest()
             AccountPage.RequestsToAnswer -> AppEntry.openRequestsToAnswer()
+            AccountPage.Dhikr -> AppEntry.openDhikr()
             null -> Unit
         }
     }

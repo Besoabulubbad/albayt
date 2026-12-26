@@ -4,6 +4,8 @@ import android.content.Context
 import app.albayt.core.analytics.AnalyticsConsent
 import app.albayt.core.analytics.ScreenName
 import app.albayt.core.domain.PlaceWords
+import app.albayt.core.live.LiveId
+import app.albayt.core.live.LiveNumbers
 import app.albayt.core.model.NotePlace
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.SearchDoor
@@ -14,6 +16,7 @@ import app.albayt.core.realtime.ScheduleState
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SessionState
 import app.albayt.feature.account.AccountViewModel
+import app.albayt.feature.dhikr.LivePlanViewModel
 import app.albayt.feature.dhikr.ScheduleViewModel
 import app.albayt.feature.mushaf.MushafViewModel
 import app.albayt.feature.quran.SearchViewModel
@@ -62,6 +65,8 @@ class AppModulesTest {
                 definition<AccountViewModel>(Boolean::class),
                 // ذِكر's live part and the page of every live take the screen whose dead ends they count.
                 definition<ScheduleViewModel>(ScreenName::class),
+                // The page that sets a live takes the live whose page it is, or none, and the rules' own numbers.
+                definition<LivePlanViewModel>(LiveId::class, LiveNumbers::class),
             ),
         )
     }

@@ -576,7 +576,7 @@ class AccountsOnFirebaseTest {
     fun everything_else_of_the_seam_is_a_build_with_no_services() = runTest {
         val accounts = phone().start()
         accounts.session.signIn(google)
-        assertSame(NoService.schedule, accounts.schedule)
+        // The schedule is the fourth area with something real behind it (`ScheduleOnFirebaseTest`).
         assertSame(NoService.lives, accounts.lives)
         assertSame(NoService.voice, accounts.voice)
     }

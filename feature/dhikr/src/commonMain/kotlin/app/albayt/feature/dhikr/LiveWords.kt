@@ -101,11 +101,7 @@ internal fun comingLine(
     withAway: Boolean,
 ): String {
     val at = live.at?.let { liveWhen(it, now, zone) }
-    val hour = if (at == null) {
-        stringResource(Res.string.live_no_hour)
-    } else {
-        stringResource(Res.string.live_day_hour, dayWord(at.day, format), format.clock(at.hour, at.minute))
-    }
+    val hour = whenLine(live, now, zone, format)
     val away = when {
         live.soon -> stringResource(Res.string.live_soon)
         withAway -> at?.away?.let { awayWords(it, format) }
@@ -114,8 +110,15 @@ internal fun comingLine(
     return format.parts(listOfNotNull(hour, away, reciterLine(live.reciter, format)))
 }
 
+/** A live's day and hour on the phone's own clock («غدًا ٦:٠٠ ص»); «لم يبدأ بعد» for one with no hour. */
 @Composable
-private fun dayWord(day: LiveDay, format: AppFormatter): String = when (day) {
+internal fun whenLine(live: LiveToCome, now: Instant, zone: TimeZone, format: AppFormatter): String {
+    val at = live.at?.let { liveWhen(it, now, zone) } ?: return stringResource(Res.string.live_no_hour)
+    return stringResource(Res.string.live_day_hour, dayWord(at.day, format), format.clock(at.hour, at.minute))
+}
+
+@Composable
+internal fun dayWord(day: LiveDay, format: AppFormatter): String = when (day) {
     LiveDay.Today -> stringResource(Res.string.live_today)
     LiveDay.Tomorrow -> stringResource(Res.string.live_tomorrow)
     is LiveDay.Weekday -> stringResource(day.day.word())
@@ -159,7 +162,7 @@ private fun DayOfWeek.word(): StringResource = when (this) {
     DayOfWeek.SUNDAY -> Res.string.live_sunday
 }
 
-private fun Weekday.word(): StringResource = when (this) {
+internal fun Weekday.word(): StringResource = when (this) {
     Weekday.Monday -> Res.string.live_monday
     Weekday.Tuesday -> Res.string.live_tuesday
     Weekday.Wednesday -> Res.string.live_wednesday

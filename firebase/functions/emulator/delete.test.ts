@@ -55,7 +55,12 @@ async function someoneWithEverything(tag: string): Promise<Full> {
   await put(`accounts/${person.id}/blocked/${other.id}`, { since: 1 });
   await put(`accounts/${person.id}/questions/q1`, { ayah: "2:255", subject: "s" });
   await put(`accounts/${person.id}/questions/q1/more/deep`, { x: 1 });
-  await put(`lives/set-by-${tag}`, { title: "x", phase: "Scheduled", at: 1, reciter: { id: person.id, name, picture: 7 } });
+  await put(`plans/set-by-${tag}`, { id: `set-by-${tag}`, title: "x", phase: "Scheduled", at: 1, reciter: person.id, zone: "Asia/Amman" });
+  await put(`plans/set-by-${tag}/reminded/${other.id}`, { at: 1 });
+  // A reminder of their own, of a live someone else set; and "tell me of every live".
+  await put(`plans/another-${tag}`, { id: `another-${tag}`, title: "y", phase: "Scheduled", at: 1, reciter: other.id, zone: "UTC" });
+  await put(`plans/another-${tag}/reminded/${person.id}`, { at: 1 });
+  await did("house", person.token, { ask: "everyLive", on: true });
   wire.take();
   return { person, number, theirs: [person.id, person.sub, person.email, person.fullName, name, ...phones, ...said] };
 }

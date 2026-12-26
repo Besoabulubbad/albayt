@@ -12,7 +12,8 @@ import app.albayt.core.live.Role
 
 /**
  * The account's notifications on Android (ADR 0054; docs/specs/screens/account.md, "What a phone is told"), on a
- * channel of their own, «أخبار حسابك», which the person can turn off in the phone's settings. One notification for
+ * channel of their own, «أخبار حسابك», which the person can turn off in the phone's settings. A live the person
+ * asked to be reminded of is told on it too (docs/specs/screens/dhikr.md, "«ذكّرني»"). One notification for
  * each page a notice is about: a newer one takes the place of the one before, and a tap opens that page.
  *
  * The words are the app's own, from its resources: the service sends the kind of what happened and nothing else.
@@ -70,6 +71,24 @@ internal class AccountNoticeBoard(private val context: Context) : NoticeBoard {
         Notice.Message -> words(R.string.account_message_title, R.string.account_message_text)
         Notice.NewRequest -> words(R.string.account_new_request_title, R.string.account_new_request_text)
         Notice.MessageToAnswer -> words(R.string.account_their_message_title, R.string.account_their_message_text)
+        is Notice.LiveSoon -> ofALive(notice.title, notice.reciter, R.string.live_soon_title, R.string.live_soon_text)
+        is Notice.LiveBegan -> ofALive(
+            notice.title,
+            notice.reciter,
+            R.string.live_began_title,
+            R.string.live_began_text,
+        )
+    }
+
+    /**
+     * A live's notice: what was announced as its title, or the plain words when that is not known; under it who
+     * recites, as «القارئ: » and the name they chose, then what is so. A reciter with no name is not named.
+     */
+    private fun ofALive(title: String?, reciter: String?, plain: Int, text: Int): Pair<String, String> {
+        val said = context.getString(text)
+        val named = reciter?.takeIf { it.isNotBlank() }?.let { context.getString(R.string.live_reciter, it) }
+        return (title?.takeIf { it.isNotBlank() } ?: context.getString(plain)) to
+            (named?.let { context.getString(R.string.live_parts, it, said) } ?: said)
     }
 
     private fun words(title: Int, text: Int) = context.getString(title) to context.getString(text)

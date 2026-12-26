@@ -25,6 +25,9 @@ enum class AccountPage {
 
     /** «طلبات التلاوة», for those who answer. */
     RequestsToAnswer,
+
+    /** ذِكر, where the live a reminder was about stands. */
+    Dhikr,
 }
 
 /**
@@ -38,6 +41,7 @@ fun accountPageOf(intent: Intent?): AccountPage? {
         NoticePlace.Account -> AccountPage.Account
         NoticePlace.OwnRequest -> AccountPage.OwnRequest
         NoticePlace.RequestsToAnswer -> AccountPage.RequestsToAnswer
+        NoticePlace.Live -> AccountPage.Dhikr
         null -> null
     }
 }

@@ -18,6 +18,8 @@ fun openLive(
 ): Opening = when {
     !by.role.signedIn -> Opening.Refused(Refusal.NeedsAccount)
     !by.role.recites -> Opening.Refused(Refusal.NotAReciter)
+    // An hour that has passed is no hour to announce (this module's own; docs/specs/live-rules.md, "Proposed").
+    at != null && at <= now -> Opening.Refused(Refusal.HourPassed)
     else -> {
         val live = LiveState(
             id = id,

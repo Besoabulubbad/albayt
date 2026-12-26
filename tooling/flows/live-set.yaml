@@ -1,0 +1,130 @@
+# «بث جديد» (design v10 S0, S1): a reciter's line on ذِكر, a live set from it, seen on ذِكر, changed, and taken off
+# the schedule. Nothing begins a live: that comes with its sound, and the page says so.
+#
+# IT NEEDS A DEVELOPER'S BUILD THAT BINDS THE STAND-IN FOR THE SERVICE, WITH A RECITER TO SIGN IN. No published build
+# has a schedule, and this flow fails on one at «دخول». Install the build first:
+#   ./gradlew :app:android:installDirectDebug -Palbayt.standIn=ahmad
+# («تابع بحساب Apple» then signs in أحمد, a «قارئ», whose live is the stand-in's scripted one, twenty minutes on.)
+# and run it by its name, tooling/flows/run.sh live-set. It is tagged `developer`, and `run.sh` with no name leaves
+# such flows out. With `-Palbayt.standIn=fatima` the same steps are an owner's, whose line says «لك أن تتلو في البيت».
+#
+# The stand-in's scripted live plays by itself a minute after the app starts, so the flow starts the app anew and
+# sets its own live before that.
+#
+# IT HOLDS AT ANY HOUR OF ANY DAY. The house's first moment is the phone's own, so what a line says of a day depends
+# on when the flow is run: the scripted live is twenty minutes on, which after 23:40 is «غدًا»; a new live opens at
+# the next whole hour, which after 23:00 is «غدًا» too, and its day after «اليوم التالي» is then a weekday's name;
+# the weekday of its day is chosen by itself with «أيام محددة», and it is a different one each day. So no step
+# names a day it cannot know: each asserts the parts of a line that are the same whenever it runs. And the live is
+# changed by five minutes, not by an hour: a new live is always on the hour, while «الساعة التالية» is off at 23.
+#
+# THE LIVE IT SETS IS ON ذِكر TWICE, with one title: its person's own row under «ما حدّدته من بث», and the
+# schedule's (a card or a row of «هذا الأسبوع»). Only the person's own row says «يتكرر:», so that row is found and
+# pressed by that line, never by the title.
+appId: app.albayt
+tags:
+  - developer
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+
+- tapOn: "دخول"
+- tapOn: "تابع بحساب Apple"
+- assertVisible: "أحمد"
+- back
+- tapOn: "ذِكر"
+
+# S0: the line of whoever may set a live, between the two cards and the live's part, with the live he set.
+- assertVisible: "لك دور القارئ في البيت"
+- assertVisible: "بثك القادم: .*"
+- assertVisible: "ما حدّدته من بث"
+- assertNotVisible: "ابدأ"
+- takeScreenshot: shots/live-set-line
+
+# S1: what is recited, a title, the day and the hour, the repeat. The button is off until the plan is whole.
+- tapOn: "بث جديد"
+- assertVisible: "ماذا ستقرأ؟"
+- assertVisible: "الحزب ١"
+- assertVisible: "العنوان"
+- assertVisible: "الموعد"
+# The next whole hour: today's, or after eleven at night tomorrow's first.
+- assertVisible: "اليوم|غدًا"
+- takeScreenshot: shots/live-set-new
+- tapOn: "سورة"
+- tapOn: "السورة التالية"
+- assertVisible: "سورة البقرة"
+- tapOn: "تلاوة المساء"
+- inputText: "تلاوة الليل"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "اليوم التالي"
+- tapOn: "اليوم التالي"
+# A day on: tomorrow, or the name of the day after it. Never today.
+- assertNotVisible: "اليوم"
+- assertVisible: "غدًا|السبت|الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس|الجمعة"
+- scrollUntilVisible:
+    element: "أيام محددة"
+- tapOn: "أيام محددة"
+# The weekday of the live's own day is chosen by itself and cannot be let go, so no line asks for a day. Friday's
+# chip is pressed as the «الجمعة» nearest over the line under the chips, which has just been brought into sight (the
+# day's stepper, further up, can say «الجمعة» too): chosen if it was not, and left chosen if it is the day's own.
+# Either way the live repeats on Friday, the last day a line names.
+- scrollUntilVisible:
+    element: "يوم الموعد واحد من أيام التكرار دائمًا."
+- assertNotVisible: "اختر يومًا واحدًا على الأقل."
+- tapOn:
+    text: "الجمعة"
+    above: "يوم الموعد واحد من أيام التكرار دائمًا."
+- scrollUntilVisible:
+    element: "بدء البث من التطبيق يأتي مع الصوت.*"
+- takeScreenshot: shots/live-set-whole
+- scrollUntilVisible:
+    element: "حدّد الموعد"
+- tapOn: "حدّد الموعد"
+
+# The page closes, and the live is on ذِكر: under his line, and in the schedule of whoever is signed in. His own
+# row says when it is and that it repeats, on the hour as it was set.
+- assertVisible: "لك دور القارئ في البيت"
+- scrollUntilVisible:
+    element: ".*:٠٠ .* ، يتكرر: .*الجمعة"
+- assertVisible: "تلاوة الليل"
+- takeScreenshot: shots/live-set-done
+
+# Its own page, opened by his own row: the plan as it was set; five minutes on, saved; then taken off, which asks
+# first.
+- tapOn: ".*:٠٠ .* ، يتكرر: .*الجمعة"
+- assertVisible: "بثك"
+- assertVisible: "سورة البقرة"
+- scrollUntilVisible:
+    element: "خمس دقائق أكثر"
+- assertVisible: "الدقيقة ٠"
+- tapOn: "خمس دقائق أكثر"
+- assertVisible: "الدقيقة ٥"
+- scrollUntilVisible:
+    element: "احفظ التغيير"
+- takeScreenshot: shots/live-set-mine
+- tapOn: "احفظ التغيير"
+# Back on ذِكر his row has the new minute, and no row has the old one.
+- scrollUntilVisible:
+    element: ".*:٠٥ .* ، يتكرر: .*الجمعة"
+- assertNotVisible: ".*:٠٠ .* ، يتكرر: .*الجمعة"
+- tapOn: ".*:٠٥ .* ، يتكرر: .*الجمعة"
+- assertVisible: "بثك"
+- scrollUntilVisible:
+    element: "ألغِ هذا البث"
+- tapOn: "ألغِ هذا البث"
+- assertVisible: "تلغي هذا البث؟"
+- assertVisible: "يُزال من المواعيد. من طلب التذكير به لا يصله تنبيه."
+- takeScreenshot: shots/live-set-cancel
+- tapOn: "تراجع"
+- tapOn: "ألغِ هذا البث"
+- tapOn: "ألغِ البث"
+- assertVisible: "لك دور القارئ في البيت"
+- assertNotVisible: "تلاوة الليل"
+- assertNotVisible: ".* ، يتكرر: .*الجمعة"
+- takeScreenshot: shots/live-set-gone

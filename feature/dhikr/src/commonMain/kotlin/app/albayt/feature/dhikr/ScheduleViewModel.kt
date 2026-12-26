@@ -13,9 +13,13 @@ import app.albayt.core.live.Phase
 import app.albayt.core.live.Portion
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.LiveCard
+import app.albayt.core.realtime.Notices
+import app.albayt.core.realtime.NoticesState
 import app.albayt.core.realtime.Schedule
 import app.albayt.core.realtime.ScheduleRefusal
 import app.albayt.core.realtime.ScheduleState
+import app.albayt.core.realtime.Session
+import app.albayt.core.realtime.SessionState
 import app.albayt.core.ui.ScreenViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -36,18 +40,27 @@ import kotlin.time.Instant
  *   own screens.
  * - **The schedule is asked again whenever the page comes on screen** (the map of stage 5, point 42), and the
  *   lines' "today" and "in nine hours" are counted from that moment, and again each minute while the page stands.
- * - **«ذكّرني» is the service's to keep:** the bell and the button follow the schedule, not the press. Where the
- *   phone does not let the app notify, turning one on asks first (X1): «اسمح» keeps the choice and opens the
- *   phone's own question; «ليس الآن» keeps nothing. One choice at a time for a live. Keeping the choice is all
- *   this does today: no build sends a live's reminder yet, and the page says so.
+ * - **«ذكّرني» is the service's to keep,** for the person who is signed in (ADR 0054, amended): the bell and the
+ *   button follow the schedule, not the press. Where the phone does not let the app notify, turning one on asks
+ *   first (X1): «اسمح» keeps the choice and opens the phone's own question; «ليس الآن» keeps nothing. One choice at
+ *   a time for a live. The service then tells that person's phones a little before the hour, and again when the
+ *   live begins. A visitor is offered none: a reminder is sent to the phone of an account.
+ * - **Who looks** is the session's to say ([Viewer]): whoever may recite has the line that sets a live (S0), and a
+ *   live they set is marked theirs.
+ * - **There may be no listener behind the seam,** so the schedule is asked again with each minute's beat while the
+ *   page stands, as it is whenever the page comes on screen.
  * - **A refusal is said in its own words,** and a failure in its cause's, with «أعد المحاولة» where that can help.
  *
  * Counted (tracking plan): `live_remind` with `on`, when a choice was kept; and the dead end of [screen], `offline`
  * or `error` while the schedule cannot be known and, on the page of every live, `empty` when it holds none, each
  * once in a visit. Never which live, who recites or when.
  */
+// The three areas of the seam it shows, the surahs' names, the clock, the counts, whose dead ends, and the beat.
+@Suppress("LongParameterList")
 class ScheduleViewModel(
     private val schedule: Schedule,
+    private val session: Session,
+    notices: Notices,
     private val radio: Radio,
     private val clock: AppClock,
     private val analytics: Analytics,
@@ -56,7 +69,11 @@ class ScheduleViewModel(
     /** A beat each time the lines should be read against the clock again: each minute, unless a test holds it. */
     beats: Flow<Unit> = everyMinute(),
 ) : ScreenViewModel<ScheduleUiState, ScheduleIntent, ScheduleEffect>(
-    ScheduleUiState(part = quick(schedule.state.value)),
+    ScheduleUiState(
+        part = quick(schedule.state.value),
+        viewer = viewer(session.state.value),
+        told = told(notices.state.value),
+    ),
 ) {
 
     /** The last choice that was not kept: what «أعد المحاولة» asks again. */
@@ -71,10 +88,26 @@ class ScheduleViewModel(
                 setState { copy(part = made) }
             }
         }
-        // The lines say "in nine hours": they follow the phone's clock while the page stands.
-        launch { beats.collect { setState { copy(part = part.at(clock.now())) } } }
+        // Who looks decides what is offered: a reminder to someone signed in, the reciter's line to who may recite.
+        // A live's «mine» follows it, so the schedule is read again for whoever is there now.
+        launch {
+            session.state.collect { state ->
+                val made = part(schedule.state.value)
+                setState { copy(viewer = viewer(state), part = made) }
+            }
+        }
+        launch { notices.state.collect { state -> setState { copy(told = told(state)) } } }
+        // The lines say "in nine hours": they follow the phone's clock while the page stands. So does the schedule:
+        // a service that sends nothing by itself is asked again with each beat, quietly.
+        launch {
+            beats.collect {
+                setState { copy(part = part.at(clock.now())) }
+                if (currentState.part != LivePart.NotHere) launch { schedule.refresh() }
+            }
+        }
     }
 
+    @Suppress("CyclomaticComplexMethod") // one line for each thing the page asks: the list is the point
     override fun handle(intent: ScheduleIntent) {
         when (intent) {
             ScheduleIntent.Back -> sendEffect(ScheduleEffect.Back)
@@ -87,6 +120,10 @@ class ScheduleViewModel(
             ScheduleIntent.OpenNotifySettings -> sendEffect(ScheduleEffect.AskLeave)
             ScheduleIntent.RetryRemind -> asked?.let { (live, on) -> keep(live, on) }
             ScheduleIntent.SaidRead -> setState { copy(said = null) }
+            ScheduleIntent.SignIn -> sendEffect(ScheduleEffect.OpenSignIn)
+            ScheduleIntent.OpenNews -> sendEffect(ScheduleEffect.OpenNews)
+            ScheduleIntent.NewLive -> if (currentState.viewer.recites) sendEffect(ScheduleEffect.OpenPlan(null))
+            is ScheduleIntent.OpenMine -> sendEffect(ScheduleEffect.OpenPlan(intent.live))
         }
     }
 
@@ -141,6 +178,7 @@ class ScheduleViewModel(
                     when (answer.why) {
                         ScheduleRefusal.NoSuchLive -> ScheduleSaid.LiveGone
                         ScheduleRefusal.AlreadyBegun -> ScheduleSaid.LiveBegan
+                        ScheduleRefusal.NeedsAccount -> ScheduleSaid.NeedsAccount
                     }
                 }
                 is Answer.Failed -> ScheduleSaid.NotKept(Problem.of(answer.cause, again = failures++ > 0))
@@ -192,6 +230,7 @@ class ScheduleViewModel(
         repeat = repeat,
         soon = phase == Phase.AboutToBegin,
         reminded = reminded,
+        mine = reciter.id == (session.state.value as? SessionState.SignedIn)?.account?.id,
     )
 
     private suspend fun announced(portion: Portion): Announced = when (portion) {
@@ -213,6 +252,20 @@ class ScheduleViewModel(
                 delay(1.minutes)
                 emit(Unit)
             }
+        }
+
+        fun viewer(session: SessionState): Viewer = when (session) {
+            is SessionState.SignedIn -> session.account.role.let { role ->
+                Viewer(signedIn = true, recites = role.recites, owner = role.isOwner)
+            }
+            is SessionState.SignedOut -> Viewer(wayIn = session.offered.isNotEmpty(), onTrial = session.onTrial)
+            is SessionState.SigningIn -> Viewer()
+        }
+
+        fun told(notices: NoticesState): Told = when {
+            notices !is NoticesState.Here || notices.failed != null -> Told.NotTold
+            !notices.wanted -> Told.TurnedOff
+            else -> Told.Arrives
         }
 
         /** A live that is still to come: announced, or about to begin. One that ended is on no card. */

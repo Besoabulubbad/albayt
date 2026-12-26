@@ -50,9 +50,30 @@ internal class WrittenSchedule(first: ScheduleState) : Schedule {
         return Answer.Done(Unit)
     }
 
-    override suspend fun tellOfEveryLive(on: Boolean): Answer<Unit, Nothing> = Answer.Done(Unit)
+    override suspend fun tellOfEveryLive(on: Boolean): Answer<Unit, ScheduleRefusal> = Answer.Done(Unit)
 
-    override suspend fun set(plan: Plan, at: Moment?): Answer<LiveId, Refusal> = Answer.Refused(Refusal.NeedsAccount)
+    /** What was set, changed and cancelled, in order, and what the next of them is answered with. */
+    val planned = mutableListOf<Triple<LiveId?, Plan?, Moment?>>()
+    var answer: Answer<Unit, Refusal> = Answer.Done(Unit)
+
+    override suspend fun set(plan: Plan, at: Moment?): Answer<LiveId, Refusal> {
+        planned += Triple(null, plan, at)
+        return when (val said = answer) {
+            is Answer.Done -> Answer.Done(LiveId("set-${planned.size}"))
+            is Answer.Refused -> said
+            is Answer.Failed -> said
+        }
+    }
+
+    override suspend fun change(live: LiveId, plan: Plan, at: Moment): Answer<Unit, Refusal> {
+        planned += Triple(live, plan, at)
+        return answer
+    }
+
+    override suspend fun cancel(live: LiveId): Answer<Unit, Refusal> {
+        planned += Triple(live, null, null)
+        return answer
+    }
 }
 
 /** A card as the service sends it, with what a test does not care about filled in. */
@@ -67,11 +88,12 @@ internal fun card(
     phase: Phase = Phase.Scheduled,
     listeners: Int = 0,
     reminded: Boolean = false,
+    by: PersonId = PersonId("reciter-of-$id"),
 ) = LiveCard(
     id = LiveId(id),
     title = title,
     portion = portion,
-    reciter = Face(PersonId("reciter-of-$id"), reciter, picture = null),
+    reciter = Face(by, reciter, picture = null),
     at = at?.let { Moment(it.toEpochMilliseconds()) },
     repeat = repeat,
     phase = phase,

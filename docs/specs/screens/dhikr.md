@@ -37,7 +37,7 @@ Built 25 December 2026 in `:feature:dhikr`: first as a frame (stage 4, version 5
 **Not built yet, and why**
 
 - **The live's own sound and screen:** «استمع» (W2d), «انضم للبث» (L3) and the live's dock (W2e) come with the next pieces of stage 5. Until then the live's card draws no button ("ذِكر's live part" below).
-- **The reciter's line (S0)** comes with the reciter's screens. Its look is in the design system ([live.md](live.md)).
+- ~~**The reciter's line (S0)** comes with the reciter's screens.~~ Built, with the page that sets a live ("«بث جديد»" below). Its «ابدأ» comes with the live's sound.
 - **The announcement line (O8)** is not drawn: nothing sets one. The owner's page for it (O8) is not built, and the seam has no word for an announcement.
 
 **Checked by**
@@ -52,7 +52,7 @@ Built 25 December 2026 in `:feature:dhikr`: first as a frame (stage 4, version 5
 
 Built 26 December 2026 (stage 5, version 10 of [its map](../stage-5-map.md)), in `:feature:dhikr`, over the seam's `Schedule` ([realtime.md](../realtime.md), "The schedule"). What was decided where the documents are silent is in [design-requests.md](../../design-requests.md), "Decided, not asked".
 
-- **Who sees it.** Everyone, signed in or not: listening needs no account, and a reminder is the phone's own. **Only in a build that has the service.** No published build has a schedule (`NoService` says "not here"), and its page is as it was, to the pixel. Today that leaves a developer's build that binds the stand-in ([realtime.md](../realtime.md), "The stand-in in a developer's build"). With the real service bound on Android the schedule is still unanswered: the functions on `main` serve none ([realtime.md](../realtime.md), "What is bound").
+- **Who sees it.** Whoever has a schedule. **Only in a build that has the service,** and there **a person who is signed in**: the real side of the seam asks the service nothing for a phone nobody is signed in on ([ADR 0057](../../adr/0057-the-sign-ins-libraries-on-android.md)), so such a phone's ذِكر is as it was, to the pixel ([realtime.md](../realtime.md), "The schedule, on Firebase"). Sign-in is on trial and offered only with «النسخ المبكرة», so today that is the people who turned it on and signed in. The stand-in's build shows it to a visitor too, which is how the visitor's state below is seen.
 - **It stands under the two cards,** and is what the schedule says:
 
   | The schedule | What stands there |
@@ -72,15 +72,26 @@ Built 26 December 2026 (stage 5, version 10 of [its map](../stage-5-map.md)), in
 - **A live to come** says when it is, on the phone's own clock and calendar: «اليوم», «غدًا», the weekday through the six days after today («الاثنين ٧:٠٠ م»), and the weekday with its date from then on («الجمعة ٨ يناير ٨:٠٠ م»).
   - **The card of the next live** also says how far its hour is, «بعد ٢٠ دقيقة» or «بعد ٩ ساعات», up to a day; and «يبدأ بعد قليل» in that place once the live is about to begin. The lines follow the clock each minute, and are read again whenever the page comes back on screen. A live whose hour has passed and that has not begun says its hour and nothing more.
   - **«هذا الأسبوع»** lists the lives after the next one that are today or within the six days after it, four at most; the rest are behind «الكل». With none of them, the section is not drawn, and «الكل» stands on «البث القادم» when there is more than the one live.
-- **The schedule is asked again whenever the page comes on screen,** and the page follows what the service says by itself: a live that goes on air, or ends, while the page is in front changes it at once. What was last known is never shown in place of a schedule that cannot be known: a live that was on air then may be over.
+- **The schedule is asked again whenever the page comes on screen, and with each minute while it stands,** and the page follows what the service says: over the stand-in a live that goes on air, or ends, while the page is in front changes it at once; over the real service, which sends nothing by itself, within a minute. What was last known is never shown in place of a schedule that cannot be known: a live that was on air then may be over.
 - **«ذكّرني»** is the card's button for the next live, and the bell of a row for the others; a row is its bell's switch, whole.
-  - **What a reminder is today: a choice that is kept, and nothing more.** The seam keeps it, and the service is what will tell the phone, by a push (ADR 0054). **No build sends a live's reminder yet** (ADR 0054, amended 26 December 2026: "Not carried out by this: the live's reminders"; the accounts' notices on `main` are another thing). So no word of the page promises one: not the button, not the sheet, not a row. Each says what is true today, and the board's words return with the push.
+  - **What a reminder is** (since 26 December 2026; ADR 0054, amended): the service keeps it for the person and the live, and sends each of that person's phones that is told of their account a notice **a little before the live's hour** (ten minutes, the rules' own number, which no screen says) **and again when it begins.** The notice is the phone's own, in the app's words: the live's title, and under it «القارئ: أحمد ، موعده بعد قليل. اضغط لتفتح ذِكر.» It names no ayah. A tap opens ذِكر. A live that is cancelled, moved away or never begun has its notice taken down, quietly.
   - **The choice is the service's to keep.** The button and the bell follow the schedule, not the press. Kept, the card's button is filled, with a check, and says «طُلب التذكير»; a press takes it back (a screen reader is told «ألغِ التذكير»). A row's bell is in the accent while it is asked for. While a choice is on its way the card's button cannot be pressed, and a second press on a row asks nothing.
-  - **While a reminder is asked for, a card under the part says so:** «طلب التذكير محفوظ», «التنبيه قبل البث لا يُرسل بعد ، ويأتي في إصدار قادم. والموعد هنا حتى ذلك الحين.» Where the phone does not let the app notify it is said under that leave's own line: «الإشعارات متوقفة في إعدادات الهاتف.», «طلب التذكير محفوظ ، والتنبيه قبل البث لا يُرسل بعد. حين يبدأ إرساله يحتاج هذا الإذن.», «افتح الإعدادات».
-  - **Where the phone does not let the app notify, turning one on asks first (X1):** a sheet, with «اسمح» and «ليس الآن». The board's words for it, «نذكّرك قبل البث» and «نحتاج إذن الإشعارات لنرسل لك تذكيرًا قبل أن يبدأ.», promise a reminder, so the sheet says instead: «التذكير قبل البث», «نحفظ طلبك من الآن. التنبيه نفسه لا يُرسل بعد ، ويأتي في إصدار قادم ، وحينها يحتاج إذن الإشعارات.» «اسمح» keeps the choice and opens the phone's own question, or its settings where the phone asks no more; «ليس الآن», the scrim and Back keep nothing, so it is asked again at the next press. Taking a choice back asks nothing.
-  - **Refused, or failed:** one line over the page's foot, said by itself to a screen reader. «بدأ هذا البث.» for a live that has begun, «لم يعد هذا البث في المواعيد.» for one that is gone, and «تعذّر حفظ التذكير ، » with the cause's own line and «أعد المحاولة» for a failure.
+  - **A reminder is for one time.** The next time of a live that repeats begins with nobody's.
+  - **While a reminder is asked for, a card under the part says what it brings,** and where it does not reach this phone, why:
+
+    | This phone | The card |
+    |---|---|
+    | is told of the account | «نذكّرك بهذا البث», «يصلك تنبيه قبل موعده بقليل ، وآخر حين يبدأ. الاستماع من التطبيق يأتي في إصدار قادم.» |
+    | does not let the app notify | the leave's own line, «الإشعارات متوقفة في إعدادات الهاتف.», «طلب التذكير محفوظ ، ولا يصل تنبيهه إلى هذا الهاتف حتى تسمح بالإشعارات.», «افتح الإعدادات» |
+    | has «أخبار حسابك» turned off | «أخبار حسابك متوقفة على هذا الهاتف», «طلب التذكير محفوظ ، ولا يصل تنبيهه إلى هذا الهاتف حتى تشغّلها.», «افتح أخبار حسابك», which opens that page of الإعدادات |
+    | is told nothing now (the service could not be given it) | «طلب التذكير محفوظ», «لا يصل التنبيه إلى هذا الهاتف الآن. نحاول مرة أخرى عند فتح التطبيق.» |
+
+    The last sentence of the first card stands until a live can be heard: a person who is reminded is told, before the notice comes, that the app does not play the live yet.
+  - **Where the phone does not let the app notify, turning one on asks first (X1):** a sheet, «نذكّرك قبل البث» (the board's), «نحتاج إذن الإشعارات لنرسل لك تذكيرًا قبل موعده بقليل ، وآخر حين يبدأ.», with «اسمح» and «ليس الآن». «اسمح» keeps the choice and opens the phone's own question, or its settings where the phone asks no more; «ليس الآن», the scrim and Back keep nothing, so it is asked again at the next press. Taking a choice back asks nothing. When the phone's answer changes, the seam is told, and a phone that now lets the app notify is given to the service.
+  - **A visitor is offered no reminder.** A reminder is sent to a phone, and a phone's address is kept only with an account (ADR 0054, amended); no second way to keep an address is built. So a visitor's card has no «ذكّرني» and their rows no bell, and a card under the part says «التذكير ببث يحتاج حسابًا», «يُرسل التنبيه إلى هاتف صاحب الحساب.» Where the build offers the way in it has the button «دخول», which opens it; where that way in is on trial the line ends «والدخول ما زال قيد التجربة.» A build that offers no way in says the two lines and offers nothing. *In the app as handed out a visitor has no schedule at all, so this is seen in the stand-in's build alone.*
+  - **Refused, or failed:** one line over the page's foot, said by itself to a screen reader. «بدأ هذا البث.» for a live that has begun, «لم يعد هذا البث في المواعيد.» for one that is gone, «التذكير يحتاج حسابًا.» for a press that reached the service from nobody, and «تعذّر حفظ التذكير ، » with the cause's own line and «أعد المحاولة» for a failure.
 - **«الكل»** opens «مواعيد البث» (below).
-- **Not here, though the seam has it:** "tell me of every live" (ADR 0054). It is one of the three switches of الإعدادات (A3), which the plan puts in stage 6.
+- **Not here, though the seam and the service have it:** "tell me of every live" (ADR 0054). A switch is drawn only if it does something today, and no live can be begun from the app until its sound is built: it joins «أخبار حسابك» with «ابدأ».
 - **A screen reader hears** each section's title as a heading; the live's card as one thing («القارئ: أحمد ، ١٬٤٢٠ يستمعون ، تلاوة المساء ، الحزب ٣»), with the count in words that say what is counted; «الاستماع والدخول قريبًا» as words; the next live's title as a heading, then its line; a row as one switch with its lines, whose state is «طُلب التذكير» or «لم يُطلب التذكير».
 - **Reduced motion:** the pill's dot does not pulse, and the sheet comes without sliding.
 - **Sizes:** everything is inside the screen and reached by scrolling at 320 dp at the largest text. In the column like the rest of the page.
@@ -88,12 +99,13 @@ Built 26 December 2026 (stage 5, version 10 of [its map](../stage-5-map.md)), in
 
 **Checked by**
 
-- `ScheduleViewModelTest`, over the stand-in for the service and its real rules, and over a schedule written by hand: every state of the schedule, the scripted live stepped from its announcement to the end of its kept chat, «ذكّرني» kept, taken back, asked first where the phone may not notify, held while it is on its way, refused in both ways, failed by each of the nine causes and tried again, and what is counted.
+- `ScheduleViewModelTest`, over the stand-in for the service and its real rules, and over a schedule written by hand: every state of the schedule, the scripted live stepped from its announcement to the end of its kept chat, «ذكّرني» kept, taken back, asked first where the phone may not notify, held while it is on its way, refused in both ways, failed by each of the nine causes and tried again, and what is counted; a visitor refused, with and without a way in; whether a reminder reaches this phone; whoever may recite, with the lives they set marked theirs; and the schedule asked again with each minute.
 - `LiveWhenTest`: a live's day and hour across midnight, in three time zones, on the two nights the clocks change, and an hour that has passed.
-- `LiveSectionTest`, which lays the real page out and reads it: each row of the table above, every cause, the card with no button, each line's words, both ways to «ذكّرني», the sheet, the card that says a reminder is kept and not sent yet, that no word on the page promises a reminder, the line over the page, and the page at 320 dp at the largest text. A page with no service says none of the part's words.
-- In the real shell, with the stand-in bound, `LiveScheduleJourneyTest`: a visitor asks to be reminded, meets the sheet, allows, reads that nothing is sent yet, and the stand-in's service writes down what it would send ten minutes before the hour; the page of every live; the scripted live goes on air and ends; the schedule not known; a person who holds a role, who is never counted; and a build with no service, page by page.
+- `LiveSectionTest`, which lays the real page out and reads it: each row of the table above, every cause, the card with no button, each line's words, both ways to «ذكّرني», the sheet, the card that says what a reminder brings and each of the three reasons it does not reach this phone, a visitor's page with and without a way in, the line of whoever may set a live with the lives they set, the line over the page, and the page at 320 dp at the largest text. A page with no service says none of the part's words.
+- In the real shell, with the stand-in bound, `LiveScheduleJourneyTest`: a member asks to be reminded, meets the sheet, allows, reads that the reminder is kept and does not reach the phone until the leave is given, and the stand-in's service sends their phone the reminder ten minutes before the hour; on the page of every live, with the leave given, the page says what the reminder brings; a visitor sees the schedule, is offered no reminder and opens the way in from the card; a reciter sets a live from his line, sees it on ذِكر, changes it and takes it off; a member has no such line and an owner has one; the page of every live; the scripted live goes on air and ends; the schedule not known; a person who holds a role, who is never counted; and a build with no service, page by page.
 - Pictures on Android: every state in light and dark at 100, 130 and 200%; the states the board draws also at 320 dp, on a phone on its side and on a tablet. No picture of the page as a published build shows it changed.
-- A scripted drive for a developer's build, `tooling/flows/live-schedule.yaml`, written and not run.
+- Against the Firebase emulator suite, with the real side of the seam bound: `EmulatorScheduleTest` and the contract ([realtime.md](../realtime.md), "Proven against the emulator suite").
+- Scripted drives for a developer's build, `tooling/flows/live-schedule.yaml` (a visitor's, then a member's) and `tooling/flows/live-set.yaml` (a reciter's: `-Palbayt.standIn=ahmad`). Neither names a day it cannot know, so both hold at any hour; as rewritten for that they are not run yet.
 - Not seen on a phone or an emulator. The iPhone's pictures are the weekly check's.
 
 ### «مواعيد البث», the page of every live
@@ -103,10 +115,84 @@ Built 26 December 2026 with the live's part. No frame draws it (the map's part 1
 - **Opened by** «الكل» on ذِكر. Back returns there. Only a build with the service has a way to it.
 - **The top bar** has the way back and «مواعيد البث», E3's own word for what the page lists.
 - **One list.** The lives on air first, each with «مباشر الآن» before who recites it, and no bell; then every live to come by its hour, each with its bell, as on ذِكر. Under a row's line stand what it recites and, for a live that repeats, on which days: «الحزب ١ ، يتكرر: كل يوم», «سورة الكهف ، يتكرر: الجمعة». The days are in the week's own order, from Saturday.
-- **Its other states are ذِكر's own:** grey blocks while the schedule is on its way, E3's card with no connection, the cause's line for any other failure, and «لا بث الآن» when it holds no live. «ذكّرني» asks first in the same sheet, and the same card says, while a reminder is asked for, that none is sent yet.
+- **Its other states are ذِكر's own:** grey blocks while the schedule is on its way, E3's card with no connection, the cause's line for any other failure, and «لا بث الآن» when it holds no live. «ذكّرني» asks first in the same sheet, and the same card under the list says what a reminder brings, or for a visitor that one needs an account.
 - **The radio's dock shows here** while the radio plays: it is a page of ذِكر with no dial of its own ("The radio's dock" below). The recitation's does not.
 - **Counted:** `screen_view` of `live_schedule`, reached from `dhikr`; `screen_state` of `live_schedule` with `offline`, `error` or `empty`, once in a visit; `live_remind` as on ذِكر.
 - **Checked by** the tests of the live's part above; `ScreenViewsTest` (its name and its door); `DockJourneyTest` (each sound's dock on it); and its pictures: the list, empty, without a connection, with a service that does not answer, with the sheet, and with the line over it.
+
+### «بث جديد» (S1), and the line of whoever may set a live (S0)
+
+Built 26 December 2026 (stage 5, version 14 of [its map](../stage-5-map.md), in part), in `:feature:dhikr`, over the seam's `Schedule` and the rules of `:core:live` ([realtime.md](../realtime.md), "The schedule"; [live-rules.md](../live-rules.md), "A live's place in the schedule"). What was decided where the board is silent is in [design-requests.md](../../design-requests.md), "Decided, not asked".
+
+**A live is set, changed and cancelled here, and not begun.** A live with no sound is not on air: a card that said «مباشر الآن» over silence, and a notice that said a live began to someone who then hears nothing, would not be true. The service keeps a live's beginning and its end ([realtime.md](../realtime.md)), and no screen asks them until the live's sound is built. So S0's «ابدأ», S1's «الآن» and «التالي: فحص الصوت», and everything of S2 to S7, wait for that piece; the page says so in one plain line.
+
+**The line (S0)**
+
+- **Whose it is.** A «قارئ», and an owner, who recites with no other role (the owner, 26 December 2026). Nobody else has it, and a schedule that is not known has none: a live is set through the service.
+- **Where it stands.** Between the two cards and the live's part, as S0 draws it: an outlined box with the microphone's mark.
+- **What it says.** For a «قارئ», «لك دور القارئ في البيت»; for an owner, «لك أن تتلو في البيت» (the board's «أنت قارئ في البيت» follows its reader's gender, and an owner holds no such role). Under it «بثك القادم: غدًا ٦:٠٠ ص», the next live they set, on the phone's own clock; or «لم تحدّد بثًا بعد». At its end, «بث جديد».
+- **Under it, «ما حدّدته من بث»:** each live they set that has not begun, as a row with its title, its day and hour, how it repeats, and «غيّره أو ألغِه». A press opens that live's own page. With none, the section is not drawn.
+- **No «ابدأ».** S0's caption has a scheduled live show here with «ابدأ» when its time comes; that is the voice's piece.
+- **An owner changes and cancels another person's live** by the rules and in the service, and has no page for it yet: these rows are the lives the person set.
+
+**The page (S1)**
+
+- **Opened by** «بث جديد», and for a live already set by its row. Back returns to ذِكر. No dock of either sound stands over it: it is a page that is written on. It has no `screen_name`: a screen only a reciter and an owner see has none (tracking plan, rule 6), and whoever holds a role is never counted.
+- **Its title** is «بث جديد»; for a live already set, «بثك».
+- **«ماذا ستقرأ؟»:** three segments, «حزب», «جزء», «سورة», and under them a stepper, the board's own piece (a value between a minus and a plus): «الحزب ٣», «الجزء ٣٠», «سورة الكهف». It stops at its ends (sixty, thirty, 114), and another segment starts at its first.
+  - **A press moves a stepper by one; a button that is held repeats.** After 400 ms the value moves by itself, first every 160 ms and then faster, each wait 85% of the one before, down to one move every 40 ms (twenty-five a second). So the 114th surah is about five seconds of holding from the first, the sixtieth day about three, the last hour about two. It stops when the finger lifts or leaves the button, and at the value's end; the lift that ends a hold is not one press more. Every stepper on the page does so: what is recited, the day, the hour, the minute. A screen reader's activation always moves by one. The numbers are the design system's own ([design requests](../../design-requests.md), "Decided, not asked").
+  - A surah is named from the bundled text; one that cannot be read is «السورة ١٨», never guessed.
+  - **«من آية إلى آية» is not here:** the board draws no picker for a range's two ends ([the map](../stage-5-map.md), "What this stage needs and no frame draws", 11). The rules and the service take a range; no page makes one.
+  - **The line under the board's stepper** («البقرة ١٤٢ إلى ٢٠٢ ، ١٠ صفحات») and «هذا حزب اليوم في ورد البيت. يُقفل تتبّع الآية على هذا النطاق.» are not here: the first needs a hizb's ends as the page would say them, the second speaks of the daily reading and of tracking, which are later ([the map](../stage-5-map.md), point 43). A new live starts at the first hizb.
+- **«العنوان»:** one field, with «تلاوة المساء» in its place while it is empty, and under it «يظهر في المواعيد لكل من دخل بحسابه ، وفي التذكير.» (the schedule is answered to a person who is signed in: [realtime.md](../realtime.md), "The schedule, on Firebase"). It is kept without the spaces around it; 1 to 60 characters (the rules' `planFault`). Past that the line under it says «أطول عنوان ٦٠ حرفًا.»
+- **«الموعد»:** three steppers, for the day, the hour and the minute.
+  - **The day** is said as a live's own line says it: «اليوم», «غدًا», the weekday through the six days after, then the weekday with its date. From today to sixty days on.
+  - **The hour** is the clock as the app writes it («٨:٣٠ م»); its two buttons move by an hour. **The minute** («الدقيقة ٣٠») moves by five. Each stops at its ends, and does not turn over into the next day.
+  - **They are the phone's own clock.** Under them: «بتوقيت هاتفك. يراه كل مستمع بتوقيته.»
+  - **A new live opens at the next whole hour,** which after eleven at night is tomorrow's first.
+  - **An hour that has passed** is said under them, by itself to a screen reader: «هذا الموعد مضى. اختر موعدًا قادمًا.»
+  - **«الآن» and «لاحقًا» are not here:** every live is for a later hour until one can be begun.
+- **«يتكرر»:** three segments, «لا», «كل يوم», «أيام محددة». For the third, seven chips, the weekdays from Saturday, each chosen or not. For a live that repeats, «يبقى في ساعته عندك حين يتغير التوقيت.»
+  - **The weekday of the live's own day is always one of its days** (engineering's ruling, 26 December 2026, not the owner's; the rules' `planFault`, `DayNotAmongDays`). "On Monday, repeating: Friday" is no plan: by the rules it would be one time on a Monday and then every Friday, which no reciter means.
+  - **It is chosen by itself** when «أيام محددة» is opened, so a plan never stands with no day chosen and no line asks for one.
+  - **It cannot be let go** while it is the day's own: its chip stays chosen, and a press on it does nothing. Under the chips: «يوم الموعد واحد من أيام التكرار دائمًا.»
+  - **When the day is moved its chip follows it:** the day it left is let go and the day it came to is chosen. The days the person chose themselves stay as they put them, and so do a live's other days when its own page is opened.
+  - **The service holds a plan to the same rule:** one whose day is not among its days is answered as a fault, like any plan the app should never have sent.
+- **«المشرفون» is not here.** The list gives nobody a tool (the rules, proposed 22), and nobody attends a live that cannot be entered.
+- **Over the foot,** one plain line: «بدء البث من التطبيق يأتي مع الصوت ، في إصدار قادم. الآن تحدّد الموعد ، فيظهر في المواعيد ويُذكَّر به من طلب.»
+- **The foot** is one button, «حدّد الموعد», off until the plan is whole: a title, and an hour to come. Pressed, it cannot be pressed again until the service has answered. Granted, the page closes and the live is on ذِكر: in the person's own, and in the schedule of whoever is signed in.
+- **A live already set** opens with its plan as the schedule has it. Its button is «احفظ التغيير», and under it «ألغِ هذا البث», in the danger form.
+  - **«ألغِ هذا البث» asks first,** in a sheet: «تلغي هذا البث؟», «يُزال من المواعيد. من طلب التذكير به لا يصله تنبيه.», with «ألغِ البث» and «تراجع». For a live that is about to begin, whose reminder has gone out: «يُزال من المواعيد. من وصله تنبيه بقرب موعده يُسحب تنبيهه.»
+  - **A live that is no longer in the schedule** (over, begun, or taken off from another phone) has nothing to change: the page says «لم يعد هذا البث في المواعيد.» and holds nothing else.
+  - **Until its plan is read** the page shows its bar alone.
+- **What the service refuses is said in one line over the foot,** by itself to a screen reader, each in its own sentence:
+
+  | The rules' reason | The line |
+  |---|---|
+  | the hour has passed | «هذا الموعد مضى. اختر موعدًا قادمًا.» |
+  | not a reciter | «ليس لك دور يحدّد بثًا.» |
+  | not the reciter | «هذا البث ليس لك.» |
+  | already begun | «بدأ هذا البث ، فلا يُغيَّر ولا يُلغى.» |
+  | ended | «لم يعد هذا البث في المواعيد.», and the page holds nothing else |
+  | needs an account | «تحديد بث يحتاج حسابًا.» |
+  | any other | «تعذّر ذلك الآن.» |
+
+- **A failure** is «تعذّر حفظ الموعد ، » or «تعذّر إلغاء البث ، » with the cause's own line, and «أعد المحاولة» where trying again can help.
+- **A screen reader hears** each section's title as a heading; a stepper's value as one thing, the hour as «الساعة ٨:٣٠ م»; each of its buttons by what a press does («الحزب التالي», «اليوم السابق», «خمس دقائق أكثر»), its activation moving by one whatever a held finger does, and one that has nowhere to go as off; a chosen weekday as chosen; a button that cannot be pressed as words.
+- **Reduced motion:** the sheet comes without sliding.
+- **Sizes:** everything is inside the screen and reached by scrolling at 320 dp at the largest text, each stepper's buttons whole targets; the keyboard does not cover the field.
+- **Counted:** nothing.
+
+**Checked by**
+
+- `LivePlanViewModelTest`, over the stand-in and its real rules, and over a schedule written by hand: how the page opens, where the person is; each control to its ends; a plan held back while it is not whole or its hour has passed; with chosen days, the day's own weekday chosen by itself, not let go, following the day, and the person's own days staying, on a new live and on one already set; no plan leaving the page with its day outside its days, over two weeks of days and every weekday pressed; a live set, changed and cancelled as the schedule then has it, by a «قارئ» and by an owner; the hour as the moment where the person is; every refusal in its own sentence; a failure by each of the nine causes, said again as twice, and tried again; a request on its way holding the form still; a live that is gone or was begun since.
+- `LivePlanScreenTest`, which lays the page out and reads it: what stands on it and what does not, each control by its name and what a press asks, the weekdays from Saturday with the day's own chosen and the line under them, the foot's button off until the plan is whole, the question before a cancelling, every sentence, a live that is gone, and the page at 320 dp at the largest text.
+- In the real shell, with the stand-in bound: `LiveScheduleJourneyTest` (a reciter sets a live from his line, sees it on ذِكر, changes it, and takes it off; nothing of it counted), `DockJourneyTest` (no dock of either sound on the page).
+- Against the Firebase emulator suite: the contract's promise for changing and cancelling, and `EmulatorScheduleTest` ([realtime.md](../realtime.md)).
+- Pictures on Android: the page as it opens and whole, a live's own page, the question, each thing that keeps a plan from being whole, a refusal, a failure, a live that is gone; the line on ذِكر for a «قارئ» with lives set and for an owner with none.
+- The stepper's own tests, in the design system (`LivePiecesTest`): one press moves one; a screen reader's activation moves one; a finger that lifts before the wait has pressed once; held, the value moves after 400 ms, more in its second second than in its first, and twenty-five times a second at its fastest; the 114th from the first within six seconds, stopping there; released, it stops, and the lift is not a press; a finger that leaves the button stops it; a button that is off does nothing, pressed or held.
+- A scripted drive for a developer's build, `tooling/flows/live-set.yaml`. The main session ran it on an emulator on 26 December 2026, at ten past eleven at night: the journey held by hand, and the drive failed where it named a day and where it pressed a title that two rows have. It is rewritten to hold at any hour and to press the person's own row by its line; that form is not run yet.
+- Not seen on a phone by me. The iPhone's pictures are the weekly check's.
 
 ### The radio's own page (R1), «إذاعة القرآن»
 

@@ -65,6 +65,8 @@ object NoService : Realtime {
         override suspend fun remind(live: LiveId, on: Boolean) = notHere
         override suspend fun tellOfEveryLive(on: Boolean) = notHere
         override suspend fun set(plan: Plan, at: Moment?) = Answer.Refused(Refusal.NeedsAccount)
+        override suspend fun change(live: LiveId, plan: Plan, at: Moment) = Answer.Refused(Refusal.NeedsAccount)
+        override suspend fun cancel(live: LiveId) = Answer.Refused(Refusal.NeedsAccount)
     }
 
     override val requests: RecitingRequests = object : RecitingRequests {

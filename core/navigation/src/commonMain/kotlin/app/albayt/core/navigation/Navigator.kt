@@ -80,6 +80,7 @@ val appNavSerializersModule: SerializersModule = SerializersModule {
         subclass(RadioKey::class, RadioKey.serializer())
         subclass(RadioSettingsKey::class, RadioSettingsKey.serializer())
         subclass(LiveScheduleKey::class, LiveScheduleKey.serializer())
+        subclass(LivePlanKey::class, LivePlanKey.serializer())
     }
 }
 

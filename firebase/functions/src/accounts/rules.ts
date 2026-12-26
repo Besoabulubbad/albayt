@@ -71,6 +71,82 @@ export const seesFullNames = (role: Role): boolean => kotlin.seesFullNames(role)
 export const seesEmails = (role: Role): boolean => kotlin.seesEmails(role);
 export const answersRequests = (role: Role): boolean => kotlin.answersRequests(role);
 export const remindAt = (at: number): number => kotlin.remindAtMs(at);
+
+// A live in the schedule (`firebase/rules`, `Lives.kt`).
+
+export const WEEKDAYS: readonly string[] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+export type Portion =
+  | { kind: "Hizb" | "Juz" | "Surah"; number: number }
+  | { kind: "Range"; from: { surah: number; ayah: number }; to: { surah: number; ayah: number } };
+
+/** What a reciter sets of a live (S1): its day and minute are his own, where he is. */
+export interface Plan {
+  title: string;
+  portion: Portion;
+  day: number;
+  minute: number;
+  repeat: "Once" | "Daily" | "OnDays";
+  days: string[];
+}
+
+/** A live as the rules need it kept. */
+export interface RuledLive extends Plan {
+  id: string;
+  at: number | null;
+  reciter: string;
+  reciterRole: Role | null;
+  phase: string;
+  asOf: number;
+  openedAt: number;
+  beganAt: number | null;
+  beganOn: string | null;
+  revision: number;
+  endReason: string | null;
+  listeners: number;
+}
+
+/** What must be told, by the audience's and the notice's names in the rules. */
+export interface LiveTell {
+  to: string;
+  what: string;
+  /** Of "NextTimeIs". */
+  day?: number;
+  minute?: number;
+  portion?: Portion | null;
+  /** Of "Ended". */
+  reason?: string;
+}
+
+export type LiveAnswer =
+  | { refused: string; live?: RuledLive; tell?: LiveTell[] }
+  | { live: RuledLive; tell: LiveTell[] }
+  | { cancelled: true; tell: LiveTell[] };
+
+export const planFault = (plan: Plan): string | null => kotlin.planFault(JSON.stringify(plan)) ?? null;
+
+export const setLive = (
+  id: string,
+  by: Holder,
+  plan: Plan,
+  at: number | null,
+  now: number,
+): { refused: string } | { live: RuledLive; tell: LiveTell[] } =>
+  JSON.parse(kotlin.setLive(id, by.id, by.role, JSON.stringify(plan), at ?? undefined, now));
+
+export const liveAt = (live: RuledLive, now: number): { live: RuledLive; tell: LiveTell[] } =>
+  JSON.parse(kotlin.liveAt(JSON.stringify(live), now));
+
+export const liveAsk = (live: RuledLive, by: Holder, phone: string, ask: "Begin" | "End", now: number): LiveAnswer =>
+  JSON.parse(kotlin.liveAsk(JSON.stringify(live), by.id, by.role, phone, ask, now));
+
+export const replanLive = (live: RuledLive, by: Holder, plan: Plan | null, at: number | null, now: number): LiveAnswer =>
+  JSON.parse(
+    kotlin.replanLive(JSON.stringify(live), by.id, by.role, plan === null ? undefined : JSON.stringify(plan), at ?? undefined, now),
+  );
+
+export const reminderRefusal = (by: Role, phase: string | null, on: boolean): string | null =>
+  kotlin.reminderRefusal(by, phase ?? undefined, on) ?? null;
 export const voiceRefusal = (live: object, by: Holder, phone: string): string | null =>
   kotlin.voiceRefusal(JSON.stringify(live), by.id, by.role, phone) ?? null;
 export const isReciter = (live: object, id: string): boolean => kotlin.isReciter(JSON.stringify(live), id);

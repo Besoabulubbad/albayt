@@ -1,10 +1,10 @@
 package app.albayt.core.realtime.standin
 
 import app.albayt.core.live.Asker
-import app.albayt.core.live.DeviceId
 import app.albayt.core.live.Holder
 import app.albayt.core.live.HouseAsk
 import app.albayt.core.live.LiveState
+import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.RequestAsk
 import app.albayt.core.live.RequestOutcome
@@ -109,7 +109,7 @@ internal fun Ledger.requestsState(account: Account?): RequestsState {
 }
 
 /** The lives on air first, then those to come by their hour; one that is over is on no card. */
-internal fun Ledger.schedule(device: DeviceId): ScheduleState.Known = ScheduleState.Known(
+internal fun Ledger.schedule(person: PersonId?): ScheduleState.Known = ScheduleState.Known(
     lives = lives.values.filter { it.phase != Phase.Ended }
         .sortedWith(compareBy<LiveState> { !it.phase.running }.thenBy { it.at ?: it.openedAt }.thenBy { it.id.value })
         .map { live ->
@@ -122,10 +122,10 @@ internal fun Ledger.schedule(device: DeviceId): ScheduleState.Known = ScheduleSt
                 repeat = live.plan.repeat,
                 phase = live.phase,
                 listeners = live.listeners,
-                reminded = device in reminded[live.id].orEmpty(),
+                reminded = person != null && person in reminded[live.id].orEmpty(),
             )
         },
-    everyLive = device in everyLive,
+    everyLive = person != null && person in everyLive,
     asOf = now,
 )
 

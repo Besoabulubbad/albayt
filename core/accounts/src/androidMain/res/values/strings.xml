@@ -8,7 +8,7 @@
 <resources>
     <!-- The channel, as the phone's own settings list it beside «تحديثات البيت» -->
     <string name="account_channel">أخبار حسابك</string>
-    <string name="account_channel_about">الرد على طلبك أن تتلو ، ورسالة جديدة فيه ، ودور يُعطى لك في البيت.</string>
+    <string name="account_channel_about">الرد على طلبك أن تتلو ، ورسالة جديدة فيه ، ودور يُعطى لك في البيت ، وبث طلبت التذكير به.</string>
 
     <!-- A role was given: %1$s is the role, as «دور القارئ» -->
     <string name="account_role_title">صار لك %1$s في البيت</string>
@@ -31,4 +31,16 @@
     <string name="account_new_request_text">ينتظر ردًّا. اضغط لتفتح طلبات التلاوة.</string>
     <string name="account_their_message_title">رسالة جديدة في طلب تلاوة</string>
     <string name="account_their_message_text">اضغط لتفتح طلبات التلاوة.</string>
+
+    <!--
+      A live the person asked to be reminded of (ADR 0054, amended; docs/specs/screens/dhikr.md, "«ذكّرني»"). The
+      title is what was announced, in its reciter's own words; these stand in its place when it is not known. Under
+      it: «القارئ: » and the name (%1$s), then what is so. Never a verse.
+    -->
+    <string name="live_soon_title">بث طلبت التذكير به</string>
+    <string name="live_soon_text">موعده بعد قليل. اضغط لتفتح ذِكر.</string>
+    <string name="live_began_title">بدأ البث</string>
+    <string name="live_began_text">بدأ الآن. اضغط لتفتح ذِكر.</string>
+    <string name="live_reciter">القارئ: %1$s</string>
+    <string name="live_parts">%1$s ، %2$s</string>
 </resources>

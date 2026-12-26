@@ -1,6 +1,7 @@
 package app.albayt.feature.dhikr
 
 import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.number
@@ -63,6 +64,17 @@ fun liveWhen(at: Instant, now: Instant, zone: TimeZone): LiveWhen {
         else -> null
     }
     return LiveWhen(day, local.hour, local.minute, away)
+}
+
+/**
+ * A day of the calendar as a line says it, counted from [today]: the day's stepper of the page that sets a live
+ * names a day as a live's own line will.
+ */
+fun planDay(day: LocalDate, today: LocalDate): LiveDay = when (today.daysUntil(day)) {
+    0 -> LiveDay.Today
+    1 -> LiveDay.Tomorrow
+    in 2..LAST_NAMED_DAY -> LiveDay.Weekday(day.dayOfWeek)
+    else -> LiveDay.Date(day.dayOfWeek, day.day, day.month.number)
 }
 
 /** The sixth day after today is the last one said by its weekday alone: the seventh has today's own name. */
