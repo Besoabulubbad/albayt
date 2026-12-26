@@ -4,6 +4,19 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.16.0** (the owner, leaving for some hours: "I would like to see another update before the live. Chose them wisely"). For a person on early versions who has signed in:
+
+- **«إدارة البيت», for real** (O1 to O5), for an owner and a «مشرف أول»: the accounts and their search, a person's account, a role given and taken with its question, the record of changes. Asked of the service in Belgium; what a «مشرف أول» may not see (an email) the service does not send.
+- **«اطلب أن تتلو»** (ADR 0054; the owner asked for it in his own words). A member writes a request: what they would like to recite and for whom, what they look for in reciting here, what they have recited for others, and the days and hours that suit them. The draft stays on the phone until it is sent. Then its states (sent, in conversation, accepted, declined, taken back), a conversation in text with whoever answers, and for those «طلبات التلاوة» in «إدارة البيت» with «اقبل» and «اعتذر». **Not in it:** the private room to hear the person (it needs the voice), and a push when an answer comes: the page says that an answer is found when the app is opened.
+- **The app names no riwayah** (the owner, the same day): not in the request, not in the radio's row, nowhere a person reads.
+- **After the app updates itself, the way back stays.** On phones where Android does not open the app again, «اكتمل تحديث البيت» waits in the notifications until it is seen. Two causes were found and mended: the new version's own check cleared it within a second, and Android's own clearing could land just after it.
+
+**Also in 0.16.0, from 0.15.0, which went to early versions the same day:** sign-in by Google on trial (only with «النسخ المبكرة» on), «احذف حسابي», the truer «ما نحفظه عنك», and a write the person asked for outliving its page (29 of 31 writes tried could be lost when the page closed at once).
+
+**The owner signed in for real with 0.15.0** on his phone and is the top owner by the server's own list. That is the first proof on a device of Google's sheet, the functions in Belgium, the database and its rules.
+
+**Not verified for 0.16.0, and only a phone can:** «إدارة البيت» on the real service; two real accounts talking in a request; the notice after an update on a Samsung phone.
+
 **Version 0.15.0 is the newest early version** (26 December 2026; the owner: "let's test on early release for what you did"). It is for trying the first real sign-in. What a person on early versions sees:
 
 - **«دخول» in حسابي, on trial** (ADR 0054, ADR 0057). Only in the app that updates itself, and only with «النسخ المبكرة» on; the page says so. Google's sheet signs the person in; the account is made at the first sign-in with its eight digits; the name people see is chosen, and it and the picture (one of 36, or the name's letter) can be changed; the session lasts across restarts; خروج signs out.

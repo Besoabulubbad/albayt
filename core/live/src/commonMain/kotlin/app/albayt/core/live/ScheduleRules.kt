@@ -32,11 +32,12 @@ fun titleAsKept(title: String): String = nameAsKept(title)
  * What is wrong with [plan] as a live's plan, or null. PROPOSED (no document gives a title's length): a title is 1
  * to 60 characters once the spaces around it are gone ([LiveNumbers.titleLength]).
  *
- * **A live that repeats on chosen days has its first time on one of them** (engineering's ruling, 2026-12-26; design-requests.md, "Decided, not asked"). The repeat
- * only ever says which day comes after a time ([Repeat.dayAfter]), so by themselves the rules would keep "Monday,
- * repeating: Friday" as one time on a Monday and then every Friday: a schedule no reciter means, and a line no
- * listener can read. A plan whose day is not among its days is a fault, on the reciter's own calendar, where both
- * are written. The next time of a repeat is always one of its days, so only a plan that is sent can have it.
+ * **A live that repeats on chosen days has its first time on one of them** (engineering's ruling, 2026-12-26;
+ * design-requests.md, "Decided, not asked"). The repeat only ever says which day comes after a time
+ * ([Repeat.dayAfter]), so by themselves the rules would keep "Monday, repeating: Friday" as one time on a Monday
+ * and then every Friday: a schedule no reciter means, and a line no listener can read. A plan whose day is not
+ * among its days is a fault, on the reciter's own calendar, where both are written. The next time of a repeat is
+ * always one of its days, so only a plan that is sent can have it.
  *
  * Whether an ayah of a range exists is not asked here: the rules hold none of the Quran's data (docs/specs/
  * live-rules.md, "Left for the pieces that follow").
