@@ -129,7 +129,10 @@ test("a role given is the person's at once: in the record, on their phones, and 
   // Told on each of that person's phones, one by one, with the kind and nothing else; nobody else is told.
   const sent = wire.take();
   assert.deepEqual(sent.map((message) => message.to.fid).sort(), [one, two].sort());
-  for (const message of sent) assert.deepEqual(message.data, { kind: "role" });
+  for (const message of sent) {
+    // That a role was given and which, to that phone alone, for a day; nothing of who gave it.
+    assert.deepEqual(message, { to: { fid: message.to.fid }, data: { kind: "role-given", role: "Moderator" }, ttlMs: 86_400_000 });
+  }
   // It is the first line of the record, as an owner reads it.
   const lines = (await did("house", person("Owner").token, { ask: "record" })).lines as Record<string, unknown>[];
   assert.deepEqual(
@@ -157,7 +160,17 @@ test("a role given is the person's at once: in the record, on their phones, and 
   assert.equal(await refusal("house", given.token, { ask: "find", how: "number", text: "12345678" }), "NotForYourRole");
   assert.equal(await refusal("house", given.token, { ask: "give", of: other.id, to: "Reciter" }), "GivesNothing");
   assert.equal(said((await renew(given)) as string).role, "Member");
-  wire.take();
+  // A role raised is told as one given. A role taken is told too, quietly: "one quiet line and no notification",
+  // so the phone learns of it at once and shows nothing.
+  const after = wire.take();
+  assert.deepEqual(after.map((message) => message.to.fid).sort(), [one, one, two, two].sort());
+  assert.deepEqual(
+    after.filter((message) => message.to.fid === one).map((message) => [message.data, message.quiet]),
+    [
+      [{ kind: "role-given", role: "SeniorModerator" }, undefined],
+      [{ kind: "role-taken" }, true],
+    ],
+  );
 });
 
 test("a phone whose address died is taken off the account when it is told", async () => {
@@ -169,7 +182,12 @@ test("a phone whose address died is taken off the account when it is told", asyn
   await did("house", person("Owner").token, { ask: "give", of: given.id, to: "Reciter" });
   assert.equal(wire.take().length, 2);
   assert.equal(await look(`accounts/${given.id}/phones/${dead}`), null);
+  assert.equal(await look(`addresses/${dead}`), null, "and the note of whose it was goes with it");
   assert.ok(await look(`accounts/${given.id}/phones/${alive}`));
+  assert.deepEqual(await look(`addresses/${alive}`), { account: given.id });
+  // It is told no more.
+  await did("house", person("Owner").token, { ask: "give", of: given.id, to: "Moderator" });
+  assert.deepEqual(wire.take().map((message) => message.to.fid), [alive]);
 });
 
 test("a claim that failed to set is put right by the next tick", async () => {

@@ -82,6 +82,20 @@ Later the same day `House` was bound behind the seam for an owner and a «مشر
 - **What an owner's phone keeps is one thing more:** beside the account, in the same file `session`, the record of changes as the service last gave it to that owner (at most 200 lines: for each, the two accounts' ids, the names they chose, their pictures' numbers, the two roles and the moment). It is there so that «سجل التغييرات» says what was last known from a start's first moment and with no connection, which that page promises and has no other state for. It is left out of the phone's backup with the file, and it leaves the phone at a sign-out, with a deleted account, and when the person is no longer an owner. Nobody but an owner is sent the record, so nobody else's phone keeps it. A «مشرف أول»'s and an owner's phones keep nothing else of other people: what a search finds is on the page and nowhere after.
 - **"Nobody can give a role from the app in this piece"** (Consequences) is no longer so: an owner and a «مشرف أول» can. A role still reaches its person at their phone's next start, return to the app, or press on a page of the house, and the service refuses a person whose role was taken at their very next request, whatever their phone still shows.
 
+### Amended, 26 December 2026: two libraries the app already had, named by this module too
+
+With the phone told of its account ([ADR 0054](0054-accounts-roles-and-live-reminders-on-firebase.md), its amendment; [realtime.md](../specs/realtime.md), "A phone is told"), `:core:accounts`' Android side names two more of Firebase's libraries. Neither is new to the app: the shell has held the first since ADR 0049, and `:core:firebase` the second since ADR 0048. *Proposed by engineering with that change.*
+
+| Library, by the pinned list 35.3.0 | What this module does with it | What is sent, and to whom |
+|---|---|---|
+| **Firebase Cloud Messaging**, `firebase-messaging` 26.0.3 | Asks that the phone be registered by its install's id (`register`) before its address is given | To Google's messaging service: what registering an install sends, which the app's own start already sent for the word of a version (ADR 0049) |
+| **Firebase installations**, `firebase-installations` 20.0.1 | Reads the install's id, only when an address is to be given: for a signed-in person who lets the app notify | Nothing by itself. The id is then sent to our function `account`, with the sign-in's pass, and to nothing else |
+
+- **"Owed: the phone's messaging address given to `account`"** (Consequences) is done.
+- **"What the phone keeps"** is three things more, in the same file `session`, outside the backup: the address the messaging service last gave the phone; the address the service was given, for whom and when; and that the account's notices were turned off on this phone, if they were. The second leaves at a sign-out; the other two are the phone's own.
+- **The manifest of the handed-out app gains one line,** `firebase_messaging_installation_id_enabled`, and no permission: `POST_NOTIFICATIONS` was there for the update's notification. The store's build has none of it.
+- **The counting modules still know nothing of this one,** and it of them: `ArchitectureTest` is unchanged and holds.
+
 ### Confirmation
 
 - `ArchitectureTest`: the sign-in's libraries are named only by `:core:accounts`' Android side; a feature and `:core:domain` learn nothing of Firebase; who is signed in is never handed to the counting library.

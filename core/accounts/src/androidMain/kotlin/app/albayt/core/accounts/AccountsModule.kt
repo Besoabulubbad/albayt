@@ -8,6 +8,8 @@ import app.albayt.core.platform.NetworkInfo
 import app.albayt.core.realtime.serviceModule
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.installations.FirebaseInstallations
+import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
@@ -15,6 +17,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.koin.core.module.Module
 import org.koin.core.scope.Scope
+import org.koin.dsl.module
 
 /**
  * The session, the person's own account, and roles with the owner's page on Firebase, in place of "no service"
@@ -28,6 +31,9 @@ import org.koin.core.scope.Scope
  * [early] is whether the person asked for the app's early versions: the way in is offered to them alone, while the
  * sign-in is being tried (docs/specs/screens/account.md, "Who is offered the way in").
  *
+ * With it the app's messaging service is given [AccountPushes]: where a word that arrives, and the phone's address
+ * at the messaging service, are handed in (docs/specs/realtime.md, "A phone is told").
+ *
  * It is called once, as the app starts, so that the activity in front is known from the first one.
  */
 fun accountsModule(application: Application, early: Scope.() -> Flow<Boolean>): Module? {
@@ -36,19 +42,48 @@ fun accountsModule(application: Application, early: Scope.() -> Flow<Boolean>): 
     val client = application.webClientId()
     if (firebase == null || project.isNullOrBlank() || client == null) return null
     val front = FrontActivity(application)
-    return serviceModule {
-        val network = get<NetworkInfo>()
-        val connected: suspend () -> Boolean = { network.connected.first() }
-        val scope = CoroutineScope(SupervisorJob() + get<DispatcherProvider>().default)
-        AccountsOnFirebase(
-            sheet = GoogleSheet(application, front, client, ::said),
-            signIns = FirebaseSignIns({ FirebaseAuth.getInstance(firebase) }, connected, ::said),
-            functions = HttpFunctions(get(), HttpFunctions.addressOf(project), connected, said = ::said),
-            kept = PhoneKeptSession(application),
-            connected = connected,
-            early = early(),
-            scope = scope,
-        ).also { accounts -> front.onFront = { scope.launch { accounts.refresh() } } }
+    return module {
+        single {
+            val network = get<NetworkInfo>()
+            val connected: suspend () -> Boolean = { network.connected.first() }
+            val scope = CoroutineScope(SupervisorJob() + get<DispatcherProvider>().default)
+            val accounts = AccountsOnFirebase(
+                sheet = GoogleSheet(application, front, client, ::said),
+                signIns = FirebaseSignIns({ FirebaseAuth.getInstance(firebase) }, connected, ::said),
+                functions = HttpFunctions(get(), HttpFunctions.addressOf(project), connected, said = ::said),
+                kept = PhoneKeptSession(application),
+                connected = connected,
+                early = early(),
+                scope = scope,
+                // A phone is told of its person's account: its address at the messaging service, its own
+                // notifications, its clock.
+                telling = Telling(
+                    address = MessagingAddress(
+                        { FirebaseMessaging.getInstance() },
+                        { FirebaseInstallations.getInstance(firebase) },
+                        connected,
+                        ::said,
+                    ),
+                    board = AccountNoticeBoard(application),
+                    now = System::currentTimeMillis,
+                ),
+            )
+            front.onFront = { scope.launch { accounts.refresh() } }
+            Bound(accounts, scope)
+        }
+        single<AccountPushes> { get<Bound>().pushes }
+        includes(serviceModule { get<Bound>().accounts })
+    }
+}
+
+/** The one side of the seam this build binds, with what the app's messaging service is handed of it. */
+internal class Bound(val accounts: AccountsOnFirebase, scope: CoroutineScope) {
+    val pushes: AccountPushes = object : AccountPushes {
+        override fun told(data: Map<String, String>): Boolean = accounts.told(data)
+
+        override fun registered(address: String) {
+            scope.launch { accounts.registered(address) }
+        }
     }
 }
 

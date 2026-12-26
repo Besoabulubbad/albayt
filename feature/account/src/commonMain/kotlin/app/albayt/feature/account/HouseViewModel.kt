@@ -83,7 +83,8 @@ class HouseViewModel(
 
     private fun count() {
         if (currentState.closed != null) return
-        // Nothing tells a phone of a new request yet: it is asked for, quietly. What was known stays if it cannot be.
+        // Whether or not this phone is told of a new request, it is asked for, quietly. What was known stays if it
+        // cannot be.
         if (currentState.requests != null) launch { requests.refresh() }
         counting?.cancel()
         // A count that is known stays while it is asked again.

@@ -62,6 +62,15 @@ class AppSettings(private val preferences: PreferencesRepository) {
 
     suspend fun setUpdateLeaveAsked() = preferences.put(UPDATE_LEAVE_ASKED, ON)
 
+    /**
+     * Whether the app has, by itself, asked for leave to notify of what happens to the person's account (ADR 0054).
+     * It asks once, when the first request to recite is sent, which is the first thing an answer comes to; after
+     * that the leave is asked for only where the person presses «اسمح».
+     */
+    val accountLeaveAsked: Flow<Boolean> = preferences.observe(ACCOUNT_LEAVE_ASKED).map { it == ON }
+
+    suspend fun setAccountLeaveAsked() = preferences.put(ACCOUNT_LEAVE_ASKED, ON)
+
     suspend fun setAppearance(appearance: Appearance) = preferences.put(APPEARANCE, appearance.name)
 
     suspend fun setEarlyVersions(on: Boolean) =
@@ -79,6 +88,7 @@ class AppSettings(private val preferences: PreferencesRepository) {
         const val TEXT_FORM = "app.textForm"
         const val EARLY_VERSIONS = "app.earlyVersions"
         const val UPDATE_LEAVE_ASKED = "app.updateLeaveAsked"
+        const val ACCOUNT_LEAVE_ASKED = "app.accountLeaveAsked"
         const val ON = "on"
     }
 }

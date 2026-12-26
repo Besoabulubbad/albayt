@@ -75,6 +75,12 @@ npx firebase deploy --only functions:announceUpdate --project quran-community-38
 
 The database's rules (`firestore.rules`, with its one index) and the functions `account`, `house` and `tick` (`functions/src/accounts/`), which ask the live's shared rules for every answer. How they were tried, and the steps onto the real project: [the result](../docs/research/accounts-on-firebase-emulator.md).
 
+### What a phone is told (ADR 0054, its amendment)
+
+`account` keeps a phone's address at Cloud Messaging with its account (`phone`), for a signed-in person who lets the app notify, and takes it back (`leave`); `house` tells that person's phones what happened, by kind and with nothing else (`house.ts`, `PhoneWord` and `tellPhones`); `tick`'s daily sweep forgets a phone not seen for two months. A message is a data message with no part Android shows by itself, and an address the sender calls no longer registered is taken off (`sender.ts`). It needs nothing set and no key: the functions send as the project itself, as `announceUpdate` does.
+
+In the emulator nothing is sent: Cloud Messaging has none, and each message is handed to the test that listens at `TRIAL_SINK`. That a message arrives is seen on a real phone only.
+
 ### On the real project
 
 **Only by `deploy-accounts.sh`, one step at a time, each on the owner's word for that step.** The steps, what each prints and what undoes it are in the result, "The real project, step by step".

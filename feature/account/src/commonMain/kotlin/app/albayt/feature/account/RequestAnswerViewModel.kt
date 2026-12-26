@@ -7,6 +7,9 @@ import app.albayt.core.live.LiveNumbers
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.RequestRefusal
 import app.albayt.core.realtime.Answer
+import app.albayt.core.realtime.NoService
+import app.albayt.core.realtime.Notices
+import app.albayt.core.realtime.NoticesState
 import app.albayt.core.realtime.RecitingRequests
 import app.albayt.core.realtime.RequestForm
 import app.albayt.core.realtime.RequestPage
@@ -35,7 +38,11 @@ class RequestAnswerViewModel(
     private val session: Session,
     private val requests: RecitingRequests,
     private val clock: AppClock,
-) : ScreenViewModel<RequestAnswerUiState, RequestAnswerIntent, RequestAnswerEffect>(RequestAnswerUiState()) {
+    notices: Notices = NoService.notices,
+) : ScreenViewModel<RequestAnswerUiState, RequestAnswerIntent, RequestAnswerEffect>(
+    // The request's person is told, on their own phones, wherever the service tells phones at all.
+    RequestAnswerUiState(told = notices.state.value != NoticesState.NotHere),
+) {
 
     private val of = PersonId(person)
     private val again = LiveNumbers().askToReciteAgainAfter

@@ -99,6 +99,12 @@ internal class Ledger(var now: Moment, val numbers: LiveNumbers, seed: Int) {
     val heard = ArrayList<Heard>()
     val pushed = ArrayList<Pushed>()
 
+    /**
+     * The phones the service tells nothing of an account, whoever signs in on them: their person turned the
+     * account's notices off, or the phone does not let the app notify. The service keeps no address for them.
+     */
+    val silent = HashSet<DeviceId>()
+
     val today: LocalDay get() = LocalDay((now.ms / DAY_MS).toInt())
 
     fun holder(id: PersonId): Holder = Holder(id, people[id]?.account?.role ?: Role.Visitor)
@@ -207,7 +213,8 @@ internal class Ledger(var now: Moment, val numbers: LiveNumbers, seed: Int) {
     }
 
     fun push(to: Set<PersonId>, what: Push) {
-        devices.filterValues { it in to }.keys.sortedBy { it.value }.forEach { pushed += Pushed(it, what) }
+        devices.filterValues { it in to }.keys.filter { it !in silent }.sortedBy { it.value }
+            .forEach { pushed += Pushed(it, what) }
     }
 
     /**

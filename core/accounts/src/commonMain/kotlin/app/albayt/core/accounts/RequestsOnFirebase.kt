@@ -45,7 +45,8 @@ import kotlin.random.Random
  * - **The service decides, and no phone reads the database.** What a person may read (their own request, and for
  *   those who answer every request that was sent) is asked of the function too ([refresh]), where a listener
  *   would have been. So an answer or a new message arrives when the service is asked: as a page opens, at each
- *   start, and each time the app returns to the front. Nothing arrives by itself.
+ *   start, each time the app returns to the front, and when a word from the messaging service says there is
+ *   something ([NoticesOnFirebase]).
  * - **A step's answer carries the request as it now is,** so the state changes with the answer and nothing is asked
  *   twice.
  * - **What is being written is kept on this phone** ([drafts]), and reaches the service only when it is sent: a
@@ -56,7 +57,8 @@ import kotlin.random.Random
  *   is signed in.
  *
  * [me] is who is signed in, or null; [ask] is one request to `house` as that person; [roleGiven] is told when
- * accepting gave a role, so that an owner's record of changes has its line before the answer.
+ * accepting gave a role, so that an owner's record of changes has its line before the answer; [seen] is told when a
+ * page of a request asked and was answered, so that the phone's notice of it goes.
  */
 @Suppress("TooManyFunctions") // the seam's ten requests, and the steps they share
 internal class RequestsOnFirebase(
@@ -65,6 +67,7 @@ internal class RequestsOnFirebase(
     private val drafts: KeptSession,
     private val ended: suspend () -> Unit,
     private val roleGiven: suspend () -> Unit = {},
+    private val seen: () -> Unit = {},
 ) : RecitingRequests {
 
     private val gate = Mutex()
@@ -92,7 +95,11 @@ internal class RequestsOnFirebase(
         drafts.keepDraft(person.value, null)
     }
 
-    override suspend fun refresh(): Answer<Unit, RequestRefusal> = gate.withLock {
+    /** A page asks: what it shows has then been seen by its person. */
+    override suspend fun refresh(): Answer<Unit, RequestRefusal> = again().also { if (it is Answer.Done) seen() }
+
+    /** The service is asked what is so now, by a page or quietly by the session itself. */
+    suspend fun again(): Answer<Unit, RequestRefusal> = gate.withLock {
         val who = me() ?: return Answer.Refused(RequestRefusal.NeedsAccount)
         when (val asked = ask(READ)) {
             is Asked.Done -> {

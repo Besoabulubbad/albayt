@@ -14,6 +14,10 @@ import app.albayt.core.ui.UiState
  * [signedIn] is whether a person is signed in on this phone: the page then lists what is kept with the service
  * («عندنا»). [holdsRole], the person holds a role, and is never counted whatever the switch says (ADR 0039): the
  * page says so in the switch's place. Both are false in a build with no service, whose page is as it has been.
+ *
+ * [addressKept]: the service holds this phone's address with the person's account, so that a notice reaches it
+ * (ADR 0054, its amendment). The page then has its row, and says that it is the number Google knows the install by.
+ * A row is shown only for what is kept today.
  */
 data class WhatWeKeepUiState(
     val counts: Boolean,
@@ -21,6 +25,7 @@ data class WhatWeKeepUiState(
     val told: Boolean = false,
     val signedIn: Boolean = false,
     val holdsRole: Boolean = false,
+    val addressKept: Boolean = false,
 ) : UiState
 
 sealed interface WhatWeKeepIntent : UiIntent {

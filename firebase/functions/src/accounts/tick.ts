@@ -3,7 +3,7 @@
  * `sweep`, once a day: what is past its time. Nothing here knows a verse, and no message type has a field for one.
  */
 import { type AccountRecord, type House, type Told } from "./house.js";
-import { claim } from "./house.js";
+import { claim, forgetPhone } from "./house.js";
 import { KEPT_AFTER_ANSWER_MS } from "./requests.js";
 import * as rules from "./rules.js";
 
@@ -92,7 +92,9 @@ export async function sweep(house: House, at: number): Promise<Swept> {
   }
   const unseen = await db.collectionGroup("phones").where("seen", "<", at - PHONE_UNSEEN_MS).get();
   for (const phone of unseen.docs) {
-    await phone.ref.delete();
+    const account = phone.ref.parent.parent?.id;
+    if (account === undefined) continue;
+    await forgetPhone(house, account, phone.id);
     swept.phones += 1;
   }
   const marks = await db.collection("told").get();

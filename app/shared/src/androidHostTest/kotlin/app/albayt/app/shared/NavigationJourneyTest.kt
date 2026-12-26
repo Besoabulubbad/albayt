@@ -298,7 +298,7 @@ class NavigationJourneyTest {
         tap(SETTINGS)
         // The privacy row's line names what is on the phone and what is counted, and no name or question.
         see("ما على هاتفك ، وما نعدّه")
-        absent("اسمك ، وأسئلتك ، وما نعدّه")
+        absent("اسمك ، ودورك ، وما نعدّه")
         // No row on top: «إدارة البيت» is an owner's and «الأدوار» a «مشرف أول»'s, and a build with no service has
         // neither (`OwnersPageJourneyTest` walks the pages behind them with the stand-in bound).
         listOf("إدارة البيت", "الأدوار", "الأدوار ، سجل التغييرات", "دور المشرف ، ودور القارئ").forEach(::absent)

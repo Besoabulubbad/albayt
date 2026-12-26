@@ -8,8 +8,29 @@ import type { Firestore } from "firebase-admin/firestore";
 import type { Role } from "./rules.js";
 
 /**
+ * What one phone is told of its person's account (ADR 0054). It is the kind of what happened and, for a role given,
+ * which role; never whose request, who answered, or a word of a message. The words of the notification are the
+ * phone's own, in the app's language.
+ *
+ * | Kind | To | When |
+ * |---|---|---|
+ * | `role-given`, with the role | the person | they were given a role by an owner or a «مشرف أول» |
+ * | `role-taken` | the person | their role was taken: "one quiet line and no notification", so it is quiet |
+ * | `request-accepted`, `request-declined` | the request's person | their request to recite was answered |
+ * | `request-message` | the request's person | the house wrote in their request's conversation |
+ * | `requests-new` | those who answer | a request to recite was sent |
+ * | `requests-message` | those who answer | a request's person wrote in its conversation |
+ * | `requests-taken-back` | those who answer | a request was taken back: quiet, so that a list on screen follows |
+ */
+export type PhoneWord =
+  | { kind: "role-given"; role: Role }
+  | { kind: "role-taken" | "request-accepted" | "request-declined" | "request-message" }
+  | { kind: "requests-new" | "requests-message" | "requests-taken-back" };
+
+/**
  * A message to phones (Cloud Messaging). It carries its kind and, for a live, the live's id. No kind has a field for
- * a verse, a name or a text: the words of a notification are the phone's own.
+ * a verse, a name or a text: the words of a notification are the phone's own. [quiet] on a word to one phone: the
+ * phone shows nothing for it, so it is not sent as urgent.
  */
 export type Told =
   | {
@@ -17,7 +38,7 @@ export type Told =
       data: { kind: "live-soon" | "live-began"; live: string };
       ttlMs: number;
     }
-  | { to: { fid: string }; data: { kind: "role" | "request" }; ttlMs: number };
+  | { to: { fid: string }; data: PhoneWord; ttlMs: number; quiet?: true };
 
 /** `gone`: the phone's address is no longer registered, and is taken off its account. */
 export type Tell = (message: Told) => Promise<"sent" | "gone" | "failed">;
@@ -100,16 +121,43 @@ export async function claim(house: House, id: string, role: Role): Promise<void>
   await house.db.doc(`accounts/${id}`).update({ claimOwed: false });
 }
 
-const ROLE_WORD_LIVES_MS = 60 * 60 * 1000;
+/**
+ * How long a word to a phone waits for a phone that cannot be reached. A day: a person whose phone was off for the
+ * evening still reads in the morning that their request was answered.
+ */
+export const WORD_LIVES_MS = 24 * 60 * 60 * 1000;
 
-/** Tells each phone of one account, one by one. A phone whose address died is taken off the account. */
-export async function tellPhones(house: House, id: string, kind: "role" | "request"): Promise<number> {
+/** The kinds a phone shows nothing for. */
+const QUIET: readonly string[] = ["role-taken", "requests-taken-back"];
+
+/**
+ * Tells each phone of one account, one by one, and no other phone. A phone whose address died is taken off the
+ * account, with the note of whose it was.
+ */
+export async function tellPhones(house: House, id: string, word: PhoneWord): Promise<number> {
   const phones = await house.db.collection(`accounts/${id}/phones`).get();
   let sent = 0;
   for (const phone of phones.docs) {
-    const result = await house.tell({ to: { fid: phone.id }, data: { kind }, ttlMs: ROLE_WORD_LIVES_MS });
+    const message: Told = { to: { fid: phone.id }, data: word, ttlMs: WORD_LIVES_MS };
+    const result = await house.tell(QUIET.includes(word.kind) ? { ...message, quiet: true } : message);
     if (result === "sent") sent += 1;
-    if (result === "gone") await phone.ref.delete();
+    if (result === "gone") await forgetPhone(house, id, phone.id);
   }
   return sent;
+}
+
+/**
+ * A phone's address is one account's at a time: `addresses/{address}` notes whose, so that a phone another person
+ * signs in on is taken off the account before. No phone reads either document.
+ */
+export const noteOf = (house: House, address: string) => house.db.doc(`addresses/${address}`);
+
+/** Takes [address] off the account of [id], and the note with it when the note says that account. */
+export async function forgetPhone(house: House, id: string, address: string): Promise<void> {
+  const note = noteOf(house, address);
+  await house.db.runTransaction(async (tx) => {
+    const noted = await tx.get(note);
+    tx.delete(house.db.doc(`accounts/${id}/phones/${address}`));
+    if (noted.exists && noted.get("account") === id) tx.delete(note);
+  });
 }

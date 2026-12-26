@@ -6,7 +6,7 @@ import { randomInt } from "node:crypto";
 import type { UserRecord } from "firebase-admin/auth";
 import { FieldValue } from "firebase-admin/firestore";
 import { type AccountRecord, type Answer, type House, Failed, GONE, SERVER } from "./house.js";
-import { accountOf, claim, dayOf, done, nameKey, refused } from "./house.js";
+import { accountOf, claim, dayOf, done, forgetPhone, nameKey, noteOf, refused } from "./house.js";
 import * as rules from "./rules.js";
 
 /** What a person is answered of their own account. */
@@ -154,19 +154,31 @@ function address(value: unknown): string {
   return value;
 }
 
-/** A phone gives its messaging address, at a sign-in and whenever it is given a new one. */
+/**
+ * A phone gives its messaging address: at a sign-in, at each start, and whenever it is given a new one. It is kept
+ * under the account with the moment it was last given, and nothing else of the phone is. An address is one
+ * account's at a time: given by another person (who signed in on the same phone), it is taken off the account it
+ * was under, so that nobody is shown what was meant for the person before.
+ */
 export async function phone(house: House, id: string, given: unknown, at: number): Promise<Answer> {
   const fid = address(given);
   await accountOf(house, id);
-  await house.db.doc(`accounts/${id}/phones/${fid}`).set({ seen: at });
+  const { db } = house;
+  const note = noteOf(house, fid);
+  await db.runTransaction(async (tx) => {
+    const before = (await tx.get(note)).get("account") as string | undefined;
+    if (before !== undefined && before !== id) tx.delete(db.doc(`accounts/${before}/phones/${fid}`));
+    tx.set(db.doc(`accounts/${id}/phones/${fid}`), { seen: at });
+    tx.set(note, { account: id });
+  });
   return done({});
 }
 
-/** Signing out takes that phone's address off the account. */
+/** Signing out, or turning the account's notices off, takes that phone's address off the account. */
 export async function leave(house: House, id: string, given: unknown): Promise<Answer> {
   const fid = address(given);
   await accountOf(house, id);
-  await house.db.doc(`accounts/${id}/phones/${fid}`).delete();
+  await forgetPhone(house, id, fid);
   return done({});
 }
 
@@ -193,8 +205,10 @@ export async function deleteAccount(house: House, id: string, stopAfter = DELETI
     }
   }
   const steps: (() => Promise<unknown>)[] = [
-    // 1. The phones' addresses, the blocked list and the questions.
+    // 1. The phones' addresses, each with the note of whose it was; the blocked list and the questions.
     async () => {
+      const phones = await record.collection("phones").get();
+      for (const each of phones.docs) await forgetPhone(house, id, each.id);
       for (const under of ["phones", "blocked", "questions"]) await db.recursiveDelete(record.collection(under));
     },
     // 2. The request to recite and its conversation.

@@ -109,6 +109,9 @@ internal class FakeService : SignIns, Functions {
 
     /** What was asked of the functions, as it left the phone. */
     val asked = ArrayList<JsonObject>()
+
+    /** The phones the service would tell, by their address: whose account each is under. */
+    val phones = LinkedHashMap<String, String>()
     var left = 0
 
     /** The functions take no pass older than this many renewals, though its person is known. */
@@ -177,7 +180,15 @@ internal class FakeService : SignIns, Functions {
                 if (record.role == "Owner" || record.role == "TopOwner") return Asked.Refused("AnOwnerStays")
                 records -= id
                 signIns -= id
+                // "Its device addresses" go with the account.
+                phones.values.removeAll { it == id }
                 Asked.Done(buildJsonObject { })
+            }
+            // An address is one account's at a time: given by another person, it is theirs from then on.
+            "phone" -> Asked.Done(buildJsonObject { }).also { phones[(asked["address"] as JsonPrimitive).content] = id }
+            "leave" -> Asked.Done(buildJsonObject { }).also {
+                val address = (asked["address"] as JsonPrimitive).content
+                if (phones[address] == id) phones -= address
             }
             else -> Asked.Failed(Cause.Unexpected)
         }
@@ -482,7 +493,41 @@ internal class FakeKept(private var account: Account? = null, override var wayIn
         writes += 1
         if (full) return false
         this.account = account
-        if (account == null) record = null
+        if (account == null) {
+            record = null
+            given = null
+        }
         return true
+    }
+
+    override var noticesOff = false
+    override var address: String? = null
+    override var given: GivenAddress? = null
+}
+
+/** The messaging service, as a test says it answers, and how often it was asked. */
+internal class FakeAddress(var answer: Reached = Reached.At("fid-of-this-phone")) : PhoneAddress {
+    var asked = 0
+
+    override suspend fun now(): Reached {
+        asked += 1
+        return answer
+    }
+}
+
+/** The phone's notifications: what is showing in each place, and everything that was ever shown. */
+internal class FakeBoard(var allowed: Boolean = true) : NoticeBoard {
+    val showing = LinkedHashMap<NoticePlace, Notice>()
+    val shown = ArrayList<Notice>()
+
+    override fun allowed(): Boolean = allowed
+
+    override fun show(notice: Notice) {
+        shown += notice
+        showing[notice.place] = notice
+    }
+
+    override fun clear(place: NoticePlace) {
+        showing.remove(place)
     }
 }
