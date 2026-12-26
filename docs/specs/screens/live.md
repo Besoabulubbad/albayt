@@ -24,17 +24,19 @@ Built 26 December 2026 in `core:designsystem` (stage 5, version 9 of [its map](.
 | The bottom row, `LiveBottomRow` (`.bb`) | L and M frames | The round button and the wide one; from 150% the wide one stands over the other |
 | A warning in a line, `WarningLine` (`.warnl`) | L6b, M8 | An `accentTint` line with the warning's mark |
 | The reciter's line, `ReciterStrip` (`.strip`) | S0 | An outlined box with one button at its end; from 150% the button goes under the words |
+| A stepper, `Stepper` (`.stp`) | S1 | A value between a minus and a plus, in an outlined box of radius 16 with 8 inside: the value in `title`, a line under it in `meta` where there is one. Each button is a circle of 44 with a hairline, inside a whole target; one that has nowhere to go is muted and off. Built 26 December 2026 with the page that sets a live |
 | Icons | | `hand`, `square` and `ear` joined, from the same Lucide version as the rest; `users` gained the meaning "how many are listening" |
 
 - **A person is drawn by `PersonCircle`** in the strip and in the grid ([account.md](account.md), "A person, as drawn"): nothing of a person's look is drawn twice.
 - **The sound's mark is the four bars** the radio's stations already have (`OnAirBars`): the board draws the same drawing for a station that is chosen, a reciter who is heard and a line that is listened to.
 - **A role under a name in the grid is the role's own word** for everyone who holds it («مشرف», never «مشرفة»), as its tag is.
+- **The stepper is checked by** `LivePiecesTest` (its two buttons named, its value said as one thing, off at its ends, a whole target) and 12 pictures.
 - **Checked by** `LivePiecesTest` (what a screen reader meets on the card and on the stage; each thing's size to touch; where the card's two buttons and the bottom row's two stand at each text size; a card with no way in draws no button), `AppIconTest`, and 132 pictures in light and dark at 100, 130 and 200%, also at 320 dp. The sheet of every icon changed with the three that joined (12 pictures); no other picture of the design system did.
 
 **Not built, and where each comes**
 
 - **The verse wheel** (`.lv`), with its head, its three states of a word, the «القارئ هنا» mark and the return pill; and **the fixed ayah's card** (`.vs`). They draw verses, so they stand on the engine that draws a verse outside the page (`PrintedVerse`), and the wheel's look by hand is an open point of the map (47). They come with entering and listening (version 11) and the chat (version 13).
 - **A message, the composer** and the menu's titled form: with the chat (version 13).
-- **The reciter's foot, the card over it, the stepper** and the grid of five: with the reciter (version 14).
+- **The reciter's foot, the card over it** and the grid of five: with the reciter (version 14). The stepper is built (above).
 - **The moderator's tool row, a candidate, a reported message**: with the moderator (version 15) and automatic tracking (version 17).
 - **Z3, Z4, Z7 and Z8 as named cases** come with the screens they are forms of. The pieces that exist are pictured at 320 dp and at the three text sizes.

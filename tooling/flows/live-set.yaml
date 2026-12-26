@@ -1,0 +1,101 @@
+# «بث جديد» (design v10 S0, S1): a reciter's line on ذِكر, a live set from it, seen on ذِكر, changed, and taken off
+# the schedule. Nothing begins a live: that comes with its sound, and the page says so.
+#
+# IT NEEDS A DEVELOPER'S BUILD THAT BINDS THE STAND-IN FOR THE SERVICE, WITH A RECITER TO SIGN IN. No published build
+# has a schedule, and this flow fails on one at «دخول». Install the build first:
+#   ./gradlew :app:android:installDirectDebug -Palbayt.standIn=ahmad
+# («تابع بحساب Apple» then signs in أحمد, a «قارئ», whose live is the stand-in's scripted one, twenty minutes on.)
+# and run it by its name, tooling/flows/run.sh live-set. It is tagged `developer`, and `run.sh` with no name leaves
+# such flows out. With `-Palbayt.standIn=fatima` the same steps are an owner's, whose line says «لك أن تتلو في البيت».
+#
+# The stand-in's scripted live plays by itself a minute after the app starts, so the flow starts the app anew and
+# sets its own live before that.
+appId: app.albayt
+tags:
+  - developer
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+
+- tapOn: "دخول"
+- tapOn: "تابع بحساب Apple"
+- assertVisible: "أحمد"
+- back
+- tapOn: "ذِكر"
+
+# S0: the line of whoever may set a live, between the two cards and the live's part, with the live he set.
+- assertVisible: "لك دور القارئ في البيت"
+- assertVisible: "بثك القادم: اليوم .*"
+- assertVisible: "ما حدّدته من بث"
+- assertNotVisible: "ابدأ"
+- takeScreenshot: shots/live-set-line
+
+# S1: what is recited, a title, the day and the hour, the repeat. The button is off until the plan is whole.
+- tapOn: "بث جديد"
+- assertVisible: "ماذا ستقرأ؟"
+- assertVisible: "الحزب ١"
+- assertVisible: "العنوان"
+- assertVisible: "الموعد"
+- assertVisible: "اليوم"
+- takeScreenshot: shots/live-set-new
+- tapOn: "سورة"
+- tapOn: "السورة التالية"
+- assertVisible: "سورة البقرة"
+- tapOn: "تلاوة المساء"
+- inputText: "تلاوة الليل"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "اليوم التالي"
+- tapOn: "اليوم التالي"
+- assertVisible: "غدًا"
+- scrollUntilVisible:
+    element: "أيام محددة"
+- tapOn: "أيام محددة"
+- assertVisible: "اختر يومًا واحدًا على الأقل."
+- tapOn: "الجمعة"
+- assertNotVisible: "اختر يومًا واحدًا على الأقل."
+- scrollUntilVisible:
+    element: "بدء البث من التطبيق يأتي مع الصوت.*"
+- takeScreenshot: shots/live-set-whole
+- scrollUntilVisible:
+    element: "حدّد الموعد"
+- tapOn: "حدّد الموعد"
+
+# The page closes, and the live is on ذِكر: under his line, and in the schedule everyone has.
+- assertVisible: "لك دور القارئ في البيت"
+- scrollUntilVisible:
+    element: "تلاوة الليل"
+- assertVisible: "غدًا .* ، يتكرر: الجمعة"
+- takeScreenshot: shots/live-set-done
+
+# Its own page: the plan as it was set; an hour on, saved; then taken off, which asks first.
+- tapOn: "تلاوة الليل"
+- assertVisible: "بثك"
+- assertVisible: "سورة البقرة"
+- scrollUntilVisible:
+    element: "الساعة التالية"
+- tapOn: "الساعة التالية"
+- scrollUntilVisible:
+    element: "احفظ التغيير"
+- takeScreenshot: shots/live-set-mine
+- tapOn: "احفظ التغيير"
+- scrollUntilVisible:
+    element: "تلاوة الليل"
+- tapOn: "تلاوة الليل"
+- scrollUntilVisible:
+    element: "ألغِ هذا البث"
+- tapOn: "ألغِ هذا البث"
+- assertVisible: "تلغي هذا البث؟"
+- assertVisible: "يُزال من المواعيد. من طلب التذكير به لا يصله تنبيه."
+- takeScreenshot: shots/live-set-cancel
+- tapOn: "تراجع"
+- tapOn: "ألغِ هذا البث"
+- tapOn: "ألغِ البث"
+- assertVisible: "لك دور القارئ في البيت"
+- assertNotVisible: "تلاوة الليل"
+- takeScreenshot: shots/live-set-gone

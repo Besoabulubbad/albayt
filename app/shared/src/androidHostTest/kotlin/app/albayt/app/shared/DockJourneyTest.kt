@@ -42,6 +42,7 @@ import app.albayt.core.navigation.HousePersonKey
 import app.albayt.core.navigation.HouseRecordKey
 import app.albayt.core.navigation.HouseRequestKey
 import app.albayt.core.navigation.HouseRequestsKey
+import app.albayt.core.navigation.LivePlanKey
 import app.albayt.core.navigation.LiveScheduleKey
 import app.albayt.core.navigation.MoonCrescentKey
 import app.albayt.core.navigation.MoonKey
@@ -484,6 +485,9 @@ class DockJourneyTest {
         // the sheet's switch. The page under the sheet holds the radio's dial, so it has no dock for the radio.
         RadioSettingsKey -> account(AUTOPLAY, Step(ACCOUNT), Step(SETTINGS), Step(RADIO_ROW)).copy(dial = true)
         LiveScheduleKey -> everyLive()
+        // «بث جديد», which an owner, who recites with no other role, opens from the line on ذِكر. It is a page that
+        // is written on: neither sound's dock stands over its field and its foot.
+        is LivePlanKey -> Place(Walk.Owner, listOf(Step(DHIKR), Step("بث جديد")), landmark = "ماذا ستقرأ؟", dock = false)
         MoonKey -> moon("غيّر المدينة", MOON)
         MoonMonthKey -> moon("الليلة ١٥ ، البدر", MOON, "الشهر")
         MoonCrescentKey -> moon("هلال محرم", MOON, "الهلال القادم")

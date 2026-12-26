@@ -1,10 +1,12 @@
-# ذِكر's live part and the main page's row on air (design v10 W2, W2b, W2c, X1, H1b): the next live with «ذكّرني» and
-# the sheet before the phone's own question, the page of every live, then the scripted live going on air (its card
-# on ذِكر, with no way in yet, and «مباشر» on the main page's row) and ending.
+# ذِكر's live part and the main page's row on air (design v10 W2, W2b, W2c, X1, H1b): what a visitor is offered, then
+# for a member the next live with «ذكّرني» and the sheet before the phone's own question, the page of every live,
+# then the scripted live going on air (its card on ذِكر, with no way in yet, and «مباشر» on the main page's row) and
+# ending.
 #
 # IT NEEDS A DEVELOPER'S BUILD THAT BINDS THE STAND-IN FOR THE SERVICE. No published build has a schedule, so none
 # shows a live, and this flow fails on one at «البث القادم». Install the build first:
-#   ./gradlew :app:android:installDirectDebug -Palbayt.standIn=true
+#   ./gradlew :app:android:installDirectDebug -Palbayt.standIn=sara
+# («تابع بحساب Apple» then signs in سارة, a member with no role: a reminder is kept with an account.)
 # and run it by its name, tooling/flows/run.sh live-schedule. It is tagged `developer`, and `run.sh` with no name
 # leaves such flows out.
 #
@@ -31,6 +33,20 @@ tags:
 - assertNotVisible: "مباشر"
 - tapOn: "ذِكر"
 
+# A visitor sees the schedule and is offered no reminder: one is sent to the phone of an account. The card says so,
+# with the way in, which this build offers.
+- assertVisible: "البث القادم"
+- assertNotVisible: "ذكّرني"
+- scrollUntilVisible:
+    element: "التذكير ببث يحتاج حسابًا"
+- assertVisible: "يُرسل التنبيه إلى هاتف صاحب الحساب."
+- takeScreenshot: shots/live-visitor
+- tapOn: "دخول"
+- tapOn: "تابع بحساب Apple"
+- assertVisible: "سارة"
+- back
+- tapOn: "ذِكر"
+
 # W2b: the next live, how far it is and who recites; then the week's others.
 - assertVisible: "البث القادم"
 - assertVisible: "تلاوة المساء"
@@ -40,12 +56,12 @@ tags:
 - assertNotVisible: "مباشر الآن"
 - takeScreenshot: shots/live-to-come
 
-# X1: «ذكّرني» asks before the phone does, and says what is true today: the choice is kept, and no notice is sent
-# yet. «ليس الآن» keeps nothing; «اسمح» keeps the choice and opens the phone's own question, which is answered here
-# by its own button. The page then says the same under the part.
+# X1: «ذكّرني» asks before the phone does, and says what the leave is for: a reminder a little before the live's
+# hour, and another when it begins. «ليس الآن» keeps nothing; «اسمح» keeps the choice and opens the phone's own
+# question, which is answered here by its own button. The page then says what the reminder brings.
 - tapOn: "ذكّرني"
-- assertVisible: "التذكير قبل البث"
-- assertVisible: "نحفظ طلبك من الآن. التنبيه نفسه لا يُرسل بعد.*"
+- assertVisible: "نذكّرك قبل البث"
+- assertVisible: "نحتاج إذن الإشعارات لنرسل لك تذكيرًا قبل موعده بقليل ، وآخر حين يبدأ."
 - takeScreenshot: shots/live-remind-leave
 - tapOn: "ليس الآن"
 - assertVisible: "ذكّرني"
@@ -59,8 +75,9 @@ tags:
       - tapOn:
           id: "com.android.permissioncontroller:id/permission_allow_button"
 - assertVisible: "طُلب التذكير"
-- assertVisible: "طلب التذكير محفوظ"
-- assertVisible: "التنبيه قبل البث لا يُرسل بعد.*"
+- scrollUntilVisible:
+    element: "نذكّرك بهذا البث"
+- assertVisible: "يصلك تنبيه قبل موعده بقليل ، وآخر حين يبدأ. الاستماع من التطبيق يأتي في إصدار قادم."
 - takeScreenshot: shots/live-reminded
 
 # «الكل»: every live, with what each recites and when it repeats. The reminder asked on ذِكر is the same one here.

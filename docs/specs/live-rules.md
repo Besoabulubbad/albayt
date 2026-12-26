@@ -66,7 +66,9 @@ The first that applies is the answer.
 
 | Request | Who | When |
 |---|---|---|
-| Set a live | A «قارئ»; an owner (**ruled**) | At any time. Anyone else: "not a reciter". Whoever sets it is its reciter |
+| Set a live | A «قارئ»; an owner (**ruled**) | At any time, for an hour that has not passed ("the hour has passed", **proposed**). Anyone else: "not a reciter". Whoever sets it is its reciter |
+| Change a live's plan and hour | Whoever set it, while he may still recite; an owner (**proposed**) | Before it begins, to an hour that has not passed. Begun: "already begun". Over: "ended". Anyone else: "not the reciter"; its setter with no role that recites: "not a reciter" |
+| Cancel a live | Whoever set it, whatever role he now holds; an owner (**proposed**) | Before it begins. Begun: "already begun" (it is ended, not cancelled). Over: "ended" |
 | Begin | The live's reciter, still a «قارئ» or an owner | Scheduled, or about to begin. Anyone else: "not the reciter"; with neither role any more: "not a reciter" |
 | Stop for a break | The reciter | تلاوة |
 | Play | The reciter | استراحة. In the same step the chat closes and every microphone but his closes |
@@ -137,7 +139,8 @@ The first that applies is the answer.
 | When | What |
 |---|---|
 | Ten minutes before a scheduled live's hour | It is about to begin, and those who asked are reminded |
-| An hour after the hour of a live nobody began | It ends as not begun (**proposed**) |
+| An hour after the hour of a live nobody began | It ends as not begun (**proposed**). Those who were told it is about to begin are told that it is not so (**proposed**) |
+| A live that is about to begin is cancelled, or moved to an hour that is not near | Those who were told it is about to begin are told that it is not so. Moved, they are reminded again ten minutes before its new hour; one that stays near is told of once |
 | A phone's connection drops | Its microphone closes at once. Its person stays in the live, and counted, for thirty seconds (the time the phone keeps trying; **proposed**, point 34); then the phone is out, with its seat and its hand |
 | The reciter is in the live from no phone for ten seconds | استراحة, the reciter away. Everyone is told. Nobody else can become the reciter |
 | The reciter returns | Within the ten seconds, nothing happened. Later: «عاد القارئ», and a break until he presses play |
@@ -151,6 +154,18 @@ The first that applies is the answer.
 **A role that changes in the middle of a live** takes effect at once. A moderator who becomes a member loses the tools and keeps the seat. A reciter who loses the role while his live runs is a reciter who is away, from that second, and does not become this live's reciter again if the role returns (**proposed**, the map's point 18). "The role" is either that may recite: an owner who is made a member while he recites is away from that second, and a «قارئ» whom the server makes an owner goes on reciting.
 
 **A live that repeats.** The hour is the reciter's local hour, so the rules keep his own day and the minute of it; which moment that is belongs to whoever knows his time zone. After a hizb comes the next, after a juz the hizb after its second, after the sixtieth the first (**proposed**). After a surah or a range the next hizb cannot be said without the Quran's data, and the service fills it.
+
+## A live's place in the schedule
+
+Added with the schedule's own service ([realtime.md](realtime.md), "The schedule, on Firebase"), so that the stand-in and the service refuse with one reason.
+
+| Rule | What it says |
+|---|---|
+| A plan (`planFault`) | A title of 1 to 60 characters once the spaces around it are gone (**proposed**); a hizb of the sixty, a juz of the thirty, a surah of the 114, or a range whose first ayah is not after its last; a minute of the day; and a day chosen when it repeats on chosen days. A plan with a fault is never said to a person as a refusal: the page that writes it holds itself to this, and one that reaches the service is a request the app should never have sent |
+| The hour (`openLive`, `replan`) | Not one that has passed: "the hour has passed" (**proposed**) |
+| Changing and cancelling (`mayReplan`, `replan`) | As the table of "The state and the end" has it. A change gives the live its new plan and hour, and it is about to begin again only from ten minutes before the new hour. The same function says it on a phone, which shows or hides the two controls |
+| «ذكّرني», and "tell me of every live" (`reminderRefusal`) | A signed-in person's, for a live that has not begun. A visitor: "needs an account" (a reminder is sent to a phone, and a phone's address is kept only with an account; ADR 0054, amended). A live that has begun: "already begun"; one that is over or was never there: "no such live". Taking one back is refused only for a live that is gone |
+| Called off (`Notice.CalledOff`) | To those who asked and were told that a live is about to begin: it is not so any more. Their phones take down what they showed |
 
 ## The numbers
 
@@ -171,6 +186,7 @@ Each is a field of one value (`LiveNumbers`), with the design's number as its st
 | The chat kept after a live | 2 hours |
 | Subjects of a question | 2 to 6 |
 | Reminded before the hour (**proposed**) | 10 minutes |
+| The longest title of a live (**proposed**) | 60 characters |
 | Not begun after its hour (**proposed**) | 1 hour |
 | Asking to recite again after a decline | 7 days |
 
@@ -306,6 +322,8 @@ This page's own:
 23. **Only a member asks to become a reciter,** and a request still being written is read by its person alone.
 24. **The record of changes and the parts are the owners' to read;** a «مشرف أول» finds a person and reads neither.
 25. **No pass into the voice before a live begins,** its reciter's check before going live included: what S2 needs of the microphone is the phone's own.
+26. **A live's place in the schedule** ("A live's place in the schedule", above): a title of 1 to 60 characters; no hour that has passed; changed by its setter while he may recite, cancelled by its setter whatever he holds, and both by an owner; never once it has begun; and "called off" for those who were told it is near.
+27. **A reminder is a signed-in person's.** The seam had it as a phone's, a visitor's too; ADR 0054's amendment of 26 December 2026 keeps a phone's address only with an account, so a visitor is refused and offered the way in.
 
 ## Left for the pieces that follow
 

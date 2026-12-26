@@ -10,20 +10,26 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasStateDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.analytics.AnalyticsSink
 import app.albayt.core.common.AppClock
 import app.albayt.core.common.Cause
 import app.albayt.core.domain.PrepareQuran
 import app.albayt.core.live.Phase
+import app.albayt.core.live.Portion
 import app.albayt.core.realtime.LiveCard
 import app.albayt.core.realtime.ScheduleState
 import app.albayt.core.realtime.standInModule
@@ -61,8 +67,11 @@ import kotlin.time.Instant
  * as a developer's build binds it, and its one scripted live stepped. The stand-in runs the real rules, so what the
  * schedule says here is what the service will say.
  *
- * - Nothing on air: the next live with «ذكّرني» and the week's others; the sheet before the phone's own question,
- *   «ليس الآن» and then «اسمح»; the reminder kept by the service and shown on the page; the page of every live.
+ * - Nothing on air: the next live with «ذكّرني» and the week's others, for a member; the sheet before the phone's
+ *   own question, «ليس الآن» and then «اسمح»; the reminder kept by the service, said on the page as what it brings
+ *   once the phone lets the app notify, and sent ten minutes before the hour; the page of every live.
+ * - A visitor: the schedule, no reminder, and the card that says one needs an account, with the way in.
+ * - A reciter: his line (S0), a live set from «بث جديد» (S1), seen on ذِكر, changed, and taken off.
  * - The live goes on air: its card on ذِكر, with no button, and «مباشر» on the main page's row. It ends: both go.
  * - The schedule cannot be known: E3's words, the service's own line, and «أعد المحاولة».
  * - A person who holds a role sees the same and is not counted.
@@ -107,9 +116,9 @@ class LiveScheduleJourneyTest {
     }
 
     @Test
-    fun a_visitor_asks_to_be_reminded_of_the_next_live_and_meets_the_sheet_before_the_phones_question() {
+    fun a_member_asks_to_be_reminded_of_the_next_live_and_meets_the_sheet_before_the_phones_question() {
         notificationsAllowed(false)
-        start()
+        start(signedIn = Cast.sara)
         gone(ON_AIR)
 
         // W2b: nothing is on air. The next live, how far it is, and who recites; then the week's others.
@@ -128,7 +137,7 @@ class LiveScheduleJourneyTest {
         // X1: the phone does not let the app notify, so «ذكّرني» asks first. «ليس الآن» keeps nothing.
         tap(REMIND)
         see(LEAVE)
-        see("نحفظ طلبك من الآن. التنبيه نفسه لا يُرسل بعد ، ويأتي في إصدار قادم ، وحينها يحتاج إذن الإشعارات.")
+        see("نحتاج إذن الإشعارات لنرسل لك تذكيرًا قبل موعده بقليل ، وآخر حين يبدأ.")
         tap("ليس الآن")
         gone(LEAVE)
         assertEquals(false, card(EVENING).reminded)
@@ -144,13 +153,14 @@ class LiveScheduleJourneyTest {
         val asked = shadowOf(checkNotNull(screen).get()).lastRequestedPermission.requestedPermissions.toList()
         assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), asked)
         assertEquals(listOf("live_remind{on=yes}"), sent.events.filter { it.startsWith("live_remind") })
-        // The page says what a reminder is today: the choice is kept, and no notice is sent yet. The phone's question
-        // was not answered here, so it also says that the leave is off.
+        // The phone's question was not answered here, so the page says that the reminder is kept and does not reach
+        // this phone until the leave is given.
         see("الإشعارات متوقفة في إعدادات الهاتف.")
-        see("طلب التذكير محفوظ ، والتنبيه قبل البث لا يُرسل بعد. حين يبدأ إرساله يحتاج هذا الإذن.")
+        see("طلب التذكير محفوظ ، ولا يصل تنبيهه إلى هذا الهاتف حتى تسمح بالإشعارات.")
+        gone("نذكّرك بهذا البث")
 
-        // Ten minutes before its hour the stand-in's service writes down what it would send to the phones that asked,
-        // and this is one of them: the choice reached the service. Nothing is shown on the phone, as the page said.
+        // Ten minutes before its hour the stand-in's service sends this person's phones the reminder, and this is
+        // one of them.
         runBlocking { house.script.stepTo(LiveScript.ABOUT_TO_BEGIN) }
         until { house.pushed.any { it.to.value == PHONE && it.what is Push.LiveSoon } }
         see("اليوم ٦:٢٠ م ، يبدأ بعد قليل ، القارئ: ${isolated("أحمد")}")
@@ -164,12 +174,114 @@ class LiveScheduleJourneyTest {
             sent.events.filter { it.startsWith("live_remind") },
         )
         gone("الإشعارات متوقفة في إعدادات الهاتف.")
+        gone("نذكّرك بهذا البث")
+    }
+
+    @Test
+    fun a_visitor_sees_the_schedule_is_offered_no_reminder_and_is_told_one_needs_an_account() {
+        notificationsAllowed(true)
+        start()
+        tap(DHIKR)
+        see("البث القادم")
+        see(EVENING)
+        see(DAWN)
+        // No «ذكّرني» on the card and no bell on a row: a reminder is sent to the phone of an account.
+        gone(REMIND)
+        assertEquals(0, compose.onAllNodes(switch).fetchSemanticsNodes().size)
+        see("التذكير ببث يحتاج حسابًا")
+        // The stand-in's build offers the way in: «دخول» opens حسابي under the sheet of the sign-in. Back closes the
+        // sheet, and Back again returns to ذِكر.
+        tap("دخول")
+        see("تابع بحساب Google")
+        back()
+        gone("تابع بحساب Google")
+        back()
+        see("البث القادم")
+        // The same on the page of every live.
+        tap(ALL)
+        see(SCHEDULE)
+        assertEquals(0, compose.onAllNodes(switch).fetchSemanticsNodes().size)
+        see("التذكير ببث يحتاج حسابًا")
+        assertEquals(emptyList(), sent.events.filter { it.startsWith("live_remind") })
+        assertTrue(house.pushed.isEmpty())
+    }
+
+    @Test
+    fun a_reciter_sets_a_live_from_his_line_sees_it_on_dhikr_changes_it_and_takes_it_off() {
+        notificationsAllowed(true)
+        start(signedIn = Cast.otherReciter)
+        val before = sent.events.toList()
+        tap(DHIKR)
+        // S0: his line, with the live he has every dawn, and «بث جديد».
+        see("لك دور القارئ في البيت")
+        see("بثك القادم: غدًا ٥:٠٠ ص")
+        see("ما حدّدته من بث")
+        gone("ابدأ")
+        tap("بث جديد")
+        // S1: what is recited, a title, an hour, a repeat; nothing begins a live yet, and the page says so.
+        see("ماذا ستقرأ؟")
+        see("الحزب ١")
+        see("اليوم")
+        see("٧:٠٠ م")
+        see("بدء البث من التطبيق يأتي مع الصوت ، في إصدار قادم. الآن تحدّد الموعد ، فيظهر في المواعيد ويُذكَّر به من طلب.")
+        compose.onAllNodes(hasText("حدّد الموعد") and button).assertCountEquals(0)
+        tap("جزء")
+        compose.onNodeWithContentDescription("الجزء التالي").performClick()
+        see("الجزء ٢")
+        compose.onNode(hasSetTextAction()).performTextInput("تلاوة الليل")
+        compose.onNodeWithContentDescription("الساعة التالية").performScrollTo().performClick()
+        see("٨:٠٠ م")
+        compose.onNode(hasText("حدّد الموعد") and button).performScrollTo().performClick()
+        // The page closes, and the live is on ذِكر: in his own, and in the schedule everyone has.
+        until { known().lives.any { it.title == "تلاوة الليل" } }
+        val set = known().lives.first { it.title == "تلاوة الليل" }
+        assertEquals(Cast.otherReciter.id, set.reciter.id)
+        assertEquals(Portion.Juz(2), set.portion)
+        assertEquals(Instant.parse("2027-01-01T20:00:00Z").toEpochMilliseconds(), set.at?.ms)
+        see("بثك القادم: اليوم ٨:٠٠ م")
+        // Its own page: the plan as it was set. He moves it an hour on, and then takes it off, which asks first.
+        compose.onNode(hasText("تلاوة الليل") and hasText("غيّره أو ألغِه")).performScrollTo().performClick()
+        see("بثك")
+        see("الجزء ٢")
+        compose.onNodeWithContentDescription("الساعة التالية").performScrollTo().performClick()
+        compose.onNode(hasText("احفظ التغيير") and button).performScrollTo().performClick()
+        until { known().lives.first { it.id == set.id }.at?.ms == Instant.parse("2027-01-01T21:00:00Z").toEpochMilliseconds() }
+        see("بثك القادم: اليوم ٩:٠٠ م")
+        compose.onNode(hasText("تلاوة الليل") and hasText("غيّره أو ألغِه")).performScrollTo().performClick()
+        compose.onNode(hasText("ألغِ هذا البث") and button).performScrollTo().performClick()
+        see("تلغي هذا البث؟")
+        tap("تراجع")
+        assertTrue(known().lives.any { it.id == set.id })
+        compose.onNode(hasText("ألغِ هذا البث") and button).performScrollTo().performClick()
+        tap("ألغِ البث")
+        until { known().lives.none { it.id == set.id } }
+        see("بثك القادم: غدًا ٥:٠٠ ص")
+        gone("تلاوة الليل")
+        assertEquals(before, sent.events.toList(), "a person who holds a role is never counted, and the page has no name")
+    }
+
+    @Test
+    fun a_member_has_no_line_that_sets_a_live_and_an_owner_has_one() {
+        notificationsAllowed(true)
+        start(signedIn = Cast.sara)
+        tap(DHIKR)
+        see("البث القادم")
+        listOf("بث جديد", "لك دور القارئ", "لك أن تتلو", "ما حدّدته").forEach(::gone)
+        back()
+        runBlocking {
+            phone.session.signOut()
+            phone.signInAs(Cast.owner)
+        }
+        tap(DHIKR)
+        see("لك أن تتلو في البيت")
+        see("بثك القادم: الجمعة ٨ يناير ٨:٠٠ م")
+        see("بث جديد")
     }
 
     @Test
     fun the_page_of_every_live_lists_them_all_and_a_rows_bell_is_its_reminder() {
         notificationsAllowed(true)
-        start()
+        start(signedIn = Cast.sara)
         tap(DHIKR)
         see("البث القادم")
         tap(ALL)
@@ -185,8 +297,8 @@ class LiveScheduleJourneyTest {
         until { card(FRIDAY).reminded }
         gone(LEAVE)
         assertEquals(listOf("live_remind{on=yes}"), sent.events.filter { it.startsWith("live_remind") })
-        // The phone lets the app notify, and still no notice is sent yet: the page says so under the list.
-        see("طلب التذكير محفوظ")
+        // The page says what the reminder brings, under the list.
+        see("نذكّرك بهذا البث")
 
         // Back on ذِكر the page is as it was left, and the other page's choice is the same schedule's.
         back()
@@ -346,6 +458,8 @@ class LiveScheduleJourneyTest {
     // ---- The steps
 
     /** The live titled [title], as the service's schedule has it for this phone now. */
+    private fun known(): ScheduleState.Known = assertIs<ScheduleState.Known>(phone.schedule.state.value)
+
     private fun card(title: String): LiveCard =
         assertIs<ScheduleState.Known>(phone.schedule.state.value).lives.first { it.title == title }
 
@@ -408,7 +522,7 @@ class LiveScheduleJourneyTest {
         const val FRIDAY = "تلاوة الجمعة"
         const val REMIND = "ذكّرني"
         const val REMINDED = "طُلب التذكير"
-        const val LEAVE = "التذكير قبل البث"
+        const val LEAVE = "نذكّرك قبل البث"
         const val ALL = "الكل"
         const val SCHEDULE = "مواعيد البث"
         const val NO_WAY_IN = "الاستماع والدخول قريبًا"
