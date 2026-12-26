@@ -125,7 +125,7 @@ class ShelfViewModel(
     /** «أضف»: the collection is made, empty, and its card comes first. A name taken meanwhile keeps the sheet. */
     private fun nameDone() {
         val name = currentState.naming?.takeIf { it.usable } ?: return
-        launch {
+        write {
             val count = shelf.create(name.text)
             if (count == null) {
                 setState { copy(naming = naming?.copy(taken = true)) }

@@ -61,7 +61,7 @@ class DownloadsViewModel(
             DownloadsIntent.DownloadPages -> downloadPages()
             is DownloadsIntent.AskDelete -> setState { copy(deleting = intent.surah) }
             is DownloadsIntent.AnswerDelete -> answerDelete(intent.delete)
-            is DownloadsIntent.ChooseNetwork -> launch { downloads.allowMobileData(intent.mobileData) }
+            is DownloadsIntent.ChooseNetwork -> write { downloads.allowMobileData(intent.mobileData) }
             is DownloadsIntent.AnswerNetwork -> answerNetwork(intent.now)
             DownloadsIntent.CloseQuestion -> setState { copy(question = null) }
             DownloadsIntent.Retry -> start()
@@ -136,16 +136,16 @@ class DownloadsViewModel(
 
     /** Asks for [surahs] at once: they wait for Wi-Fi if that is the choice, and the question offers not to wait. */
     private fun download(surahs: List<Int>, all: Boolean) {
-        launch { downloads.download(surahs, all) }
+        write { downloads.download(surahs, all) }
         askIfWaiting(NetworkQuestion(surahs, pages = false, bytes = surahs.sumOf(Downloads::bytes)))
     }
 
     private fun stop(surahs: List<Int>) {
-        launch { downloads.cancel(surahs) }
+        write { downloads.cancel(surahs) }
     }
 
     private fun downloadPages() {
-        launch { downloads.downloadPages() }
+        write { downloads.downloadPages() }
         askIfWaiting(NetworkQuestion(emptyList(), pages = true, bytes = MushafFonts.TOTAL_BYTES))
     }
 
@@ -156,13 +156,13 @@ class DownloadsViewModel(
 
     private fun answerNetwork(now: Boolean) {
         setState { copy(question = null) }
-        launch { downloads.allowMobileData(now) }
+        write { downloads.allowMobileData(now) }
     }
 
     private fun answerDelete(delete: Boolean) {
         val surah = currentState.deleting ?: return
         setState { copy(deleting = null) }
-        if (delete) launch { downloads.delete(surah.number) }
+        if (delete) write { downloads.delete(surah.number) }
     }
 
     private fun absent(): List<Int> {

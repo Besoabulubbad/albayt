@@ -120,8 +120,8 @@ class SearchViewModel(
                 setState { copy(query = intent.text) }
                 run(typing = false, remember = true)
             }
-            is SearchIntent.Forget -> launch { search.forget(intent.text) }
-            SearchIntent.ForgetRecent -> launch { search.forget() }
+            is SearchIntent.Forget -> write { search.forget(intent.text) }
+            SearchIntent.ForgetRecent -> write { search.forget() }
             is SearchIntent.ShowLevel -> showLevel(intent.level)
             SearchIntent.More -> more()
             is SearchIntent.OpenAyah -> openAyah(intent.verseKey)
@@ -189,8 +189,9 @@ class SearchViewModel(
         setState { copy(panelOpen = false, searching = true) }
         watch()
         running?.cancel()
+        // The search ends with its page, or with the next one typed; what was searched for is remembered all the same.
+        write { search.remember(text) }
         running = launch {
-            search.remember(text)
             search(text, typing = false)
             count()
             val place = currentState.answer?.place
@@ -203,8 +204,8 @@ class SearchViewModel(
         if (text.isEmpty()) return
         setState { copy(searching = true) }
         running?.cancel()
+        if (remember) write { search.remember(text) }
         running = launch {
-            if (remember) search.remember(text)
             search(text, typing)
             if (typing && currentState.foundNothing) {
                 delay(REST)

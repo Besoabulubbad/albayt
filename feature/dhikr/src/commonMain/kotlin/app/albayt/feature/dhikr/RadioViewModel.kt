@@ -64,7 +64,7 @@ class RadioViewModel(private val radio: Radio, private val analytics: Analytics,
 
     /** The sheet stays open: the segment that holds moves, and the row under it says what was chosen. */
     private fun chooseTimer(timer: SleepTimer) {
-        launch { radio.setSleepTimer(timer) }
+        write { radio.setSleepTimer(timer) }
     }
 
     /** Counted when it changes, never for the value it already has (tracking plan, "Where a setting starts"). */
@@ -75,7 +75,7 @@ class RadioViewModel(private val radio: Radio, private val analytics: Analytics,
         analytics.log(
             AnalyticsEvent.SettingChange(Setting.RadioAutoplay, if (on) SettingValue.On else SettingValue.Off),
         )
-        launch { radio.setAutoplay(on) }
+        write { radio.setAutoplay(on) }
     }
 
     private fun openSurah() {

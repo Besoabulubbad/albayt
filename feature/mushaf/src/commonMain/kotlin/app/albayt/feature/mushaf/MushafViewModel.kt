@@ -267,7 +267,7 @@ class MushafViewModel(
         is MushafIntent.ListeningChoices -> setState { copy(choosing = intent.row.takeIf { settingsOpen }) }
         is MushafIntent.AnswerMobileData -> {
             setState { copy(askMobileData = false) }
-            launch { downloads.allowMobileData(intent.allow) }
+            write { downloads.allowMobileData(intent.allow) }
             Unit
         }
         MushafIntent.PostponeMobileData -> setState { copy(askMobileData = false) }
@@ -293,7 +293,7 @@ class MushafViewModel(
                 counted(Setting.KeepScreenOn, onOff(choice.on), choice.on != look.keepScreenOn)
             is ReadingChoice.HideBars -> counted(Setting.HideBars, onOff(choice.on), choice.on != look.hideBars)
         }
-        launch {
+        write {
             when (choice) {
                 is ReadingChoice.Margins -> settings.setMargins(choice.margins)
                 is ReadingChoice.Theme -> settings.setTheme(choice.theme)
@@ -331,7 +331,7 @@ class MushafViewModel(
     private fun chooseListening(choice: ReadingChoice.Listening) {
         val held = currentState.listening ?: return
         setState { copy(choosing = null) }
-        launch {
+        write {
             when (choice) {
                 is ReadingChoice.Until -> {
                     val until = choice.end.until
@@ -501,7 +501,7 @@ class MushafViewModel(
         val keys = selected() ?: return
         val removing = currentState.saved
         used(AyahAction.Bookmark)
-        launch {
+        write {
             keys.forEach { key -> if (actions.saved(key).first() == removing) actions.toggleSaved(key) }
             analytics.log(AnalyticsEvent.BookmarkSet(on = !removing))
             setState { copy(notice = if (removing) Notice.Removed else Notice.Saved, moreOpen = false) }
@@ -549,7 +549,7 @@ class MushafViewModel(
     private fun inCollection(id: String) {
         val keys = selected() ?: return
         val adding = id !in (currentState.collecting ?: return).holding
-        launch {
+        write {
             val changed = actions.setCollected(keys, id, adding)
             if (changed && adding) analytics.log(AnalyticsEvent.CollectionAdd(CollectionFrom.SavedLine))
         }
@@ -572,12 +572,12 @@ class MushafViewModel(
         val keys = selected() ?: return
         if (!asked.naming || !asked.name.usable) return
         setState { copy(collecting = asked.copy(naming = false)) }
-        launch {
+        write {
             val count = actions.newCollection(asked.name.text, keys)
             if (count == null) {
                 // The name was taken meanwhile: the asking comes back with what was typed.
                 setState { copy(collecting = this.collecting?.copy(naming = true)) }
-                return@launch
+                return@write
             }
             analytics.log(AnalyticsEvent.CollectionCreate(bucket(count)))
             analytics.log(AnalyticsEvent.CollectionAdd(CollectionFrom.SavedLine))
@@ -626,8 +626,9 @@ class MushafViewModel(
         if (!turned) return
         // A page turn hides the top bar, as the wait does (design answers, B.6).
         setState { barLeft() }
-        launch {
-            val loaded = (currentState.pages[page] as? ScreenState.Content)?.data ?: return@launch
+        // The place read is the person's own: it is kept though the reader closes at once.
+        write {
+            val loaded = (currentState.pages[page] as? ScreenState.Content)?.data ?: return@write
             reader.read(loaded)
         }
     }

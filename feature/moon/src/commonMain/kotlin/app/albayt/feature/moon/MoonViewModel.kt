@@ -70,7 +70,7 @@ class MoonViewModel(
             }
             MoonIntent.CloseCities -> close()
             is MoonIntent.Search -> search(intent.query)
-            is MoonIntent.Choose -> launch {
+            is MoonIntent.Choose -> write {
                 choose(intent.city)
                 close()
             }
@@ -84,7 +84,7 @@ class MoonViewModel(
         when (intent) {
             MoonIntent.OpenReminders -> setState { copy(reminding = reminding?.copy(open = true)) }
             MoonIntent.CloseReminders -> setState { copy(reminding = reminding?.copy(open = false)) }
-            is MoonIntent.Remind -> launch { reminding.set(intent.kind, intent.on) }
+            is MoonIntent.Remind -> write { reminding.set(intent.kind, intent.on) }
         }
     }
 
@@ -152,8 +152,12 @@ class MoonViewModel(
         launch {
             when (val fix = location.currentApproximate()) {
                 is AppResult.Success -> {
-                    choose(choice.nearest(fix.value.latitude, fix.value.longitude), byPlace = true)
-                    close()
+                    // Finding the place ends with the page; keeping the city it found does not.
+                    val nearest = choice.nearest(fix.value.latitude, fix.value.longitude)
+                    write {
+                        choose(nearest, byPlace = true)
+                        close()
+                    }
                 }
                 is AppResult.Failure -> noLocation()
             }
