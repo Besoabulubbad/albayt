@@ -15,13 +15,27 @@ Built 23 December 2026. The board draws it; these are the decisions on top of th
   - **While the head is on screen the Moon page's own moon is made ready,** so the page a press opens has its moon in its first frame.
 - **The moon is read again** each time the page comes back on screen, since a night may have passed.
 - **The head's way to the account follows who is there** (since 26 December 2026; [account.md](account.md), "An account"). In a build with no way to sign in, which is every published build until the service exists, it is the visitor's as it has been: its chip says «حسابي» and opens حسابي. In a build with a way in the chip is the board's «دخول» (H1c) and opens حسابي under the sheet of the sign-in; for a signed-in person it is their circle (H1), with their picture or the letter of their name, which says «حسابي» aloud and opens حسابي.
-- **ذِكر is open** (25 December 2026, with the version in which the radio plays), as the board's H1 draws it: its icon in its circle, its name in the colour of the page's words, and nothing at the row's end. A tap opens the ذِكر page (W2c). It was closed, with a lock, until then. Nothing is drawn on the row while the radio plays: no frame gives it a mark for that, and the radio's dock is on this page.
+- **ذِكر is open** (25 December 2026, with the version in which the radio plays), as the board's H1 draws it: its icon in its circle, its name in the colour of the page's words, and nothing at the row's end. A tap opens the ذِكر page (W2c). It was closed, with a lock, until then. Nothing is drawn on the row while the radio plays: no frame gives it a mark for that, and the radio's dock is on this page. While a live is on air the row carries «مباشر» ("The row on air" below).
 - **The main page has two places: قُرآن, its square, and ذِكر, its row** (the owner, 25 December 2026: "Also remove فرقان و ضياء tabs please keep quran and ذكر"). The board's other two rows, ضِياء and فُرقان, were drawn closed, with a lock, until that day; they left the main page and are not in the app. Whether and where they return is the owner's to say.
 - **Nothing on the main page is closed,** so nothing on it says «قريبًا»: the line of confirmation that answered a tap on a closed place left with the closed rows, and so did the count of such a tap (`locked_tap`; tracking plan v3.11). ذِكر's own page keeps its «قريبًا» for «تلاوة اليوم».
 - **Upright, the page is the head, the square, then the row,** by the board's own gaps; the room under the row is empty.
 - **At 200% text** قُرآن's square lies down as a row like the other, as the board draws it: two rows.
 - **On a phone on its side** قُرآن stands beside ذِكر, each in its own size, so the first screen is whole (Z1): see "Every shape of screen" below.
 - **A place whose screen is not built yet** says so, with the way back. No place leads to a dead end. (Every place the main page opens today is built.)
+
+### The row on air (H1b)
+
+Built 26 December 2026 (stage 5, version 10 of [its map](../stage-5-map.md)). The row's look was drawn and waiting; what was missing was a source.
+
+- **While a live is on air, ذِكر's row carries «مباشر»** with the on-air dot at its end, and its outline is the stronger one, as H1b draws it. One tap opens ذِكر, where the live's card is ([dhikr.md](dhikr.md), "ذِكر's live part").
+- **The source is the seam's schedule** ([realtime.md](../realtime.md), "The schedule"). The page follows it by itself: the mark comes when a live goes on air and goes when it ends, while the page is in front, with nothing pressed.
+- **On air** is a live that recites, is in a break, or waits for a reciter whose connection dropped. A live that is about to begin is not.
+- **Never by a guess.** A schedule that cannot be known leaves the row with no mark, though a live was on air a moment before: it may be over. A build with no service has no schedule, so its row never has one, and its page is as it has been.
+- **A screen reader hears** «مباشر» as the row's state. With reduced motion the dot does not pulse.
+- **Nothing is counted** of the mark.
+- **Checked by** `HomeViewModelTest` (the scripted live stepped from before its hour to its end; a live already on air in the page's first frame; a schedule that cannot be known; a build with no service), in the real shell `LiveScheduleJourneyTest`, and pictures in light and dark at the three sizes, at 320 dp, on a phone on its side and on a tablet.
+
+**Not built yet:** H1e, the line for a role given or taken; and the live's dock on this page (W2e), which comes with listening.
 
 ### One history
 
