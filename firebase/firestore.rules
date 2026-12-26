@@ -1,0 +1,65 @@
+rules_version = '2';
+
+// The database's rules for accounts and roles (ADR 0054; docs/research/accounts-on-firebase.md, part 3).
+//
+// TRIED IN THE EMULATOR ONLY. They are named by `emulator.json`, not by `firebase.json`, so no deploy of today
+// carries them; putting them on the real database is line 7 of the list the owner answers.
+//
+// Two sentences are the whole of it:
+//   1. Nothing is written from a phone, by anyone, in any role. No rule below allows a write, and what no rule
+//      allows is refused. Every change is asked of a function, which is not held by these rules.
+//   2. Each reading is named. What is not named here is read by nobody: the numbers, the owners' list, the record of
+//      changes, the phones' addresses, the people a part is open for, what was told, a live as the service keeps it.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function own(id) {
+      return signedIn() && request.auth.uid == id;
+    }
+
+    // An owner or a «مشرف أول»: the claim on the sign-in and the role in the asker's own account record must both
+    // say so, and say the same. The record is the truth and changes at once; the claim is its copy and may be an
+    // hour old. The look at the record is a billed reading.
+    function answersRequests() {
+      return signedIn()
+        && request.auth.token.role in ['SeniorModerator', 'Owner', 'TopOwner']
+        && get(/databases/$(database)/documents/accounts/$(request.auth.uid)).data.role == request.auth.token.role;
+    }
+
+    // A person reads their own account and what hangs under it for them, and nobody else's.
+    match /accounts/{id} {
+      allow get: if own(id);
+
+      match /blocked/{other} {
+        allow read: if own(id);
+      }
+
+      match /questions/{question} {
+        allow read: if own(id);
+      }
+    }
+
+    // What is open for everyone, and the lives' cards: read by everyone, signed out too.
+    match /house/parts {
+      allow get: if true;
+    }
+
+    match /lives/{live} {
+      allow read: if true;
+    }
+
+    // A request to become a reciter and its conversation: its person; and those who answer, once it is sent.
+    match /requests/{id} {
+      allow get: if own(id) || (resource.data.state != 'BeingWritten' && answersRequests());
+      allow list: if resource.data.state != 'BeingWritten' && answersRequests();
+
+      match /said/{line} {
+        allow read: if own(id) || answersRequests();
+      }
+    }
+  }
+}

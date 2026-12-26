@@ -2,6 +2,7 @@
 
 - **Date:** 2026-12-26
 - **What this is:** the plan of the third trial of stage 5 as [ADR 0054](../adr/0054-accounts-roles-and-live-reminders-on-firebase.md) changed it. Nothing was built, run or switched on to write it. It is not the trial's result; that is written here when the trial has run, and its ADR follows.
+- **The first half has run** (26 December 2026): everything an emulator can prove, with nothing real touched. Its result is [accounts-on-firebase-emulator.md](accounts-on-firebase-emulator.md), which also says where this plan was wrong and how the list of part 1 now stands. Where it checked one of this page's "not checked" marks, the mark below says so.
 - **For the owner:** part 1 is the list to answer. Part 2 is the money. Part 6 is the privacy review you asked for. The rest is for whoever runs the trial.
 - **For the helper:** parts 3 to 5 and 7. Each open point has a recommendation; take it unless the owner has answered otherwise.
 
@@ -95,7 +96,7 @@ A signed-in person, every day of the month, which overstates it:
 
 The house:
 
-- **`tick` runs each minute:** 1,440 runs and 1,440 readings a day (one query each), 43,200 runs a month. A sweep once a day: 30 runs.
+- **`tick` runs each minute:** 1,440 runs and 1,440 readings a day (one query each), 43,200 runs a month. A sweep once a day: 30 runs. **Corrected, 26 December 2026:** as built, a tick asks two things (the lives, and the claims that are owed), so 2,880 readings a day. The table below is left as it was written; with the correction, readings are 5,080, 24,880 and 222,880 a day, the month at 10,000 people is about 1.56 USD, and the first cost appears near 2,140 people.
 - **Messages:** one live a day, three messages about it, and a few about roles. Cloud Messaging has no price, whatever the count.
 - **A function's run** is taken as 0.3 seconds on one processor with 256 MiB. This is an assumption; the trial measures it.
 
@@ -168,7 +169,7 @@ Firebase also logs the address a sign-in came from: "Firebase Authentication kee
 | `numbers/{number}` | `id`, or nothing once its account is deleted | Nobody | `account` |
 | `private/owners` | `top` (one email), `others` (emails) | Nobody | You, in the console |
 | `record/{line}` | `by`, `of`, `from`, `to`, `at`, `quiet` | Nobody: an owner asks `house`, which adds the names | `house` |
-| `house/parts` | Each part's state: closed, for the people named, for everyone | Everyone, signed out too | `house` |
+| `house/parts` | Each part's state: closed, for the people named, for everyone. **Corrected, 26 December 2026:** the state only, never the people; they are in `private/parts`, read by nobody, and each person's own account says which parts are open for them ([the emulator's half](accounts-on-firebase-emulator.md)) | Everyone, signed out too | `house` |
 | `lives/{live}` | The card: title, portion, the reciter's id, chosen name and picture, the hour, the repeat, the phase, the count of listeners | Everyone, signed out too | A function |
 | `requests/{id}` and `requests/{id}/said/{line}` | The request to recite and its conversation (ADR 0054). Built in its own version; its rule is tried in this trial | Its person; an owner and a «مشرف أول» once it is sent | A function |
 
@@ -320,7 +321,7 @@ A test program that is not the app, speaking to the emulators as each of seven k
 | What is tried | By whom | Must answer |
 |---|---|---|
 | Giving a role to oneself | Each of the seven | `NotYourOwn` |
-| Giving any role | A member, a reciter, a moderator, a visitor | `GivesNothing`, or `NeedsAccount` for the visitor |
+| Giving any role | A member, a reciter, a moderator, a visitor | `GivesNothing`, or `NeedsAccount` for the visitor. **Corrected, 26 December 2026:** with no sign-in the function refuses before the rules are asked, with the word `NeedsAccount`; the rule's own word for a visitor who asks is `GivesNothing` |
 | Making or unmaking a «مشرف أول» | A «مشرف أول» | Refused: an owner's alone |
 | Making an owner | Each of the seven, the top owner too | `OnlyTheServer` |
 | Taking ownership from an owner | An owner | `OnlyTheTopOwner` |
@@ -355,7 +356,7 @@ The oracle for every row is `:core:live` itself, as it is for the seam's contrac
 
 ### Step 7. The reminders' messages
 
-What Firebase's pages say today: a phone is addressed by its install's id. "App instances are targeted using the Firebase Installation ID (FID)", the registration token is "deprecated, use fid instead", and the app learns of a new id in `onRegistered` ([Cloud Messaging on Android](https://firebase.google.com/docs/cloud-messaging/android/get-started), [send with the Admin SDK](https://firebase.google.com/docs/cloud-messaging/send/admin-sdk), [Admin SDK reference](https://firebase.google.com/docs/reference/admin/node/firebase-admin.messaging.md)). Which version of `firebase-admin` brought `fid` is **not checked**; the trial looks in the pinned 14.5.1.
+What Firebase's pages say today: a phone is addressed by its install's id. "App instances are targeted using the Firebase Installation ID (FID)", the registration token is "deprecated, use fid instead", and the app learns of a new id in `onRegistered` ([Cloud Messaging on Android](https://firebase.google.com/docs/cloud-messaging/android/get-started), [send with the Admin SDK](https://firebase.google.com/docs/cloud-messaging/send/admin-sdk), [Admin SDK reference](https://firebase.google.com/docs/reference/admin/node/firebase-admin.messaging.md)). Which version of `firebase-admin` brought `fid` was not checked when this was written. **Checked, 26 December 2026:** 14.1.0, of 24 June 2026 ([release notes](https://firebase.google.com/support/release-notes/admin/node)); the pinned 14.5.1 has it, and the functions of the emulator's half address a phone by it.
 
 | Message | Sent to | Carries |
 |---|---|---|
@@ -454,7 +455,7 @@ After the real sign-in of line 13 and before its account is deleted: export the 
 The whole of steps 1 to 10. The emulator suite has Authentication, Firestore and Functions, each on a port of the Mac, and is started and stopped by one command ([emulator suite](https://firebase.google.com/docs/emulator-suite/install_and_configure)).
 
 - **It needs:** Node 22 or later (this Mac: 22.17) and "JDK version 25 or higher" (this Mac has 27 beside the 17 that is its default, so the command names it). No sign-in: only the Hosting emulator asks for one.
-- **It runs under a made-up project name** (`demo-albayt`), never `quran-community-380a5`. Firebase's own examples use a `demo-` name; that such a name can reach nothing real is **not checked** on a page, so the trial also gives the emulator no way to your project: its secrets come from a local file (`.secret.local`, which is added to `.gitignore`), since without one "the emulator tries to reach your production secrets" ([emulator: Functions](https://firebase.google.com/docs/emulator-suite/connect_functions)).
+- **It runs under a made-up project name** (`demo-albayt`), never `quran-community-380a5`. Firebase's own examples use a `demo-` name; that such a name can reach nothing real was not checked on a page when this was written. **Checked, 26 December 2026, and true:** "A demo Firebase project has no real Firebase configuration and no live resources" ([emulator: Functions](https://firebase.google.com/docs/emulator-suite/connect_functions), "Choose a Firebase project"), and the tool says so at every start. The trial also gives the emulator no way to your project: its secrets come from a local file (`.secret.local`, which is added to `.gitignore`), since without one "the emulator tries to reach your production secrets" ([emulator: Functions](https://firebase.google.com/docs/emulator-suite/connect_functions)).
 - **The tokens are the emulator's own:** "unsigned ID tokens, which are only accepted by other Firebase emulators" ([emulator: Authentication](https://firebase.google.com/docs/emulator-suite/connect_auth)). Nothing made there works against your project.
 - **The app on the Android emulator** reaches it at `10.0.2.2`, in a developer's build only.
 
@@ -472,7 +473,7 @@ The whole of steps 1 to 10. The emulator suite has Authentication, Firestore and
 | The contract's seventeen | All of it | |
 | The cost | | A day's real counts |
 
-What the emulator does not hold, by Firebase's own pages: no limits on rate, no real identities, no memory or processor limits, no retries ([emulator: Authentication](https://firebase.google.com/docs/emulator-suite/connect_auth), [emulator: Functions](https://firebase.google.com/docs/emulator-suite/connect_functions)). Whether it carries claims is **not checked**; if it does not, the role's field alone is tried there and the claim waits for step 11.
+What the emulator does not hold, by Firebase's own pages: no limits on rate, no real identities, no memory or processor limits, no retries ([emulator: Authentication](https://firebase.google.com/docs/emulator-suite/connect_auth), [emulator: Functions](https://firebase.google.com/docs/emulator-suite/connect_functions)). Whether it carries claims was not checked when this was written. **Checked by trying, 26 December 2026: it does.** One more thing it does not hold was found the same day: the Functions emulator refuses neither an expired token nor one made for another project, so those two refusals wait for step 11 ([the emulator's half](accounts-on-firebase-emulator.md)).
 
 **So the yes is asked once,** after three of the four days, with the emulator's results written, for lines 0 to 9 and 12 to 14 of part 1. Lines 10 and 11 can be struck without stopping the trial.
 
@@ -561,7 +562,7 @@ The owner, 26 December 2026: "why can never be changed? I want to migrate to pri
 
 - **What cannot be changed is only the database's place inside Google** (part 1, line 6): a Firestore database made in Belgium cannot later be moved to another of Google's places. That says nothing about leaving Google.
 - **The app does not know Firebase.** Every screen talks to the seam of `:core:realtime` ([realtime.md](../specs/realtime.md)), whose types name no provider. A server of our own is a second implementation behind the same seam, held to the same contract of promises, and the screens do not change.
-- **The data can be taken out.** The accounts are a handful of small records we designed (part 3), read out with the administrator's tools. The sign-ins can be listed with their provider's ids. As engineering knows them, the tools are a managed export of the database and an export of the sign-ins from the command line; **not checked** against the documentation yet, and proven in the trial (below).
+- **The data can be taken out.** The accounts are a handful of small records we designed (part 3), read out with the administrator's tools. The sign-ins can be listed with their provider's ids. As engineering knows them, the tools are a managed export of the database and an export of the sign-ins from the command line. **Checked against the documentation, 26 December 2026:** `gcloud firestore export` into a Cloud Storage bucket, in "the LevelDB log format", at "one read operation per document exported" ([Firestore: export and import](https://firebase.google.com/docs/firestore/manage-data/export-import)), and `firebase auth:export` ([Firebase CLI: auth](https://firebase.google.com/docs/cli/auth)). The emulator's export is the same format, and was read with no Firebase code in the emulator's half. The bucket is a new thing in the project, so it is a line of the yes.
 - **People do not sign up again.** There is no password of ours to move. A person signs in with Google or Apple on the new server as on the old; what must match is who they are. So **each account keeps, from its first day, the provider's own lasting id for the person** (Google's and Apple's "subject"), beside Firebase's id: with it a server of ours recognises the same person with no help from Firebase. This is a field of the account's record that part 3 gains, and «ما نحفظه عنك» already covers it under the sign-in.
 - **What would be rebuilt on a server of our own:** checking a sign-in, the rules (they are already shared code, `:core:live`), the store, sending reminders (the phones' messaging can still be Google's and Apple's, which a server of ours calls directly), and keeping it running and backed up, which is the real cost.
 - **The trial rehearses the way out** (a step added to part 4): after the test account is made, everything is exported and read on the Mac with no Firebase code, and the person is matched by the provider's id alone. If that cannot be done, it is known before anything real is kept there.
@@ -605,7 +606,7 @@ So that nobody takes silence for a fact.
 - What Google's sheet shows for an app in testing or not yet verified.
 - Whether a free Apple account can use Apple's sign-in or notifications; Apple's rules for a return address.
 - What `firebase-auth` and `firebase-firestore` add to the app and send by themselves.
-- Whether the Authentication emulator carries claims; whether a `demo-` project name is a guarantee; whether Firebase's Android libraries run under Robolectric.
-- Which version of `firebase-admin` first has `fid`.
+- Whether Firebase's Android libraries run under Robolectric.
+- ~~Whether the Authentication emulator carries claims; whether a `demo-` project name is a guarantee; which version of `firebase-admin` first has `fid`.~~ Checked in the emulator's half, 26 December 2026 ([its result](accounts-on-firebase-emulator.md)).
 - How the database's copy on a phone is emptied at sign-out; where Firebase keeps a sign-in on the phone.
 - Any law, and Google's terms for Firebase themselves.

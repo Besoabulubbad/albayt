@@ -29,3 +29,10 @@ service-account*.json
 
 # The app's Firebase settings: put beside the Android app by a release or a trial, never committed
 app/android/google-services.json
+
+# The emulator's own made-up secrets, logs and exports (docs/research/accounts-on-firebase-emulator.md)
+.secret.local
+*-debug.log
+firebase/.trial/
+# The live's rules as the functions import them: made by `./gradlew :firebase:rules:toFunctions`
+firebase/functions/rules/

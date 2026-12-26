@@ -1,0 +1,193 @@
+/**
+ * The request to become a reciter, with its conversation and its answers (ADR 0054), from outside. Every step is
+ * the rules' `decideRequest`; what is kept, and for how long, is the functions'.
+ */
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { type Kind, type Person, Wire, address, allText, call, cast, clock, did, empty, everything, look } from "./world.ts";
+import { member, phoneGets, phoneReads, refusal, renew, said } from "./world.ts";
+
+let people: Record<Kind, Person | null>;
+const wire = new Wire();
+const person = (kind: Kind): Person => people[kind] as Person;
+const phones = new Map<string, string>();
+const DAY = 86_400_000;
+const FORM = { what: "جزء عمّ", seeking: "أن أقرأ لمن يستمع", riwayah: "حفص عن عاصم", before: "في المسجد", times: "بعد الفجر", zone: "Asia/Amman" };
+
+const ask = (as: Person, step: string, more: Record<string, unknown> = {}) =>
+  call("house", as.token, { ask: "request", step, ...more });
+const step = async (as: Person, name: string, more: Record<string, unknown> = {}): Promise<string> => {
+  const called = await ask(as, name, more);
+  assert.ok(called.result?.done, `${name}: ${JSON.stringify(called)}`);
+  return called.result.done.state as string;
+};
+const refusedStep = async (as: Person, name: string, more: Record<string, unknown> = {}): Promise<string> => {
+  const called = await ask(as, name, more);
+  assert.ok(called.result?.refused, `${name} was not refused: ${JSON.stringify(called)}`);
+  return called.result.refused;
+};
+/** Who was told since the last look, by the kinds of the cast, and that each was told the kind and nothing more. */
+const told = (): string[] =>
+  wire.take().map((message) => {
+    assert.deepEqual(Object.keys(message.data), ["kind"], "a message carries its kind and nothing else");
+    return `${phones.get(message.to.fid as string)}:${message.data.kind}`;
+  }).sort();
+
+async function withAPhone(who: Person, name: string): Promise<Person> {
+  const fid = address();
+  phones.set(fid, name);
+  await did("account", who.token, { ask: "phone", address: fid });
+  return who;
+}
+
+before(async () => {
+  await empty();
+  await wire.open();
+  people = await cast();
+  for (const kind of ["Member", "Reciter", "Moderator", "SeniorModerator", "Owner", "TopOwner"] as Kind[]) {
+    await withAPhone(person(kind), kind);
+  }
+  wire.take();
+});
+
+after(async () => {
+  await wire.close();
+  await empty();
+});
+
+test("a request is written, sent and talked over, and only its person and those who answer are told and read it", async () => {
+  const asker = await withAPhone(await member(), "asker");
+  wire.take();
+  assert.equal(await step(asker, "Start", { form: FORM }), "BeingWritten");
+  assert.deepEqual(told(), [], "a request being written is told to nobody");
+  assert.equal(await refusedStep(asker, "Start"), "OneAtATime");
+  // Still being written: its person's alone, for the functions and for the database's rules.
+  assert.equal(await refusedStep(person("Owner"), "Write", { person: asker.id, text: "سلام" }), "NotSent");
+  assert.equal(await phoneReads(`requests/${asker.id}`, person("Owner").token), 403);
+  assert.equal(await refusedStep(asker, "Write", { text: "سلام" }), "NotSent");
+
+  assert.equal(await step(asker, "Send", { form: { ...FORM, times: "بعد العشاء" } }), "Sent");
+  assert.deepEqual(told(), ["Owner:request", "SeniorModerator:request", "TopOwner:request"]);
+  assert.equal(await refusedStep(asker, "Send"), "AlreadySo");
+  const kept = (await phoneGets(`requests/${asker.id}`, person("SeniorModerator").token)) as Record<string, unknown>;
+  assert.deepEqual(kept.form, { ...FORM, times: "بعد العشاء" });
+  assert.equal(kept.state, "Sent");
+
+  // The conversation: text, either side, each told only that there is a message.
+  assert.equal(await step(asker, "Write", { text: "  السلام عليكم  " }), "InConversation");
+  assert.deepEqual(told(), ["Owner:request", "SeniorModerator:request", "TopOwner:request"]);
+  assert.equal(await step(person("SeniorModerator"), "Write", { person: asker.id, text: "وعليكم السلام" }), "InConversation");
+  assert.deepEqual(told(), ["asker:request"]);
+  const lines = [...(await everything()).entries()].filter(([path]) => path.startsWith(`requests/${asker.id}/said/`));
+  assert.deepEqual(lines.map(([, line]) => [line.side, line.text]).sort(), [["answer", "وعليكم السلام"], ["person", "السلام عليكم"]]);
+  // A line names a side and never a person: nothing is left to take out when an account is deleted.
+  for (const [, line] of lines) assert.deepEqual(Object.keys(line).sort(), ["at", "side", "text"]);
+
+  // Everyone else is refused everything, whatever the state, by the functions as by the rules of the database.
+  for (const kind of ["Member", "Reciter", "Moderator"] as Kind[]) {
+    for (const each of ["Write", "Accept", "Decline", "OpenRoom", "CloseRoom", "EnterRoom", "TakeBack", "Send"]) {
+      assert.equal(await refusedStep(person(kind), each, { person: asker.id, text: "x" }), "NotYours", `${kind} ${each}`);
+    }
+    assert.equal(await phoneReads(`requests/${asker.id}`, person(kind).token), 403);
+  }
+  assert.equal((await ask(asker, "Read")).error?.status, "INVALID_ARGUMENT", "reading is the database's own");
+  assert.equal((await ask(asker, "Write", { text: "   " })).error?.status, "INVALID_ARGUMENT");
+  assert.equal((await ask(asker, "Write", { text: "x".repeat(1001) })).error?.status, "INVALID_ARGUMENT");
+  assert.equal((await ask(asker, "Start", { form: { what: 5 } })).error?.status, "INVALID_ARGUMENT");
+  assert.equal((await call("house", null, { ask: "request", step: "Start" })).error?.message, "NeedsAccount");
+
+  // The room is opened and closed by those who answer, and entered by them and the person alone.
+  assert.equal(await refusedStep(asker, "OpenRoom"), "OnlyThoseWhoAnswer");
+  assert.equal(await refusedStep(asker, "EnterRoom"), "RoomClosed");
+  await step(person("Owner"), "OpenRoom", { person: asker.id });
+  assert.deepEqual(told(), ["asker:request"]);
+  assert.equal(await refusedStep(person("TopOwner"), "OpenRoom", { person: asker.id }), "AlreadySo");
+  await step(asker, "EnterRoom");
+  await step(person("SeniorModerator"), "EnterRoom", { person: asker.id });
+  assert.equal(await refusedStep(person("Moderator"), "EnterRoom", { person: asker.id }), "NotYours");
+  await step(person("TopOwner"), "CloseRoom", { person: asker.id });
+  told();
+
+  // Accepted: the role is given through the rule that gives any role, so it is in the record of changes.
+  assert.equal(await step(person("SeniorModerator"), "Accept", { person: asker.id }), "Accepted");
+  assert.equal(((await look(`accounts/${asker.id}`)) as { role: string }).role, "Reciter");
+  assert.equal(said((await renew(asker)) as string).role, "Reciter");
+  assert.deepEqual(told(), ["asker:request", "asker:role"]);
+  const record = (await did("house", person("Owner").token, { ask: "record" })).lines as Record<string, unknown>[];
+  assert.deepEqual(
+    [record[0].by, record[0].of, record[0].from, record[0].to],
+    [person("SeniorModerator").id, asker.id, "Member", "Reciter"],
+  );
+  assert.equal(await refusedStep(person("Owner"), "Decline", { person: asker.id }), "Over");
+  assert.equal(await refusedStep(asker, "Start"), "HoldsARole", "only a member asks");
+});
+
+test("a decline carries its sentence, and asking again waits a week", async () => {
+  const asker = await withAPhone(await member(), "second");
+  const now = Date.now();
+  await step(asker, "Start", { form: FORM });
+  await step(asker, "Send");
+  told();
+  assert.equal(await step(person("Owner"), "Decline", { person: asker.id, text: "ليس الآن", trial: { now } }), "Declined");
+  assert.deepEqual(told(), ["second:request"]);
+  const kept = (await phoneGets(`requests/${asker.id}`, asker.token)) as Record<string, unknown>;
+  assert.equal(kept.sentence, "ليس الآن");
+  assert.equal(((await look(`accounts/${asker.id}`)) as { role: string }).role, "Member");
+  assert.equal(await refusedStep(asker, "Start", { trial: { now: now + 7 * DAY - 1 } }), "NotYet");
+  assert.equal(await refusedStep(asker, "Write", { text: "لماذا" }), "Over");
+  assert.equal(await step(asker, "Start", { form: FORM, trial: { now: now + 7 * DAY } }), "BeingWritten");
+});
+
+test("a request taken back is deleted at once, with its conversation", async () => {
+  const asker = await withAPhone(await member({ fullName: "Takes It Back" }), "third");
+  await step(asker, "Start", { form: { ...FORM, what: "نصّ يُحذف" } });
+  await step(asker, "Send");
+  await step(asker, "Write", { text: "سطر يُحذف" });
+  await step(person("Owner"), "Write", { person: asker.id, text: "ردّ يُحذف" });
+  told();
+  assert.equal(await step(asker, "TakeBack"), "TakenBack");
+  assert.deepEqual(told(), ["Owner:request", "SeniorModerator:request", "TopOwner:request"]);
+  const text = await allText();
+  for (const gone of [`requests/${asker.id}`, "نصّ يُحذف", "سطر يُحذف", "ردّ يُحذف"]) {
+    assert.ok(!text.includes(gone), `${gone} is still kept`);
+  }
+  assert.equal(await refusedStep(person("Owner"), "Write", { person: asker.id, text: "x" }), "NoRequest");
+  // At once after taking one back, another may be begun.
+  assert.equal(await step(asker, "Start"), "BeingWritten");
+  // One never sent leaves without a word to anyone.
+  assert.equal(await step(asker, "TakeBack"), "TakenBack");
+  assert.deepEqual(told(), []);
+});
+
+test("a request that was answered is kept thirty days, and then nothing of it is", async () => {
+  const asker = await member();
+  const now = Date.now();
+  await step(asker, "Start", { form: FORM });
+  await step(asker, "Send");
+  await step(asker, "Write", { text: "سطر" });
+  await step(person("Owner"), "Decline", { person: asker.id, trial: { now } });
+  await clock("sweep", now + 30 * DAY - 1);
+  assert.ok(await look(`requests/${asker.id}`), "kept so that the person can read why");
+  assert.ok([...(await everything()).keys()].some((path) => path.startsWith(`requests/${asker.id}/said/`)));
+  const swept = await clock("sweep", now + 30 * DAY);
+  assert.ok(swept.requests >= 1);
+  assert.ok(![...(await everything()).keys()].some((path) => path.startsWith(`requests/${asker.id}`)));
+  // An open request is not swept, however old.
+  const open = await member();
+  await step(open, "Start");
+  await step(open, "Send", { trial: { now: now - 400 * DAY } });
+  await clock("sweep", now + 31 * DAY);
+  assert.ok(await look(`requests/${open.id}`));
+});
+
+test("nobody answers their own request, and a role the rule of roles would not give is not given by accepting", async () => {
+  // A «مشرف أول» who was a member when they asked: once they hold a role, accepting gives nothing new.
+  const asker = await member();
+  await step(asker, "Start");
+  await step(asker, "Send");
+  assert.equal(await refusedStep(asker, "Accept"), "OnlyThoseWhoAnswer");
+  await did("house", person("Owner").token, { ask: "give", of: asker.id, to: "Reciter" });
+  const called = await ask(person("Owner"), "Accept", { person: asker.id });
+  assert.deepEqual([called.result?.refused, called.result?.why], ["RoleNotGiven", "AlreadySo"]);
+  assert.equal(((await look(`requests/${asker.id}`)) as { state: string }).state, "Sent", "a refusal changes nothing");
+});

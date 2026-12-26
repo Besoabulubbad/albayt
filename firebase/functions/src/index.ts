@@ -6,6 +6,7 @@
  *   firebase functions:secrets:set QF_CLIENT_SECRET
  * The region is chosen with the project in Phase 7 (default until then).
  */
+import { createRequire } from "node:module";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { logger } from "firebase-functions/v2";
 import { defineSecret, defineString } from "firebase-functions/params";
@@ -120,3 +121,25 @@ export const announceUpdate = onCall({ maxInstances: 1, timeoutSeconds: 180 }, a
   return { sent };
 });
 
+
+/**
+ * Accounts and roles (ADR 0054): TRIED IN THE EMULATOR ONLY. Outside the emulator suite nothing below is made, and
+ * their code is not even loaded: `npm run build` leaves `src/accounts` out, so no deploy can carry these functions,
+ * ask for the voice server's secrets or make the scheduled job, and a deploy of the functions above needs nothing
+ * of them (`test/guard.test.ts`). Lifting this is the owner's yes to deploying them
+ * (docs/research/accounts-on-firebase-emulator.md, "What the yes is asked for").
+ */
+interface AccountsFunctions {
+  accountsFunctions: (inEmulator: boolean) => Record<"account" | "house" | "voicePass" | "tick" | "trialClock", unknown>;
+}
+// Loaded by `require`, which the build of today's functions does not follow into `src/accounts`, and which, unlike
+// an awaited import, the emulator can load. Node 22 requires an ES module as it would import it.
+const accounts =
+  process.env.FUNCTIONS_EMULATOR === "true"
+    ? (createRequire(import.meta.url)("./accounts/functions.js") as AccountsFunctions).accountsFunctions(true)
+    : undefined;
+export const account = accounts?.account;
+export const house = accounts?.house;
+export const voicePass = accounts?.voicePass;
+export const tick = accounts?.tick;
+export const trialClock = accounts?.trialClock;
