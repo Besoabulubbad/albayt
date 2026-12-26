@@ -181,6 +181,14 @@ class UpdateCheckWorkerTest {
     }
 
     @Test
+    fun the_new_versions_first_check_leaves_the_notice_that_the_update_is_done() {
+        // Android has replaced the app, and the new version has said so. Its check finds nothing newer, as it must.
+        notifications.done(AppVersion(1000, "0.1.0"))
+        check(CheckOutcome.UpToDate, UpdateState.UpToDate)
+        assertEquals("اكتمل تحديث البيت", shown.allNotifications.single().title())
+    }
+
+    @Test
     fun a_place_that_cannot_be_reached_is_asked_again_later() {
         assertEquals(ListenableWorker.Result.retry(), check(CheckOutcome.Unreachable, UpdateState.UpToDate))
         assertTrue(shown.allNotifications.isEmpty())

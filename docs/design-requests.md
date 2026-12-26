@@ -20,7 +20,7 @@ The update's row and its notification say «الإصدار ١٫١. يُغلق ا
 
 **Please say** what the row and the notification should promise when the app cannot open itself: for example «الإصدار ١٫١. يُغلق البيت أثناء التثبيت ، ثم افتحه.»
 
-*Meanwhile:* the words promise only what happens on every phone: «الإصدار ١٫١. يُغلق البيت أثناء التثبيت.» And since 24 December 2026 the new version says that the update is done, in the update's notification: «اكتمل تحديث البيت», «الإصدار ١٫١ ، اضغط لتفتح البيت.»; a tap opens the app.
+*Meanwhile:* the words promise only what happens on every phone: «الإصدار ١٫١. يُغلق البيت أثناء التثبيت.» And since 24 December 2026 the new version says that the update is done, in the update's notification: «اكتمل تحديث البيت», «الإصدار ١٫١ ، اضغط لتفتح البيت.»; a tap opens the app. It stays until the person taps it, swipes it away or opens the app (26 December 2026).
 
 #### 2. The required update when its download stops
 

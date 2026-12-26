@@ -48,7 +48,8 @@ internal class UpdateCheckWorker(
         CheckOutcome.Unreachable -> Result.retry()
         // Told once: a version the app already knew of, from here or from a check while it was open, is not new.
         CheckOutcome.Known -> Result.success()
-        // The app is updated: what the notification said of the version before is over.
+        // Nothing is on offer: what the notification said of a version is over. If it says that the update is
+        // done, it stays; this check may be the new version's first, in the second it started.
         CheckOutcome.UpToDate -> {
             notifications.clear()
             Result.success()

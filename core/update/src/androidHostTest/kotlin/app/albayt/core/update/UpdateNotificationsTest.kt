@@ -52,7 +52,16 @@ class UpdateNotificationsTest {
         assertEquals("الإصدار ٠٫١٫١ ، اضغط لتفتح البيت.", notification.text())
         assertEquals(emptyList(), notification.buttons())
         assertFalse(notification.ongoing())
-        assertNotNull(notification.contentIntent, "a tap opens the app")
+
+        // A tap opens the app, as the launcher does, from outside any screen; and the notice goes with the tap.
+        val tap = shadowOf(notification.contentIntent)
+        assertTrue(tap.isActivity)
+        assertTrue(tap.isImmutable)
+        assertEquals(ComponentName(context, Screen::class.java), tap.savedIntent.component)
+        assertEquals(Intent.ACTION_MAIN, tap.savedIntent.action)
+        assertTrue(tap.savedIntent.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+        assertFalse(tap.savedIntent.hasExtra(UpdateNotifications.EXTRA_INSTALL), "nothing is installed again")
+        assertTrue(notification.flags and Notification.FLAG_AUTO_CANCEL != 0)
 
         // Not while the person is in the app, and not when they do not allow notifications.
         notifications.appInFront()
@@ -61,6 +70,29 @@ class UpdateNotificationsTest {
         notifications.appLeft()
         shown.setNotificationsEnabled(false)
         notifications.done(AppVersion(1001, "0.1.1"))
+        assertEquals(0, shown.size())
+    }
+
+    @Test
+    fun the_notice_that_an_update_is_done_stays_when_nothing_is_on_offer_any_more() {
+        notifications.done(AppVersion(1001, "0.1.1"))
+        notifications.clear()
+        assertEquals("اكتمل تحديث البيت", shown.allNotifications.single().title())
+
+        // A later process did not say it, and leaves it too: the notification itself is asked what it says.
+        UpdateNotifications(context).clear()
+        assertEquals("اكتمل تحديث البيت", shown.allNotifications.single().title())
+
+        // A newer version found takes its place, and that goes as before once nothing is on offer.
+        show(UpdateState.Available(testRelease(code = 1002), required = false))
+        notifications.clear()
+        assertEquals(0, shown.size())
+    }
+
+    @Test
+    fun the_notice_that_an_update_is_done_goes_when_the_app_comes_to_the_front() {
+        notifications.done(AppVersion(1001, "0.1.1"))
+        notifications.appInFront()
         assertEquals(0, shown.size())
     }
 

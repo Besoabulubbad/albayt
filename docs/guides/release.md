@@ -69,9 +69,10 @@ A version that has reached the earlier place is never deleted and never taken ba
 1. builds the same code as a release one patch older, signed with the real key, and told to ask the candidate's own `latest.json` instead of the newest version's;
 2. removes the app from the emulator and installs that older build;
 3. updates it as a person does (`tooling/release/update-flow.yaml`): from the row in الإعدادات, «حدّث», the download, «ثبّت», the sheet before Android's question, Android's own page for the permission, its question «هل المطلوب تحديث هذا التطبيق؟», and, when Play Protect has not seen the file, its scan;
-4. fails unless the emulator ends on the candidate: "The emulator updated itself to 0.1.1."
+4. fails unless the emulator ends on the candidate: "The emulator updated itself to 0.1.1.";
+5. tries the notice of a finished update (`tooling/release/notice.sh`): the app is left, the candidate's published file is installed over itself so that the app stays closed, and the candidate must say «اكتمل تحديث البيت» with its own number and open on a tap. It fails with "AFTER AN UPDATE THE NOTICE WAS NOT THERE".
 
-The whole trial takes about a minute and a half. It refuses to run against anything but an emulator: it removes the app, and with it everything the app kept.
+The whole trial takes about two minutes. It refuses to run against anything but an emulator: it removes the app, and with it everything the app kept.
 
 - `--early` tries the switch itself: the older build asks the published place as everyone does, and finds the candidate only in the earlier place. The flow first checks that nothing is offered, then turns on «النسخ المبكرة», and the update goes as above. It is run when the switch or the rule behind it changes, before the candidate is promoted for everyone.
 - `--by-hand` installs the older build and stops; the update is done by hand, and `--ended` then says whether it ended on the candidate. A required update locks the app, so it is tried this way.
@@ -80,7 +81,10 @@ The whole trial takes about a minute and a half. It refuses to run against anyth
 What the trials showed, to know what to expect:
 
 - A build one patch below the first version is below the lowest allowed, so it shows the required update (U4). Later candidates are tried as ordinary updates.
-- On Android 17 the system opens the app again by itself when the install ends. On the owner's Samsung phone it stayed closed.
+- On Android 17 the system opens the app again by itself when the install ends, if the app was on screen. On the owner's Samsung phone it stayed closed, and so it does on Android 17 when the app was not on screen: there the notice of a finished update is the way back, which is why the trial's fifth step leaves the app first.
+- Android tells the new version that it replaced the old one in the same way after the app's own update and after `adb install -r`: in both, the log shows the process started for `UpdatedReceiver`. So the fifth step needs no second update and no key, and `notice.sh v0.15.1` can be run by itself on an emulator that is on that version.
+- The check twice a day runs in the second the new version starts, when it has fallen due. On 26 December 2026 that took the notice away six tenths of a second after it went up (0.15.0 over 0.14.1, the phone's clock moved on thirteen hours); the notice now stays (docs/specs/screens/shell.md, "After the install"). The trial does not move the clock: `UpdatedReceiverTest` holds this.
+- Android takes away every notification of an app as it replaces it, and nothing orders that before the new version's notice. On a quiet emulator it came 40 to 230 thousandths of a second before the notice, in 17 updates of 17. With the emulator's processors kept busy it came a hundredth of a second after the notice once in 16 updates (0.15.0 over 0.14.1) and took it, and once in the same thousandth. So the new version looks at its notice once more, three seconds on, and puts it back (`UpdatedReceiverTest`).
 - GitHub needs up to a minute and a half before it serves a release that was just published, promoted or changed. A check made in that minute says «تعذّر الفحص»; the flow asks again until the version is found.
 - Play Protect offers to scan a file the first time it sees it, and not again.
 
