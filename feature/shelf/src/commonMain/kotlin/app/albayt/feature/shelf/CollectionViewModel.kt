@@ -89,7 +89,7 @@ class CollectionViewModel(
             is CollectionIntent.VerseMenu -> setState { copy(verseMenu = intent.key) }
             is CollectionIntent.Move -> {
                 setState { copy(verseMenu = null) }
-                launch { shelf.move(id, intent.key, intent.down) }
+                write { shelf.move(id, intent.key, intent.down) }
             }
             is CollectionIntent.AskRemove -> setState { copy(verseMenu = null, removing = intent.key) }
             is CollectionIntent.AnswerRemove -> answerRemove(intent.remove)
@@ -187,13 +187,13 @@ class CollectionViewModel(
     /** «احذف»: the collection goes, and its page closes when it is seen to be gone. */
     private fun answerDelete(delete: Boolean) {
         setState { copy(deleting = false) }
-        if (delete) launch { shelf.delete(id) }
+        if (delete) write { shelf.delete(id) }
     }
 
     private fun answerRemove(remove: Boolean) {
         val key: AyahKey? = currentState.removing
         setState { copy(removing = null) }
-        if (remove && key != null) launch { shelf.remove(id, key) }
+        if (remove && key != null) write { shelf.remove(id, key) }
     }
 
     /** The name as the field keeps it: no longer than a name may be, and said to be taken when another has it. */
@@ -209,7 +209,7 @@ class CollectionViewModel(
     /** «احفظ»: the collection takes the name. A name taken meanwhile keeps the sheet, and says so. */
     private fun nameDone() {
         val name = currentState.renaming?.takeIf { it.usable } ?: return
-        launch {
+        write {
             if (shelf.rename(id, name.text)) {
                 setState { copy(renaming = null) }
             } else {

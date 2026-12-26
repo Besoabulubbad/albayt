@@ -29,13 +29,13 @@ class AppearanceSettingsViewModel(private val settings: AppSettings, private val
             is AppearanceSettingsIntent.ChooseAppearance -> {
                 val changed = intent.appearance != currentState.look?.appearance
                 analytics.counted(Setting.Theme, intent.appearance.code(), changed)
-                launch { settings.setAppearance(intent.appearance) }
+                write { settings.setAppearance(intent.appearance) }
             }
             is AppearanceSettingsIntent.ChooseTextStep -> {
                 val step = intent.index.coerceIn(TextSteps.indices)
                 val changed = TextSteps[step] != currentState.look?.textScale
                 analytics.counted(Setting.TextSize, TEXT_SIZES[step], changed)
-                launch { settings.setTextScale(TextSteps[step]) }
+                write { settings.setTextScale(TextSteps[step]) }
             }
         }
     }
@@ -54,7 +54,7 @@ class TextFormSettingsViewModel(private val settings: AppSettings, private val a
             TextFormSettingsIntent.Back -> sendEffect(SettingsPageEffect.Back)
             is TextFormSettingsIntent.Choose -> {
                 analytics.counted(Setting.TextForm, intent.form.code(), changed = intent.form != currentState.form)
-                launch { settings.setTextForm(intent.form) }
+                write { settings.setTextForm(intent.form) }
             }
         }
     }
@@ -79,7 +79,7 @@ class MoonSettingsViewModel(
             MoonSettingsIntent.OpenReminders -> sendEffect(SettingsPageEffect.OpenMoonReminders)
             is MoonSettingsIntent.ChooseMonthCount -> {
                 analytics.counted(Setting.MonthStart, intent.count.code(), changed = intent.count != currentState.count)
-                launch { month.choose(intent.count) }
+                write { month.choose(intent.count) }
             }
         }
     }

@@ -27,7 +27,7 @@ class WhatWeKeepViewModel(private val usage: UsageCounting, updates: AppUpdates,
         when (intent) {
             WhatWeKeepIntent.Back -> sendEffect(WhatWeKeepEffect.Back)
             // Turning it off stops the counting at once and forgets what this phone sent before (ADR 0039).
-            is WhatWeKeepIntent.Count -> launch { usage.set(intent.on) }
+            is WhatWeKeepIntent.Count -> write { usage.set(intent.on) }
         }
     }
 }

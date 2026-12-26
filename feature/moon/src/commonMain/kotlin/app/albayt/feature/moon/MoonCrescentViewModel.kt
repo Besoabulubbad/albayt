@@ -40,7 +40,7 @@ class MoonCrescentViewModel(
         when (intent) {
             MoonCrescentIntent.Back -> sendEffect(MoonPageEffect.Back)
             is MoonCrescentIntent.Remind ->
-                launch { reminding.set(MoonReminderKind.Crescent, intent.on) }
+                write { reminding.set(MoonReminderKind.Crescent, intent.on) }
         }
     }
 }
@@ -92,7 +92,7 @@ class MoonMomentsViewModel(
 
     private fun ring(bell: MoonMomentsIntent.Bell) {
         val at = currentState.bells[bell.key] ?: return
-        launch {
+        write {
             if (bell.on) {
                 reminding.choose(ChosenMoment(bell.key, at, bell.title, bell.text))
             } else {

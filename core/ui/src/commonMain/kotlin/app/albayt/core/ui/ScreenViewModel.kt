@@ -9,7 +9,9 @@ import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.common.Problems
 import app.albayt.core.common.underNet
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,7 +19,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Marker for a screen's immutable state (`XxxUiState`). */
 interface UiState
@@ -85,6 +89,34 @@ abstract class ScreenViewModel<S : UiState, I : UiIntent, E : UiEffect>(initial:
      */
     protected fun launch(twiceIsSafe: Boolean = false, work: suspend () -> Unit): Job = viewModelScope.launch {
         underNet(twiceIsSafe, work)?.let(::failed)
+    }
+
+    /**
+     * Starts [work] that changes what the person keeps, under the same net: a mark, a collection, a note, a
+     * setting, the place read, a reminder, something asked to be downloaded or deleted (docs/specs/errors.md, "A
+     * write outlives its page"). It is the only way a screen's ViewModel starts such work (Konsist checks it).
+     *
+     * - **It outlives the page.** It begins at the press and is done to its end, also when the page closes before
+     *   it has begun on its own thread: closing a page ends what the page reads, never what the person asked to be
+     *   kept. With [launch] a press on Back straight after the choice took the write with the page, and the choice
+     *   was lost with nothing said.
+     * - **It is done once.** It is never tried a second time by itself: a write made twice is a second write.
+     * - **Its failure is told to whoever is there to hear it:** to this screen ([failed]) while its page stands; and
+     *   when the page is gone, by the app's shell over the page in front ([Problems.unanswered]).
+     *
+     * Never for a read or a search: those end with their page, as [launch] ends them. What [work] does to this
+     * screen's state after its page has gone is seen by nobody, and harms nothing.
+     */
+    protected fun write(work: suspend () -> Unit): Job {
+        val page = viewModelScope
+        // Begun where the press is handled, before anything can close the page: not queued behind it.
+        return page.launch(start = CoroutineStart.UNDISPATCHED) {
+            withContext(NonCancellable) {
+                val cause = underNet(work = work) ?: return@withContext
+                // The page answers while it stands; when it is gone, the shell says it over the page in front.
+                if (page.isActive) failed(cause) else Problems.unanswered(cause)
+            }
+        }
     }
 
     /**

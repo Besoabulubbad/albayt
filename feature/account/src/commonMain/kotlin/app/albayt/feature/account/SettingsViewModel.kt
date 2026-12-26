@@ -119,13 +119,17 @@ class SettingsViewModel(
             SettingsIntent.OpenRadio -> sendEffect(SettingsEffect.Open(RadioSettingsKey))
             SettingsIntent.OpenWhatWeKeep -> sendEffect(SettingsEffect.Open(WhatWeKeepKey))
             SettingsIntent.CheckNow -> launch { updates.check() }
-            is SettingsIntent.ChooseEarlyVersions -> launch {
+            is SettingsIntent.ChooseEarlyVersions -> {
                 val value = if (intent.on) SettingValue.On else SettingValue.Off
                 analytics.counted(Setting.EarlyVersions, value, changed = intent.on != currentState.earlyVersions)
-                settings.setEarlyVersions(intent.on)
-                // Asked at once: turned on, it finds what the earlier place has; turned off, what was heard of
-                // only there is taken back.
-                updates.check()
+                // The choice is kept though the page closes; asking for an update with it ends with the page.
+                val kept = write { settings.setEarlyVersions(intent.on) }
+                launch {
+                    kept.join()
+                    // Asked at once: turned on, it finds what the earlier place has; turned off, what was heard of
+                    // only there is taken back.
+                    updates.check()
+                }
             }
             SettingsIntent.Download -> sendEffect(SettingsEffect.Download)
             SettingsIntent.Install -> sendEffect(SettingsEffect.Install)
