@@ -53,9 +53,9 @@ class LiveAct(val label: String, val onClick: () -> Unit, val icon: AppIcon? = n
 /**
  * The live's card (the board's `.lcard`; W2, W2c, W2d): a `surface` card of radius `card`, 12 inside.
  *
- * - **Its head** is one line: [reciter] in `meta` at the start («القارئ: …»), and at the end how many listen,
- *   [listeners] in `label` after the icon of people. A screen reader hears the count as [listenersSaid], which says
- *   what the number counts.
+ * - **Its head** is one line: [reciter] in `meta` at the start («القارئ: …»; null for a reciter who has chosen no
+ *   name, and the place is then empty), and at the end how many listen, [listeners] in `label` after the icon of
+ *   people. A screen reader hears the count as [listenersSaid], which says what the number counts.
  * - **[title]** in `subhead`, 8 under the head, then [line] in `meta`: what was announced (W2), or what is heard now
  *   (W2d). [lineOnAir], the four bars of a sound stand after the line, as W2d draws them: something is heard.
  * - **Under a hairline, its ways in:** [listen] as an outlined button that keeps its own width, with its icon, and
@@ -67,7 +67,7 @@ class LiveAct(val label: String, val onClick: () -> Unit, val icon: AppIcon? = n
  */
 @Composable
 fun LiveCard(
-    reciter: String,
+    reciter: String?,
     title: String,
     modifier: Modifier = Modifier,
     line: String? = null,
@@ -91,7 +91,7 @@ fun LiveCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 BasicText(
-                    reciter,
+                    reciter.orEmpty(),
                     style = AppTheme.text.meta.copy(color = colors.textMuted),
                     modifier = Modifier.weight(1f),
                 )
@@ -196,16 +196,13 @@ fun ChoiceButton(
 /**
  * The card of a live that is to come (the board's W2b, «البث القادم»): a `surface` card with [title] in `subhead`,
  * [line] in `meta` (when, how long from now, and who recites), and 10 under them whatever the caller puts in
- * [action]: the choice «ذكّرني» ([ChoiceButton]). [note], in `meta` and in `text`, stands under the button when
- * something about the choice must be said (the phone does not let the app notify). A screen reader hears the title
- * as a heading, then the line.
+ * [action]: the choice «ذكّرني» ([ChoiceButton]). A screen reader hears the title as a heading, then the line.
  */
 @Composable
 fun ComingLiveCard(
     title: String,
     line: String,
     modifier: Modifier = Modifier,
-    note: String? = null,
     action: (@Composable () -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
@@ -224,13 +221,6 @@ fun ComingLiveCard(
         if (action != null) {
             Spacer(Modifier.height(Space.s10))
             action()
-        }
-        if (note != null) {
-            BasicText(
-                note,
-                style = AppTheme.text.meta.copy(color = colors.text),
-                modifier = Modifier.padding(top = Space.s8),
-            )
         }
     }
 }

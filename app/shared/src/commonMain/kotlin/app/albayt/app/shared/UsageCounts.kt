@@ -44,6 +44,7 @@ import app.albayt.core.navigation.HousePersonKey
 import app.albayt.core.navigation.HouseRecordKey
 import app.albayt.core.navigation.HouseRequestKey
 import app.albayt.core.navigation.HouseRequestsKey
+import app.albayt.core.navigation.LiveScheduleKey
 import app.albayt.core.navigation.MoonCrescentKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.MoonMomentsKey
@@ -121,6 +122,8 @@ internal fun screenName(key: AppNavKey): ScreenName? = when (key) {
     RadioKey -> ScreenName.Radio
     // The radio's page with the sheet of its settings open over it: the same screen, reached from الإعدادات.
     RadioSettingsKey -> ScreenName.Radio
+    // «مواعيد البث», the page «الكل» opens from ذِكر's live part (tracking plan v3.18).
+    LiveScheduleKey -> ScreenName.LiveSchedule
 }
 
 /**

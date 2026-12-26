@@ -51,9 +51,9 @@ import app.albayt.core.testing.SnapshotCase
 internal val liveSnapshots = listOf(
     // W2: a live on air, with its two ways in; and the same card with no way in yet, its line in their place.
     SnapshotCase("liveCard", fullMatrix = true) { LiveCardsSheet() },
-    // W2d: what is heard of it from the card; and the card with neither a line nor a way in.
+    // W2d: what is heard of it from the card; and a card whose reciter has no name, with no line and no way in.
     SnapshotCase("liveCardListening", fullMatrix = true) { LiveCardListeningSheet() },
-    // W2b: the live to come, with «ذكّرني» off, on, busy, and with the line for a phone that may not notify.
+    // W2b: the live to come, with «ذكّرني» off, on and busy, with a long title, and with no choice to make.
     SnapshotCase("liveComing", fullMatrix = true) { ComingSheet() },
     // W2 and W2b: a section's head with the pill at its end, and the rows of a schedule with their bells.
     SnapshotCase("liveSchedule", fullMatrix = true) { ScheduleSheet() },
@@ -128,7 +128,7 @@ private fun LiveCardListeningSheet() = Column(verticalArrangement = Arrangement.
         listen = LiveAct("أوقف", noop, AppIcon.Stop),
         join = LiveAct("افتح البث", noop),
     )
-    LiveCard(reciter = RECITER, title = TITLE, modifier = sides)
+    LiveCard(reciter = null, title = TITLE, modifier = sides, listeners = "٠", listenersSaid = "لا أحد يستمع الآن")
 }
 
 @Composable
@@ -139,12 +139,10 @@ private fun ComingSheet() = Column(verticalArrangement = Arrangement.spacedBy(Sp
     ComingLiveCard(TITLE, line, sides) {
         ChoiceButton(REMIND, on = false, onClick = noop, icon = AppIcon.Reminders, enabled = false)
     }
-    ComingLiveCard(
-        LONG_TITLE,
-        "اليوم ٨:٢٠ م ، القارئ: عبد الرحمن بن عبد العزيز الأول",
-        sides,
-        note = "الإشعارات مغلقة لتطبيق البيت في إعدادات الهاتف ، فلن يصلك التذكير.",
-    ) { ChoiceButton(REMINDED, on = true, onClick = noop, undoes = UNDO) }
+    ComingLiveCard(LONG_TITLE, "اليوم ٨:٢٠ م ، يبدأ بعد قليل ، القارئ: عبد الرحمن بن عبد العزيز الأول", sides) {
+        ChoiceButton(REMINDED, on = true, onClick = noop, undoes = UNDO)
+    }
+    ComingLiveCard(TITLE, "لم يبدأ بعد", sides)
 }
 
 @Composable
@@ -203,6 +201,7 @@ private fun NoticesSheet() = Column(verticalArrangement = Arrangement.spacedBy(S
     NoticeCard("لا نعرف مواعيد البث دون اتصال", "نعرضها حين يعود الاتصال.", sides, "أعد المحاولة", noop)
     NoticeCard("تعذّرت معرفة مواعيد البث", "الخدمة لا تستجيب الآن ، حاول بعد قليل.", sides, "أعد المحاولة", noop)
     NoticeCard("لا بث الآن", "لم يُعلن عن بث قادم بعد.", sides)
+    NoticeCard("الإشعارات متوقفة في إعدادات الهاتف.", "لن يصلك تذكير البث حتى تسمح بها.", sides, "افتح الإعدادات", noop)
 }
 
 @Composable

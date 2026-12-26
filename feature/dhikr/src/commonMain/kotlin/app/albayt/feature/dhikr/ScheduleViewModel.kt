@@ -1,0 +1,215 @@
+package app.albayt.feature.dhikr
+
+import app.albayt.core.analytics.Analytics
+import app.albayt.core.analytics.AnalyticsEvent
+import app.albayt.core.analytics.ScreenName
+import app.albayt.core.analytics.ScreenStateCode
+import app.albayt.core.common.AppClock
+import app.albayt.core.common.Cause
+import app.albayt.core.common.Problem
+import app.albayt.core.domain.Radio
+import app.albayt.core.live.LiveId
+import app.albayt.core.live.Phase
+import app.albayt.core.live.Portion
+import app.albayt.core.realtime.Answer
+import app.albayt.core.realtime.LiveCard
+import app.albayt.core.realtime.Schedule
+import app.albayt.core.realtime.ScheduleRefusal
+import app.albayt.core.realtime.ScheduleState
+import app.albayt.core.ui.ScreenViewModel
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
+
+/**
+ * The live's part of ذِكر, and the page of every live («الكل»), over the seam's schedule (design v10 W2, W2b, W2c,
+ * E3, X1; docs/specs/realtime.md, "The schedule"). One ViewModel serves both: they show the same schedule, cut two
+ * ways, and a reminder asked on one is on the other at once.
+ *
+ * - **It shows what the schedule says, and never more.** A build with no service is told "not here", and nothing of
+ *   a live is drawn. A schedule that cannot be known is said with its cause; what was last known is not shown in
+ *   its place, since a live that was on air then may be over now.
+ * - **On air** is a live the rules call running: reciting, in a break, or waiting for a reciter who dropped. A live
+ *   that ended and keeps its chat is neither on air nor to come, and is not listed: its page comes with the live's
+ *   own screens.
+ * - **The schedule is asked again whenever the page comes on screen** (the map of stage 5, point 42), and the
+ *   lines' "today" and "in nine hours" are counted from that moment, and again each minute while the page stands.
+ * - **«ذكّرني» is the service's to keep:** the bell and the button follow the schedule, not the press. Where the
+ *   phone does not let the app notify, turning one on asks first (X1): «اسمح» keeps the reminder and opens the
+ *   phone's own question; «ليس الآن» keeps nothing. One choice at a time for a live.
+ * - **A refusal is said in its own words,** and a failure in its cause's, with «أعد المحاولة» where that can help.
+ *
+ * Counted (tracking plan): `live_remind` with `on`, when a choice was kept; and the dead end of [screen], `offline`
+ * or `error` while the schedule cannot be known and, on the page of every live, `empty` when it holds none, each
+ * once in a visit. Never which live, who recites or when.
+ */
+class ScheduleViewModel(
+    private val schedule: Schedule,
+    private val radio: Radio,
+    private val clock: AppClock,
+    private val analytics: Analytics,
+    /** The screen whose dead ends these are: ذِكر, or the page of every live. */
+    private val screen: ScreenName,
+) : ScreenViewModel<ScheduleUiState, ScheduleIntent, ScheduleEffect>(ScheduleUiState(part = quick(schedule.state.value))) {
+
+    /** The last choice that was not kept: what «أعد المحاولة» asks again. */
+    private var asked: Pair<LiveId, Boolean>? = null
+    private var failures = 0
+    private val deadEnds = HashSet<ScreenStateCode>()
+
+    init {
+        launch {
+            schedule.state.collect { state ->
+                val made = part(state)
+                setState { copy(part = made) }
+            }
+        }
+        // The lines say "in nine hours": they follow the phone's clock while the page stands.
+        launch {
+            while (true) {
+                delay(1.minutes)
+                setState { copy(part = part.at(clock.now())) }
+            }
+        }
+    }
+
+    override fun handle(intent: ScheduleIntent) {
+        when (intent) {
+            ScheduleIntent.Back -> sendEffect(ScheduleEffect.Back)
+            ScheduleIntent.Shown -> shown()
+            ScheduleIntent.OpenAll -> sendEffect(ScheduleEffect.OpenAll)
+            ScheduleIntent.Retry -> retry()
+            is ScheduleIntent.Remind -> when {
+                intent.on && !intent.mayNotify -> setState { copy(asking = intent.live, said = null) }
+                else -> keep(intent.live, intent.on)
+            }
+            ScheduleIntent.Allow -> {
+                val live = currentState.asking ?: return
+                setState { copy(asking = null) }
+                sendEffect(ScheduleEffect.AskLeave)
+                keep(live, on = true)
+            }
+            ScheduleIntent.NotNow -> setState { copy(asking = null) }
+            ScheduleIntent.OpenNotifySettings -> sendEffect(ScheduleEffect.AskLeave)
+            ScheduleIntent.RetryRemind -> asked?.let { (live, on) -> keep(live, on) }
+            ScheduleIntent.SaidRead -> setState { copy(said = null) }
+        }
+    }
+
+    /** The page is on screen: its lines are counted from now, and the schedule is asked again, quietly. */
+    private fun shown() {
+        if (currentState.part == LivePart.NotHere) return
+        setState { copy(part = part.at(clock.now())) }
+        // What it answers is in the schedule's own state: nothing more is said of this ask.
+        launch { schedule.refresh() }
+    }
+
+    private fun retry() {
+        if (currentState.refreshing || currentState.part == LivePart.NotHere) return
+        setState { copy(refreshing = true) }
+        launch {
+            schedule.refresh()
+            setState { copy(refreshing = false) }
+        }
+    }
+
+    private fun keep(live: LiveId, on: Boolean) {
+        if (live in currentState.busy) return
+        asked = live to on
+        setState { copy(busy = busy + live, said = null) }
+        write {
+            val said = when (val answer = schedule.remind(live, on)) {
+                is Answer.Done -> {
+                    failures = 0
+                    asked = null
+                    analytics.log(AnalyticsEvent.LiveRemind(on))
+                    null
+                }
+                is Answer.Refused -> {
+                    asked = null
+                    when (answer.why) {
+                        ScheduleRefusal.NoSuchLive -> ScheduleSaid.LiveGone
+                        ScheduleRefusal.AlreadyBegun -> ScheduleSaid.LiveBegan
+                    }
+                }
+                is Answer.Failed -> ScheduleSaid.NotKept(Problem.of(answer.cause, again = failures++ > 0))
+            }
+            setState { copy(busy = busy - live, said = said) }
+        }
+    }
+
+    /** Work of this page that failed and that nothing caught, while a choice was on its way: it was not kept. */
+    override fun failed(cause: Cause) {
+        if (currentState.busy.isEmpty()) return super.failed(cause)
+        setState { copy(busy = emptySet(), said = ScheduleSaid.NotKept(Problem.of(cause, again = failures++ > 0))) }
+    }
+
+    /** The schedule as the page shows it, with its surahs named; and its dead end counted, once in a visit. */
+    private suspend fun part(state: ScheduleState): LivePart {
+        val part = when (state) {
+            ScheduleState.NotHere -> LivePart.NotHere
+            ScheduleState.Loading -> LivePart.Loading
+            is ScheduleState.Unknown -> LivePart.Unknown(state.cause)
+            is ScheduleState.Known -> LivePart.Known(
+                onAir = state.lives.filter { it.phase.running }.map { it.onAir() },
+                coming = state.lives.filter { it.phase.toCome }.map { it.toCome() },
+                now = clock.now(),
+                zone = clock.timeZone,
+            )
+        }
+        deadEnd(part)?.let { code -> if (deadEnds.add(code)) analytics.log(AnalyticsEvent.ScreenState(screen, code)) }
+        return part
+    }
+
+    private fun deadEnd(part: LivePart): ScreenStateCode? = when (part) {
+        is LivePart.Unknown -> if (part.cause == Cause.Offline) ScreenStateCode.Offline else ScreenStateCode.Error
+        // ذِكر with no live in its schedule is no dead end: its radio is there. The page of every live is one.
+        is LivePart.Known -> ScreenStateCode.Empty.takeIf {
+            screen == ScreenName.LiveSchedule && part.onAir.isEmpty() && part.coming.isEmpty()
+        }
+        LivePart.NotHere, LivePart.Loading -> null
+    }
+
+    private suspend fun LiveCard.onAir() = LiveOnAir(id, title, reciter.name, announced(portion), listeners)
+
+    private suspend fun LiveCard.toCome() = LiveToCome(
+        id = id,
+        title = title,
+        reciter = reciter.name,
+        announced = announced(portion),
+        at = at?.let { Instant.fromEpochMilliseconds(it.ms) },
+        repeat = repeat,
+        soon = phase == Phase.AboutToBegin,
+        reminded = reminded,
+    )
+
+    private suspend fun announced(portion: Portion): Announced = when (portion) {
+        is Portion.Hizb -> Announced.Hizb(portion.number)
+        is Portion.Juz -> Announced.Juz(portion.number)
+        is Portion.Surah -> Announced.Surah(radio.surahName(portion.number))
+        is Portion.Range -> Announced.Range(
+            fromSurah = radio.surahName(portion.from.surah),
+            fromAyah = portion.from.ayah,
+            toSurah = radio.surahName(portion.to.surah),
+            toAyah = portion.to.ayah,
+        )
+    }
+
+    private companion object {
+        /** A live that is still to come: announced, or about to begin. One that ended is on no card. */
+        val Phase.toCome: Boolean get() = this == Phase.Scheduled || this == Phase.AboutToBegin
+
+        /** The same schedule, read at another moment of the phone's clock. */
+        fun LivePart.at(now: Instant): LivePart = if (this is LivePart.Known) copy(now = now) else this
+
+        /**
+         * What the page opens with, before the surahs are named: whether there is a schedule at all, so that a
+         * build with no service draws nothing from its first frame.
+         */
+        fun quick(state: ScheduleState): LivePart = when (state) {
+            ScheduleState.NotHere -> LivePart.NotHere
+            is ScheduleState.Unknown -> LivePart.Unknown(state.cause)
+            ScheduleState.Loading, is ScheduleState.Known -> LivePart.Loading
+        }
+    }
+}

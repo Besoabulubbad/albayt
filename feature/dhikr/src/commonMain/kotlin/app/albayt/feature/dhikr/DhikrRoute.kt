@@ -2,25 +2,79 @@ package app.albayt.feature.dhikr
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.albayt.core.analytics.ScreenName
+import app.albayt.core.navigation.LiveScheduleKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.Navigator
 import app.albayt.core.navigation.RadioKey
+import app.albayt.core.platform.NotificationPermission
+import app.albayt.core.platform.rememberNotificationPermission
 import app.albayt.core.ui.CollectEffects
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
-/** The ذِكر page with its ViewModel and navigation; [DhikrScreen] is the stateless part. */
+/**
+ * The ذِكر page with its ViewModels and navigation; [DhikrScreen] is the stateless part. The radio's card and the
+ * live's part are two things over two sources, so each has its own ViewModel: the radio's is the player's, the
+ * live's is the schedule's ([ScheduleViewModel]).
+ */
 @Composable
-fun DhikrRoute(navigator: Navigator, viewModel: DhikrViewModel = koinViewModel()) {
+fun DhikrRoute(
+    navigator: Navigator,
+    viewModel: DhikrViewModel = koinViewModel(),
+    lives: ScheduleViewModel = koinViewModel { parametersOf(ScreenName.Dhikr) },
+) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val live by lives.state.collectAsStateWithLifecycle()
+    val notifications = rememberNotificationPermission()
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             DhikrEffect.Back -> navigator.back()
             DhikrEffect.OpenRadio -> navigator.goTo(RadioKey)
         }
     }
-    DhikrScreen(state = state, onIntent = viewModel::onIntent)
+    ScheduleEffects(lives, navigator, notifications)
+    DhikrScreen(
+        state = state,
+        onIntent = viewModel::onIntent,
+        live = live,
+        onLive = lives::onIntent,
+        mayNotify = notifications.allowed,
+    )
+}
+
+/** «مواعيد البث» with its ViewModel and navigation; [ScheduleScreen] is the stateless part. */
+@Composable
+fun ScheduleRoute(
+    navigator: Navigator,
+    viewModel: ScheduleViewModel = koinViewModel { parametersOf(ScreenName.LiveSchedule) },
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val notifications = rememberNotificationPermission()
+    ScheduleEffects(viewModel, navigator, notifications)
+    ScheduleScreen(state = state, onIntent = viewModel::onIntent, mayNotify = notifications.allowed)
+}
+
+/**
+ * What the schedule's ViewModel asks of the page around it: the way back, the page of every live, and the phone's
+ * own question about notifications, or its settings where the phone asks no more. The schedule is asked again each
+ * time the page comes back on screen.
+ */
+@Composable
+private fun ScheduleEffects(lives: ScheduleViewModel, navigator: Navigator, notifications: NotificationPermission) {
+    CollectEffects(lives.effects) { effect ->
+        when (effect) {
+            ScheduleEffect.Back -> navigator.back()
+            ScheduleEffect.OpenAll -> navigator.goTo(LiveScheduleKey)
+            ScheduleEffect.AskLeave -> notifications.request(orSettings = true)
+        }
+    }
+    LifecycleResumeEffect(lives) {
+        lives.onIntent(ScheduleIntent.Shown)
+        onPauseOrDispose { }
+    }
 }
 
 /**

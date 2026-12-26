@@ -1,6 +1,7 @@
 package app.albayt.feature.dhikr
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,8 +40,8 @@ import app.albayt.feature.dhikr.resources.dhikr_title
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The ذِكر page, stateless (design v10 W2c's top; W2b's card while the radio is stopped): the top bar with «الذكر»,
- * then the two cards side by side, «تلاوة اليوم» at the start and the radio at the end. From large text they stand
+ * The ذِكر page, stateless (design v10 W2c, W2 and W2b; W2b's card while the radio is stopped): the top bar with
+ * «الذكر», then the two cards side by side, «تلاوة اليوم» at the start and the radio at the end. From large text they stand
  * one over the other, and whatever does not fit scrolls under the top bar; the design system's `CardPair` lays them
  * out.
  *
@@ -58,7 +59,10 @@ import org.jetbrains.compose.resources.stringResource
  *
  *   After a failure the dial stays the play, and a press tries again: the page learns that a connection is missing
  *   only from a try that failed, so it never knows that the next one will.
- * - **Nothing stands under the cards.** The live's part comes with the live (stage 5).
+ * - **Under the cards stands the live's part** ([live]; W2, W2b, E3), in a build that has the service: a live on
+ *   air, the lives to come with «ذكّرني», or why the schedule is not known ([LiveSection]). In a build with no
+ *   service nothing stands there, and the page is as it has been since it was built. [mayNotify] is whether the
+ *   phone lets the app notify: where it does not, «ذكّرني» asks first, in a sheet over the page (X1).
  *
  * With [still], whatever turns or pulses is held still: so do the theme's reduced motion and the pictures.
  */
@@ -68,8 +72,27 @@ fun DhikrScreen(
     onIntent: (DhikrIntent) -> Unit,
     modifier: Modifier = Modifier,
     still: Boolean = false,
+    live: ScheduleUiState = ScheduleUiState(),
+    onLive: (ScheduleIntent) -> Unit = {},
+    mayNotify: Boolean = true,
 ) {
-    Column(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
+    Box(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
+        DhikrPage(state, onIntent, still, live, onLive, mayNotify)
+        SaidLine(live.said, onLive)
+        LeaveSheet(live, onLive, still)
+    }
+}
+
+@Composable
+private fun DhikrPage(
+    state: DhikrUiState,
+    onIntent: (DhikrIntent) -> Unit,
+    still: Boolean,
+    live: ScheduleUiState,
+    onLive: (ScheduleIntent) -> Unit,
+    mayNotify: Boolean,
+) {
+    Column(Modifier.fillMaxSize()) {
         TopBar(
             title = stringResource(Res.string.dhikr_title),
             back = TopBarBack(stringResource(Res.string.dhikr_back)) { onIntent(DhikrIntent.Back) },
@@ -96,6 +119,7 @@ fun DhikrScreen(
                     )
                 },
             )
+            LiveSection(live, onLive, mayNotify, still)
         }
     }
 }

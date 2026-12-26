@@ -14,6 +14,7 @@ import app.albayt.core.navigation.HousePersonKey
 import app.albayt.core.navigation.HouseRecordKey
 import app.albayt.core.navigation.HouseRequestKey
 import app.albayt.core.navigation.HouseRequestsKey
+import app.albayt.core.navigation.LiveScheduleKey
 import app.albayt.core.navigation.MoonCrescentKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.MoonMomentsKey
@@ -48,8 +49,8 @@ import app.albayt.core.navigation.WhatWeKeepKey
  * **A page that holds the sound's own control shows no dock** (ADR 0051): the reader for the recitation, which has
  * its player bar; ذِكر and the radio's own page for the radio, which have its dial; and the reader for the radio
  * too, which draws the radio's dock itself in its player bar's slot. Two controls for one sound on one page would
- * say the same thing twice. So today the shell's dock for the radio shows on the main page alone; a page of ذِكر
- * that has no dial of its own, when there is one, will show it.
+ * say the same thing twice. So the shell's dock for the radio shows on the main page and on the one page of ذِكر
+ * that has no dial of its own: «مواعيد البث», the page of every live.
  *
  * This function alone decides it. Every page has its own line for each sound: a page added to the app without one
  * does not compile, so none gets a dock, or goes without it, by accident. Turning the decision back is a change to
@@ -83,6 +84,7 @@ private fun recitationsDockShowsOn(key: AppNavKey): Boolean = when (key) {
     DhikrKey -> false
     RadioKey -> false
     RadioSettingsKey -> false
+    LiveScheduleKey -> false
     // The Moon's pages.
     MoonKey -> false
     MoonMonthKey -> false
@@ -125,6 +127,8 @@ private fun radiosDockShowsOn(key: AppNavKey): Boolean = when (key) {
     RadioKey -> false
     // The same page, with the sheet of its settings open over it.
     RadioSettingsKey -> false
+    // «مواعيد البث» is a page of ذِكر with no dial of its own: the radio's dock shows there, as in its own place.
+    LiveScheduleKey -> true
     // قُرآن's pages are the recitation's place, not the radio's.
     QuranHubKey -> false
     is MushafSearchKey -> false
