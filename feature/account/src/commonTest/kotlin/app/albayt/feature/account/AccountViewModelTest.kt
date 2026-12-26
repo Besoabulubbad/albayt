@@ -77,6 +77,8 @@ class AccountViewModelTest {
             AccountIntent.OpenPicture,
             AccountIntent.AskLeave,
             AccountIntent.AnswerLeave(leave = true),
+            AccountIntent.AskDelete,
+            AccountIntent.AnswerDelete(delete = true),
         ).forEach(page::onIntent)
         settle()
         assertEquals(AccountUiState(AccountWho.Visitor(ways = emptyList())), page.state.value)

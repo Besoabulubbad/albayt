@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sign-in's web client id is read by its name (ADR 0057): a settings file with no such client makes no such
+     resource, so no code names it, and the shrinker would take it out of every release as unused. Found on the
+     shrunk app, 26 December 2026: without this file a release had no sign-in at all. A name that is not there is
+     no error. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/default_web_client_id" />

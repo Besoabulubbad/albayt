@@ -11,6 +11,7 @@ import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.live.AccountRefusal
 import app.albayt.core.live.AccountRules
+import app.albayt.core.live.deleteRefusal
 import app.albayt.core.live.nameAsKept
 import app.albayt.core.live.nameRefusal
 import app.albayt.core.navigation.AboutKey
@@ -44,6 +45,10 @@ import kotlinx.datetime.LocalDate
  *   (docs/specs/errors.md, rows K5 to K8). A sheet that failed stays, with what was typed.
  * - **The name's sheet opens by itself after a first sign-in** ([NameSheet.first]): an account has no name until
  *   its person chooses one, and the page shows nothing of the account before that.
+ * - **«احذف حسابي» asks first,** and says what goes and what stays before anything is asked of the service. The
+ *   service deletes; when it has, the session says nobody is signed in, and the page is a visitor's. An owner's
+ *   account is not deleted from the app: the row is not shown to one, and a refusal that arrives all the same is said
+ *   in the sheet.
  * - **[signInOpen]:** the page was opened by the main page's «دخول», so the sheet «الدخول» is open over it at once,
  *   if this build has a way in.
  *
@@ -62,6 +67,7 @@ class AccountViewModel(
     private var signInFailures = 0
     private var nameFailures = 0
     private var leaveFailures = 0
+    private var deleteFailures = 0
     private var deadEndCounted = false
 
     init {
@@ -90,6 +96,8 @@ class AccountViewModel(
             AccountIntent.CopiedShown -> setState { copy(copied = false) }
             AccountIntent.AskLeave -> askLeave()
             is AccountIntent.AnswerLeave -> answerLeave(intent.leave)
+            AccountIntent.AskDelete -> askDelete()
+            is AccountIntent.AnswerDelete -> answerDelete(intent.delete)
         }
     }
 
@@ -99,11 +107,12 @@ class AccountViewModel(
             is SessionState.SignedOut -> setState {
                 val ways = waysOf(state)
                 copy(
-                    who = AccountWho.Visitor(ways),
+                    who = AccountWho.Visitor(ways, state.onTrial),
                     // A sheet that offers a way this build does not have is not shown.
                     signIn = signIn?.takeIf { ways.isNotEmpty() }?.copy(ways = ways),
                     naming = null,
                     leaving = null,
+                    deleting = null,
                     copied = false,
                 )
             }
@@ -267,6 +276,7 @@ class AccountViewModel(
 
     private fun askLeave() {
         if (currentState.who !is AccountWho.Member || currentState.leaving != null) return
+        if (currentState.deleting != null) return
         leaveFailures = 0
         setState { copy(leaving = LeaveSheet()) }
     }
@@ -292,6 +302,52 @@ class AccountViewModel(
         }
     }
 
+    // «احذف حسابي».
+
+    private fun askDelete() {
+        val member = currentState.who as? AccountWho.Member ?: return
+        // An owner's account is not deleted from the app (the rules' `deleteRefusal`): the row is not shown to one.
+        if (deleteRefusal(member.role) != null) return
+        if (currentState.deleting != null || currentState.leaving != null) return
+        deleteFailures = 0
+        setState { copy(deleting = DeleteSheet()) }
+    }
+
+    private fun answerDelete(delete: Boolean) {
+        val deleting = currentState.deleting ?: return
+        if (deleting.busy) return
+        // The service has said no once: asking again would be answered the same.
+        if (!delete || deleting.refused) {
+            setState { copy(deleting = null) }
+            return
+        }
+        setState { copy(deleting = DeleteSheet(busy = true)) }
+        launch {
+            when (val answer = session.deleteAccount()) {
+                // Deleted: the session says nobody is signed in, and the page is a visitor's again.
+                is Answer.Done -> setState { copy(deleting = null) }
+                is Answer.Refused -> when (answer.why) {
+                    AccountRefusal.AnOwnerStays -> setState { copy(deleting = DeleteSheet(refused = true)) }
+                    // Nobody is signed in any more: the session says so, and the page follows it.
+                    AccountRefusal.NeedsAccount -> setState { copy(deleting = null) }
+                    // Not a deletion's refusals: a fault of the app.
+                    AccountRefusal.NameTooShort,
+                    AccountRefusal.NameTooLong,
+                    AccountRefusal.NoSuchPicture,
+                    AccountRefusal.AlreadySo,
+                    -> deleteFailed(Cause.Unexpected)
+                }
+                is Answer.Failed -> deleteFailed(answer.cause)
+            }
+        }
+    }
+
+    private fun deleteFailed(cause: Cause) {
+        val again = deleteFailures > 0
+        deleteFailures++
+        setState { copy(deleting = deleting?.let { DeleteSheet(failed = Problem.of(cause, again)) }) }
+    }
+
     /**
      * Work of this page that threw what nothing caught: the sheet that was asking says so and stays, so nothing is
      * left turning. With no sheet asking, the shell says it over the page.
@@ -303,6 +359,7 @@ class AccountViewModel(
             signingIn != null -> signInFailed(signingIn, cause)
             state.naming?.saving == true -> nameFailed(cause)
             state.leaving?.busy == true -> setState { copy(leaving = LeaveSheet(failed = Problem.of(cause))) }
+            state.deleting?.busy == true -> deleteFailed(cause)
             else -> super.failed(cause)
         }
     }
@@ -311,7 +368,7 @@ class AccountViewModel(
         fun firstState(session: SessionState, signInOpen: Boolean): AccountUiState = when (session) {
             is SessionState.SignedOut -> waysOf(session).let { ways ->
                 AccountUiState(
-                    who = AccountWho.Visitor(ways),
+                    who = AccountWho.Visitor(ways, session.onTrial),
                     signIn = SignInSheet(ways).takeIf { signInOpen && ways.isNotEmpty() },
                 )
             }

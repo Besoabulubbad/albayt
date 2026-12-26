@@ -25,13 +25,20 @@ import app.albayt.feature.account.resources.keep_counted
 import app.albayt.feature.account.resources.keep_if_off
 import app.albayt.feature.account.resources.keep_ours
 import app.albayt.feature.account.resources.keep_ours_blocked
+import app.albayt.feature.account.resources.keep_ours_deleted
 import app.albayt.feature.account.resources.keep_ours_email
 import app.albayt.feature.account.resources.keep_ours_email_text
+import app.albayt.feature.account.resources.keep_ours_full_name
+import app.albayt.feature.account.resources.keep_ours_full_name_text
+import app.albayt.feature.account.resources.keep_ours_ids
+import app.albayt.feature.account.resources.keep_ours_ids_text
 import app.albayt.feature.account.resources.keep_ours_name
 import app.albayt.feature.account.resources.keep_ours_number
 import app.albayt.feature.account.resources.keep_ours_picture
 import app.albayt.feature.account.resources.keep_ours_picture_text
 import app.albayt.feature.account.resources.keep_ours_questions
+import app.albayt.feature.account.resources.keep_ours_record
+import app.albayt.feature.account.resources.keep_ours_record_text
 import app.albayt.feature.account.resources.keep_ours_reminders
 import app.albayt.feature.account.resources.keep_ours_reminders_text
 import app.albayt.feature.account.resources.keep_ours_request
@@ -48,8 +55,6 @@ import app.albayt.feature.account.resources.keep_roles
 import app.albayt.feature.account.resources.keep_roles_text
 import app.albayt.feature.account.resources.keep_screens
 import app.albayt.feature.account.resources.keep_screens_text
-import app.albayt.feature.account.resources.keep_search
-import app.albayt.feature.account.resources.keep_search_text
 import app.albayt.feature.account.resources.keep_switch
 import app.albayt.feature.account.resources.keep_switch_off
 import app.albayt.feature.account.resources.keep_switch_on
@@ -67,7 +72,6 @@ import org.jetbrains.compose.resources.stringResource
 /** What is counted while the switch is on, each with its limits (design answers, round 3). */
 private val counted: List<Pair<StringResource, StringResource>> = listOf(
     Res.string.keep_screens to Res.string.keep_screens_text,
-    Res.string.keep_search to Res.string.keep_search_text,
     Res.string.keep_tool to Res.string.keep_tool_text,
     Res.string.keep_roles to Res.string.keep_roles_text,
 )
@@ -78,7 +82,10 @@ private val ours: List<Pair<StringResource, StringResource?>> = listOf(
     Res.string.keep_ours_picture to Res.string.keep_ours_picture_text,
     Res.string.keep_ours_number to null,
     Res.string.keep_ours_email to Res.string.keep_ours_email_text,
+    Res.string.keep_ours_full_name to Res.string.keep_ours_full_name_text,
+    Res.string.keep_ours_ids to Res.string.keep_ours_ids_text,
     Res.string.keep_ours_role to null,
+    Res.string.keep_ours_record to Res.string.keep_ours_record_text,
     Res.string.keep_ours_questions to null,
     Res.string.keep_ours_blocked to null,
     Res.string.keep_ours_reminders to Res.string.keep_ours_reminders_text,
@@ -87,8 +94,8 @@ private val ours: List<Pair<StringResource, StringResource?>> = listOf(
 
 /**
  * «ما نحفظه عنك» (design v10 A9): for a signed-in person «عندنا», what the service keeps of them; then what stays on
- * the phone, and «ما نعدّه» with its switch. «لا نحفظه أبدًا» speaks of the live and joins with it, and «احذف حسابي»
- * with what an account holds (the map of stage 5, version 7).
+ * the phone, and «ما نعدّه» with its switch. «لا نحفظه أبدًا» speaks of the live and joins with it. «احذف حسابي» stands
+ * on حسابي, under خروج, until the page's own row joins with what an account holds (the map of stage 5, version 7).
  *
  * - **«عندنا»** shows only to a signed-in person: a build with no service has no such person and no such group.
  * - **The switch** «ساعدنا بتحسين البيت» is on until the person turns it off. Its words say which it is now.
@@ -143,6 +150,9 @@ private fun Ours() {
         }
     }
     Note(stringResource(Res.string.keep_ours_text))
+    // What a deletion leaves, said where the person reads what is kept, and in the same words as the question
+    // before «احذف حسابي» and the public page (docs/specs/public-pages.md, "Deleting an account").
+    Note(stringResource(Res.string.keep_ours_deleted))
 }
 
 /**
@@ -178,10 +188,10 @@ private fun Counted(counting: Boolean, holdsRole: Boolean, onIntent: (WhatWeKeep
 
 /** A line of plain words under a group of rows. */
 @Composable
-private fun Note(text: String) {
+internal fun Note(text: String, modifier: Modifier = Modifier) {
     BasicText(
         text,
         style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = Space.s20).padding(top = Space.s10),
+        modifier = modifier.fillMaxWidth().padding(horizontal = Space.s20).padding(top = Space.s10),
     )
 }

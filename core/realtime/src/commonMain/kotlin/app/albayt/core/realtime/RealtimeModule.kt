@@ -3,6 +3,7 @@ package app.albayt.core.realtime
 import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.StandInHouse
 import org.koin.core.module.Module
+import org.koin.core.scope.Scope
 import org.koin.dsl.module
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -15,6 +16,16 @@ import kotlin.time.Duration.Companion.milliseconds
  */
 val realtimeModule: Module = module {
     single<Realtime> { NoService }
+    areas()
+}
+
+/**
+ * A real service in place of [NoService]: [service] is everything of the seam as a build that has one answers it.
+ * It is given after [realtimeModule], whose binding it takes the place of, from the module that owns the service's
+ * library (docs/specs/realtime.md, "What is bound").
+ */
+fun serviceModule(service: Scope.() -> Realtime): Module = module {
+    single<Realtime> { service() }
     areas()
 }
 

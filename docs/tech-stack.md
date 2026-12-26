@@ -34,10 +34,10 @@ Every library and tool, the version we intend to pin, and where it was checked. 
 
 | Library | Version | Notes |
 |---|---|---|
-| Firebase Android BoM | 35.3.0 | Analytics and Crashlytics, used directly inside `:core:firebase` on Android (ADR 0048) |
+| Firebase Android BoM | 35.3.0 | Analytics and Crashlytics, used directly inside `:core:firebase` on Android (ADR 0048). Authentication (25.0.0 by this list), inside `:core:accounts` (ADR 0057). No functions library and no Firestore: the functions are asked over the app's own HTTP client |
 | Google Services / Crashlytics Gradle plugins | 4.6.0 / 3.0.8 | Tried with this project's build tools, 24 December 2026 |
 | Firebase in shared code and on the iPhone | not chosen yet | Decided when the iPhone side is built; GitLive's wrapper (3.0.0) is the candidate |
-| Credential Manager / Google ID | 1.6.0 / 1.2.1 | Google sign-in on Android |
+| Credential Manager (with its Play services side) / Google ID | 1.6.0 / 1.2.1 | Google's sign-in sheet on Android, inside `:core:accounts` (ADR 0057) |
 | Cloud Functions | TypeScript, Node LTS | Versions pinned in `firebase/functions/package.json` |
 
 ## Quran, audio, astronomy, media

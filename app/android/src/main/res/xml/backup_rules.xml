@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- What a backup leaves out, up to Android 11. The install's number that waits to be forgotten (ADR 0048) stays on
-     the phone it was made on. -->
+     the phone it was made on. So does the account a person is signed in with (ADR 0057): a sign-in that reaches
+     another phone without it is dropped there, and the person signs in again. -->
 <full-backup-content>
     <exclude domain="sharedpref" path="usage.xml" />
+    <exclude domain="sharedpref" path="session.xml" />
 </full-backup-content>

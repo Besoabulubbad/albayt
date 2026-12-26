@@ -84,10 +84,26 @@ enum class Who {
 }
 
 /**
+ * The areas of the seam (docs/specs/realtime.md, "The areas"). A service is built an area at a time: a house says
+ * which it has something real behind ([ContractWorld.areas]), and is held to every promise that speaks of those
+ * alone.
+ */
+enum class Area { Session, Account, House, Schedule, Requests, Lives, Voice }
+
+/**
  * A house to ask the contract of: one behind any implementation of the seam (docs/specs/realtime.md, "The
- * contract"). The stand-in gives one today; the real service will give one over its own test house.
+ * contract"). The stand-in gives one, and so does each real side of the seam, over its own test house.
  */
 interface ContractWorld {
+    /**
+     * The areas this house has something real behind: all of them, unless it says otherwise. The others are
+     * answered as a build with no service answers them, and no promise that needs one of them is asked of it.
+     */
+    val areas: Set<Area> get() = Area.entries.toSet()
+
+    /** The causes this house's service can be made to fail with ([failWith]): all nine, unless it says otherwise. */
+    val causes: Set<Cause> get() = Cause.entries.toSet()
+
     /** A phone nothing else uses, with [who] signed in on it; signed out for a newcomer and a visitor. */
     suspend fun phone(who: Who): Realtime
 
@@ -98,11 +114,23 @@ interface ContractWorld {
     suspend fun failWith(cause: Cause?)
 }
 
-/** One promise of the seam, and the check that holds an implementation to it. */
-class Promise(val name: String, val check: suspend ContractCheck.() -> Unit)
+/**
+ * One promise of the seam, and the check that holds an implementation to it. [needs] are the areas it cannot be
+ * checked without; what it says of any other area it says only where the house has that area ([ContractCheck.has]).
+ */
+class Promise(val name: String, val needs: Set<Area> = emptySet(), val check: suspend ContractCheck.() -> Unit)
+
+private fun List<Promise>.needing(areas: Set<Area>): List<Promise> =
+    map { Promise(it.name, it.needs + areas, it.check) }
+
+private val OWN = setOf(Area.Session, Area.Account)
+private val EVERY = Area.entries.toSet()
 
 /** A promise being checked: a house of its own, and the test it runs in. */
 class ContractCheck(private val world: ContractWorld, private val test: TestScope) : ContractWorld by world {
+
+    /** Whether the house has something real behind [area]. */
+    fun has(area: Area): Boolean = area in world.areas
 
     /** Every value [flow] gives from now on, as it gives it. */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -123,13 +151,26 @@ class ContractCheck(private val world: ContractWorld, private val test: TestScop
  */
 object RealtimeContract {
 
-    val promises: List<Promise> = sessionPromises + accountPromises + housePromises + schedulePromises +
-        requestPromises + livePromises
+    val promises: List<Promise> =
+        sessionPromises.needing(OWN) +
+            accountPromises.needing(OWN) +
+            housePromises.needing(OWN + Area.House) +
+            schedulePromises.needing(EVERY) +
+            unreachablePromises.needing(OWN) +
+            requestPromises.needing(OWN + Area.House + Area.Requests + Area.Voice) +
+            livePromises.needing(EVERY)
 
-    /** Checks every promise, each over a house of its own, and names the ones that do not hold with why. */
+    /** The promises a house with [areas] is held to: those that need nothing it does not have. */
+    fun askedOf(areas: Set<Area>): List<Promise> = promises.filter { areas.containsAll(it.needs) }
+
+    /**
+     * Checks every promise the house is held to ([askedOf]), each over a house of its own, and names the ones that
+     * do not hold with why.
+     */
     suspend fun failures(test: TestScope, world: () -> ContractWorld): List<String> = promises.mapNotNull { promise ->
         try {
-            promise.check(ContractCheck(world(), test))
+            val house = world()
+            if (house.areas.containsAll(promise.needs)) promise.check(ContractCheck(house, test))
             null
         } catch (broken: AssertionError) {
             "${promise.name}: ${broken.message}"
@@ -219,7 +260,7 @@ private val sessionPromises = listOf(
     },
     Promise("signing out leaves nothing of the account on the phone") {
         val phone = phone(Who.Owner)
-        assertNotNull(phone.house.state.value.record, "an owner reads the record")
+        if (has(Area.House)) assertNotNull(phone.house.state.value.record, "an owner reads the record")
         phone.session.signOut().done()
         assertIs<SessionState.SignedOut>(phone.session.state.value)
         assertNull(phone.account.state.value.account)
@@ -237,16 +278,23 @@ private val sessionPromises = listOf(
     },
     Promise("a deleted account is gone at once: signed out, found by nobody, its request gone") {
         val member = phone(Who.Member)
-        val owner = phone(Who.Owner)
+        val owner = if (has(Area.House)) phone(Who.Owner) else null
         val number = member.me().number
-        member.requests.begin().done()
-        member.requests.send().done()
-        assertEquals(1, owner.house.find(number.digits).done().size)
+        if (has(Area.Requests)) {
+            member.requests.begin().done()
+            member.requests.send().done()
+        }
+        if (owner != null) assertEquals(1, owner.house.find(number.digits).done().size)
         member.session.deleteAccount().done()
         assertIs<SessionState.SignedOut>(member.session.state.value)
         assertNull(member.account.state.value.account)
-        assertTrue(owner.house.find(number.digits).done().isEmpty())
-        assertTrue(owner.requests.state.value.toAnswer.orEmpty().isEmpty())
+        // Nothing is left to ask as: the phone is a visitor's.
+        assertEquals(SessionRefusal.NotSignedIn, member.session.signOut().refusalOrNull())
+        assertEquals(AccountRefusal.NeedsAccount, member.account.setName("سلمى").refusalOrNull())
+        if (owner != null) {
+            assertTrue(owner.house.find(number.digits).done().isEmpty())
+            assertTrue(owner.requests.state.value.toAnswer.orEmpty().isEmpty())
+        }
     },
 )
 
@@ -457,33 +505,48 @@ private val schedulePromises = listOf(
         reciter.lives.ask(live, StateAsk.End()).done()
         assertTrue(reciter.known().lives.none { it.id == live })
     },
+)
+
+private val unreachablePromises = listOf(
     Promise("a service that cannot be asked is said with its cause, by the schedule and by every request") {
-        val phone = phone(Who.Visitor)
+        // Someone the provider's sheet would let in: what stops the sign-in is the service alone.
+        val phone = phone(Who.Newcomer)
         val member = phone(Who.Member)
-        val known = phone.known()
+        val known = if (has(Area.Schedule)) phone.known() else null
         val with = assertIs<SessionState.SignedOut>(phone.session.state.value).offered.first()
-        for (cause in Cause.entries) {
+        assertTrue(causes.isNotEmpty(), "a house that can fail with no cause proves nothing here")
+        for (cause in causes) {
             failWith(cause)
-            assertEquals(ScheduleState.Unknown(cause, known), phone.schedule.state.value, "$cause")
-            assertEquals(Answer.Failed(cause), phone.schedule.refresh(), "$cause")
-            assertEquals(Answer.Failed(cause), phone.schedule.remind(known.lives.first().id, true), "$cause")
+            if (known != null) {
+                assertEquals(ScheduleState.Unknown(cause, known), phone.schedule.state.value, "$cause")
+                assertEquals(Answer.Failed(cause), phone.schedule.refresh(), "$cause")
+                assertEquals(Answer.Failed(cause), phone.schedule.remind(known.lives.first().id, true), "$cause")
+            }
             assertEquals(Answer.Failed(cause), phone.session.signIn(with), "$cause")
             assertIs<SessionState.SignedOut>(
                 phone.session.state.value,
                 "a sign-in that failed leaves the phone signed out",
             )
             assertEquals(Answer.Failed(cause), member.account.setName("سلمى"), "$cause")
-            assertEquals(Answer.Failed(cause), member.house.find("x"), "$cause")
-            assertEquals(Answer.Failed(cause), member.requests.begin(), "$cause")
-            assertEquals(Answer.Failed(cause), member.lives.ask(known.lives.first().id, PresenceAsk.Enter()), "$cause")
-            assertEquals(LiveLink.Out, member.lives.state.value, "an entering that failed leaves the phone out")
-            assertEquals(Answer.Failed(cause), member.voice.ask(VoiceRoom.OfLive(known.lives.first().id)), "$cause")
+            if (has(Area.House)) assertEquals(Answer.Failed(cause), member.house.find("x"), "$cause")
+            if (has(Area.Requests)) assertEquals(Answer.Failed(cause), member.requests.begin(), "$cause")
+            if (known != null && has(Area.Lives)) {
+                val live = known.lives.first().id
+                assertEquals(Answer.Failed(cause), member.lives.ask(live, PresenceAsk.Enter()), "$cause")
+                assertEquals(LiveLink.Out, member.lives.state.value, "an entering that failed leaves the phone out")
+                assertEquals(Answer.Failed(cause), member.voice.ask(VoiceRoom.OfLive(live)), "$cause")
+            }
             // The person who was signed in still is: a failure signs nobody out.
             assertIs<SessionState.SignedIn>(member.session.state.value)
         }
         failWith(null)
-        phone.schedule.refresh().done()
-        assertEquals(known, phone.schedule.state.value)
+        // Mended, the same requests are granted: nothing a failure left behind stands in their way.
+        assertEquals("سلمى", member.account.setName("سلمى").done().name)
+        assertNull(phone.session.signIn(with).done().name)
+        if (known != null) {
+            phone.schedule.refresh().done()
+            assertEquals(known, phone.schedule.state.value)
+        }
     },
 )
 
