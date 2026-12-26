@@ -1,0 +1,14 @@
+# After an update, with the app closed: the new version says that the update is done, and a tap on that opens the app
+# (docs/specs/screens/shell.md, "After the install"). tooling/release/notice.sh runs it, with the phone's
+# notifications already open; SAID is the version as the app writes it, «٠٫١٥٫١».
+appId: app.albayt
+---
+- extendedWaitUntil:
+    visible: "اكتمل تحديث البيت"
+    timeout: 20000
+- assertVisible: "الإصدار ${SAID} ، اضغط لتفتح البيت."
+- tapOn: "اكتمل تحديث البيت"
+# The app is on screen again: its main page, or the note a new version shows over it.
+- extendedWaitUntil:
+    visible: "قُرآن"
+    timeout: 20000

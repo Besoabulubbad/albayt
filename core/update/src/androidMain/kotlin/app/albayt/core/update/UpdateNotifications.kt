@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import app.albayt.core.common.NotificationLookOwner
 import app.albayt.core.localization.AppFormatter
@@ -49,10 +50,14 @@ internal class UpdateNotifications(private val context: Context) {
         CHANNEL
     }
 
+    /** Set while this process has said that an update is done, and the app has not been on screen since. */
+    private var saidDone = false
+
     /** The app has the person's eyes: the line on the main page carries the update, and the notice goes. */
     @Synchronized
     fun appInFront() {
         front.value = true
+        saidDone = false
         manager.cancel(ID)
     }
 
@@ -68,23 +73,48 @@ internal class UpdateNotifications(private val context: Context) {
      */
     @Synchronized
     fun show(found: UpdateState.Found) {
+        saidDone = false
         if (front.value || !allowed()) manager.cancel(ID) else manager.notify(ID, of(found))
     }
 
     /**
      * The app was updated to [version]: said in the same place, since on some phones the app stays closed after
      * Android replaces it. A tap opens it. Not said while the app is on screen, where the person sees it.
+     *
+     * It stays until the person taps it, swipes it away or opens the app; only a newer version found takes its
+     * place ([show]). A check that finds nothing newer leaves it ([clear]).
      */
     @Synchronized
     fun done(version: AppVersion) {
         val text = context.getString(R.string.update_done_text, format.version(version.name))
-        val notification = resting(R.string.update_done_title, text).build()
-        if (front.value || !allowed()) manager.cancel(ID) else manager.notify(ID, notification)
+        val notification = resting(R.string.update_done_title, text)
+            .addExtras(Bundle().apply { putBoolean(EXTRA_DONE, true) })
+            .build()
+        if (front.value || !allowed()) {
+            manager.cancel(ID)
+        } else {
+            saidDone = true
+            manager.notify(ID, notification)
+        }
     }
 
-    /** Nothing is on offer any more, or nothing may be said of it. */
+    /**
+     * Nothing is on offer any more: what the notification said of a version goes. The notice that an update is done
+     * is not about a version on offer, and stays. The new version's first check always finds nothing newer, and it
+     * may run in the same second the notice went up (found on the emulator, 26 December 2026: it took the notice
+     * away before anyone could see it).
+     */
     @Synchronized
-    fun clear() = manager.cancel(ID)
+    fun clear() {
+        if (!saysDone()) manager.cancel(ID)
+    }
+
+    /**
+     * Whether the notification now says that an update is done. This process may not be the one that said it, so
+     * the notification itself is asked.
+     */
+    private fun saysDone(): Boolean = saidDone ||
+        manager.activeNotifications.any { it.id == ID && it.notification.extras.getBoolean(EXTRA_DONE) }
 
     /** Whether the person lets the app notify, and has not turned this channel off. */
     private fun allowed(): Boolean = manager.areNotificationsEnabled() &&
@@ -188,6 +218,9 @@ internal class UpdateNotifications(private val context: Context) {
 
         /** In the intent that opens the app, when it was «ثبّت» on the notification that opened it. */
         const val EXTRA_INSTALL = "app.albayt.update.install"
+
+        /** In the notification itself, when it says that an update is done. */
+        const val EXTRA_DONE = "app.albayt.update.done"
 
         private const val CHANNEL = "updates"
 

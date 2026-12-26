@@ -3,7 +3,8 @@
 #
 #   tooling/release/trial.sh v0.1.1            install a build one patch older that asks the candidate's small file,
 #                                              update it as a person does (update-flow.yaml), and fail unless the
-#                                              emulator ends on the candidate
+#                                              emulator ends on the candidate, and unless the candidate then says
+#                                              that an update is done and opens on a tap (notice.sh)
 #   tooling/release/trial.sh v0.1.1 --early    the same, with the candidate in the earlier place only (ADR 0043):
 #                                              nothing is offered until «النسخ المبكرة» is turned on
 #   tooling/release/trial.sh v0.1.1 --by-hand  install the older build and stop: the update is done by hand
@@ -89,3 +90,6 @@ for _ in $(seq 1 24); do
     sleep 5
 done
 ended
+# Android 17 opens the app again by itself after the update above, so nothing was said. What the candidate says on a
+# phone that leaves it closed, and whether a tap on that opens it, is tried apart (notice.sh).
+"$here/notice.sh" "$tag"

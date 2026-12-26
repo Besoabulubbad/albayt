@@ -3,17 +3,29 @@ package app.albayt.core.update
 import android.app.Application
 import android.app.NotificationManager
 import android.content.Intent
+import androidx.work.ListenableWorker
+import androidx.work.testing.TestListenableWorkerBuilder
+import androidx.work.testing.WorkManagerTestInitHelper
+import app.albayt.core.common.SystemAppClock
+import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.UpdateState
 import app.albayt.core.testing.TestDispatcherProvider
+import app.albayt.core.testing.runAppTest
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.nio.file.Files
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * After the app replaced itself, the new version says that the update is done: on some phones the app stays closed
@@ -47,6 +59,51 @@ class UpdatedReceiverTest {
         val notification = shown.allNotifications.single()
         assertEquals("اكتمل تحديث البيت", notification.title())
         assertEquals("الإصدار ٠٫١٫٠ ، اضغط لتفتح البيت.", notification.text())
+    }
+
+    /**
+     * As it was on the emulator on 26 December 2026: Android starts the process only to say that the app was
+     * replaced, the app puts itself together, and the check twice a day, which had fallen due, runs in the same
+     * second. It finds nothing newer, and before the mend it took the notice away with what it found.
+     */
+    @Test
+    fun in_a_process_that_has_just_started_the_notice_outlives_the_check_that_was_due() = runAppTest { dispatchers ->
+        val folder = Files.createTempDirectory("update").toFile().goesWithTheTests()
+        val running = testRelease(code = 1001)
+        // The version before had found this one and fetched its file; the published place now names it.
+        FileUpdateMemory(folder, dispatchers).remember(running)
+        val ports = UpdatePorts(
+            feed = { running },
+            memory = FileUpdateMemory(folder, dispatchers),
+            file = PhoneAppFile(HttpClient(MockEngine { respond("") }), folder, { true }, dispatchers) { Long.MAX_VALUE },
+            installer = NoInstaller,
+        )
+        val updates = SelfUpdates(running.version, ports, backgroundScope, SystemAppClock(), android = 36)
+        WorkManagerTestInitHelper.initializeTestWorkManager(context)
+        // What the application does as it starts, which is before Android hands the receiver its message.
+        UpdateSchedule(context, updates, notifications, dispatchers).start()
+
+        UpdatedReceiver().onReceive(context, replaced)
+        assertEquals("الإصدار ٠٫١٫١ ، اضغط لتفتح البيت.", shown.allNotifications.single().text())
+
+        val check = TestListenableWorkerBuilder<UpdateCheckWorker>(context)
+            .setWorkerFactory(UpdateWorkerFactory(updates, notifications))
+            .build()
+        assertEquals(ListenableWorker.Result.success(), check.doWork())
+        assertEquals(UpdateState.UpToDate, updates.state.value)
+        assertEquals("اكتمل تحديث البيت", shown.allNotifications.single().title())
+
+        // The tap that brings the person back opens the app's screen, and the notice goes once it is on screen.
+        val tap = shadowOf(shown.allNotifications.single().contentIntent)
+        assertTrue(tap.isActivity)
+        Robolectric.buildActivity(Screen::class.java, tap.savedIntent).setup()
+        assertEquals(0, shown.size())
+    }
+
+    private object NoInstaller : Installer {
+        override fun allowed() = true
+        override fun openPermission() = Unit
+        override suspend fun install(release: AppRelease) = InstallEnd.Declined
     }
 
     @Test
