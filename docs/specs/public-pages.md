@@ -58,8 +58,8 @@ When a token changes in the design, it is changed in the stylesheet by hand. Not
 
 | # | The page says | From |
 |---|---|---|
-| W1 | A non-profit project with no advertising, run by one person; not a company or a registered body | `USING.md` ("a non-profit project", "the project's owner"); `about_text`; research, part 6, question 1 ("a private person running a non-profit app … should there be a body other than you?"). The person's name is a gap |
-| W2 | Questions go to an address | A gap |
+| W1 | A non-profit project with no advertising, run by one person; not a company or a registered body | `USING.md` ("a non-profit project", "the project's owner"); `about_text`; research, part 6, question 1 ("a private person running a non-profit app … should there be a body other than you?"). The name is the owner's word ("The gaps, filled") |
+| W2 | Questions go to an address | The owner's word ("The gaps, filled") |
 | W3 | The code is public to be read and checked | `USING.md` |
 | W4 | The page describes the Android app as it is published today; what is not built is said as not built | `README.md` ("the stores and the iPhone app come later"); this page's rule |
 
@@ -193,7 +193,7 @@ The numbers A1 to A25 are those of the first writing, so that a row named elsewh
 | Y2 | Change the name with «عدّل» and the picture from «صورتك»; the email and the full name are the Google account's and are changed there; the full name kept with the account follows at the next sign-in | `account_edit`, `account_picture`; ADR 0056; the emulator, "The full name" ("It follows the provider"), seen in the emulator only. Of the email nothing is said: whether Firebase's copy follows a change is **not checked** |
 | Y3 | Sign out: what is on the phone stays; the account is there at the next sign-in | `leave_text`, quoted |
 | Y3a | Take back a request to recite: «اسحب الطلب» on its page, deleted at once with its conversation. Delete the account: حسابي ← «احذف حسابي» | [account.md](screens/account.md), "«اسحب الطلب» asks first" and "«احذف حسابي»" |
-| Y4 | The app has no way to take a copy; a person can write | Research, part 6 ("There is no way to take a copy away"). Writing is a gap, and answering it is a duty the owner takes on by publishing |
+| Y4 | The app has no way to take a copy; a person can write | Research, part 6 ("There is no way to take a copy away"). The address is the owner's word; answering it is a duty he takes on by publishing |
 | H1 | The app asks nobody's age and keeps nothing more for anyone; reading needs no account; sign-in is with a Google account, whose age rules are Google's | ADR 0039 ("The app has no age limit"); research, part 6, "Children". The research's proposal (an account only for people old enough to hold their own Google account) is **not decided**, so the page does not say it |
 | X1 | The page changes with the app; its date is at its top; its history is in the repository | This page; the link is to the file's commits on `main` |
 | X2 | The site is plain pages: no program, no tracker, nothing from another server; GitHub hosts it, and GitHub says a visitor's connection address is logged and stored for security purposes | `tooling/check/site.sh`; `.github/workflows/pages.yml`; [GitHub: what is GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages), "Data collection" ("the visitor's IP address is logged and stored for security purposes"). True only while the site is served by GitHub Pages |
