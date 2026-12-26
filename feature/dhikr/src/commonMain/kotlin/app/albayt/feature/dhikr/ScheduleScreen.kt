@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.Divider
 import app.albayt.core.designsystem.component.ListRow
@@ -102,6 +103,9 @@ private fun EveryLive(
             first = false
             ListRow(
                 title = live.title,
+                // It has no bell and opens nothing, so nothing makes it one thing: a screen reader hears its lines
+                // together all the same, as it hears a row that has a bell.
+                modifier = Modifier.semantics(mergeDescendants = true) {},
                 subtitle = format.parts(
                     listOfNotNull(stringResource(Res.string.live_row_now), reciterLine(live.reciter, format)),
                 ),
