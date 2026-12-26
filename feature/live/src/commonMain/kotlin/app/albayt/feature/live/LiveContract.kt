@@ -1,0 +1,183 @@
+package app.albayt.feature.live
+
+import app.albayt.core.common.Cause
+import app.albayt.core.common.Problem
+import app.albayt.core.domain.LiveVerse
+import app.albayt.core.domain.VersesAround
+import app.albayt.core.live.EndReason
+import app.albayt.core.live.PersonId
+import app.albayt.core.live.Phase
+import app.albayt.core.live.Refusal
+import app.albayt.core.model.PageFont
+import app.albayt.core.ui.UiEffect
+import app.albayt.core.ui.UiIntent
+import app.albayt.core.ui.UiState
+
+/**
+ * A person on the stage, as the service sent them: the name they chose ([name], null for an account with none),
+ * the number of their picture, whether their microphone is open, and whether they are this live's reciter. What
+ * else a person holds in the house is not sent with a seat, so the page says of nobody but the reciter what they
+ * are.
+ */
+data class OnStage(
+    val id: PersonId,
+    val name: String?,
+    val picture: Int?,
+    val micOpen: Boolean,
+    val isReciter: Boolean,
+)
+
+/** Why the fixed ayah of a break is the one it is, where this phone can tell. */
+enum class FixedWhy {
+    /** It is the last place this phone was shown while the reciter recited («آخر آية تُليت»). */
+    LastRecited,
+
+    /** It is another ayah than that place: the reciter chose it («اختارها القارئ»). */
+    Chosen,
+}
+
+/** What the page shows of the Quran, by what the service sent and what the phone could read of it. */
+sealed interface PlaceShown {
+    /**
+     * The live has no place that a person set, or the address it sent names no ayah: no verse is shown, and the
+     * page says that the place is not known (L3h). Listeners never see a guessed verse.
+     */
+    data object None : PlaceShown
+
+    /** A place was sent and its verses are being read from the phone. Nothing is said of it yet. */
+    data object Reading : PlaceShown
+
+    /** A place was sent and the phone could not read its verses: said with its cause. */
+    data class Unreadable(val problem: Problem) : PlaceShown
+
+    /**
+     * The verses on the page. [band] is the ayah the wheel holds, with those around it; [reciter] is where the
+     * recitation is, as the service last said. While the person browses, the two differ ([browsing]).
+     *
+     * In a break [band] is the fixed ayah, [reciter] is the same, and [fixed] says why it is that ayah where the
+     * phone can tell.
+     */
+    data class At(val band: VersesAround, val reciter: LiveVerse, val fixed: FixedWhy? = null) : PlaceShown {
+        val browsing: Boolean get() = band.at.key != reciter.key
+
+        /** How many ayahs on from the band the reciter is, where that is one of the ayahs the wheel draws. */
+        val reciterOffset: Int?
+            get() = when (reciter.key) {
+                band.before?.key -> -1
+                band.after.getOrNull(0)?.key -> 1
+                band.after.getOrNull(1)?.key -> 2
+                else -> null
+            }
+    }
+}
+
+/**
+ * A live that runs, as this phone was last sent it: its [phase] (reciting, a break, or a break that waits for a
+ * reciter whose connection dropped), how many listen, who is on the stage with the reciter first, how many seats
+ * the stage has, whether the chat is open, and what is shown of the Quran.
+ */
+data class OnAirLive(
+    val phase: Phase,
+    val listeners: Int,
+    val stage: List<OnStage>,
+    val seats: Int,
+    val chatOpen: Boolean,
+    val place: PlaceShown,
+)
+
+/** What the page is, by how this phone is in the live. */
+sealed interface LivePage {
+    /** «جارٍ الدخول» (L6). [phase] is the live's state where the schedule already says it, for the pill. */
+    data class Entering(val phase: Phase? = null) : LivePage
+
+    /**
+     * «تعذّر الدخول»: no answer came in ten seconds ([problem] is null), or the request failed with a cause, which
+     * is said in its own line.
+     */
+    data class NotEntered(val problem: Problem?) : LivePage
+
+    /** The live has not begun: it is to come, or with [soon] about to begin. The page enters it when it begins. */
+    data class NotBegun(val soon: Boolean) : LivePage
+
+    /**
+     * In the live (L3a, L4a, L6b). With [returning] the phone lost its connection and is trying again: the live is
+     * shown as it was last seen, held (L6a).
+     */
+    data class OnAir(val live: OnAirLive, val returning: Boolean = false) : LivePage
+
+    /** «تعذّر الاتصال»: the phone stopped trying. Entering again is the way back. */
+    data class ConnectionLost(val cause: Cause) : LivePage
+
+    /** «انتهى البث» (L5). [reason] is null where the service did not say how it ended. */
+    data class Ended(val reason: EndReason?) : LivePage
+
+    /** «أخرجك المشرف من هذا البث» (L6d): nothing can be asked of this live until it ends. */
+    data object Removed : LivePage
+
+    /** Entering was refused for a reason no listener should meet: said plainly, with the way back. */
+    data class Refused(val why: Refusal) : LivePage
+}
+
+/** What the page says over itself for a moment, in one line. */
+enum class LiveSaid {
+    /** «عدت إلى البث», for three seconds after the connection returned. */
+    Returned,
+
+    /** «عاد القارئ». */
+    ReciterIsBack,
+}
+
+/**
+ * The listener's page of a live (design v10 L3a with L3c, L3d, L3h, L5, L6, L6a, L6b, L6d).
+ *
+ * - [title]: the live's title, from the live itself once the phone is in it, from the schedule before that, and
+ *   null where neither says it.
+ * - [signedIn]: whether a person is signed in on this phone. A visitor listens and is counted like anyone; what
+ *   needs an account is offered with its own pieces.
+ * - [sound]: the sound of this live on this phone ([LiveSound]).
+ * - [fonts]: the font of each page a shown verse is printed on, as it arrives.
+ * - [people]: «في البث» is open over the page (L3c).
+ * - [said]: the one line over the page.
+ */
+data class LiveUiState(
+    val title: String? = null,
+    val page: LivePage = LivePage.Entering(),
+    val signedIn: Boolean = false,
+    val sound: SoundState = SoundState.NotBuilt,
+    val fonts: Map<Int, PageFont> = emptyMap(),
+    val people: Boolean = false,
+    val said: LiveSaid? = null,
+) : UiState
+
+sealed interface LiveIntent : UiIntent {
+    /** The way back: the page closes, and the live is left. */
+    data object Back : LiveIntent
+
+    /** «أعد المحاولة»: entering is asked again. */
+    data object Retry : LiveIntent
+
+    /** A press on the stage's strip: everyone in the live (L3c). */
+    data object OpenPeople : LiveIntent
+
+    /** The sheet is closed. */
+    data object ClosePeople : LiveIntent
+
+    /** The wheel is moved [by] ayahs from the one in its band: a drag, or a press on an ayah beside it. */
+    data class Move(val by: Int) : LiveIntent
+
+    /** «عُد مع القارئ». */
+    data object ReturnToReciter : LiveIntent
+
+    /** «مواعيد البث», where the live has not begun or has ended. */
+    data object OpenSchedule : LiveIntent
+
+    /** The line over the page has been read. */
+    data object SaidRead : LiveIntent
+}
+
+sealed interface LiveEffect : UiEffect {
+    data object Back : LiveEffect
+
+    /** Open the page of every live, in this page's place. */
+    data object OpenSchedule : LiveEffect
+}

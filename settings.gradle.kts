@@ -68,6 +68,7 @@ include(":feature:quran")
 include(":feature:mushaf")
 include(":feature:shelf")
 include(":feature:dhikr")
+include(":feature:live")
 
 // The live's rules as the functions import them (docs/research/accounts-on-firebase-emulator.md)
 include(":firebase:rules")

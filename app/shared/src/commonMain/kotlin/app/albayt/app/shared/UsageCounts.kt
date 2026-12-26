@@ -44,6 +44,7 @@ import app.albayt.core.navigation.HousePersonKey
 import app.albayt.core.navigation.HouseRecordKey
 import app.albayt.core.navigation.HouseRequestKey
 import app.albayt.core.navigation.HouseRequestsKey
+import app.albayt.core.navigation.LiveKey
 import app.albayt.core.navigation.LivePlanKey
 import app.albayt.core.navigation.LiveScheduleKey
 import app.albayt.core.navigation.MoonCrescentKey
@@ -130,6 +131,9 @@ internal fun screenName(key: AppNavKey): ScreenName? = when (key) {
     LiveScheduleKey -> ScreenName.LiveSchedule
     // Only a reciter and an owner have this page: a screen only they see has no name (tracking plan, rule 6).
     is LivePlanKey -> null
+    // A live's own page is counted with its sound, when `live_join` and `live_leave` join the tracking plan: until
+    // then it has no name, and nothing is sent from it.
+    is LiveKey -> null
 }
 
 /**

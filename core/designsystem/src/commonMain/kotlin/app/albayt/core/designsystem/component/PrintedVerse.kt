@@ -2,6 +2,7 @@ package app.albayt.core.designsystem.component
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +18,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.MeasurePolicy
@@ -37,6 +40,7 @@ import app.albayt.core.designsystem.tokens.VerseSizes
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.QuranWord
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 
 /**
  * A verse in its printed shape outside the Mushaf page (the board's Q6r; design answers, round 3, point 3), at the
@@ -55,6 +59,10 @@ import kotlin.math.ceil
  * the same size and by the same rules, with twice the room between two words: its letters fill their boxes, where a
  * page font's drawings carry some of the printed space.
  *
+ * Two things are a live's alone (the board's `.ia`; L3a). [ink] draws the whole verse in another colour: the ayahs
+ * around the one being recited are in `textMuted`. [lines] shows a part of a verse that is longer: its first lines,
+ * or its last; the verse is laid out whole all the same, so a line is never broken another way for being cut.
+ *
  * It draws and holds nothing for a screen reader: what is drawn may be a font's codes. Its row says the verse.
  */
 @Composable
@@ -65,13 +73,15 @@ internal fun PrintedVerse(
     family: FontFamily?,
     modifier: Modifier = Modifier,
     share: Float = VerseSizes.searchResult,
+    ink: Color? = null,
+    lines: VerseLines? = null,
 ) {
     val colors = AppTheme.colors
     // In the dark theme the band is transparent and the matched words carry the accent instead.
     val banded = colors.searchHighlight.alpha > 0f
     val look = VerseLook(
-        ink = colors.text,
-        litInk = if (banded) colors.text else colors.accentInk,
+        ink = ink ?: colors.text,
+        litInk = if (banded) ink ?: colors.text else colors.accentInk,
         band = colors.searchHighlight.takeIf { banded },
     )
     val base = AppTheme.verse(share)
@@ -83,10 +93,10 @@ internal fun PrintedVerse(
     var placed by remember { mutableStateOf<PlacedVerse?>(null) }
     val keepsMark = words.size > 1 && words.last().isAyahEnd
     val gaps = if (family != null) 1 else FALLBACK_GAPS
-    val policy = remember(drawn, lit, style, base, density, keepsMark) {
+    val policy = remember(drawn, lit, style, base, density, keepsMark, lines) {
         MeasurePolicy { _, constraints ->
             val toPlace = VerseToPlace(drawn, lit, keepsMark, gaps)
-            val verse = placeVerse(toPlace, measurer, style, base, constraints, density)
+            val verse = placeVerse(toPlace, measurer, style, base, constraints, density).shown(lines)
             placed = verse
             layout(verse.width, verse.height) {}
         }
@@ -120,6 +130,17 @@ private fun toldToProbe(drawn: List<String>, font: FontFamily?, placed: () -> Pl
     return Modifier.onGloballyPositioned { at = it }
 }
 
+/**
+ * The part of a verse that is shown where it has more lines than [count]: its first lines, or with [fromEnd] its
+ * last (the board's `.ia.nx` and `.ia.p`: the ayah after the recited one shows its first two lines, the ayah before
+ * it its last two).
+ */
+@Immutable
+internal class VerseLines(val count: Int, val fromEnd: Boolean = false) {
+    override fun equals(other: Any?): Boolean = other is VerseLines && count == other.count && fromEnd == other.fromEnd
+    override fun hashCode(): Int = 31 * count + fromEnd.hashCode()
+}
+
 /** The colours of a verse: its words, its matched words, and the band behind them where there is one. */
 private class VerseLook(val ink: Color, val litInk: Color, val band: Color?)
 
@@ -139,7 +160,20 @@ private class PlacedVerse(
     val bands: List<Rect>,
     val width: Int,
     val height: Int,
-)
+    /** The height of one line, and how far up the verse is moved so that the lines shown are in its room. */
+    val line: Float,
+    val lifted: Float = 0f,
+    /** Only some of its lines are in its room. */
+    val cut: Boolean = false,
+) {
+    /** The verse with only [lines] of it in its room, where it has more: the words are placed as they were. */
+    fun shown(lines: VerseLines?): PlacedVerse {
+        val all = (height / line).roundToInt()
+        if (lines == null || all <= lines.count) return this
+        val lifted = if (lines.fromEnd) (all - lines.count) * line else 0f
+        return PlacedVerse(words, lit, bands, width, ceil(lines.count * line).toInt(), line, lifted, cut = true)
+    }
+}
 
 /**
  * Lays the verse out in the width [constraints] give: words from the right, a new line where the next word (or the
@@ -194,6 +228,7 @@ private fun placeVerse(
         bands = bands(words, row, verse.lit, line),
         width = width,
         height = ceil((rows + 1) * line).toInt(),
+        line = line,
     )
 }
 
@@ -217,6 +252,12 @@ private fun bands(words: List<PlacedWord>, row: IntArray, lit: Set<Int>, line: F
 }
 
 private fun DrawScope.draw(verse: PlacedVerse, look: VerseLook) {
+    if (!verse.cut) return drawWhole(verse, look)
+    // Only the lines that are shown: the rest of a longer verse is above or below its room.
+    clipRect(0f, 0f, size.width, size.height) { translate(top = -verse.lifted) { drawWhole(verse, look) } }
+}
+
+private fun DrawScope.drawWhole(verse: PlacedVerse, look: VerseLook) {
     if (look.band != null) {
         val corner = CornerRadius(Radius.band.toPx())
         verse.bands.forEach { drawRoundRect(look.band, it.topLeft, Size(it.width, it.height), corner) }

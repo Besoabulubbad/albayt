@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A live as a listener is in it (design v10 L3a, L3c, L3d, L3h, L5, L6, L6a, L6b, L6d). Words follow design/v10/COPY.md and the answers' point 13. Where a word is not theirs, the line over it says whose it is (docs/design-requests.md, "Decided, not asked"). No line follows a person's gender, and a name is never put in a grammatical case: a person is named after the role's word and a colon. -->
+<resources>
+    <!-- The top bar's back, as every page says it to a screen reader -->
+    <string name="live_back">رجوع</string>
+    <!-- The bar's title before the live's own is known. Ours: W2's word for the section -->
+    <string name="live_untitled">البث المباشر</string>
+
+    <!-- How many listen, under the title (L3a: «١٬٤٢٠ يستمعون»). The small numbers are ours, as on ذِكر -->
+    <string name="live_listeners_zero">لا أحد يستمع الآن</string>
+    <string name="live_listeners_one">واحد يستمع</string>
+    <string name="live_listeners_two">اثنان يستمعان</string>
+    <string name="live_listeners_many">%1$s يستمعون</string>
+
+    <!-- The pill (the brief, 7.1; L6a) -->
+    <string name="live_pill_reciting">مباشر ، تلاوة</string>
+    <string name="live_pill_break">مباشر ، استراحة</string>
+    <string name="live_pill_lost">انقطع الاتصال</string>
+    <!-- Ours: the pill while the phone is entering and the live's state is not known yet -->
+    <string name="live_pill_on">مباشر</string>
+
+    <!-- L6: entering; and the answers' point 13 after ten seconds -->
+    <string name="live_entering">جارٍ الدخول</string>
+    <string name="live_not_entered">تعذّر الدخول</string>
+    <string name="live_retry">أعد المحاولة</string>
+
+    <!-- The stage's strip (L3a, L6a). «القارئ: %1$s» is ذِكر's own form for who recites -->
+    <string name="live_reciter">القارئ: %1$s</string>
+    <!-- Ours: a reciter who has chosen no name is named by the role alone -->
+    <string name="live_reciter_unnamed">القارئ</string>
+    <string name="live_strip_reciting">يقرأ الآن</string>
+    <string name="live_strip_last">آخر من تكلّم</string>
+    <!-- Ours: in a break the seam does not say who speaks, so the strip says who the first person is, not that they speak -->
+    <string name="live_strip_break">في الاستراحة</string>
+    <string name="live_strip_away">منقطع الآن</string>
+    <!-- Ours: what a screen reader hears of the strip after who is on it -->
+    <string name="live_strip_count_one">واحد على المنصة</string>
+    <string name="live_strip_count_two">اثنان على المنصة</string>
+    <string name="live_strip_count_many">%1$s على المنصة</string>
+    <string name="live_strip_open">اضغط لترى من في البث</string>
+    <string name="live_strip_more">+%1$s</string>
+
+    <!-- The wheel (L3a, L3d, L3h, L6a) -->
+    <string name="live_wheel_juz">الجزء %1$s</string>
+    <string name="live_wheel_following">يتبع القارئ</string>
+    <string name="live_wheel_browsing">تتصفّح</string>
+    <string name="live_wheel_unsure">نتأكد من الموضع</string>
+    <string name="live_wheel_held">متوقف</string>
+    <string name="live_wheel_hint">اسحب لتقرأ ما قبلها وما بعدها ، واضغط آية لتختارها</string>
+    <string name="live_wheel_here">القارئ هنا</string>
+    <string name="live_wheel_return">عُد مع القارئ ، الآية %1$s</string>
+    <!-- Ours: the band's words while the live has no place that a person set -->
+    <string name="live_wheel_no_place">يظهر الموضع هنا حين يُحدَّد.</string>
+    <!-- Ours: what a screen reader is offered on the band, and on an ayah beside it -->
+    <string name="live_wheel_next">الآية التالية</string>
+    <string name="live_wheel_previous">الآية السابقة</string>
+    <string name="live_wheel_pick">اضغط لتختارها</string>
+    <!-- Ours: how a screen reader hears where an ayah is before its words -->
+    <string name="live_verse_said">%1$s ، %2$s</string>
+
+    <!-- A break (L4a, L4d, L6b) -->
+    <string name="live_fixed_chosen">اختارها القارئ</string>
+    <string name="live_fixed_last">آخر آية تُليت</string>
+    <!-- Ours: a break in which no ayah is shown -->
+    <string name="live_fixed_none">لا آية معروضة في هذه الاستراحة.</string>
+    <string name="live_chat_closed">المحادثة مغلقة الآن</string>
+    <string name="live_chat_closed_text">يفتحها القارئ حين يشاء.</string>
+    <string name="live_chat_open">فتح القارئ المحادثة</string>
+    <!-- Ours: the chat is not built yet, and the page says so -->
+    <string name="live_chat_later">قراءة المحادثة والكتابة فيها تأتيان في إصدار قادم.</string>
+
+    <!-- The reciter away, and back (L6b; the answers' point 13) -->
+    <string name="live_reciter_away">انقطع اتصال القارئ ، ننتظر عودته</string>
+    <string name="live_reciter_back">عاد القارئ</string>
+
+    <!-- The phone's own connection (L6a; the answers' point 13) -->
+    <string name="live_returning">انقطع الاتصال ، نعيد المحاولة.</string>
+    <string name="live_returned">عدت إلى البث</string>
+    <string name="live_lost">تعذّر الاتصال</string>
+    <string name="live_leave">اخرج</string>
+
+    <!-- Ours: the sound of a live is not in this version, and the page says so in one line -->
+    <string name="live_sound_later">الاستماع يأتي في الإصدار القادم ، وهذه الصفحة تتابع موضع التلاوة.</string>
+    <string name="live_sound_joining">جارٍ وصل الصوت</string>
+    <string name="live_sound_failed">تعذّر وصل الصوت ، %1$s</string>
+
+    <!-- Everyone in the live (L3c) -->
+    <string name="live_people_title">في البث</string>
+    <string name="live_people_count">%1$s من %2$s</string>
+    <string name="live_people_reciting">أثناء التلاوة يُسمع القارئ وحده.</string>
+    <!-- Ours: how a screen reader hears a microphone's mark -->
+    <string name="live_mic_open">الميكروفون مفتوح</string>
+    <string name="live_mic_closed">الميكروفون مغلق</string>
+    <!-- Ours: a person on the stage who has chosen no name -->
+    <string name="live_person_unnamed">بلا اسم</string>
+    <string name="live_people_close">إغلاق</string>
+
+    <!-- Ours: a live that has not begun, opened all the same -->
+    <string name="live_not_begun">لم يبدأ هذا البث بعد</string>
+    <string name="live_not_begun_soon">يبدأ بعد قليل ، وتدخله هذه الصفحة حين يبدأ.</string>
+    <string name="live_not_begun_later">موعده في مواعيد البث ، وتدخله هذه الصفحة حين يبدأ.</string>
+    <string name="live_schedule">مواعيد البث</string>
+
+    <!-- The end (L5; the answers' point 13) -->
+    <string name="live_ended">انتهى البث</string>
+    <string name="live_ended_reciter_away">انتهى البث ، انقطع اتصال القارئ</string>
+    <!-- Ours: a live nobody began -->
+    <string name="live_ended_not_begun">لم يبدأ هذا البث ، وانتهى موعده.</string>
+
+    <!-- Removed (L6d) -->
+    <string name="live_removed">أخرجك المشرف من هذا البث</string>
+    <string name="live_removed_text">لا يمكنك دخوله حتى ينتهي. قواعد البيت في حسابي.</string>
+    <string name="live_ok">حسنًا</string>
+
+    <!-- Ours: entering was refused for a reason no listener should meet -->
+    <string name="live_refused">لا يمكن دخول هذا البث الآن</string>
+    <string name="live_refused_text">لم يقبل البث هذا الدخول. جرّب مرة أخرى من ذِكر.</string>
+</resources>
