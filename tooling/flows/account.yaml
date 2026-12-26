@@ -1,6 +1,6 @@
 # An account, from the main page's «دخول» to خروج: the sheet of the sign-in, the name people see after a first
 # sign-in, حسابي signed in, a picture chosen, the name changed, «ما نحفظه عنك» with what the service keeps, the rules,
-# the main page's head as the person's circle, signing out, and a person who holds a role.
+# the main page's head as the person's circle, signing out, a person who holds a role, and «احذف حسابي».
 #
 # IT NEEDS A DEVELOPER'S BUILD THAT BINDS THE STAND-IN FOR THE SERVICE. No published build has a service, so none
 # shows «دخول», and this flow fails on one at its first line. Install the build first:
@@ -123,3 +123,24 @@ tags:
     text: "خروج"
     index: 1
 - assertVisible: "دخول"
+
+# «احذف حسابي» stands under خروج and asks first. «ليس الآن» deletes nothing; «احذف حسابي» in the question deletes,
+# and the page is a visitor's. The same person signing in again is asked for a name anew: it is a new account.
+- tapOn: "دخول"
+- tapOn: "تابع بحساب Google"
+- assertVisible: "Reem S"
+- tapOn: "احذف حسابي"
+- assertVisible: "تحذف حسابك؟"
+- takeScreenshot: shots/account-delete
+- tapOn: "ليس الآن"
+- assertVisible: "Reem S"
+- tapOn: "احذف حسابي"
+- assertVisible: "تحذف حسابك؟"
+- tapOn:
+    text: "احذف حسابي"
+    index: 1
+- assertVisible: "للسؤال عن آية ، والكتابة في الاستراحة ، وطلب الانضمام"
+- assertNotVisible: "Reem S"
+- tapOn: "دخول"
+- tapOn: "تابع بحساب Google"
+- assertVisible: "اختر اسمًا يراه الناس"

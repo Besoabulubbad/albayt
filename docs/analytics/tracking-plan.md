@@ -2,7 +2,7 @@
 
 What «البيت» collects about its use, and how that becomes decisions (ADR [0008](../adr/0008-analytics-and-crash-reporting.md), [0020](../adr/0020-analytics-v7.md), [0039](../adr/0039-usage-data-v10.md)). It exists so the app can be improved from what people do, without waiting for a report or a review. **Every event the app sends is listed here, and each answers a question below. No question, no event.** What Firebase adds by itself is listed too. Owned by the analysis agent (`.claude/agents/analytics-analyst.md`); changed only through a reviewed PR.
 
-- **Status:** v3.15, 2026-12-26 (v3 of 2026-12-23, amended fifteen times: "Changes in v3.1" to "Changes in v3.15"), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
+- **Status:** v3.16, 2026-12-26 (v3 of 2026-12-23, amended sixteen times: "Changes in v3.1" to "Changes in v3.16"), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
 
 ## What we want to know
 
@@ -216,6 +216,8 @@ Listen: a recitation replaced by another ends as `user`. A person who listens ay
 
 The words of a search that found nothing are the clearest sign of what people look for and cannot find. They are the one piece of text this plan allows, and the switch's own words name them.
 
+**Not sent, and not said, until its place is built** (v3.16). No build sends `search_zero`: the separate place that would keep the words does not exist, and the app is given nothing to send them to. So since 26 December 2026 the switch's words, «ما نحفظه عنك» and the main page's line no longer name them: the app says only what it counts. The rules below stand as the plan for it; the words return to those pages in the change that builds the place.
+
 - Sent only when the whole search found nothing: as written, all the words, every form, the root and the near spellings.
 - Not for an advanced search: there the person set the limits, so a zero says nothing about the Quran's words.
 - If the typed text holds a digit, a Latin letter or `@`, nothing is sent, so a number, an address or a handle never leaves the phone.
@@ -348,8 +350,19 @@ Kept current with every version that changes it; the dated sections after it say
 - **The recitation:** `audio_play` and `audio_stop`, with every reason.
 - **The radio:** `radio_play` (`dhikr`, `radio`), `radio_stop` (`user`, `sleep_timer`, `other_sound`, `error`) and `radio_open_surah`, as "When the radio is counted" says. `station_change` waits for a second station. **The radio's settings (R3):** `setting_change` for `radio_autoplay` (`on`, `off`), each time the switch changes. `radio_stop_on_live`, `radio_data_saver` and `radio_lock_screen` wait for their switches, which are not drawn; the radio's timer sends nothing, as before; the sheet is not a screen and sends no `screen_view` (`radio_settings` is sent by nothing).
 - **Not yet:** the player's `media_control` (the owner, 25 December 2026: it waits for the radio's stage; until then nothing measures whether people reach for a control on the pages where the dock no longer shows, ADR 0051), and the live's events, come as their screens are built in the new look; `permission_answer` is owed where a leave is asked; `search_zero` waits for its separate place. Nothing is sent on the iPhone.
-- **The account's pages (v3.15), in a build that has a service and in no published build yet:** `screen_view` of `sign_in` (حسابي under the sheet of the sign-in, which the main page's «دخول» opens), of `picture` and of `rules`; `sign_in_prompt` `account` each time that sheet opens; `sign_in_result` (`done`, `cancel`, `error`; `google`, `apple`) for each sign-in that ends; `screen_state` of `sign_in` (`offline`, `error`), once in a visit. A person who holds a role sends none of them from the moment they are signed in, their own `sign_in_result` included.
-- **Nobody signs in in a published build yet, so nobody is known to hold a role: until the service exists the owner's own phone is counted like any other,** unless its switch is off. `signed_in` is still said as `no` by every phone, and the three `open_` properties as `no`.
+- **The account's pages (v3.15), for a person who is offered the sign-in** (since v3.16: in the handed-out Android app, a person who chose «النسخ المبكرة»; before it, no published build)**:** `screen_view` of `sign_in` (حسابي under the sheet of the sign-in, which the main page's «دخول» opens), of `picture` and of `rules`; `sign_in_prompt` `account` each time that sheet opens; `sign_in_result` (`done`, `cancel`, `error`; `google`, `apple`) for each sign-in that ends; `screen_state` of `sign_in` (`offline`, `error`), once in a visit. A person who holds a role sends none of them from the moment they are signed in, their own `sign_in_result` included.
+- **A person who signs in and holds a role is not counted from that moment** (rule 6; since v3.16 the session is real on Android for people who chose the app's early versions, and the owners' list names the owners at their sign-in). A phone nobody is signed in on is counted like any other, the owner's own too, unless its switch is off. `signed_in` is still said as `no` by every phone, and the three `open_` properties as `no`.
+
+## Changes in v3.16 (26 December 2026, with the real sign-in on Android)
+
+**Not yet read by the analysis agent.** No event, parameter or value was added or taken away.
+
+- **The sign-in is real for some people.** In the Android app that is handed out as a file, a person who turned on «النسخ المبكرة» is offered «دخول» and can sign in with Google ([realtime.md](../specs/realtime.md), "The Android side"). So `sign_in_prompt`, `sign_in_result` and the account's `screen_view`s are sent from published phones for the first time, by those people alone. Read with that in mind: the people who see the way in are the ones who asked for early versions, not everyone.
+- **`sign_in_result` `cancel`** is a sheet the person closed at Google, and also a sign-in Google did not let finish: Android gives the app the same answer for both, and the app cannot tell them apart. **`error`** is every failure by a cause, as before. A phone with no Google Play services ends as `error` once, and is offered no way in after it.
+- **Nothing is sent of the usage library about who is signed in.** The module that signs in and the modules that count do not know each other, no user id is set anywhere, and a test holds both (`ArchitectureTest`; ADR 0057). Rule 7, "never joined", is unchanged.
+- **«احذف حسابي» sends nothing,** as signing out sends nothing: nothing of an account is an event.
+- **The words of a search that found nothing are no longer named by the app's pages,** since nothing sends them ("Searches that find nothing"). This changes words, not what is sent.
+- **`signed_in` is still `no`** from every phone. With real sessions it is now untrue of a signed-in person; changing it changes what is sent, which is the analysis agent's to read first. **Open, for the analysis agent,** with v3.15's.
 
 ## Changes in v3.15 (26 December 2026, with حسابي signed in)
 
