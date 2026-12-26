@@ -39,4 +39,6 @@
     <!-- The two places (the owner, 25 December 2026: ضِياء and فُرقان left the main page) -->
     <string name="home_quran">قُرآن</string>
     <string name="home_dhikr">ذِكر</string>
+    <!-- At the end of ذِكر's row while a live is on air (H1b) -->
+    <string name="home_live">مباشر</string>
 </resources>

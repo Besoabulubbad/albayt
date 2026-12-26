@@ -22,6 +22,7 @@ enum class ScreenName(val code: String) {
     SignIn("sign_in"), Feedback("feedback"), Rules("rules"), About("about"), Sources("sources"),
     WhatWeKeep("what_we_keep"), Blocked("blocked"), Picture("picture"),
     RecitingRequest("reciting_request"),
+    LiveSchedule("live_schedule"),
 }
 
 /**

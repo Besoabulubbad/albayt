@@ -68,4 +68,108 @@
     <!-- What a screen reader hears of a switch: the reading settings' words for it -->
     <string name="radio_switch_on">مفعّل</string>
     <string name="radio_switch_off">مغلق</string>
+
+    <!-- The live's part of ذِكر (W2, W2b, W2c, E3, X1). Words follow design/v10/COPY.md and the board; where a word is ours, the line over it says so, and docs/design-requests.md lists it under "Decided, not asked". -->
+    <string name="live_section">البث المباشر</string>
+    <string name="live_now">مباشر الآن</string>
+    <!-- Who recites. The board writes «القارئ عنان المصري» and «مع القارئ عنان المصري»; a role is named as a role and the name follows a colon, as the person wrote it, so that no line follows a person's gender (the owner, 26 December 2026). %1$s is the name -->
+    <string name="live_reciter">القارئ: %1$s</string>
+    <!-- How many listen, as a screen reader hears the card's number: L3a's «١٬٤٢٠ يستمعون», in each of its forms. Ours but the last -->
+    <string name="live_listeners_zero">لا أحد يستمع الآن</string>
+    <string name="live_listeners_one">واحد يستمع</string>
+    <string name="live_listeners_two">اثنان يستمعان</string>
+    <string name="live_listeners_many">%1$s يستمعون</string>
+    <!-- In the place of the card's two buttons, until a live can be heard and entered (the map of stage 5, version 11). Ours, with the page's own word for what is not built yet -->
+    <string name="live_no_way_in">الاستماع والدخول قريبًا</string>
+    <!-- What a live recites, as it was announced. %1$s is a number, or a surah's name from the bundled text -->
+    <string name="live_hizb">الحزب %1$s</string>
+    <string name="live_juz">الجزء %1$s</string>
+    <string name="live_surah">سورة %1$s</string>
+    <!-- From an ayah to an ayah, each as «البقرة ١٤٢». Ours -->
+    <string name="live_range">من %1$s إلى %2$s</string>
+
+    <!-- The sections of the lives to come (W2: «القادم»; W2b: «البث القادم», «هذا الأسبوع»), and the way to all of them -->
+    <string name="live_next">القادم</string>
+    <string name="live_next_one">البث القادم</string>
+    <string name="live_week">هذا الأسبوع</string>
+    <string name="live_all">الكل</string>
+    <!-- The page «الكل» opens. No frame draws it: its title is E3's own word for what it lists -->
+    <string name="live_schedule_title">مواعيد البث</string>
+
+    <!-- When a live is: the day's word, then the hour («غدًا ٦:٠٠ ص», «الاثنين ٧:٠٠ م»). %1$s is the day, %2$s the hour -->
+    <string name="live_day_hour">%1$s %2$s</string>
+    <string name="live_today">اليوم</string>
+    <string name="live_tomorrow">غدًا</string>
+    <!-- A day further than the week, as the Moon's rows write it («الأحد ٢٧ ديسمبر», H10): the weekday, the day, the month -->
+    <string name="live_date">%1$s %2$s %3$s</string>
+    <string name="live_monday">الاثنين</string>
+    <string name="live_tuesday">الثلاثاء</string>
+    <string name="live_wednesday">الأربعاء</string>
+    <string name="live_thursday">الخميس</string>
+    <string name="live_friday">الجمعة</string>
+    <string name="live_saturday">السبت</string>
+    <string name="live_sunday">الأحد</string>
+    <string name="live_january">يناير</string>
+    <string name="live_february">فبراير</string>
+    <string name="live_march">مارس</string>
+    <string name="live_april">أبريل</string>
+    <string name="live_may">مايو</string>
+    <string name="live_june">يونيو</string>
+    <string name="live_july">يوليو</string>
+    <string name="live_august">أغسطس</string>
+    <string name="live_september">سبتمبر</string>
+    <string name="live_october">أكتوبر</string>
+    <string name="live_november">نوفمبر</string>
+    <string name="live_december">ديسمبر</string>
+    <!-- How far its hour is (W2b: «بعد ٩ ساعات»), in each form of the number. %1$s is the number -->
+    <string name="live_in_minute">بعد دقيقة</string>
+    <string name="live_in_minutes_two">بعد دقيقتين</string>
+    <string name="live_in_minutes_few">بعد %1$s دقائق</string>
+    <string name="live_in_minutes_many">بعد %1$s دقيقة</string>
+    <string name="live_in_hour">بعد ساعة</string>
+    <string name="live_in_hours_two">بعد ساعتين</string>
+    <string name="live_in_hours_few">بعد %1$s ساعات</string>
+    <string name="live_in_hours_many">بعد %1$s ساعة</string>
+    <!-- A live whose hour is near, or whose reciter is getting ready. Ours -->
+    <string name="live_soon">يبدأ بعد قليل</string>
+    <!-- A live set to begin at once that has not begun: it has no hour. Ours -->
+    <string name="live_no_hour">لم يبدأ بعد</string>
+    <!-- A live that repeats, in S1's own word for it («يتكرر»: «كل يوم», «أيام محددة»). %1$s is the days -->
+    <string name="live_repeats_daily">يتكرر: كل يوم</string>
+    <string name="live_repeats_on">يتكرر: %1$s</string>
+
+    <!-- «ذكّرني» (W2b), and the same button once the choice is kept. The second and what a press on it does are ours: the board draws no reminder that is on. It says that a reminder was asked for, and not that one is on: no build sends a live's reminder yet (ADR 0054, amended 26 December 2026: "Not carried out by this: the live's reminders") -->
+    <string name="live_remind">ذكّرني</string>
+    <string name="live_reminded">طُلب التذكير</string>
+    <string name="live_remind_undo">ألغِ التذكير</string>
+    <!-- What a screen reader hears of a row's bell, as the state of its switch: asked for, or not. Ours; like the button, it does not say that a reminder is on -->
+    <string name="live_bell_on">طُلب التذكير</string>
+    <string name="live_bell_off">لم يُطلب التذكير</string>
+    <!-- A row of a live that is on air, on the page of every live: its first word is the pill's -->
+    <string name="live_row_now">مباشر الآن</string>
+
+    <!-- Before the phone's question about notifications (X1). The board's words are «نذكّرك قبل البث» and «نحتاج إذن الإشعارات لنرسل لك تذكيرًا قبل أن يبدأ.»: they promise a reminder, and no build sends one yet, so the sheet says what is true today. Ours; the board's return with the push -->
+    <string name="live_leave_title">التذكير قبل البث</string>
+    <string name="live_leave_text">نحفظ طلبك من الآن. التنبيه نفسه لا يُرسل بعد ، ويأتي في إصدار قادم ، وحينها يحتاج إذن الإشعارات.</string>
+    <string name="live_leave_allow">اسمح</string>
+    <string name="live_leave_later">ليس الآن</string>
+    <!-- Under the part while a reminder is asked for: the choice is kept, and nothing is sent yet. Ours, until the push is built -->
+    <string name="live_kept_title">طلب التذكير محفوظ</string>
+    <string name="live_kept_text">التنبيه قبل البث لا يُرسل بعد ، ويأتي في إصدار قادم. والموعد هنا حتى ذلك الحين.</string>
+    <!-- The same, where the phone does not let the app notify: under the errors' own line for that leave. Ours -->
+    <string name="live_blocked_text">طلب التذكير محفوظ ، والتنبيه قبل البث لا يُرسل بعد. حين يبدأ إرساله يحتاج هذا الإذن.</string>
+
+    <!-- The schedule is not known (E3), and with a connection and no answer (the map of stage 5, point 31). The second title is ours, after «تعذّر تشغيل الإذاعة» -->
+    <string name="live_offline_title">لا نعرف مواعيد البث دون اتصال</string>
+    <string name="live_offline_text">نعرضها حين يعود الاتصال.</string>
+    <string name="live_unknown_title">تعذّرت معرفة مواعيد البث</string>
+    <string name="live_retry">أعد المحاولة</string>
+    <!-- Nothing is on air and nothing is announced. No frame draws it (the map's point 44): the title is W2b's own name, the line is ours -->
+    <string name="live_none_title">لا بث الآن</string>
+    <string name="live_none_text">لم يُعلن عن بث قادم بعد.</string>
+
+    <!-- The one line over the page after a press. Ours: a reminder that was not kept (%1$s is the cause's own line), a live that left the schedule, a live that has begun -->
+    <string name="live_not_kept">تعذّر حفظ التذكير ، %1$s</string>
+    <string name="live_gone">لم يعد هذا البث في المواعيد.</string>
+    <string name="live_began">بدأ هذا البث.</string>
 </resources>

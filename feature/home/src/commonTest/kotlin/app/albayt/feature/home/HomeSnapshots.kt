@@ -61,6 +61,10 @@ internal val homeSnapshots = listOf(
     SnapshotCase("home_signedIn_picture", fullMatrix = true) {
         HomeScreen(HomeUiState(moon, HomeAccount.Person("سلمى", picture = 14)), {})
     },
+    // A live is on air (H1b): ذِكر's row carries «مباشر» and the stronger outline. Its dot is drawn as it is at rest.
+    SnapshotCase("home_liveOnAir", fullMatrix = true, screen = SnapshotScreen.Page) {
+        HomeScreen(HomeUiState(moon, HomeAccount.Person("سلمى", picture = null), liveOnAir = true), {})
+    },
     SnapshotCase("home_signedIn_noName") {
         HomeScreen(HomeUiState(moon, HomeAccount.Person(name = null, picture = null)), {})
     },

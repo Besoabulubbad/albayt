@@ -1,0 +1,461 @@
+package app.albayt.core.designsystem.component
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.icon.AppIcon
+import app.albayt.core.designsystem.icon.Icon
+import app.albayt.core.designsystem.tokens.Border
+import app.albayt.core.designsystem.tokens.Measure
+import app.albayt.core.designsystem.tokens.Radius
+import app.albayt.core.designsystem.tokens.Size
+import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.designsystem.tokens.TextScales
+
+// The live's pieces that ذِكر shows (design v10 W2, W2b, W2c, W2d, S0, E3): the live's card, the card of the live
+// to come with its «ذكّرني», the line a warning is said in, the reciter's own line, and the shapes that stand while
+// the schedule is on its way. Each shows what it is given and decides nothing: which live is on air, who may enter
+// and what a press does are the caller's, and the service's behind it.
+
+/** One of a card's buttons: its words, what a press does, and the icon before the words where the board has one. */
+@Immutable
+class LiveAct(val label: String, val onClick: () -> Unit, val icon: AppIcon? = null)
+
+/**
+ * The live's card (the board's `.lcard`; W2, W2c, W2d): a `surface` card of radius `card`, 12 inside.
+ *
+ * - **Its head** is one line: [reciter] in `meta` at the start («القارئ: …»; null for a reciter who has chosen no
+ *   name, and the place is then empty), and at the end how many listen, [listeners] in `label` after the icon of
+ *   people. A screen reader hears the count as [listenersSaid], which says what the number counts.
+ * - **[title]** in `subhead`, 8 under the head, then [line] in `meta`: what was announced (W2), or what is heard now
+ *   (W2d). [lineOnAir], the four bars of a sound stand after the line, as W2d draws them: something is heard.
+ * - **Under a hairline, its ways in:** [listen] as an outlined button that keeps its own width, with its icon, and
+ *   [join] as the card's main button, which takes the rest (W2's «استمع» and «انضم للبث»; W2d's «أوقف» and «افتح
+ *   البث»). From mid text (130%) the two stand one over the other, each as wide as the card.
+ * - **With no way in,** [note] stands in the buttons' place, in `meta`: a card never draws a button that leads
+ *   nowhere. With neither, the card ends at its line, and the hairline is not drawn.
+ * - **A screen reader** hears the head, the title and the line as one thing, and the buttons apart.
+ */
+@Composable
+fun LiveCard(
+    reciter: String?,
+    title: String,
+    modifier: Modifier = Modifier,
+    line: String? = null,
+    lineOnAir: Boolean = false,
+    listeners: String? = null,
+    listenersSaid: String? = null,
+    listen: LiveAct? = null,
+    join: LiveAct? = null,
+    note: String? = null,
+) {
+    val colors = AppTheme.colors
+    Column(
+        modifier
+            .fillMaxWidth()
+            .background(colors.surface, RoundedCornerShape(Radius.card))
+            .padding(Space.cardPadding),
+    ) {
+        Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Space.s8),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                BasicText(
+                    reciter.orEmpty(),
+                    style = AppTheme.text.meta.copy(color = colors.textMuted),
+                    modifier = Modifier.weight(1f),
+                )
+                if (listeners != null) {
+                    Icon(AppIcon.Listeners, contentDescription = null, tint = colors.text, size = Size.iconSmall)
+                    BasicText(
+                        listeners,
+                        style = AppTheme.text.label.copy(color = colors.text),
+                        maxLines = 1,
+                        modifier = Modifier.clearAndSetSemantics { text = AnnotatedString(listenersSaid ?: listeners) },
+                    )
+                }
+            }
+            BasicText(
+                title,
+                style = AppTheme.text.subhead.copy(color = colors.text),
+                modifier = Modifier.padding(top = Space.s8, bottom = Space.s2),
+            )
+            if (line != null) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(Space.s6),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    BasicText(
+                        line,
+                        style = AppTheme.text.meta.copy(color = colors.textMuted),
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (lineOnAir) OnAirBars()
+                }
+            }
+        }
+        if (listen != null || join != null || note != null) Divider(Modifier.padding(vertical = Space.s10))
+        if (listen != null || join != null) LiveCardActs(listen, join)
+        if (note != null) BasicText(note, style = AppTheme.text.meta.copy(color = colors.textMuted))
+    }
+}
+
+/** The card's two buttons: side by side, the outlined one at its own width; one over the other from mid text. */
+@Composable
+private fun LiveCardActs(listen: LiveAct?, join: LiveAct?) {
+    val stacked = LocalDensity.current.fontScale >= TextScales.mid
+    if (stacked) {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
+            if (join != null) Button(join.label, join.onClick, Modifier.fillMaxWidth(), icon = join.icon)
+            if (listen != null) {
+                Button(listen.label, listen.onClick, Modifier.fillMaxWidth(), ButtonKind.Secondary, listen.icon)
+            }
+        }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.s8), verticalAlignment = Alignment.CenterVertically) {
+            if (listen != null) Button(listen.label, listen.onClick, kind = ButtonKind.Secondary, icon = listen.icon)
+            if (join != null) Button(join.label, join.onClick, Modifier.weight(1f), icon = join.icon)
+        }
+    }
+}
+
+/**
+ * A button that holds a choice (the card of the live to come, W2b's «ذكّرني»): a pill as wide as its place, 44
+ * visible and 48 to touch.
+ *
+ * - **Off:** the outlined button (`.btn2`), [icon] before [label].
+ * - **On:** a `text` fill with `bg` words and a check before them, as the board draws what is chosen (a chip that
+ *   is on, the hand that is raised): being on never rests on colour alone. [label] is then the words that say it is
+ *   on, and [undoes] tells a screen reader what a press does («ألغِ التذكير»).
+ * - **Busy** ([enabled] off): the disabled look, and a press does nothing; a screen reader is told it cannot be
+ *   used now.
+ */
+@Composable
+fun ChoiceButton(
+    label: String,
+    on: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    icon: AppIcon? = null,
+    undoes: String? = null,
+    enabled: Boolean = true,
+) {
+    if (!on || !enabled) {
+        Button(label, onClick, modifier.fillMaxWidth(), ButtonKind.Secondary, icon, enabled)
+        return
+    }
+    val colors = AppTheme.colors
+    val shape = RoundedCornerShape(Radius.pill)
+    TouchTarget(modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = Measure.button)
+                .background(colors.text, shape)
+                .tappable(shape, Role.Button, onClick, ink = colors.bg, does = undoes)
+                .padding(horizontal = Measure.buttonPadding, vertical = Space.s8),
+            horizontalArrangement = Arrangement.spacedBy(Space.s6, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(AppIcon.Done, contentDescription = null, tint = colors.bg, size = Size.iconSmall)
+            BasicText(label, style = AppTheme.text.button.copy(color = colors.bg, textAlign = TextAlign.Center))
+        }
+    }
+}
+
+/**
+ * The card of a live that is to come (the board's W2b, «البث القادم»): a `surface` card with [title] in `subhead`,
+ * [line] in `meta` (when, how long from now, and who recites), and 10 under them whatever the caller puts in
+ * [action]: the choice «ذكّرني» ([ChoiceButton]). A screen reader hears the title as a heading, then the line.
+ */
+@Composable
+fun ComingLiveCard(
+    title: String,
+    line: String,
+    modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null,
+) {
+    val colors = AppTheme.colors
+    Column(
+        modifier
+            .fillMaxWidth()
+            .background(colors.surface, RoundedCornerShape(Radius.card))
+            .padding(Space.cardPadding),
+    ) {
+        BasicText(
+            title,
+            style = AppTheme.text.subhead.copy(color = colors.text),
+            modifier = Modifier.semantics { heading() },
+        )
+        BasicText(line, style = AppTheme.text.meta.copy(color = colors.textMuted))
+        if (action != null) {
+            Spacer(Modifier.height(Space.s10))
+            action()
+        }
+    }
+}
+
+/**
+ * Grey blocks in the shape of ذِكر's live part while the schedule is on its way (design answers §24): a block where
+ * the section's title comes, then a card with three blocks for its lines. They stand still, and a screen reader is
+ * given nothing of them. The caller shows them only once the wait has lasted ([rememberLoadingBlocksShown]).
+ */
+@Composable
+fun LiveBlocks(modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().clearAndSetSemantics { }) {
+        LoadingBlock(Modifier.padding(horizontal = Space.s20, vertical = Space.s12).fillMaxWidth(BLOCK_TITLE))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = Space.screenGutter)
+                .background(AppTheme.colors.surface, RoundedCornerShape(Radius.card))
+                .padding(Space.cardPadding),
+            verticalArrangement = Arrangement.spacedBy(Space.s10),
+        ) {
+            LoadingBlock(Modifier.fillMaxWidth(BLOCK_HEAD))
+            LoadingBlock(Modifier.fillMaxWidth(BLOCK_NAME))
+            LoadingBlock(Modifier.fillMaxWidth(BLOCK_LINE))
+        }
+    }
+}
+
+/**
+ * A warning in a line (the board's `.warnl`; L6b's «انقطع اتصال القارئ ، ننتظر عودته», M8): an `accentTint` fill of
+ * radius `option`, 10 above and below and 12 at its sides, the warning's mark and [text] in `label`, both in
+ * `onAccentTint`. It is words only and offers nothing to press. Like a card, the caller gives it its sides.
+ */
+@Composable
+fun WarningLine(text: String, modifier: Modifier = Modifier, icon: AppIcon = AppIcon.Warning) {
+    val colors = AppTheme.colors
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(colors.accentTint, RoundedCornerShape(Radius.option))
+            .padding(horizontal = Space.s12, vertical = Space.s10),
+        horizontalArrangement = Arrangement.spacedBy(Space.s10),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(icon, contentDescription = null, tint = colors.onAccentTint, size = Size.icon)
+        BasicText(text, style = AppTheme.text.label.copy(color = colors.onAccentTint), modifier = Modifier.weight(1f))
+    }
+}
+
+/**
+ * The line only a reciter has on ذِكر (the board's `.strip`; S0): an outlined box of radius `option`, at least 56
+ * high, 10 above and below and 12 at its sides: [icon], [title] in `label` over [line] in `meta`, and the one
+ * button [action] at its end, in the accent («بث جديد», «ابدأ»). [strong], its outline is `accentInk` at 1.5, as S0
+ * draws it; otherwise a hairline of `lineSoft`. From large text (150%) the button goes under the words, as wide as
+ * the box (the board's `.big .strip:has(>.btn)`).
+ */
+@Composable
+fun ReciterStrip(
+    title: String,
+    modifier: Modifier = Modifier,
+    line: String? = null,
+    icon: AppIcon = AppIcon.Reciter,
+    action: LiveAct? = null,
+    strong: Boolean = true,
+) {
+    val colors = AppTheme.colors
+    val shape = RoundedCornerShape(Radius.option)
+    val under = action != null && LocalDensity.current.fontScale >= TextScales.large
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = STRIP)
+            .border(
+                width = if (strong) Border.strong else Border.hairline,
+                color = if (strong) colors.accentInk else colors.lineSoft,
+                shape = shape,
+            )
+            .padding(horizontal = Space.s12, vertical = Space.s10),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(Space.s10),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(icon, contentDescription = null, tint = colors.text, size = Size.icon)
+            Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+                BasicText(title, style = AppTheme.text.label.copy(color = colors.text))
+                if (line != null) BasicText(line, style = AppTheme.text.meta.copy(color = colors.textMuted))
+            }
+            if (action != null && !under) Button(action.label, action.onClick, icon = action.icon)
+        }
+        if (action != null && under) Button(action.label, action.onClick, Modifier.fillMaxWidth(), icon = action.icon)
+    }
+}
+
+/** How the round button of a live's bottom row looks (the board's `.hb`, `.hb.on`, `.hb.mic`). */
+enum class RoundActLook {
+    /** A `line` outline and no fill: the hand, before it is raised; the chat. */
+    Plain,
+
+    /** A `text` fill with the icon in `bg`: the hand is raised. */
+    On,
+
+    /** An `accent` fill with the icon in `onAccent`: this person's microphone is open. */
+    Mic,
+}
+
+/**
+ * The round button of a live's bottom row (the board's `.hb`; L3a's hand, L3g's raised hand, L4c's microphone, the
+ * chat's button): a circle of 48 with [icon] at `iconLarge`, in one of three looks ([RoundActLook]).
+ *
+ * - **[mark]** stands at its top corner on the end side, a little outside it (`.hbk`): a small `accent` disc of 20
+ *   with a ring of `bg`, holding a check ([RoundMark.Check]: the request was sent) or a count ([RoundMark.Count]:
+ *   messages not read yet).
+ * - **A screen reader** hears [label], and [state] as its state («مرفوعة», «مفتوح», «٣ رسائل جديدة»): the look and
+ *   the mark are never the only way to know.
+ */
+@Composable
+fun RoundAct(
+    icon: AppIcon,
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    look: RoundActLook = RoundActLook.Plain,
+    mark: RoundMark? = null,
+    state: String? = null,
+) {
+    val colors = AppTheme.colors
+    val shape = RoundedCornerShape(Radius.pill)
+    val (fill, ink, outline) = when (look) {
+        RoundActLook.Plain -> Triple(Color.Transparent, colors.text, colors.line)
+        RoundActLook.On -> Triple(colors.text, colors.bg, colors.text)
+        RoundActLook.Mic -> Triple(colors.accent, colors.onAccent, colors.accent)
+    }
+    Layout(
+        content = {
+            Box(
+                Modifier
+                    .sizeIn(minWidth = Size.tapTarget, minHeight = Size.tapTarget)
+                    .background(fill, shape)
+                    .border(Border.hairline, outline, shape)
+                    .semantics { if (state != null) stateDescription = state }
+                    .tappable(shape, Role.Button, onClick, ink = ink),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, contentDescription = label, tint = ink, size = Size.iconLarge)
+            }
+            if (mark != null) RoundMarkDisc(mark)
+        },
+        modifier = modifier,
+    ) { measurables, constraints ->
+        val button = measurables.first().measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val disc = measurables.getOrNull(1)?.measure(constraints.copy(minWidth = 0, minHeight = 0))
+        val out = MARK_OUTSIDE.roundToPx()
+        layout(button.width, button.height) {
+            button.placeRelative(0, 0)
+            // The end side's top corner, a little outside the circle, as the board draws it.
+            disc?.placeRelative(button.width - disc.width + out, -out)
+        }
+    }
+}
+
+/** What stands at the corner of a [RoundAct]. */
+sealed interface RoundMark {
+    /** A check: what the button asks for was sent (a hand that is raised). */
+    data object Check : RoundMark
+
+    /** A count, already in the page's digits. */
+    data class Count(val text: String) : RoundMark
+}
+
+@Composable
+private fun RoundMarkDisc(mark: RoundMark) {
+    val colors = AppTheme.colors
+    val shape = RoundedCornerShape(Radius.pill)
+    Box(
+        Modifier
+            .clearAndSetSemantics { }
+            .background(colors.bg, shape)
+            .padding(Border.ring)
+            .sizeIn(minWidth = Measure.badge, minHeight = Measure.badge)
+            .background(colors.accent, shape)
+            .padding(horizontal = Space.s4),
+        contentAlignment = Alignment.Center,
+    ) {
+        when (mark) {
+            RoundMark.Check ->
+                Icon(AppIcon.Done, contentDescription = null, tint = colors.onAccent, size = Size.iconMini)
+            is RoundMark.Count -> BasicText(
+                mark.text,
+                style = AppTheme.text.captionStrong.copy(color = colors.onAccent, fontSize = heldSize(MARK_DIGITS)),
+                maxLines = 1,
+            )
+        }
+    }
+}
+
+/**
+ * The bottom row of a live (the board's `.bb`): the round button at the start and the wide one beside it, 8 apart,
+ * 16 from the screen's sides, 6 above and 14 below. From large text (150%) they stand one over the other, the wide
+ * one first, and the round one under it at the start.
+ */
+@Composable
+fun LiveBottomRow(round: @Composable () -> Unit, wide: @Composable () -> Unit, modifier: Modifier = Modifier) {
+    val frame = modifier
+        .fillMaxWidth()
+        .padding(start = Space.screenGutter, end = Space.screenGutter, top = Space.s6, bottom = Space.s14)
+    if (LocalDensity.current.fontScale >= TextScales.large) {
+        Column(frame, verticalArrangement = Arrangement.spacedBy(Space.s8)) {
+            Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) { wide() }
+            round()
+        }
+    } else {
+        Row(
+            modifier = frame,
+            horizontalArrangement = Arrangement.spacedBy(Space.s8),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            round()
+            Box(Modifier.weight(1f), propagateMinConstraints = true) { wide() }
+        }
+    }
+}
+
+/** `.strip`: the reciter's line is at least this tall. */
+private val STRIP: Dp = 56.dp
+
+/** `.hbk`: the mark's disc stands this far outside the button's corner. */
+private val MARK_OUTSIDE: Dp = 4.dp
+
+/** `.hbk`: its digits are 11 and do not grow with the text, so that they stay inside their disc. */
+private const val MARK_DIGITS = 11f
+
+/** The shares of the card's width its loading blocks take: the section's title, the head, the title, the line. */
+private const val BLOCK_TITLE = 0.3f
+private const val BLOCK_HEAD = 0.45f
+private const val BLOCK_NAME = 0.6f
+private const val BLOCK_LINE = 0.8f

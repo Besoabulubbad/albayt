@@ -9,22 +9,27 @@ import app.albayt.core.navigation.DhikrKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.navigation.SignInKey
+import app.albayt.core.realtime.Schedule
+import app.albayt.core.realtime.ScheduleState
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SessionState
 import app.albayt.core.ui.ScreenViewModel
 import kotlinx.coroutines.withContext
 
 /**
- * The main page: tonight's moon, and whose way to the account its head draws. The head follows the session
- * (docs/specs/realtime.md): a build with no service has a visitor with no way in, so its head is the one it has had
- * since the page was built.
+ * The main page: tonight's moon, whose way to the account its head draws, and whether a live is on air. The head
+ * follows the session and ذِكر's row the schedule (docs/specs/realtime.md): a build with no service has a visitor
+ * with no way in and no schedule, so its page is the one it has had since it was built.
  */
 class HomeViewModel(
     private val getMoon: GetMoonToday,
     private val choice: CityChoice,
     private val dispatchers: DispatcherProvider,
     session: Session,
-) : ScreenViewModel<HomeUiState, HomeIntent, HomeEffect>(HomeUiState(account = headOf(session.state.value))) {
+    schedule: Schedule,
+) : ScreenViewModel<HomeUiState, HomeIntent, HomeEffect>(
+    HomeUiState(account = headOf(session.state.value), liveOnAir = onAir(schedule.state.value)),
+) {
 
     /** The chosen city's place, once the device has said whether there is one. */
     private var place: Place? = null
@@ -40,6 +45,8 @@ class HomeViewModel(
             }
         }
         launch { session.state.collect { state -> setState { copy(account = headOf(state)) } } }
+        // ذِكر's row follows the schedule by itself: the page is told when a live goes on air and when it ends.
+        launch { schedule.state.collect { state -> setState { copy(liveOnAir = onAir(state)) } } }
     }
 
     override fun handle(intent: HomeIntent) = when (intent) {
@@ -66,6 +73,13 @@ class HomeViewModel(
         }
     }
 }
+
+/**
+ * A live is on air, as the schedule says it now: reciting, in a break, or waiting for a reciter who dropped. What
+ * was last known is not said once the schedule cannot be known: the row never says «مباشر» by a guess.
+ */
+private fun onAir(schedule: ScheduleState): Boolean =
+    schedule is ScheduleState.Known && schedule.lives.any { it.phase.running }
 
 /** A sign-in under way is a visitor's still, in a build that has a way in. */
 private fun headOf(session: SessionState): HomeAccount = when (session) {

@@ -17,6 +17,7 @@ import app.albayt.core.navigation.HousePersonKey
 import app.albayt.core.navigation.HouseRecordKey
 import app.albayt.core.navigation.HouseRequestKey
 import app.albayt.core.navigation.HouseRequestsKey
+import app.albayt.core.navigation.LiveScheduleKey
 import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.MoonMonthKey
 import app.albayt.core.navigation.MoonRemindersKey
@@ -239,6 +240,14 @@ class ScreenViewsTest {
             ),
             sent.events,
         )
+
+        // «مواعيد البث», the page of every live, is counted under its own name, reached from ذِكر.
+        assertEquals("live_schedule", screenName(LiveScheduleKey)?.code)
+        views.moved(listOf(HomeKey, DhikrKey))
+        views.moved(listOf(HomeKey, DhikrKey, LiveScheduleKey))
+        assertEquals("screen_view{screen_name=live_schedule, from=dhikr}", sent.events.last())
+        views.moved(listOf(HomeKey, DhikrKey))
+        assertEquals("screen_view{screen_name=dhikr, from=back}", sent.events.last())
     }
 
     @Test

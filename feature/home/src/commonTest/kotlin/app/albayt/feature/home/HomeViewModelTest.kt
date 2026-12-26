@@ -1,6 +1,7 @@
 package app.albayt.feature.home
 
 import app.albayt.core.common.AppClock
+import app.albayt.core.common.Cause
 import app.albayt.core.data.CityRepository
 import app.albayt.core.data.PreferencesRepository
 import app.albayt.core.data.SkyRepository
@@ -21,9 +22,11 @@ import app.albayt.core.navigation.MoonKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.navigation.SignInKey
 import app.albayt.core.realtime.NoService
+import app.albayt.core.realtime.Schedule
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SignInProvider
 import app.albayt.core.realtime.standin.Cast
+import app.albayt.core.realtime.standin.LiveScript
 import app.albayt.core.realtime.standin.StandInHouse
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
@@ -77,8 +80,11 @@ class HomeViewModelTest {
     private val choice = CityChoice(prefs, Cities(amman, sydney), clock)
 
     /** A build with no service behind it, as every published build is, unless the test gives a [session]. */
-    private fun viewModel(dispatchers: TestDispatcherProvider, session: Session = NoService.session) =
-        HomeViewModel(GetMoonToday(sky, clock), choice, dispatchers, session)
+    private fun viewModel(
+        dispatchers: TestDispatcherProvider,
+        session: Session = NoService.session,
+        schedule: Schedule = NoService.schedule,
+    ) = HomeViewModel(GetMoonToday(sky, clock), choice, dispatchers, session, schedule)
 
     @Test
     fun the_head_shows_the_moon_without_a_place_and_without_a_night() = runAppTest { dispatchers ->
@@ -207,6 +213,75 @@ class HomeViewModelTest {
         phone.session.signIn(SignInProvider.Google)
         testScheduler.advanceUntilIdle()
         assertEquals(HomeAccount.Person(name = null, picture = null), home.state.value.account)
+    }
+
+    // ---- ذِكر's row while a live is on air (H1b)
+
+    @Test
+    fun a_build_with_no_service_never_says_that_a_live_is_on_air() = runAppTest { dispatchers ->
+        val home = viewModel(dispatchers)
+        testScheduler.advanceUntilIdle()
+        assertEquals(false, home.state.value.liveOnAir)
+    }
+
+    @Test
+    fun the_row_says_a_live_is_on_air_from_its_first_moment_to_its_end_and_not_before() = runAppTest { dispatchers ->
+        val house = StandInHouse()
+        val phone = house.phone("this-phone")
+        val home = viewModel(dispatchers, phone.session, phone.schedule)
+        testScheduler.advanceUntilIdle()
+        assertEquals(false, home.state.value.liveOnAir, "three lives are to come, and none is on air")
+
+        // Ten minutes before its hour the live is about to begin: that is not on air.
+        house.script.stepTo(LiveScript.ABOUT_TO_BEGIN)
+        testScheduler.advanceUntilIdle()
+        assertEquals(false, home.state.value.liveOnAir)
+
+        // The reciter begins: the page learns it by itself, without being asked to look again.
+        house.script.stepTo(LiveScript.BEGINS)
+        testScheduler.advanceUntilIdle()
+        assertEquals(true, home.state.value.liveOnAir)
+
+        // A break is on air still, and so is a live that waits for a reciter whose connection dropped.
+        house.script.stepTo(LiveScript.BREAK)
+        testScheduler.advanceUntilIdle()
+        assertEquals(true, home.state.value.liveOnAir)
+        house.script.stepTo(LiveScript.RECITER_DROPS)
+        testScheduler.advanceUntilIdle()
+        assertEquals(true, home.state.value.liveOnAir)
+
+        // It ends, and keeps its chat: nothing is on air.
+        house.script.stepTo(LiveScript.ENDS)
+        testScheduler.advanceUntilIdle()
+        assertEquals(false, home.state.value.liveOnAir)
+    }
+
+    @Test
+    fun a_live_already_on_air_when_the_page_is_made_is_on_its_first_frame() = runAppTest { dispatchers ->
+        val house = StandInHouse()
+        val phone = house.phone("this-phone")
+        house.script.stepTo(LiveScript.BEGINS)
+        val home = viewModel(dispatchers, phone.session, phone.schedule)
+        assertEquals(true, home.state.value.liveOnAir)
+    }
+
+    @Test
+    fun a_schedule_that_cannot_be_known_says_nothing_is_on_air_though_one_was() = runAppTest { dispatchers ->
+        val house = StandInHouse()
+        val phone = house.phone("this-phone")
+        val home = viewModel(dispatchers, phone.session, phone.schedule)
+        house.script.stepTo(LiveScript.BEGINS)
+        testScheduler.advanceUntilIdle()
+        assertEquals(true, home.state.value.liveOnAir)
+
+        // The service stops answering: what was last known is not said, since the live may be over.
+        house.failWith(Cause.Service)
+        testScheduler.advanceUntilIdle()
+        assertEquals(false, home.state.value.liveOnAir, "the row never says «مباشر» by a guess")
+
+        house.failWith(null)
+        testScheduler.advanceUntilIdle()
+        assertEquals(true, home.state.value.liveOnAir)
     }
 
     private fun city(id: Long, name: String, place: Place) =

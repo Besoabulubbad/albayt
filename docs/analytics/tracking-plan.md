@@ -2,7 +2,7 @@
 
 What «البيت» collects about its use, and how that becomes decisions (ADR [0008](../adr/0008-analytics-and-crash-reporting.md), [0020](../adr/0020-analytics-v7.md), [0039](../adr/0039-usage-data-v10.md)). It exists so the app can be improved from what people do, without waiting for a report or a review. **Every event the app sends is listed here, and each answers a question below. No question, no event.** What Firebase adds by itself is listed too. Owned by the analysis agent (`.claude/agents/analytics-analyst.md`); changed only through a reviewed PR.
 
-- **Status:** v3.17, 2026-12-26 (v3 of 2026-12-23, amended seventeen times: "Changes in v3.1" to "Changes in v3.17"), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
+- **Status:** v3.18, 2026-12-26 (v3 of 2026-12-23, amended eighteen times: "Changes in v3.1" to "Changes in v3.18"), for design v10 (ADR [0036](../adr/0036-design-v10-final.md)). It replaces v2 (design v8); "Changes from v2" is at the end.
 
 ## What we want to know
 
@@ -232,7 +232,7 @@ The words of a search that found nothing are the clearest sign of what people lo
 
 | Parameter | Events | Values |
 |---|---|---|
-| `screen_name` | `screen_view` | `main`, `moon`, `moon_month`, `moon_crescent`, `moon_moments`, `moon_sun`, `moon_why`, `moon_now`, `index`, `search`, `advanced_search`, `reader`, `study`, `similar_verses`, `reading_settings`, `downloads`, `collections`, `collection`, `note`, `dhikr`, `radio`, `stations`, `radio_settings`, `live`, `live_people`, `live_ended`, `account`, `my_questions`, `settings`, `appearance_settings`, `text_form_settings`, `moon_settings`, `sign_in`, `feedback`, `rules`, `about`, `sources`, `what_we_keep`, `blocked`, `picture`, `reciting_request` |
+| `screen_name` | `screen_view` | `main`, `moon`, `moon_month`, `moon_crescent`, `moon_moments`, `moon_sun`, `moon_why`, `moon_now`, `index`, `search`, `advanced_search`, `reader`, `study`, `similar_verses`, `reading_settings`, `downloads`, `collections`, `collection`, `note`, `dhikr`, `radio`, `stations`, `radio_settings`, `live`, `live_people`, `live_ended`, `account`, `my_questions`, `settings`, `appearance_settings`, `text_form_settings`, `moon_settings`, `sign_in`, `feedback`, `rules`, `about`, `sources`, `what_we_keep`, `blocked`, `picture`, `reciting_request`, `live_schedule` |
 | `screen_name` | `screen_state` | any `screen_name` of the row above, or `shelf` |
 | `from` | `screen_view` | any `screen_name` (the screen that led here), or `launch`, `notification`, `widget`, `shortcut`, `link`, `dock`, `back` |
 | `from` | `search` | `index`, `reader`, `shelf`, `widget`, `shortcut` |
@@ -350,9 +350,22 @@ Kept current with every version that changes it; the dated sections after it say
 - **The reader's ayah bar:** `ayah_select`, `ayah_action` (all but `study`), `bookmark_set`, `collection_create`, `collection_add` (`saved_line`).
 - **The recitation:** `audio_play` and `audio_stop`, with every reason.
 - **The radio:** `radio_play` (`dhikr`, `radio`), `radio_stop` (`user`, `sleep_timer`, `other_sound`, `error`) and `radio_open_surah`, as "When the radio is counted" says. `station_change` waits for a second station. **The radio's settings (R3):** `setting_change` for `radio_autoplay` (`on`, `off`), each time the switch changes. `radio_stop_on_live`, `radio_data_saver` and `radio_lock_screen` wait for their switches, which are not drawn; the radio's timer sends nothing, as before; the sheet is not a screen and sends no `screen_view` (`radio_settings` is sent by nothing).
-- **Not yet:** the player's `media_control` (the owner, 25 December 2026: it waits for the radio's stage; until then nothing measures whether people reach for a control on the pages where the dock no longer shows, ADR 0051), and the live's events, come as their screens are built in the new look; `permission_answer` is owed where a leave is asked; `search_zero` waits for its separate place. Nothing is sent on the iPhone.
+- **ذِكر's live part (v3.18), in a build that has a schedule, which no published build is:** `live_remind` (`yes`, `no`) for each choice the service kept; `screen_view` of `live_schedule` from `dhikr`; `screen_state` of `dhikr` (`offline`, `error`) and of `live_schedule` (`offline`, `error`, `empty`), each once in a visit.
+- **Not yet:** the player's `media_control` (the owner, 25 December 2026: it waits for the radio's stage; until then nothing measures whether people reach for a control on the pages where the dock no longer shows, ADR 0051), and the live's events but `live_remind` (v3.18), come as their screens are built in the new look; `permission_answer` is owed where a leave is asked; `search_zero` waits for its separate place. Nothing is sent on the iPhone.
 - **The account's pages (v3.15), for a person who is offered the sign-in** (since v3.16: in the handed-out Android app, a person who chose «النسخ المبكرة»; before it, no published build)**:** `screen_view` of `sign_in` (حسابي under the sheet of the sign-in, which the main page's «دخول» opens), of `picture` and of `rules`; `sign_in_prompt` `account` each time that sheet opens; `sign_in_result` (`done`, `cancel`, `error`; `google`, `apple`) for each sign-in that ends; `screen_state` of `sign_in` (`offline`, `error`), once in a visit. A person who holds a role sends none of them from the moment they are signed in, their own `sign_in_result` included.
 - **A person who signs in and holds a role is not counted from that moment** (rule 6; since v3.16 the session is real on Android for people who chose the app's early versions, and the owners' list names the owners at their sign-in). A phone nobody is signed in on is counted like any other, the owner's own too, unless its switch is off. `signed_in` is still said as `no` by every phone, and the three `open_` properties as `no`.
+
+## Changes in v3.18 (26 December 2026, with ذِكر's live part)
+
+**Not yet read by the analysis agent.** One value of `screen_name` was added. No event and no parameter was added or taken away; one event the plan has had since v3 is now sent.
+
+- **`live_schedule`** is «مواعيد البث», the page of every live on air and to come, which «الكل» opens from ذِكر's live part ([screens/dhikr.md](../specs/screens/dhikr.md)). It is a `screen_view` that phones send and can be a `from`; its door is `dhikr`. It says whether people look further than the next live. Its dead ends are `screen_state` of `live_schedule`: `offline` and `error` while the schedule cannot be known, `empty` when it holds no live, each once in a visit.
+- **`live_remind` is now sent** (Q9), with `on` `yes` or `no`: once for each choice the service kept (no reminder is sent for it yet, and the page says so), from the card of the next live, from a row's bell on ذِكر, or from a row of «مواعيد البث». A press the service refused or that failed sends nothing, and neither does «ليس الآن» on the sheet before the phone's question. Nothing says which live.
+- **`screen_state` of `dhikr` can now be `offline` or `error`,** once in a visit, while the lives' schedule cannot be known. Until now ذِكر sent no `screen_state`. A schedule with no live in it is not sent as `empty` for `dhikr`: the page has its radio, and is no dead end.
+- **Who sends any of it.** Nobody yet, in a published build: none has a schedule, so none shows the live's part, and the handed-out Android app's real service does not answer the schedule ([realtime.md](../specs/realtime.md), "What is bound"). A person who holds a role sends none of it (rule 6).
+- **Nothing of a live on the page is an event:** not that one was on air, not its listeners, not who recites, not when. The main page's «مباشر» sends nothing.
+- **Still owed:** `permission_answer` for the sheet before the phone's question (X1), as for the moon's and the update's sheets: its `system` step cannot be read from the phone's answer today. `live_join` and `live_leave` come with listening.
+- **Open, for the analysis agent:** whether `live_remind` should say where the choice was made (the card, a row of ذِكر, a row of «مواعيد البث»). It has no such parameter, and none was added.
 
 ## Changes in v3.17 (26 December 2026, with the request to recite)
 
