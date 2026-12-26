@@ -30,6 +30,10 @@ tags:
 # notify is taken back with the app's state, so the sheet before the phone's question shows (X1).
 - launchApp:
     clearState: true
+    # Maestro gives an app every leave when it starts it, unless told otherwise: the sheet before the phone's own
+    # question (X1) shows only to a phone that has not answered (run on the emulator, 27 December 2026).
+    permissions:
+      notifications: unset
 - runFlow:
     when:
       visible: "حسنًا"
