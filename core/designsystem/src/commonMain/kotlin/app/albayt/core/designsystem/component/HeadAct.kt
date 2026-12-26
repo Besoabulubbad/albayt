@@ -119,9 +119,9 @@ fun AccountHeadBlocks(modifier: Modifier = Modifier) {
     ) {
         Box(Modifier.size(Measure.avatarLarge).background(AppTheme.colors.surface2, CircleShape))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.s8)) {
-            LoadingBlock(Modifier.fillMaxWidth(NAME_BLOCK))
-            LoadingBlock(Modifier.fillMaxWidth(LINE_BLOCK))
-            LoadingBlock(Modifier.fillMaxWidth(NAME_BLOCK))
+            LoadingBlock(Modifier.fillMaxWidth(PERSON_NAME_BLOCK))
+            LoadingBlock(Modifier.fillMaxWidth(PERSON_LINE_BLOCK))
+            LoadingBlock(Modifier.fillMaxWidth(PERSON_NAME_BLOCK))
         }
     }
 }

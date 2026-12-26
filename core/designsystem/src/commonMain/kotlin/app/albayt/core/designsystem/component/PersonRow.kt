@@ -115,8 +115,8 @@ fun PersonRowBlocks(modifier: Modifier = Modifier, rows: Int = PERSON_BLOCK_ROWS
                 ) {
                     Box(Modifier.size(Measure.avatarSmall).background(AppTheme.colors.surface2, CircleShape))
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.s8)) {
-                        LoadingBlock(Modifier.fillMaxWidth(NAME_BLOCK))
-                        LoadingBlock(Modifier.fillMaxWidth(LINE_BLOCK))
+                        LoadingBlock(Modifier.fillMaxWidth(PERSON_NAME_BLOCK))
+                        LoadingBlock(Modifier.fillMaxWidth(PERSON_LINE_BLOCK))
                     }
                 }
             }
@@ -134,5 +134,5 @@ internal fun LoadingBlock(modifier: Modifier = Modifier) {
 private const val PERSON_BLOCK_ROWS = 5
 
 /** How much of the row's width the block of a name takes, and the block of the line under it. */
-internal const val NAME_BLOCK = 0.4f
-internal const val LINE_BLOCK = 0.6f
+internal const val PERSON_NAME_BLOCK = 0.4f
+internal const val PERSON_LINE_BLOCK = 0.6f
