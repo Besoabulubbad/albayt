@@ -1,0 +1,42 @@
+# The voice server's settings for the second trial (docs/research/voice-server.md). LiveKit 1.14.1, on one Mac.
+#
+# Every key here is read by `settings.test.ts`, which fails on a key it does not know. Whatever is not written here
+# is off or at the server's default, and `server.sh` starts the server with an empty environment, so that no
+# LIVEKIT_* variable of the shell can switch anything on. No key and no secret is in this file: `server.sh` hands
+# the server a file from the build folder, which git ignores.
+
+# Signalling and the server's own API, over plain HTTP. A published app needs TLS in front of it.
+port: 7880
+
+rtc:
+  # Sound when UDP is closed to a phone.
+  tcp_port: 7881
+  # All sound on one UDP port, so the Mac's firewall and a router have one thing to let in.
+  udp_port: 7882
+  # The Mac's address on its Wi-Fi is given by `server.sh` (--node-ip). Nothing outside is asked for it.
+  use_external_ip: false
+
+room:
+  # A room is made by the service alone. A pass, however it is made, opens no room of its own.
+  auto_create: false
+  # Voice only (ADR 0036): a track of any other kind is not taken.
+  enabled_codecs:
+    - mime: audio/opus
+    - mime: audio/red
+  # A microphone is closed from outside and opened only by its own person (live-rules.md, "the stage").
+  enable_remote_unmute: false
+  empty_timeout: 300
+  departure_timeout: 20
+
+# A removed person's pass, and the pass of a person whose leave changed, is refused from then on.
+# The time is above a pass's ten minutes (firebase/functions/src/accounts/token.ts).
+token_revocation:
+  enabled: true
+  ttl: 11m10s
+
+# No relay of the server's own. On one Wi-Fi none is needed.
+turn:
+  enabled: false
+
+logging:
+  level: info
