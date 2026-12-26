@@ -88,6 +88,7 @@ Simulated speakers send a known tone; a listener records what reaches it.
 - **Reciter:** start now or on a repeating schedule, check, recite, turn the chat on and off, show an ayah, break, answer from the questions list, resume, lose the connection and return, end.
 - Each journey is also done with large text (200%), a small screen, a screen reader, and with every permission refused once (microphone, notifications).
 - No action exists only as a long press.
+- **Before a live is entered: ذِكر and the main page.** Built over the stand-in for the service, with its one scripted live stepped (`LiveScheduleJourneyTest`, in the real shell): nothing on air, with the next live and «ذكّرني», notifications refused and then allowed; the live going on air and ending, on ذِكر and on the main page's row; a schedule that cannot be known; a person who holds a role; and a build with no service, which shows none of it. The pages are also laid out at 200% on the narrowest phone and read as a screen reader reads them (`LiveSectionTest`). One device is enough for these: nobody is inside a live yet.
 
 ### 6. Load and time
 

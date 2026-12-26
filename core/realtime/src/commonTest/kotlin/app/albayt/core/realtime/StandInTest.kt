@@ -167,6 +167,30 @@ class StandInTest {
     }
 
     @Test
+    fun `in a developers build the scripted live plays by itself after a hold and stops before the kept chat closes`() =
+        runTest {
+            val house = StandInHouse()
+            val watcher = house.phone("watcher")
+            fun phase() = watcher.known().lives.firstOrNull { it.id == house.scriptedLive }?.phase
+            val playing = launch { house.play(hold = 60.seconds, every = 20.seconds) }
+
+            advanceTimeBy(59.seconds)
+            assertEquals(Phase.Scheduled, phase(), "through the hold it is still to come")
+            assertEquals(0, house.script.taken)
+
+            advanceTimeBy(2.seconds)
+            assertEquals(Phase.AboutToBegin, phase())
+            advanceTimeBy(20.seconds)
+            assertEquals(Phase.Reciting, phase(), "the next step, twenty seconds on: on air")
+
+            // To its end: every step but the last, which would carry the house two hours on.
+            advanceTimeBy(20.seconds * house.script.names.size)
+            playing.join()
+            assertEquals(LiveScript.CHAT_CLOSES, house.script.next)
+            assertEquals(Phase.AfterChat, phase())
+        }
+
+    @Test
     fun `the scripted live walks from its announcement to the end of its kept chat with nothing refused`() = runTest {
         val house = StandInHouse()
         val script = house.script

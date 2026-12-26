@@ -183,3 +183,9 @@ enum class SearchDoor { Index, Reader }
  * Back from the sheet leaves the person on the radio's page, and Back again returns to where it was opened from.
  */
 @Serializable data object RadioSettingsKey : AppNavKey
+
+/**
+ * «مواعيد البث»: every live on air and to come, which «الكل» opens from the live's part of ذِكر (W2, W2b). Only a
+ * build with the service has a way to it.
+ */
+@Serializable data object LiveScheduleKey : AppNavKey

@@ -46,6 +46,7 @@ class AppIconTest {
                 setOf(AppIcon.Moments, AppIcon.Pending, AppIcon.Record),
                 setOf(AppIcon.Reciter, AppIcon.MicOpen), // mic: the recitation, and a microphone that is open
                 setOf(AppIcon.Rules, AppIcon.House), // shield: the rules, and the owner's page
+                setOf(AppIcon.People, AppIcon.Listeners), // users: the accounts, and how many are listening
             ),
             shared,
         )

@@ -17,7 +17,7 @@ The page grew to 34,000 words, so on 26 December 2026 it was divided by place, i
 
 | Part | Its sections |
 |---|---|
-| [The main page and the one history](screens/main-page.md) | The main page (H1, H1c) and the app's one history · One history |
+| [The main page and the one history](screens/main-page.md) | The main page (H1, H1c) and the app's one history · The row on air (H1b) · One history |
 | [Listening: the dock, the player bar, the radio's sound](screens/listening.md) | The dock (Q4b) · The player bar in the reader (Q4) · «استمع حتى» and «مؤقت النوم»: what the player does (Q5's two listening rows) · The radio: what its player does (the sound under R1, W2c and the dock) · One sound: the recitation and the radio never play together (ADR 0038) · The two listening rows (Q5) |
 | [The reader](screens/reader.md) | The reader's bars (Q2) · The reader's bars hide by themselves (Q2, Z2) · «إعدادات القراءة» (Q5) · The radio on the Mushaf page · The ayah bar, «علامة» and «أضف إلى مجموعة» (Q3, Q3c, Q3d) |
 | [قُرآن: the index, the search, the downloads](screens/quran.md) | The index, سورة and الجزء (Q1, Q1b) · The search before typing, and a typed place (Q6c, Q6b) · The results of a search (Q6, Q6r, the results of Q7) · «التنزيلات» (Q10, Q10b) |
@@ -25,7 +25,8 @@ The page grew to 34,000 words, so on 26 December 2026 it was divided by place, i
 | [The shell: failures, page changes, shapes of screen, the update](screens/shell.md) | A failure no page answers: the shell's line · One page gives way to the next · Every shape of screen: the column, the phone on its side, sheets (Z1, Z5, Z6) · The app's own update (U1 to U6) |
 | [حسابي and الإعدادات](screens/account.md) | حسابي, الإعدادات (a short list, and the pages «المظهر», «عرض الآيات وأسماء السور» and «القمر»), «عن البيت» and the sources (A1, A3, A8, U7, U8) · A person, as drawn: the circle, the 36 pictures, the role's tag, the picker, the account's head and a person's row (A1, A1b, A1c, A1d, O3, O4) |
 | [The Moon](screens/moon.md) | The Moon page, tonight, and the city (H4, H4b) · How a month is named · How the month is counted («بداية الشهر», on the Moon's page of settings) · The moon's reminders (H4c) · Where the moon is now (H7) · The moon's month, night by night (H5) · The next crescent (H6) · The moon with the sun (H8) · Why the moon changes (H9) · The moon's notable moments (H10) |
-| [ذِكر and the radio](screens/dhikr.md) | ذِكر (W2c), with the radio's card that plays in place · The radio's own page (R1), «إذاعة القرآن» · The radio's settings (R3), «إعدادات الإذاعة» · The radio's dock |
+| [ذِكر, the radio and the lives' schedule](screens/dhikr.md) | ذِكر (W2c), with the radio's card that plays in place · ذِكر's live part (W2, W2b, W2c, E3, X1) · «مواعيد البث», the page of every live · The radio's own page (R1), «إذاعة القرآن» · The radio's settings (R3), «إعدادات الإذاعة» · The radio's dock |
+| [The live](screens/live.md) | The live's pieces, as drawn: the live's card, a live to come, the schedule's rows, the stage as a strip and as a grid, the round button and the bottom row, the warning line, the reciter's line |
 | [The designs before v10](screens/before-v10.md) | The numbered sections 1 to 13 of the earlier designs |
 
 A new screen is written in its place's page, and its section is added to this table.

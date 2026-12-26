@@ -169,6 +169,20 @@ class StandInHouse(
         }
     }
 
+    /**
+     * The scripted live plays by itself, for a developer's build: after [hold], in which the live is still to come,
+     * its steps are taken one every [every], from its announcement to its end. The last step of the script, the two
+     * hours after which a kept chat closes, is not taken: it would carry the house two hours on. Time jumps where
+     * a step waits for it (to ten minutes before the live's hour, at the first one), as the script does anywhere.
+     */
+    suspend fun play(hold: Duration, every: Duration) {
+        delay(hold)
+        while (script.next != null && script.next != LiveScript.CHAT_CLOSES) {
+            script.step()
+            delay(every)
+        }
+    }
+
     /** A request from [phone]: slow if told to be, failed if told to fail, and otherwise the service's work. */
     internal suspend fun <T, W> asked(phone: StandInPhone, work: Ledger.() -> Answer<T, W>): Answer<T, W> {
         val wait = slow

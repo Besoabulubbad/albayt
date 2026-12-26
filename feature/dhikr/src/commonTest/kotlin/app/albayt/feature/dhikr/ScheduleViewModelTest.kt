@@ -1,0 +1,473 @@
+package app.albayt.feature.dhikr
+
+import app.albayt.core.analytics.Analytics
+import app.albayt.core.analytics.AnalyticsConsent
+import app.albayt.core.analytics.ScreenName
+import app.albayt.core.common.AppClock
+import app.albayt.core.common.Cause
+import app.albayt.core.common.Problem
+import app.albayt.core.live.Ayah
+import app.albayt.core.live.LiveId
+import app.albayt.core.live.Phase
+import app.albayt.core.live.Portion
+import app.albayt.core.live.Repeat
+import app.albayt.core.live.Weekday
+import app.albayt.core.realtime.NoService
+import app.albayt.core.realtime.Schedule
+import app.albayt.core.realtime.ScheduleState
+import app.albayt.core.realtime.standin.LiveScript
+import app.albayt.core.realtime.standin.StandInHouse
+import app.albayt.core.testing.RecordingSink
+import app.albayt.core.testing.runAppTest
+import app.cash.turbine.test
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.datetime.TimeZone
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Instant
+
+/**
+ * The live's part of ذِكر and the page of every live (design v10 W2, W2b, W2c, E3, X1), over the stand-in for the
+ * service, which runs the real rules, and over a schedule written by hand for what its house does not start with.
+ * Every state the schedule can be in, the scripted live stepped from its announcement to its end, «ذكّرني» with each
+ * answer the service can give and a failure by each of the nine causes, and what is counted.
+ */
+class ScheduleViewModelTest {
+
+    private val house = StandInHouse()
+    private val phone = house.phone("this-phone")
+    private val sent = RecordingSink()
+
+    /** The minute's beat, which a test gives by hand: a page that kept time by itself would never let a test end. */
+    private val beats = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+
+    private fun TestScope.page(
+        schedule: Schedule = phone.schedule,
+        screen: ScreenName = ScreenName.Dhikr,
+        clock: AppClock = HouseClock(house),
+    ) = ScheduleViewModel(schedule, OnAir(this).radio, clock, Analytics(sent, AnalyticsConsent.Unknown), screen, beats)
+        .also { runCurrent() }
+
+    private val ScheduleViewModel.known: LivePart.Known get() = assertIs<LivePart.Known>(state.value.part)
+
+    // ---- What the schedule says
+
+    @Test
+    fun a_build_with_no_service_has_no_live_part_from_its_first_frame_and_asks_nothing() = runAppTest {
+        val page = ScheduleViewModel(
+            NoService.schedule,
+            OnAir(this).radio,
+            HouseClock(house),
+            Analytics(sent, AnalyticsConsent.Unknown),
+            ScreenName.Dhikr,
+            beats,
+        )
+        assertEquals(LivePart.NotHere, page.state.value.part, "before anything ran")
+        runCurrent()
+        page.onIntent(ScheduleIntent.Shown)
+        page.onIntent(ScheduleIntent.Retry)
+        beats.tryEmit(Unit)
+        pass(2 * MINUTE_MS)
+        assertEquals(ScheduleUiState(part = LivePart.NotHere), page.state.value)
+        assertEquals(emptyList(), sent.events)
+    }
+
+    @Test
+    fun the_schedule_on_its_way_is_loading_and_the_house_starts_with_three_lives_to_come() = runAppTest {
+        val waiting = WrittenSchedule(ScheduleState.Loading)
+        val loading = page(waiting)
+        assertEquals(LivePart.Loading, loading.state.value.part)
+
+        val page = page()
+        val start = Instant.fromEpochMilliseconds(StandInHouse.START.ms)
+        assertEquals(emptyList(), page.known.onAir)
+        assertEquals(
+            listOf(
+                // Twenty minutes on, by a «قارئ»; every dawn, by another; every Friday, by an owner.
+                LiveToCome(
+                    id = house.scriptedLive,
+                    title = "تلاوة المساء",
+                    reciter = "أحمد",
+                    announced = Announced.Hizb(3),
+                    at = start + 20.minutes,
+                    repeat = Repeat.Once,
+                    soon = false,
+                    reminded = false,
+                ),
+                page.known.coming[1].copy(
+                    title = "تلاوة الفجر",
+                    reciter = "أنس",
+                    announced = Announced.Hizb(1),
+                    at = Instant.parse("2027-01-02T05:00:00Z"),
+                    repeat = Repeat.Daily,
+                    soon = false,
+                    reminded = false,
+                ),
+                page.known.coming[2].copy(
+                    title = "تلاوة الجمعة",
+                    reciter = "فاطمة",
+                    // The test's bundled text names three surahs, and the Friday's is none of them.
+                    announced = Announced.Surah(null),
+                    at = Instant.parse("2027-01-08T20:00:00Z"),
+                    repeat = Repeat.OnDays(setOf(Weekday.Friday)),
+                    soon = false,
+                    reminded = false,
+                ),
+            ),
+            page.known.coming,
+        )
+        assertEquals(start, page.known.now, "the lines are counted from the phone's own clock")
+        assertEquals(TimeZone.UTC, page.known.zone)
+        assertEquals(emptyList(), sent.events, "a schedule that is known is nothing to count")
+    }
+
+    @Test
+    fun a_surah_and_a_range_are_named_from_the_bundled_text_and_a_reciter_may_have_no_name() = runAppTest {
+        val at = Instant.parse("2027-01-02T05:00:00Z")
+        val page = page(
+            WrittenSchedule(
+                known(
+                    card("a", portion = Portion.Surah(2), phase = Phase.Reciting, listeners = 1420),
+                    card("b", portion = Portion.Juz(30), reciter = null, at = at),
+                    card("c", portion = Portion.Range(Ayah(2, 142), Ayah(3, 92)), phase = Phase.AboutToBegin),
+                    card("d", portion = Portion.Range(Ayah(2, 142), Ayah(18, 10)), at = at, reminded = true),
+                ),
+            ),
+        )
+        assertEquals(listOf(LiveOnAir(LiveId("a"), "تلاوة", "أنس", Announced.Surah("البقرة"), 1420)), page.known.onAir)
+        val coming = page.known.coming
+        assertEquals(Announced.Juz(30), coming[0].announced)
+        assertNull(coming[0].reciter)
+        assertEquals(Announced.Range("البقرة", 142, "آل عمران", 92), coming[1].announced)
+        assertNull(coming[1].at, "a live set to begin at once has no hour")
+        assertTrue(coming[1].soon)
+        // A surah the bundled text does not name is not guessed.
+        assertEquals(Announced.Range("البقرة", 142, null, 10), coming[2].announced)
+        assertTrue(coming[2].reminded)
+    }
+
+    @Test
+    fun the_scripted_live_goes_on_air_stays_through_its_break_and_leaves_when_it_ends() = runAppTest {
+        val page = page()
+        val script = house.script
+        fun onAir() = page.known.onAir.map { it.id }
+        fun coming() = page.known.coming.map { it.id }
+
+        script.stepTo(LiveScript.ABOUT_TO_BEGIN)
+        runCurrent()
+        assertEquals(emptyList(), onAir(), "ten minutes before its hour it is not on air")
+        assertTrue(page.known.coming.first().soon, "and its line says that it begins soon")
+
+        script.stepTo(LiveScript.BEGINS)
+        runCurrent()
+        assertEquals(listOf(house.scriptedLive), onAir())
+        assertEquals(2, coming().size, "the two that repeat are still to come")
+        assertTrue(house.scriptedLive !in coming())
+
+        script.stepTo(LiveScript.PEOPLE_ENTER)
+        runCurrent()
+        val listening = assertIs<ScheduleState.Known>(phone.schedule.state.value).lives.first().listeners
+        assertTrue(listening > 0)
+        assertEquals(listening, page.known.onAir.single().listeners, "the count is the service's own")
+
+        listOf(LiveScript.BREAK, LiveScript.RECITING_AGAIN, LiveScript.RECITER_DROPS, LiveScript.RECITER_RETURNS)
+            .forEach { step ->
+                script.stepTo(step)
+                runCurrent()
+                assertEquals(listOf(house.scriptedLive), onAir(), "on air after: $step")
+            }
+
+        // It ended and keeps its chat: it is neither on air nor to come.
+        script.stepTo(LiveScript.ENDS)
+        runCurrent()
+        assertEquals(emptyList(), onAir())
+        assertTrue(house.scriptedLive !in coming())
+        script.stepTo(LiveScript.CHAT_CLOSES)
+        runCurrent()
+        assertEquals(emptyList(), onAir())
+        assertEquals(2, coming().size)
+        assertEquals(emptyList(), sent.events, "nothing of a live's coming and going is counted")
+    }
+
+    @Test
+    fun a_schedule_that_cannot_be_known_says_its_cause_and_never_what_was_last_known() = runAppTest {
+        val page = page()
+        house.script.stepTo(LiveScript.BEGINS)
+        runCurrent()
+        assertEquals(1, page.known.onAir.size)
+
+        Cause.entries.forEach { cause ->
+            house.failWith(cause)
+            runCurrent()
+            assertEquals(LivePart.Unknown(cause), page.state.value.part, "the live that was on air is not shown")
+        }
+        house.failWith(null)
+        runCurrent()
+        assertEquals(1, page.known.onAir.size)
+    }
+
+    @Test
+    fun retry_asks_the_schedule_again_once_at_a_time_and_a_mended_service_is_known_again() = runAppTest {
+        house.failWith(Cause.Offline)
+        val page = page()
+        assertEquals(LivePart.Unknown(Cause.Offline), page.state.value.part)
+
+        // Still no connection: the press is answered, and the page says the same.
+        house.slow = 600.milliseconds
+        page.onIntent(ScheduleIntent.Retry)
+        page.onIntent(ScheduleIntent.Retry)
+        runCurrent()
+        assertTrue(page.state.value.refreshing)
+        pass(SECOND_MS)
+        assertEquals(false, page.state.value.refreshing)
+        assertEquals(LivePart.Unknown(Cause.Offline), page.state.value.part)
+
+        house.failWith(null)
+        runCurrent()
+        assertEquals(3, page.known.coming.size)
+    }
+
+    @Test
+    fun the_page_coming_on_screen_asks_the_schedule_again_and_reads_the_clock() = runAppTest {
+        val clock = HeldClock(Instant.parse("2027-01-01T18:00:00Z"))
+        val written = WrittenSchedule(known(card("a", at = Instant.parse("2027-01-02T05:00:00Z"))))
+        val page = page(written, clock = clock)
+        assertEquals(clock.at, page.known.now)
+        assertEquals(0, written.refreshes)
+
+        clock.at += 3.hours
+        page.onIntent(ScheduleIntent.Shown)
+        runCurrent()
+        assertEquals(1, written.refreshes)
+        assertEquals(clock.at, page.known.now, "«بعد ١١ ساعة» became «بعد ٨ ساعات»")
+    }
+
+    @Test
+    fun the_lines_follow_the_clock_each_minute_while_the_page_stands() = runAppTest {
+        val clock = HeldClock(Instant.parse("2027-01-01T18:00:00Z"))
+        val page = page(WrittenSchedule(known(card("a", at = Instant.parse("2027-01-01T18:20:00Z")))), clock = clock)
+        val opened = clock.at
+        clock.at += 1.minutes
+        runCurrent()
+        assertEquals(opened, page.known.now, "not before the minute's beat")
+        beats.tryEmit(Unit)
+        runCurrent()
+        assertEquals(clock.at, page.known.now)
+        clock.at += 5.minutes
+        beats.tryEmit(Unit)
+        runCurrent()
+        assertEquals(clock.at, page.known.now)
+    }
+
+    // ---- «ذكّرني»
+
+    @Test
+    fun a_reminder_is_kept_by_the_service_shown_from_its_answer_and_counted_and_so_is_taking_it_back() = runAppTest {
+        val page = page()
+        val live = house.scriptedLive
+        page.onIntent(ScheduleIntent.Remind(live, on = true, mayNotify = true))
+        runCurrent()
+        assertTrue(page.known.coming.first().reminded, "the service keeps it, and the page follows the service")
+        assertNull(page.state.value.asking, "a phone that lets the app notify is asked nothing first")
+        assertEquals(emptySet(), page.state.value.busy)
+        assertEquals(listOf("live_remind{on=yes}"), sent.events)
+
+        // Another phone of the house did not ask: the reminder is this phone's own.
+        val other = assertIs<ScheduleState.Known>(house.phone("another").schedule.state.value)
+        assertEquals(false, other.lives.first().reminded)
+
+        page.onIntent(ScheduleIntent.Remind(live, on = false, mayNotify = true))
+        runCurrent()
+        assertEquals(false, page.known.coming.first().reminded)
+        assertEquals(listOf("live_remind{on=yes}", "live_remind{on=no}"), sent.events)
+    }
+
+    @Test
+    fun a_phone_that_may_not_notify_is_asked_first_and_not_now_keeps_nothing() = runAppTest {
+        val page = page()
+        val live = house.scriptedLive
+        page.effects.test {
+            page.onIntent(ScheduleIntent.Remind(live, on = true, mayNotify = false))
+            runCurrent()
+            assertEquals(live, page.state.value.asking, "the sheet before the phone's own question (X1)")
+            assertEquals(false, page.known.coming.first().reminded, "nothing is kept while it waits")
+
+            page.onIntent(ScheduleIntent.NotNow)
+            runCurrent()
+            assertNull(page.state.value.asking)
+            assertEquals(false, page.known.coming.first().reminded)
+            assertEquals(emptyList(), sent.events)
+            expectNoEvents()
+
+            // Asked again, and allowed: the reminder is kept, and the phone's own question is opened.
+            page.onIntent(ScheduleIntent.Remind(live, on = true, mayNotify = false))
+            page.onIntent(ScheduleIntent.Allow)
+            assertEquals(ScheduleEffect.AskLeave, awaitItem())
+            runCurrent()
+            assertNull(page.state.value.asking)
+            assertTrue(page.known.coming.first().reminded)
+            assertEquals(listOf("live_remind{on=yes}"), sent.events)
+        }
+    }
+
+    @Test
+    fun taking_a_reminder_back_never_asks_for_leave_and_allow_with_no_sheet_does_nothing() = runAppTest {
+        val page = page()
+        val live = house.scriptedLive
+        page.onIntent(ScheduleIntent.Remind(live, on = true, mayNotify = true))
+        runCurrent()
+        page.effects.test {
+            page.onIntent(ScheduleIntent.Remind(live, on = false, mayNotify = false))
+            runCurrent()
+            assertNull(page.state.value.asking)
+            assertEquals(false, page.known.coming.first().reminded)
+
+            page.onIntent(ScheduleIntent.Allow)
+            runCurrent()
+            expectNoEvents()
+            assertEquals(false, page.known.coming.first().reminded)
+
+            // The card under a reminder that the phone would not show opens the phone's settings.
+            page.onIntent(ScheduleIntent.OpenNotifySettings)
+            assertEquals(ScheduleEffect.AskLeave, awaitItem())
+        }
+    }
+
+    @Test
+    fun a_choice_on_its_way_holds_its_live_and_a_second_press_is_one_choice() = runAppTest {
+        val page = page()
+        val live = house.scriptedLive
+        house.slow = 600.milliseconds
+        page.onIntent(ScheduleIntent.Remind(live, on = true, mayNotify = true))
+        page.onIntent(ScheduleIntent.Remind(live, on = false, mayNotify = true))
+        runCurrent()
+        assertEquals(setOf(live), page.state.value.busy)
+        assertEquals(false, page.known.coming.first().reminded, "not shown before the service has answered")
+        pass(SECOND_MS)
+        assertEquals(emptySet(), page.state.value.busy)
+        assertTrue(page.known.coming.first().reminded)
+        assertEquals(listOf("live_remind{on=yes}"), sent.events, "the second press asked nothing")
+    }
+
+    @Test
+    fun a_live_that_has_begun_or_has_gone_refuses_a_reminder_in_its_own_words() = runAppTest {
+        val page = page()
+        val live = house.scriptedLive
+        house.script.stepTo(LiveScript.BEGINS)
+        runCurrent()
+        page.onIntent(ScheduleIntent.Remind(live, on = true, mayNotify = true))
+        runCurrent()
+        assertEquals(ScheduleSaid.LiveBegan, page.state.value.said)
+
+        page.onIntent(ScheduleIntent.SaidRead)
+        assertNull(page.state.value.said)
+
+        page.onIntent(ScheduleIntent.Remind(LiveId("never-there"), on = true, mayNotify = true))
+        runCurrent()
+        assertEquals(ScheduleSaid.LiveGone, page.state.value.said)
+        // A refusal has nothing to try again.
+        page.onIntent(ScheduleIntent.RetryRemind)
+        runCurrent()
+        assertEquals(ScheduleSaid.LiveGone, page.state.value.said)
+        assertEquals(emptyList(), sent.events.filter { it.startsWith("live_remind") }, "nothing was kept")
+    }
+
+    @Test
+    fun a_reminder_that_fails_says_its_cause_for_each_of_the_nine_and_trying_again_keeps_it() = runAppTest {
+        val live = house.scriptedLive
+        Cause.entries.forEach { cause ->
+            val page = page()
+            house.failWith(cause)
+            runCurrent()
+            page.onIntent(ScheduleIntent.Remind(live, on = true, mayNotify = true))
+            runCurrent()
+            assertEquals(ScheduleSaid.NotKept(Problem.of(cause)), page.state.value.said, "the first failure: $cause")
+            assertEquals(emptySet(), page.state.value.busy)
+
+            page.onIntent(ScheduleIntent.RetryRemind)
+            runCurrent()
+            val again = ScheduleSaid.NotKept(Problem.of(cause, again = true))
+            assertEquals(again, page.state.value.said, "the second, for $cause")
+
+            house.failWith(null)
+            runCurrent()
+            page.onIntent(ScheduleIntent.RetryRemind)
+            runCurrent()
+            assertNull(page.state.value.said, "mended: the line goes")
+            assertTrue(page.known.coming.first().reminded, "and the same choice is kept, after $cause")
+
+            // Left as it was found, for the next cause.
+            page.onIntent(ScheduleIntent.Remind(live, on = false, mayNotify = true))
+            runCurrent()
+        }
+    }
+
+    @Test
+    fun a_phone_whose_connection_drops_fails_as_offline() = runAppTest {
+        val page = page()
+        phone.dropConnection()
+        runCurrent()
+        page.onIntent(ScheduleIntent.Remind(house.scriptedLive, on = true, mayNotify = true))
+        runCurrent()
+        assertEquals(ScheduleSaid.NotKept(Problem.of(Cause.Offline)), page.state.value.said)
+        phone.comeBack()
+        runCurrent()
+        page.onIntent(ScheduleIntent.RetryRemind)
+        runCurrent()
+        assertTrue(page.known.coming.first().reminded)
+    }
+
+    // ---- The ways out
+
+    @Test
+    fun all_and_back_ask_for_their_pages() = runAppTest {
+        val page = page()
+        page.effects.test {
+            page.onIntent(ScheduleIntent.OpenAll)
+            assertEquals(ScheduleEffect.OpenAll, awaitItem())
+            page.onIntent(ScheduleIntent.Back)
+            assertEquals(ScheduleEffect.Back, awaitItem())
+        }
+    }
+
+    // ---- What is counted
+
+    @Test
+    fun a_dead_end_is_counted_once_in_a_visit_by_its_kind_under_the_pages_own_name() = runAppTest {
+        val page = page()
+        house.failWith(Cause.Offline)
+        runCurrent()
+        house.failWith(Cause.Service)
+        runCurrent()
+        house.failWith(Cause.Unexpected)
+        runCurrent()
+        house.failWith(null)
+        runCurrent()
+        house.failWith(Cause.Offline)
+        runCurrent()
+        assertEquals(
+            listOf("screen_state{screen_name=dhikr, state=offline}", "screen_state{screen_name=dhikr, state=error}"),
+            sent.events,
+        )
+    }
+
+    @Test
+    fun an_empty_schedule_is_a_dead_end_of_the_page_of_every_live_and_not_of_dhikr() = runAppTest {
+        val nothing = known()
+        val onDhikr = page(WrittenSchedule(nothing))
+        assertEquals(emptyList(), onDhikr.known.onAir)
+        assertEquals(emptyList(), onDhikr.known.coming)
+        assertEquals(emptyList(), sent.events, "ذِكر has its radio: an empty schedule is no dead end there")
+
+        page(WrittenSchedule(nothing), screen = ScreenName.LiveSchedule)
+        assertEquals(listOf("screen_state{screen_name=live_schedule, state=empty}"), sent.events)
+    }
+}

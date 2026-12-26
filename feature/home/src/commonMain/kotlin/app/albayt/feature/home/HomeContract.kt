@@ -27,9 +27,14 @@ sealed interface HomeAccount {
 /**
  * The main page (design v10 H1): the head with tonight's moon, and its two places, قُرآن and ذِكر. [moon] is computed
  * on the device, and is null only until that is done. [account] is who the head's way to the account is drawn for,
- * as the session says it from the page's first frame.
+ * as the session says it from the page's first frame. [liveOnAir]: the schedule says a live is on air now, and
+ * ذِكر's row carries «مباشر» (H1b); it is never so in a build with no service, nor while the schedule is not known.
  */
-data class HomeUiState(val moon: MoonToday? = null, val account: HomeAccount = HomeAccount.Visitor) : UiState
+data class HomeUiState(
+    val moon: MoonToday? = null,
+    val account: HomeAccount = HomeAccount.Visitor,
+    val liveOnAir: Boolean = false,
+) : UiState
 
 sealed interface HomeIntent : UiIntent {
     /** The page is on screen again: the moon is read anew, since a night may have passed. */

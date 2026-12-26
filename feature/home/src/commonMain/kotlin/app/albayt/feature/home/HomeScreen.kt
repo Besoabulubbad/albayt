@@ -8,6 +8,7 @@ import app.albayt.core.designsystem.component.HeadMoon
 import app.albayt.core.designsystem.component.MainHead
 import app.albayt.core.designsystem.component.MainPage
 import app.albayt.core.designsystem.component.MainPlace
+import app.albayt.core.designsystem.component.PlaceMark
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.domain.MoonToday
 import app.albayt.core.localization.AppFormatter
@@ -19,6 +20,7 @@ import app.albayt.feature.home.resources.home_account
 import app.albayt.feature.home.resources.home_app_name
 import app.albayt.feature.home.resources.home_dhikr
 import app.albayt.feature.home.resources.home_head
+import app.albayt.feature.home.resources.home_live
 import app.albayt.feature.home.resources.home_month_dhu_al_hijjah
 import app.albayt.feature.home.resources.home_month_dhu_al_qadah
 import app.albayt.feature.home.resources.home_month_jumada_al_akhira
@@ -63,7 +65,8 @@ import org.jetbrains.compose.resources.stringResource
  *   true. With a way in it is the board's «دخول» (H1c), and for a signed-in person their circle (H1), which says
  *   «حسابي» aloud.
  * - ذِكر is open, as the board's H1 draws it: its name in `text` and nothing at its row's end. It opens the ذِكر page
- *   (W2c).
+ *   (W2c). While a live is on air the row carries «مباشر» with the on-air dot and a stronger outline (H1b), and a
+ *   screen reader hears «مباشر» as the row's state; one tap still opens ذِكر, where the live's card is.
  */
 @Composable
 fun HomeScreen(
@@ -93,7 +96,13 @@ fun HomeScreen(
         },
         first = MainPlace(stringResource(Res.string.home_quran), AppIcon.Quran, { onIntent(HomeIntent.OpenQuran) }),
         others = listOf(
-            MainPlace(stringResource(Res.string.home_dhikr), AppIcon.OnAir, { onIntent(HomeIntent.OpenDhikr) }),
+            MainPlace(
+                name = stringResource(Res.string.home_dhikr),
+                icon = AppIcon.OnAir,
+                onClick = { onIntent(HomeIntent.OpenDhikr) },
+                // A live is on air (H1b): «مباشر» with the on-air dot, and the row's stronger outline.
+                mark = if (state.liveOnAir) PlaceMark.OnAir(stringResource(Res.string.home_live)) else PlaceMark.None,
+            ),
         ),
         modifier = modifier,
         // The one line under the head (an update, a role, the word about usage data), when there is one.

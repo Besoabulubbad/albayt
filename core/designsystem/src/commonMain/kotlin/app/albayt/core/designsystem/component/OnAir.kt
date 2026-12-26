@@ -63,21 +63,29 @@ fun OnAirDot(modifier: Modifier = Modifier, still: Boolean = false) {
 /**
  * «مباشر» with the on-air dot (the board's `.livepill`): a `lineSoft` outline, the dot in `accent`, the word in
  * `meta` at weight 500. The dot pulses once every 1.6 s; with [still] (reduced motion) it is a still dot.
+ *
+ * [off], it says that nothing is heard now (`.livepill.off`; L6a's «انقطع الاتصال»): a `surface2` fill, the word in
+ * `textMuted`, and no dot. The two differ by the dot and by their words, not by colour alone.
  */
 @Composable
-fun OnAirPill(label: String, modifier: Modifier = Modifier, still: Boolean = false) {
+fun OnAirPill(label: String, modifier: Modifier = Modifier, still: Boolean = false, off: Boolean = false) {
     val colors = AppTheme.colors
+    val shape = RoundedCornerShape(Radius.pill)
     Row(
         modifier = modifier
-            .border(Border.hairline, colors.lineSoft, RoundedCornerShape(Radius.pill))
+            .then(if (off) Modifier.background(colors.surface2, shape) else Modifier)
+            .border(Border.hairline, colors.lineSoft, shape)
             .padding(horizontal = Space.s10, vertical = Space.s2),
         horizontalArrangement = Arrangement.spacedBy(Space.s6),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        OnAirDot(still = still)
+        if (!off) OnAirDot(still = still)
         BasicText(
             text = label,
-            style = AppTheme.text.meta.copy(color = colors.text, fontWeight = FontWeight.Medium),
+            style = AppTheme.text.meta.copy(
+                color = if (off) colors.textMuted else colors.text,
+                fontWeight = FontWeight.Medium,
+            ),
             maxLines = 1,
         )
     }

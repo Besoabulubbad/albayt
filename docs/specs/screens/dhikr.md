@@ -1,4 +1,4 @@
-# Screens: ذِكر and the radio
+# Screens: ذِكر, the radio and the lives' schedule
 
 Part of [the screens' page](../screens.md), which lists every part and where it is. Each screen's decisions are written here when it is built; the board draws it, and these are the decisions on top of the board.
 
@@ -32,10 +32,13 @@ Built 25 December 2026 in `:feature:dhikr`: first as a frame (stage 4, version 5
 - **In the column** like every page but the reader: on a tablet the two cards share the column's 560, not the screen's width.
 - **Counted** ([tracking plan](../../analytics/tracking-plan.md)): `screen_view` of `dhikr`; a start from the card is `radio_play` with `dhikr`, and so is a start by the page's opening, for which the plan has no value of its own. Nothing is sent for a press on the card's words but the `screen_view` of the page it opens.
 
+- **Under the two cards stands the live's part,** in a build that has the service, and nothing in one that has none ("ذِكر's live part" below).
+
 **Not built yet, and why**
 
-- **Everything under the two cards:** the live's part with «البث المباشر», the live's card, «القادم», and «ذكّرني» with its sheet (X1) come with the live (stage 5). No frame draws the page with nothing scheduled, so until then nothing stands there, and no heading is drawn over an empty place (the map's point 31).
-- **The reciter's line (S0) and the announcement line (O8)** come with stage 5.
+- **The live's own sound and screen:** «استمع» (W2d), «انضم للبث» (L3) and the live's dock (W2e) come with the next pieces of stage 5. Until then the live's card draws no button ("ذِكر's live part" below).
+- **The reciter's line (S0)** comes with the reciter's screens. Its look is in the design system ([live.md](live.md)).
+- **The announcement line (O8)** is not drawn: nothing sets one. The owner's page for it (O8) is not built, and the seam has no word for an announcement.
 
 **Checked by**
 
@@ -44,6 +47,66 @@ Built 25 December 2026 in `:feature:dhikr`: first as a frame (stage 4, version 5
 - In the real shell: `RadioJourneyTest` (the main page's row opens the page, the card plays in place; with the switch on the page's opening starts the radio, and not over a recitation), `NavigationJourneyTest` (the row, the page, the radio's page, and Back step by step), `DockJourneyTest`, `ScreenViewsTest`.
 - Pictures on Android: every state in light and dark at 100, 130 and 200%; stopped and on air also at 320 dp, on a phone on its side at the three sizes, and on a tablet.
 - Not seen or heard on a phone or an emulator.
+
+### ذِكر's live part (W2, W2b, W2c, E3, X1)
+
+Built 26 December 2026 (stage 5, version 10 of [its map](../stage-5-map.md)), in `:feature:dhikr`, over the seam's `Schedule` ([realtime.md](../realtime.md), "The schedule"). What was decided where the documents are silent is in [design-requests.md](../../design-requests.md), "Decided, not asked".
+
+- **Who sees it.** Everyone, signed in or not: listening needs no account, and a reminder is the phone's own. **Only in a build that has the service.** No published build has a schedule (`NoService` says "not here"), and its page is as it was, to the pixel. Today that leaves a developer's build that binds the stand-in ([realtime.md](../realtime.md), "The stand-in in a developer's build"). With the real service bound on Android the schedule is still unanswered: the functions on `main` serve none ([realtime.md](../realtime.md), "What is bound").
+- **It stands under the two cards,** and is what the schedule says:
+
+  | The schedule | What stands there |
+  |---|---|
+  | not here: a build with no service | nothing |
+  | on its way | nothing for the first 400 ms, then grey blocks in the part's shape |
+  | a live on air (W2) | «البث المباشر» with the pill «مباشر الآن»; the live's card; «القادم» with «الكل», and the next live as one row |
+  | none on air, at least one to come (W2b) | «البث القادم» and that live's card with «ذكّرني»; «هذا الأسبوع» with «الكل», and the week's other lives as rows |
+  | none on air and none to come | «البث المباشر», and a card: «لا بث الآن», «لم يُعلن عن بث قادم بعد.» |
+  | not known, no connection (E3) | «البث المباشر», and a card: «لا نعرف مواعيد البث دون اتصال», «نعرضها حين يعود الاتصال.», «أعد المحاولة» |
+  | not known, any other cause | «البث المباشر», and a card: «تعذّرت معرفة مواعيد البث», the cause's own line (a service that does not answer: «الخدمة لا تستجيب الآن ، حاول بعد قليل.»), and «أعد المحاولة» where trying again can help |
+
+- **On air** is a live the rules call running: reciting, in a break, or waiting for a reciter whose connection dropped. A live that is about to begin is still to come. One that ended and keeps its chat is neither, and is not listed: its page comes with the live's own screens.
+- **The live's card (W2)** says who recites («القارئ: أحمد»), how many listen, with the icon of people, the live's title, and what was announced: «الحزب ٣», «الجزء ٣٠», «سورة الكهف», or «من البقرة ١٤٢ إلى البقرة ٢٠٢». A surah is named from the bundled text; when that cannot be read the line is left out, never guessed.
+  - **It has no button.** W2 draws «استمع» and «انضم للبث»; neither the live's sound nor its screen exists yet, and a control whose destination does not exist is not drawn. In their place, under the card's hairline: «الاستماع والدخول قريبًا». It is words, not a button.
+  - **A reciter is named after the role's word and a colon,** as the person wrote the name: «القارئ: فاطمة», where the board writes «القارئ عنان المصري» and «مع القارئ …». No line follows a person's gender (the owner, 26 December 2026), and an owner recites too. A reciter who has chosen no name is not named.
+- **A live to come** says when it is, on the phone's own clock and calendar: «اليوم», «غدًا», the weekday through the six days after today («الاثنين ٧:٠٠ م»), and the weekday with its date from then on («الجمعة ٨ يناير ٨:٠٠ م»).
+  - **The card of the next live** also says how far its hour is, «بعد ٢٠ دقيقة» or «بعد ٩ ساعات», up to a day; and «يبدأ بعد قليل» in that place once the live is about to begin. The lines follow the clock each minute, and are read again whenever the page comes back on screen. A live whose hour has passed and that has not begun says its hour and nothing more.
+  - **«هذا الأسبوع»** lists the lives after the next one that are today or within the six days after it, four at most; the rest are behind «الكل». With none of them, the section is not drawn, and «الكل» stands on «البث القادم» when there is more than the one live.
+- **The schedule is asked again whenever the page comes on screen,** and the page follows what the service says by itself: a live that goes on air, or ends, while the page is in front changes it at once. What was last known is never shown in place of a schedule that cannot be known: a live that was on air then may be over.
+- **«ذكّرني»** is the card's button for the next live, and the bell of a row for the others; a row is its bell's switch, whole.
+  - **What a reminder is today: a choice that is kept, and nothing more.** The seam keeps it, and the service is what will tell the phone, by a push (ADR 0054). **No build sends a live's reminder yet** (ADR 0054, amended 26 December 2026: "Not carried out by this: the live's reminders"; the accounts' notices on `main` are another thing). So no word of the page promises one: not the button, not the sheet, not a row. Each says what is true today, and the board's words return with the push.
+  - **The choice is the service's to keep.** The button and the bell follow the schedule, not the press. Kept, the card's button is filled, with a check, and says «طُلب التذكير»; a press takes it back (a screen reader is told «ألغِ التذكير»). A row's bell is in the accent while it is asked for. While a choice is on its way the card's button cannot be pressed, and a second press on a row asks nothing.
+  - **While a reminder is asked for, a card under the part says so:** «طلب التذكير محفوظ», «التنبيه قبل البث لا يُرسل بعد ، ويأتي في إصدار قادم. والموعد هنا حتى ذلك الحين.» Where the phone does not let the app notify it is said under that leave's own line: «الإشعارات متوقفة في إعدادات الهاتف.», «طلب التذكير محفوظ ، والتنبيه قبل البث لا يُرسل بعد. حين يبدأ إرساله يحتاج هذا الإذن.», «افتح الإعدادات».
+  - **Where the phone does not let the app notify, turning one on asks first (X1):** a sheet, with «اسمح» and «ليس الآن». The board's words for it, «نذكّرك قبل البث» and «نحتاج إذن الإشعارات لنرسل لك تذكيرًا قبل أن يبدأ.», promise a reminder, so the sheet says instead: «التذكير قبل البث», «نحفظ طلبك من الآن. التنبيه نفسه لا يُرسل بعد ، ويأتي في إصدار قادم ، وحينها يحتاج إذن الإشعارات.» «اسمح» keeps the choice and opens the phone's own question, or its settings where the phone asks no more; «ليس الآن», the scrim and Back keep nothing, so it is asked again at the next press. Taking a choice back asks nothing.
+  - **Refused, or failed:** one line over the page's foot, said by itself to a screen reader. «بدأ هذا البث.» for a live that has begun, «لم يعد هذا البث في المواعيد.» for one that is gone, and «تعذّر حفظ التذكير ، » with the cause's own line and «أعد المحاولة» for a failure.
+- **«الكل»** opens «مواعيد البث» (below).
+- **Not here, though the seam has it:** "tell me of every live" (ADR 0054). It is one of the three switches of الإعدادات (A3), which the plan puts in stage 6.
+- **A screen reader hears** each section's title as a heading; the live's card as one thing («القارئ: أحمد ، ١٬٤٢٠ يستمعون ، تلاوة المساء ، الحزب ٣»), with the count in words that say what is counted; «الاستماع والدخول قريبًا» as words; the next live's title as a heading, then its line; a row as one switch with its lines, whose state is «طُلب التذكير» or «لم يُطلب التذكير».
+- **Reduced motion:** the pill's dot does not pulse, and the sheet comes without sliding.
+- **Sizes:** everything is inside the screen and reached by scrolling at 320 dp at the largest text. In the column like the rest of the page.
+- **Counted** ([tracking plan](../../analytics/tracking-plan.md), v3.18): `live_remind` with `on`, when the service kept a choice, from this page or from «مواعيد البث»; `screen_state` of `dhikr`, `offline` or `error`, once in a visit, while the schedule cannot be known. A schedule with no live in it is no dead end of ذِكر: its radio is there. Nothing says which live, who recites or when. `permission_answer` is still owed, as for the moon's and the update's sheets.
+
+**Checked by**
+
+- `ScheduleViewModelTest`, over the stand-in for the service and its real rules, and over a schedule written by hand: every state of the schedule, the scripted live stepped from its announcement to the end of its kept chat, «ذكّرني» kept, taken back, asked first where the phone may not notify, held while it is on its way, refused in both ways, failed by each of the nine causes and tried again, and what is counted.
+- `LiveWhenTest`: a live's day and hour across midnight, in three time zones, on the two nights the clocks change, and an hour that has passed.
+- `LiveSectionTest`, which lays the real page out and reads it: each row of the table above, every cause, the card with no button, each line's words, both ways to «ذكّرني», the sheet, the card that says a reminder is kept and not sent yet, that no word on the page promises a reminder, the line over the page, and the page at 320 dp at the largest text. A page with no service says none of the part's words.
+- In the real shell, with the stand-in bound, `LiveScheduleJourneyTest`: a visitor asks to be reminded, meets the sheet, allows, reads that nothing is sent yet, and the stand-in's service writes down what it would send ten minutes before the hour; the page of every live; the scripted live goes on air and ends; the schedule not known; a person who holds a role, who is never counted; and a build with no service, page by page.
+- Pictures on Android: every state in light and dark at 100, 130 and 200%; the states the board draws also at 320 dp, on a phone on its side and on a tablet. No picture of the page as a published build shows it changed.
+- A scripted drive for a developer's build, `tooling/flows/live-schedule.yaml`, written and not run.
+- Not seen on a phone or an emulator. The iPhone's pictures are the weekly check's.
+
+### «مواعيد البث», the page of every live
+
+Built 26 December 2026 with the live's part. No frame draws it (the map's part 1, "What this stage needs and no frame draws", 5): it is the schedule whole, in the rows W2 and W2b draw.
+
+- **Opened by** «الكل» on ذِكر. Back returns there. Only a build with the service has a way to it.
+- **The top bar** has the way back and «مواعيد البث», E3's own word for what the page lists.
+- **One list.** The lives on air first, each with «مباشر الآن» before who recites it, and no bell; then every live to come by its hour, each with its bell, as on ذِكر. Under a row's line stand what it recites and, for a live that repeats, on which days: «الحزب ١ ، يتكرر: كل يوم», «سورة الكهف ، يتكرر: الجمعة». The days are in the week's own order, from Saturday.
+- **Its other states are ذِكر's own:** grey blocks while the schedule is on its way, E3's card with no connection, the cause's line for any other failure, and «لا بث الآن» when it holds no live. «ذكّرني» asks first in the same sheet, and the same card says, while a reminder is asked for, that none is sent yet.
+- **The radio's dock shows here** while the radio plays: it is a page of ذِكر with no dial of its own ("The radio's dock" below). The recitation's does not.
+- **Counted:** `screen_view` of `live_schedule`, reached from `dhikr`; `screen_state` of `live_schedule` with `offline`, `error` or `empty`, once in a visit; `live_remind` as on ذِكر.
+- **Checked by** the tests of the live's part above; `ScreenViewsTest` (its name and its door); `DockJourneyTest` (each sound's dock on it); and its pictures: the list, empty, without a connection, with a service that does not answer, with the sheet, and with the line over it.
 
 ### The radio's own page (R1), «إذاعة القرآن»
 
@@ -145,9 +208,9 @@ Built 26 December 2026 (stage 4, version 12 of [its map](../stage-4-map.md); the
 Built 25 December 2026 (stage 4, version 8 of [its map](../stage-4-map.md)). The design gives it in words alone ("the station, the surah on air, «على الهواء», and stop"); its drawing is ours ([design-requests.md](../../design-requests.md), "Decided, not asked").
 
 - **It shows while the radio plays:** on air, and while its sound is on its way. A radio that is stopped, or that failed, has no dock: there is nothing to stop, and its page says what happened.
-- **It shows on the main page and on the Mushaf page, and today nowhere else** (ADR 0051; decided 25 December 2026, after the first build drew it on ذِكر's pages too; the Mushaf page since 26 December 2026).
+- **It shows on the main page, on the Mushaf page and on «مواعيد البث», and nowhere else** (ADR 0051; decided 25 December 2026, after the first build drew it on ذِكر's pages too; the Mushaf page since 26 December 2026, and «مواعيد البث» with the live's part, the same day).
   - **A page that holds the sound's own control shows no dock under it:** the reader for the recitation, ذِكر and the radio's page for the radio. On ذِكر the card's dial stops the radio, on the radio's page its own dial does; a dock under either was a second control for the same thing, and a screen reader met «أوقف الإذاعة» twice.
-  - ذِكر's pages are still the radio's own place: a page of ذِكر with no dial of its own, when one is built, shows the dock.
+  - ذِكر's pages are still the radio's own place: a page of ذِكر with no dial of its own shows the dock. «مواعيد البث», the page of every live, is the one there is.
   - It does not show on قُرآن's other pages, the Moon's, حسابي, الإعدادات and the pages under them.
 - **On the Mushaf page it stands in the reader's player bar's slot,** as the design answers say ("the radio's dock sits in that same slot"). There it is the reader's own: the reader draws it between the page and its page bar, on the page's side, and it is that page's one control of the radio, so the shell draws none under it. It is the same dock, with the same words, the same stop and the same tap; the page over it lights the ayah on air ([the reader](reader.md), "The radio on the Mushaf page").
 - **The two docks never show together.** Only one sound plays at a time; the shell asks for the dock of the one that plays, and of no other.

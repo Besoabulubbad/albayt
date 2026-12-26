@@ -266,17 +266,24 @@ fun SystemLine(text: String, modifier: Modifier = Modifier) {
  * A card that says, where the content would be, why it is not there, with one way on (the board's E3, "the pattern
  * for every screen that needs a connection"): [title] in `label`, [text] in `meta` under it, and [action] as an
  * outlined button across the card («أعد المحاولة»). Plain words, no icon. Like every [Card], the caller gives it its
- * place and its sides.
+ * place and its sides. Without an [action] it is the words alone: nothing is missing that a press could bring (a
+ * schedule with no live in it).
  */
 @Composable
-fun NoticeCard(title: String, text: String, action: String, onAction: () -> Unit, modifier: Modifier = Modifier) {
+fun NoticeCard(
+    title: String,
+    text: String,
+    modifier: Modifier = Modifier,
+    action: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
     val colors = AppTheme.colors
     Card(modifier) {
         Column(Modifier.padding(bottom = Space.s2), verticalArrangement = Arrangement.spacedBy(Space.s2)) {
             BasicText(title, style = AppTheme.text.label.copy(color = colors.text))
             BasicText(text, style = AppTheme.text.meta.copy(color = colors.textMuted))
         }
-        Button(action, onAction, Modifier.fillMaxWidth(), ButtonKind.Secondary)
+        if (action != null && onAction != null) Button(action, onAction, Modifier.fillMaxWidth(), ButtonKind.Secondary)
     }
 }
 
