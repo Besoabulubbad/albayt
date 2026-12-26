@@ -127,10 +127,10 @@ class LiveScheduleJourneyTest {
 
         // X1: the phone does not let the app notify, so «ذكّرني» asks first. «ليس الآن» keeps nothing.
         tap(REMIND)
-        see("نذكّرك قبل البث")
-        see("نحتاج إذن الإشعارات لنرسل لك تذكيرًا قبل أن يبدأ.")
+        see(LEAVE)
+        see("نحفظ طلبك من الآن. التنبيه نفسه لا يُرسل بعد ، ويأتي في إصدار قادم ، وحينها يحتاج إذن الإشعارات.")
         tap("ليس الآن")
-        gone("نذكّرك قبل البث")
+        gone(LEAVE)
         assertEquals(false, card(EVENING).reminded)
         assertEquals(emptyList(), sent.events.filter { it.startsWith("live_remind") })
 
@@ -144,10 +144,13 @@ class LiveScheduleJourneyTest {
         val asked = shadowOf(checkNotNull(screen).get()).lastRequestedPermission.requestedPermissions.toList()
         assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), asked)
         assertEquals(listOf("live_remind{on=yes}"), sent.events.filter { it.startsWith("live_remind") })
-        // The question was not answered here: a reminder is on and the phone would not show it, and the page says so.
+        // The page says what a reminder is today: the choice is kept, and no notice is sent yet. The phone's question
+        // was not answered here, so it also says that the leave is off.
         see("الإشعارات متوقفة في إعدادات الهاتف.")
+        see("طلب التذكير محفوظ ، والتنبيه قبل البث لا يُرسل بعد. حين يبدأ إرساله يحتاج هذا الإذن.")
 
-        // Ten minutes before its hour the service tells the phones that asked, and this is one of them.
+        // Ten minutes before its hour the stand-in's service writes down what it would send to the phones that asked,
+        // and this is one of them: the choice reached the service. Nothing is shown on the phone, as the page said.
         runBlocking { house.script.stepTo(LiveScript.ABOUT_TO_BEGIN) }
         until { house.pushed.any { it.to.value == PHONE && it.what is Push.LiveSoon } }
         see("اليوم ٦:٢٠ م ، يبدأ بعد قليل ، القارئ: ${isolated("أحمد")}")
@@ -180,8 +183,10 @@ class LiveScheduleJourneyTest {
         // The phone lets the app notify: the row's press is the reminder, with no sheet before it.
         tapRow(FRIDAY)
         until { card(FRIDAY).reminded }
-        gone("نذكّرك قبل البث")
+        gone(LEAVE)
         assertEquals(listOf("live_remind{on=yes}"), sent.events.filter { it.startsWith("live_remind") })
+        // The phone lets the app notify, and still no notice is sent yet: the page says so under the list.
+        see("طلب التذكير محفوظ")
 
         // Back on ذِكر the page is as it was left, and the other page's choice is the same schedule's.
         back()
@@ -402,7 +407,8 @@ class LiveScheduleJourneyTest {
         const val DAWN = "تلاوة الفجر"
         const val FRIDAY = "تلاوة الجمعة"
         const val REMIND = "ذكّرني"
-        const val REMINDED = "التذكير مفعّل"
+        const val REMINDED = "طُلب التذكير"
+        const val LEAVE = "التذكير قبل البث"
         const val ALL = "الكل"
         const val SCHEDULE = "مواعيد البث"
         const val NO_WAY_IN = "الاستماع والدخول قريبًا"

@@ -138,23 +138,26 @@
     <string name="live_repeats_daily">يتكرر: كل يوم</string>
     <string name="live_repeats_on">يتكرر: %1$s</string>
 
-    <!-- «ذكّرني» (W2b), and the same button once the reminder is kept. The second and what a press on it does are ours: the board draws no reminder that is on -->
+    <!-- «ذكّرني» (W2b), and the same button once the choice is kept. The second and what a press on it does are ours: the board draws no reminder that is on. It says that a reminder was asked for, and not that one is on: no build sends a live's reminder yet (ADR 0054, amended 26 December 2026: "Not carried out by this: the live's reminders") -->
     <string name="live_remind">ذكّرني</string>
-    <string name="live_reminded">التذكير مفعّل</string>
+    <string name="live_reminded">طُلب التذكير</string>
     <string name="live_remind_undo">ألغِ التذكير</string>
-    <!-- What a screen reader hears of a row's bell: the reading settings' words for a switch -->
-    <string name="live_bell_on">مفعّل</string>
-    <string name="live_bell_off">مغلق</string>
+    <!-- What a screen reader hears of a row's bell, as the state of its switch: asked for, or not. Ours; like the button, it does not say that a reminder is on -->
+    <string name="live_bell_on">طُلب التذكير</string>
+    <string name="live_bell_off">لم يُطلب التذكير</string>
     <!-- A row of a live that is on air, on the page of every live: its first word is the pill's -->
     <string name="live_row_now">مباشر الآن</string>
 
-    <!-- Before the phone's question about notifications (X1) -->
-    <string name="live_leave_title">نذكّرك قبل البث</string>
-    <string name="live_leave_text">نحتاج إذن الإشعارات لنرسل لك تذكيرًا قبل أن يبدأ.</string>
+    <!-- Before the phone's question about notifications (X1). The board's words are «نذكّرك قبل البث» and «نحتاج إذن الإشعارات لنرسل لك تذكيرًا قبل أن يبدأ.»: they promise a reminder, and no build sends one yet, so the sheet says what is true today. Ours; the board's return with the push -->
+    <string name="live_leave_title">التذكير قبل البث</string>
+    <string name="live_leave_text">نحفظ طلبك من الآن. التنبيه نفسه لا يُرسل بعد ، ويأتي في إصدار قادم ، وحينها يحتاج إذن الإشعارات.</string>
     <string name="live_leave_allow">اسمح</string>
     <string name="live_leave_later">ليس الآن</string>
-    <!-- A reminder is on and the phone does not let the app notify: the errors' own line for it, and what it means here. The second line is ours -->
-    <string name="live_blocked_text">لن يصلك تذكير البث حتى تسمح بها.</string>
+    <!-- Under the part while a reminder is asked for: the choice is kept, and nothing is sent yet. Ours, until the push is built -->
+    <string name="live_kept_title">طلب التذكير محفوظ</string>
+    <string name="live_kept_text">التنبيه قبل البث لا يُرسل بعد ، ويأتي في إصدار قادم. والموعد هنا حتى ذلك الحين.</string>
+    <!-- The same, where the phone does not let the app notify: under the errors' own line for that leave. Ours -->
+    <string name="live_blocked_text">طلب التذكير محفوظ ، والتنبيه قبل البث لا يُرسل بعد. حين يبدأ إرساله يحتاج هذا الإذن.</string>
 
     <!-- The schedule is not known (E3), and with a connection and no answer (the map of stage 5, point 31). The second title is ours, after «تعذّر تشغيل الإذاعة» -->
     <string name="live_offline_title">لا نعرف مواعيد البث دون اتصال</string>

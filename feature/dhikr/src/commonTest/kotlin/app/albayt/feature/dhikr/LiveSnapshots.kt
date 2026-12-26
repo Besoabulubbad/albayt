@@ -29,11 +29,11 @@ internal val liveSnapshots = listOf(
     SnapshotCase("dhikr_liveComing", fullMatrix = true, screen = SnapshotScreen.Page) {
         Live(LivePart.Known(emptyList(), listOf(dawn, monday, friday), now, zone))
     },
-    // The reminder is kept: the card's button and a row's bell say so.
+    // A reminder is asked for: the card's button and a row's bell say so, and a card says that none is sent yet.
     SnapshotCase("dhikr_liveReminded", fullMatrix = true) {
         Live(LivePart.Known(emptyList(), listOf(dawn.copy(reminded = true), monday.copy(reminded = true)), now, zone))
     },
-    // A reminder is on and the phone does not let the app notify; and a choice on its way holds the button.
+    // The same where the phone does not let the app notify; and a choice on its way holds the button.
     SnapshotCase("dhikr_liveNotifyOff", fullMatrix = true) {
         Live(LivePart.Known(emptyList(), listOf(dawn.copy(reminded = true)), now, zone), mayNotify = false)
     },

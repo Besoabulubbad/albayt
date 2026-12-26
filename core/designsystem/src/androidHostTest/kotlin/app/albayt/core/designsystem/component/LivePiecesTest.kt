@@ -296,7 +296,7 @@ class LivePiecesTest {
         const val JOIN = "انضم للبث"
         const val NOTE = "الاستماع والدخول قريبًا"
         const val REMIND = "ذكّرني"
-        const val REMINDED = "التذكير مفعّل"
+        const val REMINDED = "طُلب التذكير"
         const val UNDO = "ألغِ التذكير"
         const val STRIP_SAID = "أنس يقرأ الآن ، ٩ على المنصة"
         const val MIC_OPEN = "الميكروفون مفتوح"

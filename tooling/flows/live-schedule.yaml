@@ -40,11 +40,12 @@ tags:
 - assertNotVisible: "مباشر الآن"
 - takeScreenshot: shots/live-to-come
 
-# X1: «ذكّرني» asks before the phone does. «ليس الآن» keeps nothing; «اسمح» keeps the reminder and opens the
-# phone's own question, which is answered here by its own button.
+# X1: «ذكّرني» asks before the phone does, and says what is true today: the choice is kept, and no notice is sent
+# yet. «ليس الآن» keeps nothing; «اسمح» keeps the choice and opens the phone's own question, which is answered here
+# by its own button. The page then says the same under the part.
 - tapOn: "ذكّرني"
-- assertVisible: "نذكّرك قبل البث"
-- assertVisible: "نحتاج إذن الإشعارات لنرسل لك تذكيرًا قبل أن يبدأ."
+- assertVisible: "التذكير قبل البث"
+- assertVisible: "نحفظ طلبك من الآن. التنبيه نفسه لا يُرسل بعد.*"
 - takeScreenshot: shots/live-remind-leave
 - tapOn: "ليس الآن"
 - assertVisible: "ذكّرني"
@@ -57,7 +58,9 @@ tags:
     commands:
       - tapOn:
           id: "com.android.permissioncontroller:id/permission_allow_button"
-- assertVisible: "التذكير مفعّل"
+- assertVisible: "طُلب التذكير"
+- assertVisible: "طلب التذكير محفوظ"
+- assertVisible: "التنبيه قبل البث لا يُرسل بعد.*"
 - takeScreenshot: shots/live-reminded
 
 # «الكل»: every live, with what each recites and when it repeats. The reminder asked on ذِكر is the same one here.

@@ -37,8 +37,9 @@ import kotlin.time.Instant
  * - **The schedule is asked again whenever the page comes on screen** (the map of stage 5, point 42), and the
  *   lines' "today" and "in nine hours" are counted from that moment, and again each minute while the page stands.
  * - **«ذكّرني» is the service's to keep:** the bell and the button follow the schedule, not the press. Where the
- *   phone does not let the app notify, turning one on asks first (X1): «اسمح» keeps the reminder and opens the
- *   phone's own question; «ليس الآن» keeps nothing. One choice at a time for a live.
+ *   phone does not let the app notify, turning one on asks first (X1): «اسمح» keeps the choice and opens the
+ *   phone's own question; «ليس الآن» keeps nothing. One choice at a time for a live. Keeping the choice is all
+ *   this does today: no build sends a live's reminder yet, and the page says so.
  * - **A refusal is said in its own words,** and a failure in its cause's, with «أعد المحاولة» where that can help.
  *
  * Counted (tracking plan): `live_remind` with `on`, when a choice was kept; and the dead end of [screen], `offline`

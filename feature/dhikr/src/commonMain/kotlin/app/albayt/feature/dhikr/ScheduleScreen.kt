@@ -44,7 +44,7 @@ import org.jetbrains.compose.resources.stringResource
  * - **A build with no service** has no way to this page. Reached all the same it draws its bar and nothing under
  *   it: there is no schedule to say anything of.
  * - **«ذكّرني»** is the row's bell, as on ذِكر, with the same sheet before the phone's own question (X1) and the
- *   same card when a reminder is on and the phone does not let the app notify ([mayNotify] off).
+ *   same card under the list while a reminder is asked for, which says that none is sent yet.
  *
  * With [still], whatever moves is held still: so do the theme's reduced motion and the pictures.
  */
@@ -71,7 +71,7 @@ fun ScheduleScreen(
                     is LivePart.Unknown -> UnknownCard(part.cause, onIntent)
                     is LivePart.Known -> {
                         EveryLive(part, format, onIntent, mayNotify)
-                        if (!mayNotify && part.coming.any { it.reminded }) NotifyOffCard(onIntent)
+                        if (part.coming.any { it.reminded }) KeptCard(mayNotify, onIntent)
                     }
                 }
             }

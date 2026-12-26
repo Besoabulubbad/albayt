@@ -143,7 +143,7 @@ class LiveSectionTest {
         compose.onNode(hasText("الكل") and button).performClick()
         assertEquals(listOf<ScheduleIntent>(ScheduleIntent.OpenAll), asked)
         val row = compose.onNode(hasText("تلاوة الفجر") and switch)
-        row.assert(hasText("غدًا ٦:٠٠ ص ، القارئ: ⁨أنس⁩") and hasStateDescription("مغلق"))
+        row.assert(hasText("غدًا ٦:٠٠ ص ، القارئ: ⁨أنس⁩") and hasStateDescription("لم يُطلب التذكير"))
         compose.onAllNodesWithText("تلاوة الجمعة").assertCountEquals(0)
         row.performClick()
         assertEquals(ScheduleIntent.Remind(dawn.id, on = true, mayNotify = true), asked.last())
@@ -174,9 +174,9 @@ class LiveSectionTest {
     fun a_reminder_that_is_kept_shows_on_the_card_and_a_press_takes_it_back() {
         onDhikr(known(coming = listOf(dawn.copy(reminded = true), monday.copy(reminded = true))))
         compose.onAllNodesWithText("ذكّرني").assertCountEquals(0)
-        compose.onNode(hasText("التذكير مفعّل") and button).performClick()
+        compose.onNode(hasText("طُلب التذكير") and button).performClick()
         assertEquals(ScheduleIntent.Remind(dawn.id, on = false, mayNotify = true), asked.last())
-        compose.onNode(hasText("تلاوة: سورة يس") and switch).assert(hasStateDescription("مفعّل")).performClick()
+        compose.onNode(hasText("تلاوة: سورة يس") and switch).assert(hasStateDescription("طُلب التذكير")).performClick()
         assertEquals(ScheduleIntent.Remind(monday.id, on = false, mayNotify = true), asked.last())
     }
 
@@ -203,20 +203,42 @@ class LiveSectionTest {
     }
 
     @Test
-    fun a_reminder_the_phone_would_not_show_says_so_with_the_way_to_the_phones_settings() {
-        mayNotify = false
+    fun while_a_reminder_is_asked_for_the_page_says_it_is_kept_and_that_none_is_sent_yet() {
         onDhikr(known(coming = listOf(dawn.copy(reminded = true))))
+        compose.onNodeWithText("طلب التذكير محفوظ").performScrollTo().assertExists()
+        compose.onNodeWithText(NOT_SENT_YET).assertExists()
+        assertEquals(0, says("افتح الإعدادات"), "the phone lets the app notify: there is nothing to open")
+
+        // The phone does not let the app notify: the same truth, under that leave's own line, with its button.
+        mayNotify = false
+        compose.waitForIdle()
         compose.onNodeWithText("الإشعارات متوقفة في إعدادات الهاتف.").performScrollTo().assertExists()
-        compose.onNodeWithText("لن يصلك تذكير البث حتى تسمح بها.").assertExists()
+        compose.onNodeWithText("طلب التذكير محفوظ ، والتنبيه قبل البث لا يُرسل بعد. حين يبدأ إرساله يحتاج هذا الإذن.")
+            .assertExists()
         compose.onNode(hasText("افتح الإعدادات") and button).performScrollTo().performClick()
         assertEquals(ScheduleIntent.OpenNotifySettings, asked.last())
 
-        // With no reminder on, a phone that may not notify is told nothing: there is nothing it would miss.
+        // With no reminder asked for, nothing is said of one, whatever the phone allows.
         live = live.copy(part = known(coming = listOf(dawn)))
         compose.waitForIdle()
-        assertEquals(0, says("الإشعارات متوقفة"))
+        listOf("الإشعارات متوقفة", "محفوظ", "لا يُرسل").forEach { assertEquals(0, says(it), it) }
         compose.onNode(hasText("ذكّرني") and button).performClick()
         assertEquals(ScheduleIntent.Remind(dawn.id, on = true, mayNotify = false), asked.last())
+    }
+
+    @Test
+    fun no_word_of_the_page_promises_a_reminder_that_no_build_sends() {
+        // The board's X1 and a button that said the reminder is on would both promise one.
+        mayNotify = false
+        onDhikr(
+            known(coming = listOf(dawn.copy(reminded = true), monday)),
+            ScheduleUiState(asking = monday.id),
+        )
+        listOf("نذكّرك", "لنرسل لك", "مفعّل", "سيصلك", "سنذكّرك").forEach { promise ->
+            val said = hasText(promise, substring = true) or hasStateDescription(promise)
+            assertEquals(0, compose.onAllNodes(said).fetchSemanticsNodes().size, "«$promise» is on the page")
+        }
+        compose.onNodeWithText(NOT_SENT_YET_SHEET).assertExists()
     }
 
     // ---- Nothing at all, and not known
@@ -266,18 +288,18 @@ class LiveSectionTest {
     // ---- The sheet before the phone's question (X1), and the line over the page
 
     @Test
-    fun the_sheet_says_x1s_words_and_its_two_answers_ask_for_two_things() {
+    fun the_sheet_says_what_is_true_today_and_its_two_answers_ask_for_two_things() {
         mayNotify = false
         onDhikr(known(coming = listOf(dawn)), ScheduleUiState(asking = dawn.id))
-        compose.onNode(hasText("نذكّرك قبل البث") and heading).assertExists()
-        compose.onNodeWithText("نحتاج إذن الإشعارات لنرسل لك تذكيرًا قبل أن يبدأ.").assertExists()
+        compose.onNode(hasText("التذكير قبل البث") and heading).assertExists()
+        compose.onNodeWithText(NOT_SENT_YET_SHEET).assertExists()
         compose.onNode(hasText("اسمح") and button).performClick()
         compose.onNode(hasText("ليس الآن") and button).performClick()
         assertEquals(listOf(ScheduleIntent.Allow, ScheduleIntent.NotNow), asked)
 
         live = live.copy(asking = null)
         compose.waitForIdle()
-        compose.onAllNodesWithText("نذكّرك قبل البث").assertCountEquals(0)
+        compose.onAllNodesWithText("التذكير قبل البث").assertCountEquals(0)
     }
 
     @Test
@@ -418,6 +440,10 @@ class LiveSectionTest {
             "البث", "مباشر", "القادم", "هذا الأسبوع", "الكل", "ذكّرني", "التذكير", "مواعيد", "أعد المحاولة",
             "القارئ", "يستمع", "الإشعارات",
         )
+
+        const val NOT_SENT_YET = "التنبيه قبل البث لا يُرسل بعد ، ويأتي في إصدار قادم. والموعد هنا حتى ذلك الحين."
+        const val NOT_SENT_YET_SHEET =
+            "نحفظ طلبك من الآن. التنبيه نفسه لا يُرسل بعد ، ويأتي في إصدار قادم ، وحينها يحتاج إذن الإشعارات."
 
         const val TARGET = 48f
         const val LARGEST = 2f

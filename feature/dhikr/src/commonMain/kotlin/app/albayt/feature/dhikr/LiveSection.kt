@@ -47,6 +47,8 @@ import app.albayt.feature.dhikr.resources.live_bell_off
 import app.albayt.feature.dhikr.resources.live_bell_on
 import app.albayt.feature.dhikr.resources.live_blocked_text
 import app.albayt.feature.dhikr.resources.live_gone
+import app.albayt.feature.dhikr.resources.live_kept_text
+import app.albayt.feature.dhikr.resources.live_kept_title
 import app.albayt.feature.dhikr.resources.live_leave_allow
 import app.albayt.feature.dhikr.resources.live_leave_later
 import app.albayt.feature.dhikr.resources.live_leave_text
@@ -89,8 +91,9 @@ import org.jetbrains.compose.resources.stringResource
  *   قريبًا» in their place.
  * - **«ذكّرني»** is the card's button for the next live and the bell of a row for the others; a row is its bell's
  *   switch, whole. The choice shown is the service's. A choice on its way holds the card's button still.
- * - **Where a reminder is on and the phone does not let the app notify** ([mayNotify] off), a card says so under
- *   the part, with «افتح الإعدادات».
+ * - **While a reminder is asked for, a card under the part says what that is today:** the choice is kept, and the
+ *   notice itself is not sent yet. Where the phone does not let the app notify ([mayNotify] off), it says so too,
+ *   with «افتح الإعدادات».
  */
 @Composable
 internal fun LiveSection(
@@ -110,7 +113,7 @@ internal fun LiveSection(
         }
         is LivePart.Known -> {
             KnownPart(part, state.busy, format, onIntent, mayNotify, still)
-            if (!mayNotify && part.coming.any { it.reminded }) NotifyOffCard(onIntent)
+            if (part.coming.any { it.reminded }) KeptCard(mayNotify, onIntent)
         }
     }
 }
@@ -258,23 +261,34 @@ internal fun UnknownCard(cause: Cause, onIntent: (ScheduleIntent) -> Unit) {
     }
 }
 
-/** A reminder is on and the phone does not let the app notify: the errors' own line for it, and its button. */
+/**
+ * Under the part while a reminder is asked for: the choice is kept, and no build sends a live's reminder yet (ADR
+ * 0054, amended: "Not carried out by this: the live's reminders"), so the page says so and promises nothing. Where
+ * the phone does not let the app notify ([mayNotify] off) it is said under the errors' own line for that leave,
+ * with its button.
+ */
 @Composable
-internal fun NotifyOffCard(onIntent: (ScheduleIntent) -> Unit) {
-    val words = NamedLine.NotificationsOff.lines.words()
+internal fun KeptCard(mayNotify: Boolean, onIntent: (ScheduleIntent) -> Unit) {
+    val sides = Modifier.padding(horizontal = Space.screenGutter)
     Spacer(Modifier.height(Space.cardGap))
-    NoticeCard(
-        words.line,
-        stringResource(Res.string.live_blocked_text),
-        Modifier.padding(horizontal = Space.screenGutter),
-        words.action(ProblemButton.OpenSettings),
-        { onIntent(ScheduleIntent.OpenNotifySettings) },
-    )
+    if (mayNotify) {
+        NoticeCard(stringResource(Res.string.live_kept_title), stringResource(Res.string.live_kept_text), sides)
+    } else {
+        val words = NamedLine.NotificationsOff.lines.words()
+        NoticeCard(
+            words.line,
+            stringResource(Res.string.live_blocked_text),
+            sides,
+            words.action(ProblemButton.OpenSettings),
+            { onIntent(ScheduleIntent.OpenNotifySettings) },
+        )
+    }
 }
 
 /**
- * The sheet before the phone's own question about notifications (X1), over the page: «اسمح» keeps the reminder and
- * opens that question; «ليس الآن», the scrim and Back keep nothing, so it can be asked again.
+ * The sheet before the phone's own question about notifications (X1), over the page: «اسمح» keeps the choice and
+ * opens that question; «ليس الآن», the scrim and Back keep nothing, so it can be asked again. Its words are not the
+ * board's, which promise a reminder: no build sends one yet, and the sheet says so.
  */
 @Composable
 internal fun LeaveSheet(state: ScheduleUiState, onIntent: (ScheduleIntent) -> Unit, still: Boolean) {

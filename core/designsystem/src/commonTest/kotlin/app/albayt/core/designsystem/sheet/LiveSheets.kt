@@ -79,7 +79,7 @@ private const val RECITER = "القارئ: أنس"
 private const val LISTENERS = "١٬٤٢٠"
 private const val LISTENERS_SAID = "١٬٤٢٠ يستمعون"
 private const val REMIND = "ذكّرني"
-private const val REMINDED = "التذكير مفعّل"
+private const val REMINDED = "طُلب التذكير"
 private const val UNDO = "ألغِ التذكير"
 private const val LONG_TITLE = "تلاوة الصباح والمساء من سورة البقرة إلى آخر سورة آل عمران"
 private val sides = Modifier.padding(horizontal = Space.screenGutter)
@@ -178,7 +178,8 @@ private fun ScheduleSheet() = Column {
     }
 }
 
-private fun bell(on: Boolean) = RowTrailing.Bell(on, {}, onLabel = "مفعّل", offLabel = "مغلق", inAccent = true)
+private fun bell(on: Boolean) =
+    RowTrailing.Bell(on, {}, onLabel = "طُلب التذكير", offLabel = "لم يُطلب التذكير", inAccent = true)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -201,14 +202,28 @@ private fun NoticesSheet() = Column(verticalArrangement = Arrangement.spacedBy(S
     NoticeCard("لا نعرف مواعيد البث دون اتصال", "نعرضها حين يعود الاتصال.", sides, "أعد المحاولة", noop)
     NoticeCard("تعذّرت معرفة مواعيد البث", "الخدمة لا تستجيب الآن ، حاول بعد قليل.", sides, "أعد المحاولة", noop)
     NoticeCard("لا بث الآن", "لم يُعلن عن بث قادم بعد.", sides)
-    NoticeCard("الإشعارات متوقفة في إعدادات الهاتف.", "لن يصلك تذكير البث حتى تسمح بها.", sides, "افتح الإعدادات", noop)
+    NoticeCard(
+        "طلب التذكير محفوظ",
+        "التنبيه قبل البث لا يُرسل بعد ، ويأتي في إصدار قادم. والموعد هنا حتى ذلك الحين.",
+        sides,
+    )
+    NoticeCard(
+        "الإشعارات متوقفة في إعدادات الهاتف.",
+        "طلب التذكير محفوظ ، والتنبيه قبل البث لا يُرسل بعد. حين يبدأ إرساله يحتاج هذا الإذن.",
+        sides,
+        "افتح الإعدادات",
+        noop,
+    )
 }
 
 @Composable
 private fun LeaveSheet() = SheetSurface(
     actions = { SheetAnswers("اسمح", noop, "ليس الآن", noop) },
 ) {
-    SheetText(title = "نذكّرك قبل البث", text = "نحتاج إذن الإشعارات لنرسل لك تذكيرًا قبل أن يبدأ.")
+    SheetText(
+        title = "التذكير قبل البث",
+        text = "نحفظ طلبك من الآن. التنبيه نفسه لا يُرسل بعد ، ويأتي في إصدار قادم ، وحينها يحتاج إذن الإشعارات.",
+    )
 }
 
 private const val NINE = "أنس يقرأ الآن ، ٩ على المنصة"
