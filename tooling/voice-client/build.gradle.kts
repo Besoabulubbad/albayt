@@ -1,7 +1,9 @@
-// The second trial's phone (docs/research/voice-server.md; ADR 0058, proposed): a developer's app that joins a room
-// of the voice server with a pass, listens, and opens the microphone when it has leave. It is not the app: no
-// module of the app names it, it names none of them, and nothing here is handed out. It exists so that LiveKit's
-// Android library is tried in one place, with what it adds written down, before `:core:voice` is built.
+// The second trial's phone (docs/research/voice-server.md; ADR 0058): a developer's app that joins a room of the
+// voice server with a pass, listens, and opens the microphone when it has leave. It is not the app: no module of the
+// app names it, it names none of them, and nothing here is handed out. It was where LiveKit's Android library was
+// first tried; the app's own voice is now `:core:voice`, which took its client, its service and its manifest. This
+// one stays as the trial's tool, with its own copy of the client (a tone in the microphone's place, three levels of
+// cleaning, the call's sound path), until the owner's hearing with a second phone is done.
 //
 //   ./gradlew :tooling:voice-client:assembleDebug :tooling:voice-client:assembleDebugAndroidTest
 //   node --experimental-strip-types tooling/voice-trial/emulator.ts     the trial on the emulator, with this Mac's server

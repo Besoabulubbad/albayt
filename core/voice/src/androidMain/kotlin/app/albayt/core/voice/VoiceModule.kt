@@ -37,13 +37,18 @@ fun voiceModule(context: Context, address: String): Module? {
                 address = server,
                 engines = { LiveKitEngine(app) },
                 hold = AndroidVoiceHold(app),
-                connected = { network.connected.first() },
-                microphoneAllowed = { microphoneAllowed(app) },
-                localNetworkAllowed = { localNetworkAllowed(app) },
+                phone = AndroidVoicePhone(app) { network.connected.first() },
                 scope = CoroutineScope(SupervisorJob() + get<DispatcherProvider>().default),
             )
         }
     }
+}
+
+/** What only the phone knows, on Android: its connection as [online] says it, and the person's two leaves. */
+internal class AndroidVoicePhone(private val context: Context, private val online: suspend () -> Boolean) : VoicePhone {
+    override suspend fun connected(): Boolean = online()
+    override fun microphoneAllowed(): Boolean = microphoneAllowed(context)
+    override fun localNetworkAllowed(): Boolean = localNetworkAllowed(context)
 }
 
 /** Whether the person lets the app use the microphone. The phone asks them when a screen has them open it. */

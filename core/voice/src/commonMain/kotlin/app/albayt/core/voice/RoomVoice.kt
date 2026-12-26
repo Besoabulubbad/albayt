@@ -28,10 +28,8 @@ import kotlin.time.Duration.Companion.seconds
 /**
  * The voice's rules, the same on every platform (docs/specs/realtime.md, "The voice"): one phone in one room at a
  * time, its state whole, and what each word of the voice library means for it. It names no library: [engines]
- * makes one use of the platform's library for each joining, [hold] keeps the sound with the screen off, and the
- * three questions are the phone's own ([connected]: has it a connection; [microphoneAllowed]: does the person let
- * the app use the microphone; [localNetworkAllowed]: does the person let it reach devices on the phone's own
- * network, which is asked only for a voice server that is there, ADR 0059).
+ * makes one use of the platform's library for each joining, [hold] keeps the sound with the screen off, and
+ * [phone] answers what only the phone knows.
  *
  * It decides nothing about who may enter or speak. The voice server does; this says what the server said.
  */
@@ -39,9 +37,7 @@ class RoomVoice(
     private val address: VoiceAddress,
     private val engines: () -> VoiceEngine,
     private val hold: VoiceHold,
-    private val connected: suspend () -> Boolean,
-    private val microphoneAllowed: () -> Boolean,
-    private val localNetworkAllowed: () -> Boolean,
+    private val phone: VoicePhone,
     private val scope: CoroutineScope,
     private val rejoinWithin: Duration = REJOIN_WITHIN,
 ) : Voice {
@@ -65,25 +61,9 @@ class RoomVoice(
 
     override suspend fun join(pass: VoicePass): Answer<Unit, JoinRefusal> {
         val room = pass.room
-        // A voice server on the house's own Wi-Fi, and a phone not yet let reach it: without that leave the phone
-        // drops every packet with no word of why, so nothing is tried and the reason is said.
-        if (address.local && !localNetworkAllowed()) return Answer.Refused(JoinRefusal.LocalNetworkNotAllowed)
-        if (!connected()) {
-            lock.withLock {
-                end(VoiceState.Failed(room, Cause.Offline))
-            }
-            return Answer.Failed(Cause.Offline)
-        }
-        val mine = lock.withLock {
-            // A person the service removed comes back in while the sound is still held: the hold is not let go.
-            val held = waiting != null
-            end(VoiceState.Joining(room), keepHold = held)
-            if (!hold.hold(speaks = false)) return failed(room, Cause.Permission)
-            Session(room, engines()).also { made ->
-                session = made
-                made.following = scope.launch { made.engine.events.collect { on(made, it) } }
-            }
-        }
+        val notNow = notNow(room)
+        if (notNow != null) return notNow
+        val mine = lock.withLock { begin(room) } ?: return Answer.Failed(Cause.Permission)
         val result = try {
             mine.engine.join(address, pass.word)
         } catch (cancelled: CancellationException) {
@@ -91,6 +71,32 @@ class RoomVoice(
             throw cancelled
         }
         return lock.withLock { joined(mine, result) }
+    }
+
+    /** Why a joining is not even tried, or null when it may be. */
+    private suspend fun notNow(room: VoiceRoom): Answer<Unit, JoinRefusal>? = when {
+        // A voice server on the house's own Wi-Fi, and a phone not yet let reach it: without that leave the phone
+        // drops every packet with no word of why, so nothing is tried and the reason is said.
+        address.local && !phone.localNetworkAllowed() -> Answer.Refused(JoinRefusal.LocalNetworkNotAllowed)
+        !phone.connected() -> lock.withLock { failed(room, Cause.Offline) }
+        else -> null
+    }
+
+    /**
+     * Called with the lock held: leaves any other room, holds the sound and makes the library's one use for this
+     * joining. Null when the phone does not let the sound be held, which has then been said as the failure it is.
+     */
+    private fun begin(room: VoiceRoom): Session? {
+        // A person the service removed comes back in while the sound is still held: the hold is not let go.
+        end(VoiceState.Joining(room), keepHold = waiting != null)
+        if (!hold.hold(speaks = false)) {
+            end(VoiceState.Failed(room, Cause.Permission))
+            return null
+        }
+        return Session(room, engines()).also { made ->
+            session = made
+            made.following = scope.launch { made.engine.events.collect { on(made, it) } }
+        }
     }
 
     /** Called with the lock held. */
@@ -118,7 +124,7 @@ class RoomVoice(
                     Answer.Refused(JoinRefusal.Left)
                 }
                 NotJoined.NoSuchRoom -> failed(mine.room, Cause.Gone)
-                NotJoined.Unreachable -> failed(mine.room, if (connected()) Cause.Service else Cause.Offline)
+                NotJoined.Unreachable -> failed(mine.room, if (phone.connected()) Cause.Service else Cause.Offline)
                 NotJoined.Unknown -> failed(mine.room, Cause.Unexpected)
             }
         }
@@ -129,20 +135,36 @@ class RoomVoice(
         return Answer.Failed(cause)
     }
 
-    override suspend fun openMicrophone(): Answer<Unit, MicrophoneRefusal> {
-        val mine = lock.withLock {
-            val now = (said.value as? VoiceState.In)?.now ?: return Answer.Failed(notIn())
-            if (!now.hasLeave) return Answer.Refused(MicrophoneRefusal.NoLeave)
-            if (now.microphoneOpen) return Answer.Done(Unit)
-            if (!microphoneAllowed()) return Answer.Failed(Cause.Permission)
+    override suspend fun openMicrophone(): Answer<Unit, MicrophoneRefusal> =
+        when (val ready = lock.withLock { readyToOpen() }) {
+            is Answer.Done -> ready.value?.let { open(it) } ?: Answer.Done(Unit)
+            is Answer.Refused -> ready
+            is Answer.Failed -> ready
+        }
+
+    /**
+     * Called with the lock held: whether a microphone may open now. Done with the room it opens in, or with none
+     * when it is open already; otherwise why not. A phone without leave is stopped here, before the library or the
+     * phone's microphone is touched at all.
+     */
+    private fun readyToOpen(): Answer<Session?, MicrophoneRefusal> {
+        val now = (said.value as? VoiceState.In)?.now
+        return when {
+            now == null -> Answer.Failed(notIn())
+            !now.hasLeave -> Answer.Refused(MicrophoneRefusal.NoLeave)
+            now.microphoneOpen -> Answer.Done(null)
+            !phone.microphoneAllowed() -> Answer.Failed(Cause.Permission)
             // The hold names the microphone before the microphone opens, while the app is still on screen:
             // Android gives that kind to nothing started later, and cuts a microphone that has none (ADR 0058).
-            if (!hold.hold(speaks = true)) {
+            !hold.hold(speaks = true) -> {
                 hold.hold(speaks = false)
-                return Answer.Failed(Cause.Permission)
+                Answer.Failed(Cause.Permission)
             }
-            checkNotNull(session)
+            else -> Answer.Done(checkNotNull(session))
         }
+    }
+
+    private suspend fun open(mine: Session): Answer<Unit, MicrophoneRefusal> {
         val opened = try {
             mine.engine.openMicrophone()
         } catch (cancelled: CancellationException) {
@@ -151,20 +173,17 @@ class RoomVoice(
         }
         return lock.withLock {
             val now = (said.value as? VoiceState.In)?.takeIf { session === mine }
-            when {
-                opened && now != null && now.now.hasLeave -> {
-                    said.value = now.copy(now = now.now.copy(microphoneOpen = true))
-                    Answer.Done(Unit)
-                }
+            if (opened && now != null && now.now.hasLeave) {
+                said.value = now.copy(now = now.now.copy(microphoneOpen = true))
+                Answer.Done(Unit)
+            } else {
                 // The leave was taken, or the room left, while the microphone was opening: it is closed again.
-                else -> {
-                    closeNow(mine)
-                    val still = (said.value as? VoiceState.In)?.takeIf { session === mine }
-                    when {
-                        still == null -> Answer.Failed(notIn())
-                        !still.now.hasLeave -> Answer.Refused(MicrophoneRefusal.NoLeave)
-                        else -> Answer.Failed(Cause.Service)
-                    }
+                closeNow(mine)
+                val still = (said.value as? VoiceState.In)?.takeIf { session === mine }
+                when {
+                    still == null -> Answer.Failed(notIn())
+                    !still.now.hasLeave -> Answer.Refused(MicrophoneRefusal.NoLeave)
+                    else -> Answer.Failed(Cause.Service)
                 }
             }
         }
@@ -228,7 +247,7 @@ class RoomVoice(
             RoomEnd.RoomClosed -> end(VoiceState.Out(mine.room, SentOut.Closed))
             RoomEnd.Elsewhere -> end(VoiceState.Out(mine.room, SentOut.Elsewhere))
             RoomEnd.ServerStopped -> end(VoiceState.Failed(mine.room, Cause.Service))
-            RoomEnd.Lost -> end(VoiceState.Failed(mine.room, if (connected()) Cause.Lost else Cause.Offline))
+            RoomEnd.Lost -> end(VoiceState.Failed(mine.room, if (phone.connected()) Cause.Lost else Cause.Offline))
         }
     }
 

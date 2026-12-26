@@ -44,9 +44,9 @@ class VoiceService : Service() {
     private fun stands(speaks: Boolean): Boolean = try {
         ServiceCompat.startForeground(this, NOTIFICATION, notification(speaks), kinds(speaks))
         true
-    } catch (refused: SecurityException) {
+    } catch (expected: SecurityException) {
         false
-    } catch (refused: IllegalStateException) {
+    } catch (expected: IllegalStateException) {
         false
     }
 
@@ -101,10 +101,10 @@ internal class AndroidVoiceHold(context: Context) : VoiceHold {
     override fun hold(speaks: Boolean): Boolean = try {
         ContextCompat.startForegroundService(context, VoiceService.asking(context, speaks))
         true
-    } catch (refused: IllegalStateException) {
+    } catch (expected: IllegalStateException) {
         // Android 12 and later: an app that is off the screen may not start one.
         false
-    } catch (refused: SecurityException) {
+    } catch (expected: SecurityException) {
         false
     }
 

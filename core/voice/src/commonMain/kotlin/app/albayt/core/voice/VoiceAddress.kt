@@ -30,6 +30,7 @@ class VoiceAddress private constructor(
         private const val SECURE_PORT = 443
         private const val PLAIN_PORT = 80
         private const val HIGHEST_PORT = 65_535
+        private const val PORT_DIGITS = 5
         private val NAME = Regex("""[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?""")
         private val NUMBER_6 = Regex("""\[[0-9A-Fa-f:.]+]""")
         private val PATH = Regex("""(/[A-Za-z0-9._~-]*)*""")
@@ -58,16 +59,20 @@ class VoiceAddress private constructor(
             val place = rest.substringBefore('/')
             val path = rest.removePrefix(place)
             val host = if (place.startsWith("[")) place.substringBefore("]") + "]" else place.substringBefore(':')
-            val after = place.removePrefix(host)
-            val port = when {
-                after.isEmpty() -> if (secure) SECURE_PORT else PLAIN_PORT
-                after.startsWith(":") -> after.drop(1).takeIf { it.length in 1..5 && it.all(Char::isDigit) }?.toInt()
-                else -> null
-            }
+            val port = portOf(place.removePrefix(host), secure) ?: return null
             val named = NAME.matches(host) || NUMBER_6.matches(host)
-            val whole = named && port != null && port in 1..HIGHEST_PORT && PATH.matches(path)
             val local = isLocal(host)
-            return if (whole && (secure || local)) VoiceAddress(written, host, port, secure, local) else null
+            val taken = named && PATH.matches(path) && (secure || local)
+            return if (taken) VoiceAddress(written, host, port, secure, local) else null
+        }
+
+        /** The port written after a host, the kind's own when none is, or null when what is written is no port. */
+        private fun portOf(after: String, secure: Boolean): Int? = when {
+            after.isEmpty() -> if (secure) SECURE_PORT else PLAIN_PORT
+            after.startsWith(":") ->
+                after.drop(1).takeIf { it.length in 1..PORT_DIGITS && it.all(Char::isDigit) }?.toInt()
+                    ?.takeIf { it in 1..HIGHEST_PORT }
+            else -> null
         }
 
         /** Whether [host], as written, is of the local network. A name that is not `.local` is taken as outside. */

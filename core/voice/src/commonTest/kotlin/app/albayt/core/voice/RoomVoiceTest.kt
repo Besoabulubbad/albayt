@@ -52,9 +52,11 @@ class RoomVoiceTest {
         address = address,
         engines = { FakeEngine(asked, "engine${engines.size + 1}").also { engines += it } },
         hold = hold,
-        connected = { online },
-        microphoneAllowed = { microphoneAllowed },
-        localNetworkAllowed = { localNetworkAllowed },
+        phone = object : VoicePhone {
+            override suspend fun connected() = online
+            override fun microphoneAllowed() = microphoneAllowed
+            override fun localNetworkAllowed() = localNetworkAllowed
+        },
         scope = backgroundScope,
         rejoinWithin = 15.seconds,
     )

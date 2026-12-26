@@ -37,7 +37,8 @@ class VoiceServiceTest {
     private val microphone = ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE
 
     private fun started(speaks: Boolean): VoiceService =
-        Robolectric.buildService(VoiceService::class.java, VoiceService.asking(app, speaks)).create().startCommand(0, 1).get()
+        Robolectric.buildService(VoiceService::class.java, VoiceService.asking(app, speaks))
+            .create().startCommand(0, 1).get()
 
     private fun Notification.title() = extras.getCharSequence(Notification.EXTRA_TITLE).toString()
 
@@ -158,7 +159,7 @@ class VoiceServiceTest {
         val asked = packaged.requestedPermissions.orEmpty().toSet()
         assertFalse("android.permission.CAMERA" in asked, "$asked")
         assertFalse("android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" in asked)
-        assertTrue(packaged.services.orEmpty().none { "ScreenCapture" in it.name }, "the service for sharing the screen")
+        assertTrue(packaged.services.orEmpty().none { "ScreenCapture" in it.name }, "the screen-sharing service")
         // And the module's own manifest says so, whatever a test's merged manifest holds.
         val written = File("src/androidMain/AndroidManifest.xml").readText()
         listOf(

@@ -65,6 +65,15 @@ It is **proposed** and not accepted: no real phone and no iPhone has been in a r
 
 **Where the library lives.** In one module behind the seam's `VoiceDoor` ([realtime.md](../specs/realtime.md)), which no screen names; `:tooling:voice-client` is its seed and leaves when that module is built. Until that module is built the library is in that developer's app alone.
 
+**As built, 26 December 2026** (`:core:voice`; [realtime.md](../specs/realtime.md), "The voice"). Four things the building found, none of which changes what is decided above:
+
+- **The empty list does not keep a phone from Google's servers.** Read in the library's source for 2.32.0, the library takes the server's list of address servers, or Google's when the server names none, exactly when the app's own list is empty. The module hands it a list of one, the voice server itself, and with a list of the app's the library reads no other. "To nobody else" stands, by that and by the server's own setting.
+- **The size is for each kind of processor.** The app is one file for every phone: with the library's code for the two kinds phones have, the handed-out app grows by about 23 MB, not 16 ([the measurement](../research/voice-server.md#the-module-in-the-app-26-december-2026), with the two ways to bring it back to 16, which are the owner's to choose). The code for the two Intel kinds is left out.
+- **Only the handed-out app carries it.** The store's build has no service behind the seam and so no way to a pass; it holds nothing of the library, and its check fails if it ever does.
+- **`:tooling:voice-client` stays for now** as the trial's tool, with its own copy of the client: the owner's phone holds it for the hearing with a second phone. It leaves when that is done.
+
+The check of the app's merged manifest that "Confirmation" calls not written is written: `check…VoiceRules` on every `direct` build, and `check…StoreRules` on every `play` build.
+
 ### Consequences
 
 - Good: the promise "only the reciter is heard" is kept by the server and was tried from outside with a changed client.
@@ -82,7 +91,7 @@ It is **proposed** and not accepted: no real phone and no iPhone has been in a r
 - `tooling/voice-trial/settings.test.ts`: every key of the settings, the server's refusal to record, what a joining phone is told.
 - `tooling/voice-trial/voice.test.ts`: who is heard, leave given and taken within a second, the saved token, passes.
 - `tooling/voice-trial/pass.test.ts`: the function's pass shown to the real server.
-- A check of the published app's merged manifest for the camera's permission and the screen-sharing service, when the library joins the app. Not written yet.
+- A check of the app's merged manifest for the camera's permission and the screen-sharing service: `check…VoiceRules` (`VoiceBuildCheckTask`, with `VoiceBuildCheckTest`), on every `check` of a `direct` build; it also holds the service that keeps the sound to both of its kinds.
 - [testing/live.md](../testing/live.md), layers 3, 4 and 6.
 
 ## Pros and cons of the options

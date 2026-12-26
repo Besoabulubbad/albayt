@@ -3,9 +3,9 @@ package app.albayt.core.voice
 import kotlinx.coroutines.flow.Flow
 
 /**
- * The narrow things the voice stands on, each answered by a platform (docs/specs/realtime.md, "The voice"). The
- * rules in [RoomVoice] name these and no library, so they are the same on Android and on the iPhone, and are
- * tested with none.
+ * The three narrow things the voice stands on ([VoiceEngine], [VoiceHold], [VoicePhone]), each answered by a
+ * platform (docs/specs/realtime.md, "The voice"). The rules in [RoomVoice] name these and no library, so they are
+ * the same on Android and on the iPhone, and are tested with none.
  */
 
 /** A room as the phone found it on joining. Names are the room's own (ADR 0058). */
@@ -113,4 +113,19 @@ interface VoiceHold {
 
     /** Lets it go. Safe to ask twice. */
     fun release()
+}
+
+/** What only the phone knows, asked each time it matters. */
+interface VoicePhone {
+    /** Whether the phone has a connection now. */
+    suspend fun connected(): Boolean
+
+    /** Whether the person lets the app use the microphone. */
+    fun microphoneAllowed(): Boolean
+
+    /**
+     * Whether the person lets the app reach devices on the phone's own network. It is asked only for a voice server
+     * that is there (ADR 0059); a phone that never asks its person such a thing answers yes.
+     */
+    fun localNetworkAllowed(): Boolean
 }

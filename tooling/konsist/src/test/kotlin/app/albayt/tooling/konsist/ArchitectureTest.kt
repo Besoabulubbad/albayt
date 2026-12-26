@@ -122,6 +122,35 @@ class ArchitectureTest {
     }
 
     /**
+     * The voice library lives in one module that no screen names (ADR 0058): LiveKit's library and WebRTC are
+     * named by `:core:voice`'s Android side alone, and that module by itself and by the Android shell that binds
+     * it. Everything else is handed the seam's `Voice`, which names no library. And the module that carries a
+     * person's voice knows nothing of counting or of who is signed in: "the library is given no id of a person, and
+     * the app counts nothing of what is heard".
+     */
+    @Test
+    fun `the voice library is named only by the one module that holds it`() {
+        scope.files
+            .filterNot { it.path.contains("/core/voice/src/android") }
+            .assertFalse(additionalMessage = "The voice is behind the seam: ask core:realtime's Voice.") { file ->
+                file.imports.any { import -> VOICE_LIBRARIES.any { import.name.startsWith(it) } }
+            }
+        scope.files
+            .filterNot { it.path.contains("/core/voice/") || it.path.contains("/app/android/") }
+            .assertFalse(additionalMessage = "Only the Android shell binds the module that holds the voice.") { file ->
+                file.imports.any { it.name.startsWith(VOICE) }
+            }
+        scope.files
+            .filter { it.path.contains("/core/voice/") }
+            .assertFalse(additionalMessage = "The voice knows nothing of counting or of who is signed in.") { file ->
+                file.imports.any { import ->
+                    (ANALYTICS_SDKS + COUNTING_MODULES + FIREBASE_PACKAGES + SIGN_IN_LIBRARIES + ACCOUNTS)
+                        .any { import.name.startsWith(it) }
+                }
+            }
+    }
+
+    /**
      * "Usage counts are never tied to an account. The counting library is given no user id" (ADR 0054). The module
      * that knows who is signed in and the modules that count know nothing of each other, in their code and in what
      * their builds bring; and no line of the app sets a user id on anything.
@@ -205,6 +234,28 @@ class ArchitectureTest {
         check(name != null && "tools:keep=\"@string/$name\"" in kept) {
             "app/android/src/direct/res/raw/sign_in_keep.xml must keep @string/$name"
         }
+    }
+
+    /**
+     * One library of the voice (LiveKit's maker's copy of Twilio's audioswitch) is published on JitPack alone
+     * (ADR 0058). JitPack builds whatever a name asks of it, so the build asks it for that one group and for
+     * nothing else, ever.
+     */
+    @Test
+    fun `the build asks JitPack for one group and no other`() {
+        val root = generateSequence(java.io.File("").absoluteFile) { it.parentFile }
+            .first { java.io.File(it, "settings.gradle.kts").exists() }
+        val builds = root.walkTopDown()
+            .onEnter { it.name !in setOf("build", "node_modules", ".git", ".gradle", "iosApp") }
+            .filter { it.isFile && it.name.endsWith(".gradle.kts") }
+            .filter { "jitpack" in it.readText() }
+            .toList()
+        assertEquals(listOf("settings.gradle.kts"), builds.map { it.relativeTo(root).path }, "one place names JitPack")
+        val settings = builds.single().readText()
+        val asked = Regex("""maven\("https://jitpack\.io"\) \{\s*mavenContent \{([^}]*)\}\s*\}""").findAll(settings).toList()
+        assertEquals(1, asked.size, "JitPack is named once, with what it may be asked for")
+        assertEquals("""includeGroup("com.github.davidliu")""", asked.single().groupValues[1].trim())
+        assertEquals(1, Regex("jitpack\\.io").findAll(settings).count())
     }
 
     @Test
@@ -395,9 +446,14 @@ class ArchitectureTest {
             // Of the service a feature sees the seam, never what stands behind it.
             STAND_IN,
             ACCOUNTS,
+            VOICE,
         )
         val MATERIAL_PACKAGES = listOf("androidx.compose.material3", "androidx.compose.material.")
         const val ACCOUNTS = "app.albayt.core.accounts."
+        const val VOICE = "app.albayt.core.voice."
+
+        /** LiveKit's Android library and the WebRTC it brings (ADR 0058). */
+        val VOICE_LIBRARIES = listOf("io.livekit", "livekit.")
 
         /** Firebase Authentication, Android's Credential Manager and Google's id library (ADR 0057). */
         val SIGN_IN_LIBRARIES = listOf(

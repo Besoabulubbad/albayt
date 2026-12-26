@@ -665,6 +665,7 @@ The rules first, since they need no answer; then what a person is, behind a stan
 - Replaces: `PlaybackService` as the only thing that plays in the background.
 - Could break: the recitation and the radio, through `OneSound` and the notification (`RecitationPlayerTest`, `RadioPlayerTest`, `DockJourneyTest`, `RadioJourneyTest`, `ReaderJourneyTest`); the dock's rule (`DockTest`).
 - Guards: those; new: each order of starting the three sounds; a late joiner shows the present place at once; the pill, the wheel and the buttons in each state of the answers' point 13; `live_join` and `live_leave` in `TrackingPlanTest`; on two phones, by hand and written down: the screen off, a call, a headset pulled.
+- As built, its first line only, "the voice behind the interface" (26 December 2026; [realtime.md](realtime.md), "The voice"): `Voice` in the seam, bound to nothing by default; `:core:voice` behind it on Android, with LiveKit's library, the settings the trials fixed, the foreground service of both kinds, and the voice server's address as a build setting (ADR 0058, ADR 0059); the `direct` build alone carries it. Proven on the emulator through the module's own interface. *What "Could break" lists did not:* nothing of the recitation, the radio, `OneSound`, `PlaybackService` or the dock was touched, and no screen calls the voice. Left of this version: everything else in its list.
 
 **12. Asking, and the hand** (L3e, L3f, L3g, L4c, X2)
 - Needs first: version 11; version 6 (a member is needed). Open points 9 and 12.

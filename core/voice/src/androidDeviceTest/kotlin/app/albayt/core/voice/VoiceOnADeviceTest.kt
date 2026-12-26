@@ -57,7 +57,7 @@ class VoiceOnADeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context: Context = instrumentation.targetContext
     private val asked: Bundle = InstrumentationRegistry.getArguments()
-    private val address = requireNotNull(VoiceAddress.of(requireNotNull(asked.getString("url")) { "run it through module.ts" }))
+    private val address = requireNotNull(VoiceAddress.of(asked.getString("url") ?: error("run it through module.ts")))
     private val room = VoiceRoom.OfLive(LiveId("the-trial"))
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val ears = ConcurrentHashMap<String, Ear>()
@@ -81,9 +81,7 @@ class VoiceOnADeviceTest {
             }
         },
         hold = AndroidVoiceHold(context),
-        connected = { true },
-        microphoneAllowed = { microphoneAllowed(context) },
-        localNetworkAllowed = { localNetworkAllowed(context) },
+        phone = AndroidVoicePhone(context) { true },
         scope = scope,
     )
 
@@ -188,7 +186,8 @@ class VoiceOnADeviceTest {
         assertEquals(Answer.Done(Unit), voice.openMicrophone())
         report("microphone_open_ms", SystemClock.elapsedRealtime() - began)
         assertTrue(now().microphoneOpen)
-        val track = engine?.room?.localParticipant?.getTrackPublication(Track.Source.MICROPHONE)?.track as LocalAudioTrack
+        val sent = engine?.room?.localParticipant?.getTrackPublication(Track.Source.MICROPHONE)
+        val track = sent?.track as LocalAudioTrack
         track.setAudioBufferCallback(ToneIntoMicrophone(OWN_HZ))
         report("recording_while_open", until(SETTLE_MS) { recording() } != null)
         assertTrue("the phone's microphone is open", recording())
@@ -248,7 +247,7 @@ class VoiceOnADeviceTest {
         report("a_room_nobody_made", nowhere)
         assertEquals(Answer.Failed(Cause.Gone), nowhere)
         assertEquals(VoiceState.Failed(room, Cause.Gone), voice.state.value)
-        assertFalse("nothing holds the sound of a room that was never entered", until(SETTLE_MS) { !held() } == null)
+        assertNotNull("nothing holds the sound of a room that was never entered", until(SETTLE_MS) { !held() })
     }
 
     /**
@@ -281,7 +280,7 @@ class VoiceOnADeviceTest {
             report("the_modules_ways_out", kinds)
             report("the_module_learned_a_way_from", servers)
             val own = "stun:${address.host}:${address.port}"
-            assertTrue("no way out was learned from anyone but the voice server itself: $servers", (servers - own).isEmpty())
+            assertTrue("no way out was learned from anyone but the voice server: $servers", (servers - own).isEmpty())
             voice.leave()
         }
         // Beside it, the library as the trial app drove it: handed an empty list of its own. With an empty list

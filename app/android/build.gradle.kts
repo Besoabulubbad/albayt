@@ -81,6 +81,13 @@ android {
                 "lib/x86/liblkjingle_peerconnection_so.so",
                 "lib/x86_64/liblkjingle_peerconnection_so.so",
                 "lib/x86_64/liblivekit_ffi.so",
+                // The loader LiveKit's own part is found with (JNA) comes for seven kinds of processor, three of
+                // which no Android of today runs on. It is kept for the two the voice is carried for.
+                "lib/x86/libjnidispatch.so",
+                "lib/x86_64/libjnidispatch.so",
+                "lib/armeabi/libjnidispatch.so",
+                "lib/mips/libjnidispatch.so",
+                "lib/mips64/libjnidispatch.so",
             )
         }
     }

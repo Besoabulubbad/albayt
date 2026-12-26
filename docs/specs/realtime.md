@@ -4,7 +4,7 @@ Everything in the app that talks to a server goes through one seam, `:core:realt
 
 **Where this comes from.** The map of stage 5 ([stage-5-map.md](stage-5-map.md)), version 4 of its cut; [ADR 0054](../adr/0054-accounts-roles-and-live-reminders-on-firebase.md) (accounts, roles, the schedule and reminders in Firebase; the voice server apart, entered with a pass; the request to become a reciter); [ADR 0040](../adr/0040-roles-and-access.md) and [ADR 0041](../adr/0041-round-2-and-the-apps-own-update.md) (roles and the owner's page); [live-rules.md](live-rules.md), whose rules the seam speaks; [errors.md](errors.md), whose nine causes a failure is one of. Where those are silent this page takes a proposal and marks it **proposed**; they are gathered in [the last part](#proposed).
 
-**Not here.** Any screen. Any network library, and anything of Firebase: no type of the seam names it, and none assumes a service of our own that is asked over HTTP. The voice itself: the seam has the pass into it and nothing more.
+**Not here.** Any screen. Any network library, and anything of Firebase: no type of the seam names it, and none assumes a service of our own that is asked over HTTP. The voice library: the seam has the pass into the voice and, since 26 December 2026, the shape of the voice itself ([The voice](#the-voice)), and names no library for either.
 
 ## Its shape
 
@@ -33,6 +33,7 @@ Every area is the same two things:
 | The stand-in (`standInModule`) | Tests, and a developer's build that asks for it ([below](#the-stand-in-in-a-developers-build)) | A whole house in memory ([below](#the-stand-in)) |
 | The session, the account, the owner's page, the requests to recite and the account's notices on Firebase (`accountsModule`, `:core:accounts`) | The Android app that is handed out as a file, when its build was given the app's Firebase settings with the sign-in's client in them ([The Android side](#the-android-side-the-session-the-account-and-the-owners-page-on-firebase)) | Five areas, real: `Session`, `OwnAccount`, `House`, `RecitingRequests` and `Notices`. The other three are `NoService`'s |
 | The rest of the real service | A build that has one, from the module that owns its library (`serviceModule`) | Firebase, by ADR 0054. Not built |
+| The sound of a room (`voiceModule`, `:core:voice`) | The Android app that is handed out as a file, when its build was given a voice server's address ([The voice](#the-voice)) | `Voice`, by LiveKit's library. Every other build is bound to `NoVoice` (`realtimeModule`). It is not an area of the service, and whatever is bound as the service leaves it as it is |
 
 - A build's own modules come after the app's, so a later binding takes the place of `NoService` (`initKoin(extra = ...)`).
 - **A build with no service has no session.** `AppModulesTest` holds the app's own modules to it; `NoServiceTest` holds every state and every answer of `NoService`. A published build that binds the session on Firebase offers its way in only to a person who chose the app's early versions; to everyone else its session is `NoService`'s, state for state (`AccountsOnFirebaseTest`).
@@ -158,7 +159,7 @@ Only its shape: a pass is asked for a room (a live, or the room of a request to 
 - **For a request's room:** to its person and those who answer, while the room is open.
 - **A pass is taken back** when the rules would no longer give it: its phone left, the room closed, its time passed.
 
-Behind it, Firebase: "a pass that a function makes after checking the person's role", with the voice server's key in the secret store. Whoever plays the sound hands the pass to the voice library; none of that is here.
+Behind it, Firebase: "a pass that a function makes after checking the person's role", with the voice server's key in the secret store. Whoever plays the sound hands the pass to the voice (`Voice.join`): [The voice](#the-voice).
 
 ## The Android side: the session, the account and the owner's page on Firebase
 
@@ -408,6 +409,115 @@ For the owner, with the early version that carries this. Each line is one thing 
 
 If any step does otherwise, the phone's log says which kind of failure it was, with no word of yours in it: `adb logcat -s albayt`.
 
+## The voice
+
+Built 26 December 2026, on Android: the sound of a room, behind an interface of the seam's own, by LiveKit's library in one module, `:core:voice` ([ADR 0058](../adr/0058-the-voice-server-and-its-library.md), [ADR 0059](../adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md); [the trial](../research/voice-server.md)). It is the first line of the map's version 11 and only that: no screen joins a room yet, the live is not yet the app's third sound, and nothing a published build shows has changed.
+
+### What a caller is given (`Voice`, `:core:realtime`)
+
+Not an area of the service: the voice server is another server, entered with the pass that `VoiceDoor` gives. `Voice` names no library and no address.
+
+| | |
+|---|---|
+| `state` | Whole, always: **left** (in no room), **joining**, **in**, **reconnecting** (the connection dropped and the phone tries by itself; the room as it last was), **out** (the voice server let the phone go, and why: removed, the room closed, the same person entered elsewhere), **failed** with one of the nine causes |
+| In a room | This phone's own name there; **who is speaking now**, by the room's own names; **whether this phone has leave to speak**; **whether its microphone is open**; **the state's number** |
+| `join(pass)` | Leaves any other room first. Done, refused, or failed with its cause |
+| `openMicrophone()`, `closeMicrophone()` | This phone's own microphone |
+| `leave()` | |
+
+- **A person is named as the room names them** (`VoiceName`): the name the pass was made with, from the room and the account (`firebase/functions/src/accounts/token.ts`, `identity`), never the account's id and not the same in two rooms. Who that is to the app is the service's to say with the live's state; the voice does not know.
+- **A refusal is not a failure,** as everywhere in the seam. A joining is refused when the voice server does not take the pass (its time passed, or it was taken back: another is asked for), when the phone left before it was done, and when the voice server is on the phone's own network and the person has not let the app reach it ([below](#the-address-and-the-houses-wi-fi)). A microphone is refused when the voice server does not let this phone speak.
+- **The causes, never guessed:** no connection is `offline`; a voice server that does not answer is `service`; a room the server does not know is `gone`; a room lost after the phone stopped trying is `lost`; a phone that does not let the sound be held, or a person who does not let the app use the microphone, is `permission`; anything the library says that the code does not know is `unexpected`.
+- **It decides nothing about who may enter or speak.** It asks, and the voice server answers (ADR 0058). A phone without leave is refused by the module before the library is asked, so its microphone is never touched; what the server answers to an app that asks anyway is tried from outside (`tooling/voice-trial/voice.test.ts`).
+- **A build with no voice** is bound to `NoVoice`: in no room, and every request answered as the app's own fault (`unexpected`), like `NoService`.
+
+### The state's number
+
+The voice server carries sound, and one thing more ([the trial](../research/voice-server.md), "How the live's state should travel"): the number of the live's state, as the room's word, written by the service after each change. The module reads the room's word on joining and whenever it changes, and gives it as a number.
+
+- **Only a number is read.** A word that is not a whole number of at most eighteen digits is nothing: whatever else a room's word may one day hold is not handed on.
+- **It only rises** while the phone is in the room: a repeated or a late word changes nothing ("order of arrival means nothing").
+- **What a phone does with it** is the live's (`Lives`): one that holds a lower number asks the service for its cut. Not built.
+
+### A person the service removed
+
+"At 'play', and whenever a person leaves the stage, [the service] removes each person who held the microphone ... and they come back in with a fresh listener's pass" (ADR 0058). The module says **out, removed** and joins nothing by itself: it has no door. Whoever plays asks the door for a new pass and joins again.
+
+- That may happen with the screen off, where Android lets no app start a foreground service. So **the hold on the sound is kept, as a listener's, for fifteen seconds** after a removal (**proposed**; `RoomVoice.REJOIN_WITHIN`), and a joining within them needs no new start. A person who is not let back in is held no longer than that; one who leaves is let go at once.
+- A person a moderator removed is refused a new pass by the rules (`voiceRefusal`), and stays out.
+
+### The Android side (`:core:voice`)
+
+The rules (`RoomVoice`) are shared Kotlin over three narrow things, and name no library: one use of the voice library (`VoiceEngine`), what holds the sound with the screen off (`VoiceHold`), and the phone's own leaves. Android answers each; the iPhone will answer the same.
+
+**What LiveKit's library is told, and nothing else** (`VoiceSettings`; each read by `VoiceSettingsTest`):
+
+| Setting | Value | From |
+|---|---|---|
+| How a voice is sent | The library's `MUSIC_HIGH_QUALITY` bitrate for one channel (96 kbit/s); no silence detection (`dtx` off); redundancy (`red`) on | The owner's hour: with the defaults his voice "feels like old" |
+| The library's own cleaning | All on: echo cancelling, noise suppression, automatic gain, the high-pass filter. No other filter | The owner: "let's ship it ass it is ... and we will improve later" |
+| The sound's path | The media's, not the call's | The owner's hour |
+| The microphone | Opened only while it is sent (`disableAudioPrewarming`): the library would otherwise start it before the server takes it and keep it after | This page's own (**proposed**): a closed microphone is not the phone's to show as in use |
+| On entering | Hears whatever the server lets through; sends nothing by itself | "A listener only plays" |
+| Address servers | One, of the app's own: the voice server itself | Below |
+| The library's log | Off, as it is by default | A pass is never written |
+
+**The phone asks nobody but the voice server for a way through.** ADR 0058 says the phone "is also handed an empty list of its own, since the library falls back to Google's when a server names none". Read in the library's source for 2.32.0 (`RTCEngine.makeRTCConfig`), **an empty list does not do that**: the library takes the server's list, or Google's two when the server names none, exactly when the app's own list is empty. So the module hands it a list of one, the voice server's own host at the address's port, and with a list of the app's the library reads no other. A phone reaches the voice server directly and needs no answer from an address server; none comes from there. *Read, and seen on the emulator as far as it can be:* the module's connection learned a way out from no address server, and carried its sound over UDP, in four of four runs. *Not measured:* the library, handed an empty list, asking Google's servers; that needs a server that names none and a network watched.
+
+**The service that holds the sound** (`VoiceService`, a foreground service with a notification):
+
+- **"Media playback" for a person who listens; "media playback" and "microphone" while this phone's microphone is open.** The second is asked before the microphone opens, while the app is on screen, and dropped when it closes. The owner's phone cut his microphone when the screen went off because the trial's service named playback alone: `RoomVoiceTest` holds the order (the hold names the microphone, then the microphone opens), `VoiceServiceTest` the kinds asked of Android and what the manifest lets be asked, and the build reads the app's merged manifest for both kinds on every `check` (`check…VoiceRules`).
+- **A microphone is closed by taking the track back, not by muting it,** so the phone's microphone is let go and the phone stops showing it as in use. A moderator's mute, and leave taken away, do the same from outside.
+- **The notification** is quiet, on the board's own category «التشغيل» (U6), and says «تستمع الآن» or «ميكروفونك مفتوح»; a tap opens the app. The live's own notification (L7: its title, its place, «اكتم الصوت» and «غادر») comes with the live's control outside the app. [design-requests.md](../design-requests.md), "Decided, not asked".
+- **Not here:** a speaker who is not the reciter has their microphone closed when the app leaves the screen ([testing/live.md](../testing/live.md), layer 3). That needs to know who the reciter is, and comes with the live.
+
+**What the library adds to the app, and what is taken out** (read on the merged manifest of the `direct` build, 26 December 2026):
+
+| | |
+|---|---|
+| Added | `RECORD_AUDIO` (the phone asks the person only when they open their microphone); `FOREGROUND_SERVICE_MICROPHONE`; `MODIFY_AUDIO_SETTINGS`; `BLUETOOTH` on Android 11 and older (a headset, to listen); the service `VoiceService` |
+| Already there | `INTERNET`, `ACCESS_NETWORK_STATE`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `POST_NOTIFICATIONS` |
+| Taken out | `CAMERA`, `FOREGROUND_SERVICE_MEDIA_PROJECTION` and LiveKit's service for sharing the screen, in the module's own manifest. `check…VoiceRules` fails a `direct` build that holds any of the three |
+| Only with a voice server on the house's Wi-Fi | `ACCESS_LOCAL_NETWORK`, and plain traffic to that one host ([below](#the-address-and-the-houses-wi-fi)) |
+
+**What is said in the phone's log,** under the app's own tag: the kind of a joining that failed (the error's class and the server's status) and the library's reason for a room that ended. Never an error's own words, the address, a name of a room, or a pass.
+
+### Where it is bound, and what each build carries
+
+| Build | Carries | Why |
+|---|---|---|
+| `direct` (the app handed out as a file) | `:core:voice` with LiveKit's library. The voice is bound only in a build that was given `albayt.voiceServer`; with none it is `NoVoice`, as before | It is the only build with a service behind the seam, so the only one that can be given a pass |
+| `play` (the store's build) | Nothing of it: no module, no library, no permission. `check…StoreRules` fails a `play` build that holds `:core:voice`, the microphone's two permissions, the camera's, screen sharing's, the local network's, a network configuration, or plain traffic | It has no way in and no service, so the library would be weight that nothing can reach, and the store asks an app to declare a microphone and a foreground service of that kind. It joins when the live opens to everyone |
+| The iPhone | Nothing yet | LiveKit's Swift library behind a Swift class in `iosApp/` (ADR 0058): read, not built |
+
+- **The app's size** (the `direct` release, shrunk, unsigned, measured 26 December 2026): see [the trial's page](../research/voice-server.md#the-module-in-the-app-26-december-2026).
+- **For which processors.** The library's native code is carried for the two kinds phones have (`arm64-v8a`, `armeabi-v7a`). Its code for the two Intel kinds, 31 MB that no phone the app runs on would load, is left out of the app, and on such a device the voice is not bound (**proposed**; `carries`).
+
+### The address, and the house's Wi-Fi
+
+- **The address is a setting of the build,** `albayt.voiceServer` (CLAUDE.md: "the live server's address and keys come from build settings"), given on the command line or in `~/.gradle/gradle.properties` and never in the repository:
+  ```bash
+  ./gradlew :app:android:installDirectDebug -Palbayt.voiceServer=ws://192.168.1.23:7880
+  ```
+  It is an address and never a key: one that carries a name and a secret, or a question, is refused, and the build fails on a setting that is no address.
+- **Two kinds are taken** (`VoiceAddress`; the build reads it the same way, `VoiceSetting`): over TLS (`wss://`) to any host; plain (`ws://`) **only to a host of the local network**, which is the Mac on the house's Wi-Fi (ADR 0059). A host is of the local network by how it is written: a private, link-local or loopback number, or a name ending `.local` (**proposed**).
+- **Plain traffic is allowed to that one host and no other.** For a plain address the build writes a network security configuration into the `direct` app that allows it for the setting's host alone, and names it in the manifest; for any other setting, or none, it writes nothing and the app allows no plain traffic at all, as before. `check…VoiceRules` reads the merged manifest and the configuration of every `direct` build against the setting it was given; `check…StoreRules` holds the `play` build to none of it. `VoiceBuildCheckTest` holds both readings.
+- **No release is published with a plain address:** the task that makes a release's files refuses one (`directReleaseFiles`).
+- **The local network's leave** (Android 16 and later). It is in the manifest only of a build whose voice server is on the local network. The module asks nothing of the person itself, since it has no screen: a joining without that leave is **refused, with its own reason** (`LocalNetworkNotAllowed`), before anything is sent, because without it the phone drops every packet with no word of why. The screen that joins asks, with one line of why, and joins again. The line is in [design-requests.md](../design-requests.md), "Decided, not asked"; the asking is built with that screen.
+
+### Proven on the emulator, and what only phones show
+
+`tooling/voice-trial/module.ts` with `:core:voice`'s own test on a device (`VoiceOnADeviceTest`): the module, asked through `Voice` as the app will ask it, against the voice server on this Mac. The numbers are in [the trial's page](../research/voice-server.md#the-module-in-the-app-26-december-2026). A number from an emulator shows that a thing works; it is never a bar.
+
+- Joins, and hears the reciter's pitch in the sound it decoded, and no other.
+- Is refused the microphone without leave, and no microphone of the phone opens.
+- With leave given by the service, is heard on the Mac; held then as playback and microphone; cut when the leave is taken, and the phone's microphone let go.
+- Removed by the service, says so; its old pass is refused and said as that; a fresh pass brings it back.
+- A pass signed by another, a pass past its time, and a room nobody made are each said as what they are.
+- Reads the state's number on joining, and a higher one when the service writes it.
+
+*Only phones show:* the sound going on with the screen off through this service (the trial app's showed it; this one has no screen to leave); a real microphone and a real voice with these settings in the app; a call arriving, a headset pulled; the phone asking for the local network. *Not built:* the iPhone's side; the live as the third sound, giving way to the radio and the recitation; the live's own notification.
+
 ## The stand-in
 
 `StandInHouse`: the service standing in for itself, in memory. Screens are built over it before any server exists.
@@ -475,4 +585,4 @@ This page's own:
 - ~~The request to recite over `RecitingRequests`.~~ Built (26 December 2026; [screens/account.md](screens/account.md), "The request to recite"), over the stand-in and over the real service on Android. It gave the seam three things: `served`, `refresh`, and a line that names its side and not its writer. Left: its room, with the voice; a listener. The push is built ([A phone is told](#a-phone-is-told)).
 - ~~The owner's page over `House`.~~ Its first part is built (26 December 2026; [screens/account.md](screens/account.md), "«إدارة البيت»"): the accounts, a person's role and the record, and bound to the real service on Android the same day ([The owner's page](#the-owners-page)), which added one word to the seam: a line of the record that the service itself wrote. What it showed the seam lacks is in the map's points 54 to 56: the list of everyone comes whole, nothing tells a «مشرف أول» of a role changed elsewhere, and one person is asked for through the search. Opening and closing a part (`setPart`) has no screen yet.
 - ~~The schedule's screens.~~ Built over the stand-in (26 December 2026): ذِكر's live part, «مواعيد البث» and the main page's row on air. Left: the schedule for real (a function that sets a live, an ask or a reading that answers the schedule, the phone's subscription for «ذكّرني»), the push itself, setting a live from the app (S1), and "tell me of every live".
-- The voice, and the live as the third sound.
+- ~~The voice.~~ Built behind `Voice`, on Android ([The voice](#the-voice)); nothing calls it yet. Left: the live as the third sound, with `OneSound` and the one notification; the live's control outside the app (L7); the screen that asks for the microphone and for the local network; the iPhone's side; a speaker's microphone closed when the app leaves the screen.

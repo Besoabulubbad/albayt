@@ -119,7 +119,7 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
      */
     override suspend fun openMicrophone(): Boolean = try {
         room.localParticipant.setMicrophoneEnabled(true) && microphone() != null
-    } catch (refused: TrackException.PublishException) {
+    } catch (expected: TrackException.PublishException) {
         false
     }
 
@@ -128,7 +128,8 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
         microphone()?.track?.let { room.localParticipant.unpublishTrack(it) }
     }
 
-    private fun microphone(): TrackPublication? = room.localParticipant.getTrackPublication(Track.Source.MICROPHONE)
+    private fun microphone(): TrackPublication? =
+        room.localParticipant.getTrackPublication(Track.Source.MICROPHONE)
 
     override fun close() {
         if (closed) return
@@ -142,7 +143,8 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
     private fun ownMicrophone(who: Participant, what: TrackPublication): Boolean =
         who is LocalParticipant && what.source == Track.Source.MICROPHONE
 
-    private fun names(people: List<Participant>): Set<String> = people.mapNotNullTo(mutableSetOf()) { it.identity?.value }
+    private fun names(people: List<Participant>): Set<String> =
+        people.mapNotNullTo(mutableSetOf()) { it.identity?.value }
 
     internal companion object {
         private const val TAG = "albayt"
@@ -151,7 +153,7 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
         private const val NOT_FOUND = 404
         private const val SERVER_ERRORS = 500
 
-        /** Whether the voice server lets a phone with these permissions send its microphone (the library's own rule). */
+        /** Whether the voice server lets a phone with these permissions send its microphone (the library's rule). */
         fun maySend(permissions: ParticipantPermission?): Boolean = permissions != null &&
             permissions.canPublish &&
             (permissions.canPublishSources.isEmpty() || Track.Source.MICROPHONE in permissions.canPublishSources)
