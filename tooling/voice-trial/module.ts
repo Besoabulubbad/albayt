@@ -1,0 +1,198 @@
+/**
+ * The app's own voice module, `:core:voice`, on the Android emulator with this Mac's voice server
+ * (docs/specs/realtime.md, "The voice"). Where `emulator.ts` tries the trial app, this tries the module the app
+ * binds, through the interface the app will ask (`Voice`), in the module's own test on a device
+ * (`VoiceOnADeviceTest`).
+ *
+ *   ./gradlew :core:voice:assembleAndroidDeviceTest
+ *   tooling/voice-trial/server.sh --alone            in another window
+ *   node --experimental-strip-types tooling/voice-trial/module.ts [parts]
+ *       parts: listener speaker removed refused, or all four
+ *
+ * It needs one emulator running, `emulator-5554`, and touches no other device and no other app on it. This script is
+ * the room's other side: it makes the room, stands a reciter in it who sends the reciter's pitch, listens for the
+ * phone's own, and is the service that gives and takes the phone's leave, removes it, and writes the room's word.
+ * A number measured on an emulator shows that a thing works; it is never a bar (docs/testing/README.md).
+ */
+import { execFile, execFileSync, spawnSync } from "node:child_process";
+import { readdirSync } from "node:fs";
+import { homedir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { Phone, aRoom, asService, identity, key, makeRoom, now, passFor, people, record, remove, setLeave, sleep, until } from "./world.ts";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const DEVICE = "emulator-5554";
+const ADB = join(homedir(), "Library/Android/sdk/platform-tools/adb");
+const APP = "app.albayt.core.voice.test";
+const TEST = "app.albayt.core.voice.VoiceOnADeviceTest";
+const APKS = join(HERE, "../../core/voice/build/outputs/apk/androidTest");
+/** This Mac as its emulator sees it. */
+const FROM_PHONE = "ws://10.0.2.2:7880";
+const RECITER = 400;
+const OWN = 1000;
+
+const adb = (...args: string[]): string => execFileSync(ADB, ["-s", DEVICE, ...args], { encoding: "utf8" });
+const shell = (...args: string[]): string => adb("shell", ...args);
+
+function apk(): string {
+  const found = (readdirSync(APKS, { recursive: true }) as string[]).filter((file) => file.endsWith(".apk"));
+  if (found.length !== 1) throw new Error(`build the module's test first: ${found.length} files under ${APKS}`);
+  return join(APKS, found[0]);
+}
+
+function ready(): void {
+  const devices = execFileSync(ADB, ["devices"], { encoding: "utf8" });
+  if (!new RegExp(`^${DEVICE}\\s+device$`, "m").test(devices)) throw new Error(`${DEVICE} is not running`);
+  adb("install", "-r", "-t", apk());
+  // The third is Android 16's: without it an app's packets to this Mac, a device of the local network, are dropped.
+  for (const permission of ["RECORD_AUDIO", "POST_NOTIFICATIONS", "ACCESS_LOCAL_NETWORK"]) shell("pm", "grant", APP, `android.permission.${permission}`);
+}
+
+/** One test of the module, with what it reported. Passes are handed to it and never printed. */
+function runTest(name: string, given: Record<string, string>, passes: string[]): Promise<{ passed: boolean; said: Record<string, string>; raw: string }> {
+  const args = Object.entries({ url: FROM_PHONE, ...given }).flatMap(([what, value]) => ["-e", what, value]);
+  return new Promise((resolve) => {
+    execFile(
+      ADB,
+      ["-s", DEVICE, "shell", "am", "instrument", "-w", "-r", ...args, "-e", "class", `${TEST}#${name}`, `${APP}/androidx.test.runner.AndroidJUnitRunner`],
+      { encoding: "utf8", timeout: 180_000 },
+      (_error, out) => {
+        const said: Record<string, string> = {};
+        for (const line of out.matchAll(/INSTRUMENTATION_STATUS: trial=([a-z_]+)=(.*)/g)) said[line[1]] = line[2];
+        let raw = out;
+        for (const pass of passes) raw = raw.replaceAll(pass, "<a pass>");
+        resolve({ passed: /OK \(1 test\)/.test(out), said, raw });
+      },
+    );
+  });
+}
+
+function show(what: string, done: { passed: boolean; said: Record<string, string>; raw: string }, more: Record<string, unknown> = {}): void {
+  record(what, { passed: done.passed, ...done.said, ...more });
+  if (!done.passed) console.log(done.raw.split("\n").slice(-40).join("\n"));
+}
+
+/** How Android holds the module's service: whether it stands in the foreground, and as which kinds. */
+function held(): string {
+  const services = shell("dumpsys", "activity", "services", APP);
+  const foreground = /isForeground=true/.test(services);
+  const kinds = /foregroundServiceType=(\w+)/.exec(services)?.[1] ?? /types=(\w+)/.exec(services)?.[1];
+  return `foreground service: ${foreground}${kinds ? `, kinds ${kinds}` : ""}`;
+}
+
+const inRoom = async (room: string, who: string): Promise<boolean> =>
+  ((await people(room)).body.participants as { identity: string }[] | undefined)?.some((p) => p.identity === who) ?? false;
+
+async function waitInRoom(room: string, who: string): Promise<void> {
+  const began = now();
+  while (!(await inRoom(room, who))) {
+    if (now() - began > 60_000) throw new Error("the emulator did not join");
+    await sleep(200);
+  }
+}
+
+/** The room's word as the service is to write it: the state's number and nothing else. */
+const setNumber = (room: string, number: number) => asService("UpdateRoomMetadata", { room, metadata: String(number) }, { roomAdmin: true, room });
+
+async function listener(): Promise<void> {
+  const room = aRoom("module-listener");
+  await makeRoom(room);
+  await setNumber(room, 7);
+  const reciter = await Phone.join(passFor(room, "reciter", true));
+  const mac = await Phone.join(passFor(room, "listener", false));
+  await reciter.speak(RECITER);
+  const who = identity("android-listener", room);
+  const pass = passFor(room, "android-listener", false);
+  const test = runTest("aListenerJoinsHearsTheReciterAndIsRefusedTheMicrophone", { pass, self: who, reciter: identity("reciter", room), number: "7" }, [pass]);
+  await waitInRoom(room, who);
+  await sleep(2500);
+  const heldAs = held();
+  await sleep(3500);
+  await setNumber(room, 8);
+  const done = await test;
+  show("the module as a listener", done, {
+    heldWhileListening: heldAs,
+    theMacHeardFromThePhone: mac.hears(0)[who] ?? [],
+    heldAfterLeaving: held(),
+  });
+  await reciter.leave();
+  await mac.leave();
+}
+
+async function speaker(): Promise<void> {
+  const room = aRoom("module-speaker");
+  await makeRoom(room);
+  const reciter = await Phone.join(passFor(room, "reciter", true));
+  const mac = await Phone.join(passFor(room, "listener", false));
+  await reciter.speak(RECITER);
+  const who = identity("android-speaker", room);
+  const pass = passFor(room, "android-speaker", false);
+  const test = runTest("aPersonGivenLeaveIsHeardUntilTheLeaveIsTaken", { pass }, [pass]);
+  await waitInRoom(room, who);
+  await sleep(1500);
+  const before = mac.hears(0)[who] ?? [];
+  const given = now();
+  await setLeave(room, who, true);
+  await until("the phone's pitch reaches the Mac's listener", () => mac.lastHeard(who, OWN) !== undefined, 30_000);
+  const heardIn = mac.firstHeard(who, OWN)! - given;
+  await sleep(3000);
+  const heldAs = held();
+  const hears = mac.hears(now() - 500);
+  const asked = now();
+  await setLeave(room, who, false);
+  await sleep(1500);
+  const still = Math.max(0, mac.lastHeard(who, OWN)! - asked);
+  await sleep(1500);
+  const heldAfter = held();
+  const done = await test;
+  show("the module as a speaker", done, {
+    theMacHeardFromThePhoneBeforeLeave: before,
+    msFromLeaveGivenToHeardOnTheMac: Math.round(heardIn),
+    heldWhileSpeaking: heldAs,
+    theMacHears: Object.fromEntries(Object.entries(hears).map(([id, pitches]) => [id === who ? "the phone" : "the reciter", pitches])),
+    msStillHeardAfterLeaveTaken: Math.round(still),
+    heldAfterLeaveTaken: heldAfter,
+  });
+  await reciter.leave();
+  await mac.leave();
+}
+
+async function removed(): Promise<void> {
+  const room = aRoom("module-removed");
+  await makeRoom(room);
+  const who = identity("android-removed", room);
+  const pass = passFor(room, "android-removed", false);
+  const test = runTest("aPersonTheServiceRemovesIsOutAndTheirOldPassIsNotTaken", { pass }, [pass]);
+  await waitInRoom(room, who);
+  await sleep(1000);
+  await remove(room, who);
+  // A pass made from the next second on is good again; it is handed to the test in the app's own folder.
+  await sleep(2100);
+  const fresh = passFor(room, "android-removed", false);
+  spawnSync(ADB, ["-s", DEVICE, "shell", `run-as ${APP} sh -c 'mkdir -p files && cat > files/fresh-pass'`], { input: fresh });
+  const done = await test;
+  shell(`run-as ${APP} rm -f files/fresh-pass`);
+  done.raw = done.raw.replaceAll(fresh, "<a pass>");
+  show("the module, removed by the service", done);
+}
+
+async function refused(): Promise<void> {
+  const room = aRoom("module-refused");
+  await makeRoom(room);
+  const other = { name: key().name, secret: "0".repeat(64) };
+  const forged = passFor(room, "android-forged", false, Math.floor(Date.now() / 1000), other);
+  const old = passFor(room, "android-old", false, Math.floor(Date.now() / 1000) - 3600);
+  const nowhere = passFor(aRoom("nobody-made-this"), "android-nowhere", false);
+  const done = await runTest("whatTheServerRefusesIsSaidAsWhatItIs", { forged, old, nowhere }, [forged, old, nowhere]);
+  show("the module, refused by the server", done);
+}
+
+const parts = process.argv.slice(2);
+const asked = (part: string): boolean => parts.length === 0 || parts.includes(part);
+ready();
+if (asked("listener")) await listener();
+if (asked("speaker")) await speaker();
+if (asked("removed")) await removed();
+if (asked("refused")) await refused();
+process.exit(0);

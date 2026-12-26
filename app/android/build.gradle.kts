@@ -112,10 +112,12 @@ androidComponents {
         val publishedEarly = if (release) "$releases/download/early/latest.json" else ""
         val early = providers.gradleProperty("albayt.updateFeedEarly").orElse(publishedEarly)
         variant.resValues.put(variant.makeResValueKey("string", "update_feed_early"), early.map { ResValue(it) })
-        // Where the voice server is (ADR 0058; CLAUDE.md: "the live server's address and keys come from build
-        // settings"): `-Palbayt.voiceServer=wss://…`, or the same line in `~/.gradle/gradle.properties`, never in the
-        // repository. Without it the app has no voice at all. It is an address and never a key: the way in is a pass
-        // a function makes (ADR 0054).
+        // Where the voice server is (ADR 0058, ADR 0059; CLAUDE.md: "the live server's address and keys come from
+        // build settings"): `-Palbayt.voiceServer=ws://192.168.1.23:7880` for the Mac on the house's Wi-Fi, or the same
+        // line in `~/.gradle/gradle.properties`, never in the repository. Without it the app has no voice at all. It
+        // is an address and never a key: the way in is a pass a function makes (ADR 0054). What a plain address adds
+        // to the app (plain traffic to that one host, the local network's question) is written by the build
+        // (`make…VoiceNetwork`, build-logic) and read back on every `check` (`check…VoiceRules`).
         val voiceServer = providers.gradleProperty("albayt.voiceServer").orElse("")
         variant.resValues.put(variant.makeResValueKey("string", "voice_server"), voiceServer.map { ResValue(it) })
 
@@ -133,6 +135,14 @@ androidComponents {
                 notes.set(providers.gradleProperty("albayt.releaseNotes").orElse(""))
                 downloadFrom.set("$releases/download")
                 into.set(layout.buildDirectory.dir("release"))
+                // "No version for everyone carries a plain address" (ADR 0059): the files a release publishes are
+                // never made from a build that was given the house's own voice server.
+                val plainVoice = voiceServer.map { it.trim().startsWith("ws://") }
+                doFirst {
+                    check(!plainVoice.get()) {
+                        "albayt.voiceServer is a plain address of the house's Wi-Fi: no release is published with it (ADR 0059)."
+                    }
+                }
             }
         }
     }

@@ -4,6 +4,7 @@
 import app.albayt.buildlogic.libs
 import app.albayt.buildlogic.store.StoreBuildCheckTask
 import app.albayt.buildlogic.voice.VoiceBuildCheckTask
+import app.albayt.buildlogic.voice.VoiceNetworkTask
 import app.albayt.buildlogic.version
 import com.android.build.api.artifact.SingleArtifact
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
@@ -97,21 +98,35 @@ androidComponents {
                     "android.permission.CAMERA",
                     "android.permission.FOREGROUND_SERVICE_MICROPHONE",
                     "android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION",
+                    "android.permission.ACCESS_LOCAL_NETWORK",
                 ),
             )
+            // The store's build never speaks plainly to any host (ADR 0059), whatever setting a build is given.
+            forbiddenWords.set(setOf("android:networkSecurityConfig", "android:usesCleartextTraffic=\"true\""))
             report.set(layout.buildDirectory.file("reports/store-rules/${variant.name}.txt"))
         }
         tasks.named("check") { dependsOn(storeRules) }
     }
-    // What the voice library may add to the build that carries it (ADR 0058): every `direct` build is looked at, on
-    // every `check`, for the camera and screen sharing, which are taken out, and for the service that holds the
-    // sound, which must name the microphone.
+    // The voice in the build that carries it (ADR 0058, ADR 0059). Where the voice server is, is a setting of the
+    // build (`-Palbayt.voiceServer=…`). For a plain address on the house's own Wi-Fi the build writes into the app
+    // the leave to speak plainly to that one host, and the question of the local network; for any other setting,
+    // or none, it writes nothing. Then every `direct` build is looked at, on every `check`: the camera and screen
+    // sharing are out, the service that holds the sound names the microphone, and plain traffic goes to that host
+    // or nowhere.
     onVariants(selector().withFlavor("distribution" to "direct")) { variant ->
         val name = variant.name.replaceFirstChar(Char::uppercase)
+        val voiceServer = providers.gradleProperty("albayt.voiceServer").orElse("")
+        val voiceNetwork = tasks.register<VoiceNetworkTask>("make${name}VoiceNetwork") {
+            address.set(voiceServer)
+        }
+        variant.sources.res?.addGeneratedSourceDirectory(voiceNetwork, VoiceNetworkTask::res)
+        variant.sources.manifests.addGeneratedManifestFile(voiceNetwork, VoiceNetworkTask::manifest)
         val voiceRules = tasks.register<VoiceBuildCheckTask>("check${name}VoiceRules") {
             group = "verification"
             description = "Fails if the ${variant.name} build holds more of the voice library than ADR 0058 allows."
             manifest.set(variant.artifacts.get(SingleArtifact.MERGED_MANIFEST))
+            address.set(voiceServer)
+            made.set(voiceNetwork.flatMap(VoiceNetworkTask::res))
             report.set(layout.buildDirectory.file("reports/voice-rules/${variant.name}.txt"))
         }
         tasks.named("check") { dependsOn(voiceRules) }

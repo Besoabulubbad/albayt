@@ -29,8 +29,9 @@ import kotlin.time.Duration.Companion.seconds
  * The voice's rules, the same on every platform (docs/specs/realtime.md, "The voice"): one phone in one room at a
  * time, its state whole, and what each word of the voice library means for it. It names no library: [engines]
  * makes one use of the platform's library for each joining, [hold] keeps the sound with the screen off, and the
- * two questions are the phone's own ([connected]: has it a connection; [microphoneAllowed]: does the person let
- * the app use the microphone).
+ * three questions are the phone's own ([connected]: has it a connection; [microphoneAllowed]: does the person let
+ * the app use the microphone; [localNetworkAllowed]: does the person let it reach devices on the phone's own
+ * network, which is asked only for a voice server that is there, ADR 0059).
  *
  * It decides nothing about who may enter or speak. The voice server does; this says what the server said.
  */
@@ -40,6 +41,7 @@ class RoomVoice(
     private val hold: VoiceHold,
     private val connected: suspend () -> Boolean,
     private val microphoneAllowed: () -> Boolean,
+    private val localNetworkAllowed: () -> Boolean,
     private val scope: CoroutineScope,
     private val rejoinWithin: Duration = REJOIN_WITHIN,
 ) : Voice {
@@ -63,6 +65,9 @@ class RoomVoice(
 
     override suspend fun join(pass: VoicePass): Answer<Unit, JoinRefusal> {
         val room = pass.room
+        // A voice server on the house's own Wi-Fi, and a phone not yet let reach it: without that leave the phone
+        // drops every packet with no word of why, so nothing is tried and the reason is said.
+        if (address.local && !localNetworkAllowed()) return Answer.Refused(JoinRefusal.LocalNetworkNotAllowed)
         if (!connected()) {
             lock.withLock {
                 end(VoiceState.Failed(room, Cause.Offline))

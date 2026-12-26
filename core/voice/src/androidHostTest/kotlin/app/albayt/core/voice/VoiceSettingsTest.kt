@@ -106,7 +106,7 @@ class VoiceSettingsTest {
         // Nothing is merged into it from a second list.
         assertNull(entering.iceServers)
 
-        val onTheWifi = VoiceSettings.entering(VoiceAddress.of("ws://10.0.2.2:7880", plainAllowed = true)!!)
+        val onTheWifi = VoiceSettings.entering(VoiceAddress.of("ws://10.0.2.2:7880")!!)
         assertEquals(listOf("stun:10.0.2.2:7880"), onTheWifi.rtcConfig!!.iceServers.flatMap { it.urls })
     }
 

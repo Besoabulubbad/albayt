@@ -4,8 +4,14 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** What the voice library may add to a build (ADR 0058), read on a merged manifest. */
+/**
+ * What the voice may add to a build (ADR 0058, ADR 0059), read on a merged manifest and on the network
+ * configuration made for the build's own setting.
+ */
 class VoiceBuildCheckTest {
+
+    private val house = VoiceSetting.of("ws://192.168.1.23:7880")
+    private val outside = VoiceSetting.of("wss://voice.example.org")
 
     private fun manifest(
         permissions: List<String> = ASKED,
@@ -27,36 +33,44 @@ class VoiceBuildCheckTest {
         appendLine("""</manifest>""")
     }
 
+    /** The manifest of a build given the house's address, as the build itself makes it. */
+    private fun houseManifest() = manifest(
+        permissions = ASKED + "ACCESS_LOCAL_NETWORK",
+        application = """android:networkSecurityConfig="@xml/voice_network"""",
+    )
+
+    private fun problems(merged: String, setting: VoiceSetting? = null, config: String? = null) =
+        VoiceBuildCheckTask.problemsIn(merged, setting, config)
+
     @Test
-    fun `a build as the decision says it has nothing wrong`() {
-        assertEquals(emptyList(), VoiceBuildCheckTask.problemsIn(manifest()))
+    fun `a build as the decisions say it has nothing wrong, with no voice server, one outside and one in the house`() {
+        assertEquals(emptyList(), problems(manifest()))
+        assertEquals(emptyList(), problems(manifest(), outside))
+        assertEquals(emptyList(), problems(houseManifest(), house, VoiceNetwork.config("192.168.1.23")))
     }
 
     @Test
     fun `a service that names playback alone is caught - it is what cut the owner's microphone`() {
-        val problems = VoiceBuildCheckTask.problemsIn(manifest(kinds = "mediaPlayback"))
-        assertEquals(1, problems.size)
-        assertTrue("not playback and the microphone" in problems.single(), problems.single())
-        assertEquals(1, VoiceBuildCheckTask.problemsIn(manifest(kinds = "microphone")).size)
-        assertEquals(1, VoiceBuildCheckTask.problemsIn(manifest(kinds = null)).size)
+        val found = problems(manifest(kinds = "mediaPlayback"))
+        assertEquals(1, found.size)
+        assertTrue("not playback and the microphone" in found.single(), found.single())
+        assertEquals(1, problems(manifest(kinds = "microphone")).size)
+        assertEquals(1, problems(manifest(kinds = null)).size)
         // The order the kinds are written in means nothing.
-        assertEquals(emptyList(), VoiceBuildCheckTask.problemsIn(manifest(kinds = "microphone|mediaPlayback")))
+        assertEquals(emptyList(), problems(manifest(kinds = "microphone|mediaPlayback")))
     }
 
     @Test
     fun `the camera and sharing the screen are caught, each by its name`() {
-        assertEquals(
-            listOf("its manifest asks for the camera"),
-            VoiceBuildCheckTask.problemsIn(manifest(permissions = ASKED + "CAMERA")),
-        )
+        assertEquals(listOf("its manifest asks for the camera"), problems(manifest(permissions = ASKED + "CAMERA")))
         assertEquals(
             listOf("its manifest asks to share the screen"),
-            VoiceBuildCheckTask.problemsIn(manifest(permissions = ASKED + "FOREGROUND_SERVICE_MEDIA_PROJECTION")),
+            problems(manifest(permissions = ASKED + "FOREGROUND_SERVICE_MEDIA_PROJECTION")),
         )
         val service = """<service android:name="io.livekit.android.room.track.screencapture.ScreenCaptureService" />"""
         assertEquals(
             listOf("its manifest holds LiveKit's service for sharing the screen"),
-            VoiceBuildCheckTask.problemsIn(manifest(more = service)),
+            problems(manifest(more = service)),
         )
     }
 
@@ -64,17 +78,69 @@ class VoiceBuildCheckTest {
     fun `a permission the voice needs and the manifest lost is caught`() {
         assertEquals(
             listOf("its manifest does not ask for android.permission.FOREGROUND_SERVICE_MICROPHONE"),
-            VoiceBuildCheckTask.problemsIn(manifest(permissions = ASKED - "FOREGROUND_SERVICE_MICROPHONE")),
+            problems(manifest(permissions = ASKED - "FOREGROUND_SERVICE_MICROPHONE")),
         )
-        assertEquals(1, VoiceBuildCheckTask.problemsIn(manifest(permissions = ASKED - "RECORD_AUDIO")).size)
+        assertEquals(1, problems(manifest(permissions = ASKED - "RECORD_AUDIO")).size)
     }
 
     @Test
-    fun `a plain connection is caught`() {
+    fun `plain traffic to every host is never allowed, whatever the setting`() {
+        val open = """android:usesCleartextTraffic="true""""
+        assertEquals(listOf("it allows plain traffic to every host"), problems(manifest(application = open)))
+        assertTrue("it allows plain traffic to every host" in problems(manifest(application = open), house))
+    }
+
+    @Test
+    fun `a build with no plain voice server has no network configuration and asks nothing of the local network`() {
+        val named = """android:networkSecurityConfig="@xml/voice_network""""
+        assertEquals(1, problems(manifest(application = named)).size)
+        assertEquals(1, problems(manifest(application = named), outside).size)
         assertEquals(
-            listOf("it allows a plain connection"),
-            VoiceBuildCheckTask.problemsIn(manifest(application = """android:usesCleartextTraffic="true"""")),
+            listOf("it asks for the local network with no voice server there"),
+            problems(manifest(permissions = ASKED + "ACCESS_LOCAL_NETWORK"), outside),
         )
+        assertEquals(
+            listOf("it asks for the local network with no voice server there"),
+            problems(manifest(permissions = ASKED + "ACCESS_LOCAL_NETWORK")),
+        )
+    }
+
+    @Test
+    fun `a build for the house allows plain traffic to its voice server and to no other host`() {
+        val right = VoiceNetwork.config("192.168.1.23")
+        assertEquals(emptyList(), problems(houseManifest(), house, right))
+        // Another host, a second host, a host's subdomains, every host: each is caught.
+        assertEquals(1, problems(houseManifest(), house, VoiceNetwork.config("192.168.1.99")).size)
+        val two = right.replace("</domain>", "</domain>\n        <domain includeSubdomains=\"false\">example.org</domain>")
+        assertEquals(1, problems(houseManifest(), house, two).size)
+        val wide = right.replace("""includeSubdomains="false"""", """includeSubdomains="true"""")
+        assertEquals(listOf("plain traffic reaches a host's subdomains"), problems(houseManifest(), house, wide))
+        val open = right.replace("""<base-config cleartextTrafficPermitted="false" />""", """<base-config cleartextTrafficPermitted="true" />""")
+        assertEquals(2, problems(houseManifest(), house, open).size)
+        // Not made, or not named by the manifest.
+        assertEquals(listOf("the voice server's network configuration was not made"), problems(houseManifest(), house, null))
+        assertTrue(
+            "its manifest does not name the voice server's network configuration" in
+                problems(manifest(permissions = ASKED + "ACCESS_LOCAL_NETWORK"), house, right),
+        )
+        assertEquals(
+            listOf("it does not ask for the local network its voice server is on"),
+            problems(manifest(application = """android:networkSecurityConfig="@xml/voice_network""""), house, right),
+        )
+    }
+
+    @Test
+    fun `what the build adds to the manifest follows the setting`() {
+        val none = VoiceNetwork.manifest(null)
+        assertTrue("uses-permission" !in none && "networkSecurityConfig" !in none, none)
+        val tls = VoiceNetwork.manifest(outside)
+        assertTrue("uses-permission" !in tls && "networkSecurityConfig" !in tls, tls)
+        val plain = VoiceNetwork.manifest(house)
+        assertTrue("""<uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />""" in plain)
+        assertTrue("""<application android:networkSecurityConfig="@xml/voice_network" />""" in plain)
+        // Over TLS to a host of the house: the phone is still asked before it reaches it, and nothing is plain.
+        val tlsInTheHouse = VoiceNetwork.manifest(VoiceSetting.of("wss://192.168.1.23"))
+        assertTrue("ACCESS_LOCAL_NETWORK" in tlsInTheHouse && "networkSecurityConfig" !in tlsInTheHouse)
     }
 
     private companion object {

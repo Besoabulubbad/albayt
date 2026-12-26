@@ -20,7 +20,8 @@ import org.koin.dsl.module
  *
  * **Null when this build has no voice,** and the app is then bound to nothing, as before:
  * - a build that was given no address of a voice server ([address] is the build's setting `albayt.voiceServer`,
- *   as it was written into the app), or one that is not an address over TLS ([VoiceAddress]);
+ *   as it was written into the app), or one that is no address: over TLS anywhere, or plain on the house's own
+ *   network and nowhere else ([VoiceAddress]; ADR 0059);
  * - a phone whose kind of processor the app carries no voice library for ([carries]).
  *
  * No key is here or anywhere in the app: the way in is a pass a function makes (ADR 0054).
@@ -38,6 +39,7 @@ fun voiceModule(context: Context, address: String): Module? {
                 hold = AndroidVoiceHold(app),
                 connected = { network.connected.first() },
                 microphoneAllowed = { microphoneAllowed(app) },
+                localNetworkAllowed = { localNetworkAllowed(app) },
                 scope = CoroutineScope(SupervisorJob() + get<DispatcherProvider>().default),
             )
         }
@@ -47,6 +49,18 @@ fun voiceModule(context: Context, address: String): Module? {
 /** Whether the person lets the app use the microphone. The phone asks them when a screen has them open it. */
 internal fun microphoneAllowed(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+
+/**
+ * Whether the person lets the app reach devices on the phone's own network. Android asks since 16; before it,
+ * nothing is asked and an app reaches them. It is asked of the person only for a voice server that is there
+ * (ADR 0059), by the screen that joins, and only a build with such an address has it in its manifest.
+ */
+internal fun localNetworkAllowed(context: Context, sdk: Int = Build.VERSION.SDK_INT): Boolean =
+    sdk < LOCAL_NETWORK_SINCE ||
+        ContextCompat.checkSelfPermission(context, LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED
+
+internal const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
+private const val LOCAL_NETWORK_SINCE = 36
 
 /**
  * The kinds of processor the app carries the voice library's native code for: the two every phone of today has.

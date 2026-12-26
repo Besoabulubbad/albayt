@@ -38,7 +38,6 @@ class RoomVoiceTest {
 
     private val room = VoiceRoom.OfLive(LiveId("fajr"))
     private val pass = VoicePass(room, word = "the-word-of-the-pass", Moment(600_000))
-    private val address = VoiceAddress.of("wss://voice.example.org")!!
 
     /** Everything asked of the library and of the hold, in the order it was asked. */
     private val asked = mutableListOf<String>()
@@ -46,6 +45,8 @@ class RoomVoiceTest {
     private val hold = FakeHold(asked)
     private var online = true
     private var microphoneAllowed = true
+    private var localNetworkAllowed = true
+    private var address = VoiceAddress.of("wss://voice.example.org")!!
 
     private fun TestScope.voice() = RoomVoice(
         address = address,
@@ -53,6 +54,7 @@ class RoomVoiceTest {
         hold = hold,
         connected = { online },
         microphoneAllowed = { microphoneAllowed },
+        localNetworkAllowed = { localNetworkAllowed },
         scope = backgroundScope,
         rejoinWithin = 15.seconds,
     )
@@ -71,7 +73,7 @@ class RoomVoiceTest {
     private fun RoomVoice.now(): InVoice = assertIs<VoiceState.In>(state.value).now
 
     @Test
-    fun `joining holds the sound, shows the pass to the library alone, and ends in the room`() = runTest {
+    fun joining_holds_the_sound_shows_the_pass_to_the_library_alone_and_ends_in_the_room() = runTest {
         val voice = voice()
         assertEquals(VoiceState.Left, voice.state.value)
         val joining = async { voice.join(pass) }
@@ -92,7 +94,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `with no connection nothing is asked and the cause is said`() = runTest {
+    fun with_no_connection_nothing_is_asked_and_the_cause_is_said() = runTest {
         online = false
         val voice = voice()
         assertEquals(Answer.Failed(Cause.Offline), voice.join(pass))
@@ -102,7 +104,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `a phone that does not let the sound be held does not join`() = runTest {
+    fun a_phone_that_does_not_let_the_sound_be_held_does_not_join() = runTest {
         hold.allowsListening = false
         val voice = voice()
         assertEquals(Answer.Failed(Cause.Permission), voice.join(pass))
@@ -111,7 +113,34 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `a pass the voice server does not take is a refusal, and another is asked for`() = runTest {
+    fun a_voice_server_on_the_house_s_own_network_is_not_tried_before_the_person_lets_the_phone_reach_it() = runTest {
+        address = VoiceAddress.of("ws://192.168.1.23:7880")!!
+        localNetworkAllowed = false
+        val voice = voice()
+        assertEquals(Answer.Refused(JoinRefusal.LocalNetworkNotAllowed), voice.join(pass))
+        assertEquals(VoiceState.Left, voice.state.value)
+        assertTrue(engines.isEmpty(), "nothing was sent")
+        assertTrue(asked.isEmpty(), "$asked")
+        // Let, it joins.
+        localNetworkAllowed = true
+        val joining = async { voice.join(pass) }
+        runCurrent()
+        engines.single().lets()
+        assertEquals(Answer.Done(Unit), joining.await())
+    }
+
+    @Test
+    fun a_voice_server_outside_the_house_asks_nothing_of_the_local_network() = runTest {
+        localNetworkAllowed = false
+        val voice = voice()
+        val joining = async { voice.join(pass) }
+        runCurrent()
+        engines.single().lets()
+        assertEquals(Answer.Done(Unit), joining.await())
+    }
+
+    @Test
+    fun a_pass_the_voice_server_does_not_take_is_a_refusal_and_another_is_asked_for() = runTest {
         val voice = voice()
         val joining = async { voice.join(pass) }
         runCurrent()
@@ -123,7 +152,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `a joining that fails says its cause and never guesses one`() = runTest {
+    fun a_joining_that_fails_says_its_cause_and_never_guesses_one() = runTest {
         suspend fun failing(why: NotJoined, onlineAfter: Boolean = true): Pair<Answer<Unit, JoinRefusal>, VoiceState> {
             online = true
             val voice = voice()
@@ -152,7 +181,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `a listener only plays - without leave the microphone is never asked of the library`() = runTest {
+    fun a_listener_only_plays_without_leave_the_microphone_is_never_asked_of_the_library() = runTest {
         val voice = inRoom(hasLeave = false)
         assertEquals(Answer.Refused(MicrophoneRefusal.NoLeave), voice.openMicrophone())
         assertTrue(asked.isEmpty(), "nothing was asked of the library or of the hold: $asked")
@@ -161,7 +190,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `a person who speaks is held with the microphone named before the microphone opens`() = runTest {
+    fun a_person_who_speaks_is_held_with_the_microphone_named_before_the_microphone_opens() = runTest {
         val voice = inRoom(hasLeave = true)
         assertEquals(Answer.Done(Unit), voice.openMicrophone())
         // What the owner's phone showed on 26 December 2026: held as playback alone, the microphone was cut when
@@ -175,7 +204,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `closing the microphone lets it go and holds the sound as a listener's again`() = runTest {
+    fun closing_the_microphone_lets_it_go_and_holds_the_sound_as_a_listener_s_again() = runTest {
         val voice = inRoom(hasLeave = true)
         voice.openMicrophone()
         asked.clear()
@@ -187,7 +216,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `leave taken from an open microphone closes it at once, and it does not open again`() = runTest {
+    fun leave_taken_from_an_open_microphone_closes_it_at_once_and_it_does_not_open_again() = runTest {
         val voice = inRoom(hasLeave = true)
         voice.openMicrophone()
         asked.clear()
@@ -202,7 +231,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `leave given in the middle lets the microphone open`() = runTest {
+    fun leave_given_in_the_middle_lets_the_microphone_open() = runTest {
         val voice = inRoom(hasLeave = false)
         engines.single().says(EngineEvent.Leave(has = true))
         runCurrent()
@@ -213,7 +242,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `a microphone closed from outside is let go, and its person may open it again`() = runTest {
+    fun a_microphone_closed_from_outside_is_let_go_and_its_person_may_open_it_again() = runTest {
         val voice = inRoom(hasLeave = true)
         voice.openMicrophone()
         asked.clear()
@@ -228,7 +257,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `a person who does not let the app use the microphone is told so, and nothing opens`() = runTest {
+    fun a_person_who_does_not_let_the_app_use_the_microphone_is_told_so_and_nothing_opens() = runTest {
         val voice = inRoom(hasLeave = true)
         microphoneAllowed = false
         assertEquals(Answer.Failed(Cause.Permission), voice.openMicrophone())
@@ -237,7 +266,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `a phone that does not let the microphone be held opens none`() = runTest {
+    fun a_phone_that_does_not_let_the_microphone_be_held_opens_none() = runTest {
         val voice = inRoom(hasLeave = true)
         hold.allowsSpeaking = false
         assertEquals(Answer.Failed(Cause.Permission), voice.openMicrophone())
@@ -247,7 +276,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `a microphone the library does not open is closed again and said as the service's failure`() = runTest {
+    fun a_microphone_the_library_does_not_open_is_closed_again_and_said_as_the_service_s_failure() = runTest {
         val voice = inRoom(hasLeave = true)
         engines.single().opening = CompletableDeferred(false)
         assertEquals(Answer.Failed(Cause.Service), voice.openMicrophone())
@@ -257,7 +286,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `leave taken while the microphone is opening leaves it closed`() = runTest {
+    fun leave_taken_while_the_microphone_is_opening_leaves_it_closed() = runTest {
         val voice = inRoom(hasLeave = true)
         val engine = engines.single()
         engine.opening = CompletableDeferred()
@@ -273,7 +302,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `outside a room no microphone opens`() = runTest {
+    fun outside_a_room_no_microphone_opens() = runTest {
         val voice = voice()
         assertEquals(Answer.Failed(Cause.Unexpected), voice.openMicrophone())
         voice.closeMicrophone()
@@ -281,7 +310,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `who is speaking follows the voice server, by the room's own names`() = runTest {
+    fun who_is_speaking_follows_the_voice_server_by_the_room_s_own_names() = runTest {
         val voice = inRoom()
         engines.single().says(EngineEvent.Speaking(setOf("reciter-in-fajr")))
         runCurrent()
@@ -295,7 +324,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `the room's word is the state's number, taken on joining and only when it rises`() = runTest {
+    fun the_room_s_word_is_the_state_s_number_taken_on_joining_and_only_when_it_rises() = runTest {
         val voice = inRoom(word = "12")
         assertEquals(12L, voice.now().number)
         val engine = engines.single()
@@ -318,7 +347,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `a room with no word carries no number until the service writes one`() = runTest {
+    fun a_room_with_no_word_carries_no_number_until_the_service_writes_one() = runTest {
         val voice = inRoom(word = null)
         assertNull(voice.now().number)
         engines.single().says(EngineEvent.Word("7"))
@@ -329,7 +358,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `a dropped connection is said, with the room as it last was, until the phone is back`() = runTest {
+    fun a_dropped_connection_is_said_with_the_room_as_it_last_was_until_the_phone_is_back() = runTest {
         val voice = inRoom(hasLeave = true, word = "3")
         val engine = engines.single()
         engine.says(EngineEvent.Reconnecting)
@@ -346,7 +375,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `a person the service removed is out, and the sound stays held while a new pass may bring them back`() =
+    fun a_person_the_service_removed_is_out_and_the_sound_stays_held_while_a_new_pass_may_bring_them_back() =
         runTest {
             val voice = inRoom(hasLeave = true)
             voice.openMicrophone()
@@ -374,7 +403,7 @@ class RoomVoiceTest {
         }
 
     @Test
-    fun `a removed person who does not come back is held no longer than the wait`() = runTest {
+    fun a_removed_person_who_does_not_come_back_is_held_no_longer_than_the_wait() = runTest {
         val voice = inRoom()
         engines.single().says(EngineEvent.Ended(RoomEnd.Removed))
         runCurrent()
@@ -388,7 +417,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `a removed person who leaves is let go at once`() = runTest {
+    fun a_removed_person_who_leaves_is_let_go_at_once() = runTest {
         val voice = inRoom()
         engines.single().says(EngineEvent.Ended(RoomEnd.Removed))
         runCurrent()
@@ -398,7 +427,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `each way a room ends is said as what it was`() = runTest {
+    fun each_way_a_room_ends_is_said_as_what_it_was() = runTest {
         suspend fun ending(how: RoomEnd, onlineThen: Boolean = true): VoiceState {
             online = true
             val voice = inRoom()
@@ -417,7 +446,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `leaving ends the room, and a word of a room already left is nothing`() = runTest {
+    fun leaving_ends_the_room_and_a_word_of_a_room_already_left_is_nothing() = runTest {
         val voice = inRoom(hasLeave = true)
         voice.openMicrophone()
         val engine = engines.single()
@@ -435,7 +464,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `a phone is in one room at a time - joining another leaves the first`() = runTest {
+    fun a_phone_is_in_one_room_at_a_time_joining_another_leaves_the_first() = runTest {
         val voice = inRoom()
         val other = VoiceRoom.OfRequest(PersonId("nour"))
         val joining = async { voice.join(VoicePass(other, "another-pass", Moment(600_000))) }
@@ -449,7 +478,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `leaving while joining ends the joining, and it is said as that`() = runTest {
+    fun leaving_while_joining_ends_the_joining_and_it_is_said_as_that() = runTest {
         val voice = voice()
         val joining = async { voice.join(pass) }
         runCurrent()
@@ -461,7 +490,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `a joining that is cancelled leaves nothing behind`() = runTest {
+    fun a_joining_that_is_cancelled_leaves_nothing_behind() = runTest {
         val voice = voice()
         val joining = async { voice.join(pass) }
         runCurrent()
@@ -472,7 +501,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `what the server says before the joining is answered is not lost`() = runTest {
+    fun what_the_server_says_before_the_joining_is_answered_is_not_lost() = runTest {
         val voice = voice()
         val joining = async { voice.join(pass) }
         runCurrent()
@@ -491,7 +520,7 @@ class RoomVoiceTest {
     }
 
     @Test
-    fun `a room that ends while it is being joined is said as its end`() = runTest {
+    fun a_room_that_ends_while_it_is_being_joined_is_said_as_its_end() = runTest {
         val voice = voice()
         val joining = async { voice.join(pass) }
         runCurrent()

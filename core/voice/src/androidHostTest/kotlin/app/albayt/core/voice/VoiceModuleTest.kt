@@ -48,9 +48,10 @@ class VoiceModuleTest {
     }
 
     @Test
-    fun a_published_build_takes_no_plain_address_and_nothing_that_carries_a_key() {
+    fun a_plain_address_outside_the_house_and_anything_that_carries_a_key_is_no_address() {
         phoneOf("arm64-v8a")
-        assertNull(voiceModule(app, "ws://192.168.1.23:7880"))
+        assertNull(voiceModule(app, "ws://voice.example.org:7880"))
+        assertNotNull(voiceModule(app, "ws://192.168.1.23:7880"), "the house's own Wi-Fi (ADR 0059)")
         assertNull(voiceModule(app, "https://voice.example.org"))
         assertNull(voiceModule(app, "wss://key:secret@voice.example.org"))
         assertNull(voiceModule(app, "wss://voice.example.org?key=secret"))
@@ -70,6 +71,14 @@ class VoiceModuleTest {
         val bound = koinApplication { modules(realtimeModule, needs, voice) }.koin.get<Voice>()
         assertIs<RoomVoice>(bound)
         assertEquals(VoiceState.Left, bound.state.value)
+    }
+
+    @Test
+    fun the_local_network_is_the_persons_to_allow_since_android_16_and_nobodys_before() {
+        assertTrue(localNetworkAllowed(app, sdk = 35))
+        assertFalse(localNetworkAllowed(app, sdk = 36), "not asked yet, so not allowed")
+        org.robolectric.Shadows.shadowOf(app).grantPermissions(LOCAL_NETWORK)
+        assertTrue(localNetworkAllowed(app, sdk = 36))
     }
 
     @Test
