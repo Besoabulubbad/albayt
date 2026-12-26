@@ -1,0 +1,124 @@
+package app.albayt.feature.account
+
+import app.albayt.core.common.AppClock
+import app.albayt.core.common.Cause
+import app.albayt.core.common.Problem
+import app.albayt.core.live.HouseRefusal
+import app.albayt.core.live.Moment
+import app.albayt.core.navigation.HouseAccountsKey
+import app.albayt.core.navigation.HouseRecordKey
+import app.albayt.core.realtime.Answer
+import app.albayt.core.realtime.House
+import app.albayt.core.realtime.HouseState
+import app.albayt.core.realtime.Session
+import app.albayt.core.realtime.SessionState
+import app.albayt.core.ui.ScreenViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.combine
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Instant
+
+/**
+ * «إدارة البيت» (design v10 O2), over the seam's [House] (docs/specs/realtime.md): the way to the accounts and to the
+ * record of changes. The rows the board draws beside them («ما هو مفتوح», «مواضيع الأسئلة», «محطات الإذاعة»,
+ * «سطر الإعلان») join with their pages.
+ *
+ * - **Whom it is for is the seam's to say.** Only an owner has the list of everyone ([HouseState.browses]). For
+ *   anyone else the page is [HouseUiState.closed], in the rules' reason, and asks the service for nothing.
+ * - **The count of accounts is asked,** when the page opens and each time it comes back to the front. While it is
+ *   asked again the count that was known stays; one that could not be asked says why in its row.
+ * - **The record's line follows the record,** which the seam gives whole: a change made by anyone shows at once.
+ *
+ * Nothing is counted here: the screens of a person who holds a role have no name (tracking plan, rule 6).
+ */
+class HouseViewModel(
+    private val session: Session,
+    private val house: House,
+    private val clock: AppClock,
+) : ScreenViewModel<HouseUiState, HouseIntent, HouseEffect>(
+    shown(session.state.value, house.state.value, refused = null, clock),
+) {
+
+    /** The service's own no, when it came as an answer: it holds until the seam says something new. */
+    private var refused: HouseRefusal? = null
+    private var seen = session.state.value to house.state.value
+    private var counting: Job? = null
+    private var failures = 0
+    private var shownOnce = false
+
+    init {
+        launch {
+            combine(session.state, house.state, ::Pair).collect { now ->
+                val (who, state) = now
+                val was = currentState.closed
+                if (now != seen) refused = null
+                seen = now
+                setState { shown(who, state, refused, clock).copy(accounts = accounts) }
+                // The page became this person's: what it shows is asked for.
+                if (was != null && currentState.closed == null) count()
+            }
+        }
+        count()
+    }
+
+    override fun handle(intent: HouseIntent) {
+        when (intent) {
+            HouseIntent.Back -> sendEffect(HouseEffect.Back)
+            HouseIntent.Shown -> if (shownOnce) count() else shownOnce = true
+            HouseIntent.OpenAccounts -> open(HouseEffect.Open(HouseAccountsKey))
+            HouseIntent.OpenRecord -> open(HouseEffect.Open(HouseRecordKey))
+        }
+    }
+
+    /** A closed page opens nothing. */
+    private fun open(effect: HouseEffect) {
+        if (currentState.closed == null) sendEffect(effect)
+    }
+
+    private fun count() {
+        if (currentState.closed != null) return
+        counting?.cancel()
+        // A count that is known stays while it is asked again.
+        if (currentState.accounts !is AccountsCount.Known) setState { copy(accounts = AccountsCount.Asking) }
+        counting = launch {
+            when (val answer = house.everyone()) {
+                is Answer.Done -> {
+                    failures = 0
+                    setState { copy(accounts = AccountsCount.Known(answer.value.size)) }
+                }
+                is Answer.Refused -> {
+                    refused = answer.why
+                    setState { copy(closed = answer.why) }
+                }
+                is Answer.Failed -> unknown(answer.cause)
+            }
+        }
+    }
+
+    private fun unknown(cause: Cause) {
+        val again = failures > 0
+        failures++
+        // What was known is not taken away by a count that could not be asked again.
+        if (currentState.accounts !is AccountsCount.Known) {
+            setState { copy(accounts = AccountsCount.Unknown(Problem.of(cause, again))) }
+        }
+    }
+
+    /** Work of this page that threw what nothing caught: the count's row says so, and nothing is left asking. */
+    override fun failed(cause: Cause) {
+        if (currentState.accounts is AccountsCount.Asking) unknown(cause) else super.failed(cause)
+    }
+
+    private companion object {
+        fun shown(who: SessionState, state: HouseState, refused: HouseRefusal?, clock: AppClock) = HouseUiState(
+            closed = closedFor(who, state.browses) ?: refused,
+            lastChange = state.record?.firstOrNull()?.change?.at?.let { changeTime(it, clock) },
+        )
+    }
+}
+
+/** [moment] of the service's clock as the phone's own day and hour, with today beside it. */
+internal fun changeTime(moment: Moment, clock: AppClock): ChangeTime {
+    val at = Instant.fromEpochMilliseconds(moment.ms).toLocalDateTime(clock.timeZone)
+    return ChangeTime(at.date, at.time, clock.today())
+}
