@@ -133,6 +133,7 @@ import app.albayt.feature.live.resources.recite_unheard_network
 import app.albayt.feature.live.resources.recite_unheard_other
 import app.albayt.feature.live.resources.recite_unheard_phone
 import app.albayt.feature.live.resources.recite_unheard_stopped
+import app.albayt.feature.live.resources.recite_voice_away
 import app.albayt.feature.live.resources.recite_will_show
 import org.jetbrains.compose.resources.stringResource
 
@@ -287,10 +288,10 @@ private fun ColumnScope.Check(
     }
 }
 
-/** Why a request did not come through: its cause's own line, or that no answer came. */
+/** Why a request did not come through: its cause's own line, that the voice is not there, or that no answer came. */
 @Composable
-private fun Tried.words(): String =
-    problem?.words()?.body ?: stringResource(Res.string.recite_no_answer)
+private fun Tried.words(): String = problem?.words()?.body
+    ?: stringResource(if (voiceAway) Res.string.recite_voice_away else Res.string.recite_no_answer)
 
 // S3 and S4.
 

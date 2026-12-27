@@ -199,6 +199,7 @@ class ReciteViewModel(
                     Refusal.AlreadySo -> if (ask == StateAsk.Begin) goIn() else isIn()
                     Refusal.NotBegun -> check()
                     Refusal.LiveEnded -> setState { copy(page = RecitePage.Ended(null)) }
+                    Refusal.VoiceNotThere -> notDone(Tried(null, voiceAway = true))
                     else -> setState { copy(page = RecitePage.Refused(answer.why)) }
                 }
             }

@@ -6,6 +6,7 @@ import app.albayt.core.common.Problem
 import app.albayt.core.domain.LiveLeaving
 import app.albayt.core.domain.LivePortions
 import app.albayt.core.domain.ReadMushaf
+import app.albayt.core.live.Ask
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.LiveView
@@ -16,7 +17,9 @@ import app.albayt.core.live.Refusal
 import app.albayt.core.live.Role
 import app.albayt.core.live.StateAsk
 import app.albayt.core.model.AyahKey
+import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.LiveLink
+import app.albayt.core.realtime.Lives
 import app.albayt.core.realtime.ScheduleState
 import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.CastMember
@@ -72,6 +75,7 @@ class ReciteViewModelTest {
         of: LiveId = live,
         on: StandInPhone = phone,
         heardBy: LiveSound = sound,
+        lives: Lives = on.lives,
     ): ReciteViewModel {
         if (by != null) on.signInAs(by)
         on.schedule.refresh()
@@ -81,7 +85,7 @@ class ReciteViewModelTest {
         val fonts = NoPageFonts()
         return ReciteViewModel(
             of,
-            on.lives,
+            lives,
             on.schedule,
             on.session,
             mushaf,
@@ -207,6 +211,25 @@ class ReciteViewModelTest {
         does(page, ReciteIntent.Begin)
         assertEquals(Phase.Reciting, page.on.phase)
         assertEquals(Heard.OtherPhone, page.on.heard, "the seat is on the phone that began it, and so is the sound")
+    }
+
+    @Test
+    fun a_voice_server_that_is_not_there_is_said_and_the_same_press_begins_it_when_it_is_back() = runAppTest { on ->
+        val away = VoiceAway(phone.lives)
+        val page = page(on, lives = away)
+        does(page, ReciteIntent.Begin)
+        assertEquals(RecitePage.Check(failed = Tried(null, voiceAway = true)), page.now)
+        assertEquals(emptyList(), sound.joined)
+        away.isAway = false
+        does(page, ReciteIntent.Begin)
+        assertEquals(Phase.Reciting, page.on.phase)
+    }
+
+    /** The service while the program beside the voice server is not there: no live begins (ADR 0059). */
+    private class VoiceAway(private val real: Lives) : Lives by real {
+        var isAway = true
+        override suspend fun ask(live: LiveId, ask: Ask): Answer<Unit, Refusal> =
+            if (isAway && ask == StateAsk.Begin) Answer.Refused(Refusal.VoiceNotThere) else real.ask(live, ask)
     }
 
     @Test

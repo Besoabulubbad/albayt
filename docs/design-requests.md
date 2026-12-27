@@ -110,6 +110,25 @@ H4 and H4b are built (24 December 2026). The board gives one evening in one city
 
 The final package left three choices to the owner. The owner handed them to engineering on 23 December ("you decide"). Each takes the designer's own default.
 
+- **The reciter's page of his live** (S0's «ابدأ», S1's «الآن», S2, S3, S3b, S4 in its first form, S7; engineering, 27 December 2026, with the first slice of version 14 of the map of stage 5; `docs/specs/screens/live.md`, "The reciter's page"). Only a build that has a sound for a live shows any of it, and no published build has one. The words that are not the board's are engineering's and wait for the owner's eye. Decided, not asked:
+  - **In a break his microphone is closed.** The rules keep the reciter heard in a break and S5 says "his microphone stays open", because he speaks there with the room. This form of the break has no room, so an open microphone would send what is said at home to whoever listens. The page says «ميكروفونك مغلق في الاستراحة»; it opens with S5.
+  - **S7 opens from a ⋯ at the end of the bar, and from Back,** never by a hold: S3 and S4 draw no ⋯, and an act that exists only as a hold was removed everywhere (answers, point 11). Its label for a screen reader is what it does, «أنهِ البث».
+  - **S7 without its switch and its row of questions,** and no chat is kept: neither the chat nor the questions are built.
+  - **The clock is the live's time,** its breaks among it, and not the state's.
+  - **«ابدأ» shows from ten minutes before the hour** (the rules' "about to begin"), though the rules let him begin earlier: S0 says "when its time comes". The line then says «بثك جاهز: » and the title, and «بث جديد» moves to the head of «ما حدّدته من بث».
+  - **While his live runs the line and its card say «عُد إلى بثك»:** the listener's page has no way to go on or to end, so a reciter is never led there from his own live.
+  - **«الآن» has no «يتكرر»:** a repeat goes on from an hour that was chosen. «الآن» is chosen first, as S1 draws it. A live set for now that is not begun stays on his line until he begins it, takes it off, or an hour passes.
+  - **S2 draws no level,** since the voice gives none; and no row of the tracking, the trial ayah, or the moderators. The headset's line says what is so (ADR 0058) in the place of the board's, which speaks of an echo from others.
+  - **«ابدأ البث» stays off until the phone allows the microphone** ("the live cannot start", answers), with one line that says why.
+  - **He is told at once when he is not heard,** in a warning's line in his foot, which a screen reader says over anything else, with the one thing that can be done; no frame draws it. A microphone that something else closed is not opened behind his back.
+  - **How his microphone is** stands in the room of «يتبعك تلقائيًا», which is the tracking's.
+  - **One line over the page bar while he recites** says where the listeners are shown him, or how to say it: S4 has such a line and S3 has none.
+  - **S4's foot** has «أكمل التلاوة» beside the play, in the room of its three places, and «التشغيل يكمل التلاوة ، ويفتح ميكروفونك من جديد» in the place of the board's line about the chat and the others' microphones, which nobody can open yet. It is as tall as S3's, so the page does not move between them.
+  - **With no connection the ⋯ asks another question,** «تخرج من بثك؟»: the live cannot be ended, and he is told what going out does.
+  - **The page is scrolled where its room is lower than 1.2 of its width,** instead of shrinking under letters that can be recited from.
+  - **The screen stays lit** while he is on air and the page is in front.
+  - **The words for a voice server that is not there:** «تعذّر بدء البث ، صوت البث متوقف الآن. جرّب بعد قليل.»
+
 - **The service's orders to the voice server, and the program on the Mac** (no frame; engineering, 27 December 2026, to ADR 0059, which leaves these to engineering; `docs/specs/realtime.md`, "The service's orders to the voice server"). No screen is changed by them. Decided, not asked:
   - **The numbers:** an order is answered within 5 seconds or has failed, and is refused by the program when it is older than 4; the program says that it is there every 30 seconds and counts as gone after 75; its sign-in is good for half an hour; an order nobody reads is deleted within a minute or two.
   - **Nothing of an order is kept:** it is deleted as soon as its answer is read.
@@ -121,7 +140,7 @@ The final package left three choices to the owner. The owner handed them to engi
   - **The voice server's real key and the program's word are in `~/albayt-voice`,** outside the repository, readable by the Mac's owner alone; the trial's made-up key stays in the build folder.
   - **The database's rule for the lives' cards closed** (`lives/`, which anyone could read and nothing writes): the documents said it should with the next change of the rules, unless the owner chose otherwise by then (the map's point 57), and he has not.
   - **A phone names itself to a live by a word drawn at each start of the app** and kept nowhere.
-  - **The words for a live that cannot begin because the voice server is not there** are for the screen that begins one: the reason has a name of its own (`VoiceNotThere`) and no sentence yet.
+  - **The words for a live that cannot begin because the voice server is not there** are for the screen that begins one: the reason has a name of its own (`VoiceNotThere`), and its sentence came with the reciter's page (above).
 
 - **The voice behind the seam: the notification that holds the sound, the local network's one line, and what the module decided where the documents were silent** (L7 and U6 for the notification; no frame for the rest; engineering, 26 December 2026, with `:core:voice`, to ADR 0058 and ADR 0059; `docs/specs/realtime.md`, "The voice"). No screen is built and no published build shows any of it. Decided, not asked:
   - **The notification while the sound is held.** The board draws the live's own (L7: the live's title, «مباشر ، تلاوة ، البقرة ١٥٢», «اكتم الصوت», «غادر»). The module knows neither a title nor a place, so until the live's control outside the app is built it shows the smallest true thing in the board's own words: «تستمع الآن» (W2d's line without its place) for a person who listens, «ميكروفونك مفتوح» (L4c) while their microphone is open, with no second line and no button. A tap opens the app. Quiet (no sound, no pop-up), ongoing.

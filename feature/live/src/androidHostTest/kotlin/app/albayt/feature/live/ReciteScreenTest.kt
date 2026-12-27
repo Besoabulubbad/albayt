@@ -154,6 +154,10 @@ class ReciteScreenTest {
         state = state.copy(page = RecitePage.Check(failed = Tried(null)))
         compose.waitForIdle()
         see("تعذّر بدء البث ، لم يصل رد. جرّب مرة أخرى.")
+
+        state = state.copy(page = RecitePage.Check(failed = Tried(null, voiceAway = true)))
+        compose.waitForIdle()
+        see("تعذّر بدء البث ، صوت البث متوقف الآن. جرّب بعد قليل.")
     }
 
     // ---- S3 and S3b

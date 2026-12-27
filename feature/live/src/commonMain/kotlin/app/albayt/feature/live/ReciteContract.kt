@@ -105,8 +105,12 @@ sealed interface RecitePage {
     data class Refused(val why: Refusal) : RecitePage
 }
 
-/** A request that did not come through: with its [problem], or null where no answer came in the rules' ten seconds. */
-data class Tried(val problem: Problem?)
+/**
+ * A request that did not come through: with its [problem], or null where no answer came in the rules' ten seconds.
+ * [voiceAway]: it was answered, and refused because the voice server's program is not there (`VoiceNotThere`): no
+ * live begins without its sound, and trying again is the way on once it is back.
+ */
+data class Tried(val problem: Problem?, val voiceAway: Boolean = false)
 
 /** The Mushaf under the live, as much of it as is read: the pages, their fonts, and where the page turns by itself. */
 data class LiveMushaf(

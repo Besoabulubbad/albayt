@@ -37,6 +37,7 @@ internal val reciteSnapshots = listOf(
         Check(RecitePage.Check(failed = Tried(Problem.of(Cause.Offline))))
     },
     SnapshotCase("recite_checkNoAnswer") { Check(RecitePage.Check(failed = Tried(null))) },
+    SnapshotCase("recite_checkVoiceAway") { Check(RecitePage.Check(failed = Tried(null, voiceAway = true))) },
     // S3: reciting with the ayah lit; and before he has said where he is.
     SnapshotCase("recite_reciting", fullMatrix = true, screen = SnapshotScreen.Page) { Live(reciting()) },
     SnapshotCase("recite_noPlace") { Live(reciting().copy(place = null)) },
