@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.analytics.AnalyticsSink
+import app.albayt.core.common.AppResult
 import app.albayt.core.data.SearchHistoryRepository
 import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.AppUpdates
@@ -20,7 +21,10 @@ import app.albayt.core.platform.CheckOutcome
 import app.albayt.core.platform.InstallStart
 import app.albayt.core.platform.LastCheck
 import app.albayt.core.platform.UpdateState
+import app.albayt.core.quran.QuranSearch
 import app.albayt.core.quran.SearchQuery
+import app.albayt.core.quran.SearchScope
+import app.albayt.core.quran.SmartResult
 import app.albayt.core.testing.RecordingSink
 import app.albayt.core.testing.expectingFailure
 import kotlinx.coroutines.flow.Flow
@@ -53,6 +57,7 @@ class UnansweredLineJourneyTest {
 
     private val updater = BreakingUpdater()
     private val history = BreakingHistory()
+    private lateinit var search: BreakingSearch
     private val sent = RecordingSink()
 
     private fun open() {
@@ -63,7 +68,10 @@ class UnansweredLineJourneyTest {
             single<SearchHistoryRepository> { history }
             single<AnalyticsSink> { sent }
         }
-        startKoin { modules(appModules + planted) }
+        val koin = startKoin { modules(appModules + planted) }.koin
+        // The real search, until a test breaks it.
+        search = BreakingSearch(koin.get())
+        koin.declare<QuranSearch>(search)
         WorkManagerTestInitHelper.initializeTestWorkManager(app, WorkManagerSetup.configuration())
         compose.setContent { App() }
     }
@@ -105,10 +113,11 @@ class UnansweredLineJourneyTest {
         tap("قُرآن")
         tap(SEARCH)
         expectingFailure { failures ->
-            history.breaks = true
-            val field = compose.onNode(hasContentDescription(SEARCH) and hasSetTextAction())
-            field.performTextInput("رحمة")
-            field.performImeAction()
+            type("رحمة")
+            seeResults()
+            // Finished, it is searched once more, and that is what throws.
+            search.breaks = true
+            submit()
             // The search has its own words: what could not be done, why, and the one button.
             see("تعذّر البحث.")
             see("أعد المحاولة")
@@ -118,6 +127,39 @@ class UnansweredLineJourneyTest {
         }
         // Counted as the search's problem, where it was said, and not as the shell's too.
         assertEquals(listOf("problem{kind=unexpected, part=search}"), sent.events.filter { it.startsWith("problem") })
+    }
+
+    /**
+     * The search did its work, and only keeping it among the recent ones failed. Until 27 December 2026 the page said
+     * «تعذّر البحث.» or showed what was found, whichever of the two ended last.
+     */
+    @Test
+    fun a_search_that_cannot_be_kept_is_answered_and_the_shell_says_that_something_failed() {
+        open()
+        tap("قُرآن")
+        tap(SEARCH)
+        expectingFailure { failures ->
+            history.breaks = true
+            type("رحمة")
+            submit()
+            see(UNEXPECTED)
+            seeResults()
+            assertEquals(listOf("the search cannot be kept"), failures.seen.map { it.message })
+            assertEquals(0, compose.onAllNodesWithText("تعذّر البحث.").fetchSemanticsNodes().size)
+        }
+        assertEquals(listOf("problem{kind=unexpected, part=app}"), sent.events.filter { it.startsWith("problem") })
+    }
+
+    private fun field() = compose.onNode(hasContentDescription(SEARCH) and hasSetTextAction())
+
+    private fun type(text: String) = field().performTextInput(text)
+
+    /** The keyboard's own search key. */
+    private fun submit() = field().performImeAction()
+
+    /** How many places were found, over the results. */
+    private fun seeResults() = compose.waitUntil(WAIT) {
+        compose.onAllNodes(hasText("موضعًا", substring = true)).fetchSemanticsNodes().isNotEmpty()
     }
 
     private fun tap(text: String) {
@@ -156,6 +198,20 @@ class UnansweredLineJourneyTest {
         override fun install(): InstallStart = InstallStart.NotReady
         override fun openInstallPermission() = Unit
         override fun installTaken() = Unit
+    }
+
+    /** The [real] search, which throws what nothing catches once it [breaks]. */
+    private class BreakingSearch(private val real: QuranSearch) : QuranSearch by real {
+        var breaks = false
+        override suspend fun smart(
+            text: String,
+            scope: SearchScope,
+            typing: Boolean,
+            everyCount: Boolean,
+        ): AppResult<SmartResult> {
+            check(!breaks) { "the search threw" }
+            return real.smart(text, scope, typing, everyCount)
+        }
     }
 
     /** Recent searches that keep nothing, and cannot keep one once they [breaks]. */

@@ -1,6 +1,7 @@
 package app.albayt.feature.mushaf
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.BoxWithConstraintsScope
@@ -29,6 +30,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -218,8 +223,10 @@ private fun Reader(
     BoxWithConstraints(Modifier.fillMaxSize().background(AppTheme.page.paper)) {
         val wide = maxWidth > maxHeight
         val margin = pageMargin(wide, look.margins)
+        // A control of the bar that a keyboard stands on is not taken from under it.
+        var barFocused by remember { mutableStateOf(false) }
         BarGround(
-            resting = state.barRests,
+            resting = state.barRests && !barFocused,
             onRest = { onIntent(MushafIntent.Rested) },
             onTap = { onIntent(MushafIntent.TapOutside) },
             modifier = Modifier.fillMaxSize(),
@@ -246,7 +253,9 @@ private fun Reader(
                 }
             }
             // The bar's controls are on the paper, so their focus ring takes the page's side.
-            HidingBar(state.barShown, reducedMotion = reducedMotion) { OnPaper { TopBar(onIntent) } }
+            HidingBar(state.barShown, Modifier.onFocusChanged { barFocused = it.hasFocus }, reducedMotion) {
+                OnPaper { TopBar(onIntent) }
+            }
         }
     }
 }
@@ -330,20 +339,45 @@ private fun Pages(
         OnPaper { SelectionBar(state, it.intersect(area), free, format, onIntent) }
     }
     val beside = pagesBeside(pager, opening)
+    val focus = remember { PagesFocus() }
     HorizontalPager(
         state = pager,
-        modifier = Modifier.fillMaxSize().onGloballyPositioned { area = it.boundsInRoot() },
+        modifier = Modifier.fillMaxSize().onGloballyPositioned { area = it.boundsInRoot() }
+            .enteredAt { focus.of(pager.currentPage + 1) },
         beyondViewportPageCount = 1,
     ) { index ->
         val number = index + 1
-        DisposableEffect(number) { onDispose { selectionBounds.remove(number) } }
-        Page(number, state, format, onIntent, shape, waits = !beside.laidOut(number)) { bounds ->
-            if (bounds == null) selectionBounds.remove(number) else selectionBounds[number] = bounds
+        DisposableEffect(number) {
+            onDispose {
+                selectionBounds.remove(number)
+                focus.forget(number)
+            }
+        }
+        Box(Modifier.focusRequester(focus.of(number)).focusGroup()) {
+            Page(number, state, format, onIntent, shape, waits = !beside.laidOut(number)) { bounds ->
+                if (bounds == null) selectionBounds.remove(number) else selectionBounds[number] = bounds
+            }
         }
     }
     // So is the line of confirmation.
     OnPaper { ReaderNotice(state, onIntent) { lineHeight = it } }
 }
+
+/**
+ * Where a keyboard's focus goes when it comes to the pages from outside them: to the open one ([enteredAt]). Left to
+ * itself it goes to the first word laid out, which is on the page beside, and the reader turned to that page by itself:
+ * four seconds after a search was opened with a keyboard's Enter, as the bar left with the focus in it.
+ */
+private class PagesFocus {
+    private val pages = HashMap<Int, FocusRequester>()
+    fun of(page: Int): FocusRequester = pages.getOrPut(page, ::FocusRequester)
+    fun forget(page: Int) {
+        pages.remove(page)
+    }
+}
+
+private fun Modifier.enteredAt(open: () -> FocusRequester): Modifier =
+    focusProperties { onEnter = { open().requestFocus() } }.focusGroup()
 
 /**
  * Which pages beside the open one are laid out (docs/specs/screens.md, "One page gives way to the next").
