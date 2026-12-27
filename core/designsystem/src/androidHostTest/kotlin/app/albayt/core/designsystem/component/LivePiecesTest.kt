@@ -192,12 +192,13 @@ class LivePiecesTest {
     @Test
     fun each_person_of_the_grid_is_heard_once_with_their_role_and_their_microphone() {
         var pressed = 0
+        val reciting = PersonVoice.Heard()
         compose.setContent {
             AppTheme {
                 Column {
                     StageGrid(
                         listOf(
-                            StageSeat(StagePerson("أنس"), PersonMic.Open, MIC_OPEN, PersonRole.Reciter, true),
+                            StageSeat(StagePerson("أنس"), PersonMic.Open, MIC_OPEN, PersonRole.Reciter, reciting),
                             StageSeat(StagePerson("أحمد"), PersonMic.Closed, MIC_CLOSED, PersonRole.Moderator),
                             StageSeat(StagePerson("سارة"), PersonMic.Closed, MIC_CLOSED, onClick = { pressed++ }),
                             StageSeat(StagePerson("نور"), PersonMic.Closed, MIC_CLOSED),

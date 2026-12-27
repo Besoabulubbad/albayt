@@ -48,12 +48,11 @@ class StagePerson(val name: String, val picture: Int? = null)
  * overlap by 8; then [more] («+٤») in a circle of its own when the stage holds more. It is at least 48 high and
  * keeps 16 from the screen's sides, with 10 under it.
  *
- * - **[heard]:** the speaker's ring, and the four bars of a sound after the line, while the speaker is heard. A
- *   stage nobody is heard on (the reciter is away) has neither.
+ * - **[voice]:** how the speaker's voice stands. While they are heard, their ring and the four bars of a sound after
+ *   the line, both living with its loudness where it is given; a stage nobody is heard on has neither, and a reciter
+ *   who is away is faded.
  * - **[mic]:** the mark of the speaker's microphone on their circle (the board's `.mc`), where it is worth saying: a
  *   reciter who closed his own while he recites.
- * - **[loudness]:** how loud the speaker's voice is as it is heard (0 to 1): the ring and the bars live with it.
- *   Without it they stand as the board draws them.
  * - **[quiet]:** the others are drawn muted (`.avs.mt`): "during the recitation only the reciter is heard" (L3a).
  * - **[compact]** (`.stg.two`; L4b, with the keyboard up): one outlined pill, 44 high, with no line under the name.
  * - **From large text (150%)** the others go under the speaker, in from the start by the speaker's circle and its
@@ -70,14 +69,14 @@ fun StageStrip(
     said: String,
     modifier: Modifier = Modifier,
     more: String? = null,
-    heard: Boolean = true,
+    voice: PersonVoice = PersonVoice.Heard(),
     quiet: Boolean = false,
     compact: Boolean = false,
     mic: PersonMic? = null,
-    loudness: (() -> Float)? = null,
     onOpen: (() -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
+    val heard = voice as? PersonVoice.Heard
     val under = !compact && LocalDensity.current.fontScale >= TextScales.large
     val shape = RoundedCornerShape(if (compact) Radius.pill else Radius.option)
     val frame = if (compact) {
@@ -109,9 +108,8 @@ fun StageStrip(
                 Modifier.padding(if (compact) Space.s2 else Space.s4),
                 speaker.picture,
                 if (compact) PersonCircleSize.Small else PersonCircleSize.Medium,
-                speaking = heard,
+                voice = voice,
                 mic = mic,
-                loudness = loudness,
             )
             Column(Modifier.weight(1f)) {
                 BasicText(
@@ -126,11 +124,11 @@ fun StageStrip(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         BasicText(line, style = AppTheme.text.meta.copy(color = colors.textMuted))
-                        if (heard) OnAirBars(loudness = loudness)
+                        if (heard != null) OnAirBars(loudness = heard.loudness)
                     }
                 }
             }
-            if (compact && heard) OnAirBars(loudness = loudness)
+            if (compact && heard != null) OnAirBars(loudness = heard.loudness)
             if (!under) StageOthers(others, more, quiet)
         }
         if (under) StageOthers(others, more, quiet, Modifier.padding(start = STRIP_UNDER))
@@ -172,9 +170,8 @@ private fun StageOthers(others: List<StagePerson>, more: String?, quiet: Boolean
 
 /**
  * A person in the grid of the stage: who they are, their [role] where they hold one, how their microphone stands
- * ([mic], with [micSaid] as a screen reader hears it: «الميكروفون مفتوح», «الميكروفون مغلق»), and whether they are
- * the one heard now ([speaking]), with how loud ([loudness]). With [onClick] the person can be acted on from here
- * (M5).
+ * ([mic], with [micSaid] as a screen reader hears it: «الميكروفون مفتوح», «الميكروفون مغلق»), and how their voice
+ * stands now ([voice]). With [onClick] the person can be acted on from here (M5).
  */
 @Immutable
 class StageSeat(
@@ -182,8 +179,7 @@ class StageSeat(
     val mic: PersonMic,
     val micSaid: String,
     val role: PersonRole? = null,
-    val speaking: Boolean = false,
-    val loudness: (() -> Float)? = null,
+    val voice: PersonVoice = PersonVoice.Still,
     val onClick: (() -> Unit)? = null,
 )
 
@@ -228,10 +224,9 @@ private fun StageCell(seat: StageSeat, close: Boolean, modifier: Modifier) {
             modifier = if (close && seat.onClick == null) Modifier.padding(Space.s8) else Modifier.padding(Space.s4),
             picture = seat.person.picture,
             size = if (close) PersonCircleSize.Medium else PersonCircleSize.Large,
-            speaking = seat.speaking,
+            voice = seat.voice,
             mic = seat.mic,
             said = PersonSaid(seat.role, seat.micSaid),
-            loudness = seat.loudness,
             onClick = seat.onClick,
         )
         // The circle has said the name and the role: the words under it are for the eye.

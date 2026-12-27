@@ -99,15 +99,15 @@ interface LiveSound {
     val onThisNetwork: Boolean
 
     /**
-     * How loud the voices of the live are now, eased for the eye (docs/specs/realtime.md, "How loud each voice is"):
-     * what moves the ring and the bars of whoever speaks, and what shows a person that their own voice goes out.
-     * It changes at most twenty-five times a second, and not at all while nothing changes visibly. It is measured
+     * How loud the voices of the live are now, as they were measured (docs/specs/realtime.md, "How loud each voice
+     * is"): what moves the ring and the bars of whoever speaks, and what shows a person that their own voice goes out.
+     * It changes at most twenty-five times a second; the pieces that draw it smooth it themselves. It is measured
      * only while it is collected: a page collects it while it is on screen, and draws it where it is read.
      */
     val levels: Flow<SoundLevels>
 
     /**
-     * How loud this phone's microphone is **before the live,** from 0 to 1 and eased for the eye: what his check draws,
+     * How loud this phone's microphone is **before the live,** from 0 to 1, as it was measured: what his check draws,
      * so that he sees that it hears him. Nothing is sent and nothing is kept. The microphone is open only while this
      * is collected and only while the phone is in no live's sound: the check collects it while it is in front. Null
      * where there is nothing to draw (the phone does not allow it, or something else has the microphone).

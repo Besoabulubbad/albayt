@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -46,10 +47,8 @@ import app.albayt.core.designsystem.tokens.Size as Sizes
  * the foot of S3 has them (the owner, 27 December 2026: "I like how was the microphone only a text and you could make
  * it live and pressable to mute"; docs/design-requests.md, "Decided, not asked"). No circle and no ring.
  *
- * - **The mark fills with the voice that is sent.** While it is [Open][MicrophoneLook.Open] its body is filled in
- *   `accent` from its base to its top by [level]. Silent, closed or not joined, it is empty.
- * - **[level] is read while drawing** and nowhere else, so a voice that moves composes and measures nothing. With
- *   reduced motion ([still]) it does not move: it is whole while a voice goes out, and empty while none does.
+ * - **The mark fills with the voice that is sent** ([MicrophoneMark]). While it is [Open][MicrophoneLook.Open] its body
+ *   is filled by [level], as it was measured. Silent, closed or not joined, it is empty.
  * - **A press anywhere on the line** closes it or opens it ([onClick]; null where neither can be done now), and is
  *   seen in the ink of a press. The line is a whole target, 48 high at least.
  * - **[room]** is every one of the words that may come: their room is kept, so that the mark stays where it is.
@@ -89,21 +88,38 @@ fun MicrophoneLine(
         horizontalArrangement = Arrangement.spacedBy(Space.s6),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val ink = if (open) colors.text else colors.textMuted
-        val tall = MARK * LocalDensity.current.fontScale.coerceAtMost(MARK_GROWS_TO)
-        Canvas(Modifier.size(tall * (MARK_WIDE / GRID), tall)) {
-            val filled = when {
-                !open -> 0f
-                still -> if (level() > 0f) 1f else 0f
-                else -> level().coerceIn(0f, 1f)
-            }
-            microphone(ink, colors.accent, filled, crossed = !open)
-        }
+        MicrophoneMark(level.takeIf { open }, still = still)
         val style = AppTheme.text.meta.copy(color = colors.textMuted)
         Box(Modifier.clearAndSetSemantics { }) {
             room.forEach { BasicText(it, style = style, modifier = Modifier.drawWithContent { }) }
             BasicText(words, style = style)
         }
+    }
+}
+
+/**
+ * The mark of a microphone that fills with the voice going into it: the app's own icon, 24 tall and growing with the
+ * text to 38, its body filled in `accent` from its base to its top. With no [loudness] it is a closed one, crossed and
+ * in `textMuted`.
+ *
+ * It is for the person's **own** microphone, wherever they see it; another person's voice is their circle's ring
+ * ([PersonCircle]) and the bars ([OnAirBars]). It takes the loudness as it was measured (0 to 1), eases it itself
+ * ([easedVoice]), and reads it where it draws, so a voice composes and measures nothing. With reduced motion, or
+ * [still], it does not move: whole while a voice goes out, and empty while none does.
+ *
+ * Decorative: the words beside it, or the button it stands in, say how the microphone is.
+ */
+@Composable
+fun MicrophoneMark(loudness: (() -> Float)?, modifier: Modifier = Modifier, still: Boolean = false) {
+    val colors = AppTheme.colors
+    val ink = if (loudness != null) colors.text else colors.textMuted
+    val tall = MARK * LocalDensity.current.fontScale.coerceAtMost(MARK_GROWS_TO)
+    val shown = if (loudness != null) easedVoice(loudness) else null
+    val holds = still || LocalReducedMotion.current
+    Canvas(modifier.size(tall * (MARK_WIDE / GRID), tall).graphicsLayer()) {
+        val level = shown?.invoke() ?: 0f
+        val filled = if (holds && level > 0f) 1f else level
+        microphone(ink, colors.accent, filled, crossed = loudness == null)
     }
 }
 

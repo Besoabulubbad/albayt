@@ -17,6 +17,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
@@ -33,7 +34,6 @@ import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Space
 import kotlinx.coroutines.delay
-import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The on-air dot by itself (the board's `.dot.pulse`): 8 across, in `accent`, beside the words that say what is on
@@ -51,9 +51,10 @@ fun OnAirDot(modifier: Modifier = Modifier, still: Boolean = false) {
         LaunchedEffect(Unit) {
             var step = 0
             while (true) {
-                delay(PULSE_STEP)
-                step = (step + 1) % (Durations.onAirPulse / PULSE_STEP.inWholeMilliseconds.toInt())
-                val turn = step * PULSE_STEP.inWholeMilliseconds / (Durations.onAirPulse / 2f)
+                // On every second beat of a voice: a page that draws one of the two draws the other with it.
+                delay(untilTheBeat(withFrameMillis { it }, PULSE_STEP))
+                step = (step + 1) % (Durations.onAirPulse / PULSE_STEP.toInt())
+                val turn = step * PULSE_STEP / (Durations.onAirPulse / 2f)
                 shows = 1f - (1f - PULSE_LOW) * (if (turn <= 1f) turn else 2f - turn)
             }
         }
@@ -97,16 +98,17 @@ fun OnAirPill(label: String, modifier: Modifier = Modifier, still: Boolean = fal
  * The four small bars of a sound (the board's R2, and L3a's beside who is heard): 22 by 12, in `accent`, standing on
  * one line at four heights. The board draws them still, and so are they at the end of a station that is chosen.
  *
- * With [loudness] they are the voice that is heard (0 to 1, eased already): four dots in silence, the board's own
- * drawing at the middle of a voice, and taller where it is loudest. It is read where the bars are drawn and nowhere
- * else, so a change of it draws these four again and composes nothing. With reduced motion they are the board's.
+ * With [loudness] they are the voice that is heard (0 to 1, as it was measured; they ease it themselves, [easedVoice]):
+ * four dots in silence, the board's own drawing at the middle of a voice, and taller where it is loudest. It is read
+ * where the bars are drawn and nowhere else, so a change of it draws these four again and composes nothing. With
+ * reduced motion they are the board's.
  *
  * Decorative: the words beside them say what is heard.
  */
 @Composable
 fun OnAirBars(modifier: Modifier = Modifier, loudness: (() -> Float)? = null) {
     val accent = AppTheme.colors.accent
-    val voice = loudness.takeIf { !LocalReducedMotion.current }
+    val voice = if (loudness == null || LocalReducedMotion.current) null else easedVoice(loudness)
     Canvas(modifier.size(BARS_WIDTH, BARS_HEIGHT).graphicsLayer()) {
         val unit = size.height / BARS_BOX
         val round = CornerRadius(BAR_WIDTH / 2 * unit)
@@ -144,8 +146,8 @@ private const val MIDDLE_OF_A_VOICE = 0.5f
 /** Of the room over a bar as the board draws it, how much the loudest voice takes. */
 private const val TOWARDS_THE_TOP = 0.6f
 
-/** The on-air dot's pulse goes in steps of this: twelve and a half in a second. */
-private val PULSE_STEP = 80.milliseconds
+/** The on-air dot's pulse goes in steps of this, in milliseconds: twelve and a half in a second. */
+private const val PULSE_STEP = 2 * VOICE_BEAT
 
 /** How faint the on-air dot gets at the low point of its pulse (the board's `@keyframes pl`). */
 private const val PULSE_LOW = 0.3f

@@ -19,6 +19,7 @@ import app.albayt.core.designsystem.component.LocalReducedMotion
 import app.albayt.core.designsystem.component.ModalSheet
 import app.albayt.core.designsystem.component.PersonMic
 import app.albayt.core.designsystem.component.PersonRole
+import app.albayt.core.designsystem.component.PersonVoice
 import app.albayt.core.designsystem.component.RequestAnswer
 import app.albayt.core.designsystem.component.RequestRow
 import app.albayt.core.designsystem.component.RowList
@@ -123,8 +124,11 @@ internal fun Room(
                 mic = if (person.micOpen) PersonMic.Open else PersonMic.Closed,
                 micSaid = if (person.micOpen) open else closed,
                 role = PersonRole.Reciter.takeIf { person.isReciter },
-                speaking = person.id in voices.speaking,
-                loudness = { voices.levelOf(person.id) },
+                voice = if (person.id in voices.speaking) {
+                    PersonVoice.Heard { voices.levelOf(person.id) }
+                } else {
+                    PersonVoice.Still
+                },
                 onClick = act(person).takeIf { !person.isReciter },
             )
         },
