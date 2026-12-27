@@ -45,6 +45,7 @@ class SelfUpdates(
 
     private val feed = ports.feed
     private val early = ports.early
+    private val own = ports.own
     private val memory = ports.memory
     private val file = ports.file
     private val installer = ports.installer
@@ -94,21 +95,27 @@ class SelfUpdates(
         }
     }
 
-    override suspend fun check(): CheckOutcome = turn.withLock {
+    override suspend fun check(): CheckOutcome = check(told = null)
+
+    /**
+     * The same check for a phone that was [told] of a version (ADR 0049). The word may come before the fixed
+     * addresses name that version where this phone asks; then the version's own address is asked.
+     */
+    suspend fun check(told: Told?): CheckOutcome = turn.withLock {
         asking.value = true
         try {
-            learn().also { asked.value = LastCheck(clock.now(), reached = it != CheckOutcome.Unreachable) }
+            learn(told).also { asked.value = LastCheck(clock.now(), reached = it != CheckOutcome.Unreachable) }
         } finally {
             asking.value = false
         }
     }
 
-    private suspend fun learn(): CheckOutcome {
+    private suspend fun learn(told: Told?): CheckOutcome {
         restore()
         val chosen = early != null && early.chosen()
         // The person left the earlier place: a version heard of only there is no longer offered to them.
         if (heardEarly && !chosen) withdraw()
-        val said = ask(chosen)
+        val said = ask(chosen).orOwn(told, chosen)
         val latest = said.newest
         val shown = (current.value as? UpdateState.Found)?.release
         return when {
@@ -154,6 +161,18 @@ class SelfUpdates(
                 early = ahead.version.code > everyone.version.code,
             )
         }
+    }
+
+    /**
+     * What the version's own address says, when the places name less than the phone was [told] of. The word sent to
+     * whoever chose early versions says nothing to a person who has left them.
+     */
+    private suspend fun Said.orOwn(told: Told?, chosen: Boolean): Said {
+        val behind = told != null && (newest?.version?.code ?: 0) < told.code && (told.everyone || chosen)
+        val named = if (behind) own?.version(told.code) else null
+        if (named == null || named.version.code != told?.code) return this
+        val lowest = maxOf(named.lowestAllowed, newest?.lowestAllowed ?: 0)
+        return Said(named.copy(lowestAllowed = lowest), early = !told.everyone)
     }
 
     private suspend fun keep(release: AppRelease, early: Boolean) {

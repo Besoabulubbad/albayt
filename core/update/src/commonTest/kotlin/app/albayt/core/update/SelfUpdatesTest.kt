@@ -1,6 +1,5 @@
 package app.albayt.core.update
 
-import app.albayt.core.common.AppClock
 import app.albayt.core.common.net
 import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.AppRelease
@@ -12,15 +11,12 @@ import app.albayt.core.platform.UpdateFailure
 import app.albayt.core.platform.UpdateState
 import app.albayt.core.testing.expectingFailure
 import app.albayt.core.testing.runAppTest
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
-import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -666,111 +662,6 @@ class SelfUpdatesTest {
         notes = "",
         lowestAllowed = lowestAllowed,
     )
-
-    /** A published place: it answers with [latest], at once or when the answer it [hold]s is given. */
-    private class Place(var latest: AppRelease? = null) : ReleaseFeed {
-        private var held: CompletableDeferred<AppRelease?>? = null
-        var asked = 0
-
-        fun hold() = CompletableDeferred<AppRelease?>().also { held = it }
-
-        override suspend fun latest(): AppRelease? {
-            asked++
-            return held?.also { held = null }?.await() ?: latest
-        }
-    }
-
-    private class FixedClock(var instant: Instant) : AppClock {
-        override val timeZone: TimeZone = TimeZone.UTC
-        override fun now(): Instant = instant
-    }
-
-    private class Memory : UpdateMemory {
-        private var known: AppRelease? = null
-        private var early = false
-
-        /** How many times what was known was read. */
-        var read = 0
-        override suspend fun known(): AppRelease? {
-            read++
-            return known
-        }
-        override suspend fun early(): Boolean = early
-        override suspend fun remember(release: AppRelease, early: Boolean) {
-            known = release
-            this.early = early
-        }
-        override suspend fun forget() {
-            known = null
-            early = false
-        }
-    }
-
-    /** The phone's storage: [here] is the checked file it holds; a fetch ends as [fetches] says, or when let go. */
-    private class Phone : AppFile {
-        var here: AppRelease? = null
-        var kept: AppRelease? = null
-        var passes = true
-        var fetches = ArrayDeque<Fetched>()
-        var fetched = 0
-        val checked = mutableListOf<AppRelease>()
-        private var held: CompletableDeferred<Fetched>? = null
-        private var report: (Float) -> Unit = {}
-
-        fun holdFetch() = CompletableDeferred<Fetched>().also { held = it }
-        fun progress(fraction: Float) = report(fraction)
-
-        override suspend fun ready(release: AppRelease): Boolean = here == release
-
-        override suspend fun fetch(release: AppRelease, progress: (Float) -> Unit): Fetched {
-            report = progress
-            fetched++
-            return held?.await() ?: fetches.removeFirstOrNull() ?: Fetched.Whole
-        }
-
-        /** While set, the fetched file cannot be read to be checked: it throws this. */
-        var breaks: Exception? = null
-
-        override suspend fun check(release: AppRelease): Boolean {
-            breaks?.let { throw it }
-            checked += release
-            if (passes) here = release
-            return passes
-        }
-
-        override suspend fun clear(keep: AppRelease?) {
-            kept = keep
-            if (here != keep) here = null
-        }
-    }
-
-    /** Android's installer: each hand-over waits for its end, as the real one waits for the person's answer. */
-    private class FakeInstaller : Installer {
-        var allowed = true
-        var after = AfterInstall.OpensAgain
-        var permissionOpened = 0
-        var takenBack = 0
-        val installed = mutableListOf<AppRelease>()
-        private var waiting = CompletableDeferred<InstallEnd>()
-
-        fun end(end: InstallEnd) = waiting.complete(end)
-
-        override fun allowed() = allowed
-        override fun after() = after
-        override fun openPermission() {
-            permissionOpened++
-        }
-        override suspend fun install(release: AppRelease): InstallEnd {
-            installed += release
-            waiting = CompletableDeferred()
-            try {
-                return waiting.await()
-            } catch (e: CancellationException) {
-                takenBack++
-                throw e
-            }
-        }
-    }
 
     private companion object {
         const val ANDROID = 30

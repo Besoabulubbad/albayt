@@ -37,11 +37,15 @@ class UpdateCheckWorkerTest {
 
     private val notifications = UpdateNotifications(context)
 
+    /** The words the check was asked with, in order. */
+    private val words = mutableListOf<Told?>()
+
     private fun check(
         outcome: CheckOutcome,
         state: UpdateState,
         told: Int = 0,
         attempt: Int = 0,
+        everyone: Boolean = true,
     ): ListenableWorker.Result {
         val updates = object : AppUpdates {
             override val supported = true
@@ -59,8 +63,13 @@ class UpdateCheckWorkerTest {
             override fun installTaken() = Unit
         }
         val worker = TestListenableWorkerBuilder<UpdateCheckWorker>(context)
-            .setWorkerFactory(UpdateWorkerFactory(updates, notifications))
-            .setInputData(workDataOf(TOLD_OF to told))
+            .setWorkerFactory(
+                UpdateWorkerFactory(updates, notifications) { word ->
+                    words += word
+                    outcome
+                },
+            )
+            .setInputData(workDataOf(TOLD_OF to told, TOLD_EVERYONE to everyone))
             .setRunAttemptCount(attempt)
             .build()
         return runBlocking { worker.doWork() }
@@ -84,6 +93,14 @@ class UpdateCheckWorkerTest {
         val result = check(CheckOutcome.Found, UpdateState.Available(release, required = false), told = 1001)
         assertEquals(ListenableWorker.Result.success(), result)
         assertEquals(1, shown.allNotifications.size)
+    }
+
+    @Test
+    fun the_updater_is_asked_with_the_word_the_phone_was_told_and_with_none_twice_a_day() {
+        check(CheckOutcome.UpToDate, UpdateState.UpToDate, told = 1001)
+        check(CheckOutcome.UpToDate, UpdateState.UpToDate, told = 1001, everyone = false)
+        check(CheckOutcome.UpToDate, UpdateState.UpToDate)
+        assertEquals(listOf(Told(1001, everyone = true), Told(1001, everyone = false), null), words)
     }
 
     @Test
