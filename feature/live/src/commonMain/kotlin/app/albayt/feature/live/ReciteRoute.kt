@@ -55,6 +55,10 @@ fun ReciteRoute(
         onBackCompleted = { viewModel.onIntent(ReciteIntent.Back) },
     )
     if (onAir) KeepScreenLit(koinInject<ScreenAwake>())
+    LifecycleResumeEffect(viewModel) {
+        viewModel.onIntent(ReciteIntent.InFront)
+        onPauseOrDispose { }
+    }
     ReciteScreen(
         state = state,
         microphone = when {

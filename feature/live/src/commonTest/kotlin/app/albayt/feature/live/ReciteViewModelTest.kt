@@ -418,6 +418,38 @@ class ReciteViewModelTest {
     }
 
     @Test
+    fun what_can_be_mended_without_him_is_when_the_page_is_in_front_again() = runAppTest { dispatchers ->
+        val page = reciting(dispatchers)
+        sound.joins = SoundState.On(maySpeak = true)
+        sound.state.value = SoundState.Failed(Cause.Service)
+        runCurrent()
+        does(page, ReciteIntent.InFront)
+        assertEquals(Heard.Yes, page.on.heard, "joined again, and heard")
+
+        // What another sound or another phone of his took is his to bring back.
+        sound.state.value = SoundState.Stopped(SoundStop.OtherSound)
+        runCurrent()
+        does(page, ReciteIntent.InFront)
+        assertEquals(Heard.Stopped, page.on.heard)
+        does(page, ReciteIntent.TryToBeHeard)
+        assertEquals(Heard.Yes, page.on.heard)
+
+        // The microphone's leave given in the phone's settings meanwhile.
+        does(page, ReciteIntent.StartBreak)
+        sound.opening = MicrophoneOpening.NotAllowedByPhone
+        does(page, ReciteIntent.Resume)
+        assertEquals(Heard.PhoneRefuses, page.on.heard)
+        sound.opening = null
+        does(page, ReciteIntent.InFront)
+        assertEquals(Heard.Yes, page.on.heard)
+        // And one that is heard is left alone.
+        val joined = sound.joined.size
+        val opened = sound.asked
+        does(page, ReciteIntent.InFront)
+        assertEquals(joined to opened, sound.joined.size to sound.asked)
+    }
+
+    @Test
     fun a_sound_that_dropped_and_is_back_has_his_microphone_as_it_was() = runAppTest { dispatchers ->
         val page = reciting(dispatchers)
         sound.state.value = SoundState.On(maySpeak = true, microphoneOpen = true, returning = true)

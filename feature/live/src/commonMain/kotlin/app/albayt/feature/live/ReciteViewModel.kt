@@ -129,6 +129,7 @@ class ReciteViewModel(
             ReciteIntent.Return -> enter()
             ReciteIntent.StartBreak -> ask(StateAsk.StartBreak)
             ReciteIntent.Resume -> ask(StateAsk.Resume)
+            ReciteIntent.InFront -> mend()
             is ReciteIntent.Shown -> shownPage(intent.page)
             ReciteIntent.Turned -> setState { copy(mushaf = mushaf.copy(turnTo = null)) }
             is ReciteIntent.RetryPage -> load(intent.page, again = true)
@@ -258,7 +259,10 @@ class ReciteViewModel(
                 view.place?.let(::readPlace)
                 if (view.phase != Phase.Reciting) press(null)
                 heard()
-                if (was?.returning == true && !returning) say(ReciteSaid.Returned(view.phase != Phase.Reciting))
+                if (was?.returning == true && !returning) {
+                    say(ReciteSaid.Returned(view.phase != Phase.Reciting))
+                    mend()
+                }
             }
         }
     }
@@ -388,6 +392,22 @@ class ReciteViewModel(
             launch { sound.join(live) }
         }
         redraw()
+    }
+
+    /**
+     * What can be mended without him is: his connection is back, or the page is in front again. A sound that failed,
+     * or that was left while the phone was away, is joined again; a microphone the phone did not allow is asked for
+     * again, since its leave may have been given in the phone's settings meanwhile. A sound that stopped because
+     * another began, or another phone of his took it, is his to bring back.
+     */
+    private fun mend() {
+        val view = view ?: return
+        when (val state = sound.state.value) {
+            is SoundState.Failed, SoundState.Off -> launch { sound.join(live) }
+            is SoundState.Stopped -> if (state.why == SoundStop.RoomClosed) launch { sound.join(live) }
+            is SoundState.On -> if (opening == MicrophoneOpening.NotAllowedByPhone && mayBeHeard(view)) openMicrophone()
+            SoundState.NotBuilt, SoundState.Joining, SoundState.NeedsLocalNetwork -> Unit
+        }
     }
 
     // What he asks of the live.

@@ -180,6 +180,9 @@ sealed interface ReciteIntent : UiIntent {
     /** The play of a break. */
     data object Resume : ReciteIntent
 
+    /** The page is on screen, opened or come back to: a sound that failed meanwhile is asked for again. */
+    data object InFront : ReciteIntent
+
     /** The page of the Mushaf on screen changed. */
     data class Shown(val page: Int) : ReciteIntent
 
