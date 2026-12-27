@@ -53,7 +53,8 @@ import app.albayt.core.model.Ayah as QuranAyah
  * The listener's page of a live (design v10 L3a, L3c, L3d, L3h, L5, L6, L6a, L6b, L6d; docs/specs/screens/live.md,
  * "The listener's page"), over the stand-in for the service, which runs the real rules, and a small Quran: entering
  * with every answer the seam can give, a failure by each of the nine causes, every state of a live a listener can
- * be in, the place and the wheel, the phone's own connection, and leaving.
+ * be in, the place and the wheel, the phone's own connection, leaving, and what the page asks of the live's sound and
+ * when.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @Suppress("LargeClass") // one test for each state of the page, and for each thing the seam can say
@@ -533,6 +534,150 @@ class LiveViewModelTest {
         val without = assertIs<LiveLink.In>(before.lives.state.value).seen.view.listeners
         assertEquals(with - 1, without, "and the person is no longer counted")
     }
+
+    // ---- The sound of the live
+
+    @Test
+    fun the_sound_is_joined_with_the_live_and_left_when_it_ends() = runAppTest { dispatchers ->
+        sound.state.value = SoundState.Off
+        sound.joins = SoundState.On()
+        phone.schedule.refresh()
+        val page = page(dispatchers)
+        assertEquals(emptyList(), sound.joined, "a live that has not begun has no sound to join")
+        to(LiveScript.BEGINS)
+        assertEquals(listOf(live), sound.joined)
+        assertEquals(SoundState.On(), page.state.value.sound)
+        to(LiveScript.RECITER_RETURNS)
+        assertEquals(listOf(live), sound.joined, "once, whatever the live goes through")
+        assertEquals(0, sound.left)
+
+        to(LiveScript.ENDS)
+        assertIs<LivePage.Ended>(page.state.value.page)
+        assertEquals(1, sound.left, "the live is over, and so is its sound on this phone")
+        assertEquals(SoundState.Off, page.state.value.sound)
+    }
+
+    @Test
+    fun a_person_who_is_removed_is_out_of_the_sound_too() = runAppTest { dispatchers ->
+        to(LiveScript.BEGINS)
+        sound.joins = SoundState.On()
+        phone.signInAs(Cast.layla)
+        val page = page(dispatchers)
+        val moderator = house.phone("moderator").also { it.signInAs(Cast.otherModerator) }
+        moderator.lives.ask(live, PresenceAsk.Enter())
+        moderator.lives.ask(live, StageAsk.Remove(Cast.layla.id))
+        runCurrent()
+        assertEquals(LivePage.Removed, page.state.value.page)
+        assertEquals(1, sound.left)
+        // Nothing the page is asked brings the sound back.
+        page.onIntent(LiveIntent.HearAgain)
+        runCurrent()
+        assertEquals(1, sound.joined.size)
+    }
+
+    @Test
+    fun a_phone_that_stops_trying_is_out_of_the_sound_and_entering_again_joins_it_again() = runAppTest { dispatchers ->
+        to(LiveScript.BEGINS)
+        sound.joins = SoundState.On()
+        val page = page(dispatchers)
+        phone.dropConnection()
+        runCurrent()
+        assertTrue(page.onAir.returning)
+        assertEquals(0, sound.left, "while the phone tries, the sound is its own to keep")
+        house.pass(31.seconds)
+        runCurrent()
+        assertIs<LivePage.ConnectionLost>(page.state.value.page)
+        assertEquals(1, sound.left)
+        phone.comeBack()
+        page.onIntent(LiveIntent.Retry)
+        runCurrent()
+        assertEquals(listOf(live, live), sound.joined)
+        assertEquals(SoundState.On(), page.state.value.sound)
+    }
+
+    @Test
+    fun a_sound_that_failed_is_asked_for_again_by_a_press_on_return_and_when_the_page_is_shown() =
+        runAppTest { dispatchers ->
+            to(LiveScript.BEGINS)
+            sound.joins = SoundState.Failed(Cause.Service)
+            val page = page(dispatchers)
+            assertEquals(SoundState.Failed(Cause.Service), page.state.value.sound)
+            assertFalse(page.state.value.soundAgain)
+            assertIs<LivePage.OnAir>(page.state.value.page, "the live goes on without it")
+
+            // A press, which fails once more: the page may then say more.
+            sound.joins = SoundState.Failed(Cause.Unexpected)
+            page.onIntent(LiveIntent.HearAgain)
+            runCurrent()
+            assertEquals(2, sound.joined.size)
+            assertTrue(page.state.value.soundAgain)
+
+            // The page comes back on screen.
+            sound.joins = SoundState.On()
+            page.onIntent(LiveIntent.Shown)
+            runCurrent()
+            assertEquals(3, sound.joined.size)
+            assertEquals(SoundState.On(), page.state.value.sound)
+            page.onIntent(LiveIntent.Shown)
+            page.onIntent(LiveIntent.HearAgain)
+            runCurrent()
+            assertEquals(3, sound.joined.size, "a sound that is on is not joined twice")
+
+            // The phone's connection drops, and the sound is lost for good before the live is back.
+            phone.dropConnection()
+            sound.state.value = SoundState.Failed(Cause.Lost)
+            runCurrent()
+            assertFalse(page.state.value.soundAgain, "a sound that was on since starts the count anew")
+            assertEquals(3, sound.joined.size)
+            phone.comeBack()
+            runCurrent()
+            assertEquals(4, sound.joined.size, "it is joined with the live's return")
+        }
+
+    @Test
+    fun another_sound_that_began_is_said_and_only_a_press_brings_the_live_back() = runAppTest { dispatchers ->
+        to(LiveScript.BEGINS)
+        sound.joins = SoundState.On()
+        val page = page(dispatchers)
+        sound.state.value = SoundState.Stopped(SoundStop.OtherSound)
+        runCurrent()
+        assertEquals(SoundState.Stopped(SoundStop.OtherSound), page.state.value.sound)
+        page.onIntent(LiveIntent.Shown)
+        phone.dropConnection()
+        phone.comeBack()
+        runCurrent()
+        assertEquals(1, sound.joined.size)
+        page.onIntent(LiveIntent.HearAgain)
+        runCurrent()
+        assertEquals(2, sound.joined.size)
+    }
+
+    @Test
+    fun a_phone_that_may_not_reach_its_network_is_asked_first_by_the_sheet_and_joins_once_it_may() =
+        runAppTest { dispatchers ->
+            to(LiveScript.BEGINS)
+            sound.joins = SoundState.NeedsLocalNetwork
+            val page = page(dispatchers)
+            assertTrue(page.state.value.askingNetwork, "the page says why before the phone asks")
+
+            page.onIntent(LiveIntent.NotNow)
+            assertFalse(page.state.value.askingNetwork)
+            assertEquals(SoundState.NeedsLocalNetwork, page.state.value.sound, "the line at the foot stays")
+
+            // From the line: where the phone asks no more, its settings.
+            page.onIntent(LiveIntent.AllowNetwork(orSettings = true))
+            assertEquals(LiveEffect.AskNetwork(orSettings = true), page.effects.first())
+            page.onIntent(LiveIntent.NetworkAnswered(allowed = false))
+            runCurrent()
+            assertEquals(1, sound.joined.size, "refused: nothing is joined, and nothing is asked again by itself")
+
+            sound.joins = SoundState.On()
+            page.onIntent(LiveIntent.NetworkAnswered(allowed = true))
+            runCurrent()
+            assertEquals(2, sound.joined.size)
+            assertEquals(SoundState.On(), page.state.value.sound)
+            assertFalse(page.state.value.askingNetwork)
+        }
 
     @Test
     fun whoever_signs_in_while_listening_goes_on_listening_as_themselves() = runAppTest { dispatchers ->
