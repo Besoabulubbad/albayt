@@ -72,6 +72,10 @@ internal fun LiveState.reciterMayBeLost(): LiveState {
 internal fun LiveState.withSeat(seat: Seat): LiveState =
     copy(stage = stage.map { if (it.person == seat.person) seat else it })
 
+/** The stage with the reciter's own microphone [open] or closed. */
+internal fun LiveState.withTheRecitersMicrophone(open: Boolean): LiveState =
+    copy(stage = stage.map { if (it.person == reciter) it.copy(micOpen = open) else it })
+
 /** The fixed ayah of a break that starts now: the one the reciter chose, or the last one recited. */
 internal fun LiveState.fixedForTheBreak(): LiveState {
     val fixed = chosen ?: place ?: shown
@@ -81,10 +85,7 @@ internal fun LiveState.fixedForTheBreak(): LiveState {
 /** استراحة by itself: the live waits for its reciter. He is not heard; the others are as a break has them. */
 internal fun LiveState.waitingForTheReciter(): Step {
     val held = if (phase == Phase.Reciting) fixedForTheBreak() else this
-    val next = held.copy(
-        phase = Phase.ReciterAway,
-        stage = held.stage.map { if (it.person == reciter) it.copy(micOpen = false) else it },
-    )
+    val next = held.withTheRecitersMicrophone(open = false).copy(phase = Phase.ReciterAway)
     return Step(next, listOf(everyone(Notice.ReciterIsAway), everyone(Notice.PhaseIs(Phase.ReciterAway))))
 }
 

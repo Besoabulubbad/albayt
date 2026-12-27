@@ -46,7 +46,7 @@ class UpdateNotificationsTest {
     @Test
     fun an_update_that_is_done_is_said_in_the_same_place_and_a_tap_opens_the_app() {
         show(UpdateState.Ready(release, required = false))
-        notifications.done(AppVersion(1001, "0.1.1"))
+        notifications.done(AppVersion(1001, "0.1.1"), over = false)
         val notification = shown.allNotifications.single()
         assertEquals("اكتمل تحديث البيت", notification.title())
         assertEquals("الإصدار ٠٫١٫١ ، اضغط لتفتح البيت.", notification.text())
@@ -65,17 +65,17 @@ class UpdateNotificationsTest {
 
         // Not while the person is in the app, and not when they do not allow notifications.
         notifications.appInFront()
-        notifications.done(AppVersion(1001, "0.1.1"))
+        notifications.done(AppVersion(1001, "0.1.1"), over = false)
         assertEquals(0, shown.size())
         notifications.appLeft()
         shown.setNotificationsEnabled(false)
-        notifications.done(AppVersion(1001, "0.1.1"))
+        notifications.done(AppVersion(1001, "0.1.1"), over = false)
         assertEquals(0, shown.size())
     }
 
     @Test
     fun the_notice_that_an_update_is_done_stays_when_nothing_is_on_offer_any_more() {
-        notifications.done(AppVersion(1001, "0.1.1"))
+        notifications.done(AppVersion(1001, "0.1.1"), over = false)
         notifications.clear()
         assertEquals("اكتمل تحديث البيت", shown.allNotifications.single().title())
 
@@ -91,7 +91,7 @@ class UpdateNotificationsTest {
 
     @Test
     fun the_notice_that_an_update_is_done_goes_when_the_app_comes_to_the_front() {
-        notifications.done(AppVersion(1001, "0.1.1"))
+        notifications.done(AppVersion(1001, "0.1.1"), over = false)
         notifications.appInFront()
         assertEquals(0, shown.size())
     }

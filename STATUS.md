@@ -6,9 +6,10 @@
 
 ## Now
 
-**Version 0.19.0 is the newest early version** (27 December 2026). One grave fault mended, and what an owner sets:
+**Version 0.19.1 is the newest early version** (27 December 2026; 0.19.0 was tried and not offered, 0.19.1 holds it all). One grave fault mended, an update that brings the app back, and what an owner sets:
 
-- **A page of the Quran could be drawn in letters of no verse.** After some thirty pages in one sitting, a page turned back to, and the basmala of a surah further on, came out in the phone's own font: the page fonts are kept ready for the newest pages only, and the file of an older page was deleted while a page still drew with it. It is in every version from 0.13.0 on, and was found on 27 December while the live's page was being mended; whether anyone met it is not known. Now a font that was given out stays for as long as the app runs, and a page whose font cannot be read is never drawn with its codes ([reader.md](docs/specs/screens/reader.md), "The page's letters"; [testing/quran.md](docs/testing/quran.md)).
+- **A page of the Quran could be drawn in letters of no verse.** A person who read, searched from the page, and came back found the pages they had read in the phone's own font; so did one who read on for some thirty pages and turned back. The page fonts are kept ready for the newest pages only, and the file of an older page was deleted while a page still drew with it. It is in every version from 0.13.0 on. It was found on 27 December while the live's page was being mended, and the owner had met it: "I seen a page like that, in the app in other places, like searching and jumping to other verses." The steps are kept as a drive (`tooling/flows/long-sitting.yaml`): on 0.18.0 every page is wrong, on this version every page is right. Now a font that was given out stays for as long as the app runs, and a page whose font cannot be read is never drawn with its codes ([reader.md](docs/specs/screens/reader.md), "The page's letters"; [testing/quran.md](docs/testing/quran.md)).
+- **After its update the app comes back, or says how** (the owner, of his two phones: "one of them close the app the other dose not. it's unpredictabhle"). Android ends every app it updates; Android 17 opens it again, and 10 to 16 leave it closed. There the notice that the update is done now comes up over the screen, without a sound, and the app says before it closes which of the two it will be. On Android 8 and 9 it opens itself. **A phone on Android 9 could never update itself** (every file was refused); from this version it can, after one update by hand.
 - **What an owner sets** (0.18.0 had only the accounts and the record): what is open and for whom, with a switch for each person; the subjects a question is asked under; the announcement line, shown at the top of ذِكر to whoever is signed in; the stations; and the record's lines of parts. A role given or taken is said on the main page until «تمّ».
 - **A disabled button says its words to a screen reader,** in every page: it did not.
 
@@ -63,6 +64,7 @@ The stages' maps say what each piece is: [stage 2](docs/specs/stage-2-map.md), [
 What a version left for a later one, by the working rhythm's rule (a screen's iPhone screenshots until the weekly check, its layout on a phone on its side until the version after).
 
 - **From 0.11.0:** the page change felt on a real phone and by hand on the back gesture, on both platforms; a sleep timer run to its end on a phone with the screen off; an update from a published version over real bookmarks on a device (the proof runs on the host); picking an ayah for «استمع حتى», which waits for the ayah's own «المزيد»; a surah's name in the Mushaf's lettering outside the index, if the owner wants it there.
+- **The app after its own update** (27 December, not in a version yet; [what it does](docs/specs/screens/shell.md)): it says before it closes whether this phone opens it again, and where it stays closed its notice comes up over the screen. Seen on emulators with Android 9, 13, 16 and 17. To see on the owner's two phones, with `tooling/release/follow-update.sh`: the notice over the screen of the Samsung with Android 16, and nothing over the app on the one with Android 17. Both say it only from the update after the one that brings it, since it is the old version that speaks before it closes.
 - **The iPhone:** nothing is counted there yet, the moon's reminders are not built there, and the two new shapes of screen (on its side, the wide column) are not drawn in its pictures.
 - **From 0.1.9 and 0.2.0:** TalkBack on the Moon pages; the pages looked at with the real engine far in the north and south of the equator.
 - **From 0.3.0:** TalkBack on the two pages with large drawings, where each row of numbers and each bar is meant to be heard whole.
@@ -119,7 +121,6 @@ One list, the most pressing first. Each has what engineering would do, so severa
 
 **The designer** (round 4, not sent yet)
 
-- What the update's row promises when Android does not open the app again after the install (it stayed closed on the owner's phone)
 - Where a person allows the update's notification
 - The required update when its download stops
 - The head's line before a city is chosen

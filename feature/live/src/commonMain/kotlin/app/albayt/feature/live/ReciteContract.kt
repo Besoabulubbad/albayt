@@ -21,11 +21,14 @@ import kotlin.time.Duration
  * (docs/specs/screens/live.md, "The reciter's page").
  */
 sealed interface Heard {
-    /** His microphone is open and sent. */
+    /** His microphone is open and sent, while he recites or in a break where he opened it. */
     data object Yes : Heard
 
-    /** A break: his microphone is closed, as it is meant to be. */
+    /** A break: his microphone is closed, as every break finds it, until he opens it. */
     data object InBreak : Heard
+
+    /** He closed it himself while reciting. It is his choice and no fault, and is said as one. */
+    data object ClosedByHim : Heard
 
     /** The sound is being joined, or the microphone is opening. */
     data object Joining : Heard
@@ -56,11 +59,24 @@ sealed interface Heard {
 }
 
 /**
+ * Whether it waits for him: nothing on this phone will mend it until he answers. The rest mend by themselves in
+ * seconds, or are as he wants them.
+ */
+val Heard.needsHim: Boolean
+    get() = when (this) {
+        Heard.PhoneRefuses, Heard.MicrophoneClosed, Heard.NeedsLocalNetwork, Heard.OtherPhone, Heard.Stopped -> true
+        Heard.Yes, Heard.InBreak, Heard.ClosedByHim, Heard.Joining, Heard.NoLeave, Heard.Cut, is Heard.Failed -> false
+    }
+
+/**
  * A live that runs, as its reciter's page shows it: its [phase], how many listen, how long it has been on air, and
  * whether he is [heard].
  *
  * - [place]: where the recitation is, as he or a moderator set it, and the service said. Null until someone has.
  * - [shown]: in a break, the ayah the listeners are shown. Null where the break shows none.
+ * - [going]: the ayah he has just pressed, lit under his finger while the live is told of it.
+ * - [unheard]: he recites and nobody hears him, and it waits for him or has lasted. The page then says nothing else.
+ * - [heardNow]: he has just begun to be heard, which is said for a moment.
  * - [returning]: this phone lost its connection to the live and is trying again; what is shown is as it last was.
  */
 data class RecitedLive(
@@ -70,9 +86,15 @@ data class RecitedLive(
     val heard: Heard,
     val place: PlaceInMushaf? = null,
     val shown: PlaceInMushaf? = null,
+    val going: AyahKey? = null,
+    val unheard: Boolean = false,
+    val heardNow: Boolean = false,
     val returning: Boolean = false,
 ) {
     val reciting: Boolean get() = phase == Phase.Reciting
+
+    /** An ayah pressed does what it does: not while the phone is cut off, nor while nobody hears him. */
+    val takesPresses: Boolean get() = !returning && !unheard
 }
 
 /** What the reciter's page is, by where his live stands. */
@@ -121,7 +143,7 @@ data class LiveMushaf(
     val surahNames: SurahNameFont? = null,
     /** A page to turn to: the place moved there. Null once it is turned to. */
     val turnTo: Int? = null,
-    /** The ayah he pressed while reciting, which has its two acts beside it (S3b). */
+    /** The ayah he held his finger on while reciting, which has its two acts beside it (S3b). */
     val pressed: AyahKey? = null,
 )
 
@@ -154,6 +176,8 @@ sealed interface ReciteSaid {
  *
  * - [title] and [portion]: the live's title, and what it recites as it is in the Mushaf; null until each is read.
  * - [busy]: something he pressed is on its way to the service, and the same button takes no second press.
+ * - [onThisNetwork]: the voice server is on the house's own Wi-Fi, so that the phone's leave to reach its devices is
+ *   needed before a live begins, as the microphone's is.
  */
 data class ReciteUiState(
     val title: String? = null,
@@ -163,6 +187,7 @@ data class ReciteUiState(
     val sheet: LeavingSheet? = null,
     val busy: Boolean = false,
     val said: ReciteSaid? = null,
+    val onThisNetwork: Boolean = false,
 ) : UiState {
     val live: RecitedLive? get() = (page as? RecitePage.OnAir)?.live
 }
@@ -195,8 +220,11 @@ sealed interface ReciteIntent : UiIntent {
     /** «أعد المحاولة» of a Mushaf page that could not be read. */
     data class RetryPage(val page: Int) : ReciteIntent
 
-    /** A press on a word of the page: while reciting it opens its ayah's two acts, in a break it shows the ayah. */
+    /** A press on a word of the page: while reciting he is at its ayah, in a break it shows the ayah. */
     data class TapWord(val page: Int, val line: Int, val word: Int) : ReciteIntent
+
+    /** A finger held on a word while reciting: its ayah's two acts (S3b). */
+    data class HoldWord(val page: Int, val line: Int, val word: Int) : ReciteIntent
 
     /** The pressed ayah is let go. */
     data object LetGo : ReciteIntent
@@ -206,6 +234,9 @@ sealed interface ReciteIntent : UiIntent {
 
     /** «اعرضها»: the listeners are shown the pressed ayah in the next break. */
     data object ShowIt : ReciteIntent
+
+    /** His own microphone's control: it closes what is open and opens what he closed, or what a break finds closed. */
+    data object Microphone : ReciteIntent
 
     /** The one act of the line that says he is not heard: the sound is joined again, or the microphone opened. */
     data object TryToBeHeard : ReciteIntent
@@ -225,4 +256,10 @@ sealed interface ReciteIntent : UiIntent {
 
 sealed interface ReciteEffect : UiEffect {
     data object Back : ReciteEffect
+
+    /** He has begun to be heard: felt once in the hand, besides being said. */
+    data object HeardNow : ReciteEffect
+
+    /** Nobody hears him, and it will not mend by itself: felt once, since he may not be looking. */
+    data object Unheard : ReciteEffect
 }

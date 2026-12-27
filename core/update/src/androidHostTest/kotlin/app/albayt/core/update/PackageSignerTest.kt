@@ -2,6 +2,7 @@ package app.albayt.core.update
 
 import android.content.Context
 import android.content.pm.PackageInfo
+import android.content.pm.PackageManager
 import android.content.pm.Signature
 import android.content.pm.SigningInfo
 import org.junit.Before
@@ -14,6 +15,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.shadow.api.Shadow
 import java.io.File
 import java.nio.file.Files
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -63,6 +65,18 @@ class PackageSignerTest {
         assertFalse(signer.signed(file), "Android cannot read it as an app file")
         packages.setPackageArchiveInfo(file.absolutePath, PackageInfo().apply { packageName = context.packageName })
         assertFalse(signer.signed(file), "it has no signer")
+    }
+
+    /** Seen on an emulator: with the newer name alone, Android 9 gives no signer for a file, and no update passes. */
+    @Test
+    @Suppress("DEPRECATION")
+    fun android_9_is_asked_by_both_names() {
+        val newer = PackageManager.GET_SIGNING_CERTIFICATES
+        val older = PackageManager.GET_SIGNATURES
+        assertEquals(
+            mapOf(26 to older, 27 to older, 28 to (older or newer), 29 to newer, 37 to newer),
+            listOf(26, 27, 28, 29, 37).associateWith(PackageSigner::signatureFlags),
+        )
     }
 
     private fun packageInfo(name: String, vararg signers: Signature) = PackageInfo().apply {

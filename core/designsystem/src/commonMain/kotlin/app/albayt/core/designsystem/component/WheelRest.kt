@@ -140,6 +140,7 @@ internal class WheelNow(
     private fun between(a: Float, b: Float) = a + (b - a) * over
     private fun between(a: Int, b: Int) = between(a.toFloat(), b.toFloat())
 
+    val isAtRest: Boolean get() = over == 0f
     val bandTop: Float = between(from.bandTop, to.bandTop)
     val bandHeight: Float = between(from.bandHeight, to.bandHeight)
 

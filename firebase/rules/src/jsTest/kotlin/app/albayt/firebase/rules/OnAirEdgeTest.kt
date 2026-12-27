@@ -84,6 +84,24 @@ class OnAirEdgeTest {
     }
 
     @Test
+    fun `the reciter closes and opens his own microphone with nothing ordered and his leave kept`() {
+        fun Kept.isOpen() = live.stage.unsafeCast<Array<dynamic>>().single { it.person == "reciter" }.micOpen
+        val begun = set().did("reciter", Role.Reciter, asked("Begin"))
+        assertEquals(true, begun.isOpen())
+        val closing = begun.ask("reciter", Role.Reciter, asked("CloseMic"))
+        assertNull(closing.refused.unsafeCast<String?>())
+        assertEquals(emptyList(), orders(closing, "needs") + orders(closing, "owed"))
+        val closed = begun.did("reciter", Role.Reciter, asked("CloseMic"))
+        assertEquals(false, closed.isOpen())
+        assertContentEquals(arrayOf("reciter"), closed.holders)
+        assertEquals(true, closed.did("reciter", Role.Reciter, asked("OpenMic")).isOpen())
+        // A break finds it closed, and there too it is his.
+        val rested = begun.did("reciter", Role.Reciter, asked("StartBreak"))
+        assertEquals(false, rested.isOpen())
+        assertEquals(true, rested.did("reciter", Role.Reciter, asked("OpenMic")).isOpen())
+    }
+
+    @Test
     fun `what the voice server must do is said before a request is granted and is empty for one refused`() {
         val live = onBreak()
         assertContentEquals(arrayOf("reciter", "speaker"), live.holders)

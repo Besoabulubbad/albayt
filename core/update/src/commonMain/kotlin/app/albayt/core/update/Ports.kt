@@ -1,5 +1,6 @@
 package app.albayt.core.update
 
+import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.AppRelease
 
 /**
@@ -78,6 +79,9 @@ interface Installer {
 
     /** Opens the system's screen where the person allows it. */
     fun openPermission()
+
+    /** What becomes of the app once an install has replaced it, on this phone as it stands now. */
+    fun after(): AfterInstall
 
     /**
      * Hands [release]'s checked file to the installer, which asks the person and then replaces the app. A finished

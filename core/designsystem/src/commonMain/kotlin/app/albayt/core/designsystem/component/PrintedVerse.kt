@@ -3,14 +3,10 @@ package app.albayt.core.designsystem.component
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -21,7 +17,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
@@ -98,7 +93,7 @@ internal fun PrintedVerse(
             layout(verse.width, verse.height) {}
         }
     }
-    val told = toldToProbe(words, family) { placed }
+    val told = toldToProbe { placed }
     Layout(
         modifier = modifier.fillMaxWidth().drawBehind { placed?.let { draw(it, look) } }.then(told),
         measurePolicy = policy,
@@ -106,31 +101,22 @@ internal fun PrintedVerse(
 }
 
 /**
- * Tells the test's probe, when there is one, of the verse as it is laid out: each time it is laid out anew, and each
- * time it is placed. Nothing in the app.
+ * Tells the test's probe, when there is one, of the verse as it is laid out: each time it is put in its place, with
+ * the place it has then. Nothing in the app.
  */
 @Composable
-internal fun toldToProbe(words: List<QuranWord>, font: FontFamily?, placed: () -> PlacedVerse?): Modifier {
+internal fun toldToProbe(placed: () -> PlacedVerse?): Modifier {
     val probe = LocalVerseProbe.current ?: return Modifier
-    var at by remember { mutableStateOf<LayoutCoordinates?>(null, neverEqualPolicy()) }
-    // Where it is comes as the same object each time: a verse that only moved is told apart by its count.
-    var moves by remember { mutableIntStateOf(0) }
-    LaunchedEffect(probe, words, font) {
-        snapshotFlow { Triple(placed(), at, moves) }.collect { (verse, where) ->
-            if (verse == null || where == null || !where.isAttached) return@collect
-            val room = where.roomInRoot()
-            val up = Offset(0f, verse.lifted ?: 0f)
-            val seen = verse.drawn.map { i ->
-                val box = verse.words[i].box.translate(room.topLeft - up)
-                DrawnWord(words[i].drawnIn(font), verse.words[i].font, lit = i in verse.lit, box = box)
-            }
-            // Its room is as tall as its lines, so a word is cut only if it is wider than the room.
-            probe.drawn(DrawnVerse(seen, room, cut = verse.words.any { it.box.width > room.width }))
+    return Modifier.onGloballyPositioned { where ->
+        val verse = placed() ?: return@onGloballyPositioned
+        val room = where.roomInRoot()
+        val up = Offset(0f, verse.lifted ?: 0f)
+        val seen = verse.drawn.map { i ->
+            val word = verse.words[i]
+            DrawnWord(word.drawn, word.font, lit = i in verse.lit, box = word.box.translate(room.topLeft - up))
         }
-    }
-    return Modifier.onGloballyPositioned {
-        at = it
-        moves++
+        // Its room is as tall as its lines, so a word is cut only if it is wider than the room.
+        probe.drawn(DrawnVerse(seen, room, cut = verse.words.any { it.box.width > room.width }))
     }
 }
 
@@ -189,6 +175,8 @@ private class VerseToPlace(val drawn: List<String>, val lit: Set<Int>, val keeps
 
 /** A word laid out, and where it is in the verse's own room. */
 internal class PlacedWord(val layout: TextLayoutResult, val box: Rect, val topLeft: Offset) {
+    /** What its font was given to draw, and that font. */
+    val drawn: String get() = layout.layoutInput.text.text
     val font: FontFamily? get() = layout.layoutInput.style.fontFamily
 }
 

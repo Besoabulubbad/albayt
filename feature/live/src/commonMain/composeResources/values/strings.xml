@@ -29,6 +29,8 @@
     <!-- Ours: a reciter who has chosen no name is named by the role alone -->
     <string name="live_reciter_unnamed">القارئ</string>
     <string name="live_strip_reciting">يقرأ الآن</string>
+    <!-- Ours: the board has no reciter who closes his microphone while he recites (the owner, 27 December 2026). -->
+    <string name="live_strip_mic_closed">الميكروفون مغلق الآن</string>
     <string name="live_strip_speaking">يتحدث الآن</string>
     <string name="live_strip_last">آخر من تكلّم</string>
     <!-- Ours: in a break the seam does not say who speaks, so the strip says who the first person is, not that they speak -->
@@ -141,6 +143,14 @@
     <!-- Ours: the board draws a level here, and no level is given yet -->
     <string name="recite_mic_ready">مسموح به ، ويُفتح حين تبدأ.</string>
     <string name="recite_mic_refused">لا نستطيع فتح الميكروفون</string>
+    <!-- Ours: the second leave, where the voice server is on the house's own Wi-Fi (ADR 0059) -->
+    <string name="recite_network">شبكة Wi-Fi هذه</string>
+    <string name="recite_network_why">صوت البث يمر بجهاز على هذه الشبكة ، ويحتاج هاتفك إذنك ليصل إليه.</string>
+    <string name="recite_network_ready">مسموح بالوصول إلى الجهاز الذي يحمل صوتك.</string>
+    <string name="recite_network_refused">لا يصل صوتك إلى المستمعين دون هذا الإذن</string>
+    <!-- Ours: the place the live begins with -->
+    <string name="recite_begins_at">تبدأ من</string>
+    <string name="recite_begins_at_why">يراها المستمعون حين تبدأ ، وتنتقل منها بضغطة على آية.</string>
     <string name="recite_allow">اسمح</string>
     <string name="recite_open_settings">افتح الإعدادات</string>
     <string name="recite_headset">سماعة</string>
@@ -150,6 +160,7 @@
     <string name="recite_begin_note">يبدأ بالتلاوة. المحادثة مغلقة حتى تفتحها أنت.</string>
     <!-- Ours: why the button is off -->
     <string name="recite_begin_needs_mic">لا يبدأ البث دون الميكروفون.</string>
+    <string name="recite_begin_needs_network">لا يبدأ البث دون إذن الشبكة ، فلا يصل صوتك بدونه.</string>
     <string name="recite_beginning">جارٍ بدء البث</string>
     <string name="recite_not_begun">تعذّر بدء البث ، %1$s</string>
     <string name="recite_no_answer">لم يصل رد. جرّب مرة أخرى.</string>
@@ -178,13 +189,18 @@
     <string name="recite_here">أنا هنا</string>
     <!-- Ours: the line over the page bar while reciting, as S4 has one in a break -->
     <string name="recite_place">موضعك عند المستمعين: %1$s</string>
-    <string name="recite_place_none">اضغط آية ثم «أنا هنا» ليرى المستمعون موضعك.</string>
+    <string name="recite_place_none">اضغط آية ليرى المستمعون موضعك.</string>
     <string name="recite_will_show">%1$s تُعرض للمستمعين في الاستراحة القادمة.</string>
     <!-- Ours: how his microphone is, in the room of «يتبعك تلقائيًا» -->
     <string name="recite_mic_open">ميكروفونك مفتوح</string>
     <string name="recite_mic_shut">لا يُسمع صوتك</string>
     <string name="recite_mic_joining">جارٍ وصل الصوت</string>
-    <string name="recite_mic_break">ميكروفونك مغلق في الاستراحة</string>
+    <string name="recite_mic_closed">ميكروفونك مغلق</string>
+    <!-- Ours: his own microphone's control, and what the foot's last line says of what he did -->
+    <string name="recite_close_mic">أغلق الميكروفون</string>
+    <string name="recite_closed_by_him">أغلقت ميكروفونك ، فلا يسمعك أحد حتى تفتحه.</string>
+    <string name="recite_open_in_break">ميكروفونك مفتوح ، ويسمعك المستمعون.</string>
+    <string name="recite_heard_now">يسمعك المستمعون الآن.</string>
 
     <!-- S4 -->
     <string name="recite_shown">%1$s معروضة للمستمعين. اضغط آية أخرى لتعرضها.</string>
@@ -203,7 +219,15 @@
     <string name="recite_unheard_network">لا يسمعك أحد. صوت البث يمر بجهاز على شبكة Wi-Fi هذه ، ويحتاج هاتفك إذنك ليصل إليه.</string>
     <string name="recite_unheard_other">بثك مفتوح من هاتف آخر لك ، والصوت منه.</string>
     <string name="recite_unheard_stopped">توقّف صوت البث على هذا الهاتف ، فلا يسمعك أحد.</string>
-    <string name="recite_unheard_failed">لا يسمعك أحد ، %1$s</string>
+    <!-- The same in the foot's whole place while he recites: what is so, and why -->
+    <string name="recite_unheard_title">لا يسمعك أحد</string>
+    <string name="recite_unheard_here">لا يُسمع صوتك من هذا الهاتف</string>
+    <string name="recite_why_joining">لم يُوصل الصوت بعد.</string>
+    <string name="recite_why_leave">لم يُفتح لك الصوت بعد.</string>
+    <string name="recite_why_phone">الهاتف لا يسمح بالميكروفون.</string>
+    <string name="recite_why_closed">أغلق شيء آخر ميكروفونك.</string>
+    <string name="recite_why_cut">انقطع الاتصال ، ونعيد المحاولة.</string>
+    <string name="recite_why_stopped">توقّف صوت البث على هذا الهاتف.</string>
     <string name="recite_unheard_failed_break">تعذّر وصل الصوت ، %1$s</string>
     <string name="recite_open_mic">افتح الميكروفون</string>
     <string name="recite_join_here">أكمل من هذا الهاتف</string>

@@ -50,6 +50,8 @@ class StagePerson(val name: String, val picture: Int? = null)
  *
  * - **[heard]:** the speaker's ring, and the four bars of a sound after the line, while the speaker is heard. A
  *   stage nobody is heard on (the reciter is away) has neither.
+ * - **[mic]:** the mark of the speaker's microphone on their circle (the board's `.mc`), where it is worth saying: a
+ *   reciter who closed his own while he recites.
  * - **[loudness]:** how loud the speaker's voice is as it is heard (0 to 1): the ring and the bars live with it.
  *   Without it they stand as the board draws them.
  * - **[quiet]:** the others are drawn muted (`.avs.mt`): "during the recitation only the reciter is heard" (L3a).
@@ -71,6 +73,7 @@ fun StageStrip(
     heard: Boolean = true,
     quiet: Boolean = false,
     compact: Boolean = false,
+    mic: PersonMic? = null,
     loudness: (() -> Float)? = null,
     onOpen: (() -> Unit)? = null,
 ) {
@@ -107,6 +110,7 @@ fun StageStrip(
                 speaker.picture,
                 if (compact) PersonCircleSize.Small else PersonCircleSize.Medium,
                 speaking = heard,
+                mic = mic,
                 loudness = loudness,
             )
             Column(Modifier.weight(1f)) {

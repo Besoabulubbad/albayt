@@ -109,7 +109,13 @@ data class OnAirLive(
     val chatOpen: Boolean,
     val place: PlaceShown,
     val head: PlaceHead = PlaceHead.ByHand,
-)
+) {
+    /**
+     * The live is recited and its reciter closed his own microphone, which is his to do: the recitation has not
+     * stopped by the rules, and nobody hears it. The page says so, and shows nobody as heard.
+     */
+    val isMuted: Boolean get() = phase == Phase.Reciting && stage.any { it.isReciter && !it.micOpen }
+}
 
 /** What the page is, by how this phone is in the live. */
 sealed interface LivePage {

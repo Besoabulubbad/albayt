@@ -26,6 +26,7 @@ import app.albayt.core.navigation.SettingsAppearanceKey
 import app.albayt.core.navigation.SettingsMoonKey
 import app.albayt.core.navigation.SettingsTextFormKey
 import app.albayt.core.navigation.WhatWeKeepKey
+import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.AppVersion
@@ -545,6 +546,16 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun the_row_holds_what_becomes_of_the_app_after_the_install_as_the_phone_stands() = runAppTest {
+        val viewModel = viewModel()
+        AfterInstall.entries.forEach { after ->
+            updates.afterInstall.value = after
+            testScheduler.runCurrent()
+            assertEquals(after, viewModel.state.value.update.after)
+        }
+    }
+
+    @Test
     fun a_copy_that_its_store_updates_shows_its_version_only() = runAppTest {
         val viewModel = viewModel(NoAppUpdates(running))
         testScheduler.runCurrent()
@@ -568,6 +579,7 @@ class SettingsViewModelTest {
         override val state = MutableStateFlow<UpdateState>(UpdateState.UpToDate)
         override val checking = MutableStateFlow(false)
         override val installing = MutableStateFlow(false)
+        override val afterInstall = MutableStateFlow(AfterInstall.StaysClosed)
         override val lastCheck = MutableStateFlow<LastCheck?>(null)
         var checks = 0
         var downloads = 0

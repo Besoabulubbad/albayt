@@ -542,6 +542,27 @@ class LiveScreenTest {
     }
 
     @Test
+    fun a_reciter_who_closed_his_microphone_is_said_so_by_itself_and_the_wheel_follows_him_still() {
+        live(wheel(1), state = LiveUiState(sound = SoundState.On()))
+        compose.onAllNodes(saidByItself).assertCountEquals(0)
+        val open = (shown.page as LivePage.OnAir).live
+        val muted = open.copy(stage = stage.map { if (it.isReciter) it.copy(micOpen = false) else it })
+        shown = shown.copy(page = LivePage.OnAir(muted))
+        compose.waitForIdle()
+        val strip = "القارئ: ⁨أحمد⁩ ، الميكروفون مغلق الآن ، ٩ على المنصة ، اضغط لترى من في البث"
+        // Whoever only hears the page hears silence: they are told why.
+        compose.onNode(hasContentDescription(strip) and saidByItself and button).assertExists()
+        gone("يقرأ الآن")
+        see("مباشر ، تلاوة")
+        see("يتبع القارئ")
+
+        // A phone that lost its connection knows only what it last saw.
+        shown = shown.copy(page = LivePage.OnAir(muted, returning = true))
+        compose.waitForIdle()
+        compose.onNode(hasContentDescription("آخر من تكلّم", substring = true)).assertExists()
+    }
+
+    @Test
     fun a_voice_that_changes_draws_and_composes_nothing_of_the_page() {
         var composed = 0
         live(wheel(1), state = LiveUiState(sound = SoundState.On())) { composed++ }
@@ -763,6 +784,16 @@ class LiveScreenTest {
             verses[3],
         ).forEach { compose.onAllNodes(hasContentDescription(said(it))).assertCountEquals(0) }
         gone("اسحب لتقرأ ما قبلها وما بعدها ، واضغط آية لتختارها")
+    }
+
+    @Test
+    fun in_a_break_with_a_long_ayah_what_there_is_to_do_about_the_sound_is_on_the_screen() {
+        textScale = 1.3f
+        live(fixed(FixedWhy.Chosen), Phase.Break, state = LiveUiState(sound = SoundState.Stopped(SoundStop.OtherPhone)))
+        val screen = compose.onNode(isRoot()).getBoundsInRoot().rect()
+        val listen = compose.onNode(hasText(LISTEN) and button).getUnclippedBoundsInRoot().rect()
+        assertTrue(listen.bottom <= screen.bottom, "$listen in $screen")
+        see("المحادثة مغلقة الآن")
     }
 
     @Test

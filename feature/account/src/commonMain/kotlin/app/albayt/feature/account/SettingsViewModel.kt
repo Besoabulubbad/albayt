@@ -127,8 +127,17 @@ class SettingsViewModel(
                 updates.checking,
                 updates.lastCheck,
                 updates.installing,
-            ) { update, checking, last, installing ->
-                UpdateRow(updates.running, updates.supported, update, checking, last?.let(::checkedAt), installing)
+                updates.afterInstall,
+            ) { update, checking, last, installing, after ->
+                UpdateRow(
+                    running = updates.running,
+                    selfUpdating = updates.supported,
+                    update = update,
+                    checking = checking,
+                    checked = last?.let(::checkedAt),
+                    installing = installing,
+                    after = after,
+                )
             }.collect { setState { copy(update = it) } }
         }
     }

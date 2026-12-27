@@ -190,7 +190,8 @@ class LivePromisesTest {
                 (moderators + members + visitor).map { it to PresenceAsk.Enter() } +
                 listOf(reciter to StateAsk.StartBreak, reciter to ChatAsk.OpenChat) +
                 (speakers + members[1]).map { it to StageAsk.RaiseHand } +
-                speakers.map { moderators[0] to StageAsk.Accept(it.id) } + speakers.map { it to StageAsk.OpenMic }
+                speakers.map { moderators[0] to StageAsk.Accept(it.id) } +
+                (speakers + reciter).map { it to StageAsk.OpenMic }
             for ((who, ask) in start) live = step(live, Event.Asked(who, ask, live.asOf), seen)
             assertEquals(SEATS, live.stage.count { it.micOpen })
             return live

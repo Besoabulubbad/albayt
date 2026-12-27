@@ -90,6 +90,10 @@ internal val liveSnapshots = listOf(
     SnapshotCase("live_voiceBrowsing") {
         Live(onAir(LiveSamples.wheel(0, reciter = 1)), sound = SoundState.On(), heard = recites(1f))
     },
+    // The reciter closed his microphone while he recites: said plainly, with nobody drawn as heard.
+    SnapshotCase("live_recitingMuted", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Live(onAir(wheel(1), stage = listOf(reciter.copy(micOpen = false)) + nine.drop(1)), sound = SoundState.On())
+    },
     // A break: somebody else speaks, and has the strip's first place; and everyone, with two who speak at once.
     SnapshotCase("live_breakSpeaks", fullMatrix = true, screen = SnapshotScreen.Page) {
         Live(onAir(fixed(FixedWhy.Chosen), Phase.Break), sound = SoundState.On(), heard = speak(nine[3] to 0.8f))

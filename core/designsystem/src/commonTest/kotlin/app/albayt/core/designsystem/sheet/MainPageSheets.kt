@@ -39,21 +39,29 @@ internal val homeSnapshots = listOf(
     SnapshotCase("dockLoading") { DockLoadingSheet() },
     SnapshotCase("moon") { MoonSheet() },
     SnapshotCase("headLine", fullMatrix = true) { HeadLineSheet() },
-    // From «ثبّت» until Android's installer is done: the ring where the button was (drawn still).
-    SnapshotCase("headLineWorking") {
-        HeadLine(
-            title = "يُثبَّت التحديث",
-            icon = AppIcon.Download,
-            text = "الإصدار ١٫١",
-            action = LineAction("ثبّت", noop),
-            working = true,
-            still = true,
-        )
+    // From «ثبّت» until Android's installer is done: the ring where the button was (drawn still), and what becomes
+    // of the app then, in the longest of its three sentences and in the shortest.
+    SnapshotCase("headLineWorking", fullMatrix = true) {
+        Column {
+            HeadLineInstalling("يُغلق البيت ويفتح من جديد.")
+            HeadLineInstalling("يُغلق البيت ويبقى مغلقًا ، ويُفتح من أيقونته.")
+        }
     },
     SnapshotCase("markMessage", fullMatrix = true) { MarkMessageSheet() },
 )
 
 private val noop: () -> Unit = {}
+
+@Composable
+private fun HeadLineInstalling(after: String) = HeadLine(
+    title = "يُثبَّت التحديث",
+    icon = AppIcon.Download,
+    text = after,
+    action = LineAction("ثبّت", noop),
+    working = true,
+    still = true,
+)
+
 private val moon = HeadMoon(lit = 0.31f, waxing = false, label = "القمر: هلال متناقص", onClick = noop)
 
 /** H1b with a signed-in head: the square, and the row as it is on air and as it is on any other day. */

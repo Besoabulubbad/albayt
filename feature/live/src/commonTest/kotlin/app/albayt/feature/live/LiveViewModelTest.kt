@@ -511,6 +511,22 @@ class LiveViewModelTest {
     }
 
     @Test
+    fun a_reciter_who_closes_his_microphone_is_shown_so_until_he_opens_it() = runAppTest { dispatchers ->
+        to(LiveScript.PLACE_SET)
+        val page = page(dispatchers)
+        assertFalse(page.onAir.live.isMuted)
+        val reciter = house.phone("reciter").also { it.signInAs(Cast.reciter) }
+        reciter.lives.ask(live, PresenceAsk.Enter())
+        reciter.lives.ask(live, StageAsk.CloseMic)
+        runCurrent()
+        assertTrue(page.onAir.live.isMuted)
+        assertEquals(Phase.Reciting, page.onAir.live.phase, "the live is recited still")
+        reciter.lives.ask(live, StageAsk.OpenMic)
+        runCurrent()
+        assertFalse(page.onAir.live.isMuted)
+    }
+
+    @Test
     fun nothing_is_measured_while_nobody_looks() = runAppTest { dispatchers ->
         to(LiveScript.PLACE_SET)
         val page = page(dispatchers)

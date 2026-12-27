@@ -350,6 +350,7 @@ private fun ColumnScope.OnAir(
     val reciting = live.phase == Phase.Reciting
     LiveMiddle(
         modifier = Modifier.weight(1f),
+        holdsWheel = reciting,
         above = {
             if (live.phase == Phase.ReciterAway) {
                 WarningLine(
@@ -396,8 +397,8 @@ private class Voices(private val heard: State<VoicesHeard>, private val there: B
 }
 
 /**
- * What the strip's line says of its first person: reciting, speaking in a break ([speaks]), in a break, away, or the
- * last heard before the cut.
+ * What the strip's line says of its first person: reciting, reciting with his microphone closed, speaking in a break
+ * ([speaks]), in a break, away, or the last heard before the cut.
  */
 @Composable
 private fun stripLine(page: LivePage.OnAir, speaks: Boolean = false): String = stringResource(
@@ -406,6 +407,7 @@ private fun stripLine(page: LivePage.OnAir, speaks: Boolean = false): String = s
         page.live.phase == Phase.ReciterAway -> Res.string.live_strip_away
         page.live.phase != Phase.Reciting -> Res.string.live_strip_break
         page.returning -> Res.string.live_strip_last
+        page.live.isMuted -> Res.string.live_strip_mic_closed
         else -> Res.string.live_strip_reciting
     },
 )
@@ -414,6 +416,9 @@ private fun stripLine(page: LivePage.OnAir, speaks: Boolean = false): String = s
  * The stage's strip (L3a, L4a): the reciter first, then up to four others and «+n». The ring and the bars of a sound
  * stand only while somebody is heard: the reciter while he recites, on a phone that is connected; and in a break
  * whoever speaks, who then has the first place («يتحدث الآن»). Where nobody does, the strip draws nobody as heard.
+ *
+ * A reciter who closed his microphone while he recites is not heard: his circle has the mark of a closed microphone in
+ * place of the ring, and the line says so, by itself to a screen reader, whose person hears only silence.
  */
 @Composable
 private fun Strip(page: LivePage.OnAir, format: AppFormatter, voices: Voices, onIntent: (LiveIntent) -> Unit) {
@@ -423,6 +428,7 @@ private fun Strip(page: LivePage.OnAir, format: AppFormatter, voices: Voices, on
     val first = speaker ?: live.stage.firstOrNull() ?: return
     val others = live.stage - first
     val line = stripLine(page, speaks = speaker != null)
+    val muted = live.isMuted && !page.returning
     val who = if (first.isReciter) reciterSaid(first, format) else nameOf(first)
     StageStrip(
         speaker = StagePerson(nameOf(first), first.picture),
@@ -436,7 +442,9 @@ private fun Strip(page: LivePage.OnAir, format: AppFormatter, voices: Voices, on
         ),
         more = (others.size - STRIP_OTHERS).takeIf { it > 0 }
             ?.let { stringResource(Res.string.live_strip_more, format.digits(it)) },
-        heard = (reciting && !page.returning) || speaker != null,
+        heard = (reciting && !page.returning && !live.isMuted) || speaker != null,
+        mic = PersonMic.Closed.takeIf { muted },
+        modifier = if (muted) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
         quiet = reciting,
         loudness = voices.of(first),
         onOpen = { onIntent(LiveIntent.OpenPeople) },
@@ -513,7 +521,8 @@ private fun Wheel(
                 stringResource(Res.string.live_wheel_return, format.digits(place.reciter.key.ayah)),
                 { onIntent(LiveIntent.ReturnToReciter) },
             ),
-            loudness = page.live.stage.firstOrNull { it.isReciter }?.let { voices.of(it) },
+            // Nobody is heard over a microphone its reciter closed: the bars rest, whatever this build can hear.
+            loudness = if (page.live.isMuted) SILENCE else page.live.stage.firstOrNull { it.isReciter }?.let(voices::of),
             // On a short screen the wheel holds the recited ayah and the next (Z3).
             short = short,
             still = still,
@@ -786,13 +795,15 @@ private fun PeopleSheet(
                 mic = if (person.micOpen) PersonMic.Open else PersonMic.Closed,
                 micSaid = if (person.micOpen) open else closed,
                 role = PersonRole.Reciter.takeIf { person.isReciter },
-                speaking = if (reciting) person.isReciter else person.id in voices.speaking,
+                speaking = if (reciting) person.isReciter && person.micOpen else person.id in voices.speaking,
                 loudness = voices.of(person),
             )
         }
         StageGrid(seats, Modifier.padding(top = Space.s12, bottom = Space.s8))
     }
 }
+
+private val SILENCE = { 0f }
 
 /** L3a: "up to four others, then «+٤»". */
 private const val STRIP_OTHERS = 4

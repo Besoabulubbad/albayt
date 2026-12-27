@@ -95,6 +95,22 @@ class VoiceFollowsTest {
     }
 
     @Test
+    fun `the reciter who closes his microphone keeps his leave and loses it when he is away`() {
+        // It came with his pass: he opens again with nothing asked of the voice server.
+        val live = begun().go(moderator, PresenceAsk.Enter())
+        val closed = live.go(reciter, StageAsk.CloseMic)
+        val said = (live to closed).with(setOf(reciter.id))
+        assertEquals(VoiceFollowing(emptyList(), setOf(reciter.id)), said)
+        assertEquals(emptyList(), (closed to closed.go(reciter, StageAsk.OpenMic)).with(said.holders).needs)
+        // A break closes it and takes nothing; he is known to hold it also when he never opened it there.
+        val back = closed.drop(reciter).wait(11.seconds).go(reciter, PresenceAsk.Enter())
+        val inBreak = (closed to back).with(emptySet())
+        assertEquals(VoiceFollowing(emptyList(), setOf(reciter.id)), inBreak)
+        val away = back.drop(reciter).wait(11.seconds)
+        assertEquals(listOf(of(VoiceOrderKind.TakeLeave, reciter.id)), (back to away).with(inBreak.holders).needs)
+    }
+
+    @Test
     fun `what was not carried out is owed again and a live that does not run owes nothing`() {
         val playing = onBreak.go(reciter, StateAsk.Resume)
         // The state did not change, and the leave is still held: it is asked for again.

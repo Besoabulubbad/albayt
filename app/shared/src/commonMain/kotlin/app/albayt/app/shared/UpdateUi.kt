@@ -21,6 +21,9 @@ import app.albayt.app.shared.resources.Res
 import app.albayt.app.shared.resources.shell_notify_leave_allow
 import app.albayt.app.shared.resources.shell_notify_leave_text
 import app.albayt.app.shared.resources.shell_notify_leave_title
+import app.albayt.app.shared.resources.shell_update_after_closed
+import app.albayt.app.shared.resources.shell_update_after_notice
+import app.albayt.app.shared.resources.shell_update_after_opens
 import app.albayt.app.shared.resources.shell_update_available
 import app.albayt.app.shared.resources.shell_update_bad_file
 import app.albayt.app.shared.resources.shell_update_downloading
@@ -59,6 +62,7 @@ import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppUpdates
 import app.albayt.core.platform.NotificationPermission
@@ -72,8 +76,11 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.koinInject
 
-/** Whether «ثبّت» was pressed and Android's installer is not done, and whether its ring stands still. */
-internal class Installing(val now: Boolean, val still: Boolean)
+/**
+ * Whether «ثبّت» was pressed and Android's installer is not done ([now]), what becomes of the app after it ([after]),
+ * and whether its ring stands still.
+ */
+internal class Installing(val now: Boolean, val after: AfterInstall, val still: Boolean)
 
 /**
  * The update as one line under the main page's head (design v10 U1, U2, U5): a version is ready, it is on its way,
@@ -81,7 +88,8 @@ internal class Installing(val now: Boolean, val still: Boolean)
  * version waits for the person («حدّث», «ثبّت»), the line also says what it brings (owner, 24 December 2026).
  *
  * From «ثبّت» until Android's installer is done ([installing]) the line says so, with a turning ring where the
- * button was: the press is answered at once, however long Android takes to show its own screens.
+ * button was: the press is answered at once, however long Android takes to show its own screens. Under it, in the
+ * version's place, is what becomes of the app: Android is about to close it.
  */
 @Composable
 internal fun UpdateLine(
@@ -109,7 +117,11 @@ internal fun UpdateLine(
             title = stringResource(
                 if (installing.now) Res.string.shell_update_installing else Res.string.shell_update_ready,
             ),
-            text = stringResource(Res.string.shell_update_version, format.version(found.release.version.name)),
+            text = if (installing.now) {
+                installing.after.line()
+            } else {
+                stringResource(Res.string.shell_update_version, format.version(found.release.version.name))
+            },
             icon = AppIcon.Download,
             action = LineAction(stringResource(Res.string.shell_update_install), onInstall),
             working = installing.now,
@@ -124,6 +136,16 @@ internal fun UpdateLine(
         )
     }
 }
+
+/** What becomes of the app once Android has installed its update: said before Android closes it. */
+@Composable
+private fun AfterInstall.line(): String = stringResource(
+    when (this) {
+        AfterInstall.OpensAgain -> Res.string.shell_update_after_opens
+        AfterInstall.NoticeOpens -> Res.string.shell_update_after_notice
+        AfterInstall.StaysClosed -> Res.string.shell_update_after_closed
+    },
+)
 
 /** What the version brings, as its release wrote it; null when it says nothing. */
 private fun AppRelease.whatItBrings(): String? = notes.trim().takeIf { it.isNotEmpty() }
@@ -172,11 +194,7 @@ internal fun RequiredUpdate(
                         ),
                     )
                 }
-                is UpdateState.Ready -> if (installing.now) {
-                    InstallingNow(installing.still)
-                } else {
-                    Button(stringResource(Res.string.shell_update_install), onInstall, Modifier.fillMaxWidth())
-                }
+                is UpdateState.Ready -> ToInstall(installing, onInstall)
                 is UpdateState.Failed ->
                     Button(stringResource(Res.string.shell_update_retry), onDownload, Modifier.fillMaxWidth())
             }
@@ -184,18 +202,31 @@ internal fun RequiredUpdate(
     }
 }
 
-/** On the required update's page, where «ثبّت» was: a turning ring and the words that say what is under way. */
+/**
+ * On the required update's page, once the file is here: «ثبّت», then in its place a turning ring and the words that
+ * say what is under way. What becomes of the app stands under both, since Android's own question covers the middle
+ * of the page the moment «ثبّت» is pressed.
+ */
 @Composable
-private fun InstallingNow(still: Boolean) = Column(
-    Modifier.fillMaxWidth().heightIn(min = Size.tapTarget),
+private fun ToInstall(installing: Installing, onInstall: () -> Unit) = Column(
+    Modifier.fillMaxWidth(),
     horizontalAlignment = Alignment.CenterHorizontally,
-    verticalArrangement = Arrangement.spacedBy(Space.s8, Alignment.CenterVertically),
+    verticalArrangement = Arrangement.spacedBy(Space.s8),
 ) {
-    TurningRing(still = still)
-    BasicText(
-        stringResource(Res.string.shell_update_installing),
-        style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted, textAlign = TextAlign.Center),
-    )
+    val style = AppTheme.text.meta.copy(color = AppTheme.colors.textMuted, textAlign = TextAlign.Center)
+    if (installing.now) {
+        Column(
+            Modifier.heightIn(min = Size.tapTarget),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(Space.s8, Alignment.CenterVertically),
+        ) {
+            TurningRing(still = installing.still)
+            BasicText(stringResource(Res.string.shell_update_installing), style = style)
+        }
+    } else {
+        Button(stringResource(Res.string.shell_update_install), onInstall, Modifier.fillMaxWidth())
+    }
+    BasicText(installing.after.line(), style = style)
 }
 
 /**

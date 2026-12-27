@@ -28,40 +28,56 @@ internal val reciteSnapshots = listOf(
     // S2: the microphone not asked for, allowed, refused; the press on its way; and a beginning that failed.
     SnapshotCase("recite_check", fullMatrix = true, screen = SnapshotScreen.Page) { Check() },
     SnapshotCase("recite_checkAsks", fullMatrix = true, screen = SnapshotScreen.Page) {
-        Check(microphone = MicrophoneLeave.NotAsked)
+        Check(microphone = PhoneLeave.NotAsked)
     },
     SnapshotCase("recite_checkRefused", fullMatrix = true, screen = SnapshotScreen.Page) {
-        Check(microphone = MicrophoneLeave.Refused)
+        Check(microphone = PhoneLeave.Refused)
     },
+    // The second leave, where the voice server is on the house's own Wi-Fi.
+    SnapshotCase("recite_checkNetworkAsks", fullMatrix = true) { Check(network = PhoneLeave.NotAsked) },
+    SnapshotCase("recite_checkNetworkRefused") { Check(network = PhoneLeave.Refused) },
+    SnapshotCase("recite_checkNetwork") { Check(network = PhoneLeave.Allowed) },
     SnapshotCase("recite_checkBeginning") { Check(RecitePage.Check(beginning = true)) },
     SnapshotCase("recite_checkFailed", fullMatrix = true) {
         Check(RecitePage.Check(failed = Tried(Problem.of(Cause.Offline))))
     },
     SnapshotCase("recite_checkNoAnswer") { Check(RecitePage.Check(failed = Tried(null))) },
     SnapshotCase("recite_checkVoiceAway") { Check(RecitePage.Check(failed = Tried(null, voiceAway = true))) },
-    // S3: reciting with the ayah lit; and before he has said where he is.
-    SnapshotCase("recite_reciting", fullMatrix = true, screen = SnapshotScreen.Page) { Live(reciting()) },
+    // S3: reciting with the ayah lit and his voice filling the microphone; and before he has said where he is.
+    SnapshotCase("recite_reciting", fullMatrix = true, screen = SnapshotScreen.Page) { Live(reciting(), voice = 0.6f) },
+    SnapshotCase("recite_silent") { Live(reciting()) },
+    SnapshotCase("recite_loud") { Live(reciting(), voice = 1f) },
+    SnapshotCase("recite_heardNow") { Live(reciting().copy(heardNow = true), voice = 0.4f) },
+    // His own microphone, closed by him; and an ayah he has just pressed, lit before the live answers.
+    SnapshotCase("recite_closedByHim", fullMatrix = true) { Live(reciting(Heard.ClosedByHim)) },
+    SnapshotCase("recite_going") { Live(reciting().copy(going = AyahKey(2, 144)), voice = 0.6f) },
     SnapshotCase("recite_noPlace") { Live(reciting().copy(place = null)) },
     // S3b: the pressed ayah with its two acts beside it.
     SnapshotCase("recite_pressed") { Live(reciting(), pressed = AyahKey(2, 144)) },
     SnapshotCase("recite_busy") { Live(reciting(), busy = true) },
     SnapshotCase("recite_willShow") { Live(reciting(), said = ReciteSaid.WillShow(place(144))) },
-    // Not heard, for every reason, each with what can be done.
+    // Not heard for the seconds that mend by themselves: a line in the foot.
     SnapshotCase("recite_joining", fullMatrix = true) { Live(reciting(Heard.Joining)) },
-    SnapshotCase("recite_noLeave") { Live(reciting(Heard.NoLeave)) },
-    SnapshotCase("recite_phoneRefuses", fullMatrix = true, screen = SnapshotScreen.Page) {
-        Live(reciting(Heard.PhoneRefuses), microphone = MicrophoneLeave.Refused)
-    },
-    SnapshotCase("recite_microphoneClosed", fullMatrix = true) { Live(reciting(Heard.MicrophoneClosed)) },
-    SnapshotCase("recite_needsNetwork") { Live(reciting(Heard.NeedsLocalNetwork)) },
-    SnapshotCase("recite_otherPhone") { Live(reciting(Heard.OtherPhone)) },
-    SnapshotCase("recite_stopped") { Live(reciting(Heard.Stopped)) },
-    SnapshotCase("recite_soundFailed", fullMatrix = true) { Live(reciting(Heard.Failed(Problem.of(Cause.Service)))) },
     SnapshotCase("recite_cut", fullMatrix = true, screen = SnapshotScreen.Page) {
         Live(reciting(Heard.Cut).copy(returning = true))
     },
+    // Not heard, and it waits for him or has lasted: the foot's whole place, for every reason.
+    SnapshotCase("recite_joiningLasts") { Live(unheard(Heard.Joining)) },
+    SnapshotCase("recite_cutLasts") { Live(unheard(Heard.Cut).copy(returning = true)) },
+    SnapshotCase("recite_noLeave") { Live(unheard(Heard.NoLeave)) },
+    SnapshotCase("recite_phoneRefuses", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Live(unheard(Heard.PhoneRefuses), leaves = PhoneLeaves(PhoneLeave.Refused))
+    },
+    SnapshotCase("recite_microphoneClosed", fullMatrix = true) { Live(unheard(Heard.MicrophoneClosed)) },
+    SnapshotCase("recite_needsNetwork", fullMatrix = true) {
+        Live(unheard(Heard.NeedsLocalNetwork), leaves = PhoneLeaves(PhoneLeave.Allowed, PhoneLeave.NotAsked))
+    },
+    SnapshotCase("recite_otherPhone") { Live(unheard(Heard.OtherPhone)) },
+    SnapshotCase("recite_stopped") { Live(unheard(Heard.Stopped)) },
+    SnapshotCase("recite_soundFailed", fullMatrix = true) { Live(unheard(Heard.Failed(Problem.of(Cause.Service)))) },
     // S4: the break, with the ayah the listeners are shown and with none; and its sound failing.
     SnapshotCase("recite_break", fullMatrix = true, screen = SnapshotScreen.Page) { Live(aBreak()) },
+    SnapshotCase("recite_breakSpeaking") { Live(aBreak().copy(heard = Heard.Yes), voice = 0.6f) },
     SnapshotCase("recite_breakNoAyah") { Live(aBreak().copy(shown = null)) },
     SnapshotCase("recite_breakSoundFailed") { Live(aBreak().copy(heard = Heard.Failed(Problem.of(Cause.Lost)))) },
     SnapshotCase("recite_returnedInBreak") { Live(aBreak(), said = ReciteSaid.Returned(inBreak = true)) },
@@ -105,6 +121,9 @@ internal fun reciting(heard: Heard = Heard.Yes) = RecitedLive(
     place = place(143),
 )
 
+/** The same with nobody hearing him, for longer than it may be quiet about. */
+internal fun unheard(heard: Heard) = reciting(heard).copy(unheard = true)
+
 internal fun aBreak() = RecitedLive(
     phase = Phase.Break,
     listeners = 1420,
@@ -123,13 +142,18 @@ internal fun mushafOf(page: ScreenState<ReaderPage>) =
 @Composable
 private fun Check(
     page: RecitePage.Check = RecitePage.Check(),
-    microphone: MicrophoneLeave = MicrophoneLeave.Allowed,
-) = Recite(ReciteUiState("تلاوة الصباح والمساء", hizb3, page), microphone)
+    microphone: PhoneLeave = PhoneLeave.Allowed,
+    network: PhoneLeave? = null,
+) = Recite(
+    ReciteUiState("تلاوة الصباح والمساء", hizb3, page, onThisNetwork = network != null),
+    PhoneLeaves(microphone, network ?: PhoneLeave.Allowed),
+)
 
 @Composable
 private fun Live(
     live: RecitedLive,
-    microphone: MicrophoneLeave = MicrophoneLeave.Allowed,
+    leaves: PhoneLeaves = PhoneLeaves(PhoneLeave.Allowed),
+    voice: Float = 0f,
     pressed: AyahKey? = null,
     sheet: LeavingSheet? = null,
     said: ReciteSaid? = null,
@@ -145,12 +169,16 @@ private fun Live(
         busy = busy,
         said = said,
     ),
-    microphone,
+    leaves,
+    voice,
 )
 
 @Composable
 private fun Page(page: RecitePage) = Recite(ReciteUiState("تلاوة الصباح والمساء", hizb3, page))
 
 @Composable
-private fun Recite(state: ReciteUiState, microphone: MicrophoneLeave = MicrophoneLeave.Allowed) =
-    ReciteScreen(state, microphone, PhoneAsks({}, {}), {}, still = true)
+private fun Recite(
+    state: ReciteUiState,
+    leaves: PhoneLeaves = PhoneLeaves(PhoneLeave.Allowed),
+    voice: Float = 0f,
+) = ReciteScreen(state, leaves, PhoneAsks({}, {}), {}, level = { voice }, still = true)

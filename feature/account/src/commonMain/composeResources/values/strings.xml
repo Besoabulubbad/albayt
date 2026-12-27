@@ -166,12 +166,17 @@
     <string name="update_downloading">يُنزَّل التحديث ، %1$s</string>
     <string name="update_downloading_text">أكمل ما تفعل ، ونخبرك حين يجهز.</string>
     <string name="update_ready">التحديث جاهز</string>
-    <!-- What installing does. The board says «يُغلق البيت ويفتح من جديد»; Android does not open the app again
-         (docs/design-requests.md, round 4, point 1). -->
-    <string name="update_ready_text">الإصدار %1$s. يُغلق البيت أثناء التثبيت.</string>
+    <!-- The version, and what becomes of the app after the install: one of the three below. With the first it is the
+         board's own line (U8) -->
+    <string name="update_ready_text">الإصدار %1$s. %2$s</string>
     <string name="update_install">ثبّت</string>
     <!-- From «ثبّت» until Android's installer is done, closed or stopped -->
     <string name="update_installing">يُثبَّت التحديث</string>
+    <!-- What becomes of the app after the install, by what this phone's Android does, in the words of the main page's
+         line (app:shared, shell_update_after_…) -->
+    <string name="update_after_opens">يُغلق البيت ويفتح من جديد.</string>
+    <string name="update_after_notice">يُغلق البيت ، ثم يظهر إشعار يفتحه.</string>
+    <string name="update_after_closed">يُغلق البيت ويبقى مغلقًا ، ويُفتح من أيقونته.</string>
     <string name="update_failed">تعذّر التحديث</string>
     <string name="update_no_connection">لا اتصال الآن.</string>
     <string name="update_no_space">لا مساحة كافية على هاتفك.</string>

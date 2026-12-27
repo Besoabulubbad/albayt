@@ -26,6 +26,9 @@ import kotlinx.coroutines.flow.asStateFlow
  * It makes no sound and no vibration, on its own channel «تحديثات البيت» so it can be turned off. A tap opens the
  * app, where the main page's line carries the update: it goes once the app is on screen, and is not shown while it
  * is, or to a person who does not allow notifications.
+ *
+ * One of its states has a channel of its own, «اكتمال تحديث البيت»: the update a person asked for is done, and the
+ * app stayed closed. That one comes up over the screen, still without a sound, since it is their way back ([done]).
  */
 internal class UpdateNotifications(private val context: Context) {
 
@@ -50,11 +53,30 @@ internal class UpdateNotifications(private val context: Context) {
         CHANNEL
     }
 
+    /** The channel of the notice that comes up over the screen, made the first time that notice is shown. */
+    private val doneChannel: String by lazy {
+        // High importance is what makes Android show it over the screen; without a sound or a vibration it is as
+        // quiet as the other.
+        val made = NotificationChannel(
+            DONE_CHANNEL,
+            context.getString(R.string.update_done_channel),
+            NotificationManager.IMPORTANCE_HIGH,
+        )
+        made.description = context.getString(R.string.update_done_channel_about)
+        made.setSound(null, null)
+        made.enableVibration(false)
+        manager.createNotificationChannel(made)
+        DONE_CHANNEL
+    }
+
     /**
-     * The version this process has said the app was updated to, while the app has not been on screen since and
-     * nothing else has taken the notice's place.
+     * What this process has said of an update that is done, while the app has not been on screen since and nothing
+     * else has taken the notice's place.
      */
-    private var saidDone: AppVersion? = null
+    private var saidDone: Done? = null
+
+    /** The app is now [version]; [over] the screen is how it was said, or in the shade alone. */
+    private class Done(val version: AppVersion, val over: Boolean)
 
     /** The app has the person's eyes: the line on the main page carries the update, and the notice goes. */
     @Synchronized
@@ -84,18 +106,26 @@ internal class UpdateNotifications(private val context: Context) {
      * The app was updated to [version]: said in the same place, since on some phones the app stays closed after
      * Android replaces it. A tap opens it. Not said while the app is on screen, where the person sees it.
      *
+     * [over] is for an update the person asked for a moment ago with «ثبّت»: it comes up over the screen, on its own
+     * channel, because the app they were in has closed under their hand. An update that came any other way is said
+     * in the shade alone, as everything else the update says.
+     *
      * It stays until the person taps it, swipes it away or opens the app; only a newer version found takes its
      * place ([show]). A check that finds nothing newer leaves it ([clear]).
      */
     @Synchronized
-    fun done(version: AppVersion) {
-        if (front.value || !allowed()) {
+    fun done(version: AppVersion, over: Boolean) {
+        val done = Done(version, over)
+        if (front.value || !allowed(done)) {
             manager.cancel(ID)
         } else {
-            saidDone = version
-            manager.notify(ID, doneNotice(version))
+            saidDone = done
+            manager.notify(ID, doneNotice(done))
         }
     }
+
+    /** Whether the notice of a finished update would come up now: the person lets it, by both of its channels. */
+    fun tellsDone(): Boolean = allowed() && on(DONE_CHANNEL)
 
     /**
      * Looks at the notice again, a moment after [done] said it. As Android replaces an app it takes every
@@ -105,15 +135,17 @@ internal class UpdateNotifications(private val context: Context) {
      */
     @Synchronized
     fun doneStill() {
-        val version = saidDone ?: return
-        if (front.value || !allowed()) return
-        if (manager.activeNotifications.none { it.id == ID }) manager.notify(ID, doneNotice(version))
+        val done = saidDone ?: return
+        if (front.value || !allowed(done)) return
+        if (manager.activeNotifications.none { it.id == ID }) manager.notify(ID, doneNotice(done))
     }
 
-    private fun doneNotice(version: AppVersion): Notification {
-        val text = context.getString(R.string.update_done_text, format.version(version.name))
-        return resting(R.string.update_done_title, text)
+    private fun doneNotice(done: Done): Notification {
+        val text = context.getString(R.string.update_done_text, format.version(done.version.name))
+        return resting(R.string.update_done_title, text, channel = if (done.over) doneChannel else channel)
             .addExtras(Bundle().apply { putBoolean(EXTRA_DONE, true) })
+            // In the place of anything said before, it still comes up: Android would otherwise take it for a change.
+            .setOnlyAlertOnce(!done.over)
             .build()
     }
 
@@ -135,9 +167,14 @@ internal class UpdateNotifications(private val context: Context) {
     private fun saysDone(): Boolean = saidDone != null ||
         manager.activeNotifications.any { it.id == ID && it.notification.extras.getBoolean(EXTRA_DONE) }
 
-    /** Whether the person lets the app notify, and has not turned this channel off. */
-    private fun allowed(): Boolean = manager.areNotificationsEnabled() &&
-        manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+    /** Whether the person lets the app notify, and has not turned «تحديثات البيت» off: that answers for them all. */
+    private fun allowed(): Boolean = manager.areNotificationsEnabled() && on(CHANNEL)
+
+    private fun allowed(done: Done): Boolean = if (done.over) tellsDone() else allowed()
+
+    /** Whether the person has not turned [channel] off; one that was never made is not off. */
+    private fun on(channel: String): Boolean =
+        manager.getNotificationChannel(channel)?.importance != NotificationManager.IMPORTANCE_NONE
 
     /** The notification for where the update stands. */
     fun of(found: UpdateState.Found): Notification = when (found) {
@@ -195,13 +232,18 @@ internal class UpdateNotifications(private val context: Context) {
      * A state that waits for the person: one line of [text], whole when the notification is opened out, and then
      * with what the version brings under it ([notes], as the release wrote them), when it says.
      */
-    private fun resting(title: Int, text: String, notes: String = ""): NotificationCompat.Builder = builder(title)
+    private fun resting(
+        title: Int,
+        text: String,
+        notes: String = "",
+        channel: String = this.channel,
+    ): NotificationCompat.Builder = builder(title, channel)
         .setContentText(text)
         .setStyle(NotificationCompat.BigTextStyle().bigText(if (notes.isBlank()) text else "$text\n${notes.trim()}"))
         .setAutoCancel(true)
 
     /** The app's mark and accent (design v10 N1); the system's icon where the app gives none. */
-    private fun builder(title: Int): NotificationCompat.Builder {
+    private fun builder(title: Int, channel: String = this.channel): NotificationCompat.Builder {
         val look = (context.applicationContext as? NotificationLookOwner)?.notificationLook
         return NotificationCompat.Builder(context, channel)
             .setSmallIcon(look?.smallIcon ?: android.R.drawable.stat_sys_download_done)
@@ -242,6 +284,7 @@ internal class UpdateNotifications(private val context: Context) {
         const val EXTRA_DONE = "app.albayt.update.done"
 
         private const val CHANNEL = "updates"
+        private const val DONE_CHANNEL = "updates-done"
 
         // Numbers of their own. Android tells two pending intents apart by these, not by what the intents carry:
         // with one number, the plain tap, «ثبّت» and any other notification that opens the app would share extras.

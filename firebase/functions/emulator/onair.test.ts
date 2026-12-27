@@ -261,6 +261,37 @@ test("a live has the question subjects as they are when it begins, and keeps the
   mac.take();
 });
 
+/** Whose microphone is open, as this phone is shown it. */
+const speaking = (seen: { view: { stage: { person: string; micOpen: boolean }[] } }) =>
+  seen.view.stage.filter((seat) => seat.micOpen).map((seat) => seat.person);
+
+test("the reciter's own microphone is his to close and to open, and whoever listens is shown it", async () => {
+  const { reciter, phones: [listener] } = await begun(NOW, [as("Member")]);
+  const his = [as("Reciter").id];
+  assert.deepEqual(speaking(await listener.see(NOW + SECOND)), his);
+  await settled();
+  mac.take();
+  // While he recites, with no break.
+  const closed = await reciter.ask("CloseMic", NOW + 2 * SECOND);
+  assert.equal(closed.view.phase, "Reciting");
+  assert.deepEqual(speaking(await listener.see(NOW + 2 * SECOND)), []);
+  await reciter.ask("OpenMic", NOW + 3 * SECOND);
+  assert.deepEqual(speaking(await listener.see(NOW + 3 * SECOND)), his);
+  // A break finds it closed, he may open it there, and play opens it.
+  await reciter.ask("StartBreak", NOW + 4 * SECOND);
+  assert.deepEqual(speaking(await listener.see(NOW + 4 * SECOND)), []);
+  await reciter.ask("OpenMic", NOW + 5 * SECOND);
+  assert.deepEqual(speaking(await listener.see(NOW + 5 * SECOND)), his);
+  await reciter.ask("CloseMic", NOW + 6 * SECOND);
+  await reciter.ask("Resume", NOW + 7 * SECOND);
+  assert.deepEqual(speaking(await listener.see(NOW + 7 * SECOND)), his);
+  // His leave came with his pass, so the voice server is asked for nothing about it in all of this.
+  await settled();
+  assert.deepEqual(acts(mac.take()).filter((kind) => kind !== "SetWord"), []);
+  assert.equal(await listener.no("CloseMic", NOW + 8 * SECOND), "NotOnTheStage");
+  await reciter.ask(END, NOW + 9 * SECOND);
+});
+
 test("a person of the stage speaks by the voice server's leave, and at play it is taken before anyone is told", async () => {
   const { live, reciter, phones: [speaker, moderator] } = await begun(NOW, [as("Member"), as("Moderator")]);
   await speaker.ask("RaiseHand", NOW + SECOND);
@@ -273,12 +304,12 @@ test("a person of the stage speaks by the voice server's leave, and at play it i
   // The microphone the voice server did not open is not said to be open.
   mac.answer = (order) => (order.kind === "GiveLeave" ? "NotDone" : "Done");
   assert.equal((await speaker.tries("OpenMic", NOW + 4 * SECOND)).error?.status, "UNAVAILABLE");
-  assert.equal((await speaker.see(NOW + 4 * SECOND)).view.stage.filter((seat) => seat.micOpen).length, 1);
+  assert.deepEqual(speaking(await speaker.see(NOW + 4 * SECOND)), [], "the reciter's own is closed by the break");
   await settled();
   assert.deepEqual(acts(mac.take()), ["GiveLeave", "TakeLeave"]);
   mac.answer = () => "Done";
   const open = await speaker.ask("OpenMic", NOW + 5 * SECOND);
-  assert.ok(open.view.stage.every((seat) => seat.micOpen));
+  assert.deepEqual(speaking(open), [speaker.who.id]);
   const given = mac.take();
   assert.deepEqual(acts(given), ["GiveLeave"]);
   // The order names them as the voice server does, and never by their account.
