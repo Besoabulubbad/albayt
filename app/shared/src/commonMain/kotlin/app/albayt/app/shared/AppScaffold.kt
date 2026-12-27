@@ -6,10 +6,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -25,6 +31,8 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.EntryProviderScope
@@ -55,6 +63,7 @@ import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.Dock
 import app.albayt.core.designsystem.component.DockLabels
 import app.albayt.core.designsystem.component.EmptyState
+import app.albayt.core.designsystem.component.KeyboardRoom
 import app.albayt.core.designsystem.component.LocalRoomAbovePage
 import app.albayt.core.designsystem.component.LocalStripAbovePage
 import app.albayt.core.designsystem.component.PageColumn
@@ -108,7 +117,10 @@ import kotlin.time.Instant
 @Composable
 internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance = Appearance.System) {
     val stack = rememberNavBackStack(appSavedStateConfiguration, HomeKey)
-    val navigator = remember(stack) { StackNavigator(stack) }
+    // A page that is left puts its keyboard away at once, and does not leave it to the next page to close: while the
+    // two change, the page that was left is still there with its field.
+    val focus = LocalFocusManager.current
+    val navigator = remember(stack, focus) { StackNavigator(stack, onLeft = focus::clearFocus) }
 
     // Each screen is counted as it comes to the front, by its name and the door it was reached through.
     val views = countedScreens(stack, appearance)
@@ -189,8 +201,12 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
             rememberSaveableStateHolderNavEntryDecorator(),
             rememberViewModelStoreNavEntryDecorator(),
             // Each page is put in its column, and the top of the screen is kept clear around it, so that a page may
-            // reach it.
-            remember { NavEntryDecorator { entry -> InItsPlace(entry.metadata) { entry.Content() } } },
+            // reach it. It ends above the keyboard while it holds a field, and only then ([KeyboardRoom]).
+            remember {
+                NavEntryDecorator { entry ->
+                    InItsPlace(entry.metadata) { KeyboardRoom(Modifier.fillMaxSize()) { entry.Content() } }
+                }
+            },
         ),
         entryProvider = entryProvider(fallback = { comingSoon(it, navigator) }) {
             // The radio's page opened from the radio's dock in the reader is reached through the dock, as from
@@ -214,10 +230,12 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
     val night = navigator.top is MoonPageKey && required == null
     ShellBars(night, reading, appearance)
     val ground = groundOf(reading, night)
-    // The shell owns the insets (detekt InsetsOnlyInOwners): every screen keeps clear of the system bars, and ends
-    // above the keyboard, so a search's results scroll clear of it. The sides and the bottom are kept clear here;
-    // the top is kept clear around each page ([UnderTheStatusBar]), so that a page may reach it.
-    Column(modifier.fillMaxSize().background(ground).windowInsetsPadding(WindowInsets.safeDrawing.only(BelowTheTop))) {
+    // The shell owns the insets (detekt InsetsOnlyInOwners): every screen keeps clear of the system bars. The sides and
+    // the bottom are kept clear here; the top is kept clear around each page ([UnderTheStatusBar]), so that a page may
+    // reach it. The keyboard is no part of this: it would squeeze every page on the screen, the one arrived at while
+    // it closes too. A page that is written on ends above it by itself.
+    val bars = WindowInsets.systemBars.union(WindowInsets.displayCutout)
+    Column(modifier.fillMaxSize().background(ground).windowInsetsPadding(bars.only(BelowTheTop))) {
         if (required != null) {
             val page = Modifier.weight(1f).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
             PageColumn(page) { RequiredUpdate(required, installing, updates::download, onInstall = install) }
@@ -235,12 +253,18 @@ internal fun AppScaffold(modifier: Modifier = Modifier, appearance: Appearance =
                 // What a net took and no screen answered is said here, over the page in front and above the dock,
                 // and counted as the shell's own problem: `app`, whatever page it stood over.
                 val analytics = koinInject<Analytics>()
-                UnansweredLine(onSaid = { cause -> analytics.problem(cause, ProblemPart.App) })
+                Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.ime)) {
+                    UnansweredLine(onSaid = { cause -> analytics.problem(cause, ProblemPart.App) })
+                }
             }
             // The dock of the sound that plays, on the main page and in that sound's own place, and nowhere else
             // (ADR 0051). On the Mushaf page the reader's own player bar takes this slot, or the radio's dock
-            // while the radio plays, which the reader draws itself: so no two ever stack.
-            SoundDock(navigator.top, navigator, stack, views)
+            // while the radio plays, which the reader draws itself: so no two ever stack. While the keyboard is up
+            // the dock stands on it: it is moved there, and takes no more of the pages' room than it always does.
+            val keyboard = WindowInsets.ime.exclude(bars)
+            Box(Modifier.offset { IntOffset(0, -keyboard.getBottom(this)) }) {
+                SoundDock(navigator.top, navigator, stack, views)
+            }
         }
     }
     // The shell's own sheets stand over the phone's bottom bar, as a page's do: where that bar has three buttons,

@@ -62,6 +62,7 @@ fun NameField(
     onDone: () -> Unit = {},
     focusRequester: FocusRequester? = null,
 ) {
+    IsWrittenOn()
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(Radius.pill)
     val interaction = remember { MutableInteractionSource() }
