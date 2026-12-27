@@ -48,12 +48,14 @@ import app.albayt.feature.dhikr.resources.live_bell_off
 import app.albayt.feature.dhikr.resources.live_bell_on
 import app.albayt.feature.dhikr.resources.live_blocked_text
 import app.albayt.feature.dhikr.resources.live_gone
+import app.albayt.feature.dhikr.resources.live_join
 import app.albayt.feature.dhikr.resources.live_kept_text
 import app.albayt.feature.dhikr.resources.live_kept_title
 import app.albayt.feature.dhikr.resources.live_leave_allow
 import app.albayt.feature.dhikr.resources.live_leave_later
 import app.albayt.feature.dhikr.resources.live_leave_text
 import app.albayt.feature.dhikr.resources.live_leave_title
+import app.albayt.feature.dhikr.resources.live_listen_later
 import app.albayt.feature.dhikr.resources.live_mine_next
 import app.albayt.feature.dhikr.resources.live_mine_none
 import app.albayt.feature.dhikr.resources.live_mine_open
@@ -64,7 +66,6 @@ import app.albayt.feature.dhikr.resources.live_needs_account
 import app.albayt.feature.dhikr.resources.live_new
 import app.albayt.feature.dhikr.resources.live_next
 import app.albayt.feature.dhikr.resources.live_next_one
-import app.albayt.feature.dhikr.resources.live_no_way_in
 import app.albayt.feature.dhikr.resources.live_none_text
 import app.albayt.feature.dhikr.resources.live_none_title
 import app.albayt.feature.dhikr.resources.live_not_kept
@@ -104,9 +105,9 @@ import org.jetbrains.compose.resources.stringResource
  *
  * And, whatever the schedule says:
  *
- * - **The live's card has no way in yet.** «استمع» and «انضم للبث» lead to the live's sound and its own screen,
- *   which come with the next pieces: a button that leads nowhere is not drawn, and the card says «الاستماع والدخول
- *   قريبًا» in their place.
+ * - **The live's card has one way in.** «انضم للبث» opens the live's own page. «استمع» leads to the live's sound,
+ *   which comes with the next piece: a button that leads nowhere is not drawn, and the card says so in a line
+ *   under its button.
  * - **«ذكّرني»** is the card's button for the next live and the bell of a row for the others; a row is its bell's
  *   switch, whole. The choice shown is the service's. A choice on its way holds the card's button still. It is
  *   offered to someone signed in: a visitor's card and rows have none, and a card under the part says why.
@@ -231,7 +232,7 @@ private fun KnownPart(
                 onAir = stringResource(Res.string.live_now),
                 still = still,
             )
-            part.onAir.forEach { live -> OnAirCard(live, format) }
+            part.onAir.forEach { live -> OnAirCard(live, format, onIntent) }
             if (next != null) {
                 SectionHeader(stringResource(Res.string.live_next), link = all, onLink = openAll)
                 RowList { ComingRow(next, part, format, onIntent, mayNotify, reminds = reminds) }
@@ -294,9 +295,13 @@ private fun KnownPart(
 @Composable
 private fun PlainHeader(title: String) = SectionHeader(title, Modifier.heightIn(min = Size.tapTarget))
 
-/** The card of a live on air (W2), with no way in yet. */
+/**
+ * The card of a live on air (W2). «انضم للبث» opens the live's own page, which enters it. «استمع» plays the live's
+ * sound in place, and the sound is not built: a button that leads nowhere is not drawn, and a line under the
+ * card's button says that listening from here comes later.
+ */
 @Composable
-internal fun OnAirCard(live: LiveOnAir, format: AppFormatter) {
+internal fun OnAirCard(live: LiveOnAir, format: AppFormatter, onIntent: (ScheduleIntent) -> Unit) {
     LiveCard(
         reciter = reciterLine(live.reciter, format),
         title = live.title,
@@ -304,7 +309,8 @@ internal fun OnAirCard(live: LiveOnAir, format: AppFormatter) {
         line = announcedLine(live.announced, format),
         listeners = format.number(live.listeners),
         listenersSaid = listenersSaid(live.listeners, format),
-        note = stringResource(Res.string.live_no_way_in),
+        join = LiveAct(stringResource(Res.string.live_join), { onIntent(ScheduleIntent.Join(live.id)) }),
+        note = stringResource(Res.string.live_listen_later),
     )
 }
 

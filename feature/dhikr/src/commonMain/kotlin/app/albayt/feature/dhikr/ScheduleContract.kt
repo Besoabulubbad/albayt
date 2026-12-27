@@ -180,6 +180,9 @@ sealed interface ScheduleIntent : UiIntent {
 
     /** A press on a live the person set: its page, where it is changed or taken off the schedule. */
     data class OpenMine(val live: LiveId) : ScheduleIntent
+
+    /** «انضم للبث», on the card of a live on air: the live's own page, which enters it. */
+    data class Join(val live: LiveId) : ScheduleIntent
 }
 
 sealed interface ScheduleEffect : UiEffect {
@@ -199,4 +202,7 @@ sealed interface ScheduleEffect : UiEffect {
 
     /** Open the page where a live is set, or with [live] the page of one the person set. */
     data class OpenPlan(val live: LiveId?) : ScheduleEffect
+
+    /** Open the page of a live on air, which enters it. */
+    data class OpenLive(val live: LiveId) : ScheduleEffect
 }

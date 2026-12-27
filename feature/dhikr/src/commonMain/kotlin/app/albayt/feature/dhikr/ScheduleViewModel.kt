@@ -124,6 +124,7 @@ class ScheduleViewModel(
             ScheduleIntent.OpenNews -> sendEffect(ScheduleEffect.OpenNews)
             ScheduleIntent.NewLive -> if (currentState.viewer.recites) sendEffect(ScheduleEffect.OpenPlan(null))
             is ScheduleIntent.OpenMine -> sendEffect(ScheduleEffect.OpenPlan(intent.live))
+            is ScheduleIntent.Join -> sendEffect(ScheduleEffect.OpenLive(intent.live))
         }
     }
 

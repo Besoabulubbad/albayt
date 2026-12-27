@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.albayt.core.analytics.ScreenName
+import app.albayt.core.navigation.LiveKey
 import app.albayt.core.navigation.LivePlanKey
 import app.albayt.core.navigation.LiveScheduleKey
 import app.albayt.core.navigation.MushafKey
@@ -78,6 +79,7 @@ private fun ScheduleEffects(lives: ScheduleViewModel, navigator: Navigator, noti
             ScheduleEffect.OpenSignIn -> navigator.goTo(SignInKey)
             ScheduleEffect.OpenNews -> navigator.goTo(SettingsAccountNewsKey)
             is ScheduleEffect.OpenPlan -> navigator.goTo(LivePlanKey(effect.live?.value))
+            is ScheduleEffect.OpenLive -> navigator.goTo(LiveKey(effect.live.value))
         }
     }
     // Whenever the phone's answer about notifications changes, the seam reads the leave again: a phone that now

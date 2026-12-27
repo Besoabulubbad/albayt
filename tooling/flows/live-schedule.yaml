@@ -104,7 +104,8 @@ tags:
 - back
 
 # The scripted live goes on air, by itself, while the page is in front (W2): its card, who recites, how many
-# listen, what was announced, and no button, since nothing can be heard or entered yet.
+# listen, what was announced, and its one way in. «استمع» is not drawn: nothing can be heard yet, and the card says
+# so. Entering is live-listen.yaml's to drive.
 - extendedWaitUntil:
     visible: "مباشر الآن"
     timeout: 180000
@@ -112,9 +113,9 @@ tags:
 - assertVisible: "تلاوة المساء"
 - assertVisible: "القارئ: .*أحمد.*"
 - assertVisible: "الحزب ٣"
-- assertVisible: "الاستماع والدخول قريبًا"
+- assertVisible: "الاستماع من هنا يأتي في إصدار قادم."
 - assertNotVisible: "استمع"
-- assertNotVisible: "انضم للبث"
+- assertVisible: "انضم للبث"
 - assertVisible: "القادم"
 - assertVisible: "تلاوة الفجر"
 - takeScreenshot: shots/live-on-air
