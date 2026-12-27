@@ -27,6 +27,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -118,9 +119,9 @@ sealed interface RowTrailing {
     data class Level(val fraction: Float, val wide: Boolean = false, val stop: Action? = null) : RowTrailing
 
     /**
-     * How loud a voice is now, 0 to 1, in the bar of a level (the board's S2). [level] is read while drawing and
-     * nowhere else, so a voice that moves composes nothing. With less motion asked for, the bar is whole while there
-     * is a voice and does not move. Decorative: the row's words say what it is.
+     * How loud a voice is now, 0 to 1 as it was measured, in the bar of a level (the board's S2). The bar smooths it
+     * itself ([easedVoice]) and reads it where it draws, so a voice that moves composes nothing. With less motion
+     * asked for, the bar is whole while there is a voice and does not move. Decorative: the row's words say what it is.
      */
     class Voice(val level: () -> Float) : RowTrailing
 
@@ -312,10 +313,11 @@ private fun LevelEnd(level: RowTrailing.Level) {
 private fun VoiceEnd(voice: RowTrailing.Voice) {
     val (track, fill) = AppTheme.colors.surface2 to AppTheme.colors.accent
     val still = LocalReducedMotion.current
-    Canvas(Modifier.size(BoardMeasure.voiceBar, BoardMeasure.levelBar)) {
+    val shown = easedVoice(voice.level)
+    Canvas(Modifier.size(BoardMeasure.voiceBar, BoardMeasure.levelBar).graphicsLayer()) {
         val round = CornerRadius(size.height / 2)
         drawRoundRect(track, cornerRadius = round)
-        val level = voice.level().coerceIn(0f, 1f)
+        val level = shown()
         if (level <= 0f) return@Canvas
         // Never narrower than it is tall: a quiet voice is a dot at the start.
         val width = if (still) size.width else maxOf(size.width * level, size.height)

@@ -307,7 +307,7 @@ Built 26 December 2026, after the owner's first real sign-in: `House` on Firebas
 
 - **What the person sees meanwhile,** on a phone that is not told, is what it last knew. Someone just made a «مشرف أول» has no row «الأدوار» until they leave the app and come back, or open it again; then the tag and the row are there, with no sign-out. A phone that is told has both within the moment the word takes to arrive, with the app open or closed.
 - **Someone whose role was taken** still sees the row. Their next press is refused by the service, in the rules' reason; because that no shows the phone's role is out of date, the service is asked who the person is now before the answer is given, so the role, the tag and the row change with it and the page closes.
-- **An owner named by the service's list** (the server only makes an owner) is raised at their next start or return: the tag «مالك», «إدارة البيت» and the record arrive together, with no sign-out, and the record's line for it says the service wrote it.
+- **An owner named by the service's list** (the server only makes an owner) is raised at their next start or return: the tag «مشرف عام», «إدارة البيت» and the record arrive together, with no sign-out, and the record's line for it says the service wrote it.
 - **The service itself never waits:** a person whose role was taken is refused at their very next request, whatever their phone or their pass still says.
 
 **The record** is an owner's, asked for at a sign-in, at each start and return, with the list of everyone (so each time «إدارة البيت» opens or comes back to the front), and after every role this phone gave or took. A change someone else made is its first line at the owner's next asking, not within a second.
@@ -526,17 +526,17 @@ For the owner, with the early version that carries this. Each line is one thing 
 7. **Turn off Wi-Fi and mobile data and open حسابي.** Your name and number are still there. Try to change the name: it says «تعذّر الحفظ ، لا اتصال الآن.» Turn the connection back on and press «أعد المحاولة».
 8. **Press خروج, then «خروج» in the question.** حسابي is a visitor's again, with the row «دخول».
 9. **Sign in again with the same Google account.** No name is asked for: the same name, the same picture and the same number are there.
-10. **If your address is on the owners' list:** the tag «مالك» is beside your name, «ما نحفظه عنك» says «لا نعدّ استخدامك ، لأن لك دورًا في البيت.», and «احذف حسابي» is not shown under خروج. If the tag is not there, close the app and open it once more.
+10. **If your address is on the owners' list:** the tag «مشرف عام» is beside your name, «ما نحفظه عنك» says «لا نعدّ استخدامك ، لأن لك دورًا في البيت.», and «احذف حسابي» is not shown under خروج. If the tag is not there, close the app and open it once more.
 11. **«احذف حسابي»,** with a Google account that is not an owner's: sign in, note the number, press «احذف حسابي» under خروج, read the question, press «احذف حسابي». حسابي is a visitor's. Sign in again with the same Google account: a name is asked for again, and the number is a new one.
 12. **Turn «النسخ المبكرة» off while signed out.** The chip says «حسابي» again and nothing offers a sign-in.
 
 **As the top owner** (your address is first on the owners' list), with the early version that carries the owner's page. The function `house` as it is deployed today is enough for every step; deployed again with this change it also sends the pictures of the record's people and what is open, neither of which a page draws yet.
 
-13. **Open the app.** If you were signed in before the list named you, you need not sign out: close the app completely and open it, or leave it and come back. حسابي shows the tag «مالك» beside your name.
+13. **Open the app.** If you were signed in before the list named you, you need not sign out: close the app completely and open it, or leave it and come back. حسابي shows the tag «مشرف عام» beside your name.
 14. **Open الإعدادات.** A row stands on top, with a shield: «إدارة البيت», «الأدوار ، سجل التغييرات». Press it.
 15. **«إدارة البيت»** has two rows. «الحسابات والأدوار» says how many accounts there are («حساب واحد» while you are alone). «سجل التغييرات» says «آخر تغيير اليوم», or the day you first signed in.
-16. **Press «سجل التغييرات».** Its first line is yours: «صار المالك الأول: » and your name, with «من قِبل: الخادم» and the day under it. Nobody gave you that role in the app: the service did, from your list.
-17. **Press «الحسابات والأدوار».** You are listed, with «مالك», your full name from Google and your address. Press your own row: the page shows your role in a card, with nothing to choose and no «أزل الملكية».
+16. **Press «سجل التغييرات».** Its first line is yours: «صار المشرف العام الأول: » and your name, with «من قِبل: الخادم» and the day under it. Nobody gave you that role in the app: the service did, from your list.
+17. **Press «الحسابات والأدوار».** You are listed, with «مشرف عام», your full name from Google and your address. Press your own row: the page shows your role in a card, with nothing to choose and no «أزل الإشراف العام».
 
 **A role, with a second Google account.** It needs a second phone, or the same phone signed out and in again. The second address must be on Google's list of test users (the step "Keep it in testing" of [the real project](../research/accounts-on-firebase-emulator.md#the-owners-steps)), or Google refuses it.
 
@@ -640,7 +640,7 @@ Since 27 December 2026 (the owner, after the first real live: a listener should 
 - **Whose.** Every other voice whose sound arrives, and this phone's own microphone **while it is sent**: nothing of it while it is closed, muted, without leave or not taken by the voice server.
 - **Read from the sounds themselves,** on Android: each voice's samples as the phone is about to play them, and its own microphone's as the phone gives them, before the library's cleaning. Their root mean square over 40 ms, in decibels: 0 at 50 under the loudest a sample can be, 1 at 10 under it (**proposed**; `loudnessOf`). Nothing of the sound is kept, and nothing of it is changed. LiveKit's own `audioLevel` was not taken: it is the voice server's word of who speaks, which comes about every four tenths of a second, too seldom to follow a voice.
 - **Its rate and its delay:** twenty-five times a second, each over the last 40 ms. What is seen is therefore at most 40 ms behind what is handed to the phone's speaker. Measured on an emulator, 27 December 2026: 24 a second, 41 ms apart in the middle and 43 in nineteen of twenty; a voice that began on the Mac was in the levels 70 to 160 ms later, the voice server and the library's own buffer among them.
-- **A page draws it eased** (`eased`, `VoiceEase`; the same piece for the listener's page and the reciter's): nine tenths of the way up in 120 ms, half of the way down in a quarter of a second, so that a long note holds and a breath does not flicker. A change too small to see (under a fortieth) is no change, so a page with no voice in it is not drawn again.
+- **It is given as it was measured, and what draws it smooths it** (`easedVoice` in the design system, inside each of its pieces): nine tenths of the way up in 120 ms, half of the way down in a quarter of a second, so that a long note holds and a breath does not flicker. A change too small to see (under a fortieth) is no change, so a page with no voice in it is not drawn again. What is *decided* from the levels (who speaks in a break) goes by the measured ones: smoothed, a cough lasts as long as a word.
 - **A live's pages** read it as `LiveSound.levels`, with this phone's own apart (`own`).
 
 ### The microphone before a room

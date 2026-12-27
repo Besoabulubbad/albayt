@@ -1,94 +1,130 @@
-<picture>
-  <img src="docs/face/hero.webp" alt="البيت: a lit door that opens on the printed page of the Quran, under tonight's moon. The Quran and its remembrance, in a quiet house.">
-</picture>
+<img src="docs/face/open.webp" alt="The Mushaf, open at its first two pages: سورة الفاتحة and the beginning of سورة البقرة.">
+
+# البيت
 
 <div dir="rtl">
 
-**«البيت» بيت هادئ للقرآن والذكر.** صفحة المصحف كما طُبعت ، وبحث يجد كل موضع في القرآن ، وتلاوة تُضاء معها الآية ، وإذاعة يسمع فيها الجميع اللحظة نفسها ، وبث مباشر يُبنى الآن ليجتمع الناس على تلاوة واحدة. غير ربحي ، بلا إعلانات ، والقرآن مصدره الوحيد.
+**منصة غير ربحية للقرآن الكريم ، بالعربية أولًا.** مصحف يُقرأ كما طُبع ، ومحرك بحث في نصه يعمل على الهاتف بلا اتصال ، وإذاعة ، وبث مباشر يُبنى الآن ليجتمع الناس فيه على تلاوة واحدة. بلا إعلانات ، ولا يُطلب حساب للقراءة.
 
-**[نزّل البيت لأندرويد](https://github.com/Besoabulubbad/albayt/releases/latest)** ، [أين وصلنا وما بقي](STATUS.md) ، [صفحات البيت](https://besoabulubbad.github.io/albayt/)
+[نزّله لأندرويد](https://github.com/Besoabulubbad/albayt/releases/latest) ، [أين وصل العمل](STATUS.md) ، [صفحات البيت](https://besoabulubbad.github.io/albayt/)
 
 </div>
 
-**Albayt** (البيت, "the house") is a calm, non-profit home for the Quran, in Arabic. The printed page, a search that misses nothing, a recitation that lights the ayah as it is read, a radio where everyone hears the same moment, and, being built now, a live room where people gather around one recitation. No ads, and the Quran is its only source.
+**Albayt** (البيت, "the house") is a non-profit platform for the Quran, in Arabic first. It is four things: the Mushaf as it was printed, a search engine over its text that runs on the phone with no connection, a radio, and a live room, being built now, where people gather around one recitation. It carries no advertising, and reading asks for no account.
 
-**[Download for Android](https://github.com/Besoabulubbad/albayt/releases/latest)** (it updates itself), **[where it stands and what is left](STATUS.md)**, **[the plan](docs/plan.md)**. The iPhone app is built from the same code and comes later.
+[Download for Android](https://github.com/Besoabulubbad/albayt/releases/latest) | [Where the work stands](STATUS.md) | [The plan](docs/plan.md)
 
-<br>
+## Whom it serves
 
-<img src="docs/face/quran.webp" alt="قُرآن: search results, the page while an ayah is recited, and the index of surahs.">
+| | What they come for | What it gives them |
+|---|---|---|
+| **A reader** | The page they know, at any hour | The printed Madinah Mushaf, kept on the phone, with a recitation that lights the ayah as it is read |
+| **A student, a researcher** | Every place of a word, with none missing | A search by the written word, by its forms or by its root, answered in whole ayahs; notes, bookmarks and collections of their own |
+| **A reciter** | A gathering, without a studio | A live begun from their own phone, on their own Mushaf page |
+| **Those who listen** | To be around one recitation, wherever they are | The voice, and the ayah being recited, on every phone at the same moment |
 
-- **The page as it was printed:** مصحف المدينة, the 1405H print, all 604 pages, with full screen, your own reading settings and offline fonts.
-- **A search over the whole Quran:** by word, by its forms, or by its root, with every result shown as whole ayahs in their printed shape.
-- **Listening:** the ayah being recited is lit and the page turns with it; speed, repeat, a sleep timer, and surahs kept on the phone.
-- **Your own shelf:** bookmarks, notes and collections, on your phone.
-
-<br>
-
-<img src="docs/face/dhikr.webp" alt="ذِكر: the radio on air; and the live, being built: the page of whoever listens and the page of the reciter.">
-
-- **A Quran radio with one present moment.** Whoever opens it hears what everyone else hears now, and can follow it on the page.
-- **The live, being built now.** One recites, and everyone else hears nobody but the reciter and follows ayah by ayah. In the breaks they talk, ask about an ayah, and raise a hand to speak. Nothing is recorded, and the chat is deleted when the live ends. It works today between phones in one house; no published version has it yet.
-
-<br>
-
-<img src="docs/face/moon.webp" alt="القمر: the moon with the sun, tonight's moon, and the month night by night.">
-
-- **Tonight's moon,** worked out on your phone and held to published tables: its night of the month, its rise and set, the next crescent, where to look for it now, and reminders for the nights you choose.
-
-<br>
-
-## What it is for the community
+## The Quran engine
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/face/people-dark.webp">
-  <img src="docs/face/people.webp" alt="A non-profit house, open to everyone. The Quran alone; no ads; no account to read, search or listen; no points and no streaks; what you read is yours alone; its code is published.">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/face/ayah-038-029-dark.webp">
+  <img src="docs/face/ayah-038-029.webp" alt="سورة ص ، الآية ٢٩">
 </picture>
+
+The engine is the core of the work. It is one library in shared code that holds the text, the printed page and the forms of every word, and answers questions about them.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/face/engine-dark.webp">
+  <img src="docs/face/engine.webp" alt="How the engine is made. Sources: the Tanzil text, the printed page of the 1405H Mushaf, roots and word forms. Build: checked by checksum, each word matched across all the sources, known slips repaired and written down. On the phone: one read-only database inside the app, an index in memory, no server and no connection. Answer: a word as written, with what is joined to it, in every form, or by root; whole ayahs with the words lit, in the printed letters. Beside it, a second implementation written from the same rules: the two must agree over the whole Quran, or the change is not merged.">
+</picture>
+
+- **It runs on the phone.** What a person searches for never leaves it, it works with no connection, and one more reader adds no cost.
+- **Its rules come first.** They are [written down](docs/specs/search-rules.md), and the code follows them.
+- **It is proven, not sampled.** Every change is run over the whole Quran against a second implementation written from the same rules.
+- **It shows an ayah as it was printed,** in the page's own letters, and always whole.
+
+## The live
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/face/ayah-007-204-dark.webp">
+  <img src="docs/face/ayah-007-204.webp" alt="سورة الأعراف ، الآية ٢٠٤">
+</picture>
+
+One recites, and only the reciter is heard. The others follow on their own phones, ayah by ayah, and speak in the breaks.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/face/room-dark.webp">
+  <img src="docs/face/room.webp" alt="How the live is made. The reciter's phone sends the voice to a voice server, LiveKit on our own machine, which carries it to the phones of those who listen and keeps none of it. All the phones ask the service, which holds accounts, roles, the schedule and the state of the live, and are told the state. The service tells the voice server who may speak. One set of rules in shared code runs on the phones and in the service.">
+</picture>
+
+- **Who may speak is held by the server.** The service decides it and the voice server keeps to it, so a changed app that goes on sending is not heard.
+- **Nothing is recorded,** and what is written in a live is deleted with it.
+- **The voice server is ours to run,** on open software, with no fee for each minute or each listener.
+- **Where it stands:** it is used today between phones in one house, and no published version has it yet. Raising a hand, questions about an ayah, the conversation and the moderator's tools are being built.
+
+## Ease
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/face/ayah-054-017-dark.webp">
+  <img src="docs/face/ayah-054-017.webp" alt="سورة القمر ، الآية ١٧">
+</picture>
+
+- **Light on the phone:** a small file that opens at once on an ordinary phone, and works offline once the pages are on it.
+- **For every hand and eye:** from the smallest phone to a tablet, with text up to twice its size, and a clear name on everything for a screen reader.
+- **Nothing in the way:** no advertising, no feed, no points, and no reproach for a day away.
+
+## How it is run
 
 | | |
 |---|---|
-| **The Quran alone** | Every verse comes from the Quran's own text, whole and in its printed shape. No hadith, tafsir or person is cited as an authority. |
-| **Nothing to buy, nothing to win** | No ads, no feed, no points, no streaks, and no guilt for a day missed. |
-| **No account to read** | Reading, searching, listening and the radio need no account. Reading and searching need no connection. |
-| **What you read is yours** | Bookmarks and notes stay on your phone. Anonymous counts of which parts are used help us improve; they hold no name and nothing about what you read, and one switch turns them off ([what we keep](https://besoabulubbad.github.io/albayt/en/privacy/)). |
-| **Open to be checked** | The code is published, so that anyone can see the app does what it says. |
-
-<br>
-
-<img src="docs/face/proof.webp" alt="Accuracy before everything: the search is proven on all 6,236 ayahs, the drawing of all 604 pages is checked before every version, each of 1,642 roots finds all of its words and nothing else, and more than 10,000 automatic checks all pass or the version does not go out.">
-
-How each of these is checked is in [the testing strategy](docs/testing/README.md). **A wrong verse, a cut verse or a wrong reference comes before everything else:** report it with the [*Quran content error* form](https://github.com/Besoabulubbad/albayt/issues/new/choose).
-
-<br>
-
-## Where we are
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/face/path-dark.webp">
-  <img src="docs/face/path.webp" alt="Pieces of the plan that are done, on 27 December 2026: the moon 8 of 8; the Mushaf, search and listening 12 of 15; the radio 11 of 14; the shelf and study 3 of 11; the live 8 of 18, with 3 more under way.">
-</picture>
-
-**Now:** the live, whole, inside one house. **Then, in order:** the recitation followed by itself, the iPhone, widgets and the stores, and «دراسة». **[STATUS.md](STATUS.md)** has the whole path and what each step waits for.
+| **Model** | Non-profit. Nothing is sold in it, and no data is sold from it |
+| **Cost** | Kept low by the design itself: the Mushaf, the search and the moon run on the phone, the radio's moment is worked out from the clock, and the service holds accounts and lives alone |
+| **Reaching people** | A signed file for Android that updates itself, offered first to those who choose early versions and then to everyone. Google Play is next; the iPhone app is built from the same code |
+| **Data** | Anonymous counts of which parts are used, with one switch that turns them off. Never what is read, and never who reads it ([what is kept, and for how long](https://besoabulubbad.github.io/albayt/en/privacy/)) |
+| **Decisions** | Each is [written with its reasons](docs/adr/README.md). The documents come first, and the code follows them |
+| **Licence** | Source-available, [PolyForm Strict 1.0.0](LICENSE). Anyone may read the code and run it for a non-commercial purpose; any other use begins with a word to the project ([USING.md](USING.md)) |
 
 ## How it is built
 
-One Kotlin Multiplatform codebase with one shared Compose Multiplatform interface, for Android and iPhone. The documents are the source of truth and the code follows them.
-
-| To understand | Read |
+| Layer | With |
 |---|---|
-| Where it stands, and the path to the finish | [STATUS.md](STATUS.md), and [what each version brought](CHANGELOG.md) |
-| Why it is built this way | [The plan](docs/plan.md) and [the decisions](docs/adr/README.md) |
-| How it is put together | [Architecture](docs/architecture/overview.md), [the modules](docs/architecture/modules.md), [the tools](docs/tech-stack.md) |
-| How it looks and speaks | [The design](design/v10/README.md), [copy and accessibility](docs/guides/copy-and-accessibility.md) |
-| What "finished" means | [The quality bar](docs/guides/quality-bar.md) and [the testing strategy](docs/testing/README.md) |
-| The rules for people and AI agents alike | [CLAUDE.md](CLAUDE.md) |
+| Shared code | Kotlin Multiplatform: the engine, the live's rules and every screen, once for Android and iPhone |
+| Interface | Compose Multiplatform, over a design system generated from the design's own tokens |
+| Data | SQLDelight. The Quran is a database built and verified as the app is compiled |
+| Sound | Media3 on Android, AVFoundation on iPhone |
+| The live's voice | LiveKit, on a server of our own |
+| The service | Firebase: Authentication, Firestore and Functions. The live's rules there are the app's own, compiled from the same Kotlin |
+| Quality | Unit and property tests, a picture of every screen in every state, journeys through the real app, and scripted runs on devices before a version is offered |
 
-## Taking part
+Read further: [the architecture](docs/architecture/overview.md), [the modules](docs/architecture/modules.md), [the tools and their versions](docs/tech-stack.md), [the testing strategy](docs/testing/README.md), [the design](design/v10/README.md), [the rules of working here](CLAUDE.md).
 
-- **Try it** and [tell us what is wrong or unclear](https://github.com/Besoabulubbad/albayt/issues/new/choose).
-- **Offer a change:** [CONTRIBUTING.md](CONTRIBUTING.md) says how.
-- **Use the work elsewhere:** ask first. The code is source-available under [PolyForm Strict 1.0.0](LICENSE): anyone may read it and run it for a non-commercial purpose; changing it, publishing a copy or building on it needs the project's word ([USING.md](USING.md)).
+## Where it stands
 
-The Quran's text, the fonts, the page layout, the recitations, the map of the moon and the libraries belong to others and keep their own terms: [THIRD_PARTY.md](THIRD_PARTY.md).
+| Part | State |
+|---|---|
+| The Mushaf, the search, listening | Published |
+| Bookmarks, notes and collections | Published |
+| The radio | Published |
+| The moon | Published |
+| Accounts and roles | On trial, in early versions |
+| The live | Being built; used in one house |
+| The app following the reciter by itself | Being tried |
+| The iPhone app | Built from the same code; not published |
+| Google Play | Being prepared |
 
-<sub>The pictures are the app's own screens. The names, the titles and the number of listeners in the live's are examples.</sub>
+[STATUS.md](STATUS.md) has the whole path from here, in order, and what each step waits for.
+
+## Who is needed
+
+- **Reciters,** for the live, and for short recordings that show how well the app follows a voice.
+- **Readers who know the text.** A wrong letter, a cut ayah or a wrong reference comes before everything else: [tell us](https://github.com/Besoabulubbad/albayt/issues/new/choose).
+- **People with an Android phone,** to try early versions and say what is unclear.
+- **Those who keep the Mushaf's letters, its page and the studies of its words,** to work with their written leave.
+- **Developers:** [CONTRIBUTING.md](CONTRIBUTING.md).
+
+The Quran's text, its fonts and page, the recitations, the map of the moon and the libraries belong to others and keep their own terms: [THIRD_PARTY.md](THIRD_PARTY.md).
+
+<div dir="rtl">
+
+نسأل الله أن يتقبّله ، وأن ينفع به.
+
+</div>

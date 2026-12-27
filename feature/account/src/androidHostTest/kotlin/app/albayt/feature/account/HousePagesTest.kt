@@ -128,7 +128,14 @@ class HousePagesTest {
         compose.setContent { AppTheme { AccountsScreen(state, { sent += it }) } }
         compose.waitForIdle()
         // For an owner: the list's title, its chips, the address, and a hidden one said with the account's number.
-        listOf("الحسابات", "الكل", "ملّاك", "مشرفون", "قرّاء", "أعضاء").forEach { assertEquals(1, saying(it), it) }
+        listOf(
+            "الحسابات",
+            "الكل",
+            "مشرفون عامّون",
+            "مشرفون",
+            "قرّاء",
+            "أعضاء",
+        ).forEach { assertEquals(1, saying(it), it) }
         compose.onNode(hasText("خالد") and button).assert(hasText("خالد العمر")).assert(hasText("khalid@example.org"))
         compose.onNode(hasText("ليلى") and button).assert(hasText("بريد مخفي ، ٤٨٢١٧٧٣٠"))
         compose.onNode(hasText("خالد") and button).assertHeightIsAtLeast(ACCOUNT_ROW).performClick()
@@ -140,13 +147,13 @@ class HousePagesTest {
         compose.waitForIdle()
         assertEquals(1, saying("الأدوار"))
         assertEquals(1, saying("ابحث بالاسم أو رقم الحساب ، أو البريد كاملًا."))
-        listOf("الحسابات", "الكل", "ملّاك").forEach { assertEquals(0, saying(it), it) }
+        listOf("الحسابات", "الكل", "مشرفون عامّون").forEach { assertEquals(0, saying(it), it) }
         assertEquals(0, saying("@", whole = false), "no address")
         assertEquals(0, saying("بريد مخفي", whole = false), "and nothing says that one is hidden")
         compose.onNode(hasText("خالد") and button).assert(hasText("خالد العمر"))
         // An owner, found: said with the role's tag and the full name, and not to be opened.
         assertEquals(0, compose.onAllNodes(hasText("فاطمة") and button).fetchSemanticsNodes().size)
-        compose.onNodeWithText("فاطمة").assert(hasText("مالك")).assert(hasText("فاطمة الزهراء")).performClick()
+        compose.onNodeWithText("فاطمة").assert(hasText("مشرف عام")).assert(hasText("فاطمة الزهراء")).performClick()
         assertEquals(1, sent.size, "a press on it asks for nothing")
     }
 
@@ -232,14 +239,14 @@ class HousePagesTest {
             RoleQuestion(HouseRole.SeniorModerator, HouseRole.Member) to
                 "يزول عن هذا الحساب إعطاء الأدوار وأدوات المشرف فورًا ، حتى في بث يجري الآن. ويبقى الحساب بلا دور.",
             RoleQuestion(HouseRole.Owner, HouseRole.Member) to
-                "يزول عن هذا الحساب كل ما للمالك فورًا ، حتى في بث يجري الآن ، ويبقى بلا دور. " +
-                "والملكية لا تُعطى إلا من الخادم.",
+                "يزول عن هذا الحساب كل ما للمشرف العام فورًا ، حتى في بث يجري الآن ، ويبقى بلا دور. " +
+                "والإشراف العام لا يُعطى إلا من الخادم.",
         )
         val titles = mapOf(
             HouseRole.Moderator to "دور المشرف",
             HouseRole.Reciter to "دور القارئ",
             HouseRole.SeniorModerator to "دور المشرف الأول",
-            HouseRole.Owner to "الملكية",
+            HouseRole.Owner to "الإشراف العام",
         )
         for ((asking, said) in words) {
             question = asking
@@ -278,11 +285,11 @@ class HousePagesTest {
             RoleRefusal.NotYourOwn to "لا أحد يغيّر دوره بنفسه.",
             RoleRefusal.GivesNothing to "ليس لك دور يعطي الأدوار ويزيلها.",
             RoleRefusal.NeedsAccount to "لم يعد هذا الحساب موجودًا.",
-            RoleRefusal.TopOwnerStays to "المالك الأول لا يُزال.",
-            RoleRefusal.OnlyTheServer to "الملّاك يُسمَّون على الخادم ، لا من التطبيق.",
-            RoleRefusal.OnlyTheTopOwner to "المالك الأول وحده يزيل الملكية.",
-            RoleRefusal.AnOwnerBecomesAMember to "إزالة الملكية تترك الحساب بلا دور ، لا غير.",
-            RoleRefusal.OnlyAnOwner to "دور المشرف الأول يعطيه المالك ويزيله ، لا غيره.",
+            RoleRefusal.TopOwnerStays to "المشرف العام الأول لا يُزال.",
+            RoleRefusal.OnlyTheServer to "المشرف العام يُسمّى على الخادم ، لا من التطبيق.",
+            RoleRefusal.OnlyTheTopOwner to "المشرف العام الأول وحده يزيل الإشراف العام.",
+            RoleRefusal.AnOwnerBecomesAMember to "إزالة الإشراف العام تترك الحساب بلا دور ، لا غير.",
+            RoleRefusal.OnlyAnOwner to "دور المشرف الأول يعطيه المشرف العام ويزيله ، لا غيره.",
             RoleRefusal.AlreadySo to "لهذا الحساب هذا الدور الآن.",
         )
         // Every reason but the one that is a fault of the app, which is said as a failure.
@@ -312,17 +319,17 @@ class HousePagesTest {
         compose.setContent { AppTheme { PersonScreen(state, { sent += it }) } }
         compose.waitForIdle()
         assertEquals(0, compose.onAllNodes(option).fetchSemanticsNodes().size)
-        assertEquals(1, saying("يفعل كل شيء في إدارة البيت. الملّاك يُسمَّون على الخادم ، لا من التطبيق."))
-        assertEquals(1, saying("يرى هذا الزر المالك الأول وحده."))
-        compose.onNode(hasText("أزل الملكية") and button).performClick()
+        assertEquals(1, saying("يفعل كل شيء في إدارة البيت. يُسمّى على الخادم ، لا من التطبيق."))
+        assertEquals(1, saying("يرى هذا الزر المشرف العام الأول وحده."))
+        compose.onNode(hasText("أزل الإشراف العام") and button).performClick()
         assertEquals(listOf<PersonIntent>(PersonIntent.AskRemoveOwnership), sent)
 
         // As another owner sees the same page: no button, and no line about it.
         state = PersonUiState(body = PersonBody.Shown(fatima.copy(removesOwnership = false)))
         compose.waitForIdle()
-        assertEquals(0, saying("أزل الملكية"))
-        assertEquals(0, saying("يرى هذا الزر المالك الأول وحده."))
-        assertEquals(1, saying("يفعل كل شيء في إدارة البيت. الملّاك يُسمَّون على الخادم ، لا من التطبيق."))
+        assertEquals(0, saying("أزل الإشراف العام"))
+        assertEquals(0, saying("يرى هذا الزر المشرف العام الأول وحده."))
+        assertEquals(1, saying("يفعل كل شيء في إدارة البيت. يُسمّى على الخادم ، لا من التطبيق."))
     }
 
     // ---- O5
@@ -373,9 +380,9 @@ class HousePagesTest {
             "أُعطي دور القارئ بدل دور المشرف إلى: ${isolated("ليلى")}" to
                 "من قِبل: ${isolated("أبو يوسف")} ، أمس ، ٧:٠٥ م",
             "أُزيل دور القارئ عن: ${isolated("حساب محذوف")}" to "من قِبل: ${isolated("ليلى")} ، ٢١ ديسمبر",
-            "أُزيلت الملكية عن: ${isolated("أبو يوسف")}" to "من قِبل: ${isolated("حساب محذوف")} ، ٢ مارس ٢٠٢٥",
-            "أُعطيت الملكية إلى: ${isolated("ليلى")}" to "من قِبل: ${isolated("حساب بلا اسم")} ، ١ مارس ٢٠٢٥",
-            "صار المالك الأول: ${isolated("أبو يوسف")}" to "من قِبل: ${isolated("الخادم")} ، ١ فبراير ٢٠٢٥",
+            "أُزيل الإشراف العام عن: ${isolated("أبو يوسف")}" to "من قِبل: ${isolated("حساب محذوف")} ، ٢ مارس ٢٠٢٥",
+            "أُعطي الإشراف العام إلى: ${isolated("ليلى")}" to "من قِبل: ${isolated("حساب بلا اسم")} ، ١ مارس ٢٠٢٥",
+            "صار المشرف العام الأول: ${isolated("أبو يوسف")}" to "من قِبل: ${isolated("الخادم")} ، ١ فبراير ٢٠٢٥",
         )
         for ((what, who) in lines) {
             compose.onNodeWithText(what).assert(hasText(who))

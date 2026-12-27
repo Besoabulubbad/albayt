@@ -48,12 +48,11 @@ class StagePerson(val name: String, val picture: Int? = null)
  * overlap by 8; then [more] («+٤») in a circle of its own when the stage holds more. It is at least 48 high and
  * keeps 16 from the screen's sides, with 10 under it.
  *
- * - **[heard]:** the speaker's ring, and the four bars of a sound after the line, while the speaker is heard. A
- *   stage nobody is heard on (the reciter is away) has neither.
+ * - **[voice]:** how the speaker's voice stands. While they are heard, their ring and the four bars of a sound after
+ *   the line, both living with its loudness where it is given; a stage nobody is heard on has neither, and a reciter
+ *   who is away is faded.
  * - **[mic]:** the mark of the speaker's microphone on their circle (the board's `.mc`), where it is worth saying: a
  *   reciter who closed his own while he recites.
- * - **[loudness]:** how loud the speaker's voice is as it is heard (0 to 1): the ring and the bars live with it.
- *   Without it they stand as the board draws them.
  * - **[quiet]:** the others are drawn muted (`.avs.mt`): "during the recitation only the reciter is heard" (L3a).
  * - **[compact]** (`.stg.two`; L4b, with the keyboard up): one outlined pill, 44 high, with no line under the name.
  * - **From large text (150%)** the others go under the speaker, in from the start by the speaker's circle and its
@@ -70,14 +69,14 @@ fun StageStrip(
     said: String,
     modifier: Modifier = Modifier,
     more: String? = null,
-    heard: Boolean = true,
+    voice: PersonVoice = PersonVoice.Heard(),
     quiet: Boolean = false,
     compact: Boolean = false,
     mic: PersonMic? = null,
-    loudness: (() -> Float)? = null,
     onOpen: (() -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
+    val heard = voice as? PersonVoice.Heard
     val under = !compact && LocalDensity.current.fontScale >= TextScales.large
     val shape = RoundedCornerShape(if (compact) Radius.pill else Radius.option)
     val frame = if (compact) {
@@ -109,9 +108,8 @@ fun StageStrip(
                 Modifier.padding(if (compact) Space.s2 else Space.s4),
                 speaker.picture,
                 if (compact) PersonCircleSize.Small else PersonCircleSize.Medium,
-                speaking = heard,
+                voice = voice,
                 mic = mic,
-                loudness = loudness,
             )
             Column(Modifier.weight(1f)) {
                 BasicText(
@@ -126,11 +124,11 @@ fun StageStrip(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         BasicText(line, style = AppTheme.text.meta.copy(color = colors.textMuted))
-                        if (heard) OnAirBars(loudness = loudness)
+                        if (heard != null) OnAirBars(loudness = heard.loudness)
                     }
                 }
             }
-            if (compact && heard) OnAirBars(loudness = loudness)
+            if (compact && heard != null) OnAirBars(loudness = heard.loudness)
             if (!under) StageOthers(others, more, quiet)
         }
         if (under) StageOthers(others, more, quiet, Modifier.padding(start = STRIP_UNDER))
@@ -172,9 +170,8 @@ private fun StageOthers(others: List<StagePerson>, more: String?, quiet: Boolean
 
 /**
  * A person in the grid of the stage: who they are, their [role] where they hold one, how their microphone stands
- * ([mic], with [micSaid] as a screen reader hears it: «الميكروفون مفتوح», «الميكروفون مغلق»), and whether they are
- * the one heard now ([speaking]), with how loud ([loudness]). With [onClick] the person can be acted on from here
- * (M5).
+ * ([mic], with [micSaid] as a screen reader hears it: «الميكروفون مفتوح», «الميكروفون مغلق»), and how their voice
+ * stands now ([voice]). With [onClick] the person can be acted on from here (M5).
  */
 @Immutable
 class StageSeat(
@@ -182,8 +179,7 @@ class StageSeat(
     val mic: PersonMic,
     val micSaid: String,
     val role: PersonRole? = null,
-    val speaking: Boolean = false,
-    val loudness: (() -> Float)? = null,
+    val voice: PersonVoice = PersonVoice.Still,
     val onClick: (() -> Unit)? = null,
 )
 
@@ -193,23 +189,28 @@ class StageSeat(
  * word for everyone who holds it; a person with no role keeps the line's room, so the rows stay level. The one who
  * is heard has the ring.
  *
+ * [five]: five in a row, as the reciter's room draws them (`.sg.five`; S5), with circles of 40 and the names alone
+ * under them: the circle says the role to a screen reader. From large text (150%) it is three again.
+ *
  * A screen reader hears each person as one thing: the name, the role, and the microphone as their state. A person
  * who can be acted on is a button, at least 48 to touch.
  */
 @Composable
-fun StageGrid(seats: List<StageSeat>, modifier: Modifier = Modifier) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s14)) {
-        seats.chunked(GRID_COLUMNS).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.s6)) {
-                row.forEach { seat -> StageCell(seat, Modifier.weight(1f)) }
-                repeat(GRID_COLUMNS - row.size) { Box(Modifier.weight(1f)) }
+fun StageGrid(seats: List<StageSeat>, modifier: Modifier = Modifier, five: Boolean = false) {
+    val close = five && LocalDensity.current.fontScale < TextScales.large
+    val columns = if (close) GRID_COLUMNS_CLOSE else GRID_COLUMNS
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (close) Space.s10 else Space.s14)) {
+        seats.chunked(columns).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(if (close) Space.s2 else Space.s6)) {
+                row.forEach { seat -> StageCell(seat, close, Modifier.weight(1f)) }
+                repeat(columns - row.size) { Box(Modifier.weight(1f)) }
             }
         }
     }
 }
 
 @Composable
-private fun StageCell(seat: StageSeat, modifier: Modifier) {
+private fun StageCell(seat: StageSeat, close: Boolean, modifier: Modifier) {
     val colors = AppTheme.colors
     Column(
         modifier = modifier,
@@ -218,14 +219,14 @@ private fun StageCell(seat: StageSeat, modifier: Modifier) {
     ) {
         PersonCircle(
             name = seat.person.name,
-            // The ring and the mark are drawn outside the circle's own size.
-            modifier = Modifier.padding(Space.s4),
+            // The ring and the mark are drawn outside the circle's own size. A circle of 40 that can be pressed has 48
+            // of room, and one that cannot takes as much, so that the names under them stand in one line.
+            modifier = if (close && seat.onClick == null) Modifier.padding(Space.s8) else Modifier.padding(Space.s4),
             picture = seat.person.picture,
-            size = PersonCircleSize.Large,
-            speaking = seat.speaking,
+            size = if (close) PersonCircleSize.Medium else PersonCircleSize.Large,
+            voice = seat.voice,
             mic = seat.mic,
             said = PersonSaid(seat.role, seat.micSaid),
-            loudness = seat.loudness,
             onClick = seat.onClick,
         )
         // The circle has said the name and the role: the words under it are for the eye.
@@ -236,11 +237,13 @@ private fun StageCell(seat: StageSeat, modifier: Modifier) {
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            BasicText(
-                seat.role?.let { stringResource(it.word) }.orEmpty(),
-                style = AppTheme.text.caption.copy(color = colors.textMuted, textAlign = TextAlign.Center),
-                maxLines = 1,
-            )
+            if (!close) {
+                BasicText(
+                    seat.role?.let { stringResource(it.word) }.orEmpty(),
+                    style = AppTheme.text.caption.copy(color = colors.textMuted, textAlign = TextAlign.Center),
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
@@ -262,3 +265,6 @@ private const val MORE_DIGITS = 11f
 
 /** `.sg`: three in a row. */
 private const val GRID_COLUMNS = 3
+
+/** `.sg.five`. */
+private const val GRID_COLUMNS_CLOSE = 5

@@ -14,6 +14,7 @@ import app.albayt.core.live.Ayah
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.LiveNumbers
 import app.albayt.core.live.LiveView
+import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.PlaceAsk
 import app.albayt.core.live.Portion
@@ -27,10 +28,12 @@ import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.ReaderPage
 import app.albayt.core.realtime.Answer
+import app.albayt.core.realtime.Face
 import app.albayt.core.realtime.LiveLink
 import app.albayt.core.realtime.Lives
 import app.albayt.core.realtime.Schedule
 import app.albayt.core.realtime.ScheduleState
+import app.albayt.core.realtime.SeenLive
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SessionState
 import app.albayt.core.ui.ScreenState
@@ -38,6 +41,8 @@ import app.albayt.core.ui.ScreenViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
@@ -104,6 +109,13 @@ class ReciteViewModel(
     val microphoneBefore: Flow<Float?> =
         sound.microphoneBefore.map { level -> level?.let(::aboveTheRoom) }.distinctUntilChanged()
 
+    /** What the phone was last told of whose a voice is, with what the rules say of who is heard. */
+    private val room = MutableStateFlow(VoicesOfRoom())
+
+    /** Who is heard now and how loud, for the room's circles: drawn where it is read, and no part of the state. */
+    internal val heard: Flow<VoicesHeard> = combine(sound.levels, room) { levels, now -> now.heard(levels.voices) }
+        .distinctUntilChanged().asHeard()
+
     private var numbers = LiveNumbers()
     private var entering: Job? = null
     private var asking: Job? = null
@@ -136,6 +148,10 @@ class ReciteViewModel(
     private val beingHeard = BeingHeard({ launch(work = it) }, ::redraw, ::sendEffect)
     private val silence = Silence({ launch(work = it) }, ::redraw)
     private var someoneCame = false
+
+    /** The people the live names, and when it was last sent anew, by the phone's own clock. */
+    private var faces: Map<PersonId, Face> = emptyMap()
+    private var seenAt: Instant = clock.now()
     private val going = GoingTo(live, lives, { launch(work = it) }, ::redraw) { say(ReciteSaid.NotDone(it)) }
     private var opening: MicrophoneOpening? = null
     private var microphone: Job? = null
@@ -163,7 +179,12 @@ class ReciteViewModel(
     @Suppress("CyclomaticComplexMethod") // one line for each thing the page asks: the list is the point
     override fun handle(intent: ReciteIntent) {
         when (intent) {
-            ReciteIntent.Back -> if (currentState.live == null) sendEffect(ReciteEffect.Back) else askEnd()
+            ReciteIntent.Back -> when {
+                currentState.live == null -> sendEffect(ReciteEffect.Back)
+                // The room is a place of the page he reads from: the way back is to it.
+                currentState.place != BreakPlace.Page -> setState { copy(place = BreakPlace.Page) }
+                else -> askEnd()
+            }
             ReciteIntent.Begin -> begin()
             ReciteIntent.Return -> enter()
             ReciteIntent.StartBreak -> ask(StateAsk.StartBreak)
@@ -177,6 +198,16 @@ class ReciteViewModel(
             ReciteIntent.LetGo -> press(null)
             ReciteIntent.HereIAm -> pressed()?.let(::isAt)
             ReciteIntent.ShowIt -> pressed()?.let { ayah -> ask(PlaceAsk.ShowAyah(ayah)) { willShow(ayah) } }
+            is ReciteIntent.GoTo -> goTo(intent.place)
+            // Somebody who took their hand back, or was answered by another, has no request left: nothing is said.
+            is ReciteIntent.Accept -> ask(StageAsk.Accept(intent.person), soAlready = Refusal.NoSuchRequest)
+            is ReciteIntent.Decline -> ask(StageAsk.Decline(intent.person), soAlready = Refusal.NoSuchRequest)
+            is ReciteIntent.OpenPerson -> open(intent.person)
+            ReciteIntent.ClosePerson -> setState { copy(about = null) }
+            ReciteIntent.Mute -> about { StageAsk.Mute(it) }
+            ReciteIntent.TakeDown -> about { StageAsk.TakeDown(it) }
+            ReciteIntent.AskRemove -> setState { copy(about = about?.copy(removing = true)) }
+            ReciteIntent.Remove -> about { StageAsk.Remove(it) }
             ReciteIntent.Microphone -> turnTheMicrophone()
             ReciteIntent.TryToBeHeard -> tryToBeHeard()
             ReciteIntent.AskEnd -> askEnd()
@@ -285,8 +316,8 @@ class ReciteViewModel(
     private fun linked(link: LiveLink) {
         when (link) {
             LiveLink.Out, is LiveLink.Joining -> Unit
-            is LiveLink.In -> if (link.seen.view.id == live) seen(link.seen.view, returning = false)
-            is LiveLink.Returning -> if (link.seen.view.id == live) seen(link.seen.view, returning = true)
+            is LiveLink.In -> if (link.seen.view.id == live) seen(link.seen, returning = false)
+            is LiveLink.Returning -> if (link.seen.view.id == live) seen(link.seen, returning = true)
             is LiveLink.Lost -> if (link.live == live) lost(link.cause)
         }
     }
@@ -298,8 +329,12 @@ class ReciteViewModel(
         setState { copy(page = page, sheet = null, said = null) }
     }
 
-    private fun seen(view: LiveView, returning: Boolean) {
+    private fun seen(seen: SeenLive, returning: Boolean) {
+        val view = seen.view
         val was = currentState.live
+        faces = seen.faces
+        if (this.view?.revision != view.revision) seenAt = clock.now()
+        room.value = VoicesOfRoom(seen.voices, view.phase, view.reciter)
         numbers = view.numbers
         this.view = view
         this.returning = returning
@@ -316,7 +351,11 @@ class ReciteViewModel(
                 if (was?.phase != view.phase) ownMicrophoneIn(view, entered = was == null)
                 if (currentState.portion == null) launch { portion(view.portion) }
                 view.place?.let(::readPlace)
-                if (view.phase != Phase.Reciting) press(null)
+                if (view.phase == Phase.Reciting) setState { copy(place = BreakPlace.Page) } else press(null)
+                // Whoever left the stage, or a recitation that goes on, leaves nothing to be done about them.
+                if (view.phase == Phase.Reciting || view.stage.none { it.person == currentState.about?.person }) {
+                    setState { copy(about = null) }
+                }
                 heard()
                 if (was?.returning == true && !returning) {
                     say(ReciteSaid.Returned(view.phase != Phase.Reciting))
@@ -341,6 +380,7 @@ class ReciteViewModel(
         going.over()
         beingHeard.now(Heard.InBreak, reciting = false)
         silence.recites(false)
+        room.value = VoicesOfRoom()
         sound.leave()
     }
 
@@ -378,6 +418,9 @@ class ReciteViewModel(
             heardNow = beingHeard.heardNow,
             silent = silence.noticed,
             someoneCame = someoneCame,
+            stage = view.onStage(faces),
+            seats = view.numbers.stageSeats,
+            requests = view.asking(faces, clock.now() - seenAt),
             returning = returning,
         )
         setState { copy(page = RecitePage.OnAir(on)) }
@@ -578,8 +621,30 @@ class ReciteViewModel(
 
     // What he asks of the live.
 
-    /** Asks [ask] of the live, one at a time; [done] is what follows when it was granted. */
-    private fun ask(ask: Ask, done: () -> Unit = {}) {
+    // The room of a break.
+
+    private fun goTo(place: BreakPlace) {
+        if (currentState.live?.reciting == false) setState { copy(place = place) }
+    }
+
+    private fun open(person: PersonId) {
+        val on = currentState.live ?: return
+        if (!on.reciting && on.stage.any { it.id == person && !it.isReciter }) {
+            setState { copy(about = AboutPerson(person), said = null) }
+        }
+    }
+
+    /** One of the three acts about the person whose sheet is open, which closes once it was done. */
+    private fun about(act: (PersonId) -> Ask) {
+        val person = currentState.about?.person ?: return
+        ask(act(person), soAlready = Refusal.NotOnTheStage) { setState { copy(about = null) } }
+    }
+
+    /**
+     * Asks [ask] of the live, one at a time; [done] is what follows when it was granted, or when the rules refuse it
+     * because it is so already: [soAlready] is what they call that here.
+     */
+    private fun ask(ask: Ask, soAlready: Refusal = Refusal.AlreadySo, done: () -> Unit = {}) {
         if (currentState.live == null || asking?.isActive == true) return
         setState { copy(busy = true, said = null) }
         asking = launch {
@@ -588,7 +653,11 @@ class ReciteViewModel(
             when (answer) {
                 is Answer.Done -> done()
                 // Asked for what is so already: the press arrived twice, or someone else did it first.
-                is Answer.Refused -> if (answer.why == Refusal.AlreadySo) done() else say(ReciteSaid.NotDone(null))
+                is Answer.Refused -> if (answer.why == Refusal.AlreadySo || answer.why == soAlready) {
+                    done()
+                } else {
+                    say(ReciteSaid.NotDone(null))
+                }
                 is Answer.Failed -> say(ReciteSaid.NotDone(Problem.of(answer.cause)))
             }
         }

@@ -92,7 +92,7 @@ sealed interface PersonIntent : UiIntent {
     /** A press on one of the roles. */
     data class Choose(val role: Role) : PersonIntent
 
-    /** «أزل الملكية». */
+    /** «أزل الإشراف العام». */
     data object AskRemoveOwnership : PersonIntent
 
     /** The question's answer; yes again after a failure is «أعد المحاولة». */

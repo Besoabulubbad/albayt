@@ -49,8 +49,9 @@ done
 
 # The rule the app itself goes by (WayBack in core:update), so that the end can be held against it.
 if (( sdk >= 37 )); then
+    # Android 17 may take the screen back that it has just opened (shell.md): then the notice is the way back.
     expected=opens
-    echo "On this Android it should be open again by itself, if it is in front as the install ends."
+    echo "On this Android it should be open again by itself, if it is in front as the install ends, or its notice should come up."
 elif (( sdk <= 28 )); then
     expected=opens
     echo "On this Android the new version should open itself again."
@@ -146,12 +147,14 @@ handle() {
                 front=app
             fi ;;
         wm_create_activity | am_create_activity)
-            # An app's icon starts it with FLAG_ACTIVITY_RESET_TASK_IF_NEEDED; nothing else here does.
+            # An app's icon starts it with FLAG_ACTIVITY_RESET_TASK_IF_NEEDED; nothing else here does. The flags are
+            # the eighth thing the line says. Up to Android 16 they are its last; Android 17 says after them who
+            # started it, and read as the last they were no number: an app opened by hand was called open by itself.
             if [[ "$body" == *"$app/"* ]]; then
-                local flags="${body##*,}"
-                flags="${flags%]*}"
+                local flags
+                flags="$(cut -d, -f8 <<< "$body" | tr -cd '0-9')"
                 by_icon=false
-                [[ "$flags" =~ ^[0-9]+$ ]] && (( flags & 0x200000 )) && by_icon=true
+                [[ -n "$flags" ]] && (( flags & 0x200000 )) && by_icon=true
             fi ;;
         wm_pause_activity | am_pause_activity)
             # The person leaves it, or another screen comes over it. Android's own pause, a moment before it ends
@@ -284,6 +287,16 @@ if [[ -n "$channel" ]]; then
     fi
 fi
 
+# Samsung may show a notice in a way of its own, a small one at the top («edge lighting»), and Android's journal then
+# says nothing of it. The phone's own log does, in a line that names the app.
+if [[ -n "$posted" && -z "$over" ]]; then
+    lit="$(phone "logcat -d -v epoch -T $posted -e 'EdgeLightingManager.*showForNotification.*packageName = $app'" | grep -m1 'isHeadUp=true')"
+    if [[ -n "$lit" ]]; then
+        over="$(awk '{ print $1 }' <<< "$lit")"
+        say "$over" "The notice came up at the top of the screen, in Samsung's own small way."
+    fi
+fi
+
 # The verdict, in one sentence.
 if [[ -z "$new" ]]; then
     echo "VERDICT: the update did not go through: Android ended البيت, and it is still $before."
@@ -312,5 +325,7 @@ esac
 if (( sdk >= 37 )) && [[ $left == other ]]; then
     if $allowed; then expected=notice; else expected=closed; fi
 fi
+# And one it had opened again and then taken back has its notice.
+if (( sdk >= 37 )) && [[ $found == notice ]] && $allowed; then expected=notice; fi
 if [[ $found == "$expected" ]]; then judged="as this phone should"; else judged="NOT as this phone should"; fi
 echo "VERDICT, from $before to $new: $what, $judged."

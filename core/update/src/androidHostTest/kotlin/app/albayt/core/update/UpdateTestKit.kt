@@ -1,6 +1,7 @@
 package app.albayt.core.update
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.Notification
 import android.content.ComponentName
 import android.content.Context
@@ -18,6 +19,7 @@ import app.albayt.core.platform.LastCheck
 import app.albayt.core.platform.UpdateState
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowAppTask
 
 /** A published version: «٠٫١٫١», 8.4 MB, as the design's examples are shaped. */
 internal fun testRelease(code: Int = 1001, lowestAllowed: Int = 0) = AppRelease(
@@ -102,6 +104,23 @@ internal fun Context.launchesScreen() {
         screen,
         IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) },
     )
+}
+
+/** «ثبّت» was pressed and the app installed its own update: Android keeps which app installed it. */
+internal fun Context.installedByItself() {
+    shadowOf(packageManager).setInstallSourceInfo(packageName, packageName, packageName)
+}
+
+/** What Android says of the app's own screens: [screens] in one task of it, or no task at all with null. */
+internal fun Context.hasScreens(screens: Int?) {
+    val tasks = listOfNotNull(
+        screens?.let {
+            ShadowAppTask.newInstance().also { task ->
+                shadowOf(task).setTaskInfo(ActivityManager.RecentTaskInfo().apply { numActivities = it })
+            }
+        },
+    )
+    shadowOf(getSystemService(ActivityManager::class.java)).setAppTasks(tasks)
 }
 
 internal fun Notification.title(): String? = extras.getString(Notification.EXTRA_TITLE)

@@ -47,11 +47,11 @@ When a token changes in the design, it is changed in the stylesheet by hand. Not
 | I2 | قُرآن: the Mushaf's page as printed; search by word, form or root; a recitation with the recited ayah lit; bookmarks, notes, collections | `README.md`, "What it does"; the plan, "What is sent today" (each is sent, so each is built). **Left out:** the README's "study of an ayah", which is not built (the plan: `ayah_action` "all but `study`") |
 | I3 | ذِكر: a Quran radio where everyone hears the same moment | ADR 0052; `README.md` |
 | I4 | القمر: tonight's moon, its night, rise and set, worked out by the phone | [moon.md](screens/moon.md): "Every number is computed on the phone" |
-| I5 | The Quran is its only source; reading, listening and the radio need no account | `README.md`, "Principles"; ADR 0054, "Consequences" |
+| I5 | Reading, listening and the radio need no account (that the Quran is the only source left the page on 27 December 2026, by the owner's word: it stays a rule of the work, and is not a thing the pages say) | `README.md`, "Principles"; ADR 0054, "Consequences" |
 | I6 | Handed out today as a file for Android from the releases, and updates itself; the iPhone app is not published yet | `README.md` ("the stores and the iPhone app come later"); ADR 0010, ADR 0041 |
 | I7 | The code is public so that anyone can read it and check | `USING.md` |
 | I8 | Accounts: signing in with a Google account is on trial today, for a person who turned on «النسخ المبكرة» | [account.md](screens/account.md), "Who is offered the way in"; `account_sign_in_trial`, whose words these are |
-| I9 | A live room where a reciter recites: planned, not built | `README.md`, "What it does" ("Planned: a live room"); [screens/live.md](screens/live.md) (no page of the app begins a live yet) |
+| I9 | A live room where one recites and the rest follow ayah by ayah: being built, and in no published version | `STATUS.md`; [screens/live.md](screens/live.md) (a live runs today only in a build made for one house, ADR 0059) |
 | I10 | The link «الإصدارات» leads to the newest version for everyone | It is GitHub's `releases/latest`, which passes over a version marked as a pre-release, and every early version is one ([release.md](../guides/release.md)). Asked of GitHub on 26 December 2026: the repository is public, and `latest` was 0.14.1 while 0.15.0 and 0.16.0 were pre-releases |
 
 ### Privacy: who runs it (`who`)

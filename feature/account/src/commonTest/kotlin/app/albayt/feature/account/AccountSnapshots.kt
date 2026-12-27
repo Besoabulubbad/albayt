@@ -94,6 +94,8 @@ internal val accountSnapshots = listOf(
     },
     // The file is here: the row says what becomes of the app after the install, by what the phone's Android does.
     SnapshotCase("settings_ready") { ToInstall(AfterInstall.OpensAgain) },
+    // Android 17's, the longest of the five.
+    SnapshotCase("settings_ready_opens_or_notice", fullMatrix = true) { ToInstall(AfterInstall.OpensOrNotice) },
     SnapshotCase("settings_ready_notice") { ToInstall(AfterInstall.NoticeOpens) },
     SnapshotCase("settings_ready_closed", fullMatrix = true) { ToInstall(AfterInstall.StaysClosed) },
     // From «ثبّت» until Android's installer is done: the row says so, with the ring where the button was.

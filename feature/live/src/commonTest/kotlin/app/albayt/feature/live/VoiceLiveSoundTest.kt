@@ -86,11 +86,10 @@ class VoiceLiveSoundTest {
         assertEquals(1f, seen.own)
         assertEquals(setOf(me, reciter), seen.voices.keys)
 
+        // As they are measured and no other way: what draws them smooths them.
         sound.closeMicrophone()
         voice.sounds()
-        advanceTimeBy(100.milliseconds)
-        assertTrue(seen.own in 0.1f..0.9f, "it goes down and does not vanish: ${seen.own}")
-        advanceTimeBy(3.seconds)
+        runCurrent()
         assertEquals(SoundLevels(), seen)
 
         looking.cancel()
@@ -99,7 +98,7 @@ class VoiceLiveSoundTest {
     }
 
     @Test
-    fun the_checks_microphone_is_eased_as_the_voices_are_and_ends_with_the_joining() = runAppTest { dispatchers ->
+    fun the_checks_microphone_is_given_as_it_was_measured_and_ends_with_the_joining() = runAppTest { dispatchers ->
         val sound = sound(dispatchers)
         runCurrent()
         assertFalse(voice.isChecked, "no check looks")
@@ -110,7 +109,7 @@ class VoiceLiveSoundTest {
         assertEquals(listOf<Float?>(0f), seen)
         voice.microphone.value = 1f
         runCurrent()
-        assertTrue(seen.last()!! in 0.4f..0.7f, "it rises in steps: $seen")
+        assertEquals(listOf<Float?>(0f, 1f), seen, "what draws it smooths it")
 
         voice.joinsWithLeave = true
         joining(sound)
@@ -444,7 +443,7 @@ class VoiceLiveSoundTest {
 }
 
 /** The door a test answers for: it gives a pass of its own word each time, unless told what to answer. */
-private class Door : VoiceDoor {
+internal class Door : VoiceDoor {
     override val state = MutableStateFlow<PassState>(PassState.None)
     val asked = mutableListOf<VoiceRoom>()
     val given = mutableListOf<VoicePass>()
@@ -477,7 +476,7 @@ private class PassesNotTaken(private val voice: FakeVoice, var times: Int) : Voi
 }
 
 /** The app's engine, of which only its being emptied is asked here. */
-private class Emptied : AudioEngine {
+internal class Emptied : AudioEngine {
     var stops = 0
     override suspend fun load(url: String, title: String) = Unit
     override suspend fun play() = Unit

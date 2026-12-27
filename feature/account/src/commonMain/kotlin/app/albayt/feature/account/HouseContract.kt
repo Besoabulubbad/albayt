@@ -32,8 +32,8 @@ sealed interface PersonName {
     data object Deleted : PersonName
 
     /**
-     * Nobody: the service itself, which names an owner from its own list and writes so in the record («الملّاك
-     * يُسمَّون على الخادم ، لا من التطبيق»). It stands only where a line says who gave.
+     * Nobody: the service itself, which names an owner from its own list and writes so in the record («المشرف العام
+     * يُسمّى على الخادم ، لا من التطبيق»). It stands only where a line says who gave.
      */
     data object TheService : PersonName
 }

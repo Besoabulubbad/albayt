@@ -90,7 +90,7 @@ How the two are published is in [release.md](release.md).
 ## The documents
 
 - A change of behaviour still starts in its document, in the same change: the spec, the ADR, the screens page.
-- **The main page's progress picture is drawn again with each version:** the numbers and the date of the panel `path` in `tooling/face/face.html`, from `STATUS.md`'s "At a glance", then `tooling/face/make.sh`.
+- **The main page (`README.md`) is read again with each version:** its table "Where it stands" follows `STATUS.md`. Its pictures change only when what they draw does (`tooling/face/make.sh`; [for whom the work is](copy-and-accessibility.md#for-whom-the-work-is)).
 - **`STATUS.md` is updated with each version,** not with each change: what the version brought, and what is owed. It keeps the newest version only; earlier ones are in `CHANGELOG.md`, so the page a session reads first stays short (it had grown to 10,000 words by 25 December 2026).
 - **A helper reads [the brief](helper-brief.md),** not the rule book.
 - The plan changes when the order of work changes.

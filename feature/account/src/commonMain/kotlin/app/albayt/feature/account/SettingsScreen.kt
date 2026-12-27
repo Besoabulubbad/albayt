@@ -67,6 +67,8 @@ import app.albayt.feature.account.resources.settings_update
 import app.albayt.feature.account.resources.update_after_closed
 import app.albayt.feature.account.resources.update_after_notice
 import app.albayt.feature.account.resources.update_after_opens
+import app.albayt.feature.account.resources.update_after_opens_or_icon
+import app.albayt.feature.account.resources.update_after_opens_or_notice
 import app.albayt.feature.account.resources.update_available
 import app.albayt.feature.account.resources.update_bad_file
 import app.albayt.feature.account.resources.update_brings
@@ -382,6 +384,8 @@ private fun FoundRow(
 private fun AfterInstall.line(): String = stringResource(
     when (this) {
         AfterInstall.OpensAgain -> Res.string.update_after_opens
+        AfterInstall.OpensOrNotice -> Res.string.update_after_opens_or_notice
+        AfterInstall.OpensOrStays -> Res.string.update_after_opens_or_icon
         AfterInstall.NoticeOpens -> Res.string.update_after_notice
         AfterInstall.StaysClosed -> Res.string.update_after_closed
     },

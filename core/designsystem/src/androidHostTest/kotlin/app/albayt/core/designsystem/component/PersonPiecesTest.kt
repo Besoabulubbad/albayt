@@ -103,9 +103,9 @@ class PersonPiecesTest {
     fun a_circle_is_32_40_or_52_across_whatever_it_shows_and_whatever_the_text_size() {
         var size by mutableStateOf(PersonCircleSize.Small)
         var picture by mutableStateOf<Int?>(null)
-        var speaking by mutableStateOf(false)
+        var voice by mutableStateOf<PersonVoice>(PersonVoice.Still)
         var mic by mutableStateOf<PersonMic?>(null)
-        show { PersonCircle(SALMA, Modifier.testTag(CIRCLE), picture, size, speaking = speaking, mic = mic) }
+        show { PersonCircle(SALMA, Modifier.testTag(CIRCLE), picture, size, voice = voice, mic = mic) }
         fun circle() = compose.onNodeWithTag(CIRCLE).place()
 
         mapOf(PersonCircleSize.Small to SMALL, PersonCircleSize.Medium to MEDIUM, PersonCircleSize.Large to LARGE)
@@ -121,18 +121,18 @@ class PersonPiecesTest {
                 }
                 scale = 1f
                 // The ring and the microphone's mark stand outside the circle and take no room of their own.
-                speaking = true
+                voice = PersonVoice.Heard { 1f }
                 mic = PersonMic.Open
                 assertEquals(across, circle().width, HAIR, "$which, speaking, with the mark")
                 assertEquals(across, circle().height, HAIR)
-                speaking = false
+                voice = PersonVoice.Still
                 mic = null
             }
     }
 
     @Test
     fun a_circle_beside_words_that_name_the_person_tells_a_screen_reader_nothing() {
-        show { PersonCircle(SALMA, Modifier.testTag(CIRCLE), speaking = true, mic = PersonMic.Closed) }
+        show { PersonCircle(SALMA, Modifier.testTag(CIRCLE), voice = PersonVoice.Heard(), mic = PersonMic.Closed) }
         compose.onAllNodes(hasText(LETTER)).assertCountEquals(0)
         val node = compose.onNodeWithTag(CIRCLE).fetchSemanticsNode()
         assertEquals(null, node.config.getOrNull(SemanticsProperties.ContentDescription))
@@ -144,7 +144,7 @@ class PersonPiecesTest {
     fun a_circle_that_stands_alone_says_the_name_the_role_and_the_state() {
         var said by mutableStateOf(PersonSaid(PersonRole.Reciter, RECITING))
         var picture by mutableStateOf<Int?>(null)
-        show { PersonCircle(ANAN, picture = picture, speaking = true, mic = PersonMic.Open, said = said) }
+        show { PersonCircle(ANAN, picture = picture, voice = PersonVoice.Heard(), mic = PersonMic.Open, said = said) }
         compose.onNode(hasContentDescription("$ANAN ، قارئ") and hasStateDescription(RECITING)).assertExists()
         compose.onAllNodes(hasText("ع")).assertCountEquals(0)
 
@@ -183,7 +183,7 @@ class PersonPiecesTest {
             PersonRole.Reciter to "قارئ",
             PersonRole.Moderator to "مشرف",
             PersonRole.SeniorModerator to "مشرف أول",
-            PersonRole.Owner to "مالك",
+            PersonRole.Owner to "مشرف عام",
         )
         assertEquals(PersonRole.entries.toSet(), words.keys)
         words.values.forEach { compose.onNodeWithText(it).assertExists() }

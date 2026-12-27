@@ -41,6 +41,8 @@ Design v10 keeps the owner's admin page for later and says that, until it exists
 - **Every change is kept** in a list the owners can read: who, to whom, what, when.
 - **People are found** on a screen of all accounts, with a search by name, by sign-in email or by account number. The owner wants it on top of الإعدادات.
 
+- **Amended, 27 December 2026: nobody is called an owner.** The owner asked for the role to be named a supervisor ("in roles change owner to supirvisor instead please"). In the app and on the public pages it is «المشرف العام», over «مشرف أول» and «مشرف», and what was «الملكية» is «الإشراف العام». What each level may do does not change, and neither does its name in the code and on the service (`Owner`, `TopOwner`), nor in the documents written before.
+
 ### Opened features
 
 Each part that can be opened is in one of three states, set from the same page:

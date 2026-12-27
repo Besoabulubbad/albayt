@@ -8,6 +8,11 @@ import app.albayt.core.localization.AppFormatter
 import app.albayt.core.ui.Plural
 import app.albayt.core.ui.pluralString
 import app.albayt.feature.live.resources.Res
+import app.albayt.feature.live.resources.live_person_unnamed
+import app.albayt.feature.live.resources.recite_asking_few
+import app.albayt.feature.live.resources.recite_asking_many
+import app.albayt.feature.live.resources.recite_asking_one
+import app.albayt.feature.live.resources.recite_asking_two
 import app.albayt.feature.live.resources.recite_from_to
 import app.albayt.feature.live.resources.recite_hizb
 import app.albayt.feature.live.resources.recite_juz
@@ -17,6 +22,11 @@ import app.albayt.feature.live.resources.recite_minutes_one
 import app.albayt.feature.live.resources.recite_minutes_two
 import app.albayt.feature.live.resources.recite_minutes_zero
 import app.albayt.feature.live.resources.recite_surah
+import app.albayt.feature.live.resources.recite_waited_few
+import app.albayt.feature.live.resources.recite_waited_many
+import app.albayt.feature.live.resources.recite_waited_one
+import app.albayt.feature.live.resources.recite_waited_two
+import app.albayt.feature.live.resources.recite_waited_zero
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.Duration
 
@@ -71,4 +81,36 @@ private val MINUTES = Plural(
     few = Res.string.recite_minutes_few,
     many = Res.string.recite_minutes_many,
     other = Res.string.recite_minutes_many,
+)
+
+/** «منذ ٣ دقائق»: how long a request to join has waited. */
+@Composable
+internal fun waitedWords(minutes: Int, format: AppFormatter): String =
+    pluralString(WAITED, minutes, format.number(minutes))
+
+/** «٣ طلبات انضمام», as a screen reader hears the room's place. */
+@Composable
+internal fun requestsSaid(count: Int, format: AppFormatter): String = pluralString(ASKING, count, format.number(count))
+
+/** A person who asks to join, by the name they chose. */
+@Composable
+internal fun nameOf(request: JoinRequest): String =
+    request.name?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.live_person_unnamed)
+
+private val WAITED = Plural(
+    zero = Res.string.recite_waited_zero,
+    one = Res.string.recite_waited_one,
+    two = Res.string.recite_waited_two,
+    few = Res.string.recite_waited_few,
+    many = Res.string.recite_waited_many,
+    other = Res.string.recite_waited_many,
+)
+
+private val ASKING = Plural(
+    zero = Res.string.recite_asking_many,
+    one = Res.string.recite_asking_one,
+    two = Res.string.recite_asking_two,
+    few = Res.string.recite_asking_few,
+    many = Res.string.recite_asking_many,
+    other = Res.string.recite_asking_many,
 )

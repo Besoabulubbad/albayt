@@ -65,7 +65,7 @@ moment="$(told date +%s | tr -d '\r').000"
 "$adb" install -r -i app.albayt "$file" > /dev/null
 [[ "$(installed)" == "$version" ]] || { echo "The file is not $version" >&2; exit 2; }
 
-# Where Android could open the app again by itself, the notice first gives it four seconds to.
+# Where Android could open the app again by itself, the app first sees whether it does.
 for _ in $(seq 1 20); do
     record="$(notice)"
     [[ -n "$record" ]] && break

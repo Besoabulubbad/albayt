@@ -16,7 +16,7 @@
     <string name="account_role_reciter">دور القارئ</string>
     <string name="account_role_moderator">دور المشرف</string>
     <string name="account_role_senior">دور المشرف الأول</string>
-    <string name="account_role_owner">دور المالك</string>
+    <string name="account_role_owner">دور المشرف العام</string>
 
     <!-- The person's own request to recite -->
     <string name="account_accepted_title">قُبل طلبك أن تتلو</string>

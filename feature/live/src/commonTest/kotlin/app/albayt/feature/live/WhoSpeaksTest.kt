@@ -99,6 +99,23 @@ class WhoSpeaksTest {
     }
 
     @Test
+    fun the_gaps_between_syllables_do_not_begin_a_voice_again_and_two_coughs_are_no_voice() {
+        val who = WhoSpeaks()
+        repeat(3) {
+            who.hears(120.milliseconds, sara to 0.8f)
+            who.hears(80.milliseconds)
+        }
+        assertEquals(sara, who.first, "three syllables with their gaps")
+
+        val another = WhoSpeaks()
+        repeat(4) {
+            another.hears(120.milliseconds, sara to 0.9f)
+            another.hears(400.milliseconds)
+            assertNull(another.first)
+        }
+    }
+
+    @Test
     fun a_quiet_room_is_nobody() {
         val who = WhoSpeaks()
         who.hears(5.seconds, ahmad to 0.1f)

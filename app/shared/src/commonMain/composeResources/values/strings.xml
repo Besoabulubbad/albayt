@@ -26,6 +26,8 @@
          the board's own (U6); the other two are engineering's (docs/design-requests.md, "The app comes back after
          its update"). No line follows a person's gender -->
     <string name="shell_update_after_opens">يُغلق البيت ويفتح من جديد.</string>
+    <string name="shell_update_after_opens_or_notice">يُغلق البيت ويفتح من جديد ، أو يظهر إشعار يفتحه.</string>
+    <string name="shell_update_after_opens_or_icon">يُغلق البيت ويفتح من جديد ، أو يُفتح من أيقونته.</string>
     <string name="shell_update_after_notice">يُغلق البيت ، ثم يظهر إشعار يفتحه.</string>
     <string name="shell_update_after_closed">يُغلق البيت ويبقى مغلقًا ، ويُفتح من أيقونته.</string>
     <string name="shell_update_failed">تعذّر التحديث</string>
@@ -53,7 +55,7 @@
     <string name="shell_role_reciter">دور القارئ</string>
     <string name="shell_role_moderator">دور المشرف</string>
     <string name="shell_role_senior">دور المشرف الأول</string>
-    <string name="shell_role_owner">دور المالك</string>
+    <string name="shell_role_owner">دور المشرف العام</string>
     <string name="shell_role_reciter_where">موعد البث يُحدَّد من ذِكر ، من «بث جديد».</string>
     <string name="shell_role_moderator_where">أدوات المشرف في البث تأتي في إصدار قادم.</string>
     <string name="shell_role_senior_where">«الأدوار» في أعلى الإعدادات.</string>

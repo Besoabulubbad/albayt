@@ -29,7 +29,7 @@ tags:
 - tapOn: "تابع بحساب Apple"
 - assertVisible: "سارة"
 - assertVisible: "اطلب أن تتلو"
-- assertVisible: "اكتب طلبك ، ويقرؤه الملّاك والمشرف الأول"
+- assertVisible: "اكتب طلبك ، ويقرؤه المشرف العام والمشرف الأول"
 - takeScreenshot: shots/reciting-row
 - tapOn: "اطلب أن تتلو"
 
@@ -92,7 +92,7 @@ tags:
     commands:
       - takeScreenshot: shots/reciting-leave-asked
       - tapOn: "ليس الآن"
-- assertVisible: "يقرؤه الملّاك والمشرف الأول."
+- assertVisible: "يقرؤه المشرف العام والمشرف الأول."
 - assertVisible: "يصلك تنبيه بالرد وبكل رسالة جديدة ، وتجدهما هنا."
 - takeScreenshot: shots/reciting-sent
 - scrollUntilVisible:

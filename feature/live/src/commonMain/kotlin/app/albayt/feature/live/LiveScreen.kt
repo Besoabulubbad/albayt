@@ -43,6 +43,7 @@ import app.albayt.core.designsystem.component.ModalSheet
 import app.albayt.core.designsystem.component.OnAirPill
 import app.albayt.core.designsystem.component.PersonMic
 import app.albayt.core.designsystem.component.PersonRole
+import app.albayt.core.designsystem.component.PersonVoice
 import app.albayt.core.designsystem.component.SheetAnswers
 import app.albayt.core.designsystem.component.SheetText
 import app.albayt.core.designsystem.component.StageGrid
@@ -447,13 +448,19 @@ private fun Strip(page: LivePage.OnAir, format: AppFormatter, voices: Voices, on
         ),
         more = (others.size - STRIP_OTHERS).takeIf { it > 0 }
             ?.let { stringResource(Res.string.live_strip_more, format.digits(it)) },
-        heard = (reciting && !page.returning && !live.isMuted) || speaker != null,
+        voice = live.voiceOf(first, speaker != null || (reciting && !page.returning && !live.isMuted), voices),
         mic = PersonMic.Closed.takeIf { muted },
         modifier = if (muted) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
         quiet = reciting,
-        loudness = voices.of(first),
         onOpen = { onIntent(LiveIntent.OpenPeople) },
     )
+}
+
+/** How [person]'s voice stands on this live's stage: [heard], as loud as they are; a reciter who is away is lost. */
+private fun OnAirLive.voiceOf(person: OnStage, heard: Boolean, voices: Voices): PersonVoice = when {
+    heard -> PersonVoice.Heard(voices.of(person))
+    phase == Phase.ReciterAway && person.isReciter -> PersonVoice.Lost
+    else -> PersonVoice.Still
 }
 
 /** A verse as the design system draws it: its words, its page and that page's font, and what is said of it. */
@@ -799,8 +806,11 @@ private fun PeopleSheet(
                 mic = if (person.micOpen) PersonMic.Open else PersonMic.Closed,
                 micSaid = if (person.micOpen) open else closed,
                 role = PersonRole.Reciter.takeIf { person.isReciter },
-                speaking = if (reciting) person.isReciter && person.micOpen else person.id in voices.speaking,
-                loudness = voices.of(person),
+                voice = live.voiceOf(
+                    person,
+                    heard = if (reciting) person.isReciter && person.micOpen else person.id in voices.speaking,
+                    voices,
+                ),
             )
         }
         StageGrid(seats, Modifier.padding(top = Space.s12, bottom = Space.s8))
