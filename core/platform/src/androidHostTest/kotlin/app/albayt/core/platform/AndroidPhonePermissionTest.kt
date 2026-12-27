@@ -11,7 +11,10 @@ import org.robolectric.annotation.Config
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** What the person lets the app do, as the phone says it (docs/specs/realtime.md, "The address, and the house's Wi-Fi"). */
+/**
+ * What the person lets the app do, as the phone says it (docs/specs/realtime.md, "The address, and the house's
+ * Wi-Fi").
+ */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class AndroidPhonePermissionTest {

@@ -185,8 +185,7 @@ dependencies {
     implementation(project(":core:common")) // the notifications' look
     implementation(project(":core:firebase")) // keeps words out of crash reports, from the first moment
     "debugImplementation"(project(":core:realtime")) // a developer's build can bind the stand-in for the service
-    "debugImplementation"(project(":core:live")) // the stand-in's live, whose pass the developer's door asks for
-    "debugImplementation"(libs.kotlinx.coroutines.core)
+    "debugImplementation"(libs.kotlinx.coroutines.core) // the developer's door asks for its pass off the main thread
     "directImplementation"(project(":core:update")) // only the handed-out app updates itself (ADR 0010)
     // The word that a version was published (ADR 0049): only the app that updates itself listens for it.
     "directImplementation"(platform(libs.firebase.bom))

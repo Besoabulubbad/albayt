@@ -119,6 +119,7 @@ class LiveViewModel(
         launch { beats.collect { if (currentState.page is LivePage.NotBegun) schedule.refresh() } }
     }
 
+    @Suppress("CyclomaticComplexMethod") // one line for each thing the page asks: the list is the point
     override fun handle(intent: LiveIntent) {
         when (intent) {
             LiveIntent.Back -> sendEffect(LiveEffect.Back)
@@ -131,10 +132,7 @@ class LiveViewModel(
             LiveIntent.SaidRead -> setState { copy(said = null) }
             LiveIntent.Shown -> if (currentState.sound is SoundState.Failed) hear()
             LiveIntent.HearAgain -> hear()
-            is LiveIntent.AllowNetwork -> {
-                setState { copy(askingNetwork = false) }
-                sendEffect(LiveEffect.AskNetwork(intent.orSettings))
-            }
+            is LiveIntent.AllowNetwork -> allowNetwork(intent.orSettings)
             LiveIntent.NotNow -> setState { copy(askingNetwork = false) }
             is LiveIntent.NetworkAnswered -> if (intent.allowed) hear()
         }
@@ -190,9 +188,24 @@ class LiveViewModel(
         setState { copy(sound = now, soundAgain = again, askingNetwork = now == SoundState.NeedsLocalNetwork) }
     }
 
-    /** The phone is no longer in the live, whatever its page goes on to say: neither is it in its sound. */
-    private fun quiet(was: LivePage) {
-        if (was is LivePage.OnAir) sound.leave()
+    /**
+     * The sound goes with the live. The page [was] another a moment ago: a phone that came into the live joins its
+     * sound, and one that is no longer in it, whatever its page goes on to say, leaves it. A sound that was lost for
+     * good while the live returned is joined once more.
+     */
+    private fun soundFollows(was: LivePage) {
+        val now = currentState.page
+        when {
+            now !is LivePage.OnAir -> if (was is LivePage.OnAir) sound.leave()
+            was !is LivePage.OnAir -> hear()
+            was.returning && !now.returning && currentState.sound is SoundState.Failed -> hear()
+        }
+    }
+
+    /** «اسمح»: the phone's own question is opened, over the page and not over its sheet. */
+    private fun allowNetwork(orSettings: Boolean) {
+        setState { copy(askingNetwork = false) }
+        sendEffect(LiveEffect.AskNetwork(orSettings))
     }
 
     private fun notEntered(problem: Problem?) {
@@ -236,9 +249,10 @@ class LiveViewModel(
     /** The phone stopped trying. A live nobody has heard of is one that is over. */
     private fun lost(cause: Cause) {
         follow()
-        quiet(currentState.page)
+        val was = currentState.page
         val page = if (cause == Cause.Gone) LivePage.Ended(null) else LivePage.ConnectionLost(cause)
         setState { copy(page = page, people = false, said = null) }
+        soundFollows(was)
     }
 
     private fun seen(seen: SeenLive, returning: Boolean) {
@@ -246,16 +260,10 @@ class LiveViewModel(
         numbers = view.numbers
         val was = currentState.page
         when {
-            view.me.removed -> {
-                quiet(was)
-                setState { copy(title = view.title, page = LivePage.Removed, people = false) }
-            }
-            view.phase == Phase.Ended || view.phase == Phase.AfterChat -> {
-                quiet(was)
+            view.me.removed -> setState { copy(title = view.title, page = LivePage.Removed, people = false) }
+            view.phase == Phase.Ended || view.phase == Phase.AfterChat ->
                 setState { copy(title = view.title, page = LivePage.Ended(view.endReason), people = false) }
-            }
             !view.phase.running -> {
-                quiet(was)
                 setState { copy(title = view.title) }
                 notBegun(view.phase == Phase.AboutToBegin)
             }
@@ -273,12 +281,10 @@ class LiveViewModel(
                     place = shown(view.phase),
                 )
                 setState { copy(title = view.title, page = LivePage.OnAir(live, returning)) }
-                val back = was is LivePage.OnAir && was.returning && !returning
-                if (back) say(LiveSaid.Returned)
-                // The sound is joined with the live, and once more if it was lost for good while the live returned.
-                if (was !is LivePage.OnAir || back && currentState.sound is SoundState.Failed) hear()
+                if (was is LivePage.OnAir && was.returning && !returning) say(LiveSaid.Returned)
             }
         }
+        soundFollows(was)
     }
 
     /** Who is on the stage, the reciter first, each with the face the service sent. */

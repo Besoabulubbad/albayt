@@ -73,7 +73,7 @@ sealed interface MicrophoneOpening {
      */
     data object NotAllowedByPhone : MicrophoneOpening
 
-    /** It could not be opened, and why. Outside the sound of a live the cause is "unexpected": a page never asks there. */
+    /** It could not be opened, and why. Outside a live's sound the cause is "unexpected": no page asks there. */
     data class Failed(val cause: Cause) : MicrophoneOpening
 }
 

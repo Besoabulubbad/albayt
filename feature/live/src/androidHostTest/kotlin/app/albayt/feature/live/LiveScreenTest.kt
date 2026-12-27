@@ -21,8 +21,8 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -389,7 +389,11 @@ class LiveScreenTest {
     @Test
     fun a_live_that_is_heard_or_was_never_asked_for_says_nothing_of_its_sound() {
         live(wheel(1), state = LiveUiState(sound = SoundState.On()))
-        listOf(SoundState.On(), SoundState.On(maySpeak = true, microphoneOpen = true), SoundState.Off).forEach { quiet ->
+        listOf(
+            SoundState.On(),
+            SoundState.On(maySpeak = true, microphoneOpen = true),
+            SoundState.Off,
+        ).forEach { quiet ->
             sounds(quiet)
             listOf(NOT_BUILT, JOINING, REFUSED, RETRY, LISTEN).forEach(::gone)
             assertEquals(0, compose.onAllNodes(hasText("الصوت", substring = true)).fetchSemanticsNodes().size)

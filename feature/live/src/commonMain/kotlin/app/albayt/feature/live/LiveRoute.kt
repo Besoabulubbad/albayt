@@ -49,7 +49,7 @@ fun LiveRoute(
     LiveScreen(state = state, onIntent = viewModel::onIntent)
 }
 
-/** The phone's question about notifications, once for a page, when the live is first [heard] and they are not allowed. */
+/** The phone's question about notifications, once for a page: when the live is first [heard], if they are off. */
 @Composable
 private fun AskToNotify(heard: Boolean) {
     val notifications = rememberNotificationPermission()
