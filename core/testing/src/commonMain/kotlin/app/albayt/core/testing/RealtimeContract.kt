@@ -41,6 +41,7 @@ import app.albayt.core.live.Way
 import app.albayt.core.live.announcementRefusal
 import app.albayt.core.live.changeRole
 import app.albayt.core.live.houseRefusal
+import app.albayt.core.live.names
 import app.albayt.core.live.subjectsRefusal
 import app.albayt.core.realtime.Account
 import app.albayt.core.realtime.Answer
@@ -1158,12 +1159,14 @@ private val livePromises = listOf(
         moderator.lives.ask(live, StageAsk.Accept(member.me().id)).done()
         assertTrue(Notice.Accepted in toMember)
         assertFalse(Notice.Accepted in toOther || Notice.Accepted in toModerator)
-        // A nudge is the reciter's alone.
+        // A nudge is the reciter's alone, and he is told whose it is.
         reciter.lives.ask(live, StateAsk.Resume).done()
         reciter.lives.ask(live, PlaceAsk.MovePlace(AYAH)).done()
         moderator.lives.ask(live, PlaceAsk.Nudge(AYAH)).done()
-        assertTrue(Notice.Nudged(AYAH, null) in toReciter)
-        assertTrue(listOf(toMember, toOther, toModerator).none { told -> told.any { it is Notice.Nudged } })
+        moderator.lives.ask(live, PlaceAsk.TakeBackNudge).done()
+        val whose = moderator.me().id
+        assertTrue(toReciter.containsAll(listOf(Notice.Nudged(AYAH, null, whose), Notice.NudgeTakenBack(whose))))
+        assertTrue(listOf(toMember, toOther, toModerator).none { told -> told.any { it.names != null } })
         // Removed: the person is told, and the live says so on their phone.
         moderator.lives.ask(live, StageAsk.Remove(other.me().id)).done()
         assertTrue(Notice.RemovedFromTheLive in toOther)

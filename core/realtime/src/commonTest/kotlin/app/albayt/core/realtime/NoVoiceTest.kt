@@ -19,7 +19,7 @@ class NoVoiceTest {
     private val pass = VoicePass(VoiceRoom.OfLive(LiveId("live")), word = "a-pass-nobody-may-read", Moment(1))
 
     @Test
-    fun `the default binding has no voice, whatever is bound as the service`() {
+    fun `the default binding has no voice whatever is bound as the service`() {
         val alone = koinApplication { modules(realtimeModule) }.koin
         assertSame<Voice>(NoVoice, alone.get<Voice>())
         // And such a build holds no voice library to name on «مصادر النص والصوت».

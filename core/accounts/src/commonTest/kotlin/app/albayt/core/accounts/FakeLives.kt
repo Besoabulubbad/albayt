@@ -29,6 +29,7 @@ import app.albayt.core.live.crossing.askFrom
 import app.albayt.core.live.decide
 import app.albayt.core.live.hears
 import app.albayt.core.live.named
+import app.albayt.core.live.names
 import app.albayt.core.live.openLive
 import app.albayt.core.live.planFault
 import app.albayt.core.live.reminderRefusal
@@ -204,10 +205,12 @@ internal class FakeLives {
     private fun cut(live: LiveState, by: Asker, since: Long, face: (String) -> Pair<String?, Int?>) =
         buildJsonObject {
             val view = live.seenBy(by, blocked[by.id.value].orEmpty().map(::PersonId).toSet())
+            val heard = told[live.id.value].orEmpty()
+                .filter { (number, tell) -> number > since && live.hears(tell.to, by.id) }
             put("number", live.revision)
             put("view", view.asTree().asJson())
             putJsonObject("faces") {
-                view.named.forEach { person ->
+                (view.named + heard.mapNotNull { (_, tell) -> tell.what.names }).forEach { person ->
                     putJsonObject(person.value) {
                         put("name", face(person.value).first)
                         put("picture", face(person.value).second)
@@ -217,13 +220,9 @@ internal class FakeLives {
             putJsonObject("voices") { view.stage.forEach { put(it.person.value, "voice-of-${it.person.value}") } }
             putJsonArray("subjects") { }
             putJsonArray("told") {
-                told[live.id.value].orEmpty()
-                    .filter { (number, tell) -> number > since && live.hears(tell.to, by.id) }
-                    .forEach { (number, tell) ->
-                        add(
-                            JsonObject(tell.what.asTree().asJson() + ("n" to JsonPrimitive(number))),
-                        )
-                    }
+                heard.forEach { (number, tell) ->
+                    add(JsonObject(tell.what.asTree().asJson() + ("n" to JsonPrimitive(number))))
+                }
             }
             put("every", every)
             put("apartEvery", apart)

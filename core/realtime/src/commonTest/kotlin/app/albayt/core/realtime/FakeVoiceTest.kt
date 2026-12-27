@@ -28,7 +28,7 @@ class FakeVoiceTest {
     private fun FakeVoice.now(): InVoice = assertIs<VoiceState.In>(state.value).now
 
     @Test
-    fun `a joining ends in the room, refused, or failed, as the test says`() = runTest {
+    fun `a joining ends in the room refused or failed as the test says`() = runTest {
         val voice = FakeVoice(VoiceName("me"))
         assertEquals(VoiceState.Left, voice.state.value)
         assertEquals(Answer.Done(Unit), voice.join(pass))
@@ -45,7 +45,7 @@ class FakeVoiceTest {
     }
 
     @Test
-    fun `a joining that waits shows it, and leaving meanwhile ends it`() = runTest {
+    fun `a joining that waits shows it and leaving meanwhile ends it`() = runTest {
         val voice = FakeVoice()
         voice.joinWaits = CompletableDeferred()
         val joining = async { voice.join(pass) }
@@ -77,7 +77,7 @@ class FakeVoiceTest {
     }
 
     @Test
-    fun `a mute closes the microphone and its person may open it again, unless the phone says no`() = runTest {
+    fun `a mute closes the microphone and its person may open it again unless the phone says no`() = runTest {
         val voice = FakeVoice().apply { joinsWithLeave = true }
         voice.join(pass)
         voice.openMicrophone()
@@ -93,7 +93,7 @@ class FakeVoiceTest {
     }
 
     @Test
-    fun `who speaks follows the test, and the number only rises`() = runTest {
+    fun `who speaks follows the test and the number only rises`() = runTest {
         val voice = FakeVoice()
         voice.join(pass)
         voice.speaking(setOf(VoiceName("the-reciter")))
@@ -106,7 +106,7 @@ class FakeVoiceTest {
     }
 
     @Test
-    fun `a dropped connection, and each way a room ends, is said as the real voice says it`() = runTest {
+    fun `a dropped connection and each way a room ends is said as the real voice says it`() = runTest {
         val voice = FakeVoice()
         voice.join(pass)
         voice.number(2)
@@ -129,7 +129,7 @@ class FakeVoiceTest {
     }
 
     @Test
-    fun `the levels are what the test says, with this phone's own only while its microphone is open`() = runTest {
+    fun `the levels are what the test says with this phone's own only while its microphone is open`() = runTest {
         val me = VoiceName("me")
         val reciter = VoiceName("the-reciter")
         val voice = FakeVoice(me).apply { joinsWithLeave = true }

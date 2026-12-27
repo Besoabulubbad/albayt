@@ -62,7 +62,7 @@ interface Seen {
   subjects: { id: string; name: string; about?: string }[];
   faces: Record<string, { name: string | null; picture: number | null }>;
   voices: Record<string, string>;
-  told: { what: string }[];
+  told: { what: string; person?: string }[];
   every: number;
   apartEvery: number;
   same?: boolean;
@@ -530,10 +530,18 @@ test("what is told reaches whom it is for, once, by the number the phone holds",
   await reciter.ask({ ask: "MovePlace", ayah: AYAH }, NOW + SECOND);
   const nudged = await moderator.ask(nudge, NOW + SECOND, held);
   assert.deepEqual(nudged.told.map((each) => each.what), ["PlaceIs"], "the nudge is not said to who sent it");
-  assert.deepEqual((await reciter.see(NOW + 2 * SECOND, held)).told.map((each) => each.what), ["PlaceIs", "Nudged"]);
+  const hisOwn = await reciter.see(NOW + 2 * SECOND, held);
+  assert.deepEqual(hisOwn.told.map((each) => each.what), ["PlaceIs", "Nudged"]);
+  // He is told who nudged, and is sent their name with it. A moderator who only listens is given away to nobody else.
+  const who = as("Moderator").id;
+  assert.equal(hisOwn.told[1].person, who);
+  assert.ok(who in hisOwn.faces && !hisOwn.view.moderators.includes(who));
   for (const phone of [listener, other]) {
-    assert.deepEqual((await phone.see(NOW + 2 * SECOND, held)).told.map((each) => each.what), ["PlaceIs"]);
+    const theirs = await phone.see(NOW + 2 * SECOND, held);
+    assert.deepEqual(theirs.told.map((each) => each.what), ["PlaceIs"]);
+    assert.ok(!JSON.stringify(theirs).includes(who));
   }
+  assert.ok(!(who in (await reciter.see(NOW + 3 * SECOND)).faces), "his name comes with the nudge, and not after it");
   // With the number it now holds, nothing is told again; with an old one, only what is less than a minute old.
   assert.equal((await listener.see(NOW + 3 * SECOND, nudged.number)).same, true);
   assert.equal(await moderator.no(nudge, NOW + 3 * SECOND), "TooSoon");

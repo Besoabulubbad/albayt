@@ -19,10 +19,12 @@ import app.albayt.core.live.crossing.asTree
 import app.albayt.core.live.crossing.askFrom
 import app.albayt.core.live.crossing.audienceFrom
 import app.albayt.core.live.crossing.liveStateFrom
+import app.albayt.core.live.crossing.noticeFrom
 import app.albayt.core.live.decide
 import app.albayt.core.live.forget
 import app.albayt.core.live.hears
 import app.albayt.core.live.named
+import app.albayt.core.live.names
 import app.albayt.core.live.offering
 import app.albayt.core.live.seenBy
 import app.albayt.core.live.voiceFollows
@@ -208,6 +210,7 @@ fun onAirForget(live: String, holders: Array<String>, silent: String, person: St
 /**
  * [live] as [byId]'s [phone] is sent it at [nowMs], with the ids of everyone it names and what of [said] this person
  * hears: `{"view","named","told"}`. [said] is what the service kept of what was told, each `{"to","who","what",…}`.
+ * Whomever that names is named too: a moderator who nudged, to the reciter.
  */
 @JsExport
 @Suppress("LongParameterList")
@@ -223,12 +226,13 @@ fun onAirSeen(
     val state = whole(live).decide(Event.TimePassed(moment(nowMs))).state
     val by = asker(byId, byRole, phone)
     val view = state.seenBy(by, blocked.ids())
-    val told = read(said).unsafeCast<Array<dynamic>>().filter { each ->
+    val heard = read(said).unsafeCast<Array<dynamic>>().filter { each ->
         val to = audienceFrom(fromJs(each).unsafeCast<Tree>())
         to != null && state.hears(to, by.id)
     }
+    val names = heard.mapNotNull { noticeFrom(fromJs(it).unsafeCast<Tree>())?.names }
     return text(
-        json("view" to asJs(view.asTree()), "named" to people(view.named), "told" to told.toTypedArray()),
+        json("view" to asJs(view.asTree()), "named" to people(view.named + names), "told" to heard.toTypedArray()),
     )
 }
 

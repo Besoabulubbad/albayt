@@ -39,12 +39,13 @@ class CrossingTest {
         Notice.AboutToBegin, Notice.Began, Notice.CalledOff, Notice.ReciterIsAway, Notice.ReciterIsBack,
         Notice.StageChanged, Notice.Accepted, Notice.Declined, Notice.StageIsFullNow, Notice.MutedByAModerator,
         Notice.TakenDown, Notice.StoppedWriting, Notice.RemovedFromTheLive, Notice.ReportReceived,
-        Notice.ReportsChanged, Notice.NudgeTakenBack,
+        Notice.ReportsChanged, Notice.NudgeTakenBack(person), Notice.NudgeTakenBack(null),
         Notice.HandRaised(person, stageFull = true), Notice.HandGone(person), Notice.ChatIs(open = false),
         Notice.Wrote(message), Notice.MessageGone(message), Notice.MessageHidden(message),
         Notice.MessageShownAgain(message), Notice.Blocked(person), Notice.PlaceIs(FIRST_AYAH),
-        Notice.ShownIs(OTHER_AYAH), Notice.QuestionsAre(FIRST_AYAH, SUBJECT, 4), Notice.Nudged(FIRST_AYAH, null),
-        Notice.Nudged(FIRST_AYAH, 2), Notice.NextTimeIs(NextTime(LocalDay(20_001), 300, null)),
+        Notice.ShownIs(OTHER_AYAH), Notice.QuestionsAre(FIRST_AYAH, SUBJECT, 4),
+        Notice.Nudged(FIRST_AYAH, null, person), Notice.Nudged(FIRST_AYAH, 2, null),
+        Notice.NextTimeIs(NextTime(LocalDay(20_001), 300, null)),
         Notice.NextTimeIs(NextTime(LocalDay(20_001), 300, Portion.Range(FIRST_AYAH, OTHER_AYAH))),
     ) + Phase.entries.map { Notice.PhaseIs(it) } + Role.entries.map { Notice.RoleIs(it) } +
         EndReason.entries.flatMap { listOf(Notice.Ended(it, chatKept = true), Notice.Ended(it, chatKept = false)) }
@@ -145,6 +146,19 @@ class CrossingTest {
         }
         val view = Worlds.onBreak.seenBy(Kind.Moderator.asker).asTree()
         for (field in view.keys) assertNull(liveViewFrom(view + (field to 1.5)), field)
+    }
+
+    @Test
+    fun `a nudge says who and is read from a service that does not and by an app that does not ask`() {
+        val nudged = Notice.Nudged(FIRST_AYAH, 2, person)
+        assertEquals(person, nudged.names)
+        // An older service: the nudge is there, and whose it is is not known.
+        val older = mapOf("what" to "Nudged", "ayah" to FIRST_AYAH.asTree(), "word" to 2)
+        assertEquals(nudged.copy(by = null), noticeFrom(older.sent()))
+        assertEquals(Notice.NudgeTakenBack(null), noticeFrom(mapOf("what" to "NudgeTakenBack")))
+        // An older app reads these fields and no other: they are as they were, with one more beside them.
+        assertEquals(older, nudged.asTree() - "person")
+        assertEquals(mapOf("what" to "NudgeTakenBack"), Notice.NudgeTakenBack(person).asTree() - "person")
     }
 
     @Test
