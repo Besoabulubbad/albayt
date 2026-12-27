@@ -143,6 +143,7 @@ internal class LivesOnFirebase(
     }
 
     private val gate = Mutex()
+
     @Volatile
     private var following: Following? = null
     private var asks = 0L
@@ -236,8 +237,11 @@ internal class LivesOnFirebase(
                 } else {
                     if (what is ChatAsk.Block) blocked(what.person)
                     // A live that was left is followed no more: only its card is told what it became.
-                    if (what == PresenceAsk.Leave) (got as? Got.Cut)?.let { news.seen(it.seen.view) }
-                    else take(live, got, order)
+                    if (what == PresenceAsk.Leave) {
+                        (got as? Got.Cut)?.let { news.seen(it.seen.view) }
+                    } else {
+                        take(live, got, order)
+                    }
                     Answer.Done(Unit)
                 }
             }

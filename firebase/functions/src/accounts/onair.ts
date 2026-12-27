@@ -137,8 +137,13 @@ const asSilent = (each: DocumentSnapshot): rules.Silent => ({
   at: each.get("at") as number,
 });
 
-/** Notes that [phone] of [person] was heard from at [at], in the words a write takes. */
-function hearing(live: rules.WholeLive, person: string, phone: string, at: number) {
+/**
+ * Notes that [phone] of [person] was heard from at [asked], in the words a write takes: never before the moment it
+ * entered, which is the live's own and may be a little later when two asked at once. A drop is told to the rules
+ * with this moment, and they take none from before the phone was there.
+ */
+function hearing(live: rules.WholeLive, person: string, phone: string, asked: number) {
+  const at = Math.max(asked, linkOf(live, person, phone)?.since ?? 0);
   const mayBeSilent = recites(live, person) ? rules.ON_AIR.reciterAwayAfter : WAITS.silentAfter;
   return { person, phone, at, until: at + mayBeSilent };
 }

@@ -6,6 +6,7 @@
  */
 import assert from "node:assert/strict";
 import { after, before, beforeEach, test } from "node:test";
+import * as rules from "../rules/albayt-rules.mjs";
 import { type Ordered, Mac } from "./mac.ts";
 import { type Called, type Kind, type Person, Wire, address, allText, call, cast, clock, did, empty, everything } from "./world.ts";
 import { look, member, personal, phoneReads, refusal } from "./world.ts";
@@ -309,6 +310,18 @@ test("a listener's phone that is not heard from is out, and one that asks stays"
   await reciter.ask(END, NOW + 151 * SECOND);
 });
 
+test("a phone whose entering was dated before the live's last change is let go like any other", async () => {
+  const { live, reciter } = await begun(NOW);
+  await reciter.ask({ ask: "MovePlace", ayah: AYAH }, NOW + 5 * SECOND);
+  // Two servers, or two asks at once: this one was dated two seconds before what the live had already seen.
+  const late = new Phone(as("Member"), live);
+  await late.ask(enter(), NOW + 3 * SECOND);
+  for (let at = 8; at <= 44; at += 3) await reciter.see(NOW + at * SECOND);
+  assert.equal((await reciter.see(NOW + 44 * SECOND)).view.listeners, 1);
+  assert.equal((await reciter.see(NOW + 46 * SECOND)).view.listeners, 0);
+  await reciter.ask(END, NOW + 47 * SECOND);
+});
+
 test("what the clock moves happens though no phone asks: the reciter away, then a live nobody attends", async () => {
   const listeners = [await member(), await member(), await member(), await member()];
   const { live, reciter, phones } = await begun(NOW, listeners);
@@ -410,6 +423,70 @@ test("what is told reaches whom it is for, once, by the number the phone holds",
   await reciter.ask({ ask: "MovePlace", ayah: { surah: 2, ayah: 256 } }, NOW + 63 * SECOND);
   assert.deepEqual((await listener.see(NOW + 65 * SECOND, held)).told.map((each) => each.what), ["PlaceIs"]);
   await reciter.ask(END, NOW + 66 * SECOND);
+});
+
+test("every request the rules refuse is refused from outside with their reason, whoever asks and in whatever state, and changes nothing", async (t) => {
+  const [speaker, stopped, outsider, listensOnly] = [await member(), await member(), await member(), await member()];
+  const { live, reciter, phones: [onStage, moderator, silenced] } = await begun(NOW, [speaker, as("Moderator"), stopped]);
+  const card = new Phone(listensOnly, live);
+  await card.ask(enter("Card"), NOW);
+  await reciter.ask({ ask: "MovePlace", ayah: AYAH }, NOW);
+  await reciter.ask("StartBreak", NOW);
+  await reciter.ask("OpenChat", NOW);
+  await onStage.ask("RaiseHand", NOW);
+  await moderator.ask({ ask: "Accept", person: speaker.id }, NOW);
+  await onStage.ask({ ask: "Write", message: "m1", text: "سلام" }, NOW);
+  await moderator.ask({ ask: "StopWriting", person: stopped.id }, NOW);
+  const about = ["Accept", "Decline", "Mute", "TakeDown", "Remove", "StopWriting", "Block"];
+  const asks: Record<string, unknown>[] = [
+    ...["Begin", "StartBreak", "Resume", "Leave", "RaiseHand", "TakeBackHand", "ComeDown", "OpenMic", "CloseMic", "OpenChat", "CloseChat", "TakeBackNudge"].map((ask) => ({ ask })),
+    ...about.flatMap((ask) => [speaker.id, as("Reciter").id, "nobody"].map((person) => ({ ask, person }))),
+    END,
+    enter(),
+    enter("Card"),
+    { ask: "Write", message: "m2", text: "س".repeat(301) },
+    { ask: "Write", message: "m2", text: "   " },
+    { ask: "Write", message: "m1", text: "مرة أخرى" },
+    { ask: "DeleteMessage", message: "m1" },
+    ...["Report", "TakeBackReport", "Keep"].flatMap((ask) => [{ ask, message: "m1" }, { ask, message: "none" }, { ask, person: speaker.id }]),
+    { ask: "MovePlace", ayah: AYAH },
+    { ask: "ShowAyah", ayah: AYAH },
+    { ask: "AskAbout", ayah: AYAH, subject: "no-such-subject" },
+    { ask: "TakeBackQuestion", ayah: AYAH, subject: "no-such-subject" },
+    { ask: "Nudge", ayah: AYAH, word: null },
+  ];
+  const kinds: [string, Phone][] = [
+    ["Reciter", reciter],
+    ["Moderator", moderator],
+    ["Member", onStage],
+    ["Member", silenced],
+    ["Member", card],
+    ["Member", new Phone(outsider, live)],
+    ["TopOwner", new Phone(as("TopOwner"), live)],
+    ["Member", new Phone(speaker, live, "another-phone")],
+  ];
+  const kept = async () => (await look(`liveStates/${live}`)) as { number: number; holders: string[]; phase: string };
+  let refusedOnes = 0;
+  const walk = async (at: number): Promise<void> => {
+    const before = await kept();
+    for (const [role, phone] of kinds) {
+      for (const what of asks) {
+        const said = JSON.parse(rules.onAirAsk(JSON.stringify(before), before.holders, "[]", phone.who.id, role, phone.name, JSON.stringify(what), at)) as { refused?: string };
+        if (said.refused === undefined) continue;
+        assert.equal(await phone.no(what, at), said.refused, `${role}, ${before.phase}: ${JSON.stringify(what)}`);
+        refusedOnes += 1;
+      }
+    }
+    assert.equal((await kept()).number, before.number, `nothing changed in ${before.phase}`);
+  };
+  await walk(NOW + SECOND);
+  await reciter.ask("Resume", NOW + 2 * SECOND);
+  await walk(NOW + 2 * SECOND);
+  await reciter.ask({ ask: "End", keepChat: true }, NOW + 3 * SECOND);
+  await walk(NOW + 3 * SECOND);
+  await reciter.ask("CloseChat", NOW + 4 * SECOND);
+  for (const [, phone] of kinds) for (const what of asks) assert.equal(await phone.no(what, NOW + 5 * SECOND), "LiveEnded");
+  t.diagnostic(`${refusedOnes} refusals in three states, and ${kinds.length * asks.length} of a live that is over`);
 });
 
 test("a role taken in the middle of a live takes its tools at once, and a reciter who loses his is away", async () => {

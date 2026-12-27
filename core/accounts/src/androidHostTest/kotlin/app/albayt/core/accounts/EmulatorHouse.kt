@@ -47,6 +47,9 @@ import io.ktor.http.HttpHeaders
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -205,7 +208,9 @@ internal class EmulatorPhone(
 }
 
 /** The emulators as a house: its phones, and what only the administrator can do or see. */
-internal class EmulatorHouse(private val scope: CoroutineScope) : ContractWorld {
+internal class EmulatorHouse(parent: CoroutineScope) : ContractWorld {
+    /** The house's own work, which ends with the next house: a phone in a live asks for as long as it is there. */
+    private val scope = CoroutineScope(parent.coroutineContext + SupervisorJob(parent.coroutineContext[Job]))
     private val http = HttpClient(OkHttp)
 
     /** How far the house's clock is ahead of this Mac's: time passes when a test says so ([pass]). */
@@ -225,6 +230,11 @@ internal class EmulatorHouse(private val scope: CoroutineScope) : ContractWorld 
     val mac = MadeUpMac(http, scope)
 
     init {
+        before?.invoke()
+        before = {
+            scope.cancel()
+            http.close()
+        }
         // A house begins with nothing in its database: what an earlier test left (a request that an owner of this
         // one would be given to answer) is taken away, by the emulator's own way of emptying itself.
         if (emulatorsAsked()) {
@@ -499,5 +509,8 @@ internal class EmulatorHouse(private val scope: CoroutineScope) : ContractWorld 
 
     private companion object {
         const val RUN = 8
+
+        /** Ends the house before this one, whose phones would go on asking the emulators. */
+        var before: (() -> Unit)? = null
     }
 }
