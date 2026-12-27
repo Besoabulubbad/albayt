@@ -274,7 +274,8 @@ class VerseWheelTest {
         drawn.clear()
         comesTo(START + 2)
         repeat(FRAMES) { compose.mainClock.advanceTimeByFrame() }
-        assertEquals(1, placesOf(START + 2).distinct().size, "in one place, and nowhere on the way")
+        val places = placesOf(START + 2)
+        assertEquals(1, places.distinct().size, "in one place, and nowhere on the way: $places, after $there")
         compose.mainClock.autoAdvance = true
         stands(START + 2)
     }
