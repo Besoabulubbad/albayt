@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
 /** A subject a question is asked under. The owner's data (O7). */
-data class Subject(val id: SubjectId, val name: String)
+data class Subject(val id: SubjectId, val name: String, val about: String? = null)
 
 /**
  * A live as this phone is sent it: the rules' own cut for this person ([view]), with the faces of the people it

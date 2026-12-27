@@ -108,6 +108,13 @@ H4 and H4b are built (24 December 2026). The board gives one evening in one city
 
 The final package left three choices to the owner. The owner handed them to engineering on 23 December ("you decide"). Each takes the designer's own default.
 
+- **A question about an ayah** (L3e, L3f, with the button of L3a and L3d; engineering, 27 December 2026; `docs/specs/screens/live.md`, "A question about an ayah"). Decided, not asked
+  - **No subject is chosen beforehand.** L3e is drawn with the first one chosen; a question sent under a subject nobody chose is one the reciter counts wrongly.
+  - **A subject that was asked stays in its place** with «أُرسل من قبل» for its line, and cannot be chosen. Not drawn; ours.
+  - **No icons on the subjects.** The board gives each of its four one, and the owner names his own (O7).
+  - **Over their microphone's row for a person on the stage,** while he recites. L4c draws a break alone.
+  - **«تراجع» is over five seconds after the press,** so that what is offered is what the service still takes. *Ours:* «فات وقت التراجع ، وبقي سؤالك عند القارئ.», «وصل هذا السؤال منك من قبل.»
+  - **At large text «عُد مع القارئ» stands under the wheel,** in place of the line of help. The board has it over the wheel's end, where it hid the ayah.
 - **The hand, and speaking in the break** (L3g, L4c, X2, L6d; engineering, 27 December 2026, with the first part of version 12 of the map of stage 5; `docs/specs/screens/live.md`, "The hand, and speaking"). Only a build that has a sound for a live shows any of it, and no published build has one. The words that are not the board's are engineering's and wait for the owner's eye. Decided, not asked:
   - **In a break their microphone opens by itself** (the owner, 27 December 2026: "When the reciter pause the mic for them open"), as L4c draws it, with its line «قُبل طلبك. ميكروفونك مفتوح ، اضغطه لتكتمه.» Beyond his sentence, engineering's:
     - **At two moments and no other:** accepted, once the phone allows it (X2 first), and each pause of the recitation.
@@ -119,7 +126,7 @@ The final package left three choices to the owner. The owner handed them to engi
   - **Their microphone is the reciter's quiet line** and not the board's yellow round button: the owner chose that line for the reciter ("I like how was the microphone only a text and you could make it live and pressable to mute"), and a page should not speak of a microphone in two ways. It stands in the hand's place.
   - **«غادر المنصة» stands beside the microphone,** at the row's end, as the answers (point 11) and the brief (7.5) say; L4c draws it in the strip, whose first place moves to whoever speaks.
   - **The strip has «أنت» first only while nobody else speaks.** L4c draws the person first and shows no other. In a room where people answer each other, who speaks now is worth more.
-  - **The hand stands alone** at the foot's start until «اسأل عن الآية» is built beside it. On its way it is dark with no check: the check says "sent", and is not said before it is so.
+  - **The hand on its way** is dark with no check: the check says "sent", and is not said before it is so.
   - **No hand in a build that has no sound for a live.** Somebody let onto the stage there could not be heard. The design does not have such a build.
   - **X2 begins with «قُبل طلبك.»,** ours, before the board's line: the sheet opens by itself, perhaps minutes after the press. **Its scrim and Back keep the seat;** only «ليس الآن» gives it back, as the answers have it: a press beside a sheet is too easily made to lose a place by.
   - **Refused once, the way out is «اسمح»;** the answers have «افتح الإعدادات» for every refusal, and Android asks once more after the first.

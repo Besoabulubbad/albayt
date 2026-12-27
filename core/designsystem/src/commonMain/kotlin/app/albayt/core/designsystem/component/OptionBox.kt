@@ -79,7 +79,7 @@ fun OptionBox(
 
 /** The radio circle (the board's `.rd`, K2): 18 across with a line of 1; chosen, a line of 1.5 in `text` and a dot. */
 @Composable
-private fun RadioCircle(selected: Boolean) {
+internal fun RadioCircle(selected: Boolean) {
     val colors = AppTheme.colors
     Box(
         Modifier

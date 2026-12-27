@@ -493,7 +493,12 @@ internal class LivesOnFirebase(
         } ?: return null
         val subjects = (given["subjects"] as? JsonArray)?.map { each ->
             val subject = each as? JsonObject
-            Subject(SubjectId(subject?.word("id") ?: return null), subject.word("name") ?: return null)
+            Subject(
+                id = SubjectId(subject?.word("id") ?: return null),
+                name = subject.word("name") ?: return null,
+                // Its line («معنى كلمة في الآية»), once the service sends it with the name.
+                about = subject.word("about"),
+            )
         } ?: return null
         // A notice this app does not know is left out: the state is whole without it.
         val told = (given["told"] as? JsonArray)?.mapNotNull { each ->

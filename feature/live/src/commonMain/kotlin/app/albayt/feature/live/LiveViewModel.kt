@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.minutes
+import kotlin.time.TimeSource
 
 /**
  * The listener's page of one live (design v10 L3a with L3c, L3d, L3g, L3h, L4c, L5, L6, L6a, L6b, L6d, X2;
@@ -78,6 +79,8 @@ class LiveViewModel(
     taken: WhatTakesAMicrophone,
     /** A beat each time a live that has not begun should be asked about again: each minute, unless a test holds it. */
     beats: Flow<Unit> = everyMinute(),
+    /** What a question's five seconds are counted by. */
+    time: TimeSource = TimeSource.Monotonic,
 ) : ScreenViewModel<LiveUiState, LiveIntent, LiveEffect>(
     LiveUiState(
         title = cardOf(schedule.state.value, live)?.title,
@@ -141,6 +144,22 @@ class LiveViewModel(
         },
     )
 
+    /** The person's questions about an ayah. */
+    private val question: OwnQuestion = OwnQuestion(
+        live,
+        lives,
+        object : OwnQuestion.Page {
+            override fun launch(work: suspend () -> Unit): Job = this@LiveViewModel.launch(work = work)
+            override fun changed() = asks()
+            override fun say(said: LiveSaid) = this@LiveViewModel.say(said)
+            override fun theQuestionIsGone() =
+                setState { if (this.said is LiveSaid.QuestionSent) copy(said = null) else this }
+            override fun backToTheReciter() = follow()
+            override fun signIn() = sendEffect(LiveEffect.SignIn)
+        },
+        time,
+    )
+
     /** What the phone was last told of whose a voice is, with what the rules say of who is heard. */
     private val room = MutableStateFlow(VoicesOfRoom())
 
@@ -195,6 +214,11 @@ class LiveViewModel(
             is LiveIntent.AllowNetwork -> allowNetwork(intent.orSettings)
             LiveIntent.NotNow -> setState { copy(askingNetwork = false) }
             is LiveIntent.NetworkAnswered -> if (intent.allowed) hear()
+            LiveIntent.Ask -> ask()
+            is LiveIntent.ChooseSubject -> question.choose(intent.subject)
+            LiveIntent.SendQuestion -> question.send()
+            LiveIntent.CloseAsk -> closeAsk()
+            LiveIntent.TakeBackQuestion -> question.takeBack()
             LiveIntent.Hand -> seat.hand()
             LiveIntent.Microphone -> seat.microphonePressed()
             is LiveIntent.MicrophoneIs -> seat.microphoneIs(intent.leave)
@@ -357,9 +381,13 @@ class LiveViewModel(
                 if (was is LivePage.OnAir && was.returning && !returning) say(LiveSaid.Returned)
                 seat.seen(view, returning)
                 if (!returning) seat.returned()?.let(::say)
+                question.seen(seen, returning)
             }
         }
-        if (currentState.page !is LivePage.OnAir) seat.gone()
+        if (currentState.page !is LivePage.OnAir) {
+            seat.gone()
+            question.gone()
+        }
         soundFollows(was)
     }
 
@@ -509,6 +537,26 @@ class LiveViewModel(
         held = null
         (read as? Read.Got)?.let { ahead.keep(reciter = it.place, wheel = it.place) }
         redraw()
+    }
+
+    // A question about the ayah in the band.
+
+    private fun asks() = setState { copy(asks = question.subjects.isNotEmpty(), askSheet = question.sheet) }
+
+    /** The wheel stays on the ayah it is about for as long as the sheet is open. */
+    private fun ask() {
+        val at = (currentState.page as? LivePage.OnAir)?.live?.place as? PlaceShown.At ?: return
+        question.open(AskedAbout(Ayah(at.band.key.surah, at.band.key.ayah), at.band.surahName))
+        if (question.sheet == null) return
+        returning?.cancel()
+        held = at.band.place
+        redraw()
+    }
+
+    private fun closeAsk() {
+        question.close()
+        val at = (currentState.page as? LivePage.OnAir)?.live?.place as? PlaceShown.At
+        if (at == null || at.band.key == at.reciter.key) follow() else returnLater()
     }
 
     // The schedule, for a live the phone is not in yet.

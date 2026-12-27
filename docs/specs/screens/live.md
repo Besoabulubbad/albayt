@@ -195,12 +195,27 @@ Built 27 December 2026 (the owner, after the first real live: "for who's in live
 - **Somebody whose connection is lost** is faded, with no ring and no microphone's mark: the reciter while he is away (L6b), in the strip and in «في البث».
 - **A new screen that shows a voice** uses the design system's pieces as they are: `PersonCircle(voice = …)` for a person, `OnAirBars` beside the words, `MicrophoneMark` for the phone's own microphone. It gives each the loudness as `LiveSound.levels` has it and smooths nothing (`core/designsystem/README.md`, "A voice that is seen").
 
+#### A question about an ayah
+
+Built 27 December 2026 (L3e, L3f with the button of L3a and L3d; the rest of version 12 of [its map](../stage-5-map.md)), over the seam's `Lives.ask` and the rules of [the place, the questions and the nudge](../live-rules.md#the-place-the-questions-and-the-nudge). The reciter's side is [his questions](#the-reciters-page-s2-s3-s3b-s4-s7) (S6).
+
+- **The button names the ayah in the band:** the reciter's, or the one the person rolled the wheel to. It stands beside the hand while he recites; alone where no hand is offered; and over their microphone's row for a person on the stage, who may ask as anyone inside. In a break the board gives its place to the chat's field, and it is not drawn. Off while the phone returns to the live.
+- **Not offered** to the live's own reciter on a second phone, nor in a live that has no subjects. A visitor's press opens the way in (A4).
+- **The sheet is about the ayah of the press,** and the wheel waits on it: the recitation goes on, and neither it nor the wheel's twenty seconds takes the ayah from over the sheet. Closed without sending, the wheel is as if it was just let go.
+- **The subjects are the live's own** (O7), two by two and in one column from 150%, one to choose, none chosen beforehand; «أرسل السؤال» comes on with the choice. *The line under each* («معنى كلمة في الآية») is the owner's too, and is drawn where the service sends it: **today it sends a live's subjects by their names alone.**
+- **One for each person, ayah and subject.** The live tells each person what they asked, from whichever of their phones: such a subject says «أُرسل من قبل» and cannot be chosen, also in a sheet that is open. One that became so while the request was on its way: «وصل هذا السؤال منك من قبل.»
+- **Sent,** the sheet closes, the wheel is the reciter's again, and one line says so once the service has it: «وصل سؤالك عن الآية ١٥١ ، شرح كلمات.», with «تراجع». The line is over five seconds after the press and not after the answer, since the service counts its five from about then; an answer that took long leaves it up for three. Taken back too late: «فات وقت التراجع ، وبقي سؤالك عند القارئ.»
+- **What did not come through** is said with its cause, and the choice is kept: the sheet of the same ayah opens with it chosen.
+- **At large text the way back to the reciter** (`WheelBack`) stands at the wheel's foot in place of its help: over the wheel, as the board has it, it hid the ayah that was rolled to.
+
+**Checked by** `OwnQuestionTest`, over the stand-in's real rules with the reciter on a phone of his own: each of the above, by each of the nine causes and each refusal; `OwnQuestionScreenTest`, which reads the button, the sheet as one choice among the subjects, and each line as a screen reader hears them, and reaches everything at 320 dp at the largest text; `LiveListenerJourneyTest`, in the real shell; and pictures of every state.
+
 #### The hand, and speaking
 
 Built 27 December 2026 (L3g, L4c, X2; stage 5, the first part of version 12 of [its map](../stage-5-map.md)), over the seam's `Lives.ask` and the rules of [the stage of nine](../live-rules.md#the-stage-of-nine), with the reciter's side of it in [his break](#the-reciters-page-s2-s3-s3b-s4-s7). What was decided where the documents are silent is in [design-requests.md](../../design-requests.md), "Decided, not asked".
 
 - **Who is offered it.** Whoever listens in a build that has a sound for a live: elsewhere a person let onto the stage could not be heard, so no hand is drawn. **No published build has one.** The live's own reciter, on a second phone of his, is offered none. A visitor's press opens the way in (A4).
-- **The hand stands alone at the foot's start,** where the board has it beside «اسأل عن الآية ١٥٢», which is not built: nothing stands in that button's place.
+- **The hand stands at the foot's start,** beside [«اسأل عن الآية ١٥٢»](#a-question-about-an-ayah) while he recites (L3a), and alone in a break until the chat's field is built beside it (L4a).
 - **One press asks to join, a second takes it back.** While a press is on its way the hand is dark with no check and takes no other; the check comes once the live has the request, with «أُرسل طلب الانضمام.» for five seconds and «ألغِ» in it. On a full stage the request goes all the same: «أُرسل طلبك ، المنصة ممتلئة الآن».
 - **It may be raised while he recites or in a break, and is answered in a break.** It waits through as many of both as it takes. Declined, the hand is plain again with no word (the brief, 7.5).
 - **It is the person's and not the phone's:** raised on one phone of theirs it is shown on the others, and taken back from any.

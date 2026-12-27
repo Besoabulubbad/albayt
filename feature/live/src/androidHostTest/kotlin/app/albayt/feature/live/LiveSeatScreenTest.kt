@@ -110,7 +110,7 @@ class LiveSeatScreenTest {
     fun the_hand_is_heard_by_what_a_press_does_and_how_it_stands_in_each_of_its_looks() {
         show(Standing.Listens(HandIs.Down), Phase.Reciting)
         assertEquals(LiveIntent.Hand, press(named("اطلب الانضمام")))
-        // Nothing stands beside it for what is not built.
+        // A live with no subjects to ask under offers no question.
         compose.onAllNodes(hasText("اسأل عن الآية", substring = true)).assertCountEquals(0)
 
         show(Standing.Listens(HandIs.OnItsWay), Phase.Reciting)

@@ -149,6 +149,20 @@
     <string name="live_hand_not_sent">تعذّر إرسال طلب الانضمام ، %1$s</string>
     <string name="live_hand_not_cancelled">تعذّر إلغاء الطلب ، %1$s</string>
 
+    <!-- A question about an ayah (L3e, L3f): the board's. Ours: that it was asked, asked before, and too late to take back -->
+    <string name="live_ask">اسأل عن الآية %1$s</string>
+    <string name="live_ask_title">سؤالك عن %1$s</string>
+    <string name="live_ask_text">اختر موضوعه. يرى القارئ عدد الأسئلة على كل آية ، ويجيب في الاستراحة.</string>
+    <string name="live_ask_asked">أُرسل من قبل</string>
+    <string name="live_ask_cancel">إلغاء</string>
+    <string name="live_ask_send">أرسل السؤال</string>
+    <string name="live_ask_sent">وصل سؤالك عن الآية %1$s ، %2$s.</string>
+    <string name="live_ask_undo">تراجع</string>
+    <string name="live_ask_before">وصل هذا السؤال منك من قبل.</string>
+    <string name="live_ask_stays">فات وقت التراجع ، وبقي سؤالك عند القارئ.</string>
+    <string name="live_ask_not_sent">تعذّر إرسال السؤال ، %1$s</string>
+    <string name="live_ask_not_undone">تعذّر التراجع عن السؤال ، %1$s</string>
+
     <!-- On the stage (L4c). The words of the microphone are the reciter's (recite_mic_open and after); these are ours -->
     <string name="live_me">أنت</string>
     <string name="live_own_mic">الميكروفون</string>

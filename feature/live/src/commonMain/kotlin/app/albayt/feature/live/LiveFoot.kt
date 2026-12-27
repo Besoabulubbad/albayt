@@ -1,24 +1,46 @@
 package app.albayt.feature.live
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import app.albayt.core.common.Problem
+import app.albayt.core.designsystem.component.Button
 import app.albayt.core.designsystem.component.LiveAct
 import app.albayt.core.designsystem.component.LiveBottomRow
 import app.albayt.core.designsystem.component.LocalReducedMotion
 import app.albayt.core.designsystem.component.MicrophoneLook
 import app.albayt.core.designsystem.component.ModalSheet
+import app.albayt.core.designsystem.component.OptionTile
+import app.albayt.core.designsystem.component.OptionTiles
 import app.albayt.core.designsystem.component.OwnMicrophone
 import app.albayt.core.designsystem.component.RoundAct
 import app.albayt.core.designsystem.component.RoundActLook
 import app.albayt.core.designsystem.component.RoundMark
 import app.albayt.core.designsystem.component.SeatRow
 import app.albayt.core.designsystem.component.SheetAnswers
+import app.albayt.core.designsystem.component.SheetSend
 import app.albayt.core.designsystem.component.SheetText
 import app.albayt.core.designsystem.icon.AppIcon
+import app.albayt.core.localization.AppFormatter
 import app.albayt.core.ui.words
 import app.albayt.feature.live.LiveSaid.Pressed
 import app.albayt.feature.live.resources.Res
+import app.albayt.feature.live.resources.live_ask_asked
+import app.albayt.feature.live.resources.live_ask_before
+import app.albayt.feature.live.resources.live_ask_cancel
+import app.albayt.feature.live.resources.live_ask_not_sent
+import app.albayt.feature.live.resources.live_ask_not_undone
+import app.albayt.feature.live.resources.live_ask_send
+import app.albayt.feature.live.resources.live_ask_sent
+import app.albayt.feature.live.resources.live_ask_stays
+import app.albayt.feature.live.resources.live_ask_text
+import app.albayt.feature.live.resources.live_ask_title
 import app.albayt.feature.live.resources.live_hand
 import app.albayt.feature.live.resources.live_hand_not_cancelled
 import app.albayt.feature.live.resources.live_hand_not_sent
@@ -73,15 +95,25 @@ internal val Standing.isOpen: Boolean
 /**
  * The foot of the listener's page, by where the person stands: the hand (L3g), or on the stage their microphone, filled
  * by [level], and «غادر المنصة» (L4c). Off ([enabled] is false) while the phone is cut off from the live (L6a: "the
- * buttons off"). The board has the button that asks about an ayah beside the hand: it is not built, and nothing stands
- * in its place.
+ * buttons off").
+ *
+ * [ask] is what «اسأل عن الآية ١٥٢» says of the ayah in the band, while the live is recited (L3a, L3d): beside the
+ * hand, alone where no hand is offered, and over the row of a person on the stage.
  */
 @Composable
-internal fun LiveFoot(standing: Standing, enabled: Boolean, level: () -> Float, onIntent: (LiveIntent) -> Unit) {
+internal fun LiveFoot(
+    standing: Standing,
+    ask: String?,
+    enabled: Boolean,
+    level: () -> Float,
+    onIntent: (LiveIntent) -> Unit,
+) {
+    val asks: (@Composable () -> Unit)? = ask?.let { says -> { AskButton(says, enabled, onIntent) } }
     when (standing) {
-        Standing.None -> Unit
-        is Standing.Listens -> LiveBottomRow({ Hand(standing.hand, enabled) { onIntent(LiveIntent.Hand) } })
+        Standing.None -> if (asks != null) LiveBottomRow(round = asks)
+        is Standing.Listens -> LiveBottomRow({ Hand(standing.hand, enabled) { onIntent(LiveIntent.Hand) } }, asks)
         is Standing.Seated -> Column {
+            if (asks != null) LiveBottomRow(round = asks)
             if (enabled) Refused(standing.microphone, onIntent)
             SeatRow(
                 microphone = ownMicrophone(standing.microphone, enabled, level) { onIntent(LiveIntent.Microphone) },
@@ -91,6 +123,10 @@ internal fun LiveFoot(standing: Standing, enabled: Boolean, level: () -> Float, 
         }
     }
 }
+
+@Composable
+private fun AskButton(says: String, enabled: Boolean, onIntent: (LiveIntent) -> Unit) =
+    Button(says, { onIntent(LiveIntent.Ask) }, Modifier.fillMaxWidth(), icon = AppIcon.Ask, enabled = enabled)
 
 /**
  * «لا نستطيع فتح الميكروفون», with the phone's question once more, or its settings where it asks no more (X2). It
@@ -166,7 +202,11 @@ private fun ownMicrophone(
 /** What each line over the page says. */
 @Suppress("CyclomaticComplexMethod") // one line for each thing that is said: the list is the point
 @Composable
-internal fun LiveSaid.words(): String = when (this) {
+internal fun LiveSaid.words(format: AppFormatter): String = when (this) {
+    is LiveSaid.QuestionSent ->
+        stringResource(Res.string.live_ask_sent, format.digits(about.ayah.ayah), format.isolate(subject))
+    LiveSaid.QuestionAskedBefore -> stringResource(Res.string.live_ask_before)
+    LiveSaid.QuestionStays -> stringResource(Res.string.live_ask_stays)
     LiveSaid.Returned -> stringResource(Res.string.live_returned)
     LiveSaid.ReciterIsBack -> stringResource(Res.string.live_reciter_back)
     is LiveSaid.HandSent ->
@@ -195,6 +235,8 @@ private fun notDone(what: Pressed, problem: Problem): String = stringResource(
         Pressed.TakeBackHand -> Res.string.live_hand_not_cancelled
         Pressed.OpenMicrophone -> Res.string.live_mic_not_opened
         Pressed.LeaveStage -> Res.string.live_stage_not_left
+        Pressed.SendQuestion -> Res.string.live_ask_not_sent
+        Pressed.TakeBackQuestion -> Res.string.live_ask_not_undone
     },
     problem.words()?.body.orEmpty(),
 )
@@ -203,6 +245,7 @@ private fun notDone(what: Pressed, problem: Problem): String = stringResource(
 internal val LiveSaid.icon: AppIcon?
     get() = when {
         this is LiveSaid.HandSent -> AppIcon.Hand
+        this is LiveSaid.QuestionSent -> AppIcon.Done
         this is LiveSaid.NotDone -> AppIcon.Warning
         saysItIsClosed -> AppIcon.MicClosed
         saysItIsOpen -> AppIcon.MicOpen
@@ -229,6 +272,54 @@ internal fun MicrophoneSheet(state: LiveUiState, onIntent: (LiveIntent) -> Unit,
     },
 ) {
     SheetText(title = stringResource(Res.string.live_mic_title), text = stringResource(Res.string.live_mic_text))
+}
+
+/**
+ * L3e: the ayah the question is about, the live's own subjects two by two, and «أرسل السؤال» once one is chosen. A
+ * subject that was asked about this ayah already says so in its line, and is not chosen again: "one question per
+ * person, ayah and subject".
+ */
+@Composable
+internal fun AskAyahSheet(
+    state: LiveUiState,
+    format: AppFormatter,
+    onIntent: (LiveIntent) -> Unit,
+    still: Boolean,
+) {
+    val onAir = state.page as? LivePage.OnAir
+    // What it held is drawn while it goes down.
+    var last by remember { mutableStateOf(state.askSheet) }
+    LaunchedEffect(state.askSheet) { if (state.askSheet != null) last = state.askSheet }
+    val sheet = state.askSheet ?: last ?: return
+    ModalSheet(
+        visible = state.askSheet != null && onAir != null,
+        onDismiss = { onIntent(LiveIntent.CloseAsk) },
+        reducedMotion = still || LocalReducedMotion.current,
+        actions = {
+            SheetSend(
+                cancel = stringResource(Res.string.live_ask_cancel),
+                onCancel = { onIntent(LiveIntent.CloseAsk) },
+                send = stringResource(Res.string.live_ask_send),
+                onSend = { onIntent(LiveIntent.SendQuestion) },
+                ready = sheet.chosen != null && onAir?.returning == false,
+            )
+        },
+    ) {
+        val about = format.reference(sheet.about.surahName, sheet.about.ayah.ayah)
+        SheetText(
+            title = stringResource(Res.string.live_ask_title, about),
+            text = stringResource(Res.string.live_ask_text),
+        )
+        val before = stringResource(Res.string.live_ask_asked)
+        OptionTiles(
+            options = sheet.subjects.map { subject ->
+                val asked = subject.id in sheet.asked
+                OptionTile(subject.name, if (asked) before else subject.about, enabled = !asked)
+            },
+            chosen = sheet.subjects.indexOfFirst { it.id == sheet.chosen }.takeIf { it >= 0 },
+            onChoose = { onIntent(LiveIntent.ChooseSubject(sheet.subjects[it].id)) },
+        )
+    }
 }
 
 /** «تغادر المنصة؟», asked once, with what comes of it. */

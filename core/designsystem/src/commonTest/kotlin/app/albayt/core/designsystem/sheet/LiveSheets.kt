@@ -20,6 +20,8 @@ import app.albayt.core.designsystem.component.LiveCard
 import app.albayt.core.designsystem.component.MicrophoneLook
 import app.albayt.core.designsystem.component.NoticeCard
 import app.albayt.core.designsystem.component.OnAirPill
+import app.albayt.core.designsystem.component.OptionTile
+import app.albayt.core.designsystem.component.OptionTiles
 import app.albayt.core.designsystem.component.OwnMicrophone
 import app.albayt.core.designsystem.component.PersonMic
 import app.albayt.core.designsystem.component.PersonRole
@@ -33,6 +35,7 @@ import app.albayt.core.designsystem.component.RowTrailing
 import app.albayt.core.designsystem.component.SeatRow
 import app.albayt.core.designsystem.component.SectionHeader
 import app.albayt.core.designsystem.component.SheetAnswers
+import app.albayt.core.designsystem.component.SheetSend
 import app.albayt.core.designsystem.component.SheetSurface
 import app.albayt.core.designsystem.component.SheetText
 import app.albayt.core.designsystem.component.StageGrid
@@ -77,6 +80,7 @@ internal val liveSnapshots = listOf(
     // L3g and L4c with nothing beside them yet: the hand alone, sent, on its way and off; and the row of a person on
     // the stage, their microphone open, closed, held closed, and on their way down.
     SnapshotCase("liveSeatRow", fullMatrix = true) { SeatRowSheet() },
+    SnapshotCase("optionTiles", fullMatrix = true) { OptionTilesSheet() },
     // L6b and S0: the warning line, and the line only a reciter has.
     SnapshotCase("liveLines", fullMatrix = true) { LinesSheet() },
     // The stepper of S1: with its line, alone, at its first value and at its last.
@@ -334,4 +338,19 @@ private fun LinesSheet() = Column(verticalArrangement = Arrangement.spacedBy(Spa
     ReciterStrip("لك دور القارئ في البيت", sides, "بثك القادم غدًا ٦:٠٠ ص", action = LiveAct("بث جديد", noop))
     ReciterStrip("تلاوة المساء", sides, "حان موعد بثك", action = LiveAct("ابدأ", noop))
     ReciterStrip("لك دور القارئ في البيت", sides, strong = false)
+}
+
+/** L3e: four with one chosen and one that cannot be; three with no line; and the end of the sheet, on and off. */
+@Composable
+private fun OptionTilesSheet() = Column {
+    val four = listOf(
+        OptionTile("شرح كلمات", "معنى كلمة في الآية"),
+        OptionTile("تأويل", "المراد بالآية"),
+        OptionTile("آيات متصلة", "أُرسل من قبل", enabled = false),
+        OptionTile("التلاوة", "نطق أو وقف"),
+    )
+    OptionTiles(four, chosen = 0, onChoose = {})
+    SheetSend("إلغاء", {}, "أرسل السؤال", {}, ready = true)
+    OptionTiles(four.take(3).map { OptionTile(it.name) }, chosen = null, onChoose = {})
+    SheetSend("إلغاء", {}, "أرسل السؤال", {}, ready = false)
 }

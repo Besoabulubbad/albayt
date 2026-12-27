@@ -114,6 +114,14 @@ sealed class LiveSaid(val lasts: Duration = SEAT_LASTS) {
     /** Both at once: back in the live, and the microphone that was open is closed. */
     data object ReturnedClosed : LiveSaid()
 
+    /**
+     * «وصل سؤالك عن الآية ١٥١ ، شرح كلمات.», with «تراجع» for as [long] as the service still takes it back; that it
+     * was asked before; and that it came too late to be taken back.
+     */
+    data class QuestionSent(val about: AskedAbout, val subject: String, val long: Duration) : LiveSaid(long)
+    data object QuestionAskedBefore : LiveSaid()
+    data object QuestionStays : LiveSaid()
+
     /** What they pressed did not come through, and why. */
     data class NotDone(val what: Pressed, val problem: Problem) : LiveSaid()
 
@@ -123,13 +131,13 @@ sealed class LiveSaid(val lasts: Duration = SEAT_LASTS) {
             Accepted, MayOpen, Muted, ClosedForRecitation, ClosedAway, ClosedByCall, ClosedByCut, ReturnedClosed -> true
             is NotDone -> what == Pressed.OpenMicrophone
             Returned, ReciterIsBack, is HandSent, HandGone, SeatGone, CameDown, TakenDown -> false
-            AcceptedOpen, NowOpen -> false
+            AcceptedOpen, NowOpen, is QuestionSent, QuestionAskedBefore, QuestionStays -> false
         }
 
     /** It says that the microphone is open, which is no longer so once anything closes it. */
     val saysItIsOpen: Boolean get() = this == AcceptedOpen || this == NowOpen
 
-    enum class Pressed { RaiseHand, TakeBackHand, OpenMicrophone, LeaveStage }
+    enum class Pressed { RaiseHand, TakeBackHand, OpenMicrophone, LeaveStage, SendQuestion, TakeBackQuestion }
 }
 
 private val LIVE_LASTS = 3.seconds
