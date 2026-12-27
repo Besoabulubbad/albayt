@@ -40,6 +40,11 @@ test("the exclusion is for the requests to account and house in Belgium, and for
   }
 });
 
+test("the voice's exclusion is its two functions' alone, under a name of its own", () => {
+  assert.equal(filterFor("the-project", "voice-requests"), filterFor("the-project").replace('("account" OR "house")', '("voicepass" OR "voiceprogram")'));
+  assert.throws(() => filterFor("the-project", "another"), /no exclusion/);
+});
+
 test("showing reads and changes nothing; creating adds it once; deleting takes it away", async () => {
   const before = { name: "projects/p/exclusions/forget-install-requests", filter: "something" };
   const google = logging([before]);

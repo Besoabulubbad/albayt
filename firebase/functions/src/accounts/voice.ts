@@ -22,7 +22,8 @@ export async function pass(
   const asker = await accountOf(house, by);
   // The live as the service keeps it. The live itself is not built yet: in the trial a test writes this record.
   const kept = await house.db.doc(`liveStates/${live}`).get();
-  if (!kept.exists) return refused("NoSuchLive");
+  // A live that is not there is one that is over, as everywhere: nothing of one that is over is kept.
+  if (!kept.exists) return refused("LiveEnded");
   const state = { id: live, ...kept.data() };
   const refusal = rules.voiceRefusal(state, { id: by, role: asker.role }, phone);
   if (refusal !== null) return refused(refusal);

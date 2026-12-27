@@ -19,15 +19,20 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    // A person's sign-in, and not the program's: what a person reads as their own is never read under its name.
+    function aPerson() {
+      return signedIn() && request.auth.uid != 'voice-program';
+    }
+
     function own(id) {
-      return signedIn() && request.auth.uid == id;
+      return aPerson() && request.auth.uid == id;
     }
 
     // An owner or a «مشرف أول»: the claim on the sign-in and the role in the asker's own account record must both
     // say so, and say the same. The record is the truth and changes at once; the claim is its copy and may be an
     // hour old. The look at the record is a billed reading.
     function answersRequests() {
-      return signedIn()
+      return aPerson()
         && request.auth.token.role in ['SeniorModerator', 'Owner', 'TopOwner']
         && get(/databases/$(database)/documents/accounts/$(request.auth.uid)).data.role == request.auth.token.role;
     }

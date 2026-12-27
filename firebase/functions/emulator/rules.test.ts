@@ -5,7 +5,10 @@
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { type Kind, type Person, type Writing, KINDS, cast, change, did, empty, member, put } from "./world.ts";
-import { phoneAsks, phoneReads, phoneWrites, renew, ruleCoverage, token } from "./world.ts";
+import { answers, phoneAsks, phoneReads, phoneWrites, renew, ruleCoverage, token } from "./world.ts";
+
+/** The program's sign-in (`voice-orders.test.ts` holds what it may do; here its lines of the rules are reached). */
+const theProgram = (): string => token("voice-program", { voice: "orders", until: Date.now() + 60_000 });
 
 const YES = 200;
 const NO = 403;
@@ -48,6 +51,8 @@ before(async () => {
   await put("liveStates/live1", { phase: "Scheduled", reciter: idOf("Reciter") });
   await put("plans/live1", { phase: "Scheduled", reciter: idOf("Reciter"), zone: "Asia/Amman" });
   await put(`plans/live1/reminded/${idOf("Member")}`, { at: 1 });
+  await put("voiceOrders/1", { kind: "Mute", room: "r", who: "w", word: null, at: 1, answer: null });
+  await put("private/voice", { heard: 1, since: 1 });
   await put("anything/else", { a: 1 });
 });
 
@@ -73,6 +78,8 @@ const NAMED = [
   "liveStates/live1",
   "plans/live1",
   "plans/live1/reminded/someone",
+  "voiceOrders/1",
+  "private/voice",
   "anything/else",
 ];
 
@@ -110,18 +117,19 @@ test("a person reads their own account and what hangs under it for them, and nob
   }
 });
 
-test("what is open and the lives are read by everyone, signed out too", async () => {
+test("what is open is read by everyone, signed out too, and a live's card by nobody", async () => {
   for (const kind of KINDS) {
     await expectRead("house/parts", kind, true);
-    await expectRead("lives/live1", kind, true);
-    assert.equal(await phoneAsks("", "lives", tokenOf(kind)), YES, `${kind} lists the lives`);
+    // The schedule is what a function answers a person who is signed in (docs/specs/realtime.md).
+    await expectRead("lives/live1", kind, false);
+    assert.equal(await phoneAsks("", "lives", tokenOf(kind)), NO, `${kind} lists the lives`);
     assert.equal(await phoneAsks("", "house", tokenOf(kind)), NO, `${kind} lists the house`);
     checks += 2;
   }
 });
 
 test("the numbers, the owners, the record, the named people, the marks and anything unnamed are read by nobody", async () => {
-  const closed = ["numbers/12345678", "private/owners", "private/parts", "record/line1", "told/live1-soon"];
+  const closed = ["numbers/12345678", "private/owners", "private/parts", "record/line1", "told/live1-soon", "voiceOrders/1", "private/voice"];
   for (const kind of KINDS) {
     // A live as the service keeps it, with its reciter's time zone and who asked to be reminded of it, is the
     // service's alone: a person reads their own reminders in the schedule a function answers.
@@ -129,7 +137,7 @@ test("the numbers, the owners, the record, the named people, the marks and anyth
     for (const path of [...closed, ...kept, "anything/else"]) await expectRead(path, kind, false);
     assert.equal(await phoneAsks("plans/live1", "reminded", tokenOf(kind)), NO, `${kind} lists who asked to be reminded`);
     checks += 1;
-    for (const collection of ["numbers", "private", "record", "told", "liveStates", "plans", "anything"]) {
+    for (const collection of ["numbers", "private", "record", "told", "liveStates", "plans", "voiceOrders", "anything"]) {
       assert.equal(await phoneAsks("", collection, tokenOf(kind)), NO, `${kind} lists ${collection}`);
       checks += 1;
     }
@@ -189,6 +197,14 @@ test("a role that was taken reads no request from that moment, though the old to
   await change(`accounts/${senior.id}`, { role: "SeniorModerator" });
   assert.equal(await phoneReads(request, senior.token), YES);
   await renew(senior);
+  checks += 4;
+});
+
+test("the program beside the voice server reads an order and answers it", async () => {
+  assert.equal(await phoneReads("voiceOrders/1", theProgram()), YES);
+  assert.equal(await phoneWrites("voiceOrders/1", "update", theProgram()), NO, "what is no answer");
+  assert.equal(await answers("voiceOrders/1", theProgram()), YES);
+  assert.equal(await answers("voiceOrders/1", theProgram()), NO, "once");
   checks += 4;
 });
 
