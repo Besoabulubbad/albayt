@@ -15,6 +15,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -65,6 +69,7 @@ import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.TextScales
 import app.albayt.core.domain.LiveVerse
 import app.albayt.core.live.EndReason
+import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
@@ -122,9 +127,11 @@ import app.albayt.feature.live.resources.live_sound_other
 import app.albayt.feature.live.resources.live_strip_away
 import app.albayt.feature.live.resources.live_strip_break
 import app.albayt.feature.live.resources.live_strip_last
+import app.albayt.feature.live.resources.live_strip_mic_closed
 import app.albayt.feature.live.resources.live_strip_more
 import app.albayt.feature.live.resources.live_strip_open
 import app.albayt.feature.live.resources.live_strip_reciting
+import app.albayt.feature.live.resources.live_strip_speaking
 import app.albayt.feature.live.resources.live_untitled
 import app.albayt.feature.live.resources.live_wheel_browsing
 import app.albayt.feature.live.resources.live_wheel_finding
@@ -165,17 +172,24 @@ import org.jetbrains.compose.resources.stringResource
  * On a short screen (under 480 of height, Z3) the stage folds into the bar's second line, which
  * opens everyone, and the wheel drops the ayah before and its line of help.
  *
+ * **The voices** ([heard]) are what the rings and the bars live with, in a build that has a sound for a live. They
+ * change with the voice, so they are read where they are drawn; only who speaks in a break is composed.
+ *
  * With [still], whatever moves is held still: so do the theme's reduced motion and the pictures.
  */
 @Composable
-fun LiveScreen(
+internal fun LiveScreen(
     state: LiveUiState,
     onIntent: (LiveIntent) -> Unit,
     modifier: Modifier = Modifier,
+    heard: State<VoicesHeard> = remember { mutableStateOf(VoicesHeard()) },
     still: Boolean = false,
 ) {
     val language = LocalAppLanguage.current
     val format = remember(language) { AppFormatter(language) }
+    val voices = remember(heard, state.sound == SoundState.NotBuilt) {
+        Voices(heard, there = state.sound != SoundState.NotBuilt)
+    }
     BoxWithConstraints(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
         val short = maxHeight < Size.shortHeightBelow
         Column(Modifier.fillMaxSize()) {
@@ -191,7 +205,7 @@ fun LiveScreen(
                     act = LiveAct(stringResource(Res.string.live_schedule), { onIntent(LiveIntent.OpenSchedule) }),
                     icon = AppIcon.Pending,
                 )
-                is LivePage.OnAir -> OnAir(page, state, format, short, onIntent, still)
+                is LivePage.OnAir -> OnAir(page, state, format, short, onIntent, voices, still)
                 is LivePage.ConnectionLost -> Stopped(
                     title = stringResource(Res.string.live_lost),
                     text = Problem.of(page.cause).words()?.body,
@@ -224,7 +238,7 @@ fun LiveScreen(
             }
         }
         SaidLine(state)
-        PeopleSheet(state, format, onIntent, still)
+        PeopleSheet(state, format, onIntent, voices, still)
         NetworkSheet(state, onIntent, still)
     }
 }
@@ -330,6 +344,7 @@ private fun ColumnScope.OnAir(
     format: AppFormatter,
     short: Boolean,
     onIntent: (LiveIntent) -> Unit,
+    voices: Voices,
     still: Boolean,
 ) {
     val live = page.live
@@ -344,13 +359,13 @@ private fun ColumnScope.OnAir(
                     Modifier.padding(start = Space.screenGutter, end = Space.screenGutter, bottom = Space.s8),
                 )
             }
-            if (!short) Strip(page, format, onIntent)
+            if (!short) Strip(page, format, voices, onIntent)
             if (!reciting) Fixed(live.place, state.fonts, format)
             if (!reciting && live.chatOpen) SystemLine(stringResource(Res.string.live_chat_open))
         },
         wheel = {
             if (reciting) {
-                Wheel(page, state, format, short, onIntent, still)
+                Wheel(page, state, format, short, onIntent, voices, still)
             } else if (live.chatOpen) {
                 LiveWords(stringResource(Res.string.live_chat_later))
             } else {
@@ -367,29 +382,58 @@ private fun ColumnScope.OnAir(
     )
 }
 
-/** What the strip's line says of its first person: reciting, in a break, away, or the last heard before the cut. */
+/**
+ * The [heard] voices as the page's pieces take them: how loud each person is, read where it is drawn. A build that has
+ * no sound for a live ([there] is false) gives none, and the pieces stand as the board draws them.
+ */
+private class Voices(private val heard: State<VoicesHeard>, private val there: Boolean) {
+    private val each = HashMap<PersonId, () -> Float>()
+
+    /** Who speaks in a break, and which of them has the strip's first place. */
+    val speaking: Set<PersonId> by derivedStateOf { heard.value.speaking }
+    val first: PersonId? by derivedStateOf { heard.value.first }
+
+    /** The reciter's: nobody is heard over a microphone he closed, so it rests, whatever this build can hear. */
+    fun ofReciter(live: OnAirLive): (() -> Float)? =
+        if (live.isMuted) SILENCE else live.stage.firstOrNull { it.isReciter }?.let(::of)
+
+    fun of(person: OnStage): (() -> Float)? =
+        if (there) each.getOrPut(person.id) { { heard.value.levels[person.id] ?: 0f } } else null
+}
+
+/**
+ * What the strip's line says of its first person: reciting, reciting with his microphone closed, speaking in a break
+ * ([speaks]), in a break, away, or the last heard before the cut.
+ */
 @Composable
-private fun stripLine(page: LivePage.OnAir): String = stringResource(
+private fun stripLine(page: LivePage.OnAir, speaks: Boolean = false): String = stringResource(
     when {
+        speaks -> Res.string.live_strip_speaking
         page.live.phase == Phase.ReciterAway -> Res.string.live_strip_away
         page.live.phase != Phase.Reciting -> Res.string.live_strip_break
         page.returning -> Res.string.live_strip_last
+        page.live.isMuted -> Res.string.live_strip_mic_closed
         else -> Res.string.live_strip_reciting
     },
 )
 
 /**
- * The stage's strip (L3a): the reciter first, then up to four others and «+n». The ring and the bars of a sound
- * stand only while the reciter is the one heard: reciting, on a phone that is connected. Who speaks in a break is
- * the voice's to say, so there the strip draws nobody as heard.
+ * The stage's strip (L3a, L4a): the reciter first, then up to four others and «+n». The ring and the bars of a sound
+ * stand only while somebody is heard: the reciter while he recites, on a phone that is connected; and in a break
+ * whoever speaks, who then has the first place («يتحدث الآن»). Where nobody does, the strip draws nobody as heard.
+ *
+ * A reciter who closed his microphone while he recites is not heard: his circle has the mark of a closed microphone in
+ * place of the ring, and the line says so, by itself to a screen reader, whose person hears only silence.
  */
 @Composable
-private fun Strip(page: LivePage.OnAir, format: AppFormatter, onIntent: (LiveIntent) -> Unit) {
+private fun Strip(page: LivePage.OnAir, format: AppFormatter, voices: Voices, onIntent: (LiveIntent) -> Unit) {
     val live = page.live
-    val first = live.stage.firstOrNull() ?: return
-    val others = live.stage.drop(1)
     val reciting = live.phase == Phase.Reciting
-    val line = stripLine(page)
+    val speaker = live.stage.firstOrNull { it.id == voices.first }.takeIf { !reciting && !page.returning }
+    val first = speaker ?: live.stage.firstOrNull() ?: return
+    val others = live.stage - first
+    val line = stripLine(page, speaks = speaker != null)
+    val muted = live.isMuted && !page.returning
     val who = if (first.isReciter) reciterSaid(first, format) else nameOf(first)
     StageStrip(
         speaker = StagePerson(nameOf(first), first.picture),
@@ -403,8 +447,11 @@ private fun Strip(page: LivePage.OnAir, format: AppFormatter, onIntent: (LiveInt
         ),
         more = (others.size - STRIP_OTHERS).takeIf { it > 0 }
             ?.let { stringResource(Res.string.live_strip_more, format.digits(it)) },
-        heard = reciting && !page.returning,
+        heard = (reciting && !page.returning && !live.isMuted) || speaker != null,
+        mic = PersonMic.Closed.takeIf { muted },
+        modifier = if (muted) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
         quiet = reciting,
+        loudness = voices.of(first),
         onOpen = { onIntent(LiveIntent.OpenPeople) },
     )
 }
@@ -424,6 +471,7 @@ private fun Wheel(
     format: AppFormatter,
     short: Boolean,
     onIntent: (LiveIntent) -> Unit,
+    voices: Voices,
     still: Boolean,
 ) {
     val pageFonts = state.fonts
@@ -478,6 +526,7 @@ private fun Wheel(
                 stringResource(Res.string.live_wheel_return, format.digits(place.reciter.key.ayah)),
                 { onIntent(LiveIntent.ReturnToReciter) },
             ),
+            loudness = voices.ofReciter(page.live),
             // On a short screen the wheel holds the recited ayah and the next (Z3).
             short = short,
             still = still,
@@ -711,10 +760,17 @@ private fun BoxScope.SaidLine(state: LiveUiState) {
 
 /**
  * Everyone in the live (L3c): how many of the stage's seats are taken and how many listen, that only the reciter
- * is heard while he recites, and the stage as a grid. A listener only looks: nobody here is pressed.
+ * is heard while he recites, and the stage as a grid, with the ring of whoever is heard. A listener only looks:
+ * nobody here is pressed.
  */
 @Composable
-private fun PeopleSheet(state: LiveUiState, format: AppFormatter, onIntent: (LiveIntent) -> Unit, still: Boolean) {
+private fun PeopleSheet(
+    state: LiveUiState,
+    format: AppFormatter,
+    onIntent: (LiveIntent) -> Unit,
+    voices: Voices,
+    still: Boolean,
+) {
     val live = (state.page as? LivePage.OnAir)?.live
     ModalSheet(
         visible = state.people && live != null,
@@ -743,12 +799,15 @@ private fun PeopleSheet(state: LiveUiState, format: AppFormatter, onIntent: (Liv
                 mic = if (person.micOpen) PersonMic.Open else PersonMic.Closed,
                 micSaid = if (person.micOpen) open else closed,
                 role = PersonRole.Reciter.takeIf { person.isReciter },
-                speaking = person.isReciter && reciting,
+                speaking = if (reciting) person.isReciter && person.micOpen else person.id in voices.speaking,
+                loudness = voices.of(person),
             )
         }
         StageGrid(seats, Modifier.padding(top = Space.s12, bottom = Space.s8))
     }
 }
+
+private val SILENCE = { 0f }
 
 /** L3a: "up to four others, then «+٤»". */
 private const val STRIP_OTHERS = 4

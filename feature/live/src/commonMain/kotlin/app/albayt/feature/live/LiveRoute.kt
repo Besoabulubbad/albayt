@@ -54,7 +54,9 @@ fun LiveRoute(
     AskToNotify(heard = state.sound is SoundState.On)
     // The verses are followed with the eye: the screen does not dim under a person who touches nothing.
     if (state.isFollowed) KeepScreenLit(koinInject<ScreenAwake>())
-    LiveScreen(state = state, onIntent = viewModel::onIntent)
+    // Collected while the page is on screen and no longer, and read by what draws it: a voice composes nothing here.
+    val heard = viewModel.heard.collectAsStateWithLifecycle(VoicesHeard())
+    LiveScreen(state = state, onIntent = viewModel::onIntent, heard = heard)
 }
 
 /** The phone's question about notifications, once for a page: when the live is first [heard], if they are off. */

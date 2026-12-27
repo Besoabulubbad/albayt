@@ -3,6 +3,7 @@ package app.albayt.core.designsystem.component
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
@@ -17,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -106,6 +108,9 @@ data class PersonSaid(val role: PersonRole? = null, val state: String? = null)
  * - **Speaking** ([speaking]; `.av.sp`): a ring of `accent`, `border.ring` wide, around the circle and
  *   `border.ring` away from it, the gap in `bg`. The letter's outline turns to `text`. The ring is drawn outside
  *   the circle's own size, as the board's is: what stands around the circle leaves it room.
+ * - **The voice** ([loudness], of a person who speaks; 0 to 1, eased already): a second ring of `accentTint` outside
+ *   the first, which grows with the voice from nothing to as wide as the ring and its gap together, and rests with
+ *   it. It is read where it is drawn and composes nothing. With reduced motion it is not drawn: the ring says it.
  * - **Quiet** ([quiet]; `.avs.mt`, the others on the stage while only the reciter is heard): the letter in
  *   `textMuted` and its outline in `lineSoft`. A picture stays as it is.
  * - **The microphone** ([mic]; `.mc`): the mark at the circle's lower corner on the start side, a little outside
@@ -127,6 +132,7 @@ fun PersonCircle(
     quiet: Boolean = false,
     mic: PersonMic? = null,
     said: PersonSaid? = null,
+    loudness: (() -> Float)? = null,
     onClick: (() -> Unit)? = null,
 ) {
     val role = said?.role?.let { stringResource(it.word) }
@@ -143,6 +149,7 @@ fun PersonCircle(
     // What is drawn is never read out: the letter is not the person's name.
     val drawing: @Composable () -> Unit = {
         Box(Modifier.size(diameter).clearAndSetSemantics { }) {
+            if (speaking && loudness != null && !LocalReducedMotion.current) VoiceRing(diameter, loudness)
             Circle(firstLetter(name), Picture.of(picture), diameter, size.letter(), speaking, quiet)
             if (mic != null) MicMark(mic, diameter, size.micOutside)
         }
@@ -188,6 +195,26 @@ internal fun Circle(
         }
     }
 }
+
+/**
+ * The voice of a person who speaks, around their ring: soft, and as wide as [loudness] says. It is a layer of its own,
+ * so that a voice draws this again and nothing else of the page.
+ */
+@Composable
+private fun VoiceRing(diameter: Dp, loudness: () -> Float) {
+    val tint = AppTheme.colors.accentTint
+    Spacer(
+        Modifier.size(diameter).graphicsLayer().drawBehind {
+            val ring = Border.ring.toPx() * 2
+            val level = loudness().coerceIn(0f, 1f)
+            // Under the ring, so that the two are one drawing at any width.
+            if (level > 0f) drawCircle(tint, size.minDimension / 2 + ring + VOICE_RING.toPx() * level)
+        },
+    )
+}
+
+/** How far the loudest voice reaches outside the ring of who speaks: as wide as that ring and its gap together. */
+internal val VOICE_RING: Dp = Border.ring * 2
 
 /** `.av.sp`: [ring], `border.ring` wide, outside the circle, with as much of [gap] between the two. */
 private fun Modifier.ring(gap: Color, ring: Color): Modifier = drawBehind {

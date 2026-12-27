@@ -12,6 +12,7 @@ import app.albayt.core.live.Moment
 import app.albayt.core.live.Opening
 import app.albayt.core.live.PartAccess
 import app.albayt.core.live.PartId
+import app.albayt.core.live.PersonId
 import app.albayt.core.live.Plan
 import app.albayt.core.live.Portion
 import app.albayt.core.live.Repeat
@@ -25,6 +26,7 @@ import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.RequestForm
 import app.albayt.core.realtime.Said
 import app.albayt.core.realtime.SignInProvider
+import app.albayt.core.realtime.VoiceName
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -62,6 +64,12 @@ class StandInHouse(
     /** How long every request waits before it is answered. */
     @Volatile
     var slow: Duration = Duration.ZERO
+
+    /**
+     * Whether a live says what the people of its stage are called in its voice room ([voiceOf]). A house whose live is
+     * heard from a real voice server does not: the names there are that server's trial's, and not this house's.
+     */
+    var namesVoices: Boolean by ledger::namesVoices
 
     /** The moment it is, on the service's clock. */
     val now: Moment get() = ledger.now
@@ -216,6 +224,9 @@ class StandInHouse(
     companion object {
         /** Friday, 1 January 2027, at six in the evening of the service's clock. */
         val START = Moment(1_798_826_400_000)
+
+        /** What [person] is called in the voice room of [live]: a name of that room, as the service's is. */
+        fun voiceOf(person: PersonId, live: LiveId): VoiceName = VoiceName("voice-of-${person.value}-in-${live.value}")
 
         /** «دراسة», the one part of the app that can be opened today. */
         val STUDY = PartId("study")

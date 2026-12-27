@@ -73,8 +73,8 @@ Built 27 December 2026 (stage 5, the screens of version 11 of [its map](../stage
   | removed (L6d) | «أخرجك المشرف من هذا البث», «لا يمكنك دخوله حتى ينتهي. قواعد البيت في حسابي.», «حسنًا», which is the way back |
   | refused for another reason | «لا يمكن دخول هذا البث الآن», «لم يقبل البث هذا الدخول. جرّب مرة أخرى من ذِكر.», «حسنًا» |
 
-- **The stage's strip** names the reciter first, with up to four others and «+n». While he recites, on a phone that is connected, his line is «يقرأ الآن» with the ring and the bars, and the others are drawn muted. In a break the line is «في الاستراحة», with the reciter away «منقطع الآن», and nobody has the ring: who speaks in a break is the voice's to say. A press opens everyone.
-- **Everyone in the live (L3c)** is a sheet: «في البث», «٩ من ٩ ، ١٬٤٢٠ يستمعون», «أثناء التلاوة يُسمع القارئ وحده.» while he recites, and the stage as a grid with each microphone's mark. A listener only looks: nobody is pressed. The reciter is named «قارئ»; nobody else has a role under their name, since the seam sends none with a seat.
+- **The stage's strip** names the reciter first, with up to four others and «+n». While he recites, on a phone that is connected, his line is «يقرأ الآن» with the ring and the bars, and the others are drawn muted. In a break the line is «في الاستراحة», with the reciter away «منقطع الآن», and nobody has the ring until somebody speaks: whoever does has the first place with their ring and «يتحدث الآن» ([the voice is seen](#the-voice-is-seen)). A press opens everyone.
+- **Everyone in the live (L3c)** is a sheet: «في البث», «٩ من ٩ ، ١٬٤٢٠ يستمعون», «أثناء التلاوة يُسمع القارئ وحده.» while he recites, and the stage as a grid with each microphone's mark. A listener only looks: nobody is pressed. The ring is the reciter's while he recites, and in a break that of everyone who speaks. The reciter is named «قارئ»; nobody else has a role under their name, since the seam sends none with a seat.
 - **The wheel shows only a place the service sent,** which a person set (the rules have no other: a place found by listening joins with `:core:tracking`). Its verses are read from the verse data on the phone and drawn in their pages' own fonts, Digital Khatt until those are on the phone, as every verse outside its page is (ADR 0036); the setting for lists of verses (ADR 0050) does not reach it. The recited ayah is drawn whole in `text` with no word marked (the map's point 47).
   - **No place yet, or an address the Quran does not have (L3h):** the head says «نتأكد من الموضع» in grey, and the band says «يظهر الموضع هنا حين يُحدَّد.» No verse is drawn. «يستمع ليجد الموضع» is not said: nothing listens in this version.
   - **The head is shaped on the tracking's five values** ([tracking-rules.md](../tracking-rules.md), "What a listener is shown"; `PlaceHead`, by the same names): finding («يستمع ليجد الموضع»), following («يتبع القارئ»), unsure («نتأكد من الموضع»), stopped («التتبّع متوقف ، آخر آية»), each over the last sure ayah or over none, and by hand, which the board does not draw: «يتبع القارئ» over a place a person set, «نتأكد من الموضع» while nobody has. All five are drawn, pictured and read by the page's test. **A phone is sent an ayah and no head today, so the page takes "by hand" always.** *Waits for the map's point 48b:* the head and the word joining what a phone is sent of a live, and with the word the three states of a word in the band. Nothing here binds the page to `:core:tracking`, and nothing is to be invented before that piece.
@@ -161,11 +161,31 @@ Built 27 December 2026 (stage 5, version 11 of [its map](../stage-5-map.md)): a 
 **Checked by**
 
 - `VoiceLiveSoundTest`: each state and what brings it; a pass refused, failed, not taken once and twice; leaving while the pass is on its way and while the room is joined; one live after another; each way the voice server lets a phone go; the microphone; the turn among the sounds; a fault nothing caught.
+- `WhoSpeaksTest`: whose a voice is, with and without the service's names; who speaks in a break and who has the first place; that a silent minute changes nothing. `OnAirBarsTest` (`:core:designsystem`): the bars by their heights. `LiveScreenTest`: the strip's first place, and that a voice composes nothing and moves nothing that is read. Pictures of a silent, a middle and a loud voice, of a break in which somebody speaks, and of everyone.
 - `LiveTurnTest` (`:core:domain`): the live, the recitation and the radio started over each other in every order, over the app's own two players.
 - `LiveViewModelTest`: when the page joins, leaves and joins again; the sheet for the phone's network. `LiveScreenTest`: every line above with its button, also at 320 dp at the largest text.
 - `LiveSoundJourneyTest`, in the real shell over the stand-in and a voice a test answers for: heard from ذِكر's card, the radio stopped, the app off the screen and back, Back; a failure mended; another sound started in a live and the live brought back; the live's end.
 - Pictures of every line and of the sheet.
 - On the Android emulator with the voice server of a Mac: [the trial's page](../../research/voice-server.md#a-live-heard-in-the-app-27-december-2026).
+
+#### The voice is seen
+
+Built 27 December 2026 (the owner, after the first real live: "for who's in live would like to see the voice from who coming from, like move reciter and make it live really. make it blend with sound"), over `LiveSound.levels` ([realtime.md](../realtime.md), "How loud each voice is").
+
+- **Whoever is heard lives with their voice.** Around their ring a second, soft one of `accentTint` grows with the voice, from nothing to 4 wide; the four bars after their line go from four dots in silence, through the board's own drawing at the middle of a voice, to taller at its loudest. The bars of the wheel's head and of «القارئ هنا» are the same voice. Quick up and slow down, so a long note holds and a breath does not flicker.
+- **It is what this phone hears.** While the sound is being joined, is stopped or has failed, the ring stands and nothing around it moves. In a build with no sound for a live everything stands as the board draws it.
+- **Whose voice it is** the service says with the live: what each person of the stage is called in the live's room. While he recites only the reciter is shown as heard, whatever arrives. A service older than the app does not say the names: while he recites the voice is his all the same, by the rules; in a break nobody is shown as speaking.
+- **A reciter who closes his microphone while he recites** (it is [his to close](#his-own-microphone)) is not shown as heard: «الميكروفون مغلق الآن» in the place of «يقرأ الآن», the mark of a closed microphone on his circle in place of the ring, and every bar at rest. A screen reader says it by itself, since its person hears only silence. The live is recited still, so the pill and the wheel stay as they are, and in «في البث» nobody has the ring.
+- **In a break** a person speaks once they were heard for three tenths of a second, and until they were silent for two seconds. The one who began has the strip's first place, and gives it to another who speaks while they are silent. In «في البث» everyone who speaks has their ring. A person who is shown so is said by the strip to a screen reader; the voice itself is not.
+- **Reduced motion:** nothing moves with the voice; the ring, the bars as the board draws them, and the words say who is heard.
+- **What it costs.** The levels are no part of the page's state and are read where they are drawn: a voice draws the ring and the bars again, at most twenty-five times a second, and composes nothing. Silence draws nothing. They are measured only while the page is on screen. The pill's dot, which had the phone draw sixty frames a second for as long as the page stood, pulses in twelve and a half steps a second. With real sound on an emulator (a program on the Mac sent something shaped as a voice, syllables, a long note and a breath, through a voice server to the app), in frames a second, three times each:
+
+  | | Before | Now |
+  |---|---|---|
+  | While a voice is heard | 60 | 21 to 23 |
+  | In silence | 60 | 12, which is the dot's pulse |
+
+  *Not measured:* a real voice on a real phone, and what it saves of a battery.
 
 ### The reciter's page (S2, S3, S3b, S4, S7)
 
