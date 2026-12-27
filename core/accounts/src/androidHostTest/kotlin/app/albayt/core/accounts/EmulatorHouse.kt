@@ -3,6 +3,7 @@ package app.albayt.core.accounts
 import android.content.Context
 import app.albayt.core.common.Cause
 import app.albayt.core.live.AccountRefusal
+import app.albayt.core.live.Ask
 import app.albayt.core.live.HouseRefusal
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.Moment
@@ -10,18 +11,21 @@ import app.albayt.core.live.PartAccess
 import app.albayt.core.live.PartId
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Plan
+import app.albayt.core.live.Refusal
 import app.albayt.core.live.Role
 import app.albayt.core.live.RoleChange
 import app.albayt.core.live.RoleRefusal
 import app.albayt.core.realtime.Account
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.House
+import app.albayt.core.realtime.Lives
 import app.albayt.core.realtime.OwnAccount
 import app.albayt.core.realtime.Realtime
 import app.albayt.core.realtime.RecitingRequests
 import app.albayt.core.realtime.Schedule
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SignInProvider
+import app.albayt.core.realtime.VoiceState
 import app.albayt.core.realtime.valueOrNull
 import app.albayt.core.testing.Area
 import app.albayt.core.testing.ContractWorld
@@ -45,6 +49,7 @@ import io.ktor.http.isSuccess
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -157,6 +162,8 @@ internal class EmulatorPhone(
      */
     private val told: Boolean = false,
     val address: String = "fid-$name",
+    /** The room of the voice server this phone is in, as its own library would say it. In none, by itself. */
+    private val sound: StateFlow<VoiceState> = MutableStateFlow(VoiceState.Left),
 ) {
     private val context: Context get() = RuntimeEnvironment.getApplication()
     val kept = PhoneKeptSession(context, "session-$name")
@@ -191,6 +198,7 @@ internal class EmulatorPhone(
             early = early,
             scope = scope,
             telling = if (told) Telling(FakeAddress(Reached.At(address)), board, house::now) else null,
+            sound = sound,
         )
         return accounts
     }
@@ -210,12 +218,11 @@ internal class EmulatorHouse(private val scope: CoroutineScope) : ContractWorld 
     private val run = UUID.randomUUID().toString().take(RUN)
     private var phones = 0
 
-    /**
-     * The session, the account, the owner's page, the requests to recite, the lives' schedule and the pass into a
-     * room's sound have something real behind them.
-     */
-    override val areas: Set<Area> =
-        setOf(Area.Session, Area.Account, Area.House, Area.Requests, Area.Schedule, Area.Voice)
+    /** Every area has something real behind it. */
+    override val areas: Set<Area> = Area.entries.toSet()
+
+    /** The program beside the voice server, standing in for itself, and the rooms it makes. */
+    val mac = MadeUpMac(http, scope)
 
     init {
         // A house begins with nothing in its database: what an earlier test left (a request that an owner of this
@@ -224,6 +231,7 @@ internal class EmulatorHouse(private val scope: CoroutineScope) : ContractWorld 
             runBlocking {
                 val answer = http.delete("$EMULATOR/documents") { header(HttpHeaders.Authorization, ADMIN) }
                 check(answer.status.isSuccess()) { "the database was not emptied: ${answer.status}" }
+                mac.start()
             }
         }
     }
@@ -250,12 +258,17 @@ internal class EmulatorHouse(private val scope: CoroutineScope) : ContractWorld 
      * be told of its person's account; the other tests' phones cannot, so that what they count of the requests a
      * phone makes stays what they ask.
      */
-    fun newPhone(person: Person?, told: Boolean = false, dead: Boolean = false): EmulatorPhone {
+    fun newPhone(
+        person: Person?,
+        told: Boolean = false,
+        dead: Boolean = false,
+        sound: StateFlow<VoiceState> = MutableStateFlow(VoiceState.Left),
+    ): EmulatorPhone {
         phones += 1
         val name = "phone-$run-$phones"
         // An address that begins with `dead` is one the sender's stand-in answers "no longer registered" for.
         val address = if (dead) "dead-$name" else "fid-$name"
-        val phone = EmulatorPhone(this, name, MadeUpSheet(person), scope, told = told, address = address)
+        val phone = EmulatorPhone(this, name, MadeUpSheet(person), scope, told = told, address = address, sound = sound)
         phone.kept.wayIn = true
         phone.start()
         started += phone
@@ -263,8 +276,12 @@ internal class EmulatorHouse(private val scope: CoroutineScope) : ContractWorld 
     }
 
     /** A phone with a new person signed in on it, who is an owner when [owner] says so. */
-    suspend fun signedIn(person: Person, owner: Role? = null): EmulatorPhone {
-        val phone = newPhone(person)
+    suspend fun signedIn(
+        person: Person,
+        owner: Role? = null,
+        sound: StateFlow<VoiceState> = MutableStateFlow(VoiceState.Left),
+    ): EmulatorPhone {
+        val phone = newPhone(person, sound = sound)
         when (owner) {
             Role.TopOwner -> owners(top = person.email, others = others)
             Role.Owner -> owners(top = top, others = others + person.email)
@@ -336,6 +353,14 @@ internal class EmulatorHouse(private val scope: CoroutineScope) : ContractWorld 
 
             override suspend fun setPicture(picture: Int?): Answer<Account, AccountRefusal> =
                 real.account.setPicture(picture).told()
+
+            override suspend fun unblock(person: PersonId): Answer<Unit, AccountRefusal> =
+                real.account.unblock(person).told()
+        }
+
+        /** What one phone did in a live is on every other phone in it once that phone asks again. */
+        override val lives: Lives = object : Lives by real.lives {
+            override suspend fun ask(live: LiveId, ask: Ask): Answer<Unit, Refusal> = real.lives.ask(live, ask).told()
         }
 
         override val house: House = object : House by real.house {

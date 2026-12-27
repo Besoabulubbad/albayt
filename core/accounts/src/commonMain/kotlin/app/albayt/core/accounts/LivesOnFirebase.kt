@@ -1,0 +1,509 @@
+package app.albayt.core.accounts
+
+import app.albayt.core.common.Cause
+import app.albayt.core.live.Ask
+import app.albayt.core.live.ChatAsk
+import app.albayt.core.live.DeviceId
+import app.albayt.core.live.EndReason
+import app.albayt.core.live.LiveId
+import app.albayt.core.live.LiveNumbers
+import app.albayt.core.live.LiveView
+import app.albayt.core.live.Moment
+import app.albayt.core.live.Notice
+import app.albayt.core.live.PersonId
+import app.albayt.core.live.Phase
+import app.albayt.core.live.PresenceAsk
+import app.albayt.core.live.Refusal
+import app.albayt.core.live.StateAsk
+import app.albayt.core.live.SubjectId
+import app.albayt.core.live.Way
+import app.albayt.core.live.crossing.asTree
+import app.albayt.core.live.crossing.liveViewFrom
+import app.albayt.core.live.crossing.noticeFrom
+import app.albayt.core.live.ended
+import app.albayt.core.realtime.Account
+import app.albayt.core.realtime.Answer
+import app.albayt.core.realtime.Face
+import app.albayt.core.realtime.LiveLink
+import app.albayt.core.realtime.Lives
+import app.albayt.core.realtime.SeenLive
+import app.albayt.core.realtime.Subject
+import app.albayt.core.realtime.VoiceRoom
+import app.albayt.core.realtime.VoiceState
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlin.concurrent.Volatile
+import kotlin.time.ComparableTimeMark
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
+
+/** What [LivesOnFirebase] tells the rest of this side of the seam. */
+internal interface LivesNews {
+    /** The live as the service now has it: the schedule's card of it says the same. */
+    suspend fun seen(view: LiveView)
+
+    /** This person blocked [face] («احجب»): the list is the account's. */
+    fun blocked(face: Face)
+
+    /** How this phone is in a live has changed: what hangs on it (the pass into its sound) is looked at again. */
+    fun moved()
+}
+
+/**
+ * A live on Firebase (docs/specs/realtime.md, "A live, on Firebase"; ADR 0054, ADR 0059): the seam's [Lives] over
+ * the function `house`, asked as the schedule is.
+ *
+ * - **The service decides, every time.** A request leaves as the rules name it, and comes back with their refusal or
+ *   with this person's own cut of the live. Nothing is judged here and nothing is guessed.
+ * - **There is no listener on a database.** The phone learns that something changed from the voice room's word, the
+ *   number of the live's state ([voice]): a higher one than it holds, and it asks for its cut. In no room it asks at
+ *   an interval the service states, and in one too, more rarely, which is how the service knows it is still there.
+ * - **Order of arrival means nothing.** A state is taken only when its number is higher than the one held, and of
+ *   two with one number the one that was asked for later.
+ * - **A connection that is lost** is tried again at once, and is then [LiveLink.Returning] with the live as it was
+ *   last seen, until the rules' thirty seconds have passed: [LiveLink.Lost]. A service that let the phone go
+ *   meanwhile is entered again, the way the phone was in.
+ * - **A phone nobody is signed in on asks nobody** (ADR 0057): it is in no live, and every request is answered that
+ *   it needs an account. Who signs out in a live has left it.
+ * - **The service sends nothing of a live that is over but how it ended,** so the phone says of the live it held what
+ *   the rules say of one that ended.
+ *
+ * [me] is who is signed in, or null; [ask] is one request to `house` as that person; [ended] is told when the
+ * service no longer knows them; [phone] is this phone as a live knows it, the one the pass into the sound is asked
+ * with; [voice] is the sound this phone is in.
+ */
+@Suppress("TooManyFunctions", "LongParameterList") // the asks, the watch, and what is read of each answer
+internal class LivesOnFirebase(
+    private val me: () -> Account?,
+    private val ask: suspend (JsonObject) -> Asked,
+    private val ended: suspend () -> Unit,
+    private val phone: DeviceId,
+    private val scope: CoroutineScope,
+    private val voice: StateFlow<VoiceState>,
+    private val news: LivesNews,
+    private val clock: TimeSource.WithComparableMarks = TimeSource.Monotonic,
+) : Lives {
+
+    /** The live this phone is in, as it was last sent it. */
+    private class Following(val live: LiveId, var held: SeenLive, var asked: Long, now: ComparableTimeMark) {
+        val number: Long get() = held.view.revision
+
+        /** The last number whose notices were said. */
+        var told = held.view.revision
+        var way: Way = held.view.me.way ?: Way.Inside
+
+        /** How often the service wants to hear of this phone: in the live's voice room, and out of it. */
+        var every: Duration = APART
+        var apartEvery: Duration = APART
+
+        /** When the service was last asked about this live, and what [stirred] was then. */
+        var lookedAt: ComparableTimeMark = now
+        var stirs = 0
+
+        /** When the connection was first missed, and how often it was since. */
+        var missedAt: ComparableTimeMark? = null
+        var missed = 0
+        var watching: Job? = null
+    }
+
+    /** An answer to one of the two asks. */
+    private sealed interface Got {
+        val number: Long
+
+        class Cut(val seen: SeenLive, val told: List<Pair<Long, Notice>>, val every: Duration, val apart: Duration) :
+            Got {
+            override val number: Long get() = seen.view.revision
+        }
+
+        class Same(override val number: Long) : Got
+        class Over(override val number: Long, val reason: EndReason, val at: Moment) : Got
+    }
+
+    private val gate = Mutex()
+    @Volatile
+    private var following: Following? = null
+    private var asks = 0L
+    private var whose: PersonId? = null
+
+    /** Grows when the watch should look now: a refusal showed that what this phone holds is out of date. */
+    private val stirred = MutableStateFlow(0)
+
+    private val shown = MutableStateFlow<LiveLink>(LiveLink.Out)
+    override val state: StateFlow<LiveLink> = shown
+
+    private val toldHere =
+        MutableSharedFlow<Notice>(extraBufferCapacity = TOLD_KEPT, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    override val told: Flow<Notice> = toldHere
+
+    /** Who is signed in changed: the live one person was in is not the next one's. */
+    fun follow(account: Account?) {
+        if (account?.id == whose) return
+        whose = account?.id
+        stop(LiveLink.Out)
+    }
+
+    /** Whether the rules would still give this phone the pass into [live]'s sound, as the live was last sent. */
+    fun holds(live: LiveId): Boolean =
+        following?.takeIf { it.live == live }?.held?.view.let { it != null && it.phase.running && it.me.way != null }
+
+    /** Signing out: the live is left while the service still knows who asks. It does not wait long, or fail. */
+    suspend fun leaving() {
+        val live = following?.live ?: return
+        withTimeoutOrNull(LEAVING) { send(live, PresenceAsk.Leave) }
+        stop(LiveLink.Out)
+    }
+
+    /**
+     * Asks for the live again now: at a return to the app, and when the account's own list changed ([whole]: also
+     * what this phone holds already is sent again).
+     */
+    suspend fun again(whole: Boolean = false) {
+        following?.let { look(it, whole) }
+    }
+
+    // A request.
+
+    override suspend fun ask(live: LiveId, ask: Ask): Answer<Unit, Refusal> {
+        if (me() == null) return Answer.Refused(Refusal.NeedsAccount)
+        val coming = ask is PresenceAsk.Enter || ask == StateAsk.Begin
+        if (coming) leaveTheOther(live)
+        if (ask is PresenceAsk.Enter && following == null) shown.value = LiveLink.Joining(live)
+        try {
+            return asked(live, ask, again = true)
+        } finally {
+            withContext(NonCancellable) {
+                // Leaving ends the following whatever was answered. A phone that left without the service hearing of
+                // it is, to the service, a phone it hears from no more.
+                if (ask == PresenceAsk.Leave && following?.live == live) stop(LiveLink.Out)
+                // Joining ended with this phone in no live.
+                if (following == null) shown.compareAndSet(LiveLink.Joining(live), LiveLink.Out)
+            }
+        }
+    }
+
+    /** A phone follows one live at a time: entering another, or beginning one, leaves the first. */
+    private suspend fun leaveTheOther(live: LiveId) {
+        val other = following?.live?.takeIf { it != live } ?: return
+        stop(LiveLink.Out)
+        send(other, PresenceAsk.Leave)
+    }
+
+    private suspend fun send(live: LiveId, what: Ask): Asked = ask(
+        buildJsonObject {
+            put("ask", "live")
+            put("live", live.value)
+            put("phone", phone.value)
+            put("what", what.asTree().asJson())
+            following?.takeIf { it.live == live }?.let { put("newer", it.number) }
+        },
+    )
+
+    /** One request and what comes of it. [again]: it may be asked once more, after what stood in its way is mended. */
+    private suspend fun asked(live: LiveId, what: Ask, again: Boolean): Answer<Unit, Refusal> {
+        val order = nextAsk()
+        return when (val said = send(live, what)) {
+            is Asked.Done -> {
+                val got = read(said.given)
+                if (got == null) {
+                    Answer.Failed(Cause.Unexpected)
+                } else {
+                    if (what is ChatAsk.Block) blocked(what.person)
+                    // A live that was left is followed no more: only its card is told what it became.
+                    if (what == PresenceAsk.Leave) (got as? Got.Cut)?.let { news.seen(it.seen.view) }
+                    else take(live, got, order)
+                    Answer.Done(Unit)
+                }
+            }
+            is Asked.Refused -> refused(live, what, said.why, again)
+            is Asked.Unknown -> Answer.Refused(Refusal.NeedsAccount).also { ended() }
+            is Asked.Failed -> Answer.Failed(said.cause)
+        }
+    }
+
+    private suspend fun refused(live: LiveId, what: Ask, word: String, again: Boolean): Answer<Unit, Refusal> {
+        val why = Refusal.entries.firstOrNull { it.name == word } ?: return Answer.Failed(Cause.Unexpected)
+        val mine = following?.takeIf { it.live == live }
+        val coming = what is PresenceAsk.Enter || what == StateAsk.Begin
+        when {
+            what == PresenceAsk.Leave -> Unit
+            // It was granted before and its answer was lost on the way: the phone is in the live, and is shown it.
+            why == Refusal.AlreadySo && coming && mine == null -> if (lookIn(live)) return Answer.Done(Unit)
+            // The service let this phone go while it was not heard from. It enters as it was, and asks again.
+            why == Refusal.NotInTheLive && mine != null && again ->
+                if (asked(live, PresenceAsk.Enter(mine.way), again = false) is Answer.Done) {
+                    return asked(live, what, again = false)
+                }
+            // The state says it before the answer does.
+            why == Refusal.LiveEnded || why == Refusal.Removed -> mine?.let { look(it) }
+            else -> stirred.value += 1
+        }
+        return Answer.Refused(why)
+    }
+
+    private fun blocked(person: PersonId) {
+        news.blocked(following?.held?.faces?.get(person) ?: Face(person, name = null, picture = null))
+    }
+
+    // The live as it is sent.
+
+    private suspend fun nextAsk(): Long = gate.withLock { ++asks }
+
+    /**
+     * What the service answered to the ask numbered [order] takes its place, if it is newer than what is held. An
+     * answer that finds this phone in the live, and following none, is where the following begins.
+     */
+    private suspend fun take(live: LiveId, got: Got, order: Long) {
+        val view = gate.withLock {
+            val mine = following?.takeIf { it.live == live }
+            when {
+                mine != null -> took(mine, got, order)
+                following == null && me() != null && got is Got.Cut && got.seen.view.me.way != null ->
+                    began(live, got, order)
+                else -> (got as? Got.Cut)?.seen?.view
+            }
+        }
+        news.moved()
+        if (view != null) news.seen(view)
+    }
+
+    private fun began(live: LiveId, got: Got.Cut, order: Long): LiveView {
+        val mine = Following(live, got.seen, order, clock.markNow())
+        mine.every = got.every
+        mine.apartEvery = got.apart
+        following = mine
+        shown.value = LiveLink.In(got.seen)
+        got.told.forEach { (_, notice) -> toldHere.tryEmit(notice) }
+        mine.watching = scope.launch { watch(mine) }
+        return got.seen.view
+    }
+
+    /** What is held gives way to [got], and what was told with it is said once. */
+    private fun took(mine: Following, got: Got, order: Long): LiveView? {
+        mine.missedAt = null
+        mine.missed = 0
+        mine.lookedAt = clock.markNow()
+        val before = mine.held.view
+        val newer = got.number > mine.number || got.number == mine.number && order > mine.asked
+        if (newer && got !is Got.Same) {
+            mine.asked = order
+            mine.held = when (got) {
+                is Got.Cut -> got.seen
+                is Got.Over -> mine.held.copy(view = before.ended(got.reason, got.at, got.number))
+                is Got.Same -> mine.held
+            }
+        }
+        if (got is Got.Cut) {
+            mine.every = got.every
+            mine.apartEvery = got.apart
+            got.seen.view.me.way?.let { mine.way = it }
+            got.told.filter { (number, _) -> number > mine.told }.forEach { (_, notice) -> toldHere.tryEmit(notice) }
+            mine.told = maxOf(mine.told, got.told.maxOfOrNull { it.first } ?: 0)
+        }
+        val now = mine.held.view
+        shown.value = LiveLink.In(mine.held)
+        // That it is over is all the service says of a live that is over: the notice of it is said here.
+        if (before.phase.running && now.phase == Phase.Ended) {
+            toldHere.tryEmit(Notice.Ended(now.endReason ?: EndReason.ReciterAway, chatKept = false))
+        }
+        return now.takeIf { newer }
+    }
+
+    /** This phone follows nothing any more, and says [link]. */
+    private fun stop(link: LiveLink) {
+        val mine = following
+        following = null
+        shown.value = link
+        mine?.watching?.cancel()
+        news.moved()
+    }
+
+    // The watch: when to ask again though nobody asked.
+
+    private suspend fun watch(mine: Following) {
+        while (following === mine && !mine.held.view.done) {
+            untilDue(mine)
+            if (following === mine) look(mine)
+        }
+    }
+
+    /** Nothing more is asked of a live that is over, or that this person was removed from. */
+    private val LiveView.done: Boolean get() = phase == Phase.Ended || me.removed
+
+    /** Waits until the room's word says there is something newer, or this phone is due to be heard from. */
+    private suspend fun untilDue(mine: Following) {
+        while (true) {
+            val inRoom = voice.value.roomOf(mine.live) != null
+            val period = when {
+                mine.missed == 1 -> AT_ONCE
+                mine.missed > 1 -> RETRY
+                else -> if (inRoom) mine.every else mine.apartEvery
+            }
+            val left = period - mine.lookedAt.elapsedNow()
+            if (left <= Duration.ZERO) return
+            // While the service is not reached, the room's word cannot be asked about any sooner.
+            if (mine.missed > 0) return delay(left)
+            val newer = withTimeoutOrNull(left) { changeOf(mine, inRoom) } ?: return
+            // One asking for each change, and one a second at most when they come faster.
+            if (newer) return delay((BETWEEN - mine.lookedAt.elapsedNow()).coerceAtLeast(Duration.ZERO))
+        }
+    }
+
+    /** True once there is something newer to ask for; false when this phone entered the live's room or left it. */
+    private suspend fun changeOf(mine: Following, inRoom: Boolean): Boolean =
+        combine(voice, stirred) { state, stirs ->
+            val room = state.roomOf(mine.live)
+            when {
+                stirs != mine.stirs || (room?.now?.number ?: 0) > mine.number -> true
+                (room != null) != inRoom -> false
+                else -> null
+            }
+        }.filterNotNull().first()
+
+    private fun VoiceState.roomOf(live: LiveId): VoiceState.In? =
+        (this as? VoiceState.In)?.takeIf { it.room == VoiceRoom.OfLive(live) }
+
+    /** "What is this live for me, newer than what I hold": and with it, that this phone is still there. */
+    private suspend fun look(mine: Following, whole: Boolean = false) {
+        val order = nextAsk()
+        mine.lookedAt = clock.markNow()
+        mine.stirs = stirred.value
+        val said = withTimeoutOrNull(PATIENCE) { ask(looking(mine.live, mine.number.takeIf { !whole })) }
+        if (following !== mine) return
+        when (said) {
+            null -> missed(mine, Cause.Lost)
+            is Asked.Failed -> missed(mine, said.cause)
+            // Apart from the watch, which ends with the sign-in.
+            is Asked.Unknown -> scope.launch { ended() }
+            is Asked.Done -> read(said.given)?.let { take(mine.live, it, order) }
+                ?: missed(mine, Cause.Unexpected)
+            is Asked.Refused ->
+                // Let go while it was not heard from: it enters again, the way it was in.
+                if (said.why == Refusal.NotInTheLive.name) {
+                    val back = asked(mine.live, PresenceAsk.Enter(mine.way), again = false)
+                    if (back is Answer.Failed) missed(mine, back.cause)
+                } else if (following === mine) {
+                    // A live the service has nothing of is one that is over.
+                    stop(LiveLink.Lost(mine.live, Cause.Gone))
+                }
+        }
+    }
+
+    /** This phone is in the live already, by what the service says: it is shown it. */
+    private suspend fun lookIn(live: LiveId): Boolean {
+        val order = nextAsk()
+        val said = ask(looking(live, newer = null)) as? Asked.Done ?: return false
+        val got = read(said.given) as? Got.Cut ?: return false
+        take(live, got, order)
+        return following?.live == live
+    }
+
+    private fun looking(live: LiveId, newer: Long?): JsonObject = buildJsonObject {
+        put("ask", "seeLive")
+        put("live", live.value)
+        put("phone", phone.value)
+        if (newer != null) put("newer", newer)
+    }
+
+    /**
+     * The service was not reached. The first time is tried again at once and nothing is said; then the phone says
+     * that it is returning, with the live as it was last seen, until the rules' time for it has passed.
+     */
+    private suspend fun missed(mine: Following, cause: Cause) = gate.withLock {
+        if (following !== mine) return@withLock
+        val since = mine.missedAt ?: clock.markNow().also { mine.missedAt = it }
+        mine.missed += 1
+        when {
+            since.elapsedNow() >= GIVES_UP -> stop(LiveLink.Lost(mine.live, cause))
+            mine.missed > 1 -> shown.value = LiveLink.Returning(mine.held)
+        }
+    }
+
+    // What is read of an answer. An answer that is not what it must be is no answer: nothing is guessed from it.
+
+    private fun read(given: JsonObject): Got? {
+        val number = given.long("number") ?: return null
+        val over = given["over"] as? JsonObject
+        return when {
+            over != null -> over(number, over)
+            (given["same"] as? JsonPrimitive)?.booleanOrNull == true -> Got.Same(number)
+            else -> cut(given)
+        }
+    }
+
+    private fun over(number: Long, said: JsonObject): Got.Over? {
+        val reason = EndReason.entries.firstOrNull { it.name == said.word("reason") }
+        val at = said.long("at")
+        return if (reason == null || at == null) null else Got.Over(number, reason, Moment(at))
+    }
+
+    @Suppress("ReturnCount") // each thing a cut must have, or the answer is not one
+    private fun cut(given: JsonObject): Got.Cut? {
+        val view = (given["view"] as? JsonObject)?.let { liveViewFrom(it.asTree()) } ?: return null
+        val faces = (given["faces"] as? JsonObject)?.mapNotNull { (id, face) ->
+            (face as? JsonObject)?.let { PersonId(id) to Face(PersonId(id), it.word("name"), it.whole("picture")) }
+        } ?: return null
+        val subjects = (given["subjects"] as? JsonArray)?.map { each ->
+            val subject = each as? JsonObject
+            Subject(SubjectId(subject?.word("id") ?: return null), subject.word("name") ?: return null)
+        } ?: return null
+        // A notice this app does not know is left out: the state is whole without it.
+        val told = (given["told"] as? JsonArray)?.mapNotNull { each ->
+            val said = each as? JsonObject
+            val number = said?.long("n")
+            val notice = said?.let { noticeFrom(it.asTree()) }
+            if (number == null || notice == null) null else number to notice
+        } ?: return null
+        return Got.Cut(
+            seen = SeenLive(view, faces.toMap(), subjects),
+            told = told,
+            every = given.long("every")?.milliseconds ?: APART,
+            apart = given.long("apartEvery")?.milliseconds ?: APART,
+        )
+    }
+
+    companion object {
+        /** How long one asking of the watch is waited for: the reciter's phone must be heard from in ten seconds. */
+        val PATIENCE = 5.seconds
+
+        /** After a miss: once more at once, and then this often. */
+        val AT_ONCE = 500.milliseconds
+        val RETRY = 2.seconds
+
+        /** Changes that come faster than this are asked for together. */
+        val BETWEEN = 1.seconds
+
+        /** The rules' own: "gives up after 30 seconds" (the answers, point 13). */
+        val GIVES_UP = LiveNumbers().connectionGivesUpAfter
+
+        /** How long a sign-out waits for the live to be left. */
+        val LEAVING = 2.seconds
+
+        /** How often a phone asks where the service did not say. */
+        val APART = 10.seconds
+
+        private const val TOLD_KEPT = 64
+    }
+}

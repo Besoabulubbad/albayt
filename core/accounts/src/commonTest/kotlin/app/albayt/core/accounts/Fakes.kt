@@ -164,7 +164,7 @@ internal class FakeService : SignIns, Functions {
         if (ask == "enter") {
             if (id !in signIns) return Asked.Unknown(noAccount = true)
             val record = records.getOrPut(id) { Record(null, null, (numbers++).toString(), "Member", SINCE) }
-            return done(record, renew = record.role != (claim ?: "Member"))
+            return done(record, renew = record.role != (claim ?: "Member"), blocked = lives.blocked[id].orEmpty())
         }
         val record = records[id] ?: return Asked.Unknown(noAccount = true)
         return when (ask) {
@@ -177,6 +177,13 @@ internal class FakeService : SignIns, Functions {
                 val picture = (asked["picture"] as? JsonPrimitive)?.takeIf { it !is JsonNull }?.intOrNull
                 pictureRefusal(picture)?.let { return Asked.Refused(it.name) }
                 done(record.apply { this.picture = picture })
+            }
+            "unblock" -> {
+                val person = (asked["person"] as JsonPrimitive).content
+                val list = lives.blocked[id].orEmpty()
+                if (person !in list) return Asked.Refused("AlreadySo")
+                lives.blocked[id] = list - person
+                Asked.Done(buildJsonObject { })
             }
             "delete" -> {
                 if (record.role == "Owner" || record.role == "TopOwner") return Asked.Refused("AnOwnerStays")
@@ -208,13 +215,18 @@ internal class FakeService : SignIns, Functions {
     /** The lives' schedule, as `house` answers it. */
     val lives = FakeLives()
 
-    private fun aLive(pass: String, asked: JsonObject): Asked {
+    /** What happens between a live's answer being made and its phone having it: a slow way back, or nothing. */
+    var onTheWay: suspend (JsonObject) -> Unit = {}
+
+    private suspend fun aLive(pass: String, asked: JsonObject): Asked {
         if (pass.substringAfter('#').toInt() < freshFrom) return Asked.Unknown(noAccount = false)
         val by = pass.substringBefore('#')
         val asker = records[by] ?: return Asked.Unknown(noAccount = true)
-        return lives.ask(Holder(PersonId(by), Role.valueOf(asker.role)), asked, now) { id ->
+        val answer = lives.ask(Holder(PersonId(by), Role.valueOf(asker.role)), asked, now) { id ->
             records[id]?.let { it.name to it.picture } ?: (null to null)
         }
+        onTheWay(asked)
+        return answer
     }
 
     /** What reached `house`, each as its ask, its step and whatever else it carried. */
@@ -310,7 +322,7 @@ internal class FakeService : SignIns, Functions {
         put("sentence", kept.sentence)
     }
 
-    private fun done(record: Record, renew: Boolean = false) = Asked.Done(
+    private fun done(record: Record, renew: Boolean = false, blocked: Set<String> = emptySet()) = Asked.Done(
         buildJsonObject {
             putJsonObject("account") {
                 put("name", record.name)
@@ -320,6 +332,17 @@ internal class FakeService : SignIns, Functions {
                 put("since", record.since)
             }
             put("renew", renew)
+            putJsonArray("blocked") {
+                blocked.forEach { person ->
+                    add(
+                        buildJsonObject {
+                            put("id", person)
+                            put("name", records[person]?.name)
+                            put("picture", records[person]?.picture)
+                        },
+                    )
+                }
+            }
         },
     )
 

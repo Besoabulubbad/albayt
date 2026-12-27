@@ -136,7 +136,9 @@ private fun List<Promise>.needing(areas: Set<Area>): List<Promise> =
     map { Promise(it.name, it.needs + areas, it.check) }
 
 private val OWN = setOf(Area.Session, Area.Account)
-private val EVERY = Area.entries.toSet()
+
+/** A live is set in the schedule and begun by its reciter. */
+private val ON_AIR = OWN + Area.Schedule + Area.Lives
 
 /** A promise being checked: a house of its own, and the test it runs in. */
 class ContractCheck(private val world: ContractWorld, private val test: TestScope) : ContractWorld by world {
@@ -168,10 +170,10 @@ object RealtimeContract {
             accountPromises.needing(OWN) +
             housePromises.needing(OWN + Area.House) +
             schedulePromises.needing(OWN + Area.Schedule) +
-            onAirPromises.needing(EVERY) +
+            onAirPromises.needing(ON_AIR) +
             unreachablePromises.needing(OWN) +
             requestPromises.needing(OWN + Area.Requests) +
-            livePromises.needing(EVERY)
+            livePromises.needing(ON_AIR)
 
     /** The promises a house with [areas] is held to: those that need nothing it does not have. */
     fun askedOf(areas: Set<Area>): List<Promise> = promises.filter { areas.containsAll(it.needs) }
@@ -209,6 +211,14 @@ private fun <T> Answer<T, *>.done(): T = when (this) {
 }
 
 private fun Realtime.known(): ScheduleState.Known = assertIs<ScheduleState.Known>(schedule.state.value)
+
+/**
+ * Whoever listens from the card with no account, where this house tells such a phone anything. Where it does not
+ * ([ContractWorld.tellsVisitors]), someone signed in listens in their place, since a phone nobody is signed in on is
+ * in no live there.
+ */
+private suspend fun ContractCheck.listenerOfTheCard(): Realtime =
+    phone(if (tellsVisitors) Who.Visitor else Who.ThirdMember)
 
 /** A live set by [reciter] to begin now, and begun. */
 private suspend fun begun(reciter: Realtime): LiveId {
@@ -829,7 +839,7 @@ private val livePromises = listOf(
     Promise("a live is entered, followed as it changes, and left; a refusal is the rules' own") {
         val reciter = phone(Who.Reciter)
         val member = phone(Who.Member)
-        val visitor = phone(Who.Visitor)
+        val card = listenerOfTheCard()
         val live = reciter.schedule.set(PLAN, at = null).done()
         assertEquals(Refusal.NotBegun, member.lives.ask(live, PresenceAsk.Enter()).refusalOrNull())
         assertEquals(LiveLink.Out, member.lives.state.value)
@@ -838,17 +848,19 @@ private val livePromises = listOf(
         val links = watch(member.lives.state)
         member.lives.ask(live, PresenceAsk.Enter()).done()
         assertEquals(listOf("Out", "Joining", "In"), links.map { it::class.simpleName })
-        visitor.lives.ask(live, PresenceAsk.Enter(Way.Card)).done()
+        card.lives.ask(live, PresenceAsk.Enter(Way.Card)).done()
         val view = member.seen().view
         assertEquals(live, view.id)
         assertEquals(Phase.Reciting, view.phase)
         assertEquals(2, view.listeners, "everyone in it but its reciter")
         assertEquals(Way.Inside, view.me.way)
-        assertEquals(Way.Card, visitor.seen().view.me.way)
+        assertEquals(Way.Card, card.seen().view.me.way)
         assertEquals(reciter.me().face, member.seen().faces[view.reciter])
         assertEquals(2, reciter.known().lives.first { it.id == live }.listeners)
         // The rules' refusals, as they are.
+        val visitor = if (tellsVisitors) card else phone(Who.Visitor)
         assertEquals(Refusal.NeedsAccount, visitor.lives.ask(live, StageAsk.RaiseHand).refusalOrNull())
+        assertEquals(tellsVisitors, visitor.lives.state.value is LiveLink.In)
         assertEquals(Refusal.NotTheReciter, member.lives.ask(live, StateAsk.StartBreak).refusalOrNull())
         assertEquals(Refusal.ChatClosed, member.lives.ask(live, ChatAsk.Write(MessageId("m1"), "سلام")).refusalOrNull())
         assertEquals(Refusal.AlreadySo, member.lives.ask(live, PresenceAsk.Enter()).refusalOrNull())
@@ -856,10 +868,10 @@ private val livePromises = listOf(
         // The reciter stops for a break, and every phone in it is in the break.
         reciter.lives.ask(live, StateAsk.StartBreak).done()
         assertEquals(Phase.Break, member.seen().view.phase)
-        assertEquals(Phase.Break, visitor.seen().view.phase)
+        assertEquals(Phase.Break, card.seen().view.phase)
         member.lives.ask(live, PresenceAsk.Leave).done()
         assertEquals(LiveLink.Out, member.lives.state.value)
-        assertEquals(1, visitor.seen().view.listeners)
+        assertEquals(1, card.seen().view.listeners)
     },
     Promise("what one person does in a live, every phone in it is shown, each as the rules cut it") {
         val reciter = phone(Who.Reciter)
@@ -941,7 +953,7 @@ private val livePromises = listOf(
     Promise("listeners are shown a place only once the reciter or a moderator set one") {
         val reciter = phone(Who.Reciter)
         val member = phone(Who.Member)
-        val card = phone(Who.Visitor)
+        val card = listenerOfTheCard()
         val live = begun(reciter)
         member.lives.ask(live, PresenceAsk.Enter()).done()
         card.lives.ask(live, PresenceAsk.Enter(Way.Card)).done()
@@ -953,7 +965,7 @@ private val livePromises = listOf(
         assertEquals(AYAH, member.seen().view.place)
         assertEquals(AYAH, card.seen().view.place, "the card needs the ayah without the wheel")
     },
-    Promise("a role taken in the middle of a live takes its tools at once") {
+    Promise("a role taken in the middle of a live takes its tools at once", setOf(Area.House)) {
         val reciter = phone(Who.Reciter)
         val moderator = phone(Who.Moderator)
         val owner = phone(Who.Owner)
@@ -972,7 +984,7 @@ private val livePromises = listOf(
         assertEquals(Phase.ReciterAway, moderator.seen().view.phase)
         assertFalse(reciter.seen().view.me.isReciter)
     },
-    Promise("the pass into a live's voice is given to a phone the live holds, and to no other") {
+    Promise("the pass into a live's voice is given to a phone the live holds, and to no other", setOf(Area.Voice)) {
         val reciter = phone(Who.Reciter)
         val member = phone(Who.Member)
         val outsider = phone(Who.OtherMember)
@@ -1006,16 +1018,26 @@ private val livePromises = listOf(
         val live = begun(reciter)
         member.lives.ask(live, PresenceAsk.Enter(Way.Card)).done()
         member.session.signOut().done()
-        val view = member.seen().view
-        assertEquals(Way.Card, view.me.way)
-        assertEquals(Role.Visitor, view.me.role)
-        assertEquals(1, view.listeners)
+        // Where a phone nobody is signed in on is told of nothing, whoever signs out has left the live.
+        if (tellsVisitors) {
+            val view = member.seen().view
+            assertEquals(Way.Card, view.me.way)
+            assertEquals(Role.Visitor, view.me.role)
+            assertEquals(1, view.listeners)
+        } else {
+            assertEquals(LiveLink.Out, member.lives.state.value)
+            reciter.lives.ask(live, PlaceAsk.MovePlace(AYAH)).done()
+            assertEquals(0, reciter.seen().view.listeners)
+        }
         // Entering another live leaves the first.
+        val other = if (tellsVisitors) member else phone(Who.OtherMember)
+        if (!tellsVisitors) other.lives.ask(live, PresenceAsk.Enter(Way.Card)).done()
         val second = begun(reciter)
         assertEquals(second, reciter.seen().view.id)
-        member.lives.ask(second, PresenceAsk.Enter(Way.Card)).done()
-        assertEquals(second, member.seen().view.id)
-        assertEquals(0, reciter.known().lives.first { it.id == live }.listeners)
+        other.lives.ask(second, PresenceAsk.Enter(Way.Card)).done()
+        assertEquals(second, other.seen().view.id)
+        // Left by its reciter too, the first may be over by the time the schedule is asked again.
+        assertEquals(0, reciter.known().lives.firstOrNull { it.id == live }?.listeners ?: 0)
     },
     Promise("when a live ends its chat is on no phone, and the phones that followed it are shown that it ended") {
         val reciter = phone(Who.Reciter)
