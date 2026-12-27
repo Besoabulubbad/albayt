@@ -119,7 +119,7 @@ tags:
 - assertVisible: "المستمعون"
 - tapOn:
     text: "أنهِ البث"
-    index: 1
+    below: "المستمعون"
 - extendedWaitUntil:
     visible: "انتهى البث"
     timeout: 30000
