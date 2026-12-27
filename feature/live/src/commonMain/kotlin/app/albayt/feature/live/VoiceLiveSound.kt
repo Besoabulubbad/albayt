@@ -68,6 +68,8 @@ internal class VoiceLiveSound(
     private val said = MutableStateFlow<SoundState>(SoundState.Off)
     override val state: StateFlow<SoundState> = said.asStateFlow()
 
+    override val onThisNetwork: Boolean get() = voice.onThisNetwork
+
     override val levels: Flow<SoundLevels> = voice.levels.eased().map { voices ->
         val self = (voice.state.value as? VoiceState.In)?.now?.self
         SoundLevels(own = voices[self] ?: 0f, voices = voices)

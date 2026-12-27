@@ -120,7 +120,7 @@ private fun LiveState.state(by: Asker, ask: StateAsk): Verdict = when (ask) {
     StateAsk.StartBreak -> when {
         !isReciter(by.id) -> no(Refusal.NotTheReciter)
         phase != Phase.Reciting -> no(Refusal.AlreadySo)
-        else -> yes(fixedForTheBreak().copy(phase = Phase.Break), breakTells())
+        else -> yes(fixedForTheBreak().withTheRecitersMicrophone(open = false).copy(phase = Phase.Break), breakTells())
     }
     StateAsk.Resume -> when {
         !isReciter(by.id) -> no(Refusal.NotTheReciter)
@@ -139,8 +139,11 @@ private fun LiveState.end(by: Asker, keepChat: Boolean): Verdict = when {
     else -> Verdict.Yes(ending(EndReason.ByAModerator, keepChat = false))
 }
 
-private fun LiveState.breakTells(): List<Tell> =
-    listOfNotNull(everyone(Notice.PhaseIs(Phase.Break)), shown?.let { everyone(Notice.ShownIs(it.ayah)) })
+private fun LiveState.breakTells(): List<Tell> = listOfNotNull(
+    everyone(Notice.PhaseIs(Phase.Break)),
+    shown?.let { everyone(Notice.ShownIs(it.ayah)) },
+    everyone(Notice.StageChanged).takeIf { seatOf(reciter)?.micOpen == true },
+)
 
 /** "The live starts in تلاوة with the chat off" (the brief, 7.8). The reciter is on the stage, and heard. */
 private fun LiveState.begin(by: Asker): Verdict = when {
@@ -204,11 +207,14 @@ private fun LiveState.enter(by: Asker, way: Way): Verdict {
     }
 }
 
-/** "If he returns: «عاد القارئ». The live stays in استراحة until he presses play" (point 13). */
+/**
+ * "If he returns: «عاد القارئ». The live stays in استراحة until he presses play" (point 13). His microphone is as he
+ * left it: back within ten seconds, he recites on, or it is closed as he had closed it; later it is a break's.
+ */
 private fun LiveState.reciterIsBack(by: Asker): Verdict {
     val seated = copy(
         reciterLostAt = null,
-        stage = stage.map { if (it.person == reciter) Seat(reciter, by.device, micOpen = true) else it },
+        stage = stage.map { if (it.person == reciter) it.copy(device = by.device) else it },
     )
     return if (phase == Phase.ReciterAway) {
         yes(

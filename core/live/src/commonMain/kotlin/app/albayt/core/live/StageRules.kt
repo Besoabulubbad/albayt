@@ -69,12 +69,20 @@ private fun LiveState.answerHand(by: Asker, person: PersonId, accept: Boolean): 
     }
 }
 
-/** "In تلاوة every microphone but the reciter's is closed, and an open request is refused." */
+/**
+ * "In تلاوة every microphone but the reciter's is closed, and an open request is refused." The reciter's own is his
+ * to open and to close in either state (the owner, 27 December 2026; live-rules.md, "Ruled", 2); that it starts
+ * closed in a break is engineering's. His seat may be on another of his phones: he is heard from the one whose
+ * sound the voice server has.
+ */
 private fun LiveState.openMic(by: Asker): Verdict {
     val seat = seatOf(by.id)
     return when {
         seat == null -> no(Refusal.NotOnTheStage)
-        isReciter(by.id) -> no(Refusal.AlreadySo)
+        isReciter(by.id) -> when {
+            seat.micOpen -> no(Refusal.AlreadySo)
+            else -> yes(withSeat(seat.copy(micOpen = true)), everyone(Notice.StageChanged))
+        }
         phase == Phase.Reciting -> no(Refusal.OnlyTheReciterIsHeard)
         seat.device != by.device -> no(Refusal.SeatOnAnotherPhone)
         seat.micOpen -> no(Refusal.AlreadySo)
@@ -86,8 +94,6 @@ private fun LiveState.closeMic(by: Asker): Verdict {
     val seat = seatOf(by.id)
     return when {
         seat == null -> no(Refusal.NotOnTheStage)
-        // "His microphone stays open" (the brief, 7.8); no frame gives the reciter a way to close it.
-        isReciter(by.id) -> no(Refusal.NotForTheReciter)
         !seat.micOpen -> no(Refusal.AlreadySo)
         else -> yes(withSeat(seat.copy(micOpen = false)), everyone(Notice.StageChanged))
     }

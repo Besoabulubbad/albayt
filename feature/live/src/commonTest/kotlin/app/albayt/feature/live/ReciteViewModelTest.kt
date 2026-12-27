@@ -35,6 +35,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -43,6 +44,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import app.albayt.core.live.Ayah as LiveAyah
@@ -210,6 +212,7 @@ class ReciteViewModelTest {
         other.lives.ask(live, StateAsk.Begin)
         does(page, ReciteIntent.Begin)
         assertEquals(Phase.Reciting, page.on.phase)
+        assertEquals(AyahKey(2, 142), page.on.place?.key, "and it has its place, as if the first press had answered")
         // The seat is on the phone that began it, and he is heard from this one: his sound goes where he does.
         sound.state.value = SoundState.On(maySpeak = true)
         runCurrent()
@@ -265,26 +268,83 @@ class ReciteViewModelTest {
     // ---- The place (S3, S3b)
 
     @Test
-    fun a_pressed_ayah_has_its_acts_and_here_i_am_moves_the_place_for_everyone() = runAppTest { dispatchers ->
+    fun the_live_begins_at_the_first_ayah_he_announced_and_so_do_the_listeners() = runAppTest { dispatchers ->
+        val page = page(dispatchers)
+        assertEquals(AyahKey(2, 142), page.state.value.portion?.from?.key, "the check names it before he presses")
+        does(page, ReciteIntent.Begin)
+        assertEquals(AyahKey(2, 142), page.on.place?.key)
+        listener.enters()
+        assertEquals(LiveAyah(2, 142), listener.sees().place, "who enters is not left to wonder where he is")
+        // A live he comes back to is where it was, and is not begun again.
+        does(page, ReciteIntent.TapWord(150, 0, 0))
+        does(page, ReciteIntent.Shown(150))
+        does(page, ReciteIntent.TapWord(150, 0, 0))
+        pages.clear()
+        runCurrent()
+        assertEquals(LiveAyah(2, 150), page(dispatchers, by = null).on.place?.let { LiveAyah(2, it.key.ayah) })
+    }
+
+    @Test
+    fun a_press_on_an_ayah_is_where_he_is_and_a_held_one_has_its_two_acts() = runAppTest { dispatchers ->
         val page = reciting(dispatchers)
         listener.enters()
-        assertNull(page.on.place, "nobody has set a place, and the page does not guess one")
+        does(page, ReciteIntent.TapWord(page = 143, line = 0, word = 1))
+        assertNull(page.state.value.mushaf.pressed, "one press, and nothing to answer")
+        assertEquals(AyahKey(2, 143), page.on.place?.key)
+        assertNull(page.on.going)
+        assertEquals(LiveAyah(2, 143), listener.sees().place, "and a listener is shown it")
+        assertNull(page.state.value.mushaf.turnTo, "the page he is looking at does not turn for his own press")
+        // Nor when something else of the live changes while his press is on its way.
+        house.slow = 1.seconds
+        does(page, ReciteIntent.TapWord(141, 0, 0))
+        house.slow = Duration.ZERO
+        house.phone("another-listener").enters()
+        pass(1.seconds)
+        assertEquals(LiveAyah(2, 141), listener.sees().place)
+        assertEquals(AyahKey(2, 141), page.on.place?.key)
+        assertNull(page.state.value.mushaf.turnTo)
+        does(page, ReciteIntent.TapWord(143, 0, 0))
 
-        does(page, ReciteIntent.TapWord(page = 142, line = 0, word = 1))
+        does(page, ReciteIntent.HoldWord(142, 0, 0))
         assertEquals(AyahKey(2, 142), page.state.value.mushaf.pressed)
+        assertEquals(AyahKey(2, 143), page.on.place?.key, "held, it moves nothing")
         does(page, ReciteIntent.HereIAm)
-        assertNull(page.state.value.mushaf.pressed, "the acts go once it is done")
-        assertEquals(AyahKey(2, 142), page.on.place?.key)
-        assertEquals(LiveAyah(2, 142), listener.sees().place, "and a listener is shown it")
-
-        // Pressed twice, an ayah is let go; the place it is already at is no refusal to say.
+        assertNull(page.state.value.mushaf.pressed, "the acts go once one is chosen")
+        assertEquals(LiveAyah(2, 142), listener.sees().place)
+        // The ayah he is at already is no refusal to say.
         does(page, ReciteIntent.TapWord(142, 0, 0))
-        does(page, ReciteIntent.TapWord(142, 0, 2))
-        assertNull(page.state.value.mushaf.pressed)
-        does(page, ReciteIntent.TapWord(142, 0, 0))
-        does(page, ReciteIntent.HereIAm)
         assertNull(page.state.value.said)
+        does(page, ReciteIntent.HoldWord(142, 0, 0))
+        does(page, ReciteIntent.LetGo)
+        assertNull(page.state.value.mushaf.pressed)
         assertEquals(0, reading.moved, "his own place of reading is not the live's")
+    }
+
+    @Test
+    fun the_ayah_is_lit_under_his_finger_and_of_quick_presses_the_last_one_counts() = runAppTest { dispatchers ->
+        val page = reciting(dispatchers)
+        listener.enters()
+        house.slow = 1.seconds
+        does(page, ReciteIntent.TapWord(143, 0, 0))
+        assertEquals(AyahKey(2, 143), page.on.going, "lit at once")
+        assertEquals(AyahKey(2, 142), page.on.place?.key, "and what the listeners are shown is still said as it is")
+        assertFalse(page.state.value.busy, "a press on the page holds no button")
+        does(page, ReciteIntent.TapWord(141, 0, 0))
+        assertEquals(AyahKey(2, 141), page.on.going)
+        pass(1.seconds)
+        assertEquals(AyahKey(2, 141), page.on.going, "the first arrived, and he is not there any more")
+        pass(1.seconds)
+        assertNull(page.on.going)
+        assertEquals(AyahKey(2, 141), page.on.place?.key)
+        assertEquals(LiveAyah(2, 141), listener.sees().place)
+
+        // One that does not come through goes out, and is said.
+        house.slow = Duration.ZERO
+        house.failWith(Cause.Service)
+        does(page, ReciteIntent.TapWord(143, 0, 0))
+        assertNull(page.on.going)
+        assertEquals(AyahKey(2, 141), page.on.place?.key, "the page is true")
+        assertEquals(ReciteSaid.NotDone(Problem.of(Cause.Service)), page.state.value.said)
     }
 
     @Test
@@ -325,8 +385,7 @@ class ReciteViewModelTest {
         val page = reciting(dispatchers)
         listener.enters()
         does(page, ReciteIntent.TapWord(142, 0, 0))
-        does(page, ReciteIntent.HereIAm)
-        does(page, ReciteIntent.TapWord(143, 0, 0))
+        does(page, ReciteIntent.HoldWord(143, 0, 0))
         does(page, ReciteIntent.ShowIt)
         val said = assertIs<ReciteSaid.WillShow>(page.state.value.said)
         assertEquals(AyahKey(2, 143), said.place.key)
@@ -361,6 +420,181 @@ class ReciteViewModelTest {
         runCurrent()
         assertEquals(Heard.InBreak, page.on.heard)
         assertFalse(assertIs<SoundState.On>(sound.state.value).microphoneOpen)
+    }
+
+    // ---- His own microphone
+
+    @Test
+    fun he_closes_and_opens_his_microphone_while_he_recites_and_whoever_listens_is_shown_it() = runAppTest { on ->
+        val page = reciting(on)
+        listener.enters()
+        assertTrue(listener.seesHimOpen())
+        does(page, ReciteIntent.Microphone)
+        assertEquals(Heard.ClosedByHim, page.on.heard)
+        assertFalse(assertIs<SoundState.On>(sound.state.value).microphoneOpen, "the phone's microphone is let go")
+        assertFalse(listener.seesHimOpen(), "nobody wonders at the silence")
+        assertEquals(Phase.Reciting, page.on.phase, "and nothing is ended")
+        assertFalse(page.on.unheard, "it is his choice: the page does not take it for a fault")
+        pass(1.minutes)
+        assertEquals(Heard.ClosedByHim, page.on.heard, "nothing opens it for him")
+        assertFalse(page.on.unheard)
+
+        does(page, ReciteIntent.Microphone)
+        assertEquals(Heard.Yes, page.on.heard)
+        assertTrue(listener.seesHimOpen())
+    }
+
+    @Test
+    fun a_break_finds_it_closed_he_may_open_it_there_and_going_on_opens_it() = runAppTest { dispatchers ->
+        val page = reciting(dispatchers)
+        listener.enters()
+        does(page, ReciteIntent.StartBreak)
+        assertEquals(Heard.InBreak, page.on.heard)
+        assertFalse(listener.seesHimOpen())
+        does(page, ReciteIntent.Microphone)
+        assertEquals(Heard.Yes, page.on.heard, "he speaks with whoever listens")
+        assertTrue(listener.seesHimOpen())
+        does(page, ReciteIntent.Microphone)
+        assertEquals(Heard.InBreak, page.on.heard)
+
+        // Closed by him before the break or not, going on is going on to be heard.
+        does(page, ReciteIntent.Resume)
+        assertEquals(Heard.Yes, page.on.heard)
+        does(page, ReciteIntent.Microphone)
+        does(page, ReciteIntent.StartBreak)
+        does(page, ReciteIntent.Resume)
+        assertEquals(Heard.Yes, page.on.heard)
+        // Opened in one break, it is closed at the next.
+        does(page, ReciteIntent.StartBreak)
+        does(page, ReciteIntent.Microphone)
+        does(page, ReciteIntent.Resume)
+        does(page, ReciteIntent.StartBreak)
+        assertEquals(Heard.InBreak, page.on.heard)
+        assertFalse(assertIs<SoundState.On>(sound.state.value).microphoneOpen)
+    }
+
+    @Test
+    fun a_microphone_he_closed_stays_closed_through_a_cut_and_is_told_when_it_can_be() = runAppTest { dispatchers ->
+        val page = reciting(dispatchers)
+        listener.enters()
+        house.failWith(Cause.Lost)
+        does(page, ReciteIntent.Microphone)
+        assertEquals(Heard.ClosedByHim, page.on.heard, "closed at once, whatever the service answers")
+        assertFalse(assertIs<SoundState.On>(sound.state.value).microphoneOpen)
+        house.failWith(null)
+        house.pass(6.seconds)
+        beats.tryEmit(Unit)
+        runCurrent()
+        assertFalse(listener.seesHimOpen(), "told once it could be")
+
+        phone.dropConnection()
+        runCurrent()
+        house.pass(5.seconds)
+        phone.comeBack()
+        runCurrent()
+        assertEquals(Heard.ClosedByHim, page.on.heard, "as he left it")
+    }
+
+    @Test
+    fun a_microphone_something_else_closed_is_shown_to_whoever_listens_too() = runAppTest { dispatchers ->
+        val page = reciting(dispatchers)
+        listener.enters()
+        sound.state.value = SoundState.On(maySpeak = true, microphoneOpen = false)
+        runCurrent()
+        assertFalse(listener.seesHimOpen())
+        does(page, ReciteIntent.TryToBeHeard)
+        assertTrue(listener.seesHimOpen())
+    }
+
+    private fun StandInPhone.seesHimOpen() = sees().stage.single { it.person == Cast.reciter.id }.micOpen
+
+    // ---- Never unheard without knowing it
+
+    @Test
+    fun the_moment_he_is_first_heard_is_said_and_felt_once() = runAppTest { dispatchers ->
+        val page = page(dispatchers)
+        does(page, ReciteIntent.Begin)
+        assertFalse(page.on.heardNow)
+        sound.state.value = SoundState.On(maySpeak = true)
+        runCurrent()
+        assertTrue(page.on.heardNow)
+        assertEquals(listOf<ReciteEffect>(ReciteEffect.HeardNow), page.felt())
+        pass(4.seconds)
+        assertFalse(page.on.heardNow, "then it rests")
+        pass(1.minutes)
+        assertEquals(emptyList(), page.felt())
+        // And each time he begins again to be heard: after a break here.
+        does(page, ReciteIntent.StartBreak)
+        assertFalse(page.on.heardNow)
+        does(page, ReciteIntent.Resume)
+        assertEquals(Heard.Yes, page.on.heard)
+    }
+
+    @Test
+    fun what_waits_for_him_takes_the_page_at_once_and_what_mends_by_itself_only_when_it_lasts() = runAppTest { on ->
+        val page = reciting(on)
+        page.felt()
+        // His first live: the phone's leave for the network was missing, and he recited to nobody for 85 seconds.
+        sound.state.value = SoundState.NeedsLocalNetwork
+        runCurrent()
+        assertTrue(page.on.unheard)
+        assertEquals(listOf<ReciteEffect>(ReciteEffect.Unheard), page.felt(), "felt once")
+        val place = page.on.place
+        does(page, ReciteIntent.TapWord(143, 0, 0))
+        does(page, ReciteIntent.HoldWord(143, 0, 0))
+        assertEquals(place, page.on.place, "a press on the page moves nothing while nobody hears him")
+        assertNull(page.on.going)
+        assertNull(page.state.value.mushaf.pressed)
+        pass(1.minutes)
+        assertEquals(emptyList(), page.felt(), "and not again while it stands")
+
+        sound.state.value = SoundState.On(maySpeak = true)
+        runCurrent()
+        assertFalse(page.on.unheard)
+        assertEquals(listOf<ReciteEffect>(ReciteEffect.HeardNow), page.felt(), "that he is heard again is said")
+
+        // A joining, or a cut, is over in seconds and is said in the foot; five of them and it is said aloud.
+        listOf(SoundState.Joining, SoundState.On(maySpeak = true, microphoneOpen = true, returning = true)).forEach {
+            sound.state.value = it
+            runCurrent()
+            assertFalse(page.on.unheard, "$it")
+            pass(4.seconds)
+            assertFalse(page.on.unheard)
+            pass(1.seconds)
+            assertTrue(page.on.unheard, "$it lasted")
+            sound.state.value = SoundState.On(maySpeak = true)
+            runCurrent()
+            assertFalse(page.on.unheard)
+        }
+        // In a break nobody waits for him: it is said, and takes nothing.
+        does(page, ReciteIntent.StartBreak)
+        sound.state.value = SoundState.Failed(Cause.Service)
+        pass(1.minutes)
+        assertFalse(page.on.unheard)
+    }
+
+    /** What was felt since it was last asked. */
+    private suspend fun ReciteViewModel.felt(): List<ReciteEffect> = buildList {
+        while (true) add(withTimeoutOrNull(1.milliseconds) { effects.first() } ?: break)
+    }
+
+    @Test
+    fun the_check_knows_whether_the_houses_network_is_to_be_asked_for() = runAppTest { dispatchers ->
+        assertFalse(page(dispatchers).state.value.onThisNetwork)
+        sound.onThisNetwork = true
+        assertTrue(page(dispatchers, by = null).state.value.onThisNetwork)
+    }
+
+    @Test
+    fun his_voice_is_drawn_above_what_a_quiet_room_gives() = runAppTest { dispatchers ->
+        val page = page(dispatchers)
+        assertEquals(0f, page.loudness.first())
+        sound.levels.value = SoundLevels(own = ROOM)
+        assertEquals(0f, page.loudness.first(), "a room is not a voice")
+        sound.levels.value = SoundLevels(own = 1f)
+        assertEquals(1f, page.loudness.first())
+        sound.levels.value = SoundLevels(own = (1f + ROOM) / 2)
+        assertEquals(0.5f, page.loudness.first(), 0.001f)
     }
 
     // ---- Not being heard
@@ -565,7 +799,7 @@ class ReciteViewModelTest {
         assertNull(page.state.value.sheet)
         does(page, ReciteIntent.AskEnd)
         does(page, ReciteIntent.End)
-        assertEquals(ReciteEffect.Back, page.effects.first())
+        assertEquals(ReciteEffect.Back, page.effects.first { it == ReciteEffect.Back })
     }
 
     @Test
@@ -637,7 +871,7 @@ class ReciteViewModelTest {
         assertTrue(sound.left > 0)
 
         does(page, ReciteIntent.Back)
-        assertEquals(ReciteEffect.Back, page.effects.first(), "an ended live is left at once")
+        assertEquals(ReciteEffect.Back, page.effects.first { it == ReciteEffect.Back }, "an ended live is left at once")
     }
 
     @Test

@@ -614,6 +614,7 @@ Not an area of the service: the voice server is another server, entered with the
 | In a room | This phone's own name there; **who is speaking now**, by the room's own names; **whether this phone has leave to speak**; **whether its microphone is open**; **the state's number** |
 | `join(pass)` | Leaves any other room first. Done, refused, or failed with its cause |
 | `openMicrophone()`, `closeMicrophone()` | This phone's own microphone |
+| `onThisNetwork` | Whether the voice server is on the phone's own network, so that the person's leave to reach its devices is needed: a page that joins later asks for it before (the reciter's check) |
 | `leave()` | |
 
 - **A person is named as the room names them** (`VoiceName`): the name the pass was made with, from the room and the account (`firebase/functions/src/accounts/token.ts`, `identity`), never the account's id and not the same in two rooms. Who that is to the app is the service's to say with the live's state; the voice does not know.

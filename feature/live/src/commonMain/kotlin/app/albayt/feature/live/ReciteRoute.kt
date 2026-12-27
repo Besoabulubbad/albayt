@@ -6,6 +6,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigationevent.NavigationEventInfo
@@ -25,8 +27,10 @@ import org.koin.core.parameter.parametersOf
  * [ReciteScreen] is the stateless part.
  *
  * - **Back on air asks** (S7) and never ends or leaves by accident; anywhere else it is the way back.
- * - **The microphone's leave is asked for by a press,** with its reason on the screen. A "no" is remembered while
- *   the page stands, and the same press then opens the phone's settings.
+ * - **The microphone's leave and the network's are asked for by a press,** each with its reason on the screen, in the
+ *   check and before the live begins. A "no" is remembered while the page stands, and the same press then opens the
+ *   phone's settings.
+ * - **Two moments are felt** in the hand, one short time each: that he is heard, and that nobody hears him.
  * - **The screen stays lit while he is on air** and this page is in front: he reads from it.
  */
 @Composable
@@ -36,18 +40,27 @@ fun ReciteRoute(
     viewModel: ReciteViewModel = koinViewModel(key = "recite-$live") { parametersOf(live) },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val haptics = LocalHapticFeedback.current
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             ReciteEffect.Back -> navigator.back()
+            ReciteEffect.HeardNow -> haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            ReciteEffect.Unheard -> haptics.performHapticFeedback(HapticFeedbackType.Reject)
         }
     }
+    // Measured only while the page is on screen, and read only where it is drawn.
+    val loudness = viewModel.loudness.collectAsStateWithLifecycle(0f)
     var refused by rememberSaveable { mutableStateOf(false) }
+    var networkRefused by rememberSaveable { mutableStateOf(false) }
     val heardAgain = { allowed: Boolean -> if (allowed) viewModel.onIntent(ReciteIntent.TryToBeHeard) }
     val microphone = rememberMicrophonePermission { allowed ->
         refused = !allowed
         heardAgain(allowed)
     }
-    val network = rememberLocalNetworkPermission(heardAgain)
+    val network = rememberLocalNetworkPermission { allowed ->
+        networkRefused = !allowed
+        heardAgain(allowed)
+    }
     val onAir = state.live != null
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -61,19 +74,22 @@ fun ReciteRoute(
     }
     ReciteScreen(
         state = state,
-        microphone = when {
-            microphone.allowed -> MicrophoneLeave.Allowed
-            refused -> MicrophoneLeave.Refused
-            else -> MicrophoneLeave.NotAsked
-        },
+        leaves = PhoneLeaves(leave(microphone.allowed, refused), leave(network.allowed, networkRefused)),
         phone = remember(microphone, network) {
             PhoneAsks(
                 microphone = { microphone.request(orSettings = refused) },
-                localNetwork = { network.request(orSettings = true) },
+                localNetwork = { network.request(orSettings = networkRefused) },
             )
         },
         onIntent = viewModel::onIntent,
+        level = { loudness.value },
     )
+}
+
+private fun leave(allowed: Boolean, refused: Boolean): PhoneLeave = when {
+    allowed -> PhoneLeave.Allowed
+    refused -> PhoneLeave.Refused
+    else -> PhoneLeave.NotAsked
 }
 
 /** Holds the phone's screen on while this page is the one in front, and lets it go the moment it is not. */

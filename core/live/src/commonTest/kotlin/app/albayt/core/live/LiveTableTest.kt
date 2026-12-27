@@ -236,8 +236,12 @@ class LiveTableTest {
         row(Name.OpenMic, setOf(Reciting), onStage, Refusal.OnlyTheReciterIsHeard)
         row(Name.OpenMic, breaks, onStage)
         row(Name.CloseMic, running, onStage, Refusal.AlreadySo)
-        row(Name.OpenMic, withReciter, reciters, Refusal.AlreadySo)
-        row(setOf(Name.ComeDown, Name.CloseMic), withReciter, reciters, Refusal.NotForTheReciter)
+        // The reciter's own is open while he recites and closed in a break, and his to change in both.
+        row(Name.OpenMic, setOf(Reciting), reciters, Refusal.AlreadySo)
+        row(Name.CloseMic, setOf(Reciting), reciters)
+        row(Name.OpenMic, setOf(Break), reciters)
+        row(Name.CloseMic, setOf(Break), reciters, Refusal.AlreadySo)
+        row(Name.ComeDown, withReciter, reciters, Refusal.NotForTheReciter)
 
         // Muting: the other speaker's microphone is open in a break, and closed by the recitation itself.
         row(Name.Mute, running, plain, Refusal.NotAModerator)
@@ -376,7 +380,7 @@ class LiveTableTest {
                 setOf(reciter.id, Speaker.id, ModeratorOnStage.id, Others.speaker.id),
                 live.stage.map { it.person }.toSet(),
             )
-            assertEquals(listOf(reciter.id, Others.speaker.id), live.stage.filter { it.micOpen }.map { it.person })
+            assertEquals(listOf(Others.speaker.id), live.stage.filter { it.micOpen }.map { it.person })
             assertEquals(listOf(HandUp.id), live.hands.map { it.person })
             assertEquals(setOf(Stopped.id), live.chat.stopped)
             assertEquals(setOf(Removed.id), live.removed)
