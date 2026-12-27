@@ -63,6 +63,7 @@ The stages' maps say what each piece is: [stage 2](docs/specs/stage-2-map.md), [
 What a version left for a later one, by the working rhythm's rule (a screen's iPhone screenshots until the weekly check, its layout on a phone on its side until the version after).
 
 - **From 0.11.0:** the page change felt on a real phone and by hand on the back gesture, on both platforms; a sleep timer run to its end on a phone with the screen off; an update from a published version over real bookmarks on a device (the proof runs on the host); picking an ayah for «استمع حتى», which waits for the ayah's own «المزيد»; a surah's name in the Mushaf's lettering outside the index, if the owner wants it there.
+- **The app after its own update** (27 December, not in a version yet; [what it does](docs/specs/screens/shell.md)): it says before it closes whether this phone opens it again, and where it stays closed its notice comes up over the screen. Seen on emulators with Android 9, 13, 16 and 17. To see on the owner's two phones, with `tooling/release/follow-update.sh`: the notice over the screen of the Samsung with Android 16, and nothing over the app on the one with Android 17. Both say it only from the update after the one that brings it, since it is the old version that speaks before it closes.
 - **The iPhone:** nothing is counted there yet, the moon's reminders are not built there, and the two new shapes of screen (on its side, the wide column) are not drawn in its pictures.
 - **From 0.1.9 and 0.2.0:** TalkBack on the Moon pages; the pages looked at with the real engine far in the north and south of the equator.
 - **From 0.3.0:** TalkBack on the two pages with large drawings, where each row of numbers and each bar is meant to be heard whole.
@@ -119,7 +120,6 @@ One list, the most pressing first. Each has what engineering would do, so severa
 
 **The designer** (round 4, not sent yet)
 
-- What the update's row promises when Android does not open the app again after the install (it stayed closed on the owner's phone)
 - Where a person allows the update's notification
 - The required update when its download stops
 - The head's line before a city is chosen

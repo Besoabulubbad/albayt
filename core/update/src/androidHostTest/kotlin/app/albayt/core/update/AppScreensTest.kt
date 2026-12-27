@@ -6,6 +6,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.common.AppClock
+import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.UpdateState
@@ -109,6 +110,19 @@ class AppScreensTest {
     }
 
     @Test
+    fun what_becomes_of_the_app_is_read_again_each_time_the_person_comes_to_a_screen() = runAppTest { dispatchers ->
+        val updates = started(dispatchers)
+        shown.setNotificationsEnabled(false)
+        val screen = Robolectric.buildActivity(Screen::class.java).setup()
+        assertEquals(AfterInstall.StaysClosed, updates.afterInstall.value)
+        // The phone's own question comes up over the screen, which is paused and never stopped; the person allows it.
+        screen.pause()
+        shown.setNotificationsEnabled(true)
+        screen.resume()
+        assertEquals(AfterInstall.NoticeOpens, updates.afterInstall.value)
+    }
+
+    @Test
     fun a_plain_tap_opens_the_app_and_asks_nothing_of_it() {
         context.registerActivityLifecycleCallbacks(screens)
         val tap = plainTap()
@@ -152,7 +166,7 @@ class AppScreensTest {
             feed = { null },
             memory = FileUpdateMemory(folder, dispatchers),
             file = file(dispatchers),
-            installer = NoInstaller,
+            installer = NoInstaller(),
         )
         val updates = SelfUpdates(AppVersion(1000, "0.1.0"), ports, backgroundScope, Clock, android = 36)
         WorkManagerTestInitHelper.initializeTestWorkManager(context)
@@ -208,9 +222,10 @@ class AppScreensTest {
         assertTrue(shadowOf(service.get()).isStoppedBySelf)
     }
 
-    private object NoInstaller : Installer {
+    private inner class NoInstaller : Installer {
         override fun allowed() = true
         override fun openPermission() = Unit
+        override fun after() = WayBack(context, notifications).after()
         override suspend fun install(release: AppRelease) = InstallEnd.Declined
     }
 

@@ -1,10 +1,12 @@
 package app.albayt.feature.account
 
+import androidx.compose.runtime.Composable
 import app.albayt.core.domain.Appearance
 import app.albayt.core.domain.Look
 import app.albayt.core.model.MonthCount
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.TextForm
+import app.albayt.core.platform.AfterInstall
 import app.albayt.core.platform.AppRelease
 import app.albayt.core.platform.AppVersion
 import app.albayt.core.platform.UpdateFailure
@@ -90,12 +92,12 @@ internal val accountSnapshots = listOf(
     SnapshotCase("settings_downloading") {
         SettingsScreen(settings(row(UpdateState.Downloading(release, required = false, fraction = 0.4f))), {})
     },
-    SnapshotCase("settings_ready") { SettingsScreen(settings(row(UpdateState.Ready(release, required = false))), {}) },
+    // The file is here: the row says what becomes of the app after the install, by what the phone's Android does.
+    SnapshotCase("settings_ready") { ToInstall(AfterInstall.OpensAgain) },
+    SnapshotCase("settings_ready_notice") { ToInstall(AfterInstall.NoticeOpens) },
+    SnapshotCase("settings_ready_closed", fullMatrix = true) { ToInstall(AfterInstall.StaysClosed) },
     // From «ثبّت» until Android's installer is done: the row says so, with the ring where the button was.
-    SnapshotCase("settings_installing") {
-        val installing = row(UpdateState.Ready(release, required = false)).copy(installing = true)
-        SettingsScreen(settings(installing), {}, reducedMotion = true)
-    },
+    SnapshotCase("settings_installing") { ToInstall(AfterInstall.NoticeOpens, installing = true) },
     SnapshotCase("settings_failed") {
         SettingsScreen(settings(row(UpdateState.Failed(release, required = false, UpdateFailure.NoSpace))), {})
     },
@@ -131,6 +133,13 @@ private fun row(
     checking: Boolean = false,
     checked: CheckedAt? = null,
 ) = UpdateRow(running, selfUpdating = true, update, checking, checked)
+
+/** The update's row once the file is here, on a phone where [after] is what becomes of the app after the install. */
+@Composable
+private fun ToInstall(after: AfterInstall, installing: Boolean = false) {
+    val row = row(UpdateState.Ready(release, required = false)).copy(installing = installing, after = after)
+    SettingsScreen(settings(row), {}, reducedMotion = true)
+}
 
 /** As on a phone that can remind, with every reminder of the moon off, as they start. */
 private fun settings(update: UpdateRow, look: Look = Look()) = SettingsUiState(look, update, moonReminders = false)

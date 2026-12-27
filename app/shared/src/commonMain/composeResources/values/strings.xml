@@ -22,6 +22,12 @@
     <string name="shell_update_install">ثبّت</string>
     <!-- From «ثبّت» until Android's installer is done, closed or stopped -->
     <string name="shell_update_installing">يُثبَّت التحديث</string>
+    <!-- What becomes of the app then, said before Android closes it, by what this phone's Android does. The first is
+         the board's own (U6); the other two are engineering's (docs/design-requests.md, "The app comes back after
+         its update"). No line follows a person's gender -->
+    <string name="shell_update_after_opens">يُغلق البيت ويفتح من جديد.</string>
+    <string name="shell_update_after_notice">يُغلق البيت ، ثم يظهر إشعار يفتحه.</string>
+    <string name="shell_update_after_closed">يُغلق البيت ويبقى مغلقًا ، ويُفتح من أيقونته.</string>
     <string name="shell_update_failed">تعذّر التحديث</string>
     <string name="shell_update_no_connection">لا اتصال الآن.</string>
     <string name="shell_update_no_space">لا مساحة كافية على هاتفك.</string>

@@ -39,7 +39,7 @@ fun updateModule(feed: String, early: String = ""): Module = module {
                 feed = HttpReleaseFeed(client, feed, dispatchers),
                 memory = FileUpdateMemory(folder, dispatchers),
                 file = file,
-                installer = AndroidInstaller(context, file, dispatchers),
+                installer = AndroidInstaller(context, file, dispatchers, WayBack(context, get())),
                 early = early.takeIf { it.isNotBlank() }
                     ?.let { EarlyPlace(HttpReleaseFeed(client, it, dispatchers), chosen::chosen) },
             ),

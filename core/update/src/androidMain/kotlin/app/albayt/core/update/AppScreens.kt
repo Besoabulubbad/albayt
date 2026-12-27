@@ -13,9 +13,13 @@ import androidx.core.util.Consumer
  *   screen, and is not shown while it is;
  * - whether it was «ثبّت» on the notification that opened the app. The app's screens are then asked to install, as
  *   their own «ثبّت» does ([askInstall]).
+ *
+ * The person coming back to a screen may have changed what the phone lets the app do, in its settings or in a
+ * question of its own: what the update says of the phone is read again ([resumed]).
  */
 internal class AppScreens(
     private val notifications: UpdateNotifications,
+    private val resumed: () -> Unit = {},
     private val askInstall: () -> Unit,
 ) : Application.ActivityLifecycleCallbacks {
 
@@ -47,7 +51,8 @@ internal class AppScreens(
         if (started <= 0) notifications.appLeft()
     }
 
-    override fun onActivityResumed(activity: Activity) = Unit
+    override fun onActivityResumed(activity: Activity) = resumed()
+
     override fun onActivityPaused(activity: Activity) = Unit
     override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
     override fun onActivityDestroyed(activity: Activity) = Unit
