@@ -406,9 +406,12 @@ class LivePlanViewModelTest {
             later.onIntent(LivePlanIntent.Submit)
             assertEquals(LivePlanEffect.Back, awaitItem(), "a live for later is on ذِكر")
         }
-        assertEquals(friday, known().lives.first { it.title == "تلاوة العشاء" }.at?.let {
-            Instant.fromEpochMilliseconds(it.ms).toLocalDateTime(TimeZone.UTC).date
-        })
+        assertEquals(
+            friday,
+            known().lives.first { it.title == "تلاوة العشاء" }.at?.let {
+                Instant.fromEpochMilliseconds(it.ms).toLocalDateTime(TimeZone.UTC).date
+            },
+        )
     }
 
     @Test
