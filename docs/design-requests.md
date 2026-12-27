@@ -8,7 +8,7 @@ Rounds 1, 2 and 3 are answered in [`design/v10/DESIGN-ANSWERS-v10.md`](../design
 
 ### Round 4, open
 
-Not sent yet. Ten points. Until a point is answered, the app does what is written under "Meanwhile".
+Not sent yet. Ten points, the first since decided here. Until a point is answered, the app does what is written under "Meanwhile".
 
 #### 1. After an update is installed, Android does not open the app again
 
@@ -18,9 +18,7 @@ The update's row and its notification say «الإصدار ١٫١. يُغلق ا
 - **Tried on the emulator (Android 17, 23 December):** when the install ended, the system opened the app again by itself, each time it was tried.
 - **On the owner's phone (a Samsung), the same evening:** the app updated, closed, and stayed closed. So the drawn words are not true on every phone.
 
-**Please say** what the row and the notification should promise when the app cannot open itself: for example «الإصدار ١٫١. يُغلق البيت أثناء التثبيت ، ثم افتحه.»
-
-*Meanwhile:* the words promise only what happens on every phone: «الإصدار ١٫١. يُغلق البيت أثناء التثبيت.» And since 24 December 2026 the new version says that the update is done, in the update's notification: «اكتمل تحديث البيت», «الإصدار ١٫١ ، اضغط لتفتح البيت.»; a tap opens the app. It stays until the person taps it, swipes it away or opens the app (26 December 2026).
+*Decided, 27 December 2026 (engineering, on the owner's word that the two phones he updates are "unpredictable"):* the app says what is true of the phone in hand, in one sentence of three; the drawn words are one of them and are shown where they are true. It is written with its reasons under "The app comes back after its update" ("Decided, not asked", below). The notification that says the file is ready (U6) keeps «الإصدار ١٫١. يُغلق البيت أثناء التثبيت.», which is true everywhere: its «ثبّت» opens the app, and the app then says the rest.
 
 #### 2. The required update when its download stops
 
@@ -109,6 +107,17 @@ H4 and H4b are built (24 December 2026). The board gives one evening in one city
 ### Decided, not asked
 
 The final package left three choices to the owner. The owner handed them to engineering on 23 December ("you decide"). Each takes the designer's own default.
+
+- **The app comes back after its update** (U3, U6, U8; engineering, 27 December 2026, to the owner's "I want you to test self update on the two phones for next update, becasue one of them close the app the other dose not. it's unpredictabhle."; `docs/specs/screens/shell.md`, "What the person is told before the app closes" and "After the install"). Only the app handed out as a file. The words that are not the board's are engineering's and wait for the owner's eye. Decided, not asked:
+  - **Three sentences, one for each thing a phone can do,** decided by the phone's Android and the person's leave to notify, never by its make: «يُغلق البيت ويفتح من جديد.» (the board's), «يُغلق البيت ، ثم يظهر إشعار يفتحه.», «يُغلق البيت ويبقى مغلقًا ، ويُفتح من أيقونته.». None speaks to the person as a man or a woman.
+  - **Beside «ثبّت» too, not only after it,** in the row in الإعدادات and on the required update's page. It was asked for while the update installs; on the emulator Android's own question covered both places at once, and the app closed within a twentieth of a second of the answer, so there it would not have been read. On the main page it stays for after the press: the line stands above Android's question.
+  - **The notice of a finished update has a channel of its own that comes up over the screen,** «اكتمال تحديث البيت», with «يظهر فوق الشاشة ، بلا صوت ، حين يكتمل التحديث ، ليُفتح منه البيت.» under it. A channel's importance cannot be raised by an app once it is made, and everything else the update says must stay quiet, so it could not be «تحديثات البيت».
+  - **Off is off for both:** a person who turned «تحديثات البيت» off is not told through the new channel. The new channel turned off by itself leaves the other as it was; that person is told «ويبقى مغلقًا».
+  - **An update that came any other way keeps the quiet notice,** and is not left without one: whoever installs over the app by hand is looking at the phone already. Which it was is Android's own record of the app each install came from, not a note the app keeps: nothing is stored, and nothing can go stale.
+  - **On Android 8 and 9 the new version opens itself.** Android lets it, and says so. It does this also when the person left the app in the seconds of the install; they asked for the update a moment before.
+  - **No trick to do the same from Android 10 to 16.** Asking to draw over other apps, an alarm, a full-screen notice meant for calls, or an accessibility service could each open the app. None is meant for this, and each would ask the person for far more than an update is worth.
+  - **Not taken, and the owner may want it: Android's own page with its «فتح».** An app may hand its file to Android's installer page (`ACTION_VIEW`) in place of a session of its own. Tried on Android 16: the page stays when the install is done and says that the app is installed, with a button that opens it, also for a person who does not allow notifications. It is the older of Android's two ways, the app would no longer hear how an install ended (U5's reasons), and the app would no longer be the installer of its own updates. ADR 0010 chose the session, so this would need an ADR that takes its place.
+  - **The two sheets of the update moved over the phone's bottom bar.** With three buttons there, «ليس الآن» lay behind them. A page's own sheets were never affected.
 
 - **The reciter's page of his live** (S0's «ابدأ», S1's «الآن», S2, S3, S3b, S4 in its first form, S7; engineering, 27 December 2026, with the first slice of version 14 of the map of stage 5; `docs/specs/screens/live.md`, "The reciter's page"). Only a build that has a sound for a live shows any of it, and no published build has one. The words that are not the board's are engineering's and wait for the owner's eye. Decided, not asked:
   - **In a break his microphone is closed.** The rules keep the reciter heard in a break and S5 says "his microphone stays open", because he speaks there with the room. This form of the break has no room, so an open microphone would send what is said at home to whoever listens. The page says «ميكروفونك مغلق في الاستراحة»; it opens with S5.
@@ -528,9 +537,9 @@ Also decided while building, where the package is silent:
 - **«بداية الشهر» in الإعدادات** (ADR 0046; the board has no such choice): its place is after the text size and before «التنبيهات»; it is the two-part control the appearance uses, «من الهلال» and «من البدر»; under it one line in `caption` says what night 1 is by the one chosen and that the moon's own times do not change. Counted from the full moon: the month's page names the crescent's night where the crescent is, in the middle; the crescent's page says «الهلال أول مساء يغرب فيه القمر بعد الشمس.»; the crescent's reminder is titled «هلال شعبان الليلة».
 
 - **A required update found in the background** takes U4's title in its notification, «حدّث البيت لتكمل», in place of «تحديث متوفر للبيت». Once it downloads, is ready or stops, the notification says so with U6's own titles, as for any update.
-- **Installing, which the board does not draw:** from «ثبّت» until Android's installer is done, closed or stopped, the update's line, its row and the required update's page read «يُثبَّت التحديث», with the turning ring (`.spin`) where the button was. The words under them stay.
+- **Installing, which the board does not draw:** from «ثبّت» until Android's installer is done, closed or stopped, the update's line, its row and the required update's page read «يُثبَّت التحديث», with the turning ring (`.spin`) where the button was. What becomes of the app then is said with it ("The app comes back after its update", above).
 - **The update's notification, where U6 is silent:**
-  - Its ready line is the row's (round 4, point 1): «الإصدار ١٫١. يُغلق البيت أثناء التثبيت.», not the board's «ويفتح من جديد».
+  - Its ready line is «الإصدار ١٫١. يُغلق البيت أثناء التثبيت.», not the board's «ويفتح من جديد» (round 4, point 1). The row in الإعدادات says more since 27 December 2026 ("The app comes back after its update", above).
   - A tap on the notification itself opens the app in every state, as it does in the first.
   - In the moment after «حدّث», before the download says how far it is, it reads «يُنزَّل تحديث البيت» with a bar that only moves, and no percent.
   - While the file comes it has no button. U6 draws none, and no screen of the update has a way to stop a download.

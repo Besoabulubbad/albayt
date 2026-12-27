@@ -43,7 +43,7 @@ ADR 0041 said the notification and the row in الإعدادات were not drawn 
 
 - **The notification:** «تحديث متوفر للبيت», then the version and its size, on the channel «تحديثات البيت», with no sound and no vibration. It is one notification that changes in place: while the file downloads (with a bar, and it cannot be swiped away), when it is ready («ثبّت»), and when it stops (the reason, «أعد المحاولة»). «حدّث» on it starts the download without opening the app. It goes away when the app is opened or updated.
 - **The row in الإعدادات:** a group of its own, «التحديث», last on the page, with six states and «افحص الآن».
-- **Every channel by its name:** «بدء البث», «آية سألتَ عنها», «القمر», «تحديثات البيت», «إعلانات البيت», «التشغيل».
+- **Every channel by its name:** «بدء البث», «آية سألتَ عنها», «القمر», «تحديثات البيت», «إعلانات البيت», «التشغيل». *Added 27 December 2026: «اكتمال تحديث البيت», for the notice that brings a person back after an update; it comes up over the screen, without a sound.*
 
 ### Usage data, the words (amends ADR 0039's screens, not its rules)
 
@@ -88,7 +88,7 @@ ADR 0041 said the notification and the row in الإعدادات were not drawn 
 
 ### Where the app does not follow the package
 
-- **«يُغلق البيت ويفتح من جديد».** Android does not let an app open itself after it replaces itself. The words shown are the ones that are true for the way the app installs, decided by trying both ways on the emulator before the first version (requests, round 4, point 1).
+- **«يُغلق البيت ويفتح من جديد».** Android does not let an app open itself after it replaces itself. The words shown are the ones that are true for the way the app installs, decided by trying both ways on the emulator before the first version (requests, round 4, point 1). *Amended 27 December 2026: some phones do open it again, by themselves (Android 17) or by the new version (Android 8 and 9), and there the board's words are shown; the others have their own ([shell.md](../specs/screens/shell.md), "What the person is told before the app closes").*
 - **How often the app asks for a newer version.** The package says at most once a day when it opens. The app asks each time it comes to the front, at most once in fifteen minutes, and about twice a day in the background (ADR 0041). The file it asks for is a few hundred bytes, and a required update should be learned of soon.
 - **The night of the month without a city.** The package shows it; the engine cannot count it without a place. The head shows the phase's name until a city is chosen (requests, round 4, point 3).
 

@@ -70,7 +70,7 @@ A version that has reached the earlier place is never deleted and never taken ba
 2. removes the app from the emulator and installs that older build;
 3. updates it as a person does (`tooling/release/update-flow.yaml`): from the row in الإعدادات, «حدّث», the download, «ثبّت», the sheet before Android's question, Android's own page for the permission, its question «هل المطلوب تحديث هذا التطبيق؟», and, when Play Protect has not seen the file, its scan;
 4. fails unless the emulator ends on the candidate: "The emulator updated itself to 0.1.1.";
-5. tries the notice of a finished update (`tooling/release/notice.sh`): the app is left, the candidate's published file is installed over itself so that the app stays closed, and the candidate must say «اكتمل تحديث البيت» with its own number and open on a tap. It fails with "AFTER AN UPDATE THE NOTICE WAS NOT THERE".
+5. tries the notice of a finished update (`tooling/release/notice.sh`): the app is left, the candidate's published file is installed over itself so that the app stays closed, and the candidate must say «اكتمل تحديث البيت» with its own number, over the screen and without a sound, and open on a tap. It fails with "AFTER AN UPDATE THE NOTICE WAS NOT THERE", or with "THE NOTICE DID NOT COME UP OVER THE SCREEN".
 
 The whole trial takes about two minutes. It refuses to run against anything but an emulator: it removes the app, and with it everything the app kept.
 
@@ -81,12 +81,32 @@ The whole trial takes about two minutes. It refuses to run against anything but 
 What the trials showed, to know what to expect:
 
 - A build one patch below the first version is below the lowest allowed, so it shows the required update (U4). Later candidates are tried as ordinary updates.
-- On Android 17 the system opens the app again by itself when the install ends, if the app was on screen. On the owner's Samsung phone it stayed closed, and so it does on Android 17 when the app was not on screen: there the notice of a finished update is the way back, which is why the trial's fifth step leaves the app first.
-- Android tells the new version that it replaced the old one in the same way after the app's own update and after `adb install -r`: in both, the log shows the process started for `UpdatedReceiver`. So the fifth step needs no second update and no key, and `notice.sh v0.15.1` can be run by itself on an emulator that is on that version.
+- On Android 17 the system opens the app again by itself when the install ends, if the app was in front. On earlier Androids from 10 it stays closed, and so it does on Android 17 when the person had left it: there the notice of a finished update is the way back, which is why the trial's fifth step leaves the app first. On Android 8 and 9 the new version opens itself. The whole of it, and what was tried, is in docs/specs/screens/shell.md ("What the person is told before the app closes").
+- Android tells the new version that it replaced the old one in the same way after the app's own update and after `adb install -r`: in both, the log shows the process started for `UpdatedReceiver`. So the fifth step needs no second update and no key, and `notice.sh` with the version's tag can be run by itself on an emulator that is on that version.
+- What differs is who Android says installed it. After the app's own update that is the app itself, and the notice comes up over the screen; after `adb install -r` it is no one, and the notice waits in the shade. `adb install -r -i app.albayt` has Android say it was the app, which is how `notice.sh` sees the notice a person sees.
+- The trial's emulator has Android 17, where the notice comes four seconds after the update: the app is given that long to come back by itself. On Android 10 to 16 it comes at once. Before 27 December 2026 (0.18.0 and older) it did not come up at all, so `notice.sh` fails on those versions.
 - The check twice a day runs in the second the new version starts, when it has fallen due. On 26 December 2026 that took the notice away six tenths of a second after it went up (0.15.0 over 0.14.1, the phone's clock moved on thirteen hours); the notice now stays (docs/specs/screens/shell.md, "After the install"). The trial does not move the clock: `UpdatedReceiverTest` holds this.
 - Android takes away every notification of an app as it replaces it, and nothing orders that before the new version's notice. On a quiet emulator it came 40 to 230 thousandths of a second before the notice, in 17 updates of 17. With the emulator's processors kept busy it came a hundredth of a second after the notice once in 16 updates (0.15.0 over 0.14.1) and took it, and once in the same thousandth. So the new version looks at its notice once more, three seconds on, and puts it back (`UpdatedReceiverTest`).
 - GitHub needs up to a minute and a half before it serves a release that was just published, promoted or changed. A check made in that minute says «تعذّر الفحص»; the flow asks again until the version is found.
 - Play Protect offers to scan a file the first time it sees it, and not again.
+
+## Following a phone
+
+`tooling/release/follow-update.sh <serial>` watches one phone through an update that a person does on it by hand, and says what became of the app. It is for the owner's own phones: it installs nothing, presses nothing and changes nothing.
+
+1. Name the phone: `adb devices`. Every call the script makes goes to that one.
+2. Start the script, wait for "Following it", and update البيت on the phone as always.
+3. After the update, touch nothing until its last line, about twenty seconds later.
+
+It says first what this phone's Android should do, then a line with the phone's own time for each step it can see: the download's service (only a download started from the notification has one), Android's installer on screen, the app ended and Android's reason, the new version and who installed it, the app on screen again (by itself, by a press on the notice, or from its icon), the notice and whether it came up over the screen. The last line is the verdict, and whether it is what this phone should do. For example, on an emulator with Android 13:
+
+```
+VERDICT, from 9.9.2 to 9.9.3: البيت stayed closed, and its notice came up over the screen 1.4 s after Android ended it, as this phone should.
+```
+
+- It reads Android's journal of events, filtered on the phone to the lines that name البيت or Android's own installer. Nothing of another app leaves the phone.
+- The old version is the one that speaks before it closes, and the new one the one that comes back. So the first update to a version with something new on this path shows only the new version's half of it.
+- It follows for thirty minutes; another number may be given after the serial.
 
 ## What the person kept, and the drives
 
@@ -147,4 +167,6 @@ Without the key a release build is unsigned and cannot be installed.
 | The small file's fields, as the app reads them | `ReleaseVersionTest`, and `ReleaseFileTest` in `core:update` |
 | The app file is signed by our key and no other | the workflow, against the committed fingerprint |
 | An older version updates itself to the candidate | the trial, on the emulator, before it is promoted |
+| A version says over the screen that its update is done, and a tap opens it | the trial's fifth step (`notice.sh`) |
+| What a real phone does with an update | `follow-update.sh`, on that phone, while a person updates it |
 | The store build cannot update itself | `check…StoreRules`, on every `check` |
