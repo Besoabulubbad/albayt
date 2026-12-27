@@ -205,7 +205,7 @@ private class PageRules(private val case: Case, private val page: PageOnScreen, 
         val sideways = maxOf(screen.left - area.left, area.right - screen.right)
         if (sideways > PIXEL) fault(Rule.OutsidePage, 0, sideways, 0, "the page past the screen's side, in pixels")
         val down = maxOf(screen.top - area.top, area.bottom - screen.bottom)
-        if (!case.look.screen.scrolled && down > PIXEL) {
+        if (!case.look.scrolled && down > PIXEL) {
             fault(Rule.OutsidePage, 0, down, 0, "the page past the screen's top or bottom, in pixels")
         }
     }

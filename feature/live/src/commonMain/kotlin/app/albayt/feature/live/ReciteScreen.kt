@@ -51,6 +51,7 @@ import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.TextScales
 import app.albayt.core.live.EndReason
+import app.albayt.core.live.Phase
 import app.albayt.core.live.Refusal
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
@@ -314,11 +315,21 @@ private fun ColumnScope.OnAir(
                 OnAirPill(pillWords(live.phase), still = still)
             }
         },
+        pills = listOf(
+            pillWords(Phase.Reciting),
+            pillWords(Phase.Break),
+            stringResource(Res.string.live_pill_lost),
+        ),
         clock = BarFact(
             clockWords(live.onAirFor, format),
             stringResource(Res.string.recite_clock_said, lastedWords(live.onAirFor, format)),
         ),
-        listeners = BarFact(format.number(live.listeners), listenersLine(live.listeners, format), AppIcon.Listeners),
+        listeners = BarFact(
+            format.number(live.listeners),
+            listenersLine(live.listeners, format),
+            AppIcon.Listeners,
+            room = format.number(MANY),
+        ),
         more = TopBarBack(stringResource(Res.string.recite_more)) { onIntent(ReciteIntent.AskEnd) },
     )
     ReciteMushaf(
@@ -336,11 +347,15 @@ private fun ColumnScope.OnAir(
         onAct = { onIntent(if (live.reciting) ReciteIntent.StartBreak else ReciteIntent.Resume) },
         mic = micLine(live.heard),
         caption = stringResource(if (live.reciting) Res.string.recite_mics_closed else Res.string.recite_resume_note),
+        passing = stringResource(Res.string.recite_unheard_joining).takeIf { live.heard == Heard.Joining },
         enabled = !state.busy && !live.returning,
         short = short,
         notice = notice(live, microphone, phone, onIntent),
     )
 }
+
+/** The number of listeners the bar keeps room for. */
+private const val MANY = 9_999
 
 /** The one line over the page bar: where the listeners are shown him, or in a break what they are shown. */
 @Composable
@@ -366,7 +381,10 @@ private fun micLine(heard: Heard): BarFact {
     return stringResource(words).let { BarFact(it, it, icon) }
 }
 
-/** That he is not heard, why, and the one thing that can be done; null while he is, or is not meant to be. */
+/**
+ * That he is not heard, why, and the one thing that can be done. Null while he is, or is not meant to be; and while
+ * his sound is being joined, which the foot says in its own line.
+ */
 @Composable
 private fun notice(
     live: RecitedLive,
@@ -377,8 +395,7 @@ private fun notice(
     val again = { onIntent(ReciteIntent.TryToBeHeard) }
     val retry = Res.string.recite_retry
     val (words, act) = when (val heard = live.heard) {
-        Heard.Yes, Heard.InBreak -> return null
-        Heard.Joining -> stringResource(Res.string.recite_unheard_joining) to null
+        Heard.Yes, Heard.InBreak, Heard.Joining -> return null
         Heard.NoLeave -> stringResource(Res.string.recite_unheard_leave) to LiveAct(stringResource(retry), again)
         Heard.Cut -> stringResource(Res.string.recite_unheard_cut) to null
         Heard.PhoneRefuses -> {

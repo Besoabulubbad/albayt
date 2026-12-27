@@ -39,6 +39,9 @@ internal val LocalFrameDrawing = staticCompositionLocalOf<CoroutineContext> { Di
  * The illuminated frame of pages 1 and 2 behind the page's lines, with the surah's name ([band]) in its title. The
  * order and the ayah count, which the band's medallions show on other pages, are read out with the name, at
  * [titleOrder] among what a screen reader is given on the page.
+ *
+ * The picture takes time to make, and is of one [layout] and one set of colours. Until the one for these is made the
+ * page is its words on bare paper: a picture made for another size stands elsewhere, and its bands run over the words.
  */
 @Composable
 internal fun PageFrame(
@@ -50,11 +53,11 @@ internal fun PageFrame(
 ) {
     val colors = if (AppTheme.page.paper.luminance() > HALF) FrameColors.Light else FrameColors.Dark
     val drawing = LocalFrameDrawing.current
-    val picture by produceState<ImageBitmap?>(null, layout, colors) {
-        value = withContext(drawing) { drawFrame(layout, colors) }
+    val made by produceState<Made?>(null, layout, colors) {
+        value = Made(layout, colors, withContext(drawing) { drawFrame(layout, colors) })
     }
     val drawn = Modifier.drawBehind {
-        picture?.let {
+        made?.takeIf { it.layout == layout && it.colors == colors }?.picture?.let {
             // One to one, on whole pixels, to stay sharp; larger only where the picture's size is capped.
             val place = layout.onPage(Rect(0f, 0f, FrameLayout.WIDTH, layout.height)).roundToIntRect()
             val size = if (layout.unit > FrameLayout.FINEST) place.size else IntSize(it.width, it.height)
@@ -79,6 +82,9 @@ internal fun PageFrame(
         }
     }
 }
+
+/** A frame's [picture], with what it was made for. */
+private class Made(val layout: FrameLayout, val colors: FrameColors, val picture: ImageBitmap)
 
 /** A part of the frame in the page's pixels. */
 internal fun FrameLayout.onPage(part: Rect) = Rect(part.topLeft * unit + origin, part.size * unit)

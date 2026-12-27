@@ -1,7 +1,9 @@
 package app.albayt.app.shared.pagecheck
 
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.robolectric.annotation.Config
+import kotlin.test.assertEquals
 
 /**
  * The page check that runs with every check (docs/testing/quran.md, "The page check"): the pages below, on the five
@@ -50,7 +52,28 @@ internal class PageCheckTest : PageCheck() {
     @Config(qualifiers = Screen.ON_ITS_SIDE)
     fun a_phone_on_its_side_in_the_fallback_font() = check(Screen.OnItsSide, Letters.Fallback, SAMPLE)
 
+    /**
+     * A long sitting: forty-nine pages turned, each page's font asked for once, as the reader asks. Then آل عمران
+     * opens, whose basmala is drawn in the first page's font, and the reader turns back to page 5. Both fonts' files
+     * had left the phone's cache by then, and Android drew their codes in its own font: a page of letters of no verse.
+     */
+    @Test
+    @Config(qualifiers = Screen.OWNER)
+    fun a_page_after_a_long_sitting_is_still_in_its_own_letters() {
+        assumeFonts(Letters.Printed)
+        val given = runBlocking { (1..FAR).associateWith { printedFont(it) } }
+        val found = listOf(FAR, NEAR).flatMap { page ->
+            val drawn = draw(page, given)
+            problemsOf(Case(page, Look(Screen.Owner, Letters.Printed, 1f)), layOut(drawn, 1f), drawn.printed)
+        }
+        assertEquals(emptyList(), found)
+    }
+
     private companion object {
+        /** البقرة ends and آل عمران opens on the first; the second was turned from forty-five pages before. */
+        const val FAR = 50
+        const val NEAR = 5
+
         /**
          * Pages chosen for what they hold, not at random:
          * - 1 and 2, in the frame;

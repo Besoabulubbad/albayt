@@ -19,7 +19,6 @@ import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.AnnotatedString
 import app.albayt.core.designsystem.AppTheme
-import app.albayt.core.domain.ReaderPage
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.AppLanguage
 import app.albayt.core.model.Ayah
@@ -27,6 +26,7 @@ import app.albayt.core.model.AyahKey
 import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.QuranWord
+import app.albayt.core.model.ReaderPage
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test

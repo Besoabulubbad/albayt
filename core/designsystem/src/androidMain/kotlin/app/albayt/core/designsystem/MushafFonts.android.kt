@@ -1,38 +1,44 @@
 package app.albayt.core.designsystem
 
 import android.graphics.Typeface
-import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import app.albayt.core.model.PageFont
 import java.io.File
 
-internal actual fun fontFamilyOf(identity: String, file: String?, bytes: ByteArray?): FontFamily =
+internal actual fun fontFamilyOf(identity: String, file: String?, bytes: ByteArray?): FontFamily? =
     KeptFamilies.always(File(checkNotNull(file) { "Android draws a downloaded font from its TTF file" }))
 
-internal actual fun exactPageFontFamily(font: PageFont.Exact): FontFamily =
-    KeptFamilies.lately(File(checkNotNull(font.file) { "Android draws a page font from its TTF file" }))
+internal actual fun exactPageFontFamily(font: PageFont.Exact): FontFamily? = KeptFamilies.lately(font.ttf())
 
-internal actual fun loadedPageFontFamily(font: PageFont.Exact): FontFamily? {
-    val file = File(checkNotNull(font.file) { "Android draws a page font from its TTF file" })
+internal actual fun loadedPageFontFamily(font: PageFont.Exact): FontFamily? = familyIn(font.ttf())
+
+private fun PageFont.Exact.ttf() = File(checkNotNull(file) { "Android draws a page font from its TTF file" })
+
+/**
+ * The font in [file], read here and now, or null when it is not there or is no font. A family made from the file
+ * alone (`Font(file)`) reads it when it is first drawn, and one that finds nothing then draws in the phone's own font
+ * without a word: a page's codes would come out as letters of no verse.
+ */
+private fun familyIn(file: File): FontFamily? {
     if (!file.isFile) return null
-    // Built here, so the file is read once, now: a family made from the file alone reads it when first drawn.
     val typeface: Typeface? = runCatching { Typeface.Builder(file).build() }.getOrNull()
     return typeface?.let { FontFamily(it) }
 }
 
 /**
  * The families already made from a font's file, so that a file is opened and read as a font once, not each time a
- * screen that draws with it arrives. Android reads the file the moment a family is made of it, on the thread that
- * makes it, and the family holds what was read; a new family for the same file reads it again. Made anew by each
- * screen as it was composed, that was a fifteenth of the frame in which قُرآن's index arrives (measured on this
- * machine, 25 December 2026).
+ * screen that draws with it arrives. The file is read when its family is made ([familyIn]), on the thread that asks,
+ * and the family holds what was read; a new family for the same file reads it again. Made anew by each screen as it
+ * was composed, that was a fifteenth of the frame in which قُرآن's index arrives (measured on this machine,
+ * 25 December 2026).
  *
  * - A font that is one for the whole app (the surahs' names) is kept [always].
  * - Of the pages' fonts the [PAGES] asked for [lately] are kept: the pages the reader holds ready, and the first
  *   page's, which draws every basmala. A page's font is about 150 KB of its file held open, so this holds about a
  *   megabyte; a page left longer ago is read again when it is opened again.
  *
- * A file is known by its path and its length: one fetched again in another shape is read anew.
+ * A file is known by its path and its length: one fetched again in another shape is read anew. A file that could not
+ * be read is not remembered as one, so it is read once it is there.
  */
 internal object KeptFamilies {
     private data class Known(val path: String, val length: Long)
@@ -45,12 +51,15 @@ internal object KeptFamilies {
     }
 
     @Synchronized
-    fun always(file: File): FontFamily = forever.getOrPut(known(file)) { FontFamily(Font(file)) }
+    fun always(file: File): FontFamily? = forever.orRead(file)
 
     @Synchronized
-    fun lately(file: File): FontFamily = pages.getOrPut(known(file)) { FontFamily(Font(file)) }
+    fun lately(file: File): FontFamily? = pages.orRead(file)
 
-    private fun known(file: File) = Known(file.path, file.length())
+    private fun MutableMap<Known, FontFamily>.orRead(file: File): FontFamily? {
+        val known = Known(file.path, file.length())
+        return this[known] ?: familyIn(file)?.also { this[known] = it }
+    }
 
     const val PAGES = 8
     private const val LOAD = 0.75f

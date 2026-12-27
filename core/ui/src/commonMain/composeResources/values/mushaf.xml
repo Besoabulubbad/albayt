@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What a page of the Mushaf says around its words, wherever a page is shown: the reader, and a live's reciter -->
+    <string name="mushaf_surah">سورة %1$s</string>
+    <string name="mushaf_juz">الجزء %1$s</string>
+    <string name="mushaf_hizb">الحزب %1$s</string>
+    <string name="mushaf_page">الصفحة %1$s</string>
+    <string name="mushaf_page_of">من %1$s</string>
+    <!-- The band at a surah's head: its two marks, and what is read out with its name -->
+    <string name="mushaf_band_order">ترتيبها</string>
+    <string name="mushaf_band_ayahs">آياتها</string>
+    <string name="mushaf_order">ترتيبها في المصحف %1$s</string>
+    <string name="mushaf_ayahs_zero">لا آيات</string>
+    <string name="mushaf_ayahs_one">آية واحدة</string>
+    <string name="mushaf_ayahs_two">آيتان</string>
+    <string name="mushaf_ayahs_few">%1$s آيات</string>
+    <string name="mushaf_ayahs_many">%1$s آية</string>
+    <string name="mushaf_ayahs_other">%1$s آية</string>
+    <!-- An ayah of the page, read out before its words -->
+    <string name="mushaf_ayah_said">%1$s ، الآية %2$s</string>
+</resources>

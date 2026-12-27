@@ -39,7 +39,6 @@ import app.albayt.core.designsystem.OnPaper
 import app.albayt.core.designsystem.component.AyahBar
 import app.albayt.core.designsystem.component.AyahBarAction
 import app.albayt.core.designsystem.component.AyahBarPopup
-import app.albayt.core.designsystem.component.BandMark
 import app.albayt.core.designsystem.component.BarGround
 import app.albayt.core.designsystem.component.Button
 import app.albayt.core.designsystem.component.ButtonKind
@@ -47,15 +46,10 @@ import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.HidingBar
 import app.albayt.core.designsystem.component.LocalReducedMotion
 import app.albayt.core.designsystem.component.ModalSheet
-import app.albayt.core.designsystem.component.PageBar
-import app.albayt.core.designsystem.component.PageHeadLine
 import app.albayt.core.designsystem.component.PlayerBar
 import app.albayt.core.designsystem.component.PlayerBarActions
 import app.albayt.core.designsystem.component.PlayerBarLabels
 import app.albayt.core.designsystem.component.PlayerBarState
-import app.albayt.core.designsystem.component.PrintedAyah
-import app.albayt.core.designsystem.component.PrintedLine
-import app.albayt.core.designsystem.component.PrintedPage
 import app.albayt.core.designsystem.component.ReaderTopBar
 import app.albayt.core.designsystem.component.ReaderTopBarHeight
 import app.albayt.core.designsystem.component.ReaderTopBarLabels
@@ -63,35 +57,24 @@ import app.albayt.core.designsystem.component.RepeatMode
 import app.albayt.core.designsystem.component.ScrolledPage
 import app.albayt.core.designsystem.component.turnTo
 import app.albayt.core.designsystem.icon.AppIcon
-import app.albayt.core.designsystem.printed
-import app.albayt.core.designsystem.printedLineWidth
-import app.albayt.core.designsystem.rememberMushafFontFamily
-import app.albayt.core.designsystem.rememberSurahNameFontFamily
 import app.albayt.core.designsystem.tokens.Durations
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.MushafFonts
 import app.albayt.core.domain.PageMargins
-import app.albayt.core.domain.ReaderPage
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.LocalAppLanguage
-import app.albayt.core.model.AyahKey
-import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.RecitationRepeat
-import app.albayt.core.ui.Plural
+import app.albayt.core.ui.MushafPageHead
+import app.albayt.core.ui.MushafPageLines
+import app.albayt.core.ui.MushafPageNumber
+import app.albayt.core.ui.PageFonts
+import app.albayt.core.ui.PageLights
+import app.albayt.core.ui.PageTouch
 import app.albayt.core.ui.ScreenState
-import app.albayt.core.ui.pluralString
 import app.albayt.feature.mushaf.resources.Res
-import app.albayt.feature.mushaf.resources.reader_ayahs_few
-import app.albayt.feature.mushaf.resources.reader_ayahs_many
-import app.albayt.feature.mushaf.resources.reader_ayahs_one
-import app.albayt.feature.mushaf.resources.reader_ayahs_other
-import app.albayt.feature.mushaf.resources.reader_ayahs_two
-import app.albayt.feature.mushaf.resources.reader_ayahs_zero
 import app.albayt.feature.mushaf.resources.reader_back
-import app.albayt.feature.mushaf.resources.reader_band_ayahs
-import app.albayt.feature.mushaf.resources.reader_band_order
 import app.albayt.feature.mushaf.resources.reader_bookmark
 import app.albayt.feature.mushaf.resources.reader_close_player
 import app.albayt.feature.mushaf.resources.reader_copy
@@ -101,15 +84,10 @@ import app.albayt.feature.mushaf.resources.reader_fonts_now
 import app.albayt.feature.mushaf.resources.reader_fonts_progress
 import app.albayt.feature.mushaf.resources.reader_fonts_title
 import app.albayt.feature.mushaf.resources.reader_fonts_wifi
-import app.albayt.feature.mushaf.resources.reader_hizb
-import app.albayt.feature.mushaf.resources.reader_juz
 import app.albayt.feature.mushaf.resources.reader_listen
 import app.albayt.feature.mushaf.resources.reader_loading
 import app.albayt.feature.mushaf.resources.reader_more
 import app.albayt.feature.mushaf.resources.reader_next
-import app.albayt.feature.mushaf.resources.reader_of
-import app.albayt.feature.mushaf.resources.reader_order
-import app.albayt.feature.mushaf.resources.reader_page
 import app.albayt.feature.mushaf.resources.reader_pause
 import app.albayt.feature.mushaf.resources.reader_play
 import app.albayt.feature.mushaf.resources.reader_player_reciter
@@ -124,13 +102,11 @@ import app.albayt.feature.mushaf.resources.reader_saved
 import app.albayt.feature.mushaf.resources.reader_search
 import app.albayt.feature.mushaf.resources.reader_settings
 import app.albayt.feature.mushaf.resources.reader_share
-import app.albayt.feature.mushaf.resources.reader_sheet_title
 import app.albayt.feature.mushaf.resources.reader_speed
 import app.albayt.feature.mushaf.resources.reader_speed_075
 import app.albayt.feature.mushaf.resources.reader_speed_1
 import app.albayt.feature.mushaf.resources.reader_speed_125
 import app.albayt.feature.mushaf.resources.reader_speed_15
-import app.albayt.feature.mushaf.resources.reader_surah
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -248,7 +224,7 @@ private fun Reader(
                 if (!wide) Spacer(Modifier.height(ReaderTopBarHeight))
                 if (opening != null) {
                     Box(Modifier.weight(1f)) {
-                        val number = @Composable { PageNumber(state.current ?: opening, format, margin) }
+                        val number = @Composable { MushafPageNumber(state.current ?: opening, format, margin) }
                         val scrolled = if (wide) ScrolledPage(top = ReaderTopBarHeight, foot = number) else null
                         Pages(state, opening, format, onIntent, PageShape(margin, scrolled))
                     }
@@ -259,7 +235,7 @@ private fun Reader(
                         state.playback.active -> OnPaper { Player(state, format, onIntent, reducedMotion) }
                         radio != null -> OnPaper { RadioDock(radio, onIntent, reducedMotion) }
                     }
-                    if (!wide) PageNumber(state.current ?: opening, format, margin)
+                    if (!wide) MushafPageNumber(state.current ?: opening, format, margin)
                     FontsLine(state, format)
                 } else if (state.failed) {
                     Failed(state.current ?: 1, onIntent)
@@ -295,25 +271,6 @@ private fun pageMargin(wide: Boolean, margins: PageMargins): Dp = when {
     margins == PageMargins.Narrow -> Space.s8
     else -> Space.screenGutter
 }
-
-/** «الصفحة ٢٣» and «من ٦٠٤», at the two ends of the page bar. */
-@Composable
-private fun PageNumber(page: Int, format: AppFormatter, margin: Dp) = PageBar(
-    page = stringResource(Res.string.reader_page, format.digits(page)),
-    of = stringResource(Res.string.reader_of, format.digits(MushafPage.COUNT)),
-    margin = margin,
-)
-
-/**
- * The line over a page: «سورة البقرة» for the surah open at its top, and «الجزء ٢ ، الحزب ٣». It keeps its room while
- * the page is not there yet, so the page's lines do not move when it comes.
- */
-@Composable
-private fun PageHead(page: ReaderPage?, format: AppFormatter, margin: Dp) = PageHeadLine(
-    surah = page?.let { stringResource(Res.string.reader_surah, it.surah.name) }.orEmpty(),
-    place = page?.let { place(it, format) }.orEmpty(),
-    margin = margin,
-)
 
 /** How a page stands on this screen: its side [margin], and how it is [scrolled] on a wide screen (else it fits). */
 private class PageShape(val margin: Dp, val scrolled: ScrolledPage?)
@@ -433,7 +390,7 @@ private fun Page(
     onSelectionBounds: (Rect?) -> Unit,
 ) {
     val loaded = (state.pages[number] as? ScreenState.Content)?.data.takeUnless { waits }
-    val head = @Composable { PageHead(loaded, format, shape.margin) }
+    val head = @Composable { MushafPageHead(loaded, format, shape.margin) }
     val scrolled = shape.scrolled?.headed(head)
     Column(Modifier.fillMaxSize()) {
         // The board's page keeps this much of its paper above its line.
@@ -452,11 +409,6 @@ private fun PageBody(
     onSelectionBounds: (Rect?) -> Unit,
 ) {
     val scrolled = shape.scrolled
-    val font = state.fonts[number] ?: PageFont.Fallback
-    val family = rememberMushafFontFamily(font)
-    val names = rememberSurahNameFontFamily(state.surahNames)
-    val basmalaFont = state.fonts[MushafViewModel.BASMALA_PAGE] ?: PageFont.Fallback
-    val basmalaFamily = (basmalaFont as? PageFont.Exact)?.let { rememberMushafFontFamily(it) }
     val edges = if (scrolled == null) {
         // The page's first line follows the line over it; under its last line the paper keeps what the board keeps.
         Modifier.padding(start = shape.margin, end = shape.margin, bottom = Space.s6)
@@ -465,93 +417,22 @@ private fun PageBody(
     }
     Box(Modifier.fillMaxSize().then(edges)) {
         when (val page = state.pages[number]) {
-            is ScreenState.Content -> PrintedPage(
+            is ScreenState.Content -> MushafPageLines(
+                page = page.data,
+                fonts = PageFonts(state.fonts[number], state.fonts[MushafViewModel.BASMALA_PAGE], state.surahNames),
                 // The ayah being recited is lit, or the one on air; with no sound, the verse a jump landed on.
-                lines = lines(
-                    page.data,
-                    state.lit,
-                    selection(state),
-                    font,
-                    basmalaFont,
-                    format,
+                lights = PageLights(recited = state.lit, selected = { state.selection?.contains(it) == true }),
+                touch = PageTouch(
+                    onTap = { line, word -> onIntent(MushafIntent.TapWord(number, line, word)) },
+                    onLongPress = { line, word -> onIntent(MushafIntent.LongPressWord(number, line, word)) },
+                    onSelectionBounds = onSelectionBounds,
                 ),
-                framed = number <= MushafPage.FRAMED,
+                format = format,
                 scrolled = scrolled,
-                pageFont = family,
-                printedLineWidth = font.printedLineWidth(),
-                surahNames = names,
-                basmalaFont = basmalaFamily,
-                onWordTap = { line, word -> onIntent(MushafIntent.TapWord(number, line, word)) },
-                onWordLongPress = { line, word -> onIntent(MushafIntent.LongPressWord(number, line, word)) },
-                onSelectionBounds = onSelectionBounds,
             )
             is ScreenState.Error, is ScreenState.Offline -> Failed(number, onIntent)
             ScreenState.Loading, ScreenState.Empty, null -> Unit
         }
-    }
-}
-
-/** Whether an ayah is lit as selected: the tapped one, or one in the long-pressed range. */
-private fun selection(state: MushafUiState): (AyahKey) -> Boolean = { key -> state.selection?.contains(key) == true }
-
-/**
- * The page's lines for the printed page: the surah bands, the basmala, and the words (the arrival verse lit). Each word
- * goes with its ayah, which a screen reader is given by name and then word by word in the words' own letters.
- */
-@Composable
-private fun lines(
-    page: ReaderPage,
-    highlight: AyahKey?,
-    selected: (AyahKey) -> Boolean,
-    font: PageFont,
-    basmalaFont: PageFont,
-    format: AppFormatter,
-): List<PrintedLine> {
-    val ayahs = spokenAyahs(page, format)
-    return page.page.lines.map { line ->
-        when (line) {
-            is MushafLine.SurahTitle -> {
-                val surah = page.bands.getValue(line.surah)
-                PrintedLine.Band(
-                    surah = surah.number,
-                    start = BandMark(
-                        stringResource(Res.string.reader_band_order),
-                        format.digits(surah.number),
-                    ),
-                    end = BandMark(
-                        stringResource(Res.string.reader_band_ayahs),
-                        format.digits(surah.ayahCount),
-                    ),
-                    name = stringResource(Res.string.reader_surah, surah.name),
-                    details = format.parts(
-                        pluralString(Ayahs, surah.ayahCount, format.digits(surah.ayahCount)),
-                        stringResource(Res.string.reader_order, format.digits(surah.number)),
-                    ),
-                )
-            }
-            is MushafLine.Basmala -> PrintedLine.Basmala(page.basmala.map { it.printed(basmalaFont) })
-            is MushafLine.Words -> PrintedLine.Words(
-                words = line.words.map { it.printed(font, ayahs.getValue(it.ayah)) },
-                centered = line.centered,
-                highlighted = line.words.indices.filterTo(HashSet()) { line.words[it].ayah == highlight },
-                selected = line.words.indices.filterTo(HashSet()) { selected(line.words[it].ayah) },
-            )
-        }
-    }
-}
-
-/**
- * The page's ayahs as a screen reader names them, each before its own words: «البقرة ، الآية ٢٥٥», as the ayah's sheet
- * names it. An ayah's surah is the one open at the top of the page, or one whose band is on the page.
- */
-@Composable
-private fun spokenAyahs(page: ReaderPage, format: AppFormatter): Map<AyahKey, PrintedAyah> {
-    val keys = remember(page) {
-        page.page.lines.filterIsInstance<MushafLine.Words>().flatMap { it.words }.map { it.ayah }.distinct()
-    }
-    return keys.associateWith { key ->
-        val surah = page.bands[key.surah] ?: page.surah
-        PrintedAyah(key, stringResource(Res.string.reader_sheet_title, surah.name, format.digits(key.ayah)))
     }
 }
 
@@ -722,13 +603,6 @@ private fun SelectionBar(
     }
 }
 
-/** «الجزء ٢٩ ، الحزب ٥٧». */
-@Composable
-private fun place(page: ReaderPage, format: AppFormatter): String = format.parts(
-    stringResource(Res.string.reader_juz, format.digits(page.juz)),
-    stringResource(Res.string.reader_hizb, format.digits(page.hizb)),
-)
-
 /** A page that could not be opened says so on the paper, in the look of the page's side, so its words are read. */
 @Composable
 private fun Failed(page: Int, onIntent: (MushafIntent) -> Unit) {
@@ -743,13 +617,3 @@ private fun Failed(page: Int, onIntent: (MushafIntent) -> Unit) {
         }
     }
 }
-
-/** «آية واحدة»، «آيتان»، «٧ آيات»، «٣٠ آية». */
-internal val Ayahs = Plural(
-    Res.string.reader_ayahs_zero,
-    Res.string.reader_ayahs_one,
-    Res.string.reader_ayahs_two,
-    Res.string.reader_ayahs_few,
-    Res.string.reader_ayahs_many,
-    Res.string.reader_ayahs_other,
-)
