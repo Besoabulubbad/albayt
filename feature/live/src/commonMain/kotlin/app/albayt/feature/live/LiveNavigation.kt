@@ -6,6 +6,8 @@ import app.albayt.core.live.LiveId
 import app.albayt.core.navigation.LiveKey
 import app.albayt.core.navigation.Navigator
 import app.albayt.core.navigation.ReciteKey
+import app.albayt.core.realtime.Voice
+import app.albayt.core.realtime.canBeHeard
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
@@ -20,11 +22,16 @@ fun EntryProviderScope<NavKey>.liveEntries(navigator: Navigator) {
 }
 
 /**
- * Koin module: [LiveViewModel] and [ReciteViewModel], each given the live whose page it is; and the sound of a live, bound to none until the
- * voice is built ([NoLiveSound]). The module that owns the voice gives its own in this one's place.
+ * Koin module: [LiveViewModel] and [ReciteViewModel], each given the live whose page it is; and the sound of a live,
+ * one for the app: by the voice server where this build and this phone have a voice ([VoiceLiveSound]), and none
+ * where they do not ([NoLiveSound]).
  */
 val liveModule: Module = module {
-    single<LiveSound> { NoLiveSound }
+    single<LiveSound> {
+        val voice = get<Voice>()
+        if (voice.canBeHeard) VoiceLiveSound(voice, get(), get(), get()) else NoLiveSound
+    }
+    // Two pages, one kind of argument: each is asked for by its own type.
     viewModel { (live: String) -> LiveViewModel(LiveId(live), get(), get(), get(), get(), get(), get()) }
     viewModel { (live: String) ->
         ReciteViewModel(LiveId(live), get(), get(), get(), get(), get(), get(), get(), get(), get())

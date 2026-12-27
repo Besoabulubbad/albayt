@@ -143,15 +143,16 @@ Built 25 December 2026, and since the same day started by the radio's card, its 
 - **A second station.** A station is a release for now (ADR 0052): a second reciter's table joins the app when his timings are studied.
 - **Deleting a downloaded surah while the radio plays it.**
 
-### One sound: the recitation and the radio never play together (ADR 0038)
+### One sound: the recitation, the radio and a live never play together (ADR 0038)
 
 Built 25 December 2026 on the players' side, and met by a person since the version in which the radio plays, the same day.
 
-- **One place knows which sound has the player:** none, the recitation, or the radio. A live joins them with its stage.
+- **One place knows which sound plays:** none, the recitation, the radio, or a live.
 - **Starting one stops the other.** The one that was playing is stopped, not paused: nothing of it is left, as when the person stops it.
   - **The radio started over a recitation:** the recitation's player bar and its dock go, at the tap. A recitation that was paused, or had ended and still showed, goes the same way.
   - **A recitation started over the radio:** the radio is off, at the tap.
   - **The sound that gives way falls silent at the tap,** not when the new sound is ready: the player is emptied before the new sound is fetched.
+- **A live is the third** (27 December 2026; [live.md](live.md), "The sound of a live"), in a build that has a sound for one. Its sound comes from the voice server and not from the player, so it only takes its turn: entering a live stops a recitation or the radio, and empties the player, before the live is joined; starting either in a live ends the live's sound at the tap, and the live's page says so. A radio that starts by itself with ذِكر does not start over a live.
 - **Nothing returns by itself.** When the sound that took over ends or is stopped, the one it stopped does not come back (the map of stage 4, point 19, is not decided). The person starts it again; the radio then joins the present.
 - **The recitation's speed is its own.** The radio always plays at the reciter's speed. The speed the person chose is kept while the radio plays, also when it is changed meanwhile, and the next recitation has it.
 - **«استمع حتى» and «مؤقت النوم» are the recitation's own.** The count of the timer ends with the recitation the radio stopped, and never stops the radio.

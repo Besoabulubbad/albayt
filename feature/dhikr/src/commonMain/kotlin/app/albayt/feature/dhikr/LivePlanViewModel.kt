@@ -235,10 +235,13 @@ class LivePlanViewModel(
         if (state.busy || !state.whole || !state.ready) return
         last = LivePlanIntent.Submit
         setState { copy(busy = true, said = null) }
-        if (state.atOnce) return write { answered(schedule.set(planNow(state), at = null)) { PlanSaid.NotSet(it) } }
         write {
             val at = Moment(state.at().toEpochMilliseconds())
-            val answer = if (live == null) schedule.set(state.plan(), at) else schedule.change(live, state.plan(), at)
+            val answer = when {
+                live != null -> schedule.change(live, state.plan(), at)
+                state.atOnce -> schedule.set(planNow(state), at = null)
+                else -> schedule.set(state.plan(), at)
+            }
             answered(answer) { PlanSaid.NotSet(it) }
         }
     }

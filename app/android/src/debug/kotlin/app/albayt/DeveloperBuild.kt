@@ -14,12 +14,17 @@ import org.koin.core.module.Module
  * in the app's first five minutes, so that ذِكر's live part can be seen in each state. It is off unless the build
  * is given `-Palbayt.standIn=true`, or the name of one of the house's people for «تابع بحساب Apple» to sign in. No
  * release build can be given it: the setting is read only here, and only the debug build has it.
+ *
+ * **Its live is heard** when the build was also given a voice server on the house's Wi-Fi (`-Palbayt.voiceServer`):
+ * the pass then comes from the program beside that server ([developerDoorModule]).
  */
 internal object DeveloperBuild {
     fun modules(context: Context): List<Module> {
         val asked = context.getString(R.string.stand_in)
         // The house's first moment is the phone's own: a live's day and hour then read as they would for real.
         val now = System.currentTimeMillis()
-        return if (asked.isBlank()) emptyList() else listOf(developerStandInModule(asked, now))
+        if (asked.isBlank()) return emptyList()
+        val passes = context.getString(R.string.stand_in_passes)
+        return listOfNotNull(developerStandInModule(asked, now), passes.ifBlank { null }?.let(::developerDoorModule))
     }
 }

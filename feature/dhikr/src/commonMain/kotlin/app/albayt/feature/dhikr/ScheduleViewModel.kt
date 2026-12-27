@@ -55,7 +55,8 @@ import kotlin.time.Instant
  * or `error` while the schedule cannot be known and, on the page of every live, `empty` when it holds none, each
  * once in a visit. Never which live, who recites or when.
  */
-// The three areas of the seam it shows, the surahs' names, the clock, the counts, whose dead ends, and the beat.
+// The three areas of the seam it shows, the surahs' names, the clock, the counts, whose dead ends, the beat, and
+// whether a live is heard.
 @Suppress("LongParameterList")
 class ScheduleViewModel(
     private val schedule: Schedule,
@@ -68,11 +69,14 @@ class ScheduleViewModel(
     private val screen: ScreenName,
     /** A beat each time the lines should be read against the clock again: each minute, unless a test holds it. */
     beats: Flow<Unit> = everyMinute(),
+    /** Whether this build, on this phone, has a sound for a live. It does not change while the app runs. */
+    heard: Boolean = false,
 ) : ScreenViewModel<ScheduleUiState, ScheduleIntent, ScheduleEffect>(
     ScheduleUiState(
         part = quick(schedule.state.value),
         viewer = viewer(session.state.value),
         told = told(notices.state.value),
+        heard = heard,
     ),
 ) {
 

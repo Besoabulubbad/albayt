@@ -7,13 +7,14 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * The one place that knows which sound is playing (ADR 0038, "One sound": "the radio, the recitation and a live
- * never play together"; design answers: "starting one stops the others"). The app has one engine, and every player
- * over it is given the same [OneSound]: a player takes it when its sound is asked for, and whatever had it until
- * then is stopped first. Stopped, not paused: its state is cleared, as when the person stops it.
+ * never play together"; design answers: "starting one stops the others"). The recitation and the radio are two
+ * players over one engine; a live's sound comes from the voice library and has nothing to do with that engine. All
+ * three are given the same [OneSound]: a sound takes it when it is asked for, and whatever had it until then is
+ * stopped first. Stopped, not paused: its state is cleared, as when the person stops it.
  *
  * **Who has it.** A sound has it from the moment it is asked for until the person stops it or another sound begins:
- * while it loads, plays, stands paused, or has ended by itself and still shows. So [playing] is the one sound a dock
- * may show.
+ * while it loads, plays, stands paused, or has ended by itself and still shows. A live has it for as long as a
+ * person is in it. So [playing] is the one sound a dock may show.
  *
  * **Nothing returns.** When the sound that took over ends, the one it stopped does not come back by itself (the
  * stage's map, open point 19, is not decided).
@@ -23,14 +24,15 @@ import kotlinx.coroutines.flow.asStateFlow
 class OneSound {
     private val holder = MutableStateFlow<Sound?>(null)
 
-    /** The sound that has the engine, or null when none has. */
+    /** The sound that has the one place, or null when none has. */
     val playing: StateFlow<Sound?> = holder.asStateFlow()
 
     private val stops = mutableMapOf<Sound, () -> Unit>()
 
     /**
      * A player says how it is stopped when another sound begins: [stop] clears its state and ends what it has under
-     * way. It does not touch the engine, which is the other sound's by then.
+     * way. It does not touch the engine, which is the other sound's by then. (A live ends its own sound, which is
+     * not the engine's.)
      */
     fun seat(sound: Sound, stop: () -> Unit) {
         stops[sound] = stop
@@ -54,6 +56,6 @@ class OneSound {
         holder.compareAndSet(sound, null)
     }
 
-    /** Whether the engine is [sound]'s to command: no other sound has it. */
+    /** Whether the engine is [sound]'s to command: no other sound has the one place. */
     fun free(sound: Sound): Boolean = holder.value.let { it == null || it == sound }
 }

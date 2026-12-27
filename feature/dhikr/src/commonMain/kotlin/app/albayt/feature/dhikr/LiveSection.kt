@@ -50,6 +50,7 @@ import app.albayt.feature.dhikr.resources.live_blocked_text
 import app.albayt.feature.dhikr.resources.live_gone
 import app.albayt.feature.dhikr.resources.live_join
 import app.albayt.feature.dhikr.resources.live_kept_text
+import app.albayt.feature.dhikr.resources.live_kept_text_heard
 import app.albayt.feature.dhikr.resources.live_kept_title
 import app.albayt.feature.dhikr.resources.live_leave_allow
 import app.albayt.feature.dhikr.resources.live_leave_later
@@ -109,9 +110,9 @@ import org.jetbrains.compose.resources.stringResource
  *
  * And, whatever the schedule says:
  *
- * - **The live's card has one way in.** «انضم للبث» opens the live's own page. «استمع» leads to the live's sound,
- *   which comes with the next piece: a button that leads nowhere is not drawn, and the card says so in a line
- *   under its button.
+ * - **The live's card has one way in.** «انضم للبث» opens the live's own page. «استمع», which plays the live's sound
+ *   in place, comes with the next piece: a button that leads nowhere is not drawn. Where this build has no sound for
+ *   a live, the card says that listening comes later, in a line under its button.
  * - **«ذكّرني»** is the card's button for the next live and the bell of a row for the others; a row is its bell's
  *   switch, whole. The choice shown is the service's. A choice on its way holds the card's button still. It is
  *   offered to someone signed in: a visitor's card and rows have none, and a card under the part says why.
@@ -219,7 +220,7 @@ internal fun ReminderCard(
 ) {
     val viewer = state.viewer
     when {
-        viewer.signedIn -> if (part.coming.any { it.reminded }) KeptCard(mayNotify, state.told, onIntent)
+        viewer.signedIn -> if (part.coming.any { it.reminded }) KeptCard(mayNotify, state.told, onIntent, state.heard)
         part.coming.isNotEmpty() -> {
             Spacer(Modifier.height(Space.cardGap))
             val onTrial = viewer.wayIn && viewer.onTrial
@@ -258,7 +259,7 @@ private fun KnownPart(
                 onAir = stringResource(Res.string.live_now),
                 still = still,
             )
-            part.onAir.forEach { live -> OnAirCard(live, format, onIntent) }
+            part.onAir.forEach { live -> OnAirCard(live, format, onIntent, heard = state.heard) }
             if (next != null) {
                 SectionHeader(stringResource(Res.string.live_next), link = all, onLink = openAll)
                 RowList { ComingRow(next, part, format, onIntent, mayNotify, reminds = reminds) }
@@ -322,12 +323,19 @@ private fun KnownPart(
 private fun PlainHeader(title: String) = SectionHeader(title, Modifier.heightIn(min = Size.tapTarget))
 
 /**
- * The card of a live on air (W2). «انضم للبث» opens the live's own page, which enters it. «استمع» plays the live's
- * sound in place, and the sound is not built: a button that leads nowhere is not drawn, and a line under the
- * card's button says that listening from here comes later.
+ * The card of a live on air (W2). «انضم للبث» opens the live's own page, which enters it, and where [heard] plays its
+ * sound. «استمع», which plays it in place, is not built (W2d, the next piece): a button that leads nowhere is not
+ * drawn. In a build with no sound for a live, a line under the card's button says that listening comes later.
+ * A person's own live is returned to and not listened to: where a live is [heard], its button is «عُد إلى بثك», the
+ * way into his own page.
  */
 @Composable
-internal fun OnAirCard(live: LiveOnAir, format: AppFormatter, onIntent: (ScheduleIntent) -> Unit) {
+internal fun OnAirCard(
+    live: LiveOnAir,
+    format: AppFormatter,
+    onIntent: (ScheduleIntent) -> Unit,
+    heard: Boolean = false,
+) {
     LiveCard(
         reciter = reciterLine(live.reciter, format),
         title = live.title,
@@ -335,8 +343,12 @@ internal fun OnAirCard(live: LiveOnAir, format: AppFormatter, onIntent: (Schedul
         line = announcedLine(live.announced, format),
         listeners = format.number(live.listeners),
         listenersSaid = listenersSaid(live.listeners, format),
-        join = LiveAct(stringResource(Res.string.live_join), { onIntent(ScheduleIntent.Join(live.id)) }),
-        note = stringResource(Res.string.live_listen_later),
+        join = if (heard && live.mine) {
+            LiveAct(stringResource(Res.string.live_mine_return), { onIntent(ScheduleIntent.Recite(live.id)) })
+        } else {
+            LiveAct(stringResource(Res.string.live_join), { onIntent(ScheduleIntent.Join(live.id)) })
+        },
+        note = stringResource(Res.string.live_listen_later).takeUnless { heard },
     )
 }
 
@@ -404,8 +416,8 @@ internal fun UnknownCard(cause: Cause, onIntent: (ScheduleIntent) -> Unit) {
 
 /**
  * Under the part while a reminder is asked for: what it brings, a notice a little before the live's hour and another
- * when it begins (ADR 0054), and that listening is not in the app yet. Where it does not reach this phone, the card
- * says why, with the way to mend it:
+ * when it begins (ADR 0054), and, in a build with no sound for a live, that listening is not in the app yet. Where it
+ * does not reach this phone, the card says why, with the way to mend it:
  *
  * - the phone does not let the app notify ([mayNotify] off): the errors' own line for that leave, and «افتح
  *   الإعدادات»;
@@ -413,7 +425,7 @@ internal fun UnknownCard(cause: Cause, onIntent: (ScheduleIntent) -> Unit) {
  * - nothing tells this phone now: said, with nothing to press.
  */
 @Composable
-internal fun KeptCard(mayNotify: Boolean, told: Told, onIntent: (ScheduleIntent) -> Unit) {
+internal fun KeptCard(mayNotify: Boolean, told: Told, onIntent: (ScheduleIntent) -> Unit, heard: Boolean = false) {
     val sides = Modifier.padding(horizontal = Space.screenGutter)
     Spacer(Modifier.height(Space.cardGap))
     when {
@@ -439,7 +451,10 @@ internal fun KeptCard(mayNotify: Boolean, told: Told, onIntent: (ScheduleIntent)
             stringResource(Res.string.live_untold_text),
             sides,
         )
-        else -> NoticeCard(stringResource(Res.string.live_kept_title), stringResource(Res.string.live_kept_text), sides)
+        else -> {
+            val text = if (heard) Res.string.live_kept_text_heard else Res.string.live_kept_text
+            NoticeCard(stringResource(Res.string.live_kept_title), stringResource(text), sides)
+        }
     }
 }
 

@@ -51,9 +51,13 @@ import kotlin.time.Duration.Companion.seconds
  * - **A live that has not begun is entered when it begins,** as the schedule says it: the page asks the schedule
  *   again with each minute's beat while it waits.
  * - **Closing the page leaves the live,** whichever way it is closed ([LiveLeaving]).
- * - **The sound is not this page's** ([LiveSound]): it is told when the phone is in the live and when it has left.
+ * - **The sound is not this page's** ([LiveSound]): it is told when the phone is in the live and when it has left,
+ *   whether the person left it, it ended, they were removed, or the phone stopped trying. A sound that failed is
+ *   asked for again by itself when the phone's connection to the live returns and when the page comes back on
+ *   screen, and by a press at any time. Where the phone needs its person's leave to reach the voice server, a sheet
+ *   says why before the phone's own question.
  *
- * Nothing is counted here yet: the live's events join with its sound, through the tracking plan.
+ * Nothing is counted here yet: the live's events wait for the tracking plan to say when each is sent.
  */
 // The live it is, the three areas of the seam it shows, the verses, leaving after the page, and the sound.
 @Suppress("LongParameterList", "TooManyFunctions") // one small step for each thing the seam can say
@@ -87,6 +91,7 @@ class LiveViewModel(
     private var numbers = LiveNumbers()
     private var entering: Job? = null
     private var failures = 0
+    private var soundFailures = 0
 
     /** The address the service last sent, and what was read for it. */
     private var address: Ayah? = null
@@ -101,7 +106,6 @@ class LiveViewModel(
     private var moving: Job? = null
     private var returning: Job? = null
     private var saying: Job? = null
-    private var soundAsked = false
     private val fontsFollowed = HashSet<Int>()
 
     init {
@@ -110,7 +114,7 @@ class LiveViewModel(
         launch { lives.told.collect { if (it == Notice.ReciterIsBack) say(LiveSaid.ReciterIsBack) } }
         launch { schedule.state.collect(::scheduled) }
         launch { session.state.collect { now -> setState { copy(signedIn = now is SessionState.SignedIn) } } }
-        launch { sound.state.collect { now -> setState { copy(sound = now) } } }
+        launch { sound.state.collect(::heard) }
         // A service that sends nothing by itself is asked again while the page waits for a live to begin.
         launch { beats.collect { if (currentState.page is LivePage.NotBegun) schedule.refresh() } }
     }
@@ -125,6 +129,14 @@ class LiveViewModel(
             LiveIntent.ReturnToReciter -> follow()
             LiveIntent.OpenSchedule -> sendEffect(LiveEffect.OpenSchedule)
             LiveIntent.SaidRead -> setState { copy(said = null) }
+            LiveIntent.Shown -> if (currentState.sound is SoundState.Failed) hear()
+            LiveIntent.HearAgain -> hear()
+            is LiveIntent.AllowNetwork -> {
+                setState { copy(askingNetwork = false) }
+                sendEffect(LiveEffect.AskNetwork(intent.orSettings))
+            }
+            LiveIntent.NotNow -> setState { copy(askingNetwork = false) }
+            is LiveIntent.NetworkAnswered -> if (intent.allowed) hear()
         }
     }
 
@@ -154,14 +166,33 @@ class LiveViewModel(
         }
     }
 
-    /** The phone is in the live: what it is sent is in the seam's state, and the sound is told. */
+    /** The phone is in the live: what it is sent is in the seam's state. */
     private fun entered() {
         failures = 0
         (lives.state.value as? LiveLink.In)?.let(::linked)
-        if (!soundAsked) {
-            soundAsked = true
-            launch { sound.join(live) }
+    }
+
+    // The sound.
+
+    /** The sound of the live is joined, where the phone is in the live and its sound is not on or on its way. */
+    private fun hear() {
+        if (currentState.page !is LivePage.OnAir) return
+        when (sound.state.value) {
+            SoundState.Joining, is SoundState.On -> Unit
+            else -> launch { sound.join(live) }
         }
+    }
+
+    /** What the sound says of itself. A leave the phone lacks is asked for at once, by the sheet that says why. */
+    private fun heard(now: SoundState) {
+        val again = now is SoundState.Failed && soundFailures++ > 0
+        if (now is SoundState.On) soundFailures = 0
+        setState { copy(sound = now, soundAgain = again, askingNetwork = now == SoundState.NeedsLocalNetwork) }
+    }
+
+    /** The phone is no longer in the live, whatever its page goes on to say: neither is it in its sound. */
+    private fun quiet(was: LivePage) {
+        if (was is LivePage.OnAir) sound.leave()
     }
 
     private fun notEntered(problem: Problem?) {
@@ -205,6 +236,7 @@ class LiveViewModel(
     /** The phone stopped trying. A live nobody has heard of is one that is over. */
     private fun lost(cause: Cause) {
         follow()
+        quiet(currentState.page)
         val page = if (cause == Cause.Gone) LivePage.Ended(null) else LivePage.ConnectionLost(cause)
         setState { copy(page = page, people = false, said = null) }
     }
@@ -214,10 +246,16 @@ class LiveViewModel(
         numbers = view.numbers
         val was = currentState.page
         when {
-            view.me.removed -> setState { copy(title = view.title, page = LivePage.Removed, people = false) }
-            view.phase == Phase.Ended || view.phase == Phase.AfterChat ->
+            view.me.removed -> {
+                quiet(was)
+                setState { copy(title = view.title, page = LivePage.Removed, people = false) }
+            }
+            view.phase == Phase.Ended || view.phase == Phase.AfterChat -> {
+                quiet(was)
                 setState { copy(title = view.title, page = LivePage.Ended(view.endReason), people = false) }
+            }
             !view.phase.running -> {
+                quiet(was)
                 setState { copy(title = view.title) }
                 notBegun(view.phase == Phase.AboutToBegin)
             }
@@ -235,7 +273,10 @@ class LiveViewModel(
                     place = shown(view.phase),
                 )
                 setState { copy(title = view.title, page = LivePage.OnAir(live, returning)) }
-                if (was is LivePage.OnAir && was.returning && !returning) say(LiveSaid.Returned)
+                val back = was is LivePage.OnAir && was.returning && !returning
+                if (back) say(LiveSaid.Returned)
+                // The sound is joined with the live, and once more if it was lost for good while the live returned.
+                if (was !is LivePage.OnAir || back && currentState.sound is SoundState.Failed) hear()
             }
         }
     }

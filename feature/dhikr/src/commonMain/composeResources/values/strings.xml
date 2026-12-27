@@ -81,7 +81,7 @@
     <string name="live_listeners_many">%1$s يستمعون</string>
     <!-- The card's way into the live's own page (W2) -->
     <string name="live_join">انضم للبث</string>
-    <!-- Under the card's button, in the place of «استمع», until a live can be heard (the map of stage 5, version 11). Ours, in the words the reminder's card already says it in -->
+    <!-- Under the card's button, in a build that has no sound for a live (the map of stage 5, version 11). Ours, in the words the reminder's card already says it in -->
     <string name="live_listen_later">الاستماع من هنا يأتي في إصدار قادم.</string>
     <!-- What a live recites, as it was announced. %1$s is a number, or a surah's name from the bundled text -->
     <string name="live_hizb">الحزب %1$s</string>
@@ -155,9 +155,10 @@
     <string name="live_leave_text">نحتاج إذن الإشعارات لنرسل لك تذكيرًا قبل موعده بقليل ، وآخر حين يبدأ.</string>
     <string name="live_leave_allow">اسمح</string>
     <string name="live_leave_later">ليس الآن</string>
-    <!-- Under the part while a reminder is asked for: what it brings, and that listening is not in the app yet. Ours -->
+    <!-- Under the part while a reminder is asked for: what it brings, and in a build with no sound for a live that listening is not in the app yet. Ours -->
     <string name="live_kept_title">نذكّرك بهذا البث</string>
     <string name="live_kept_text">يصلك تنبيه قبل موعده بقليل ، وآخر حين يبدأ. الاستماع من التطبيق يأتي في إصدار قادم.</string>
+    <string name="live_kept_text_heard">يصلك تنبيه قبل موعده بقليل ، وآخر حين يبدأ.</string>
     <!-- The same, where the phone does not let the app notify: under the errors' own line for that leave. Ours -->
     <string name="live_blocked_text">طلب التذكير محفوظ ، ولا يصل تنبيهه إلى هذا الهاتف حتى تسمح بالإشعارات.</string>
 
