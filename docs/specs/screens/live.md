@@ -32,7 +32,7 @@ Built 26 December 2026 in `core:designsystem` (stage 5, version 9 of [its map](.
 | Words where a part is not there, `LiveWords` | L4d | `label` over `meta`, in the middle of their room, with no mark |
 | The shapes of a live on its way, `LiveEnteringBlocks` (`.skl` on L6) | L6 | A `surface2` block of 58 at radius `bar` where the strip comes, and one that fills the wheel's room |
 | A room that does not follow what stands in it, `SteadyRoom` | | As tall as the tallest thing it may hold, measured and not drawn, with what it holds now in its middle: for a line that comes and goes beside a verse that is read |
-| The middle of a live's page, `LiveMiddle` | L3a, Z3, Z6, Z7 | What stands over the wheel, the wheel, and what stands under it. The wheel takes the room the others leave; where that is under 240 (the board's least for a wheel at large text), it keeps 240 and the middle scrolls |
+| The middle of a live's page, `LiveMiddle` | L3a, Z3, Z6, Z7 | What stands over the wheel, the wheel, and what stands under it. The wheel takes the room the others leave; where that is under 240 (the board's least for a wheel at large text), or under what its head and its foot leave a line and a half of a verse in, it keeps that least and the middle scrolls |
 
 - **A person is drawn by `PersonCircle`** in the strip and in the grid ([account.md](account.md), "A person, as drawn"): nothing of a person's look is drawn twice.
 - **The sound's mark is the four bars** the radio's stations already have (`OnAirBars`): the board draws the same drawing for a station that is chosen, a reciter who is heard and a line that is listened to.
@@ -90,20 +90,6 @@ Built 27 December 2026 (stage 5, the screens of version 11 of [its map](../stage
 - **Reduced motion:** the pill's dot does not pulse, the sheet comes without sliding, and the wheel is on the next ayah without rolling there. A finger still moves it and throws it, as every list on the phone; let go between two ayahs, it is on the nearer at once.
 - **The screen stays lit while there is a recitation to follow** and the page is in front (the map's point 50; the owner, after the first real live, whose listener's phone dimmed while he read): also while the phone is trying to return to the live. In a break, once the live has ended, once the phone has stopped trying, and whenever the page is not in front, it dims as the phone is set to. The phone's own button turns it off all the same, and the sound goes on. It is the reader's and the reciter's own way of doing it (`ScreenAwake`).
 - **What is read keeps its place.** The band and the words in it stand where they stood whatever the sound's line says, when the connection drops and returns, and while a line stands over the page: while the live is recited the sound's line stands in the place of the wheel's line of help, in one room for both that is always as tall as the tallest of them at that text size.
-
-#### How the wheel rolls
-
-Built 27 December 2026, after the first real live, whose listener found that "when he try to scroll in verses it's so laggy, but after sometime they fix them selrfs". What was wrong was not drawing (52,517 frames, 10 of them late): a drag that began on the band, which is most of the wheel, moved nothing at all; one beside it asked the phone's storage for each ayah, and each ask threw away the one before it, so on the emulator 57 steps of a finger moved the wheel 17 ayahs.
-
-- **The band is a lens.** The ayahs pass through it at its size, under the finger that moves them and exactly as far as it moves, and go behind it and come from behind it at the smaller size. The band's box grows and shrinks from the one ayah's height to the next's. At rest every part stands where the board has it.
-- **An ayah taller than the band** scrolls inside it first, and may be left anywhere in it; the finger then goes on to the next.
-- **Thrown,** it slows as the phone's own lists do and comes to rest with an ayah in the band: its way is drawn out or in a little from the start, so it never stops between two and starts again. Let go without a throw, it settles on the nearest in the design's time for the wheel (`motion.slow`).
-- **With the recitation** it rolls in the same time. From far away (a press on «عُد مع القارئ» after a long way, a place set in another surah) it rolls the last two ayahs of the way.
-- **Everything is there before it is needed.** The verses and their pages' fonts are read ten pages ahead on each side, or 120 ayahs where that is less, and what stands around the reciter is kept wherever the person has gone (`VersesAhead`). Forty ayahs on each side are laid out ahead, away from the thread that draws (`WheelShelf`); on the iPhone, whose text cannot be laid out elsewhere, a verse at a time between frames. An ayah that a wheel reached before all of that is laid out there and then, and one the phone has not read yet is where the wheel stops: it never shows an empty place.
-- **A verse never changes its font while it is read.** An ayah is shown once its page's font is known. One drawn in Digital Khatt because its page's font is not on the phone keeps it for as long as it is on the wheel, and takes its page's own once it is out of sight. The fixed ayah of a break keeps its first font too.
-- **A place that moves on never empties the wheel:** it stays on the last until the next is read, which for a place near it is already so.
-- **What it came to,** on the emulator, from a cold start of the page, eight throws in three seconds: NUMBERS
-
 - **Counted:** nothing. The page has no name in the tracking plan's "what is sent today". The plan names `live_join` and `live_leave` and their values, and does not say when each is sent: whether a live is joined when it is entered or when it is heard, what the minutes count, and what is sent when another sound of the app ends it. So they wait for the plan ([design-requests.md](../../design-requests.md)).
 
 **Checked by**
@@ -114,7 +100,21 @@ Built 27 December 2026, after the first real live, whose listener found that "wh
 - `LiveScreenTest`, which lays the real page out and reads it: every row of the table above, each line's words, what each verse is heard as, what each press asks for, the page at 320 dp at the largest text, and the short form; and that the band and every word in it keep their place through every state of the sound, the connection and the notices at 100, 130, 150 and 200%.
 - In the real shell over the app's own Quran, with the stand-in bound, `LiveListenerJourneyTest`: a visitor enters from ذِكر's card, follows the place through a break, the recitation again and the reciter away and back, and leaves; a member moves the wheel and returns, and throws it across the app's own Quran both ways until it returns by itself; the screen held lit and let go; the phone's connection drops and returns; the live ends and the schedule opens in its place; and a build with no service has no way in. `DockJourneyTest` walks the page for both sounds in a build with no voice: no dock stands on it, and entering stops neither.
 - Pictures on Android: every state in light and dark at 100, 130 and 200%; the states the board draws also at 320 dp, on a phone on its side and on a tablet. The ayahs in them are البقرة 142 to 145, written into the test's source by a script from the repository's own Quran sources.
-- A scripted drive for a developer's build, `tooling/flows/live-listen.yaml`.
+- A scripted drive for a developer's build, `tooling/flows/live-listen.yaml`. *Its throw of the wheel, 27 December 2026, is not run yet.*
+
+#### How the wheel rolls
+
+Built 27 December 2026, after the first real live, whose listener found that "when he try to scroll in verses it's so laggy, but after sometime they fix them selrfs". What was wrong was not drawing (52,517 frames, 10 of them late): a drag that began on the band, which is most of the wheel, moved nothing at all; one beside it asked the phone's storage for each ayah, and each ask threw away the one before it, so on the emulator 57 steps of a finger moved the wheel 17 ayahs.
+
+- **The band is a lens.** The ayahs pass through it at its size, under the finger that moves them and exactly as far as it moves, and go behind it and come from behind it at the smaller size. The band's box grows and shrinks from the one ayah's height to the next's. At rest every part stands where the board has it.
+- **It is rolled from the verses,** wherever on them the finger goes down, the band first of all. A drag on the wheel's head or its foot moves the page, where the page is taller than the screen.
+- **An ayah taller than the band** scrolls inside it first, and may be left anywhere in it; the finger then goes on to the next.
+- **Thrown,** it slows as the phone's own lists do and comes to rest with an ayah in the band: its way is drawn out or in a little from the start, so it never stops between two and starts again. Let go without a throw, it settles on the nearest in the design's time for the wheel (`motion.slow`).
+- **With the recitation** it rolls in the same time. From far away (a press on «عُد مع القارئ» after a long way, a place set in another surah) it rolls the last two ayahs of the way.
+- **Everything is there before it is needed.** The verses and their pages' fonts are read ten pages ahead on each side, or 120 ayahs where that is less, and what stands around the reciter is kept wherever the person has gone (`VersesAhead`). Forty ayahs on each side are laid out ahead, away from the thread that draws (`WheelShelf`); on the iPhone, whose text cannot be laid out elsewhere, a verse at a time between frames. An ayah that a wheel reached before all of that is laid out there and then, and one the phone has not read yet is where the wheel stops: it never shows an empty place.
+- **A verse never changes its font while it is read.** An ayah is shown once its page's font is known. One drawn in Digital Khatt because its page's font is not on the phone keeps it for as long as it is on the wheel, and takes its page's own once it is out of sight. The fixed ayah of a break keeps its first font too.
+- **A place that moves on never empties the wheel:** it stays on the last until the next is read, which for a place near it is already so.
+- **What it came to,** on the emulator, from a cold start of the page, eight throws in three seconds: NUMBERS
 
 ### The sound of a live
 
