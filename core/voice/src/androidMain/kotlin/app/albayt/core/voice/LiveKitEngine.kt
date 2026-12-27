@@ -2,6 +2,7 @@ package app.albayt.core.voice
 
 import android.content.Context
 import android.util.Log
+import app.albayt.core.realtime.LEVELS_EVERY
 import io.livekit.android.LiveKit
 import io.livekit.android.events.DisconnectReason
 import io.livekit.android.events.RoomEvent
@@ -11,6 +12,7 @@ import io.livekit.android.room.RoomException
 import io.livekit.android.room.participant.LocalParticipant
 import io.livekit.android.room.participant.Participant
 import io.livekit.android.room.participant.ParticipantPermission
+import io.livekit.android.room.track.AudioTrack
 import io.livekit.android.room.track.Track
 import io.livekit.android.room.track.TrackException
 import io.livekit.android.room.track.TrackPublication
@@ -22,8 +24,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
@@ -130,6 +135,44 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
 
     private fun microphone(): TrackPublication? =
         room.localParticipant.getTrackPublication(Track.Source.MICROPHONE)
+
+    /**
+     * Read from the sounds themselves and not from the server's word of who speaks, which comes every four tenths of
+     * a second: each voice's samples as this phone is about to play them, and its own microphone's as the phone
+     * gives them. Whoever has a sound now is looked up at each step, so nobody who comes or goes is missed.
+     */
+    override val levels: Flow<Map<String, Float>> = flow {
+        val meters = HashMap<AudioTrack, LoudnessMeter>()
+        try {
+            while (true) {
+                val sounds = if (closed) emptyMap() else sounds()
+                (meters.keys - sounds.values.toSet()).forEach { gone -> meters.remove(gone)?.let { gone.leave(it) } }
+                sounds.values.forEach { track -> meters.getOrPut(track) { LoudnessMeter().also(track::addSink) } }
+                emit(sounds.mapValues { (_, track) -> meters.getValue(track).take() })
+                delay(LEVELS_EVERY)
+            }
+        } finally {
+            meters.forEach { (track, meter) -> track.leave(meter) }
+        }
+    }.flowOn(Dispatchers.Default)
+
+    /** Whose sound there is now: everyone's that arrives, and this phone's own while its microphone is sent. */
+    private fun sounds(): Map<String, AudioTrack> = buildMap {
+        (room.remoteParticipants.values + room.localParticipant).forEach { person ->
+            val microphone = person.getTrackPublication(Track.Source.MICROPHONE)?.takeIf { !it.muted }
+            val name = person.identity?.value
+            (microphone?.track as? AudioTrack)?.let { track -> if (name != null) put(name, track) }
+        }
+    }
+
+    /** A sound the library has let go of already has no meter to give back. */
+    private fun AudioTrack.leave(meter: LoudnessMeter) {
+        try {
+            removeSink(meter)
+        } catch (expected: IllegalStateException) {
+            Log.d(TAG, "voice: a sound was gone before its meter (${expected.javaClass.simpleName})")
+        }
+    }
 
     override fun close() {
         if (closed) return

@@ -7,6 +7,7 @@ import app.albayt.core.live.PersonId
 import app.albayt.core.testing.FakeVoice
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -125,5 +126,30 @@ class FakeVoiceTest {
         voice.join(VoicePass(other, "another", Moment(1)))
         voice.lost()
         assertEquals(VoiceState.Failed(other, Cause.Lost), voice.state.value)
+    }
+
+    @Test
+    fun `the levels are what the test says, with this phone's own only while its microphone is open`() = runTest {
+        val me = VoiceName("me")
+        val reciter = VoiceName("the-reciter")
+        val voice = FakeVoice(me).apply { joinsWithLeave = true }
+        var seen = emptyMap<VoiceName, Float>()
+        voice.sounds(me to 0.6f, reciter to 0.4f)
+        assertFalse(voice.isLookedAt)
+        backgroundScope.launch { voice.levels.collect { seen = it } }
+        runCurrent()
+        assertTrue(voice.isLookedAt)
+        assertEquals(emptyMap(), seen, "in no room")
+
+        voice.join(pass)
+        runCurrent()
+        assertEquals(mapOf(reciter to 0.4f), seen)
+        voice.openMicrophone()
+        runCurrent()
+        assertEquals(mapOf(me to 0.6f, reciter to 0.4f), seen)
+        voice.muted()
+        voice.sounds(reciter to 0.1f)
+        runCurrent()
+        assertEquals(mapOf(reciter to 0.1f), seen)
     }
 }
