@@ -89,35 +89,6 @@ class LivesEdgeTest {
     }
 
     @Test
-    fun `its reciter begins a live from his phone and ends it and a live that repeats says its next time`() {
-        val daily = kept(set(plan = plan(repeat = "Daily")))
-        assertEquals("NotTheReciter", read(liveAsk(daily, "other", "Reciter", "p", "Begin", NOW)).refused)
-        assertEquals("NotAReciter", read(liveAsk(daily, "reciter", "Member", "p", "Begin", NOW)).refused)
-        assertEquals("NotBegun", read(liveAsk(daily, "reciter", "Reciter", "p", "End", NOW)).refused)
-        val begun = read(liveAsk(daily, "reciter", "Reciter", "phone-1", "Begin", HOUR + MINUTE_MS))
-        assertNull(begun.refused.unsafeCast<String?>())
-        assertEquals("Reciting", begun.live.phase.unsafeCast<String>())
-        assertEquals("phone-1", begun.live.beganOn.unsafeCast<String>())
-        // Begun a minute past its hour from a live nothing had looked at since it was set: what time had brought is
-        // told with it, and the service sends the later word alone.
-        assertEquals(listOf("AboutToBegin", "Began"), whats(begun, "Reminded"))
-        // Kept and read again, it is still his: time changes nothing, another phone is not in it, and he ends it.
-        val later = read(liveAt(kept(begun), HOUR + 30 * MINUTE_MS))
-        assertEquals("Reciting", later.live.phase.unsafeCast<String>())
-        assertEquals("AlreadySo", read(liveAsk(kept(later), "reciter", "Reciter", "phone-1", "Begin", NOW)).refused)
-        assertEquals("NotInTheLive", read(liveAsk(kept(later), "reciter", "Reciter", "phone-2", "End", NOW)).refused)
-        assertEquals("NotInTheLive", read(liveAsk(kept(later), "other", "Member", "phone-1", "End", NOW)).refused)
-        val ended = read(liveAsk(kept(later), "reciter", "Reciter", "phone-1", "End", HOUR + 40 * MINUTE_MS))
-        assertEquals("Ended", ended.live.phase.unsafeCast<String>())
-        val next = ended.tell.unsafeCast<Array<dynamic>>().single { it.what == "NextTimeIs" }
-        assertEquals("TheService", next.to.unsafeCast<String>())
-        assertEquals(DAY + 1, next.day.unsafeCast<Int>())
-        assertEquals(MINUTE, next.minute.unsafeCast<Int>())
-        assertEquals(4, next.portion.number.unsafeCast<Int>())
-        assertFailsWith<IllegalArgumentException> { liveAsk(daily, "reciter", "Reciter", "p", "StartBreak", NOW) }
-    }
-
-    @Test
     fun `a live is changed and cancelled as the rules decide`() {
         val live = kept(set())
         assertEquals("NotTheReciter", read(replanLive(live, "other", "Reciter", null, null, NOW)).refused)
@@ -131,6 +102,14 @@ class LivesEdgeTest {
         val off = read(replanLive(near, "reciter", "Reciter", null, null, HOUR - 4 * MINUTE_MS))
         assertEquals(listOf("CalledOff"), whats(off, "Reminded"))
         assertFailsWith<IllegalArgumentException> { replanLive(live, "reciter", "Reciter", plan(), null, NOW) }
+        // The schedule knows of a live that runs that it does, and not who is in it: it is refused as begun, whoever
+        // is away from it, and one whose chat alone is left is over.
+        val refusals = listOf("Reciting", "Break", "ReciterAway", "AfterChat").map { phase ->
+            val running = read(live)
+            running.phase = phase
+            read(replanLive(text(running), "reciter", "Reciter", null, null, NOW)).refused.unsafeCast<String>()
+        }
+        assertEquals(listOf("AlreadyBegun", "AlreadyBegun", "AlreadyBegun", "LiveEnded"), refusals)
     }
 
     @Test

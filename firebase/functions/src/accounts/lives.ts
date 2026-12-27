@@ -9,12 +9,9 @@
  * - **A live's line in the schedule is kept once,** in `plans/{id}`: what its card is drawn from, with its reciter's
  *   time zone, and under it who asked to be reminded (`reminded/{account}`). No rule of the database names `plans`,
  *   so no phone reads it: the app asks `schedule`, which answers whoever is signed in.
- * - **Nothing is written to `lives/`.** The database's rules let anyone read that collection, signed out too, and
- *   a card there (a live's title, its hour, its reciter's id, name and picture) would be read by anybody who holds
- *   the project's settings, while the app and the public pages say that the schedule is seen by a person who is
- *   signed in. Nothing reads such a card, so none is kept, and `emulator/lives.test.ts` holds the collection
- *   empty. The rule itself stays as it is, over an empty collection, until the rules are next deployed, when it
- *   closes (docs/specs/realtime.md, "The schedule, on Firebase").
+ * - **Nothing is written to `lives/`,** the collection that anyone could once read, signed out too, until the
+ *   database's rules closed it with ADR 0059's: the schedule is for a person who is signed in. A test holds it empty
+ *   (`emulator/lives.test.ts`).
  * - **A live that is over is not kept:** its card, its state and its reminders go together, and one that repeats is
  *   set again for its next time, with a new id.
  * - **A change is one transaction for a live,** and what must be told leaves after it, so a word is sent at most

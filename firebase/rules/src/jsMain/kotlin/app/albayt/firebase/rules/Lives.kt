@@ -171,7 +171,7 @@ fun replanLive(live: String, byId: String, byRole: String, plan: String?, atMs: 
     // only its chat is left, is all that is asked of it here.
     if (kept.phase.running || kept.phase == Phase.AfterChat) {
         val why = mayReplan(by, kept.reciter, kept.phase, cancel = plan == null)
-        return text(json("refused" to (why ?: throw IllegalStateException("a live that began is not replanned")).name))
+        return text(json("refused" to checkNotNull(why) { "a live that began is not replanned" }.name))
     }
     return when (val answer = kept.replan(by, ask, moment(nowMs))) {
         is Replanned.Refused -> text(json("refused" to answer.why.name))
