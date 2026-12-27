@@ -1,0 +1,119 @@
+# A listener's way into a live and out of it (design v10 W2, L6, L3a, L3c, L3h, L4a, L6b, L5): from the live's card
+# on ذِكر into the live's own page, the wheel with no place and then following the place, the stage as a sheet, a
+# break with its fixed ayah, the recitation again, the reciter away, and the end with the schedule in its place.
+#
+# IT NEEDS A DEVELOPER'S BUILD THAT BINDS THE STAND-IN FOR THE SERVICE. No published build has a live on air, so none
+# has a way into one, and this flow fails on one at «مباشر الآن». Install the build first:
+#   ./gradlew :app:android:installDirectDebug -Palbayt.standIn=sara
+# (any of the cast will do: the flow never signs in, and a visitor listens like anyone.)
+# and run it by its name, tooling/flows/run.sh live-listen. It is tagged `developer`, and `run.sh` with no name
+# leaves such flows out.
+#
+# In that build the stand-in's one scripted live plays by itself (docs/specs/realtime.md, "The stand-in in a
+# developer's build"): to come for the app's first minute, on air about twenty seconds after that, then a step every
+# twenty seconds: people enter, the reciter sets the place, a moderator moves it, a break with the chat, the
+# recitation again, the reciter away and back, and its end about five minutes after the app started. So the flow
+# starts the app anew and waits for each state; it takes about six minutes. Nothing in it plays a sound: the page
+# says that listening comes with the next version.
+#
+# IT HOLDS AT ANY HOUR OF ANY DAY. It names no day and no hour: the live is found by «مباشر الآن», and the place by
+# the ayah the script sets, which is the same whenever the house starts. No step presses something that is on
+# screen twice: «انضم للبث» is the one card's, the stage is pressed by what only its strip says, and «مواعيد البث»
+# is the one button of the page that says the live ended. It asks for no leave of the phone, so the leaves Maestro
+# gives an app at its start change nothing here.
+appId: app.albayt
+tags:
+  - developer
+---
+# The app's process is ended and started again, so that the house is at its first moment.
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+
+# ذِكر, until the scripted live goes on air (W2): its card has the one way in, and says that listening from the card
+# comes later.
+- tapOn: "ذِكر"
+- extendedWaitUntil:
+    visible: "مباشر الآن"
+    timeout: 180000
+- assertVisible: "تلاوة المساء"
+- assertVisible: "الاستماع من هنا يأتي في إصدار قادم."
+- assertNotVisible: "استمع"
+- tapOn: "انضم للبث"
+
+# The live's own page (L3a). The reciter has not said where he is yet, so the wheel shows no verse and says in grey
+# that the place is not known (L3h); and the page says that the sound is not in this version.
+- extendedWaitUntil:
+    visible: "مباشر ، تلاوة"
+    timeout: 20000
+- assertVisible: "تلاوة المساء"
+- assertVisible: "نتأكد من الموضع"
+- assertVisible: "يظهر الموضع هنا حين يُحدَّد."
+- assertVisible: "الاستماع يأتي في الإصدار القادم ، وهذه الصفحة تتابع موضع التلاوة."
+- takeScreenshot: shots/live-listen-no-place
+
+# The reciter says where he is: the wheel follows, on the ayah the service named, drawn from the verse data.
+- extendedWaitUntil:
+    visible: "يتبع القارئ"
+    timeout: 90000
+- assertVisible: "البقرة ١٤٢"
+- assertVisible: "الجزء ٢"
+- assertNotVisible: "نتأكد من الموضع"
+- takeScreenshot: shots/live-listen-reciting
+
+# A moderator moves the place, and the wheel rolls.
+- extendedWaitUntil:
+    visible: "البقرة ١٤٣"
+    timeout: 60000
+- takeScreenshot: shots/live-listen-moved
+
+# Everyone in the live (L3c), from the stage's strip, which is pressed by what a screen reader is told of it.
+- tapOn: ".*اضغط لترى من في البث.*"
+- assertVisible: "في البث"
+- assertVisible: "أثناء التلاوة يُسمع القارئ وحده."
+- takeScreenshot: shots/live-listen-people
+- back
+- assertNotVisible: "أثناء التلاوة يُسمع القارئ وحده."
+
+# A break (L4a): the pill says so, the wheel gives way to the fixed ayah, which is the last one recited, and the
+# reciter has opened the chat, which is not in this version.
+- extendedWaitUntil:
+    visible: "مباشر ، استراحة"
+    timeout: 90000
+- assertVisible: "آخر آية تُليت"
+- assertVisible: "فتح القارئ المحادثة"
+- assertVisible: "قراءة المحادثة والكتابة فيها تأتيان في إصدار قادم."
+- assertNotVisible: "يتبع القارئ"
+- takeScreenshot: shots/live-listen-break
+
+# The recitation again: the wheel is back.
+- extendedWaitUntil:
+    visible: "يتبع القارئ"
+    timeout: 120000
+- assertVisible: "مباشر ، تلاوة"
+
+# The reciter's connection drops (L6b): a break that waits for him, said in a line under the bar.
+- extendedWaitUntil:
+    visible: "انقطع اتصال القارئ ، ننتظر عودته"
+    timeout: 90000
+- assertVisible: "مباشر ، استراحة"
+- takeScreenshot: shots/live-listen-reciter-away
+
+# He returns and ends the live (L5): the page says so, and the schedule opens in its place.
+- extendedWaitUntil:
+    visible: "انتهى البث"
+    timeout: 120000
+- assertNotVisible: "مباشر ، استراحة"
+- takeScreenshot: shots/live-listen-ended
+- tapOn: "مواعيد البث"
+- assertVisible: "تلاوة الفجر"
+- assertNotVisible: "انتهى البث"
+
+# Back from the schedule is ذِكر, not a live that is over: the next live has the card's place.
+- back
+- assertVisible: "البث القادم"
+- assertNotVisible: "انضم للبث"

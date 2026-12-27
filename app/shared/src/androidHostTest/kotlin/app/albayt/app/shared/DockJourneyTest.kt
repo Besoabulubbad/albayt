@@ -42,6 +42,7 @@ import app.albayt.core.navigation.HousePersonKey
 import app.albayt.core.navigation.HouseRecordKey
 import app.albayt.core.navigation.HouseRequestKey
 import app.albayt.core.navigation.HouseRequestsKey
+import app.albayt.core.navigation.LiveKey
 import app.albayt.core.navigation.LivePlanKey
 import app.albayt.core.navigation.LiveScheduleKey
 import app.albayt.core.navigation.MoonCrescentKey
@@ -73,6 +74,7 @@ import app.albayt.core.navigation.appNavSerializersModule
 import app.albayt.core.realtime.RequestForm
 import app.albayt.core.realtime.standInModule
 import app.albayt.core.realtime.standin.Cast
+import app.albayt.core.realtime.standin.LiveScript
 import app.albayt.core.realtime.standin.StandInHouse
 import app.albayt.core.testing.RecordingSink
 import kotlinx.coroutines.runBlocking
@@ -224,6 +226,14 @@ class DockJourneyTest {
         walk(Walk.Owner)
     }
 
+    /** A live's own page, which a build has only with a service, and only while a live is on air. */
+    @Test
+    fun the_dock_is_not_on_a_lives_own_page_with_a_service_and_the_sound_goes_on() {
+        runBlocking { house.script.stepTo(LiveScript.PLACE_SET) }
+        startARecitation()
+        walk(Walk.Live)
+    }
+
     @Test
     fun the_dock_is_on_no_page_of_the_moon_and_the_sound_goes_on() {
         startARecitation()
@@ -272,6 +282,14 @@ class DockJourneyTest {
         walkWithTheRadio(Walk.SignedIn)
         becomesAnOwner()
         walkWithTheRadio(Walk.Owner)
+    }
+
+    /** The live has no sound yet, so entering one stops nothing: the radio plays on, with no dock on the live's page. */
+    @Test
+    fun the_radios_dock_is_not_on_a_lives_own_page_with_a_service_and_the_sound_goes_on() {
+        runBlocking { house.script.stepTo(LiveScript.PLACE_SET) }
+        startTheRadio()
+        walkWithTheRadio(Walk.Live)
     }
 
     @Test
@@ -406,6 +424,9 @@ class DockJourneyTest {
 
         /** «إدارة البيت» and its pages, which only an owner has. */
         Owner,
+
+        /** A live's own page, which is there only while a live is on air. */
+        Live,
     }
 
     /**
@@ -486,6 +507,8 @@ class DockJourneyTest {
         RadioSettingsKey -> account(AUTOPLAY, Step(ACCOUNT), Step(SETTINGS), Step(RADIO_ROW)).copy(dial = true)
         LiveScheduleKey -> everyLive()
         is LivePlanKey -> newLive()
+        // A live's own page, entered from its card on ذِكر: its foot is the live's, and no dock stands over it.
+        is LiveKey -> Place(Walk.Live, listOf(Step(DHIKR), Step("انضم للبث")), landmark = "يتبع القارئ", dock = false)
         MoonKey -> moon("غيّر المدينة", MOON)
         MoonMonthKey -> moon("الليلة ١٥ ، البدر", MOON, "الشهر")
         MoonCrescentKey -> moon("هلال محرم", MOON, "الهلال القادم")
@@ -887,6 +910,8 @@ class DockJourneyTest {
                             type == HousePersonKey::class.java -> HousePersonKey(number = "")
                             // Nor can a request without whose it is: the walk reaches it through its row.
                             type == HouseRequestKey::class.java -> HouseRequestKey(person = "")
+                            // Nor can a live's page without its live: the walk reaches it through the live's card.
+                            type == LiveKey::class.java -> LiveKey(live = "")
                             else -> type.getDeclaredConstructor().newInstance()
                         }
                         keys += made as AppNavKey
