@@ -20,8 +20,9 @@ Built 26 December 2026 in `core:designsystem` (stage 5, version 9 of [its map](.
 | The schedule's loading blocks, `LiveBlocks` | | Grey blocks in the part's shape |
 | The stage as a strip, `StageStrip` (`.stg`, `.avs`, `.more`) | L3a, L6b, L4b, Z7 | Who is heard, with the ring and the four bars of a sound; up to four others as circles of 32 that overlap by 8; «+٤». The others are drawn muted while only the reciter is heard. From 150% they go under the speaker. In one outlined line with the keyboard up. The strip is one button that opens everyone |
 | The stage as a grid, `StageGrid` (`.sg`, `.sgi`, `.mc`) | L3c | Three in a row, up to nine: a circle of 52 with the mark of the microphone, the name, and the role in its own word |
-| The round button, `RoundAct` (`.hb`, `.hb.on`, `.hb.mic`, `.hbk`) | L3a, L3g, L4c | A circle of 48 in three looks (plain, raised, microphone open), with a check or a count at its corner. Its state is said in words |
-| The bottom row, `LiveBottomRow` (`.bb`) | L and M frames | The round button and the wide one; from 150% the wide one stands over the other |
+| The round button, `RoundAct` (`.hb`, `.hb.on`, `.hb.mic`, `.hbk`) | L3a, L3g, L4c | A circle of 48 in three looks (plain, raised, microphone open), with a check or a count at its corner. Its state is said in words. Off (L6, L6a: "the buttons off"), it is a disabled button as K1 draws one, with no mark (27 December 2026) |
+| The bottom row, `LiveBottomRow` (`.bb`) | L and M frames | The round button and the wide one; from 150% the wide one stands over the other. With no wide one the round button stands in its own place |
+| The row of a person on the stage, `SeatRow` | L4c | In the bottom row's place and as tall: their own microphone at the start, by the reciter's own piece (`MicrophoneLine`), and at the end «غادر المنصة», the board's chip. From 150% the chip goes under the line. Built 27 December 2026 |
 | A warning in a line, `WarningLine` (`.warnl`) | L6b, M8 | An `accentTint` line with the warning's mark |
 | The reciter's line, `ReciterStrip` (`.strip`) | S0 | An outlined box with one button at its end; from 150% the button goes under the words |
 | A stepper, `Stepper` (`.stp`) | S1 | A value between a minus and a plus, in an outlined box of radius 16 with 8 inside: the value in `title`, a line under it in `meta` where there is one. Each button is a circle of 44 with a hairline, inside a whole target; one that has nowhere to go is muted and off. A press moves the value by one; a button that is held repeats, after 400 ms and then faster (160 ms, each wait 85% of the one before, down to 40 ms), until the finger lifts or leaves or the value reaches its end. A screen reader's activation moves by one. The waits are `BoardTimes`' own ([design requests](../../design-requests.md), "Decided, not asked"). Built 26 December 2026 with the page that sets a live |
@@ -49,7 +50,7 @@ Built 26 December 2026 in `core:designsystem` (stage 5, version 9 of [its map](.
 - **The moderator's tool row, a candidate, a reported message**: with the moderator (version 15) and automatic tracking (version 17).
 - **Z3, Z4, Z7 and Z8 as named cases** come with the screens they are forms of. The pieces that exist are pictured at 320 dp and at the three text sizes.
 
-### The listener's page (L3a, with L3c, L3d, L3h, L5, L6, L6a, L6b, L6d)
+### The listener's page (L3a, with L3c, L3d, L3g, L3h, L4c, L5, L6, L6a, L6b, L6d, X2)
 
 Built 27 December 2026 (stage 5, the screens of version 11 of [its map](../stage-5-map.md)), in `:feature:live`, over the seam's `Lives` ([realtime.md](../realtime.md), "A live") and its stand-in. Its sound joined it the same day ([below](#the-sound-of-a-live)). What was decided where the documents are silent is in [design-requests.md](../../design-requests.md), "Decided, not asked".
 
@@ -70,10 +71,10 @@ Built 27 December 2026 (stage 5, the screens of version 11 of [its map](../stage
   | trying to return (L6a) | the live as it was last seen, held: the pill grey, the strip's line «آخر من تكلّم», the wheel's head «متوقف», nothing on the wheel pressed, and the line «انقطع الاتصال ، نعيد المحاولة.» over the foot for as long as it tries |
   | stopped trying (thirty seconds, the rules' number) | «تعذّر الاتصال», the cause's line, «أعد المحاولة» and «اخرج» |
   | the live ended (L5, in part) | «انتهى البث»; «انتهى البث ، انقطع اتصال القارئ» when it ended by itself; «لم يبدأ هذا البث ، وانتهى موعده.» for one nobody began; «مواعيد البث», which opens in this page's place |
-  | removed (L6d) | «أخرجك المشرف من هذا البث», «لا يمكنك دخوله حتى ينتهي. قواعد البيت في حسابي.», «حسنًا», which is the way back |
+  | removed (L6d) | «أُخرجت من هذا البث», «لا يمكنك دخوله حتى ينتهي. قواعد البيت في حسابي.», «حسنًا», which is the way back |
   | refused for another reason | «لا يمكن دخول هذا البث الآن», «لم يقبل البث هذا الدخول. جرّب مرة أخرى من ذِكر.», «حسنًا» |
 
-- **The stage's strip** names the reciter first, with up to four others and «+n». While he recites, on a phone that is connected, his line is «يقرأ الآن» with the ring and the bars, and the others are drawn muted. In a break the line is «في الاستراحة», with the reciter away «منقطع الآن», and nobody has the ring until somebody speaks: whoever does has the first place with their ring and «يتحدث الآن» ([the voice is seen](#the-voice-is-seen)). A press opens everyone.
+- **The stage's strip** names the reciter first, with up to four others and «+n». While he recites, on a phone that is connected, his line is «يقرأ الآن» with the ring and the bars, and the others are drawn muted. In a break the line is «في الاستراحة», with the reciter away «منقطع الآن», and nobody has the ring until somebody speaks: whoever does has the first place with their ring and «يتحدث الآن» ([the voice is seen](#the-voice-is-seen)); a person who is on the stage themselves has it while nobody else speaks ([the hand, and speaking](#the-hand-and-speaking)). A press opens everyone.
 - **Everyone in the live (L3c)** is a sheet: «في البث», «٩ من ٩ ، ١٬٤٢٠ يستمعون», «أثناء التلاوة يُسمع القارئ وحده.» while he recites, and the stage as a grid with each microphone's mark. A listener only looks: nobody is pressed. The ring is the reciter's while he recites, and in a break that of everyone who speaks. The reciter is named «قارئ»; nobody else has a role under their name, since the seam sends none with a seat.
 - **The wheel shows only a place the service sent,** which a person set (the rules have no other: a place found by listening joins with `:core:tracking`). Its verses are read from the verse data on the phone and drawn in their pages' own fonts, Digital Khatt until those are on the phone, as every verse outside its page is (ADR 0036); the setting for lists of verses (ADR 0050) does not reach it. The recited ayah is drawn whole in `text` with no word marked (the map's point 47).
   - **No place yet, or an address the Quran does not have (L3h):** the head says «نتأكد من الموضع» in grey, and the band says «يظهر الموضع هنا حين يُحدَّد.» No verse is drawn. «يستمع ليجد الموضع» is not said: nothing listens in this version.
@@ -82,13 +83,14 @@ Built 27 December 2026 (stage 5, the screens of version 11 of [its map](../stage
   - **Moved by the person (L3d):** the wheel rolls under the finger and is thrown as any list is ([below](#how-the-wheel-rolls)); a press on an ayah beside the band rolls it in; a screen reader is offered «الآية التالية» and «الآية السابقة» on the band. The head then says «تتصفّح», the band has its outline, the reciter's ayah keeps «القارئ هنا» while it is one of the ayahs the wheel draws, and «عُد مع القارئ ، الآية ١٥٢» returns. It returns by itself after twenty seconds without a touch (the rules' number; a wheel that still moves in the person's hand is being touched), when a break begins, and when the phone loses its connection. It crosses from one surah to the next, and stops at the Quran's two ends.
 - **A break** has no wheel: one ayah, the service's (the one the reciter chose, or the last place). Beside its chip: «آخر آية تُليت» when it is the last place this phone was shown while he recited, «اختارها القارئ» when it is another, and nothing when the phone entered during the break and cannot tell. A break that shows none says «لا آية معروضة في هذه الاستراحة.»
   - **The chat's place.** Off: «المحادثة مغلقة الآن», «يفتحها القارئ حين يشاء.» (L4d). On: «فتح القارئ المحادثة», then «قراءة المحادثة والكتابة فيها تأتيان في إصدار قادم.», until the chat is built (version 13).
-- **Two lines are said for a moment over the foot,** three seconds each: «عدت إلى البث» when the connection returns, «عاد القارئ» when he does.
+- **Lines are said for a moment over the foot:** «عدت إلى البث» when the connection returns and «عاد القارئ» when he does, three seconds each, and what becomes of the person's hand, their seat and their microphone, five ([below](#what-is-said-of-it)). One that comes while the page is not in front waits for its person.
+- **The foot** is the person's own: [the hand, or their seat](#the-hand-and-speaking), in a build that has a sound for a live.
 - **The sound** has one line at the page's foot: [The sound of a live](#the-sound-of-a-live), below.
-- **Not drawn, each for the piece that builds it:** the bottom row (the hand and «اسأل عن الآية», version 12); the chat (version 13); of L5, «أسئلتي في هذا البث», «البث القادم» with «ذكّرني» and the kept chat's «ادخل»; L6d's sheet over ذِكر and its card's line (the schedule's card has no word for a removed person: the page says it instead); W2d (the card's «استمع»), W2e (the live's dock) and L7 (the notification with the live's title and its two buttons), which are the next piece.
+- **Not drawn, each for the piece that builds it:** «اسأل عن الآية» beside the hand (version 12); the chat (version 13); of L5, «أسئلتي في هذا البث», «البث القادم» with «ذكّرني» and the kept chat's «ادخل»; L6d's sheet over ذِكر and its card's line (the schedule's card has no word for a removed person: the page says it instead); W2d (the card's «استمع»), W2e (the live's dock) and L7 (the notification with the live's title and its two buttons), which are the next piece.
 - **Sizes.** Under 480 of height (Z3) the stage folds into the bar's second line («أحمد ، يقرأ الآن»), which opens everyone, and the wheel holds the recited ayah and the next, with no line of help. In the 560 column on a wide screen (Z6). From 150% the pill is under the title, the strip's others under its speaker, the wheel's head in two lines and the far ayah gone (Z7). Where the bars leave the wheel less than 240, the middle scrolls: everything is reached at 320 dp at the largest text.
 - **A screen reader hears** the title as a heading; the strip as one button («القارئ: أحمد ، يقرأ الآن ، ٩ على المنصة ، اضغط لترى من في البث»); each ayah as one thing, by where it is and then its own words with their marks («البقرة ١٤٣ ، …»), never a font's codes; the band's two moves by name; an ayah beside the band as a button; the reciter's ayah with «القارئ هنا» before it; each person of the sheet by name, role and microphone; and the lines over the foot by themselves when they come.
 - **Reduced motion:** the pill's dot does not pulse, the sheet comes without sliding, and the wheel is on the next ayah without rolling there. A finger still moves it and throws it, as every list on the phone; let go between two ayahs, it is on the nearer at once.
-- **The screen stays lit while there is a recitation to follow** and the page is in front (the map's point 50; the owner, after the first real live, whose listener's phone dimmed while he read): also while the phone is trying to return to the live. In a break, once the live has ended, once the phone has stopped trying, and whenever the page is not in front, it dims as the phone is set to. The phone's own button turns it off all the same, and the sound goes on. It is the reader's and the reciter's own way of doing it (`ScreenAwake`).
+- **The screen stays lit while there is a recitation to follow** and the page is in front (the map's point 50; the owner, after the first real live, whose listener's phone dimmed while he read): also while the phone is trying to return to the live; and while the person's own microphone is open, since a phone that locked itself under them would close it. Otherwise in a break, once the live has ended, once the phone has stopped trying, and whenever the page is not in front, it dims as the phone is set to. The phone's own button turns it off all the same, and the sound goes on. It is the reader's and the reciter's own way of doing it (`ScreenAwake`).
 - **What is read keeps its place.** The band and the words in it stand where they stood whatever the sound's line says, when the connection drops and returns, and while a line stands over the page: while the live is recited the sound's line stands in the place of the wheel's line of help, in one room for both that is always as tall as the tallest of them at that text size.
 - **Counted:** nothing. The page has no name in the tracking plan's "what is sent today". The plan names `live_join` and `live_leave` and their values, and does not say when each is sent: whether a live is joined when it is entered or when it is heard, what the minutes count, and what is sent when another sound of the app ends it. So they wait for the plan ([design-requests.md](../../design-requests.md)).
 
@@ -154,8 +156,8 @@ Built 27 December 2026 (stage 5, version 11 of [its map](../stage-5-map.md)): a 
 - **What the phone asks its person:**
   - **Devices on its network,** on Android 17 and later, and only where the voice server is on the house's Wi-Fi (ADR 0059). A sheet says why first, in the manner of X1: «ليصلك صوت البث», «صوت البث يأتي من جهاز على شبكة Wi-Fi هذه ، ويحتاج هاتفك إذنك ليصل إليه.», «اسمح», «ليس الآن». «اسمح» opens the phone's own question, and the sound is joined once it is allowed. Refused or put off, the foot's line stays with «اسمح», which opens the question again, or the phone's settings for the app where it asks no more.
   - **Notifications,** on Android 13 and later, once for a page, when the live is first heard. Refused, the live is heard all the same, with the screen off too; only the notice is not seen.
-  - **The microphone** is not a listener's to be asked for: it is the reciter's page's.
-- **A call, and another app's sound,** are what the voice library makes of them, as in the trials; nothing was added. *Not watched on a phone yet.*
+  - **The microphone,** only once the reciter has let them onto the stage, after the board's own sheet ([below](#accepted-and-the-phones-question)).
+- **A call, and another app's sound,** are what the voice library makes of what is heard, as in the trials; nothing was added. An open microphone a call closes ([below](#what-closes-a-microphone)). *Not watched on a phone yet.*
 - **`LiveSound`** is the one thing a live's pages ask of whatever plays a live: joining, leaving, this phone's microphone, and a state that says whether the phone may speak and whether its microphone is open. `VoiceLiveSound` answers it over the seam's `Voice` and `VoiceDoor`; `NoLiveSound` in a build with no voice. One for the app.
 
 **Checked by**
@@ -192,6 +194,76 @@ Built 27 December 2026 (the owner, after the first real live: "for who's in live
   *Not measured:* a real voice on a real phone, whether a frame is late there, and what it saves of a battery.
 - **Somebody whose connection is lost** is faded, with no ring and no microphone's mark: the reciter while he is away (L6b), in the strip and in «في البث».
 - **A new screen that shows a voice** uses the design system's pieces as they are: `PersonCircle(voice = …)` for a person, `OnAirBars` beside the words, `MicrophoneMark` for the phone's own microphone. It gives each the loudness as `LiveSound.levels` has it and smooths nothing (`core/designsystem/README.md`, "A voice that is seen").
+
+#### The hand, and speaking
+
+Built 27 December 2026 (L3g, L4c, X2; stage 5, the first part of version 12 of [its map](../stage-5-map.md)), over the seam's `Lives.ask` and the rules of [the stage of nine](../live-rules.md#the-stage-of-nine), with the reciter's side of it in [his break](#the-reciters-page-s2-s3-s3b-s4-s7). What was decided where the documents are silent is in [design-requests.md](../../design-requests.md), "Decided, not asked".
+
+- **Who is offered it.** Whoever listens in a build that has a sound for a live: elsewhere a person let onto the stage could not be heard, so no hand is drawn. **No published build has one.** The live's own reciter, on a second phone of his, is offered none. A visitor's press opens the way in (A4).
+- **The hand stands alone at the foot's start,** where the board has it beside «اسأل عن الآية ١٥٢», which is not built: nothing stands in that button's place.
+- **One press asks to join, a second takes it back.** While a press is on its way the hand is dark with no check and takes no other; the check comes once the live has the request, with «أُرسل طلب الانضمام.» for five seconds and «ألغِ» in it. On a full stage the request goes all the same: «أُرسل طلبك ، المنصة ممتلئة الآن».
+- **It may be raised while he recites or in a break, and is answered in a break.** It waits through as many of both as it takes. Declined, the hand is plain again with no word (the brief, 7.5).
+- **It is the person's and not the phone's:** raised on one phone of theirs it is shown on the others, and taken back from any.
+
+##### Accepted, and the phone's question
+
+- **The phone is asked for its microphone only now,** and only where it was not answered before: the board's sheet (X2), with «قُبل طلبك.» before its line, since it opens by itself. «اسمح» opens the phone's own question. «ليس الآن» gives the seat back. The scrim and Back only close it: the seat stays theirs, and a press on their microphone opens it again.
+- **A seat begins with the microphone closed, whatever the phone answers,** and their own press opens it: «قُبل طلبك. ميكروفونك مغلق ، اضغطه لتتكلم.» The board's line has it open already; [the rules](../live-rules.md#the-stage-of-nine) and the owner's "a person must not be heard by surprise" do not.
+- **Refused at the phone's question** they keep the seat, closed (the answers, point 13), and the foot says «لا نستطيع فتح الميكروفون» with its way out: «اسمح» where the phone would ask once more, «افتح الإعدادات» where it asks no more.
+- **From the phone the hand was raised on.** The seat is that phone's. Another of theirs says «المقعد على هاتف آخر لك», opens nothing, and can still leave the stage.
+
+##### Their microphone
+
+- **It is the reciter's own quiet line** ([his own microphone](#his-own-microphone)), at the foot's start: the mark that fills with their voice, and beside it «ميكروفونك مفتوح» or «ميكروفونك مغلق», the whole of it pressed. The board's yellow round button gave way to it, so that the page speaks of a microphone in one way whoever holds it. While he recites it says «مغلق أثناء التلاوة» and cannot be pressed.
+- **Opening one takes three answers:** the live lets it, the voice server gives this phone leave, and the phone's microphone opens. Until the third the line says «جارٍ فتحه», and a press then is a change of mind. What stood in the way is said with its cause, and the live is told that it is closed.
+- **«غادر المنصة»** stands at the row's end, as the answers have it ("beside the microphone"), and not in the strip, whose first place moves with whoever speaks. It asks once: «تغادر المنصة؟», «غادر», «ابقَ».
+- **The strip names them first in a break,** «أنت» and how their microphone is, with the ring of their own voice while it is open (L4c), and gives the place to anyone else who speaks.
+
+##### What closes a microphone
+
+Three things hold whatever happens (`OwnSeat`), each with its test:
+
+1. **While he recites nobody but him is heard.** The voice server lets nobody else speak, and takes their leave before the live is said to recite ([realtime.md](../realtime.md), "A live, on Firebase"). The phone closes it by itself besides, at the first word of either.
+2. **It never opens by itself:** not when a hand is accepted, a leave is given, a call is over, a connection is back, or the app is in front again. It is open only from the person's press, and one that is sent though nobody pressed is closed at once. *Found on the way:* the voice library sends again by itself whatever it sent before a connection it makes anew, also a microphone that was closed meanwhile. The voice's rules take it back ([realtime.md](../realtime.md), "The Android side").
+3. **It is shown closed at once, before its sound has stopped and never after it.** What the page shows is this phone's own word and not the live's, in the foot, in the strip and in «في البث». The live is told after, and again every five seconds until it has heard.
+
+| What closes it | How the phone knows |
+|---|---|
+| Their press; «غادر المنصة» | At the press, whatever the live answers |
+| The reciter goes on | The voice server puts them out, and the live says that he recites: whichever comes first |
+| Whoever runs the live mutes them, takes them down or removes them | The same |
+| The app is no longer in front: another app, the lock, the phone's own question | Android's word that the page is paused. A phone turned on its side is not left, and its microphone stays |
+| A call, from its first ring | The phone's audio mode (`PhoneCalls`, `:core:platform`), listened to only while a microphone is open. *A call of an app that does not say so to the phone is not known.* |
+| No connection | The phone's own word at once; the sound's, once the library has tried for ten seconds; the live's |
+
+##### What is said of it
+
+One line over the foot for five seconds, said by itself to a screen reader:
+
+| When | The line |
+|---|---|
+| The recitation went on over an open microphone | «عادت التلاوة ، فأُغلق ميكروفونك.» |
+| Muted | «كُتم ميكروفونك ، ويمكنك فتحه من جديد.» |
+| Taken down | «أُنزلت من المنصة ، وما زلت تسمع البث.» |
+| Came down | «غادرت المنصة ، وما زلت تسمع البث.» |
+| The app was left; a call | «أُغلق ميكروفونك حين غادرت التطبيق.», on the way back; «أُغلق ميكروفونك لمكالمة في هاتفك.» |
+| The connection | «انقطع الصوت ، فأُغلق ميكروفونك.»; back in the live, «عدت إلى البث ، وميكروفونك مغلق.» |
+| Away for longer than the rules wait (thirty seconds), so that the seat or the request is gone | «عدت إلى البث ، ولم يعد مقعدك محفوظًا.»; «عدت إلى البث ، ولم يعد طلبك قائمًا.» |
+| What was pressed did not come through | «تعذّر إرسال طلب الانضمام ، …», «تعذّر إلغاء الطلب ، …», «تعذّر فتح الميكروفون ، …», «تعذّرت مغادرة المنصة ، …», each with its cause |
+
+Removed is not a line but the page's own state (L6d).
+
+- **A verse does not move for any of it** while he recites: the hand's looks, the seat's row and the lines take no other room (at 150% and more the seat's row is taller than the hand's, so there a person who comes down as he recites sees the wheel grow).
+- **Two phones in one room** hear each other ([what was measured](../../research/voice-server.md#echo-when-a-listener-speaks-27-december-2026)): the library takes out what a phone plays itself, and cannot know what another plays beside it. Nothing on the page says so yet.
+- **Counted:** nothing. `permission_answer` for the microphone waits with the live's other events for the tracking plan.
+
+**Checked by**
+
+- `LiveSeatTest`, over the stand-in's real rules, the reciter on a phone of his own and a sound that answers as the voice server does: the hand raised, sent, taken back, waiting, full, declined, from two phones, failed by each cause; accepted with each answer of the phone; the microphone opened by its three answers and what stands in the way of each; each thing that closes it, that its end opens nothing, and that it is shown closed while its sound is still being let go; each act of whoever runs the live; coming down.
+- `LiveSeatScreenTest`, which lays the page out and reads it: the hand and the microphone in every state as a screen reader hears them, the two sheets, every line, no verse moved, and the foot at 320 dp at the largest text. `LivePiecesTest` (`core:designsystem`): the two rows. `RoomVoiceTest` (`:core:voice`): a microphone closed during a cut stays closed after it. `AndroidPhoneCallsTest` (`:core:platform`).
+- `LiveSeatJourneyTest`, in the real shell: a hand raised while he recites, accepted in his break, the phone's leave, a voice heard, silence as he goes on, the app left and come back to, a call, and the way down.
+- Pictures of every state and line, in light and dark at 100, 130 and 200%; the board's frames also at 320 dp, on a phone on its side and on a tablet.
+- A drive with two sides, over the real functions and a real voice server: [what it showed](../../research/voice-server.md#a-listener-speaks-on-two-sides-27-december-2026).
 
 ### The reciter's page (S2, S3, S3b, S4, S7)
 

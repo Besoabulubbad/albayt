@@ -115,6 +115,14 @@ sealed class LiveSaid(val lasts: Duration = SEAT_LASTS) {
     /** What they pressed did not come through, and why. */
     data class NotDone(val what: Pressed, val problem: Problem) : LiveSaid()
 
+    /** It says that the person's microphone is closed, which is no longer so once they open it. */
+    val saysItIsClosed: Boolean
+        get() = when (this) {
+            Accepted, MayOpen, Muted, ClosedForRecitation, ClosedAway, ClosedByCall, ClosedByCut, ReturnedClosed -> true
+            is NotDone -> what == Pressed.OpenMicrophone
+            Returned, ReciterIsBack, is HandSent, HandGone, SeatGone, CameDown, TakenDown -> false
+        }
+
     enum class Pressed { RaiseHand, TakeBackHand, OpenMicrophone, LeaveStage }
 }
 

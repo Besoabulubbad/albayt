@@ -55,6 +55,9 @@ internal class OwnSeat(
         /** «أُرسل طلب الانضمام.» goes with the request it speaks of. */
         fun theHandIsDown()
 
+        /** A line that says that the microphone is closed goes as it opens. */
+        fun theMicrophoneOpens()
+
         /** Opens the phone's own question about the microphone; with [orSettings] its settings after it. */
         fun askThePhone(orSettings: Boolean)
         fun signIn()
@@ -89,7 +92,10 @@ internal class OwnSeat(
         private set
 
     private val on: SoundState.On? get() = sound.state.value as? SoundState.On
-    private val sits: Boolean get() = view?.me.let { it?.seat != null && it.seatIsHere && !it.isReciter }
+
+    /** On the stage of somebody else's live, from whichever of their phones; and from this one. */
+    private val isSeated: Boolean get() = view?.me.let { it?.seat != null && !it.isReciter }
+    private val sits: Boolean get() = isSeated && view?.me?.seatIsHere == true
 
     /** What the foot of the page has for this person now. */
     val standing: Standing
@@ -268,7 +274,7 @@ internal class OwnSeat(
     fun notNow() = comeDown()
 
     fun askLeave() {
-        if (view?.me?.seat != null && !goingDown && !returning) sheet = SeatSheet.LeaveStage
+        if (isSeated && !goingDown && !returning) sheet = SeatSheet.LeaveStage
         page.changed()
     }
 
@@ -281,7 +287,7 @@ internal class OwnSeat(
     fun comeDown() {
         sheet = null
         stop()
-        if (view?.me?.seat == null || goingDown) return page.changed()
+        if (!isSeated || goingDown) return page.changed()
         goingDown = true
         page.launch {
             val answer = lives.ask(live, StageAsk.ComeDown)
@@ -302,6 +308,7 @@ internal class OwnSeat(
         wanted = true
         opening = true
         closedUnsaid = false
+        page.theMicrophoneOpens()
         openingJob = page.launch {
             val problem = opened()
             opening = false
@@ -396,7 +403,7 @@ internal class OwnSeat(
         }
         val stands = when (sheet) {
             SeatSheet.AskMicrophone -> sits
-            SeatSheet.LeaveStage -> view?.me?.seat != null && !returning
+            SeatSheet.LeaveStage -> isSeated && !returning
             null -> true
         }
         if (!stands) sheet = null

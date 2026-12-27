@@ -122,7 +122,7 @@ class LiveViewModel(
     private var inFront = true
 
     /** The person's own part: their hand, their seat and their microphone. */
-    private val seat = OwnSeat(
+    private val seat: OwnSeat = OwnSeat(
         live,
         lives,
         sound,
@@ -133,6 +133,8 @@ class LiveViewModel(
             override fun changed() = stands()
             override fun say(said: LiveSaid) = this@LiveViewModel.say(said)
             override fun theHandIsDown() = setState { if (this.said is LiveSaid.HandSent) copy(said = null) else this }
+            override fun theMicrophoneOpens() =
+                setState { if (this.said?.saysItIsClosed == true) copy(said = null) else this }
             override fun askThePhone(orSettings: Boolean) = sendEffect(LiveEffect.AskMicrophone(orSettings))
             override fun signIn() = sendEffect(LiveEffect.SignIn)
         },

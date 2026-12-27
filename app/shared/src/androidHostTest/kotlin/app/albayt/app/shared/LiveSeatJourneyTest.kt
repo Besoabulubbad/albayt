@@ -24,6 +24,7 @@ import app.albayt.core.live.LiveView
 import app.albayt.core.live.Phase
 import app.albayt.core.live.StageAsk
 import app.albayt.core.live.StateAsk
+import app.albayt.core.platform.NetworkInfo
 import app.albayt.core.platform.PhoneCalls
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.LiveLink
@@ -34,6 +35,7 @@ import app.albayt.core.realtime.standInModule
 import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.LiveScript
 import app.albayt.core.realtime.standin.StandInHouse
+import app.albayt.core.testing.FakeNetworkInfo
 import app.albayt.core.testing.FakePhoneCalls
 import app.albayt.core.testing.FakeVoice
 import app.albayt.core.testing.RecordingSink
@@ -94,6 +96,7 @@ class LiveSeatJourneyTest {
     private val reciter = house.phone("his-phone")
     private val voice = FakeVoice()
     private val calls = FakePhoneCalls()
+    private val network = FakeNetworkInfo()
     private val sent = RecordingSink()
     private val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
     private val live get() = house.scriptedLive
@@ -256,6 +259,8 @@ class LiveSeatJourneyTest {
                     single<AnalyticsSink> { sent }
                     single<AppClock> { clock }
                     single<PhoneCalls> { calls }
+                    // Robolectric's phone has no connection of its own, which would close a microphone at once.
+                    single<NetworkInfo> { network }
                 },
             )
         }

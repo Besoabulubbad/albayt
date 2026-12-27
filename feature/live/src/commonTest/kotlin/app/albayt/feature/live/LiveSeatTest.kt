@@ -161,7 +161,9 @@ class LiveSeatTest {
 
     /** Whether everyone else is shown this person's microphone open. */
     private fun seenOpen(): Boolean =
-        assertIs<LiveLink.In>(reciter.lives.state.value).seen.view.stage.any { it.person == Cast.layla.id && it.micOpen }
+        stage().any { it.person == Cast.layla.id && it.micOpen }
+
+    private fun stage() = assertIs<LiveLink.In>(reciter.lives.state.value).seen.view.stage
 
     private fun hands(): List<PersonId> =
         assertIs<LiveLink.In>(reciter.lives.state.value).seen.view.running?.hands.orEmpty().map { it.person }
@@ -313,7 +315,7 @@ class LiveSeatTest {
     }
 
     @Test
-    fun a_build_with_no_sound_for_a_live_offers_no_hand_and_the_reciter_is_offered_none() = runAppTest { dispatchers ->
+    fun a_build_with_no_sound_for_a_live_offers_no_hand() = runAppTest { dispatchers ->
         val page = page(dispatchers)
         sound.state.value = SoundState.NotBuilt
         runCurrent()
@@ -321,10 +323,20 @@ class LiveSeatTest {
         sound.state.value = SoundState.On()
         runCurrent()
         assertEquals(HandIs.Down, page.hand)
-        pages.clear()
-        // His own live, opened as a listener's page from a second phone of his.
-        phone.session.signOut()
-        assertEquals(Standing.None, page(dispatchers, who = Cast.reciter).standing)
+    }
+
+    /** His own live, opened as a listener's page from a second phone of his: his seat is not one that was accepted. */
+    @Test
+    fun the_lives_own_reciter_is_offered_none_and_nothing_here_touches_his_microphone() = runAppTest { dispatchers ->
+        val page = page(dispatchers, who = Cast.reciter)
+        assertEquals(Standing.None, page.standing)
+        listOf(LiveIntent.Hand, LiveIntent.Microphone, LiveIntent.AskLeaveStage, LiveIntent.LeaveStage).forEach {
+            does(page, it)
+        }
+        assertEquals(Standing.None, page.standing)
+        assertNull(page.state.value.seatSheet)
+        assertEquals(0, sound.asked)
+        assertEquals(listOf(Cast.reciter.id), stage().map { it.person }, "he is where he was")
     }
 
     // ---- Accepted, and the phone's own question (X2)
@@ -335,8 +347,13 @@ class LiveSeatTest {
         assertEquals(OwnMicrophoneIs.Closed, page.microphone)
         assertEquals<LiveSaid?>(LiveSaid.Accepted, page.said)
         assertNull(page.state.value.seatSheet, "the phone has the leave already")
+        does(page, LiveIntent.Microphone)
+        assertNull(page.said, "a line that says it is closed goes as it opens")
+        does(page, LiveIntent.Microphone)
+        assertFalse(sound.isSent)
+        val asked = sound.asked
         pass(60.seconds)
-        assertEquals(0, sound.asked, "however long they wait")
+        assertEquals(asked, sound.asked, "however long they wait")
         assertFalse(sound.isSent || seenOpen())
 
         does(page, LiveIntent.Microphone)
@@ -761,8 +778,7 @@ class LiveSeatTest {
         pages.clear()
         runCurrent()
         assertFalse(sound.isSent)
-        val stage = assertIs<LiveLink.In>(reciter.lives.state.value).seen.view.stage
-        assertEquals(listOf(Cast.reciter.id), stage.map { it.person })
+        assertEquals(listOf(Cast.reciter.id), stage().map { it.person })
     }
 
     /** A seat over a sound of its own, for what no voice server that follows the live would do. */
@@ -782,6 +798,7 @@ class LiveSeatTest {
             this.said = said
         }
         override fun theHandIsDown() = Unit
+        override fun theMicrophoneOpens() = Unit
         override fun askThePhone(orSettings: Boolean) = Unit
         override fun signIn() = Unit
     }

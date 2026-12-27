@@ -626,7 +626,7 @@ class LiveScreenTest {
             // The phone's own connection, and each line that stands over the page for a moment.
             val live = (heard.page as LivePage.OnAir).live
             holds(heard.copy(page = LivePage.OnAir(live, returning = true)), "the connection dropped")
-            LiveSaid.entries.forEach { said -> holds(heard.copy(said = said), "$said") }
+            listOf(LiveSaid.Returned, LiveSaid.ReciterIsBack).forEach { said -> holds(heard.copy(said = said), "$said") }
         }
     }
 

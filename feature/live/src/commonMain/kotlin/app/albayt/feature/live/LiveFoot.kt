@@ -171,12 +171,10 @@ private fun notDone(what: Pressed, problem: Problem): String = stringResource(
 
 /** The mark before a line: the hand's of a request, the microphone's of what is said of it (L3g, L4c), or none. */
 internal val LiveSaid.icon: AppIcon?
-    get() = when (this) {
-        is LiveSaid.HandSent -> AppIcon.Hand
-        LiveSaid.Accepted, LiveSaid.MayOpen, LiveSaid.Muted, LiveSaid.ClosedForRecitation, LiveSaid.ClosedAway,
-        LiveSaid.ClosedByCall, LiveSaid.ClosedByCut, LiveSaid.ReturnedClosed,
-        -> AppIcon.MicClosed
-        is LiveSaid.NotDone -> AppIcon.Warning
+    get() = when {
+        this is LiveSaid.HandSent -> AppIcon.Hand
+        this is LiveSaid.NotDone -> AppIcon.Warning
+        saysItIsClosed -> AppIcon.MicClosed
         else -> null
     }
 

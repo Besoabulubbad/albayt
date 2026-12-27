@@ -1,0 +1,150 @@
+# A person who listens raises a hand, is accepted, speaks and is heard, and is silent the moment the reciter goes on
+# (design v10 L3g, X2, L4c): the app's side of a drive with two sides (docs/testing/live.md, layer 5). The hand is
+# raised while he recites, taken back and raised again; accepted in his break; the phone's own question is met, refused
+# once and then allowed; the microphone is opened by a press, closed when he presses play, and by leaving the app; the
+# person is muted, and comes down by themselves.
+#
+# IT NEEDS THE OTHER SIDE ON THIS MAC, AND A DEVELOPER'S BUILD OVER THE REAL FUNCTIONS (docs/specs/realtime.md, "The
+# real functions in a developer's build"):
+#   VOICE_PORT=17880 server/try.sh "node --experimental-strip-types ../../tooling/voice-trial/reciter.ts 5556"
+#   ./gradlew :app:android:installDirectDebug -Palbayt.emulators=layla -Palbayt.voiceServer=ws://10.0.2.2:17880
+# and is run by its name, with the emulator named (ANDROID_SERIAL=emulator-5556). It is tagged `developer`, and `run.sh`
+# with no name leaves such flows out. What he does is asked of that program from here (scripts/reciter.js), and what
+# was heard of the person is asserted here too: a page that says "open" over silence fails this flow.
+#
+# THE PHONE'S OWN QUESTION is met for real: its buttons are pressed by their ids, the same in every language of the
+# phone. NO NAME OF A DAY, and no hour: the live is set for now.
+appId: app.albayt
+tags:
+  - developer
+env:
+  RECITER: http://127.0.0.1:17891
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+      microphone: unset
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+
+# A made-up person signs in, and chooses a name the first time.
+- tapOn: "دخول"
+- tapOn: "تابع بحساب Google"
+- extendedWaitUntil:
+    visible: "احفظ"
+    timeout: 60000
+- tapOn: "احفظ"
+- extendedWaitUntil:
+    notVisible: "احفظ"
+    timeout: 30000
+- back
+- tapOn: "ذِكر"
+- extendedWaitUntil:
+    visible: "انضم للبث"
+    timeout: 60000
+- tapOn: "انضم للبث"
+- extendedWaitUntil:
+    visible: "مباشر ، تلاوة"
+    timeout: 30000
+
+# L3g: the hand, taken back from its own line, and raised again.
+- tapOn: "اطلب الانضمام"
+- extendedWaitUntil:
+    visible: "أُرسل طلب الانضمام."
+    timeout: 15000
+- takeScreenshot: shots/live-hand-sent
+- tapOn: "ألغِ"
+- extendedWaitUntil:
+    visible: "اطلب الانضمام"
+    timeout: 15000
+- tapOn: "اطلب الانضمام"
+- extendedWaitUntil:
+    visible: "ألغِ طلب الانضمام"
+    timeout: 15000
+
+# His break, and he accepts: only now is the phone asked for its microphone.
+- runScript: { file: scripts/reciter.js, env: { DOES: break } }
+- extendedWaitUntil:
+    visible: "مباشر ، استراحة"
+    timeout: 15000
+- runScript: { file: scripts/reciter.js, env: { DOES: accept } }
+- extendedWaitUntil:
+    visible: "افتح الميكروفون لتتكلم"
+    timeout: 15000
+- takeScreenshot: shots/live-hand-asks
+- tapOn: "اسمح"
+- tapOn:
+    id: "com.android.permissioncontroller:id/permission_deny_button"
+- extendedWaitUntil:
+    visible: "لا نستطيع فتح الميكروفون"
+    timeout: 15000
+- takeScreenshot: shots/live-hand-refused
+- tapOn: "اسمح"
+- tapOn:
+    id: "com.android.permissioncontroller:id/permission_allow_foreground_only_button"
+- extendedWaitUntil:
+    visible: "ميكروفونك مغلق ، اضغطه لتتكلم."
+    timeout: 15000
+
+# Nothing opened by itself: nobody has heard anything.
+- runScript: { file: scripts/reciter.js, env: { DOES: silent } }
+- tapOn: "افتح الميكروفون"
+- extendedWaitUntil:
+    visible: "أغلق الميكروفون"
+    timeout: 15000
+- runScript: { file: scripts/reciter.js, env: { DOES: heard } }
+- takeScreenshot: shots/live-hand-speaks
+
+# He presses play: silent, and told so. The next break opens nothing.
+- runScript: { file: scripts/reciter.js, env: { DOES: play } }
+- extendedWaitUntil:
+    visible: "مباشر ، تلاوة"
+    timeout: 15000
+- takeScreenshot: shots/live-hand-recitation
+- runScript: { file: scripts/reciter.js, env: { DOES: silent } }
+- runScript: { file: scripts/reciter.js, env: { DOES: break } }
+- extendedWaitUntil:
+    visible: "افتح الميكروفون"
+    timeout: 20000
+- runScript: { file: scripts/reciter.js, env: { DOES: silent } }
+
+# Left and come back to: closed, and said. Muted: the same.
+- tapOn: "افتح الميكروفون"
+- extendedWaitUntil:
+    visible: "أغلق الميكروفون"
+    timeout: 15000
+- pressKey: Home
+- runScript: { file: scripts/reciter.js, env: { DOES: silent } }
+- launchApp:
+    stopApp: false
+- extendedWaitUntil:
+    visible: "أُغلق ميكروفونك حين غادرت التطبيق."
+    timeout: 5000
+- takeScreenshot: shots/live-hand-away
+- runScript: { file: scripts/reciter.js, env: { DOES: silent } }
+- tapOn: "افتح الميكروفون"
+- extendedWaitUntil:
+    visible: "أغلق الميكروفون"
+    timeout: 15000
+- runScript: { file: scripts/reciter.js, env: { DOES: mute } }
+- extendedWaitUntil:
+    visible: "افتح الميكروفون"
+    timeout: 15000
+- runScript: { file: scripts/reciter.js, env: { DOES: silent } }
+
+# The way down, asked once.
+- tapOn: "غادر المنصة"
+- assertVisible: "تغادر المنصة؟"
+- tapOn: "غادر"
+- extendedWaitUntil:
+    visible: "اطلب الانضمام"
+    timeout: 15000
+- takeScreenshot: shots/live-hand-down
+- runScript: { file: scripts/reciter.js, env: { DOES: end } }
+- extendedWaitUntil:
+    visible: "انتهى البث"
+    timeout: 20000
