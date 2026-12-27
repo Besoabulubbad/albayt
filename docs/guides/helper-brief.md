@@ -21,9 +21,9 @@ For an agent given one piece of work in its own working copy. It replaces readin
 
 ## An emulator, when your task lends you one
 
-It runs on somebody's own Mac, in their room.
+It runs on somebody's own Mac.
 
-- **Always with `-no-audio`.** Without it the emulator plays aloud through the Mac, and may open its microphone. Feeding a voice to the emulator's own microphone (`injectAudio`) turns the Mac's on by itself, and says nothing of it: on 27 December 2026 a drive played a tone in the owner's room and had his microphone open for a quarter of an hour, and at times before that.
+- **Always with `-no-audio`.** Without it the emulator plays aloud through the Mac, and may open its microphone. Feeding a voice to the emulator's own microphone (`injectAudio`) turns the Mac's on by itself, and says nothing of it.
 - **After starting it, ask the Mac** who holds its microphone and its speaker: `pmset -g assertions` names the process beside `BuiltInMicrophoneDevice` or `BuiltInSpeakerDevice`. If it is an emulator, shut it down. A drive's script asks this itself, and refuses to go on.
 - **A test that needs a sound to be heard or spoken** is asked for first, and waits for a yes.
 - **An emulator belongs to whoever started it.** Look whose it is in one command, and act on it in the next.
