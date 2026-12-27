@@ -162,31 +162,19 @@ private fun MineStrip(
     onIntent: (ScheduleIntent) -> Unit,
 ) {
     val mine = part.coming.filter { it.mine }
-    val next = mine.firstOrNull()
-    val running = part.onAir.firstOrNull { heard && it.mine }
-    val ready = mine.firstOrNull { heard && it.soon }.takeIf { running == null }
-    val new = stringResource(Res.string.live_new)
-    val openNew = { onIntent(ScheduleIntent.NewLive) }
+    val new = LiveAct(stringResource(Res.string.live_new), { onIntent(ScheduleIntent.NewLive) })
+    val own = if (heard) ownLive(part, onIntent) else null
     ReciterStrip(
         title = stringResource(if (viewer.owner) Res.string.live_mine_owner else Res.string.live_mine_reciter),
         modifier = Modifier.padding(horizontal = Space.screenGutter).padding(top = Space.cardGap),
-        line = when {
-            running != null -> stringResource(Res.string.live_mine_running, running.title)
-            ready != null -> stringResource(Res.string.live_mine_ready, ready.title)
-            next == null -> stringResource(Res.string.live_mine_none)
-            else -> stringResource(Res.string.live_mine_next, whenLine(next, part.now, part.zone, format))
-        },
-        action = when {
-            running != null ->
-                LiveAct(stringResource(Res.string.live_mine_return), { onIntent(ScheduleIntent.Recite(running.id)) })
-            ready != null ->
-                LiveAct(stringResource(Res.string.live_mine_begin), { onIntent(ScheduleIntent.Recite(ready.id)) })
-            else -> LiveAct(new, openNew)
-        },
+        line = own?.line ?: mine.firstOrNull()
+            ?.let { stringResource(Res.string.live_mine_next, whenLine(it, part.now, part.zone, format)) }
+            ?: stringResource(Res.string.live_mine_none),
+        action = own?.act ?: new,
     )
     if (mine.isEmpty()) return
-    if (running != null || ready != null) {
-        SectionHeader(stringResource(Res.string.live_mine_section), link = new, onLink = openNew)
+    if (own != null) {
+        SectionHeader(stringResource(Res.string.live_mine_section), link = new.label, onLink = new.onClick)
     } else {
         PlainHeader(stringResource(Res.string.live_mine_section))
     }
@@ -203,6 +191,27 @@ private fun MineStrip(
                 onClick = { onIntent(ScheduleIntent.OpenMine(live.id)) },
             )
         }
+    }
+}
+
+/** What the line says of a live of his that is on air or about to begin, and its one act. */
+private class OwnLive(val line: String, val act: LiveAct)
+
+/** The live of his that asks for him now: the one on air, or else the first about to begin. Null with neither. */
+@Composable
+private fun ownLive(part: LivePart.Known, onIntent: (ScheduleIntent) -> Unit): OwnLive? {
+    val running = part.onAir.firstOrNull { it.mine }
+    val ready = part.coming.firstOrNull { it.mine && it.soon }
+    return when {
+        running != null -> OwnLive(
+            stringResource(Res.string.live_mine_running, running.title),
+            LiveAct(stringResource(Res.string.live_mine_return), { onIntent(ScheduleIntent.Recite(running.id)) }),
+        )
+        ready != null -> OwnLive(
+            stringResource(Res.string.live_mine_ready, ready.title),
+            LiveAct(stringResource(Res.string.live_mine_begin), { onIntent(ScheduleIntent.Recite(ready.id)) }),
+        )
+        else -> null
     }
 }
 

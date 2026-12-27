@@ -121,6 +121,17 @@ class LiveReciterJourneyTest {
     @Test
     fun an_owner_sets_a_live_for_now_begins_it_recites_pauses_and_ends_it_and_a_listener_follows() {
         start(Cast.owner)
+        setsALiveForNow()
+        allowsTheMicrophoneAndBegins()
+        saysWhereHeIsAndChoosesAnAyah()
+        pausesAndGoesOn()
+        losesHisMicrophoneAndOpensIt()
+        endsIt()
+        // Whoever holds a role is never counted, and nothing of a live is counted yet.
+        assertEquals(emptyList(), sent.events.filter { "live" in it })
+    }
+
+    private fun setsALiveForNow() {
         tap(DHIKR)
         see("لك أن تتلو في البيت")
         tap("بث جديد")
@@ -130,7 +141,9 @@ class LiveReciterJourneyTest {
         compose.onNode(hasSetTextAction()).performTextInput(TITLE)
         scrollTo(NEXT)
         tap(NEXT)
+    }
 
+    private fun allowsTheMicrophoneAndBegins() {
         // S2: the check, with the microphone's leave asked for by a press. Nothing is on air.
         see(CHECK)
         see("لا يبدأ البث دون الميكروفون.")
@@ -151,7 +164,9 @@ class LiveReciterJourneyTest {
         runBlocking { listener.lives.ask(live, PresenceAsk.Enter()) }
         assertEquals(Phase.Reciting, seen().phase)
         see("واحد يستمع")
+    }
 
+    private fun saysWhereHeIsAndChoosesAnAyah() {
         // S3b: a press on an ayah of the printed page, and «أنا هنا».
         see("اضغط آية ثم «أنا هنا» ليرى المستمعون موضعك.")
         pressAyah(2)
@@ -170,7 +185,9 @@ class LiveReciterJourneyTest {
         gone(END_TITLE)
         assertEquals(Phase.Reciting, seen().phase)
         assertEquals(true, inVoice()?.microphoneOpen)
+    }
 
+    private fun pausesAndGoesOn() {
         // S4: the break. His microphone is closed, and the listener is shown the ayah he chose, then another.
         tap(PAUSE)
         see("مباشر ، استراحة")
@@ -187,13 +204,17 @@ class LiveReciterJourneyTest {
         see("مباشر ، تلاوة")
         until { inVoice()?.microphoneOpen == true }
         see("موضعك عند المستمعين: الفاتحة ٢")
+    }
 
-        // A call takes the microphone: he is told at once, and opens it himself.
+    /** A call takes the microphone: he is told at once, and opens it himself. */
+    private fun losesHisMicrophoneAndOpensIt() {
         voice.muted()
         see("أُغلق ميكروفونك ، فلا يسمعك أحد.")
         tap("افتح الميكروفون")
         see(MIC_OPEN)
+    }
 
+    private fun endsIt() {
         // S7: from the ⋯, with what is true today, and then the live is over for everyone.
         runBlocking { house.pass(42.minutes) }
         tap(END)
@@ -207,8 +228,6 @@ class LiveReciterJourneyTest {
         tap("حسنًا")
         see("لك أن تتلو في البيت")
         until { phone.lives.state.value == LiveLink.Out }
-        // Whoever holds a role is never counted, and nothing of a live is counted yet.
-        assertEquals(emptyList(), sent.events.filter { it.startsWith("live_") || "live" in it })
     }
 
     @Test

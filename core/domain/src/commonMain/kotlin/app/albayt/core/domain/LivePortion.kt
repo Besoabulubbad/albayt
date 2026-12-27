@@ -42,10 +42,10 @@ class LivePortions(private val quran: QuranReader, private val content: ContentR
         ayah.key?.let { place(it) } ?: AppResult.Success(null)
 
     private suspend fun place(key: AyahKey): AppResult<PlaceInMushaf?> {
-        val surah = quran.surahs().orReturn { return it }.firstOrNull { it.number == key.surah }
-        if (surah == null || key.ayah !in 1..surah.ayahCount) return AppResult.Success(null)
-        val page = quran.position(key).orReturn { return it }.page
-        return AppResult.Success(PlaceInMushaf(key, surah.name, page))
+        val surah = quran.surahs().orReturn { return it }
+            .firstOrNull { it.number == key.surah && key.ayah in 1..it.ayahCount }
+        val found = surah?.let { PlaceInMushaf(key, it.name, quran.position(key).orReturn { return it }.page) }
+        return AppResult.Success(found)
     }
 
     /** From the start of hizb [first] to the end of hizb [last]. */

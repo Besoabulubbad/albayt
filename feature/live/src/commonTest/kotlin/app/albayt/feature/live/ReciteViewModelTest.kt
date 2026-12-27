@@ -196,7 +196,7 @@ class ReciteViewModelTest {
     }
 
     @Test
-    fun ten_seconds_with_no_answer_is_said_and_the_same_press_goes_in_though_it_had_begun() = runAppTest { dispatchers ->
+    fun ten_seconds_with_no_answer_is_said_and_the_same_press_goes_in_if_it_had_begun() = runAppTest { dispatchers ->
         val page = page(dispatchers)
         house.slow = 11.seconds
         does(page, ReciteIntent.Begin)

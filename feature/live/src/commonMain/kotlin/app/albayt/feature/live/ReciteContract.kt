@@ -125,6 +125,9 @@ data class LiveMushaf(
     val pressed: AyahKey? = null,
 )
 
+/** What stands lit on the Mushaf page: the recited ayah, or in a break the one the listeners are shown. */
+internal data class LitAyah(val recited: AyahKey?, val shown: AyahKey?)
+
 /** What is asked before the page is left (S7), or that it is left with nothing ended. */
 enum class LeavingSheet {
     /** «أنهِ البث؟» */

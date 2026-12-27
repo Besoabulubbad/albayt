@@ -11,7 +11,6 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -72,10 +71,6 @@ import app.albayt.feature.live.resources.recite_surah
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.stringResource
-
-/** What stands lit on the Mushaf page of a live: the recited ayah, or in a break the one the listeners are shown. */
-@Stable
-internal data class LitAyah(val recited: AyahKey?, val shown: AyahKey?)
 
 /**
  * The Mushaf under a live, as its reciter reads from it (design v10 S3, S3b, S4): the printed page whole, swiped

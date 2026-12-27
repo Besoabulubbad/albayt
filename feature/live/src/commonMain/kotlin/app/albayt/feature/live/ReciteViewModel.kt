@@ -518,12 +518,12 @@ class ReciteViewModel(
 
     /** S3b while he recites; in a break, "a tap on another ayah shows that one" (the brief, 7.8). */
     private fun tapped(tap: ReciteIntent.TapWord) {
-        val on = currentState.live ?: return
-        val page = (currentState.mushaf.pages[tap.page] as? ScreenState.Content)?.data ?: return
-        val line = page.page.lines.getOrNull(tap.line) as? MushafLine.Words ?: return
-        val ayah = line.words.getOrNull(tap.word)?.ayah ?: return
+        val on = currentState.live
+        val page = (currentState.mushaf.pages[tap.page] as? ScreenState.Content)?.data
+        val line = page?.page?.lines?.getOrNull(tap.line) as? MushafLine.Words
+        val ayah = line?.words?.getOrNull(tap.word)?.ayah
         when {
-            on.returning -> Unit
+            on == null || ayah == null || on.returning -> Unit
             on.reciting -> press(ayah.takeIf { it != currentState.mushaf.pressed })
             else -> ask(PlaceAsk.ShowAyah(Ayah(ayah.surah, ayah.ayah)))
         }

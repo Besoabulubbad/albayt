@@ -132,6 +132,7 @@ import kotlin.time.Instant
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // the frame of the Mushaf's first page is drawn into a picture
+@Suppress("TooManyFunctions") // one walk for each place and each sound
 class DockJourneyTest {
 
     @get:Rule

@@ -326,7 +326,7 @@ class ReciteScreenTest {
         said.forEach { (page, words) ->
             state = state.copy(page = page)
             compose.waitForIdle()
-            see(*words.toTypedArray())
+            words.forEach { see(it) }
             asked.clear()
             press("حسنًا")
             assertEquals(listOf<ReciteIntent>(ReciteIntent.Back), asked, "$page")
