@@ -1,0 +1,170 @@
+package app.albayt.core.live
+
+import app.albayt.core.live.crossing.Tree
+import app.albayt.core.live.crossing.asTree
+import app.albayt.core.live.crossing.askFrom
+import app.albayt.core.live.crossing.audienceFrom
+import app.albayt.core.live.crossing.liveStateFrom
+import app.albayt.core.live.crossing.liveViewFrom
+import app.albayt.core.live.crossing.noticeFrom
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/** A live crosses between the phone and the service whole: what one side writes, the other reads as it was. */
+class CrossingTest {
+
+    private val person = PersonId("somebody")
+    private val message = MessageId("m-1")
+    private val reports = listOf(Reported.AMessage(message), Reported.APerson(person))
+
+    /** Every request of the rules, and those with two forms in both. */
+    private val asks: List<Ask> = listOf(
+        StateAsk.Begin, StateAsk.StartBreak, StateAsk.Resume, StateAsk.End(), StateAsk.End(keepChat = true),
+        PresenceAsk.Enter(Way.Inside), PresenceAsk.Enter(Way.Card), PresenceAsk.Leave,
+        StageAsk.RaiseHand, StageAsk.TakeBackHand, StageAsk.Accept(person), StageAsk.Decline(person),
+        StageAsk.ComeDown, StageAsk.OpenMic, StageAsk.CloseMic, StageAsk.Mute(person), StageAsk.TakeDown(person),
+        StageAsk.Remove(person),
+        ChatAsk.OpenChat, ChatAsk.CloseChat, ChatAsk.Write(message, "السلام عليكم"), ChatAsk.DeleteMessage(message),
+        ChatAsk.StopWriting(person), ChatAsk.Block(person),
+        PlaceAsk.MovePlace(FIRST_AYAH), PlaceAsk.ShowAyah(OTHER_AYAH), PlaceAsk.AskAbout(FIRST_AYAH, SUBJECT),
+        PlaceAsk.TakeBackQuestion(FIRST_AYAH, SUBJECT), PlaceAsk.Nudge(FIRST_AYAH), PlaceAsk.Nudge(FIRST_AYAH, 3),
+        PlaceAsk.TakeBackNudge,
+    ) + reports.flatMap { listOf(ChatAsk.Report(it), ChatAsk.TakeBackReport(it), ChatAsk.Keep(it)) }
+
+    private val notices: List<Notice> = listOf(
+        Notice.AboutToBegin, Notice.Began, Notice.CalledOff, Notice.ReciterIsAway, Notice.ReciterIsBack,
+        Notice.StageChanged, Notice.Accepted, Notice.Declined, Notice.StageIsFullNow, Notice.MutedByAModerator,
+        Notice.TakenDown, Notice.StoppedWriting, Notice.RemovedFromTheLive, Notice.ReportReceived,
+        Notice.ReportsChanged, Notice.NudgeTakenBack,
+        Notice.HandRaised(person, stageFull = true), Notice.HandGone(person), Notice.ChatIs(open = false),
+        Notice.Wrote(message), Notice.MessageGone(message), Notice.MessageHidden(message),
+        Notice.MessageShownAgain(message), Notice.Blocked(person), Notice.PlaceIs(FIRST_AYAH),
+        Notice.ShownIs(OTHER_AYAH), Notice.QuestionsAre(FIRST_AYAH, SUBJECT, 4), Notice.Nudged(FIRST_AYAH, null),
+        Notice.Nudged(FIRST_AYAH, 2), Notice.NextTimeIs(NextTime(LocalDay(20_001), 300, null)),
+        Notice.NextTimeIs(NextTime(LocalDay(20_001), 300, Portion.Range(FIRST_AYAH, OTHER_AYAH))),
+    ) + Phase.entries.map { Notice.PhaseIs(it) } + Role.entries.map { Notice.RoleIs(it) } +
+        EndReason.entries.flatMap { listOf(Notice.Ended(it, chatKept = true), Notice.Ended(it, chatKept = false)) }
+
+    /** What a tree becomes on the way: every number a double, as JavaScript has no other. */
+    private fun sent(value: Any?): Any? = when (value) {
+        is Map<*, *> -> value.mapValues { sent(it.value) }
+        is Collection<*> -> value.map { sent(it) }
+        is Number -> value.toDouble()
+        null, is String, is Boolean -> value
+        else -> error("a kind of value that does not cross: $value")
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun Tree.sent(): Tree = sent(this as Any) as Tree
+
+    @Test
+    fun `every request of the rules crosses`() {
+        for (ask in asks) assertEquals(ask, askFrom(ask.asTree().sent()), "$ask")
+        // Each name is its own: two requests never cross as one.
+        assertEquals(asks.size, asks.map { it.asTree() }.toSet().size)
+    }
+
+    @Test
+    fun `a request that is none of the rules or lacks what it must say is no request`() {
+        val none = listOf(
+            emptyMap(),
+            mapOf("ask" to 3),
+            mapOf("ask" to "BeginAgain"),
+            mapOf("ask" to "Accept"),
+            mapOf("ask" to "Accept", "person" to ""),
+            mapOf("ask" to "Accept", "person" to "a/b"),
+            mapOf("ask" to "Accept", "person" to "x".repeat(129)),
+            mapOf("ask" to "Enter", "way" to "Above"),
+            mapOf("ask" to "End"),
+            mapOf("ask" to "Report"),
+            mapOf("ask" to "MovePlace"),
+            mapOf("ask" to "MovePlace", "ayah" to mapOf("surah" to 115, "ayah" to 1)),
+            mapOf("ask" to "MovePlace", "ayah" to mapOf("surah" to 2, "ayah" to 287)),
+            mapOf("ask" to "MovePlace", "ayah" to mapOf("surah" to 2, "ayah" to 0)),
+            mapOf("ask" to "MovePlace", "ayah" to mapOf("surah" to 2.5, "ayah" to 1)),
+            mapOf("ask" to "Write", "message" to "m", "text" to null),
+        )
+        for (said in none) assertNull(askFrom(said), "$said")
+    }
+
+    @Test
+    fun `every notice and every audience crosses`() {
+        for (notice in notices) assertEquals(notice, noticeFrom(notice.asTree().sent()), "$notice")
+        val audiences = listOf(
+            Audience.Everyone,
+            Audience.ThoseWhoRun,
+            Audience.TheReciter,
+            Audience.OnlyTo(person),
+            Audience.Reminded,
+            Audience.TheService,
+        )
+        for (to in audiences) assertEquals(to, audienceFrom(to.asTree().sent()), "$to")
+        assertNull(noticeFrom(mapOf("what" to "SomethingElse")))
+        assertNull(audienceFrom(mapOf("to" to "Nobody")))
+    }
+
+    @Test
+    fun `a live is kept whole in every phase and read as it was`() {
+        for (phase in Phase.entries) {
+            val live = Worlds.of(phase)
+            assertEquals(live, liveStateFrom(live.asTree().sent()), "$phase")
+            val own = Worlds.ofAnOwner.of(phase)
+            assertEquals(own, liveStateFrom(own.asTree().sent()), "$phase, an owner's")
+        }
+        // A plan with everything it can hold, and what the table's live has none of.
+        val plan = PLAN.copy(
+            portion = Portion.Range(FIRST_AYAH, OTHER_AYAH),
+            repeat = Repeat.OnDays(setOf(Weekday.Friday, Weekday.Monday)),
+            moderators = setOf(person),
+        )
+        val more = Worlds.reciting.copy(
+            plan = plan,
+            chosen = SetPlace(OTHER_AYAH, person, START),
+            nudges = mapOf(person to Nudge(FIRST_AYAH, 2, START, takenBack = true)),
+        )
+        assertEquals(more, liveStateFrom(more.asTree().sent()))
+    }
+
+    @Test
+    fun `a live with a field that is not what it must be is not read at all`() {
+        val kept = Worlds.onBreak.asTree()
+        for (field in kept.keys) assertNull(liveStateFrom(kept + (field to 1.5)), field)
+    }
+
+    @Test
+    fun `what a phone is sent crosses as it was cut for every kind of person in every phase`() {
+        for (phase in Phase.entries) {
+            for (kind in Kind.entries) {
+                val view = Worlds.of(phase, kind).seenBy(kind.asker)
+                assertEquals(view, liveViewFrom(view.asTree().sent()), "$kind in $phase")
+            }
+        }
+        val view = Worlds.onBreak.seenBy(Kind.Moderator.asker).asTree()
+        for (field in view.keys) assertNull(liveViewFrom(view + (field to 1.5)), field)
+    }
+
+    @Test
+    fun `what a phone is sent has no field for who reported who asked or who set a place`() {
+        val reporter = Others.reporter.id.value
+        for (kind in Kind.entries) {
+            val sent = Worlds.onBreak.seenBy(kind.asker).asTree().toString()
+            assertFalse(reporter in sent, "$kind is sent the one who reported and asked")
+        }
+        assertTrue(reporter in Worlds.onBreak.asTree().toString(), "the service holds it")
+    }
+
+    @Test
+    fun `a phone that learns only that a live ended says what the rules would have sent it`() {
+        val before = Worlds.onBreak
+        val after = before.go(Kind.Reciter.asker, StateAsk.End())
+        val at = assertNotNull(after.endedAt)
+        for (kind in Kind.entries) {
+            val held = before.seenBy(kind.asker)
+            assertEquals(after.seenBy(kind.asker), held.ended(EndReason.ByTheReciter, at, after.revision), "$kind")
+        }
+    }
+}
