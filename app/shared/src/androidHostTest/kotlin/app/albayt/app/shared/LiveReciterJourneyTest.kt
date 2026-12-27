@@ -24,11 +24,14 @@ import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.analytics.AnalyticsSink
 import app.albayt.core.common.AppClock
 import app.albayt.core.domain.PrepareQuran
+import app.albayt.core.live.Ask
 import app.albayt.core.live.Ayah
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.LiveView
 import app.albayt.core.live.Phase
 import app.albayt.core.live.PresenceAsk
+import app.albayt.core.live.StageAsk
+import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.InVoice
 import app.albayt.core.realtime.LiveLink
 import app.albayt.core.realtime.ScheduleState
@@ -133,6 +136,7 @@ class LiveReciterJourneyTest {
         saysWhereHeIsAndChoosesAnAyah()
         closesHisMicrophoneAndOpensIt()
         pausesAndGoesOn()
+        letsSomeoneSpeakInTheBreak()
         losesHisMicrophoneAndOpensIt()
         endsIt()
         // Whoever holds a role is never counted, and nothing of a live is counted yet.
@@ -238,6 +242,37 @@ class LiveReciterJourneyTest {
         see("مباشر ، تلاوة")
         until { inVoice()?.microphoneOpen == true }
         see("موضعك عند المستمعين: الفاتحة ٢")
+    }
+
+    /** S5: a hand raised while she recites waits for the break. Accepted, its person speaks, and is silent at play. */
+    private fun letsSomeoneSpeakInTheBreak() {
+        val sara = house.phone("saras-phone")
+        val asks = { ask: Ask -> runBlocking { assertIs<Answer.Done<*>>(sara.lives.ask(setLive(), ask)) } }
+        runBlocking { sara.signInAs(Cast.sara) }
+        asks(PresenceAsk.Enter())
+        asks(StageAsk.RaiseHand)
+        gone("المصحف")
+        tap(PAUSE)
+        val room = hasContentDescription("الغرفة ١") and
+            SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+        until { compose.onAllNodes(room).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(room).performClick()
+        see("طلبات الانضمام")
+        see("سارة")
+        tap("اقبل الطلب: ⁨سارة⁩")
+        see("لا طلبات انضمام الآن")
+        see("٢ من ٩")
+        asks(StageAsk.OpenMic)
+        until { seen().stage.any { it.person == Cast.sara.id && it.micOpen } }
+        see("التشغيل يكمل التلاوة ، ويفتح ميكروفونك ، ويغلق ميكروفونات غيرك")
+        // The way back from the room is the page, and the play is there in both.
+        back()
+        gone("طلبات الانضمام")
+        tap("أكمل التلاوة")
+        see("مباشر ، تلاوة")
+        until { seen().stage.none { it.person == Cast.sara.id && it.micOpen } }
+        until { inVoice()?.microphoneOpen == true }
+        gone("المصحف")
     }
 
     /** A call takes the microphone: he is told at once, and opens it himself. */

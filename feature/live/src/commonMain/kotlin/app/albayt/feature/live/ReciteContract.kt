@@ -4,6 +4,8 @@ import app.albayt.core.common.Problem
 import app.albayt.core.domain.PlaceInMushaf
 import app.albayt.core.domain.PortionInMushaf
 import app.albayt.core.live.EndReason
+import app.albayt.core.live.LiveNumbers
+import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.Refusal
 import app.albayt.core.model.AyahKey
@@ -79,6 +81,8 @@ val Heard.needsHim: Boolean
  * - [heardNow]: he has just begun to be heard, which is said for a moment.
  * - [silent]: his microphone is open, and nothing has come from it for a while.
  * - [someoneCame]: a person has listened since the page opened, so that nobody is "now" and not "yet".
+ * - [stage]: who is on the stage, himself first; [seats]: how many it holds. [requests]: who asks to join, the longest
+ *   waiting first. They are answered in a break.
  * - [returning]: this phone lost its connection to the live and is trying again; what is shown is as it last was.
  */
 data class RecitedLive(
@@ -93,13 +97,31 @@ data class RecitedLive(
     val heardNow: Boolean = false,
     val silent: Boolean = false,
     val someoneCame: Boolean = false,
+    val stage: List<OnStage> = emptyList(),
+    val seats: Int = LiveNumbers().stageSeats,
+    val requests: List<JoinRequest> = emptyList(),
     val returning: Boolean = false,
 ) {
+    /** Nobody can be accepted until somebody leaves the stage. */
+    val isFull: Boolean get() = stage.size >= seats
+
+    /** Someone but he is on the stage: the play of a break closes their microphones. */
+    val othersOnStage: Boolean get() = stage.any { !it.isReciter }
+
     val reciting: Boolean get() = phase == Phase.Reciting
 
     /** An ayah pressed does what it does: not while the phone is cut off, nor while nobody hears him. */
     val takesPresses: Boolean get() = !returning && !unheard
 }
+
+/** A person who asks to join the stage, by the name they chose (null for none), and how long they have waited. */
+data class JoinRequest(val id: PersonId, val name: String?, val picture: Int?, val minutes: Int)
+
+/** Where he is in a break: at the Mushaf's page (S4), or in the room with whoever is on the stage (S5). */
+enum class BreakPlace { Page, Room }
+
+/** The person of the stage he has pressed. [removing]: removing them was pressed, and is asked once more. */
+data class AboutPerson(val person: PersonId, val removing: Boolean = false)
 
 /** What the reciter's page is, by where his live stands. */
 sealed interface RecitePage {
@@ -180,6 +202,7 @@ sealed interface ReciteSaid {
  *
  * - [title] and [portion]: the live's title, and what it recites as it is in the Mushaf; null until each is read.
  * - [busy]: something he pressed is on its way to the service, and the same button takes no second press.
+ * - [place]: where he is in a break; while he recites it is the page. [about]: the person whose acts are open.
  * - [onThisNetwork]: the voice server is on the house's own Wi-Fi, so that the phone's leave to reach its devices is
  *   needed before a live begins, as the microphone's is.
  */
@@ -191,6 +214,8 @@ data class ReciteUiState(
     val sheet: LeavingSheet? = null,
     val busy: Boolean = false,
     val said: ReciteSaid? = null,
+    val place: BreakPlace = BreakPlace.Page,
+    val about: AboutPerson? = null,
     val onThisNetwork: Boolean = false,
 ) : UiState {
     val live: RecitedLive? get() = (page as? RecitePage.OnAir)?.live
@@ -238,6 +263,23 @@ sealed interface ReciteIntent : UiIntent {
 
     /** «اعرضها»: the listeners are shown the pressed ayah in the next break. */
     data object ShowIt : ReciteIntent
+
+    /** One of the break's places. */
+    data class GoTo(val place: BreakPlace) : ReciteIntent
+
+    /** «اقبل» and «ارفض», of a request to join the stage. */
+    data class Accept(val person: PersonId) : ReciteIntent
+    data class Decline(val person: PersonId) : ReciteIntent
+
+    /** A person of the stage is pressed, and let go. */
+    data class OpenPerson(val person: PersonId) : ReciteIntent
+    data object ClosePerson : ReciteIntent
+
+    /** What he may do about that person. Removing is asked once more ([AskRemove]) before it is done. */
+    data object Mute : ReciteIntent
+    data object TakeDown : ReciteIntent
+    data object AskRemove : ReciteIntent
+    data object Remove : ReciteIntent
 
     /** His own microphone's control: it closes what is open and opens what he closed, or what a break finds closed. */
     data object Microphone : ReciteIntent

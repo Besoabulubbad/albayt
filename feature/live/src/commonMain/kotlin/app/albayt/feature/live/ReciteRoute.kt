@@ -1,6 +1,7 @@
 package app.albayt.feature.live
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,6 +69,9 @@ fun ReciteRoute(
     val checks = microphone.allowed && (state.page as? RecitePage.Check)?.beginning == false
     val before = remember(viewModel, checks) { if (checks) viewModel.microphoneBefore else flowOf(null) }
         .collectAsStateWithLifecycle(null, minActiveState = Lifecycle.State.RESUMED)
+    val heard = viewModel.heard.collectAsStateWithLifecycle(VoicesHeard())
+    // Who speaks changes seldom and makes the room again; how loud they are is read where it is drawn.
+    val speaking by remember { derivedStateOf { heard.value.speaking } }
     val onAir = state.live != null
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -91,6 +95,7 @@ fun ReciteRoute(
         onIntent = viewModel::onIntent,
         level = { loudness.value },
         before = { before.value },
+        voices = remember(speaking) { RoomVoices(speaking) { heard.value.levels[it] ?: 0f } },
     )
 }
 

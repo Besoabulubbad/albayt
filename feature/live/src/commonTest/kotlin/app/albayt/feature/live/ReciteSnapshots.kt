@@ -6,6 +6,7 @@ import app.albayt.core.common.Problem
 import app.albayt.core.domain.PlaceInMushaf
 import app.albayt.core.domain.PortionInMushaf
 import app.albayt.core.live.EndReason
+import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.Portion
 import app.albayt.core.live.Refusal
@@ -88,6 +89,13 @@ internal val reciteSnapshots = listOf(
     // S4: the break, with the ayah the listeners are shown and with none; and its sound failing.
     SnapshotCase("recite_break", fullMatrix = true, screen = SnapshotScreen.Page) { Live(aBreak()) },
     SnapshotCase("recite_breakSpeaking") { Live(aBreak().copy(heard = Heard.Yes), voice = 0.6f) },
+    // S5: the room with its voices and its requests, a full stage, and he alone in it; and a person's acts.
+    SnapshotCase("recite_room", fullMatrix = true, screen = SnapshotScreen.Page) { Room(inTheRoom()) },
+    SnapshotCase("recite_roomFull", fullMatrix = true) { Room(aFullRoom()) },
+    SnapshotCase("recite_roomAlone") { Room(inTheRoom().copy(stage = listOf(ahmad), requests = emptyList())) },
+    SnapshotCase("recite_roomPerson", fullMatrix = true) { Room(inTheRoom(), AboutPerson(PersonId("sara"))) },
+    SnapshotCase("recite_roomRemove") { Room(inTheRoom(), AboutPerson(PersonId("sara"), removing = true)) },
+    SnapshotCase("recite_breakWaits") { Live(inTheRoom()) },
     SnapshotCase("recite_breakNoAyah") { Live(aBreak().copy(shown = null)) },
     SnapshotCase("recite_breakSoundFailed") { Live(aBreak().copy(heard = Heard.Failed(Problem.of(Cause.Lost)))) },
     SnapshotCase("recite_returnedInBreak") { Live(aBreak(), said = ReciteSaid.Returned(inBreak = true)) },
@@ -123,6 +131,9 @@ internal fun place(ayah: Int) = PlaceInMushaf(AyahKey(2, ayah), "البقرة", 
 
 internal val hizb3 = PortionInMushaf(Portion.Hizb(3), place(142), place(202))
 
+/** The reciter himself, who is on the stage for as long as the live runs. */
+private val ahmad = OnStage(PersonId("ahmad"), "أحمد", 12, micOpen = true, isReciter = true)
+
 internal fun reciting(heard: Heard = Heard.Yes) = RecitedLive(
     phase = Phase.Reciting,
     listeners = 1420,
@@ -140,6 +151,32 @@ internal fun aBreak() = RecitedLive(
     onAirFor = 42.minutes,
     heard = Heard.InBreak,
     shown = place(143),
+    stage = listOf(ahmad.copy(micOpen = false)),
+)
+
+private fun seat(id: String, name: String?, picture: Int? = null, open: Boolean = false) =
+    OnStage(PersonId(id), name, picture, open, isReciter = false)
+
+/** A break with four on the stage, one of whom speaks, and three who ask to join. */
+internal fun inTheRoom() = aBreak().copy(
+    heard = Heard.Yes,
+    stage = listOf(ahmad, seat("sara", "سارة", 25, open = true), seat("omar", "عمر"), seat("nour", "نور", 30)),
+    requests = listOf(
+        JoinRequest(PersonId("huda"), "هدى", null, minutes = 4),
+        JoinRequest(PersonId("zayd"), "زيد", 9, minutes = 1),
+        JoinRequest(PersonId("reem"), "ريم", null, minutes = 0),
+    ),
+)
+
+/** All nine, and a request that has to wait; one of them has chosen no name. */
+internal fun aFullRoom() = inTheRoom().copy(
+    stage = inTheRoom().stage + listOf(
+        seat("yusuf", "يوسف", 7),
+        seat("maryam", "مريم عبد الرحمن", 22),
+        seat("khalid", "خالد"),
+        seat("layla", "ليلى", 33),
+        seat("nameless", null),
+    ),
 )
 
 internal fun mushafOf(page: ScreenState<ReaderPage>) =
@@ -186,6 +223,19 @@ private fun Live(
 )
 
 @Composable
+private fun Room(live: RecitedLive, about: AboutPerson? = null) = Recite(
+    ReciteUiState(
+        title = "تلاوة الصباح والمساء",
+        portion = hizb3,
+        page = RecitePage.OnAir(live),
+        mushaf = mushafOf(ScreenState.Content(LiveSamples.page22)),
+        place = BreakPlace.Room,
+        about = about,
+    ),
+    voices = RoomVoices(setOf(PersonId("sara"))) { if (it.value == "sara") 0.7f else 0f },
+)
+
+@Composable
 private fun Page(page: RecitePage) = Recite(ReciteUiState("تلاوة الصباح والمساء", hizb3, page))
 
 @Composable
@@ -194,4 +244,14 @@ private fun Recite(
     leaves: PhoneLeaves = PhoneLeaves(PhoneLeave.Allowed),
     voice: Float = 0f,
     before: Float? = null,
-) = ReciteScreen(state, leaves, PhoneAsks({}, {}), {}, level = { voice }, before = { before }, still = true)
+    voices: RoomVoices = RoomVoices(),
+) = ReciteScreen(
+    state,
+    leaves,
+    PhoneAsks({}, {}),
+    {},
+    level = { voice },
+    before = { before },
+    voices = voices,
+    still = true,
+)

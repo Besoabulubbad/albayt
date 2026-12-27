@@ -24,6 +24,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
@@ -33,6 +34,7 @@ import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.live.EndReason
+import app.albayt.core.live.PersonId
 import app.albayt.core.live.Refusal
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.MushafLine
@@ -416,7 +418,7 @@ class ReciteScreenTest {
         show(live(aBreak()))
         see("مباشر ، استراحة", "البقرة ١٤٣ معروضة للمستمعين. اضغط آية أخرى لتعرضها.")
         see("التشغيل يكمل التلاوة ، ويفتح ميكروفونك من جديد")
-        gone("الغرفة", "الأسئلة", "المصحف", "الميكروفونات مغلقة أثناء التلاوة")
+        gone("الأسئلة", "الميكروفونات مغلقة أثناء التلاوة")
         press("أكمل التلاوة")
         assertEquals(listOf<ReciteIntent>(ReciteIntent.Resume), asked)
         state = live(aBreak().copy(shown = null))
@@ -507,6 +509,113 @@ class ReciteScreenTest {
         see("تعذّر فتح الصفحة.")
         press(RETRY)
         assertEquals(listOf<ReciteIntent>(ReciteIntent.RetryPage(22)), asked)
+    }
+
+    // ---- The room of a break (S5)
+
+    private fun room(live: RecitedLive, about: AboutPerson? = null, busy: Boolean = false) =
+        live(live).copy(place = BreakPlace.Room, about = about, busy = busy)
+
+    private fun place(words: String) = compose.onNode(
+        hasContentDescription(words) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab),
+    )
+
+    @Test
+    fun a_break_has_its_two_places_and_says_who_waits() {
+        show(live(inTheRoom().copy(heard = Heard.InBreak)))
+        assertEquals(true, place("المصحف").fetchSemanticsNode().config[SemanticsProperties.Selected])
+        val there = place("الغرفة ٤").fetchSemanticsNode().config
+        assertEquals("٤ على المنصة ، ٣ طلبات انضمام", there[SemanticsProperties.StateDescription])
+        place("الغرفة ٤").performClick()
+        assertEquals(listOf<ReciteIntent>(ReciteIntent.GoTo(BreakPlace.Room)), asked)
+        see("التشغيل يكمل التلاوة ، ويفتح ميكروفونك ، ويغلق ميكروفونات غيرك")
+        // While he recites there is no other place, and with nobody else on the stage nothing of theirs is closed.
+        state = live(reciting())
+        compose.waitForIdle()
+        gone("المصحف", "الغرفة ٤")
+        state = live(aBreak())
+        compose.waitForIdle()
+        see("التشغيل يكمل التلاوة ، ويفتح ميكروفونك من جديد")
+    }
+
+    @Test
+    fun the_room_has_everyone_on_the_stage_and_each_request_with_its_two_answers() {
+        show(room(inTheRoom()))
+        see("على المنصة", "٤ من ٩", "طلبات الانضمام", "٣", "منذ ٤ دقائق", "منذ دقيقة", "الآن")
+        // A person is heard by a screen reader with the microphone as their state, and is a button but for himself.
+        val sara = compose.onNode(hasContentDescription("سارة") and button)
+        assertEquals("الميكروفون مفتوح", sara.fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+        compose.onAllNodes(hasContentDescription("أحمد ، قارئ") and button).assertCountEquals(0)
+        see("أحمد ، قارئ")
+        // Whose request an answer is for is said with it, after a colon: a name stands in no case.
+        press("اقبل الطلب: ⁨هدى⁩")
+        press("ارفض الطلب: ⁨زيد⁩")
+        sara.performClick()
+        assertEquals(
+            listOf(
+                ReciteIntent.Accept(PersonId("huda")),
+                ReciteIntent.Decline(PersonId("zayd")),
+                ReciteIntent.OpenPerson(PersonId("sara")),
+            ),
+            asked,
+        )
+        // The chat and the questions are not built: nothing speaks of them.
+        gone("المحادثة مفتوحة للجميع", "اكتب للجميع", "الأسئلة")
+    }
+
+    @Test
+    fun a_full_stage_and_an_answer_on_its_way_take_no_press() {
+        show(room(inTheRoom().copy(seats = 4)))
+        see("المنصة ممتلئة. أنزِل أحدًا لتقبل طلبًا.")
+        compose.onNode(hasContentDescription("اقبل الطلب: ⁨هدى⁩") and button).assertIsNotEnabled()
+        press("ارفض الطلب: ⁨هدى⁩")
+        assertEquals(1, asked.size, "a request may be declined all the same")
+        state = room(inTheRoom(), busy = true)
+        compose.waitForIdle()
+        gone("المنصة ممتلئة. أنزِل أحدًا لتقبل طلبًا.")
+        compose.onNode(hasContentDescription("ارفض الطلب: ⁨هدى⁩") and button).assertIsNotEnabled()
+        state = room(inTheRoom().copy(requests = emptyList()))
+        compose.waitForIdle()
+        see("لا طلبات انضمام الآن", "تظهر هنا طلبات الحديث معك في الاستراحة.")
+    }
+
+    @Test
+    fun a_person_has_three_acts_and_removing_is_asked_once_more() {
+        show(room(inTheRoom(), about = AboutPerson(PersonId("sara"))))
+        listOf("اكتم الميكروفون", "أنزِل عن المنصة", "أخرِج من البث").forEach { act ->
+            compose.onNode(hasText(act)).performClick()
+        }
+        val threeActs = listOf(ReciteIntent.Mute, ReciteIntent.TakeDown, ReciteIntent.AskRemove)
+        assertEquals(threeActs, asked.toList<ReciteIntent>())
+        // A microphone that is closed is not muted.
+        state = room(inTheRoom(), about = AboutPerson(PersonId("nour")))
+        compose.waitForIdle()
+        gone("اكتم الميكروفون")
+        asked.clear()
+        state = room(inTheRoom(), about = AboutPerson(PersonId("nour"), removing = true))
+        compose.waitForIdle()
+        see("إخراج من البث؟")
+        press("تراجع")
+        press("أخرِج")
+        assertEquals(listOf(ReciteIntent.ClosePerson, ReciteIntent.Remove), asked.toList<ReciteIntent>())
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h568dp-xhdpi")
+    fun at_the_largest_text_on_the_narrowest_phone_the_rooms_controls_can_all_be_reached() {
+        show(room(inTheRoom()), textScale = 2f)
+        listOf("المصحف", "الغرفة ٤").forEach { words ->
+            val at = place(words).getBoundsInRoot()
+            assertTrue(at.left >= 0.dp && at.right <= 320.dp && at.bottom - at.top >= 40.dp, "«$words»: $at")
+        }
+        val accept = compose.onNode(hasContentDescription("اقبل الطلب: ⁨هدى⁩") and button)
+        accept.performScrollTo()
+        val at = accept.getBoundsInRoot()
+        assertTrue(at.left >= 0.dp && at.right <= 320.dp, "$at")
+        val touched = with(compose.density) { accept.fetchSemanticsNode().touchBoundsInRoot.height.toDp() }
+        assertTrue(touched >= 47.9.dp, "a whole target: $touched")
+        accept.performClick()
+        assertEquals(listOf<ReciteIntent>(ReciteIntent.Accept(PersonId("huda"))), asked)
     }
 
     // ---- Sizes
