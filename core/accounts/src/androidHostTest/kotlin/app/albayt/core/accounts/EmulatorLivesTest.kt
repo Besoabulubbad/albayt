@@ -86,7 +86,11 @@ class EmulatorLivesTest {
         return There(phone, hears)
     }
 
-    private suspend fun There.did(live: LiveId, ask: Ask) = assertEquals(Answer.Done(Unit), lives.ask(live, ask), "$ask")
+    private suspend fun There.did(live: LiveId, ask: Ask) = assertEquals(
+        Answer.Done(Unit),
+        lives.ask(live, ask),
+        "$ask",
+    )
 
     /** Waits on this Mac's own clock, not the test's, until the phone shows [what]; how long it took. */
     private suspend fun There.shows(what: String, within: Duration = 20.seconds, so: (LiveLink) -> Boolean): Duration {
@@ -100,7 +104,9 @@ class EmulatorLivesTest {
         shows(what) { link -> link is LiveLink.In && so(link.seen.view) }
 
     @Test
-    fun a_live_is_begun_followed_and_ended_with_the_rooms_word_alone_between_the_phones() = runTest(timeout = 5.minutes) {
+    fun a_live_is_begun_followed_and_ended_with_the_rooms_word_alone_between_the_phones() = runTest(
+        timeout = 5.minutes,
+    ) {
         assumeTrue("asked for with -PaccountsEmulator=true", emulatorsAsked())
         val house = EmulatorHouse(quiet)
         val reciter = house.there("أحمد", Role.Reciter)
@@ -137,7 +143,9 @@ class EmulatorLivesTest {
         listener.did(live, StageAsk.OpenMic)
         reciter.did(live, StateAsk.Resume)
         assertEquals(listOf("GiveLeave", "TakeLeave"), house.mac.orders.map { it.kind }.filter { "Leave" in it })
-        listener.showsLive("the recitation") { it.phase == Phase.Reciting && it.stage.count { seat -> seat.micOpen } == 1 }
+        listener.showsLive(
+            "the recitation",
+        ) { it.phase == Phase.Reciting && it.stage.count { seat -> seat.micOpen } == 1 }
 
         reciter.did(live, StateAsk.End())
         listener.showsLive("the end") { it.phase == Phase.Ended }

@@ -73,7 +73,10 @@ class VoiceFollowsTest {
     fun `a person removed from the live is put out of its room whether or not they spoke`() {
         val listener = Kind.Listener.asker
         val out = onBreak.go(moderator, StageAsk.Remove(listener.id))
-        assertEquals(listOf(of(VoiceOrderKind.Remove, listener.id)), (onBreak to out).with(setOf(reciter.id, other.id)).needs)
+        assertEquals(
+            listOf(of(VoiceOrderKind.Remove, listener.id)),
+            (onBreak to out).with(setOf(reciter.id, other.id)).needs,
+        )
         val both = onBreak.go(moderator, StageAsk.Remove(other.id))
         val said = (onBreak to both).with(setOf(reciter.id, other.id))
         assertEquals(listOf(of(VoiceOrderKind.Remove, other.id)), said.needs)

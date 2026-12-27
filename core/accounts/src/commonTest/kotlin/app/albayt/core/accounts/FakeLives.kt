@@ -70,7 +70,7 @@ internal class FakeLives {
 
     private fun JsonObject.text(field: String): String = (getValue(field) as JsonPrimitive).content
 
-    @Suppress("CyclomaticComplexMethod", "ReturnCount") // the function's own asks, one each
+    @Suppress("CyclomaticComplexMethod", "ReturnCount", "LongMethod") // the function's own asks, one each
     fun ask(by: Holder, asked: JsonObject, now: Long, face: (String) -> Pair<String?, Int?>): Asked {
         asks += asked
         failing?.let { return it }
@@ -218,7 +218,9 @@ internal class FakeLives {
             putJsonArray("told") {
                 told[live.id.value].orEmpty()
                     .filter { (number, tell) -> number > since && live.hears(tell.to, by.id) }
-                    .forEach { (number, tell) -> add(JsonObject(tell.what.asTree().asJson() + ("n" to JsonPrimitive(number)))) }
+                    .forEach { (number, tell) -> add(
+                        JsonObject(tell.what.asTree().asJson() + ("n" to JsonPrimitive(number))),
+                    ) }
             }
             put("every", every)
             put("apartEvery", apart)

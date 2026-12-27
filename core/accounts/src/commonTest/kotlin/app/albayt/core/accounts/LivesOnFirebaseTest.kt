@@ -135,7 +135,11 @@ class LivesOnFirebaseTest {
         return Phone(accounts, sound)
     }
 
-    private suspend fun Phone.did(live: LiveId, ask: Ask) = assertEquals(Answer.Done(Unit), lives.ask(live, ask), "$ask")
+    private suspend fun Phone.did(live: LiveId, ask: Ask) = assertEquals(
+        Answer.Done(Unit),
+        lives.ask(live, ask),
+        "$ask",
+    )
 
     /** A live [reciter] set to begin now, and began. */
     private suspend fun begun(reciter: Phone): LiveId {
@@ -584,7 +588,11 @@ class LivesOnFirebaseTest {
         assertTrue(phone.view.messages.isEmpty())
         assertEquals(listOf(other.me), phone.accounts.account.state.value.blocked.map { it.id })
         phone.accounts.refresh()
-        assertEquals(listOf(other.me), phone.accounts.account.state.value.blocked.map { it.id }, "as the service has it")
+        assertEquals(
+            listOf(other.me),
+            phone.accounts.account.state.value.blocked.map { it.id },
+            "as the service has it",
+        )
         assertEquals(Answer.Done(Unit), phone.accounts.account.unblock(other.me))
         assertTrue(phone.accounts.account.state.value.blocked.isEmpty())
         assertEquals(1, phone.view.messages.size, "their words are sent again")

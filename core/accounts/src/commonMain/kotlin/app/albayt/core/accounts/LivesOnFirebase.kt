@@ -230,46 +230,46 @@ internal class LivesOnFirebase(
     private suspend fun asked(live: LiveId, what: Ask, again: Boolean): Answer<Unit, Refusal> {
         val order = nextAsk()
         return when (val said = send(live, what)) {
-            is Asked.Done -> {
-                val got = read(said.given)
-                if (got == null) {
-                    Answer.Failed(Cause.Unexpected)
-                } else {
-                    if (what is ChatAsk.Block) blocked(what.person)
-                    // A live that was left is followed no more: only its card is told what it became.
-                    if (what == PresenceAsk.Leave) {
-                        (got as? Got.Cut)?.let { news.seen(it.seen.view) }
-                    } else {
-                        take(live, got, order)
-                    }
-                    Answer.Done(Unit)
-                }
+            is Asked.Done -> granted(live, what, said.given, order)
+            is Asked.Refused -> {
+                val why = Refusal.entries.firstOrNull { it.name == said.why }
+                if (why == null) Answer.Failed(Cause.Unexpected) else refused(live, what, why, again)
             }
-            is Asked.Refused -> refused(live, what, said.why, again)
             is Asked.Unknown -> Answer.Refused(Refusal.NeedsAccount).also { ended() }
             is Asked.Failed -> Answer.Failed(said.cause)
         }
     }
 
-    private suspend fun refused(live: LiveId, what: Ask, word: String, again: Boolean): Answer<Unit, Refusal> {
-        val why = Refusal.entries.firstOrNull { it.name == word } ?: return Answer.Failed(Cause.Unexpected)
+    private suspend fun granted(live: LiveId, what: Ask, given: JsonObject, order: Long): Answer<Unit, Refusal> {
+        val got = read(given) ?: return Answer.Failed(Cause.Unexpected)
+        if (what is ChatAsk.Block) blocked(what.person)
+        // A live that was left is followed no more: only its card is told what it became.
+        if (what == PresenceAsk.Leave) (got as? Got.Cut)?.let { news.seen(it.seen.view) } else take(live, got, order)
+        return Answer.Done(Unit)
+    }
+
+    /** What the rules refused, once what a phone can mend by itself is mended; the state then says it first. */
+    private suspend fun refused(live: LiveId, what: Ask, why: Refusal, again: Boolean): Answer<Unit, Refusal> {
         val mine = following?.takeIf { it.live == live }
         val coming = what is PresenceAsk.Enter || what == StateAsk.Begin
-        when {
-            what == PresenceAsk.Leave -> Unit
+        return when {
+            what == PresenceAsk.Leave -> null
             // It was granted before and its answer was lost on the way: the phone is in the live, and is shown it.
-            why == Refusal.AlreadySo && coming && mine == null -> if (lookIn(live)) return Answer.Done(Unit)
-            // The service let this phone go while it was not heard from. It enters as it was, and asks again.
-            why == Refusal.NotInTheLive && mine != null && again ->
-                if (asked(live, PresenceAsk.Enter(mine.way), again = false) is Answer.Done) {
-                    return asked(live, what, again = false)
-                }
-            // The state says it before the answer does.
-            why == Refusal.LiveEnded || why == Refusal.Removed -> mine?.let { look(it) }
-            else -> stirred.value += 1
-        }
-        return Answer.Refused(why)
+            why == Refusal.AlreadySo && coming && mine == null -> Answer.Done(Unit).takeIf { lookIn(live) }
+            why == Refusal.NotInTheLive && mine != null && again -> backIn(mine, what)
+            else -> {
+                if (why == Refusal.LiveEnded || why == Refusal.Removed) mine?.let { look(it) } else stirred.value += 1
+                null
+            }
+        } ?: Answer.Refused(why)
     }
+
+    /** The service let this phone go while it was not heard from: it enters as it was, and [what] is asked again. */
+    private suspend fun backIn(mine: Following, what: Ask): Answer<Unit, Refusal>? =
+        when (asked(mine.live, PresenceAsk.Enter(mine.way), again = false)) {
+            is Answer.Done -> asked(mine.live, what, again = false)
+            else -> null
+        }
 
     private fun blocked(person: PersonId) {
         news.blocked(following?.held?.faces?.get(person) ?: Face(person, name = null, picture = null))
@@ -323,13 +323,7 @@ internal class LivesOnFirebase(
                 is Got.Same -> mine.held
             }
         }
-        if (got is Got.Cut) {
-            mine.every = got.every
-            mine.apartEvery = got.apart
-            got.seen.view.me.way?.let { mine.way = it }
-            got.told.filter { (number, _) -> number > mine.told }.forEach { (_, notice) -> toldHere.tryEmit(notice) }
-            mine.told = maxOf(mine.told, got.told.maxOfOrNull { it.first } ?: 0)
-        }
+        if (got is Got.Cut) sent(mine, got)
         val now = mine.held.view
         shown.value = LiveLink.In(mine.held)
         // That it is over is all the service says of a live that is over: the notice of it is said here.
@@ -337,6 +331,15 @@ internal class LivesOnFirebase(
             toldHere.tryEmit(Notice.Ended(now.endReason ?: EndReason.ReciterAway, chatKept = false))
         }
         return now.takeIf { newer }
+    }
+
+    /** What came with a cut beside the live itself: how often to ask, and what was told, each once. */
+    private fun sent(mine: Following, got: Got.Cut) {
+        mine.every = got.every
+        mine.apartEvery = got.apart
+        got.seen.view.me.way?.let { mine.way = it }
+        got.told.filter { (number, _) -> number > mine.told }.forEach { (_, notice) -> toldHere.tryEmit(notice) }
+        mine.told = maxOf(mine.told, got.told.maxOfOrNull { it.first } ?: 0)
     }
 
     /** This phone follows nothing any more, and says [link]. */
@@ -362,21 +365,25 @@ internal class LivesOnFirebase(
 
     /** Waits until the room's word says there is something newer, or this phone is due to be heard from. */
     private suspend fun untilDue(mine: Following) {
-        while (true) {
+        var due = false
+        while (!due) {
             val inRoom = voice.value.roomOf(mine.live) != null
-            val period = when {
-                mine.missed == 1 -> AT_ONCE
-                mine.missed > 1 -> RETRY
-                else -> if (inRoom) mine.every else mine.apartEvery
+            val left = periodOf(mine, inRoom) - mine.lookedAt.elapsedNow()
+            due = when {
+                left <= Duration.ZERO -> true
+                // While the service is not reached, the room's word cannot be asked about any sooner.
+                mine.missed > 0 -> true.also { delay(left) }
+                else -> withTimeoutOrNull(left) { changeOf(mine, inRoom) } ?: true
             }
-            val left = period - mine.lookedAt.elapsedNow()
-            if (left <= Duration.ZERO) return
-            // While the service is not reached, the room's word cannot be asked about any sooner.
-            if (mine.missed > 0) return delay(left)
-            val newer = withTimeoutOrNull(left) { changeOf(mine, inRoom) } ?: return
-            // One asking for each change, and two a second at most when they come faster.
-            if (newer) return delay((BETWEEN - mine.lookedAt.elapsedNow()).coerceAtLeast(Duration.ZERO))
         }
+        // One asking for each change, and two a second at most when they come faster.
+        delay((BETWEEN - mine.lookedAt.elapsedNow()).coerceAtLeast(Duration.ZERO))
+    }
+
+    private fun periodOf(mine: Following, inRoom: Boolean): Duration = when {
+        mine.missed == 1 -> AT_ONCE
+        mine.missed > 1 -> RETRY
+        else -> if (inRoom) mine.every else mine.apartEvery
     }
 
     /**

@@ -151,6 +151,7 @@ internal class Wire(client: HttpClient, private val now: () -> Long) : Functions
 }
 
 /** One phone: Firebase's own library with a store of its own, the made-up sheet, and what the phone keeps. */
+@Suppress("LongParameterList") // what a phone of the house is given, most of it by one test alone
 internal class EmulatorPhone(
     private val house: EmulatorHouse,
     val name: String,
