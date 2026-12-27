@@ -1,5 +1,5 @@
 /**
- * `voicePass`: the pass into the voice server, its shape only (ADR 0054; part 4, step 6). Who is given one is the
+ * `voicePass`: the pass into the voice server (ADR 0054, ADR 0059). Who is given one is the
  * rules' `voiceRefusal`. The pass is a LiveKit token: a JWT signed with the voice server's secret, for one room, one
  * person and ten minutes. It is made with Node's own `crypto`; no library of the voice server is here.
  */
