@@ -1,6 +1,8 @@
 package app.albayt.core.designsystem.component
 
+import android.graphics.Insets
 import android.view.View
+import android.view.WindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,9 +26,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.core.graphics.Insets
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import app.albayt.core.designsystem.AppTheme
 import org.junit.Rule
 import org.junit.Test
@@ -109,6 +108,26 @@ class KeyboardRoomTest {
         assertEquals(SCREEN, scrimsHeight(), HAIR, "and so is the scrim")
     }
 
+    /**
+     * As the city's sheet: its list scrolls by itself, so its field is first composed while the sheet is being
+     * measured, when whatever the sheet read of itself for that measure has been read.
+     */
+    @Test
+    fun a_field_first_composed_as_its_sheet_is_measured_lifts_the_sheet_too() {
+        show {
+            Page {}
+            ModalSheet(open, {}, scrolls = false) {
+                NameField("", {}, FIELD)
+                BasicText(KEEP)
+            }
+        }
+        val low = bottom(KEEP)
+        keyboard(HALF_UP)
+        assertEquals(low - HALF_UP, bottom(KEEP), HAIR)
+        keyboard(UP)
+        assertEquals(low - UP, bottom(KEEP), HAIR)
+    }
+
     @Test
     fun a_sheet_with_no_field_stays_at_the_foot_of_its_page() {
         show {
@@ -141,8 +160,11 @@ class KeyboardRoomTest {
         compose.onNode(hasSetTextAction()).performClick()
         compose.onNode(hasSetTextAction()).assertIsFocused()
         compose.mainClock.autoAdvance = false
-        open = false
-        repeat(2) { compose.mainClock.advanceTimeByFrame() }
+        compose.runOnUiThread { open = false }
+        repeat(A_FEW_FRAMES) {
+            compose.mainClock.advanceTimeByFrame()
+            compose.waitForIdle()
+        }
         // It is still on its way out, and its keyboard with it.
         compose.onNode(hasSetTextAction()).assertIsNotFocused()
     }
@@ -162,11 +184,11 @@ class KeyboardRoomTest {
     private fun keyboard(height: Float) {
         compose.runOnUiThread {
             val pixels = (height * view.resources.displayMetrics.density).roundToInt()
-            val insets = WindowInsetsCompat.Builder()
-                .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, pixels))
-                .setVisible(WindowInsetsCompat.Type.ime(), height > 0f)
+            val insets = WindowInsets.Builder()
+                .setInsets(WindowInsets.Type.ime(), Insets.of(0, 0, 0, pixels))
+                .setVisible(WindowInsets.Type.ime(), height > 0f)
                 .build()
-            ViewCompat.dispatchApplyWindowInsets(view.rootView.findViewById(android.R.id.content), insets)
+            view.rootView.findViewById<View>(android.R.id.content).dispatchApplyWindowInsets(insets)
         }
         compose.waitForIdle()
     }
@@ -177,8 +199,8 @@ class KeyboardRoomTest {
 
     /** The scrim is the one thing to press that says nothing. */
     private fun scrimsHeight(): Float {
-        val scrim = compose.onNode(hasClickAction() and SemanticsMatcher.keyNotDefined(SemanticsProperties.Text) and !hasSetTextAction())
-        val seen = scrim.getBoundsInRoot()
+        val quiet = SemanticsMatcher.keyNotDefined(SemanticsProperties.Text) and !hasSetTextAction()
+        val seen = compose.onNode(hasClickAction() and quiet).getBoundsInRoot()
         assertTrue(seen.top.value <= HAIR)
         return seen.bottom.value.coerceAtMost(compose.onRoot().getBoundsInRoot().bottom.value)
     }
@@ -191,5 +213,8 @@ class KeyboardRoomTest {
         const val UP = 320f
         const val HALF_UP = 140f
         const val HAIR = 0.5f
+
+        /** Far fewer than the fifteen a sheet takes to leave. */
+        const val A_FEW_FRAMES = 3
     }
 }

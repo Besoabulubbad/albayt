@@ -74,7 +74,7 @@ Built 25 December 2026 (stage 3, version 5 of [its map](../stage-3-map.md)). The
   - **The field,** of several lines, under them: the board's tall field (A5). It grows with what is typed.
   - The ayahs and the field are one scrolled page: a long run scrolls, and the field follows it.
   - **On a place with no note yet the field is in use,** with the keyboard up, as soon as the page shows, and is brought into sight under ayahs longer than the screen. A note that is there is shown at rest; a press in the field goes on writing, from its end.
-  - **The keyboard.** The page ends above it, as every page does, and the field in use stays in sight when the room shrinks around it.
+  - **The keyboard.** The page ends above it, as every page that is written on does ([shell.md](shell.md), "The keyboard"), and the field in use stays in sight when the room shrinks around it.
 - **Kept as typed.** There is no save button.
   - What is typed is on the phone **half a second after its key.** A key that comes while a keeping waits is kept with it, so typing on without a pause is never left unkept.
   - It is kept **at once when the app leaves the front,** since a phone may end an app it no longer shows; and **when the page is closed,** whichever way.

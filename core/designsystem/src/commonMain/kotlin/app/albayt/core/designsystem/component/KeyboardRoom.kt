@@ -15,8 +15,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
 
 /**
  * What may be written on: a page, which the app's shell puts in one of these, or a sheet, which is one by itself
@@ -43,13 +41,16 @@ fun KeyboardRoom(
 ) {
     val room = remember { WrittenRoom() }
     val keyboard = WindowInsets.ime
-    val kept = remember(room, keyboard) { WhileWrittenOn(room, keyboard) }
+    // Asked here and not as the room is laid out: a field in a list, or in a sheet, is first composed while the room
+    // around it is being laid out, and what that layout has read already is not read again for it. The keyboard's own
+    // height is read in the layout alone, so nothing is composed anew as it moves.
+    val kept = if (room.fields > 0) keyboard else NoKeyboard
     CompositionLocalProvider(LocalWrittenRoom provides room) {
         Box(modifier.windowInsetsPadding(kept), contentAlignment, content = content)
     }
 }
 
-/** Said by a field where it stands: the page or the sheet around it is written on, for as long as the field is there. */
+/** Said by a field where it stands: the page or the sheet around it is written on, as long as the field is there. */
 @Composable
 internal fun IsWrittenOn() {
     val room = LocalWrittenRoom.current ?: return
@@ -66,10 +67,5 @@ private class WrittenRoom {
 
 private val LocalWrittenRoom = staticCompositionLocalOf<WrittenRoom?> { null }
 
-/** The [keyboard]'s room while [room] holds a field, and nothing otherwise. Read as it is laid out, never composed. */
-private class WhileWrittenOn(private val room: WrittenRoom, private val keyboard: WindowInsets) : WindowInsets {
-    override fun getLeft(density: Density, layoutDirection: LayoutDirection): Int = 0
-    override fun getTop(density: Density): Int = 0
-    override fun getRight(density: Density, layoutDirection: LayoutDirection): Int = 0
-    override fun getBottom(density: Density): Int = if (room.fields > 0) keyboard.getBottom(density) else 0
-}
+/** What a room that is not written on keeps clear of. */
+private val NoKeyboard = WindowInsets()

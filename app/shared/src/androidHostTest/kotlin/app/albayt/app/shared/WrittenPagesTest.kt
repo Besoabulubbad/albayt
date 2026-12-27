@@ -216,10 +216,12 @@ class WrittenPagesTest {
         repeat(FRAMES) { compose.mainClock.advanceTimeByFrame() }
         compose.waitForIdle()
         val room = roomAbove()
-        val used = compose.onAllNodes(isFocused() and hasSetTextAction()).onLast().fetchSemanticsNode().boundsInRoot
+        val used = compose.onAllNodes(isFocused() and hasSetTextAction()).onLast().fetchSemanticsNode()
+        val seen = used.boundsInRoot
+        val enough = minOf(used.size.height.toFloat(), A_FINGER * density())
         assertTrue(
-            used.bottom <= room.bottom + HAIR && used.top >= room.top - HAIR && used.height >= A_FINGER * density(),
-            "«$name» is in sight at $used, in $room",
+            seen.bottom <= room.bottom + HAIR && seen.top >= room.top - HAIR && seen.height >= enough - HAIR,
+            "«$name» is in sight at $seen of ${used.size}, in $room",
         )
         inSight.forEach { assertWhole(it, room, scrolled = false) }
         reached.forEach { assertWhole(it, room, scrolled = true) }

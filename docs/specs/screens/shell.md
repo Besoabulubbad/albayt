@@ -85,6 +85,44 @@ Built 24 December 2026. The owner, that day: "our motion in app was designed bef
 
 **Not known until it is measured on a phone:** whether a frame is dropped. The developer's machine draws nothing: what the two pages cost the graphics processor while each fades in a layer of its own, and what the arriving page's first drawing costs when it becomes visible, are in none of the numbers above. On a real phone, in the middle of the range, with the release build: the same seven arrivals, twenty times each, read from the phone's own frame times, and which frame of a change is late (the one the page is composed in, the first one it is seen in, or the one the page that left is taken down in).
 
+### The keyboard
+
+Mended 27 December 2026. The owner, on his phones that day: "I found the shrinking problem while moving between screens in quran search. the keyboard squeeze it. if it's not open it's so smooth."
+
+- **What it was.** The shell kept every page on the screen above the keyboard, whether it was written on or not. A result pressed with the keyboard up opened the Mushaf's page in the room the keyboard left, drew it small, held it so through the whole change of pages, and let it jump to its size as the keyboard closed. The keyboard did not even begin to close until the change was over, because the search, with its field in use, was still on the screen. The other way it was the same: a page left for the search was squeezed as the field took the keyboard.
+- **Only what is written on ends above the keyboard:** a page with a field in it, or a sheet with a field in it. It ends where the keyboard stands at each moment, so the field in use and the button that keeps what is written stay in sight.
+- **Every other page has its whole room at once,** whatever the keyboard does: going, coming back, and while two pages are on the screen together. The keyboard opens and closes over it.
+- **A sheet that is written on stands on the keyboard by itself.** The page under it stays as it is: the Mushaf's page is no longer fitted again behind «مجموعة جديدة», nor the Moon's page behind «مدينتك». The scrim stays whole.
+- **No page says which it is; its field does.** Each field of the design system tells the page or the sheet around it (`KeyboardRoom`). So a page newly made with a field ends above the keyboard with nobody remembering to ask for it. `:tooling:konsist` holds that a field is drawn only in the design system, and that each one says it.
+- **A page that is left puts its keyboard away at once,** in the moment another place comes on the screen, and does not leave it to the next page to close. A sheet does the same as it closes.
+- **Coming back to a page with a field does not bring the keyboard up.** The search shows its results, where they were left; a press in the field goes on writing. The search takes the keyboard once, when it is opened.
+- **The dock** stands on the keyboard while the keyboard is up, as before, and takes no more of the pages' room than it does without it. The shell's own line for a failure stands above the keyboard too.
+
+**Every page and sheet that is written on** (27 December 2026)
+
+| Where | What is written | What stands with it |
+|---|---|---|
+| The search | What is searched for, and in «بحث متقدم» the words to leave out | «اعرض …», at the page's foot |
+| A note's page | The note | Nothing: it is kept as it is typed |
+| «بث جديد», and the page of a live its person set | The live's title | Its button, reached by scrolling |
+| «طلبك أن تتلو» | The four answers; once it is sent, the conversation | «أرسل الطلب»; «أرسل» |
+| A request, for those who answer it | The conversation; in its sheet, the sentence of a no | «أرسل»; «اعتذر» over «تراجع» |
+| «الحسابات» and «الأدوار» | Who is looked for | The people found, under it |
+| «سطر الإعلان» | The line | «احفظ», once it is changed |
+| The sheet of a subject | Its name and its line | «احفظ» |
+| The sheet of the name people see | The name | «تابع», or «احفظ» |
+| The sheets of a collection's name: in the reader, on «المرجعيات», on its own page | The name | «أضف», or «احفظ» |
+| The sheet «مدينتك» | The city looked for | The cities found, under it |
+
+**Checked by**
+
+- `KeyboardNeverSqueezesTest`, in the real shell over the real Quran, one frame at a time, with a keyboard slower than any phone's (it stands through the whole change and then closes): every word of the Mushaf's page is in the same box, from the first frame it is laid out in, as with no keyboard; on the way back too, and while a search opened from the page takes the keyboard. The live's check, a page of another feature with a button at its foot, the same.
+- `WrittenPagesTest`: every row of the table above, in the real shell, on a phone of 320 by 568 at 200% text with a keyboard of 253: the field in use is in sight above the keyboard, a sheet's button whole with no scrolling, a page's button whole once scrolled to, and the Mushaf's page under its sheet as it was.
+- `KeyboardRoomTest`, on the pieces alone.
+- **On the emulator, before** (main as it stood just after 0.19.1; Android 17, 1080 by 2424; a screen recording read frame by frame): البقرة ٢٥٥ opened from the search with the keyboard up. How tall the lit ayah stood on the screen, whose own height is 756 pixels: 428 for the first 14 frames (0.39 s), the whole change of pages and more; then 444, 744 and 756 as the keyboard went. The page had its size 0.62 s after it was first seen. In those 14 frames the keyboard had not moved.
+
+**Not looked at:** the iPhone. The code is the same; its keyboard was not tried.
+
 ### Every shape of screen: the column, the phone on its side, sheets (Z1, Z5, Z6)
 
 Built 24 December 2026, on what the app has today. The rules are the design's (the answers file, "Sizes"); these are the decisions on top of them. Their numbers are the token file's: `size.columnMaxWidth` and `size.sheetMaxWidth` (560), `size.shortHeightBelow` (480), `share.sheetMaxHeight` (nine tenths).
@@ -99,7 +137,7 @@ Built 24 December 2026, on what the app has today. The rules are the design's (t
 
 **A short screen: under 480 dp of height**
 
-- **The height that counts is the room a page has:** under the status bar, over the dock and over the keyboard. So a phone upright with its keyboard open is short too, as the design says.
+- **The height that counts is the room a page has:** under the status bar, over the dock and, where it is written on, over the keyboard ("The keyboard", above). So a phone upright with its keyboard open is short too, as the design says.
 - **The main page puts قُرآن beside ذِكر (Z1, for the page of two places; 25 December 2026):** the square at the start in its own size, 164 by 164; the row 12 from it, as high as a row is anywhere (72 at least), in the middle of the square's height; 6 under the head. Neither is stretched to the other: the board's Z1 has three rows that share the height of a square 190 wide, and one row as tall as that would be a second square (design-requests.md, "The main page of two places"). With the head, all of it fits a phone on its side without scrolling. Nothing else is rearranged.
 - **It needs width as well as shortness:** the square stands beside its row only where the row keeps at least the width a 320 dp phone gives it, which is from 496 dp. A room that is short and narrow (a small split window) keeps the upright layout and scrolls.
 - **At large text the square stays beside its row** on a short screen; it does not lie down as a row there. It is 164 at least and grows to what its name needs, so a name is never cut.
