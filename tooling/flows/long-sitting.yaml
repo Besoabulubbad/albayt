@@ -1,0 +1,68 @@
+# A long sitting: ten pages read, a search from the page, its results scrolled to their end (they are drawn in the
+# fonts of some sixty pages), one opened, and back to the pages that were read. In every version from 0.13.0 to 0.18.0
+# those pages then came out in letters of no verse (the owner met it; reproduced with these steps on 27 December 2026).
+#
+# IT TAKES PICTURES, AND WHOEVER RUNS IT LOOKS AT THEM: no step here can tell a page of the Quran from other letters.
+# It needs a phone whose page fonts are downloaded (open قُرآن and wait some two minutes), so it is tagged `by-eye` and
+# is run by its name before a version is offered: tooling/flows/run.sh long-sitting.
+appId: app.albayt
+tags:
+  - developer
+  - by-eye
+---
+- launchApp:
+    stopApp: true
+- tapOn: "قُرآن"
+- tapOn: "البقرة"
+- waitForAnimationToEnd
+- repeat:
+    times: 10
+    commands:
+      - swipe:
+          start: "20%, 60%"
+          end: "85%, 60%"
+          duration: 150
+- waitForAnimationToEnd
+- takeScreenshot: shots/long-sitting-1-ten-pages-on
+- tapOn:
+    point: "50%, 50%"
+- tapOn: "ابحث.*"
+- inputText: "رحمة"
+- hideKeyboard
+- waitForAnimationToEnd
+- repeat:
+    times: 24
+    commands:
+      - swipe:
+          start: "50%, 80%"
+          end: "50%, 20%"
+          duration: 250
+- waitForAnimationToEnd
+- takeScreenshot: shots/long-sitting-2-results-far-down
+- tapOn:
+    point: "50%, 45%"
+- waitForAnimationToEnd
+- takeScreenshot: shots/long-sitting-3-jumped-to-a-verse
+- back
+- waitForAnimationToEnd
+- back
+- waitForAnimationToEnd
+- takeScreenshot: shots/long-sitting-4-back-where-he-read
+- repeat:
+    times: 5
+    commands:
+      - swipe:
+          start: "85%, 60%"
+          end: "20%, 60%"
+          duration: 150
+- waitForAnimationToEnd
+- takeScreenshot: shots/long-sitting-5-five-pages-earlier
+- repeat:
+    times: 5
+    commands:
+      - swipe:
+          start: "85%, 60%"
+          end: "20%, 60%"
+          duration: 150
+- waitForAnimationToEnd
+- takeScreenshot: shots/long-sitting-6-ten-pages-earlier
