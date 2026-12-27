@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -437,10 +438,12 @@ private fun ColumnScope.OnAir(
         listeners = listenersFact(live, format),
         more = TopBarBack(stringResource(Res.string.recite_more)) { onIntent(ReciteIntent.AskEnd) },
     )
-    if (state.place == BreakPlace.Room) {
-        Room(live, voices, enabled, format, onIntent, Modifier.weight(1f))
-    } else {
-        Page(state, live, format, onIntent, Modifier.weight(1f))
+    // A place he leaves is as he left it when he comes back: the page he was at above all, which he recites on from.
+    rememberSaveableStateHolder().SaveableStateProvider(state.place.name) {
+        when (state.place) {
+            BreakPlace.Room -> Room(live, voices, enabled, format, onIntent, Modifier.weight(1f))
+            BreakPlace.Page -> Page(state, live, format, onIntent, Modifier.weight(1f))
+        }
     }
     val label = stringResource(if (live.reciting) Res.string.recite_break else Res.string.recite_resume)
     if (live.unheard) {

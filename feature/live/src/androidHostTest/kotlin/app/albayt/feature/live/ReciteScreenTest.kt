@@ -539,6 +539,32 @@ class ReciteScreenTest {
     }
 
     @Test
+    fun the_page_he_was_at_is_there_when_he_comes_back_from_the_room() {
+        val page = ScreenState.Content(LiveSamples.page22)
+        val on = live(inTheRoom())
+        show(on.copy(mushaf = on.mushaf.copy(pages = (21..24).associateWith { page })))
+        see("الصفحة ٢٢")
+        // He turned a page since the live opened at 22.
+        state = state.copy(mushaf = state.mushaf.copy(turnTo = 23))
+        compose.waitForIdle()
+        state = state.copy(mushaf = state.mushaf.copy(turnTo = null))
+        compose.waitForIdle()
+        assertTrue(ReciteIntent.Shown(23) in asked, "$asked")
+        // The pages beside the one on screen are there too, a screen's width away.
+        val width = compose.onNode(isRoot()).fetchSemanticsNode().size.width
+        fun isAt(page: String) = compose.onAllNodes(hasText(page)).fetchSemanticsNodes()
+            .any { it.positionInRoot.x >= 0f && it.positionInRoot.x < width }
+        assertTrue(isAt("الصفحة ٢٣") && !isAt("الصفحة ٢٢"), "the page turned")
+        state = state.copy(place = BreakPlace.Room)
+        compose.waitForIdle()
+        asked.clear()
+        state = state.copy(place = BreakPlace.Page)
+        compose.waitForIdle()
+        assertTrue(isAt("الصفحة ٢٣") && !isAt("الصفحة ٢٢"), "he is where he was")
+        assertEquals(emptyList(), asked.filterIsInstance<ReciteIntent.Shown>(), "and nothing turned")
+    }
+
+    @Test
     fun the_room_has_everyone_on_the_stage_and_each_request_with_its_two_answers() {
         show(room(inTheRoom()))
         see("على المنصة", "٤ من ٩", "طلبات الانضمام", "٣", "منذ ٤ دقائق", "منذ دقيقة", "الآن")
