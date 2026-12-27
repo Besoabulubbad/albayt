@@ -14,7 +14,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
@@ -56,9 +58,12 @@ internal fun PageScroll(page: ScrolledPage, viewport: Int, focus: LineSpan?, con
     // How far the page's first line is under the free space: the height of its head.
     var head by remember { mutableIntStateOf(0) }
     val still = LocalReducedMotion.current
-    // An upright page stays where it is when its room changes: only another line in focus moves it.
+    // An upright page stays where it is when its room changes, and where its reader has moved it to: only another line
+    // in focus moves it, and not the same one lit again, after a while or when he comes back to the page.
+    var broughtTo by rememberSaveable { mutableStateOf<Float?>(null) }
     LaunchedEffect(focus, if (page.upright) null else viewport) {
-        if (focus == null) return@LaunchedEffect
+        if (focus == null || page.upright && focus.top == broughtTo) return@LaunchedEffect
+        broughtTo = focus.top
         val line = head + focus.top
         val seen = line >= state.value && top + line + focus.height <= state.value + viewport
         if (!seen) state.bringTo((line - focus.height * LINE_ABOVE).roundToInt().coerceAtLeast(0), still)

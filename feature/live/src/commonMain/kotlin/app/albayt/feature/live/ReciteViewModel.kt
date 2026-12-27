@@ -132,6 +132,7 @@ class ReciteViewModel(
     /** What the addresses the service sent are in the Mushaf. */
     private val places = HashMap<Ayah, PlaceInMushaf?>()
     private var followed: Ayah? = null
+    private val goesOnFrom = PageToGoOnFrom()
     private val fontsFollowed = HashMap<Int, Job>()
 
     /** Whether this page asked for the microphone and has not closed it since, and what the last asking came to. */
@@ -350,8 +351,8 @@ class ReciteViewModel(
                 hourOf(view)
                 if (was?.phase != view.phase) ownMicrophoneIn(view, entered = was == null)
                 if (currentState.portion == null) launch { portion(view.portion) }
+                if (view.phase == Phase.Reciting) goesOn(view.place) else rests()
                 view.place?.let(::readPlace)
-                if (view.phase == Phase.Reciting) setState { copy(place = BreakPlace.Page) } else press(null)
                 // Whoever left the stage, or a recitation that goes on, leaves nothing to be done about them.
                 if (view.phase == Phase.Reciting || view.stage.none { it.person == currentState.about?.person }) {
                     setState { copy(about = null) }
@@ -363,6 +364,21 @@ class ReciteViewModel(
                 }
             }
         }
+    }
+
+    /**
+     * He recites, on the page. After a break it is the one he stopped at, and the live's own place does not turn it:
+     * that is the last ayah he pressed. Only a place that moves from now on does.
+     */
+    private fun goesOn(place: Ayah?) {
+        if (goesOnFrom.isKnown) followed = place
+        setState { copy(place = BreakPlace.Page) }
+        goesOnFrom.recites()?.let(::turnThePage)
+    }
+
+    private fun rests() {
+        goesOnFrom.rests()
+        press(null)
     }
 
     private fun ended(view: LiveView) {
@@ -698,6 +714,7 @@ class ReciteViewModel(
 
     /** The page on screen and the two beside it, so that a turn never shows an empty page. */
     private fun shownPage(page: Int) {
+        goesOnFrom.isAt(page)
         press(null)
         for (near in page - 1..page + 1) if (near in 1..MushafPage.COUNT) load(near)
         follow(BASMALA_PAGE)
@@ -748,6 +765,11 @@ class ReciteViewModel(
         val page = places[ayah]?.page ?: return
         followed = ayah
         if (currentState.mushaf.opening == null) return openAt(page)
+        goesOnFrom.shows(page)
+        turnThePage(page)
+    }
+
+    private fun turnThePage(page: Int) {
         load(page)
         setState { copy(mushaf = mushaf.copy(turnTo = page)) }
     }
