@@ -8,6 +8,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
@@ -21,7 +22,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
@@ -61,7 +64,7 @@ class ReciteScreenTest {
     private var phoneAsked = mutableListOf<String>()
 
     private var state by mutableStateOf(ReciteUiState())
-    private var microphone by mutableStateOf(MicrophoneLeave.Allowed)
+    private var leaves by mutableStateOf(PhoneLeaves(PhoneLeave.Allowed))
 
     private fun show(first: ReciteUiState, textScale: Float = 1f) {
         state = first
@@ -70,7 +73,7 @@ class ReciteScreenTest {
                 Scaled(textScale) {
                     ReciteScreen(
                         state,
-                        microphone,
+                        leaves,
                         PhoneAsks({ phoneAsked += "microphone" }, { phoneAsked += "network" }),
                         { asked += it },
                         still = true,
@@ -114,31 +117,53 @@ class ReciteScreenTest {
     // ---- S2
 
     @Test
-    fun the_check_says_what_begins_and_its_button_waits_for_the_microphone() {
-        microphone = MicrophoneLeave.NotAsked
+    fun the_check_says_what_begins_and_where_and_its_button_waits_for_the_microphone() {
+        leaves = PhoneLeaves(PhoneLeave.NotAsked)
         show(ReciteUiState(TITLE, hizb3, RecitePage.Check()))
         see("فحص قبل البث", "تلاوة المساء ، الحزب ٣ ، البقرة ١٤٢ إلى ٢٠٢", "الميكروفون", "سماعة")
         see("يسمعك من في البث حين يكون ميكروفونك مفتوحًا ، ولا نسجّل شيئًا.", "لا يبدأ البث دون الميكروفون.")
+        see("تبدأ من", "البقرة ١٤٢", "يراها المستمعون حين تبدأ ، وتنتقل منها بضغطة على آية.")
         isOff(BEGIN)
         // What would need the tracking or people in the live is not drawn, and neither is a level nobody gives.
-        gone("تتبّع الآية", "المشرفون", "تكلّم لترى المستوى")
+        gone("تتبّع الآية", "المشرفون", "تكلّم لترى المستوى", "شبكة Wi-Fi هذه")
         press("اسمح")
         assertEquals(listOf("microphone"), phoneAsked)
 
-        microphone = MicrophoneLeave.Refused
+        leaves = PhoneLeaves(PhoneLeave.Refused)
         compose.waitForIdle()
         see("لا نستطيع فتح الميكروفون")
         isOff(BEGIN)
         press("افتح الإعدادات")
         assertEquals(2, phoneAsked.size)
 
-        microphone = MicrophoneLeave.Allowed
+        leaves = PhoneLeaves(PhoneLeave.Allowed)
         compose.waitForIdle()
         see("مسموح به ، ويُفتح حين تبدأ.", "يبدأ بالتلاوة. المحادثة مغلقة حتى تفتحها أنت.")
         compose.onNode(hasText(BEGIN) and button).assertIsEnabled()
         press(BEGIN)
         press("رجوع")
         assertEquals(listOf(ReciteIntent.Begin, ReciteIntent.Back), asked)
+    }
+
+    /** The owner's first live began without it, and nobody heard him for 85 seconds. */
+    @Test
+    fun on_the_houses_network_the_check_asks_for_its_leave_too_and_nothing_begins_without_it() {
+        leaves = PhoneLeaves(PhoneLeave.Allowed, PhoneLeave.NotAsked)
+        show(ReciteUiState(TITLE, hizb3, RecitePage.Check(), onThisNetwork = true))
+        see("شبكة Wi-Fi هذه", "صوت البث يمر بجهاز على هذه الشبكة ، ويحتاج هاتفك إذنك ليصل إليه.")
+        see("لا يبدأ البث دون إذن الشبكة ، فلا يصل صوتك بدونه.")
+        isOff(BEGIN)
+        press("اسمح")
+        assertEquals(listOf("network"), phoneAsked)
+        leaves = PhoneLeaves(PhoneLeave.Allowed, PhoneLeave.Refused)
+        compose.waitForIdle()
+        see("لا يصل صوتك إلى المستمعين دون هذا الإذن")
+        isOff(BEGIN)
+        press("افتح الإعدادات")
+        leaves = PhoneLeaves(PhoneLeave.Allowed, PhoneLeave.Allowed)
+        compose.waitForIdle()
+        see("مسموح بالوصول إلى الجهاز الذي يحمل صوتك.")
+        compose.onNode(hasText(BEGIN) and button).assertIsEnabled()
     }
 
     @Test
@@ -167,7 +192,7 @@ class ReciteScreenTest {
         show(live(reciting()))
         see("مباشر ، تلاوة", "مدة البث: ١٢ دقيقة", "١٬٤٢٠ يستمعون")
         see("سورة البقرة", "الجزء ٢ ، الحزب ٣", "الصفحة ٢٢", "من ٦٠٤", "موضعك عند المستمعين: البقرة ١٤٣")
-        see("ميكروفونك مفتوح", "الميكروفونات مغلقة أثناء التلاوة")
+        see("أغلق الميكروفون", "الميكروفونات مغلقة أثناء التلاوة")
         // The chat's chip and the questions' come with the chat and the questions, and tracking is by hand.
         gone("يتبعك تلقائيًا", "المحادثة", "الأسئلة", "الغرفة")
         // The page is read an ayah at a time, by its name and then the words' own letters.
@@ -180,7 +205,7 @@ class ReciteScreenTest {
     @Test
     fun before_he_has_said_where_he_is_the_page_tells_him_how() {
         show(live(reciting().copy(place = null)))
-        see("اضغط آية ثم «أنا هنا» ليرى المستمعون موضعك.")
+        see("اضغط آية ليرى المستمعون موضعك.")
     }
 
     @Test
@@ -197,50 +222,106 @@ class ReciteScreenTest {
     }
 
     @Test
-    fun a_press_on_a_word_of_the_page_asks_by_where_it_is() {
+    fun a_press_on_an_ayah_and_a_finger_held_on_it_ask_by_where_it_is() {
         show(live(reciting()))
-        // A screen reader's activation of an ayah is a press on its first word.
-        compose.onNode(hasContentDescription("البقرة ، الآية ١٤٤", substring = true)).performClick()
+        // A screen reader's activation of an ayah is a press on its first word, and its long press a finger held.
+        val stop = compose.onNode(hasContentDescription("البقرة ، الآية ١٤٤", substring = true))
+        stop.performSemanticsAction(SemanticsActions.OnClick)
+        stop.performSemanticsAction(SemanticsActions.OnLongClick)
         val tapped = asked.filterIsInstance<ReciteIntent.TapWord>().single()
+        val held = asked.filterIsInstance<ReciteIntent.HoldWord>().single()
+        assertEquals(Triple(tapped.page, tapped.line, tapped.word), Triple(held.page, held.line, held.word))
         val line = LiveSamples.page22.page.lines[tapped.line] as MushafLine.Words
         assertEquals(22, tapped.page)
         assertEquals(AyahKey(2, 144), line.words[tapped.word].ayah)
     }
 
+    // ---- His own microphone
+
+    @Test
+    fun his_microphone_says_how_it_is_and_what_a_press_does_and_is_a_large_target() {
+        show(live(reciting()))
+        val states = listOf(
+            Triple(reciting(), "أغلق الميكروفون", "ميكروفونك مفتوح"),
+            Triple(reciting(Heard.ClosedByHim), "افتح الميكروفون", "ميكروفونك مغلق"),
+            Triple(aBreak(), "افتح الميكروفون", "ميكروفونك مغلق"),
+            Triple(aBreak().copy(heard = Heard.Yes), "أغلق الميكروفون", "ميكروفونك مفتوح"),
+        )
+        var stands: Dp? = null
+        states.forEach { (now, press, is_) ->
+            state = live(now)
+            compose.waitForIdle()
+            val control = compose.onNode(hasContentDescription(press) and button)
+            assertEquals(is_, control.fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+            val at = control.getBoundsInRoot()
+            assertTrue(at.right - at.left >= 56.dp && at.bottom - at.top >= 56.dp, "a large target: $at")
+            assertEquals(stands ?: at.left, at.left, "it stands at one place, reciting and in a break")
+            stands = at.left
+            asked.clear()
+            control.performClick()
+            assertEquals(listOf<ReciteIntent>(ReciteIntent.Microphone), asked)
+        }
+        // While the sound is on its way there is nothing to press.
+        state = live(reciting(Heard.Joining))
+        compose.waitForIdle()
+        val waits = compose.onNode(hasContentDescription("الميكروفون") and button)
+        waits.assertIsNotEnabled()
+        assertEquals("جارٍ وصل الصوت", waits.fetchSemanticsNode().config[SemanticsProperties.StateDescription])
+    }
+
+    @Test
+    fun what_he_did_and_what_mends_by_itself_are_said_in_the_foots_own_line() {
+        show(live(reciting()))
+        val lines = listOf(
+            reciting(Heard.Joining) to "جارٍ وصل الصوت ، ولا يُسمع صوتك بعد.",
+            reciting(Heard.NoLeave) to "جارٍ وصل الصوت ، ولا يُسمع صوتك بعد.",
+            reciting(Heard.Cut) to "انقطع الاتصال ، فلا يسمعك أحد. نعيد المحاولة.",
+            reciting().copy(heardNow = true) to "يسمعك المستمعون الآن.",
+            reciting(Heard.ClosedByHim) to "أغلقت ميكروفونك ، فلا يسمعك أحد حتى تفتحه.",
+            aBreak().copy(heard = Heard.Yes) to "ميكروفونك مفتوح ، ويسمعك المستمعون.",
+        )
+        lines.forEach { (now, words) ->
+            state = live(now)
+            compose.waitForIdle()
+            see(words)
+            assertTrue(saidAtOnce(words), "«$words» is not said by itself")
+            gone("الميكروفونات مغلقة أثناء التلاوة", "التشغيل يكمل التلاوة ، ويفتح ميكروفونك من جديد", UNHEARD)
+        }
+    }
+
     // ---- Not being heard
 
     @Test
-    fun every_reason_he_is_not_heard_is_said_at_once_with_what_can_be_done() {
+    fun while_nobody_hears_him_the_foot_is_that_alone_with_why_and_what_mends_it() {
         val reasons = listOf(
-            Reason(Heard.Joining, "جارٍ وصل الصوت ، ولا يُسمع صوتك بعد."),
-            Reason(Heard.NoLeave, "لم يُفتح لك الصوت بعد ، فلا يسمعك أحد.", RETRY),
-            Reason(Heard.Cut, "انقطع الاتصال ، فلا يسمعك أحد. نعيد المحاولة."),
-            Reason(Heard.MicrophoneClosed, "أُغلق ميكروفونك ، فلا يسمعك أحد.", "افتح الميكروفون"),
-            Reason(Heard.OtherPhone, "بثك مفتوح من هاتف آخر لك ، والصوت منه.", "أكمل من هذا الهاتف"),
-            Reason(Heard.Stopped, "توقّف صوت البث على هذا الهاتف ، فلا يسمعك أحد.", RETRY),
-            Reason(
-                Heard.Failed(Problem.of(Cause.Service)),
-                "لا يسمعك أحد ، الخدمة لا تستجيب الآن ، حاول بعد قليل.",
-                RETRY,
-            ),
-            Reason(Heard.PhoneRefuses, "لا يسمعك أحد. الهاتف لا يسمح بالميكروفون.", "اسمح", asksPhone = "microphone"),
+            Reason(Heard.Joining, "لم يُوصل الصوت بعد.", RETRY),
+            Reason(Heard.NoLeave, "لم يُفتح لك الصوت بعد.", RETRY),
+            Reason(Heard.Cut, "انقطع الاتصال ، ونعيد المحاولة."),
+            Reason(Heard.MicrophoneClosed, "أغلق شيء آخر ميكروفونك.", "افتح الميكروفون"),
+            Reason(Heard.OtherPhone, "بثك مفتوح من هاتف آخر لك ، والصوت منه.", "أكمل من هذا الهاتف", title = NOT_HERE),
+            Reason(Heard.Stopped, "توقّف صوت البث على هذا الهاتف.", RETRY),
+            Reason(Heard.Failed(Problem.of(Cause.Service)), "الخدمة لا تستجيب الآن ، حاول بعد قليل.", RETRY),
+            Reason(Heard.PhoneRefuses, "الهاتف لا يسمح بالميكروفون.", "اسمح", asksPhone = "microphone"),
             Reason(
                 Heard.NeedsLocalNetwork,
-                "لا يسمعك أحد. صوت البث يمر بجهاز على شبكة Wi-Fi هذه ، ويحتاج هاتفك إذنك ليصل إليه.",
+                "صوت البث يمر بجهاز على هذه الشبكة ، ويحتاج هاتفك إذنك ليصل إليه.",
                 "اسمح",
                 asksPhone = "network",
             ),
         )
-        microphone = MicrophoneLeave.NotAsked
+        leaves = PhoneLeaves(PhoneLeave.NotAsked, PhoneLeave.NotAsked)
         show(live(reciting()))
         reasons.forEach { reason ->
-            state = live(reciting(reason.heard))
+            state = live(unheard(reason.heard))
             compose.waitForIdle()
-            see(reason.words)
+            see(reason.title, reason.words)
             // It is said by itself the moment it comes, before anything else a screen reader was saying.
-            compose.onAllNodes(assertive and (hasText(reason.words) or hasAnyDescendant(hasText(reason.words))))
-                .fetchSemanticsNodes().let { assertTrue(it.isNotEmpty(), "«${reason.words}» is not said by itself") }
-            gone("ميكروفونك مفتوح")
+            assertTrue(saidAtOnce(reason.words), "«${reason.words}» is not said by itself")
+            gone("ميكروفونك مفتوح", "الميكروفونات مغلقة أثناء التلاوة")
+            // He may stop for whoever listens until it is mended.
+            asked.clear()
+            press("أوقف للاستراحة")
+            assertEquals(listOf<ReciteIntent>(ReciteIntent.StartBreak), asked)
             if (reason.act == null) return@forEach
             asked.clear()
             phoneAsked.clear()
@@ -258,9 +339,22 @@ class ReciteScreenTest {
     }
 
     @Test
+    fun in_a_break_a_sound_that_is_not_there_is_a_line_over_the_foot() {
+        show(live(aBreak().copy(heard = Heard.Failed(Problem.of(Cause.Service)))))
+        see("تعذّر وصل الصوت ، الخدمة لا تستجيب الآن ، حاول بعد قليل.", "أكمل التلاوة")
+        gone(UNHEARD)
+        press(RETRY)
+        assertEquals(listOf<ReciteIntent>(ReciteIntent.TryToBeHeard), asked)
+    }
+
+    private fun saidAtOnce(words: String): Boolean =
+        compose.onAllNodes(assertive and (hasText(words, true) or hasAnyDescendant(hasText(words, true))))
+            .fetchSemanticsNodes().isNotEmpty()
+
+    @Test
     fun a_connection_that_is_lost_turns_the_pill_grey_and_holds_the_button() {
         show(live(reciting(Heard.Cut).copy(returning = true)))
-        see("انقطع الاتصال", "لا يُسمع صوتك")
+        see("انقطع الاتصال")
         gone("مباشر ، تلاوة")
         compose.onNode(hasContentDescription("أوقف للاستراحة") and button).assertIsNotEnabled()
     }
@@ -270,7 +364,7 @@ class ReciteScreenTest {
     @Test
     fun a_break_says_what_the_listeners_are_shown_and_that_his_microphone_is_closed() {
         show(live(aBreak()))
-        see("مباشر ، استراحة", "البقرة ١٤٣ معروضة للمستمعين. اضغط آية أخرى لتعرضها.", "ميكروفونك مغلق في الاستراحة")
+        see("مباشر ، استراحة", "البقرة ١٤٣ معروضة للمستمعين. اضغط آية أخرى لتعرضها.")
         see("التشغيل يكمل التلاوة ، ويفتح ميكروفونك من جديد")
         gone("الغرفة", "الأسئلة", "المصحف", "الميكروفونات مغلقة أثناء التلاوة")
         press("أكمل التلاوة")
@@ -370,7 +464,7 @@ class ReciteScreenTest {
     @Test
     @Config(qualifiers = "w320dp-h568dp-xhdpi")
     fun at_the_largest_text_on_the_narrowest_phone_every_control_is_on_the_screen() {
-        show(live(reciting(Heard.MicrophoneClosed)), textScale = 2f)
+        show(live(unheard(Heard.MicrophoneClosed)), textScale = 2f)
         val screen = compose.onNode(isRoot()).getBoundsInRoot()
         listOf("أوقف للاستراحة", "أنهِ البث", "افتح الميكروفون").forEach { words ->
             val at = compose.onNode((hasText(words) or hasContentDescription(words)) and button).getBoundsInRoot()
@@ -385,6 +479,7 @@ class ReciteScreenTest {
         val words: String,
         val act: String? = null,
         val asksPhone: String? = null,
+        val title: String = UNHEARD,
     )
 
     private val assertive = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Assertive)
@@ -397,5 +492,7 @@ class ReciteScreenTest {
         const val TITLE = "تلاوة المساء"
         const val BEGIN = "ابدأ البث"
         const val RETRY = "أعد المحاولة"
+        const val UNHEARD = "لا يسمعك أحد"
+        const val NOT_HERE = "لا يُسمع صوتك من هذا الهاتف"
     }
 }

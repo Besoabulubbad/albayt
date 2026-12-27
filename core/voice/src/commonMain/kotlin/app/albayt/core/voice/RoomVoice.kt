@@ -65,6 +65,7 @@ class RoomVoice(
 
     private val said = MutableStateFlow<VoiceState>(VoiceState.Left)
     override val state: StateFlow<VoiceState> = said
+    override val onThisNetwork: Boolean get() = address.local
 
     /** The library's one use while the phone is in its room: the one whose sounds are measured. */
     private val sounding = MutableStateFlow<VoiceEngine?>(null)

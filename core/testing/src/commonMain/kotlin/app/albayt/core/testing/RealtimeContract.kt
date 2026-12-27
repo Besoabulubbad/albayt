@@ -1112,7 +1112,12 @@ private val livePromises = listOf(
         for (phone in listOf(reciter, moderator, member, other, card)) {
             val stage = phone.seen().view.stage
             assertEquals(listOf(reciter.me().id, other.me().id), stage.map { it.person })
-            assertTrue(stage.all { it.micOpen })
+            // The reciter's own starts closed at a break, until he opens it.
+            assertEquals(listOf(other.me().id), stage.filter { it.micOpen }.map { it.person })
+        }
+        reciter.lives.ask(live, StageAsk.OpenMic).done()
+        for (phone in listOf(reciter, moderator, member, other, card)) {
+            assertTrue(phone.seen().view.stage.all { it.micOpen })
         }
         assertEquals(Refusal.NotOnTheStage, member.lives.ask(live, StageAsk.OpenMic).refusalOrNull())
         // Play: the chat closes and every microphone but the reciter's closes, on every phone.
@@ -1124,6 +1129,14 @@ private val livePromises = listOf(
             assertEquals(listOf(reciter.me().id), view.stage.filter { it.micOpen }.map { it.person })
         }
         assertEquals(Refusal.OnlyTheReciterIsHeard, other.lives.ask(live, StageAsk.OpenMic).refusalOrNull())
+        // While he recites he closes his own and opens it, and every phone is shown it.
+        reciter.lives.ask(live, StageAsk.CloseMic).done()
+        for (phone in listOf(reciter, member, card)) {
+            assertEquals(Phase.Reciting, phone.seen().view.phase)
+            assertTrue(phone.seen().view.stage.none { it.micOpen })
+        }
+        reciter.lives.ask(live, StageAsk.OpenMic).done()
+        assertEquals(listOf(reciter.me().id), member.seen().view.stage.filter { it.micOpen }.map { it.person })
     },
     Promise("what is told reaches the people it is for, and nobody else") {
         val reciter = phone(Who.Reciter)

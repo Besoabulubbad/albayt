@@ -95,6 +95,9 @@ sealed interface MicrophoneOpening {
 interface LiveSound {
     val state: StateFlow<SoundState>
 
+    /** Whether the voice server is on the phone's own network, which Android 17 and later ask the person about. */
+    val onThisNetwork: Boolean
+
     /**
      * How loud the voices of the live are now, eased for the eye (docs/specs/realtime.md, "How loud each voice is"):
      * what moves the ring and the bars of whoever speaks, and what shows a person that their own voice goes out.
@@ -134,6 +137,7 @@ data class SoundLevels(val own: Float = 0f, val voices: Map<VoiceName, Float> = 
 /** No sound: what a build with no voice behind it is bound to. It says so, and does nothing. */
 object NoLiveSound : LiveSound {
     override val state: StateFlow<SoundState> = MutableStateFlow(SoundState.NotBuilt)
+    override val onThisNetwork: Boolean = false
     override val levels: Flow<SoundLevels> = flowOf(SoundLevels())
     override suspend fun join(live: LiveId) = Unit
     override fun leave() = Unit

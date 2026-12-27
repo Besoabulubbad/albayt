@@ -38,7 +38,7 @@ Built in `:core:live`, with the rules themselves written out in [live-rules.md](
 Checked for every sequence of events a small live can produce (a reciter, two moderators, a few members, a visitor), and by generated sequences for larger ones:
 
 - **State:** only the reciter changes between تلاوة and استراحة, and ends the live. The reciter is whoever set the live: a «قارئ», or an owner, who needs no other role for it (the owner, 26 December 2026); every rule here is tested for both.
-- **Microphones:** in تلاوة every microphone but the reciter's is closed, and an open request is refused. Moving to تلاوة closes them all in the same step.
+- **Microphones:** in تلاوة every microphone but the reciter's is closed, and an open request is refused. Moving to تلاوة closes them all in the same step, and opens the reciter's. His own he closes and opens himself in both states; a break closes it.
 - **The stage:** never more than nine with the reciter. A person joins it only after an accepted request. A moderator cannot mute or remove the reciter.
 - **Chat:** off until the reciter turns it on, in a break or while reciting. Pressing play turns it off. Nobody can write while it is off. A message is at most 300 characters. A person stopped from writing stays stopped until the live ends.
 - **Reports:** a message reported by three different people is hidden until a moderator keeps or deletes it. One person's reports of a message count once. Nobody is shown who reported or who blocked.
