@@ -4,13 +4,13 @@
 
 <div dir="rtl">
 
-**«البيت» بيت هادئ للقرآن والذكر.** صفحة المصحف كما طُبعت ، وبحث يجد كل موضع في القرآن ، وتلاوة تُضاء معها الآية ، وإذاعة يسمع فيها الجميع اللحظة نفسها ، وبث مباشر يُبنى الآن ليجتمع الناس على تلاوة واحدة. غير ربحي ، بلا إعلانات ، والقرآن مصدره الوحيد.
+**«البيت» بيت هادئ للقرآن والذكر.** صفحة المصحف كما طُبعت ، وبحث يجد كل موضع في القرآن ، وتلاوة تُضاء معها الآية ، وإذاعة يسمع فيها الجميع اللحظة نفسها ، وبث مباشر يُبنى الآن ليجتمع الناس على تلاوة واحدة. غير ربحي ، وبلا إعلانات.
 
 **[نزّل البيت لأندرويد](https://github.com/Besoabulubbad/albayt/releases/latest)** ، [أين وصلنا وما بقي](STATUS.md) ، [صفحات البيت](https://besoabulubbad.github.io/albayt/)
 
 </div>
 
-**Albayt** (البيت, "the house") is a calm, non-profit home for the Quran, in Arabic. The printed page, a search that misses nothing, a recitation that lights the ayah as it is read, a radio where everyone hears the same moment, and, being built now, a live room where people gather around one recitation. No ads, and the Quran is its only source.
+**Albayt** (البيت, "the house") is a calm, non-profit home for the Quran, in Arabic. The printed page, a search that misses nothing, a recitation that lights the ayah as it is read, a radio where everyone hears the same moment, and, being built now, a live room where people gather around one recitation. No ads.
 
 **[Download for Android](https://github.com/Besoabulubbad/albayt/releases/latest)** (it updates itself), **[where it stands and what is left](STATUS.md)**, **[the plan](docs/plan.md)**. The iPhone app is built from the same code and comes later.
 
@@ -37,21 +37,6 @@
 - **Tonight's moon,** worked out on your phone and held to published tables: its night of the month, its rise and set, the next crescent, where to look for it now, and reminders for the nights you choose.
 
 <br>
-
-## What it is for the community
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/face/people-dark.webp">
-  <img src="docs/face/people.webp" alt="A non-profit house, open to everyone. The Quran alone; no ads; no account to read, search or listen; no points and no streaks; what you read is yours alone; its code is published.">
-</picture>
-
-| | |
-|---|---|
-| **The Quran alone** | Every verse comes from the Quran's own text, whole and in its printed shape. No hadith, tafsir or person is cited as an authority. |
-| **Nothing to buy, nothing to win** | No ads, no feed, no points, no streaks, and no guilt for a day missed. |
-| **No account to read** | Reading, searching, listening and the radio need no account. Reading and searching need no connection. |
-| **What you read is yours** | Bookmarks and notes stay on your phone. Anonymous counts of which parts are used help us improve; they hold no name and nothing about what you read, and one switch turns them off ([what we keep](https://besoabulubbad.github.io/albayt/en/privacy/)). |
-| **Open to be checked** | The code is published, so that anyone can see the app does what it says. |
 
 <br>
 

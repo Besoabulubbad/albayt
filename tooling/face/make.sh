@@ -15,6 +15,6 @@ draw() { # panel, name, and "dark" for its dark form
     "$work/shot" tooling/face/face.html "#$1" ${3:+"$3"} "$work/$2.png"
     cwebp -quiet -q 90 -alpha_q 100 "$work/$2.png" -o "docs/face/$2.webp"
 }
-for panel in hero quran dhikr moon proof people path; do draw "$panel" "$panel"; done
-for panel in people path; do draw "$panel" "$panel-dark" dark; done
+for panel in hero quran dhikr moon proof path; do draw "$panel" "$panel"; done
+for panel in path; do draw "$panel" "$panel-dark" dark; done
 ls -la docs/face | awk 'NR > 3 { print $5, $9 }'
