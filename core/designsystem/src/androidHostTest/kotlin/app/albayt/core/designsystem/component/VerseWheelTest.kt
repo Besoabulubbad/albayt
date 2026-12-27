@@ -234,16 +234,16 @@ class VerseWheelTest {
     fun it_rolls_with_the_reciter_in_the_designs_time_and_with_reduced_motion_is_there_at_once() {
         show()
         compose.mainClock.autoAdvance = false
-        val from = band()
         reciter = START + 1
         compose.mainClock.advanceTimeByFrame()
         compose.mainClock.advanceTimeByFrame()
         compose.mainClock.advanceTimeBy(120)
-        val between = wordsOf(START).words.first().box.top
-        assertNotEquals(from.top + PAD_PX, between, "it is on its way")
+        val onItsWay = wordsOf(START + 1).words.first().box.top
         compose.mainClock.advanceTimeBy(300)
         compose.mainClock.autoAdvance = true
         stands(START + 1)
+        val there = wordsOf(START + 1).words.first().box.top
+        assertTrue(onItsWay > there, "it came up into the band: from $onItsWay to $there")
         assertTrue(told.isEmpty(), "nobody touched it")
 
         reduced = true
@@ -345,7 +345,6 @@ class VerseWheelTest {
         const val LAST = 99
         const val STEPS = 10
         const val WAIT = 20_000L
-        const val PAD_PX = 24f
         const val FOLLOWS = "يتبع"
         const val BROWSES = "تتصفح"
         const val HERE = "هنا"

@@ -88,8 +88,10 @@ class WheelRestTest {
         forms.forEach { form ->
             repeat(400) {
                 val ayahs = List(7) {
+                    // A line in the band is a quarter taller than one beside it, and holds a fifth less.
                     val lines = random.nextInt(1, 16)
-                    WheelAyah(tall = lines * 40, lines = (lines * 4 + 4) / 5, marked = random.nextInt(4) == 0)
+                    val tall = (lines * form.line * 1.25f).toInt()
+                    WheelAyah(tall, lines = (lines * 4 + 4) / 5, marked = random.nextInt(4) == 0)
                 }
                 val from = rest(ayahs, 2, form)
                 val to = rest(ayahs, 3, form)
