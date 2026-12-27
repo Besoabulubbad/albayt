@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -16,11 +17,17 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.icon.AppIcon
+import app.albayt.core.designsystem.icon.Icon
 import app.albayt.core.designsystem.person.Picture
 import app.albayt.core.designsystem.tokens.Measure
+import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Shares
+import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.TextScales
 
@@ -32,6 +39,8 @@ import app.albayt.core.designsystem.tokens.TextScales
  * - **From 130% of the text size** the two buttons go under the words, at the row's end (Z8: a row with two buttons
  *   moves them sooner than a row with one).
  * - **A screen reader** hears the person and how long they have waited as one, and then each answer with whose it is.
+ * - **[more]:** others wait beside this one, as [line] then says («منذ ٤ دقائق ، وطلبان آخران»). The words are the way
+ *   to all of them, with a mark that they open.
  *
  * The reciter's room and the moderator's list are the same rows. They are split by the caller's [Divider], inside a
  * [RowList]. It shows what it is given: who may answer, and when, is the service's to say.
@@ -44,6 +53,7 @@ fun RequestRow(
     accept: RequestAnswer,
     modifier: Modifier = Modifier,
     picture: Int? = null,
+    more: LiveAct? = null,
 ) {
     val under = LocalDensity.current.fontScale >= TextScales.mid
     val answers = @Composable {
@@ -63,8 +73,14 @@ fun RequestRow(
             horizontalArrangement = Arrangement.spacedBy(Space.s10),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            val opens = if (more == null) {
+                Modifier.semantics(mergeDescendants = true) {}
+            } else {
+                Modifier.tappable(RoundedCornerShape(Radius.small), Role.Button, more.onClick)
+                    .semantics { onClick(more.label, action = null) }
+            }
             Row(
-                Modifier.weight(1f).semantics(mergeDescendants = true) {},
+                Modifier.weight(1f).heightIn(min = Size.tapTarget).then(opens),
                 horizontalArrangement = Arrangement.spacedBy(Space.s10),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -74,6 +90,10 @@ fun RequestRow(
                 Column(Modifier.weight(1f)) {
                     NameAndTag(name, role = null)
                     MetaLine(line)
+                }
+                if (more != null) {
+                    val ink = AppTheme.colors.textMuted
+                    Icon(AppIcon.Expand, contentDescription = null, tint = ink, size = Size.iconSmall)
                 }
             }
             if (!under) answers()

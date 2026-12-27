@@ -50,7 +50,7 @@ class ReciteRoomTest : ReciterInABreak() {
         does(page, ReciteIntent.Accept(Cast.sara.id))
         assertEquals(listOf<String?>("أحمد", "سارة"), page.names())
         assertEquals(listOf<String?>("نور"), page.asking())
-        assertFalse(assertNotNull(sara.me().seat).micOpen, "whoever is accepted opens the microphone themselves")
+        assertFalse(assertNotNull(sara.me().seat).micOpen, "a seat begins closed: their phone opens it")
         asks(sara, StageAsk.OpenMic)
         assertTrue(page.on.stage.last().micOpen)
 

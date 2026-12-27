@@ -6,23 +6,28 @@ import app.albayt.core.live.MessageId
 import app.albayt.core.live.Moment
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Reported
+import kotlinx.datetime.TimeZone
 
 /**
  * The chat of a live as the person of this phone has it (design v10 L4a, L3j, S3d, S5; docs/specs/screens/live.md, "The
  * chat"). [LiveChat] makes it, and every page that shows a chat shows this.
  *
- * - [isOpen]: it is on: what was said is read, and more is written.
+ * - [isOpen]: it is on: what was said is read, and more is written. [isTurnedOn]: how its switch stands, for whoever
+ *   holds one: it follows the finger at once, and the chat follows the live.
  * - [lines]: what is read, the oldest first. What they sent and has not arrived stands last.
  * - [draft]: what they have typed and not sent, [typed] characters of the [longest] a message may be; a page counts
  *   aloud from [countedFrom].
  * - [writing]: how they stand with writing.
- * - [unread]: how many messages of others came since they last had the chat in sight.
+ * - [unread]: how many messages of others came since they last had the chat in sight. None while it is off: there is
+ *   nothing to read then.
  * - [menu]: the message whose ⋮ is open.
+ * - [zone]: the phone's own, in which a message's hour is said.
  *
  * Neither this nor a message prints what was written: people's words are in no log and in no report of a fault.
  */
 data class ChatIs(
     val isOpen: Boolean = false,
+    val isTurnedOn: Boolean = isOpen,
     val lines: List<ChatLine> = emptyList(),
     val draft: String = "",
     val typed: Int = 0,
@@ -31,6 +36,7 @@ data class ChatIs(
     val writing: Writing = Writing.Closed,
     val unread: Int = 0,
     val menu: ChatMenu? = null,
+    val zone: TimeZone = TimeZone.UTC,
 ) {
     override fun toString() = "ChatIs(open $isOpen, ${lines.size} lines, $typed typed, $writing, $unread new)"
 }

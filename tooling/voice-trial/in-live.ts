@@ -18,10 +18,15 @@ let output = "";
 
 /** An empty house with one owner, who recites, and the program beside the voice server, which has said it is there. */
 export async function house(): Promise<Person> {
+  await open("live-top@example.com");
+  return member({ email: "live-top@example.com" });
+}
+
+/** The same with nobody in it yet: whoever signs in with [owner]'s address is its owner, on whichever phone. */
+export async function open(owner: string): Promise<void> {
   const word = /^VOICE_PROGRAM_WORD=(.+)$/m.exec(readFileSync(".secret.local", "utf8"))?.[1] as string;
   await empty();
-  await put("private/owners", { top: "live-top@example.com", others: [] });
-  const top = await member({ email: "live-top@example.com" });
+  await put("private/owners", { top: owner, others: [] });
   const env = {
     PATH: process.env.PATH,
     FIREBASE_PROJECT: "demo-albayt",
@@ -41,7 +46,6 @@ export async function house(): Promise<Person> {
     assert.ok(now() - began < 20_000, `the program did not say it is there:\n${output}`);
     await sleep(50);
   }
-  return top;
 }
 
 export async function closed(): Promise<void> {
@@ -58,7 +62,13 @@ export interface Seen {
     listeners: number;
     stage: { person: string; micOpen: boolean }[];
     running?: { hands: { person: string }[] } | null;
+    place?: { surah: number; ayah: number } | null;
+    shown: { surah: number; ayah: number }[];
+    chatOpen: boolean;
+    messages: { message: string; by: string; text: string }[];
+    me: { stoppedWriting: boolean; removed: boolean };
   };
+  subjects: { id: string; name: string }[];
   faces: Record<string, { name?: string | null }>;
 }
 
@@ -74,6 +84,12 @@ export class InLive {
   private said = (what: string | object) => ({ ask: "live", live: this.live, phone: `phone-${this.who.id}`, what: typeof what === "string" ? { ask: what } : what });
   ask = async (what: string | object) => (await did("house", this.who.token, this.said(what))) as unknown as Seen;
   no = (what: string | object) => refusal("house", this.who.token, this.said(what));
+  /** Asks, and says how the rules answered: null when it was done, or their word for why not. */
+  tries = async (what: string | object): Promise<string | null> => {
+    const called = await call("house", this.who.token, this.said(what));
+    assert.ok(called.result?.done ?? called.result?.refused, JSON.stringify(called));
+    return called.result?.refused ?? null;
+  };
   see = async () => (await did("house", this.who.token, { ask: "seeLive", live: this.live, phone: `phone-${this.who.id}` })) as unknown as Seen;
   pass = async () => ((await did("voicePass", this.who.token, { ask: "live", live: this.live, phone: `phone-${this.who.id}` })) as { pass: string }).pass;
   /** Joins the sound with a pass of its own, as the app does. */

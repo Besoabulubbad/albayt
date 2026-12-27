@@ -166,7 +166,7 @@ sealed interface RowTrailing {
 }
 
 @Composable
-private fun Modifier.toggles(toggle: RowTrailing.Toggle, shape: Shape): Modifier = this
+internal fun Modifier.toggles(toggle: RowTrailing.Toggle, shape: Shape): Modifier = this
     .semantics { stateDescription = if (toggle.checked) toggle.onLabel else toggle.offLabel }
     .tappable(shape, Role.Switch, { toggle.onCheckedChange(!toggle.checked) }, ringInside = true)
 

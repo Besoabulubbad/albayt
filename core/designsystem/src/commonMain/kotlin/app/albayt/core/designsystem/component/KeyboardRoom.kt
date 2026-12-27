@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -15,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 
 /**
  * What may be written on: a page, which the app's shell puts in one of these, or a sheet, which is one by itself
@@ -58,6 +60,20 @@ internal fun IsWrittenOn() {
         room.fields++
         onDispose { room.fields-- }
     }
+}
+
+/**
+ * Whether this page or sheet is written on now: it holds a field, and the phone's keyboard stands over the screen. What
+ * is not needed for writing may then give its room to what is. It changes as the keyboard comes and goes, and not with
+ * every step of its way.
+ */
+@Composable
+fun isWrittenOnNow(): Boolean {
+    val room = LocalWrittenRoom.current ?: return false
+    val keyboard = WindowInsets.ime
+    val density = LocalDensity.current
+    val isUp by remember(keyboard, density) { derivedStateOf { keyboard.getBottom(density) > 0 } }
+    return isUp && room.fields > 0
 }
 
 /** How many fields a [KeyboardRoom] holds. */

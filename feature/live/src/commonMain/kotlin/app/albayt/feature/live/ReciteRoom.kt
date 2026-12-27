@@ -4,17 +4,20 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.component.Divider
-import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.FootPlace
 import app.albayt.core.designsystem.component.FootPlaces
 import app.albayt.core.designsystem.component.ListRow
+import app.albayt.core.designsystem.component.LiveAct
 import app.albayt.core.designsystem.component.LocalReducedMotion
 import app.albayt.core.designsystem.component.ModalSheet
 import app.albayt.core.designsystem.component.PersonMic
@@ -28,7 +31,10 @@ import app.albayt.core.designsystem.component.SheetText
 import app.albayt.core.designsystem.component.StageGrid
 import app.albayt.core.designsystem.component.StagePerson
 import app.albayt.core.designsystem.component.StageSeat
+import app.albayt.core.designsystem.component.SystemLine
 import app.albayt.core.designsystem.component.WarningLine
+import app.albayt.core.designsystem.component.isWrittenOnNow
+import app.albayt.core.designsystem.component.lastOf
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.localization.AppFormatter
@@ -43,7 +49,6 @@ import app.albayt.feature.live.resources.recite_decline_said
 import app.albayt.feature.live.resources.recite_mute
 import app.albayt.feature.live.resources.recite_mute_note
 import app.albayt.feature.live.resources.recite_no_requests
-import app.albayt.feature.live.resources.recite_no_requests_text
 import app.albayt.feature.live.resources.recite_place_page
 import app.albayt.feature.live.resources.recite_place_questions
 import app.albayt.feature.live.resources.recite_place_questions_none
@@ -53,7 +58,10 @@ import app.albayt.feature.live.resources.recite_remove_no
 import app.albayt.feature.live.resources.recite_remove_note
 import app.albayt.feature.live.resources.recite_remove_title
 import app.albayt.feature.live.resources.recite_remove_yes
+import app.albayt.feature.live.resources.recite_request
 import app.albayt.feature.live.resources.recite_requests
+import app.albayt.feature.live.resources.recite_requests_all
+import app.albayt.feature.live.resources.recite_requests_first
 import app.albayt.feature.live.resources.recite_stage
 import app.albayt.feature.live.resources.recite_stage_full
 import app.albayt.feature.live.resources.recite_take_down
@@ -100,22 +108,46 @@ internal fun BreakPlaces(
 
 /**
  * «الغرفة» (S5), in a break: everyone on the stage in circles that live with their voices, each but his own a way to
- * what he may do about that person; and under them everyone who asks to join, the longest waiting first, with the two
- * answers. While the stage is full that is said and nobody can be accepted.
- *
- * The board has the chat under the requests: it is not built, and nothing here speaks of it.
+ * what he may do about that person; under them who asks to join, the longest waiting first, with the two answers; and
+ * the chat with its switch and his own field. While the stage is full that is said and nobody can be accepted.
  */
 @Composable
 internal fun Room(
     live: RecitedLive,
+    chat: ChatIs,
     voices: RoomVoices,
     enabled: Boolean,
     format: AppFormatter,
     onIntent: (ReciteIntent) -> Unit,
     modifier: Modifier = Modifier,
+) {
+    // While he writes, the keyboard has a third of the screen: the chat has what is left, and the rest waits.
+    val writes = isWrittenOnNow()
+    var allRequests by rememberSaveable { mutableStateOf(false) }
+    val requests: @Composable () -> Unit = {
+        Requests(live, allRequests, { allRequests = it }, enabled, format, onIntent)
+    }
+    ChatOfTheLive(
+        chat = chat,
+        format = format,
+        onChat = { onIntent(ReciteIntent.InChat(it)) },
+        modifier = modifier.fillMaxSize().background(AppTheme.colors.bg),
+        his = true,
+        over = if (writes) null else ({ OverTheChat(live, chat, voices, requests, format, onIntent) }),
+    )
+}
+
+/** What stands over the chat in his room: who is on the stage, who asks to join it ([requests]), and the switch. */
+@Composable
+private fun OverTheChat(
+    live: RecitedLive,
+    chat: ChatIs,
+    voices: RoomVoices,
+    requests: @Composable () -> Unit,
+    format: AppFormatter,
+    onIntent: (ReciteIntent) -> Unit,
 ) = Column(
-    modifier.fillMaxSize().background(AppTheme.colors.bg).verticalScroll(rememberScrollState())
-        .padding(top = Space.s8, bottom = Space.s14),
+    Modifier.fillMaxWidth().padding(vertical = Space.s8),
     verticalArrangement = Arrangement.spacedBy(Space.s8),
 ) {
     SectionHeader(
@@ -147,25 +179,36 @@ internal fun Room(
         Modifier.padding(horizontal = Space.screenGutter),
         five = true,
     )
-    Requests(live, enabled, format, onIntent)
+    requests()
+    ChatSwitch(chat, onIntent)
 }
 
+/** Who asks to join: the first alone, who has waited longest, so that the chat has room; [opened], everyone. */
 @Composable
-private fun Requests(live: RecitedLive, enabled: Boolean, format: AppFormatter, onIntent: (ReciteIntent) -> Unit) {
+private fun Requests(
+    live: RecitedLive,
+    opened: Boolean,
+    onOpen: (Boolean) -> Unit,
+    enabled: Boolean,
+    format: AppFormatter,
+    onIntent: (ReciteIntent) -> Unit,
+) {
     val requests = live.requests
-    SectionHeader(
-        stringResource(Res.string.recite_requests),
-        value = format.digits(requests.size).takeIf { requests.isNotEmpty() },
-    )
     if (requests.isEmpty()) {
-        EmptyState(
-            title = stringResource(Res.string.recite_no_requests),
-            body = stringResource(Res.string.recite_no_requests_text),
-            action = null,
-            onAction = { },
-        )
+        SystemLine(stringResource(Res.string.recite_no_requests))
         return
     }
+    val all = opened && requests.size > 1
+    if (all) {
+        SectionHeader(
+            stringResource(Res.string.recite_requests),
+            value = format.digits(requests.size),
+            link = stringResource(Res.string.recite_requests_first),
+            onLink = { onOpen(false) },
+        )
+    }
+    val others = LiveAct(stringResource(Res.string.recite_requests_all), { onOpen(true) })
+        .takeIf { !all && requests.size > 1 }
     if (live.isFull) {
         WarningLine(
             stringResource(Res.string.recite_stage_full),
@@ -173,12 +216,18 @@ private fun Requests(live: RecitedLive, enabled: Boolean, format: AppFormatter, 
         )
     }
     RowList {
-        requests.forEachIndexed { index, request ->
+        (if (all) requests else requests.take(1)).forEachIndexed { index, request ->
             if (index > 0) Divider()
             val name = nameOf(request)
             RequestRow(
                 name = name,
-                line = waitedWords(request.minutes, format),
+                line = if (all) {
+                    waitedWords(request.minutes, format)
+                } else {
+                    val waits = waitedWords(request.minutes, format)
+                    val first = format.parts(stringResource(Res.string.recite_request), waits)
+                    if (others == null) first else format.parts(waits, othersWait(requests.size - 1, format))
+                },
                 decline = RequestAnswer(
                     stringResource(Res.string.recite_decline),
                     stringResource(Res.string.recite_decline_said, format.isolate(name)),
@@ -190,6 +239,7 @@ private fun Requests(live: RecitedLive, enabled: Boolean, format: AppFormatter, 
                     { onIntent(ReciteIntent.Accept(request.id)) }.takeIf { enabled && !live.isFull },
                 ),
                 picture = request.picture,
+                more = others,
             )
         }
     }
@@ -206,12 +256,11 @@ internal fun PersonSheet(
     onIntent: (ReciteIntent) -> Unit,
     still: Boolean,
 ) {
-    val on = state.live
-    val about = state.about
-    val person = on?.stage?.firstOrNull { it.id == about?.person }
-    val removing = about?.removing == true
+    val now = state.live?.stage?.firstOrNull { it.id == state.about?.person }
+    val person = lastOf(now)
+    val removing = lastOf(state.about)?.removing == true
     ModalSheet(
-        visible = person != null,
+        visible = now != null,
         onDismiss = { onIntent(ReciteIntent.ClosePerson) },
         reducedMotion = still || LocalReducedMotion.current,
         actions = {

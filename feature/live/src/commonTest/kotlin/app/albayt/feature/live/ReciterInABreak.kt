@@ -31,6 +31,7 @@ abstract class ReciterInABreak {
     protected val phone = house.phone("his-phone")
     protected val sound = FakeLiveSound()
     protected val pages = ViewModelStore()
+    internal val memory = ChatMemory()
     protected val beats = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     protected val live = house.scriptedLive
 
@@ -48,6 +49,7 @@ abstract class ReciterInABreak {
             NoPageFonts(),
             LiveLeaving(phone.lives, dispatchers),
             sound,
+            memory,
             HouseClock(house),
             beats,
         ).also { pages.put("recite", it) }

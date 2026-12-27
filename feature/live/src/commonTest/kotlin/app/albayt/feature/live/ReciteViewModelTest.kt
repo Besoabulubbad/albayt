@@ -69,6 +69,7 @@ class ReciteViewModelTest {
     private val reading = StillReading()
     private val sound = FakeLiveSound()
     private val pages = ViewModelStore()
+    private val memory = ChatMemory()
     private val beats = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private var opened = 0
     private val live: LiveId get() = house.scriptedLive
@@ -97,6 +98,7 @@ class ReciteViewModelTest {
             fonts,
             leaving,
             heardBy,
+            memory,
             HouseClock(house),
             beats,
         ).also {

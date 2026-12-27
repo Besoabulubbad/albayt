@@ -53,6 +53,9 @@ import app.albayt.core.designsystem.component.Toast
 import app.albayt.core.designsystem.component.TopBarBack
 import app.albayt.core.designsystem.component.UnheardFoot
 import app.albayt.core.designsystem.component.WarningLine
+import app.albayt.core.designsystem.component.hasRoomToWriteIn
+import app.albayt.core.designsystem.component.isWrittenOnNow
+import app.albayt.core.designsystem.component.lastOf
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Shares
 import app.albayt.core.designsystem.tokens.Size
@@ -72,6 +75,7 @@ import app.albayt.feature.live.resources.live_ended_not_begun
 import app.albayt.feature.live.resources.live_leave
 import app.albayt.feature.live.resources.live_lost
 import app.albayt.feature.live.resources.live_ok
+import app.albayt.feature.live.resources.live_person_unnamed
 import app.albayt.feature.live.resources.live_pill_lost
 import app.albayt.feature.live.resources.live_retry
 import app.albayt.feature.live.resources.live_returned
@@ -138,8 +142,11 @@ import app.albayt.feature.live.resources.recite_open_settings
 import app.albayt.feature.live.resources.recite_place
 import app.albayt.feature.live.resources.recite_place_none
 import app.albayt.feature.live.resources.recite_refused
+import app.albayt.feature.live.resources.recite_removed
 import app.albayt.feature.live.resources.recite_resume
 import app.albayt.feature.live.resources.recite_resume_note
+import app.albayt.feature.live.resources.recite_resume_note_all
+import app.albayt.feature.live.resources.recite_resume_note_chat
 import app.albayt.feature.live.resources.recite_resume_note_others
 import app.albayt.feature.live.resources.recite_retry
 import app.albayt.feature.live.resources.recite_returned_break
@@ -151,6 +158,7 @@ import app.albayt.feature.live.resources.recite_show_another
 import app.albayt.feature.live.resources.recite_shown
 import app.albayt.feature.live.resources.recite_shown_none
 import app.albayt.feature.live.resources.recite_silent
+import app.albayt.feature.live.resources.recite_stopped_writing
 import app.albayt.feature.live.resources.recite_unheard_closed
 import app.albayt.feature.live.resources.recite_unheard_cut
 import app.albayt.feature.live.resources.recite_unheard_failed_break
@@ -227,11 +235,15 @@ fun ReciteScreen(
     val language = LocalAppLanguage.current
     val format = remember(language) { AppFormatter(language) }
     BoxWithConstraints(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
-        val short = maxHeight < Size.shortHeightBelow
+        val room = PageRoom(
+            short = maxHeight < Size.shortHeightBelow,
+            // The keyboard leaves too little between the bar and the foot: they wait until he has written.
+            forWriting = isWrittenOnNow() && !hasRoomToWriteIn(maxHeight),
+        )
         Column(Modifier.fillMaxSize()) {
             when (val page = state.page) {
                 is RecitePage.OnAir ->
-                    OnAir(state, page.live, leaves, phone, format, short, onIntent, level, voices, still)
+                    OnAir(state, page.live, leaves, phone, format, room, onIntent, level, voices, still)
                 else -> {
                     LiveTopBar(
                         title = barTitle(state),
@@ -246,10 +258,13 @@ fun ReciteScreen(
                 }
             }
         }
-        SaidLine(state.said, format)
         PersonSheet(state, format, onIntent, still)
+        ChatSheet(state, format, onIntent, still)
+        ChatMenuSheet(state.chat.menu, format, { onIntent(ReciteIntent.InChat(it)) }, still)
         EndSheet(state, format, onIntent, still)
         LeaveSheet(state, onIntent, still)
+        // Over the sheets: what came of a press in the chat's is said while it is open.
+        SaidLine(state.said, format)
     }
 }
 
@@ -406,6 +421,12 @@ private fun Tried.words(): String = problem?.words()?.body
 
 // S3 and S4.
 
+/**
+ * The room the page has: [short], under the design's 480; [forWriting], with so little over the keyboard that the chat
+ * and his field have all of it.
+ */
+private data class PageRoom(val short: Boolean, val forWriting: Boolean)
+
 @Composable
 private fun ColumnScope.OnAir(
     state: ReciteUiState,
@@ -413,33 +434,14 @@ private fun ColumnScope.OnAir(
     leaves: PhoneLeaves,
     phone: PhoneAsks,
     format: AppFormatter,
-    short: Boolean,
+    room: PageRoom,
     onIntent: (ReciteIntent) -> Unit,
     level: () -> Float,
     voices: RoomVoices,
     still: Boolean,
 ) {
     val enabled = !state.busy && !live.returning
-    ReciterTopBar(
-        pill = {
-            if (live.returning) {
-                OnAirPill(stringResource(Res.string.live_pill_lost), off = true)
-            } else {
-                OnAirPill(pillWords(live.phase), still = still)
-            }
-        },
-        pills = listOf(
-            pillWords(Phase.Reciting),
-            pillWords(Phase.Break),
-            stringResource(Res.string.live_pill_lost),
-        ),
-        clock = BarFact(
-            clockWords(live.onAirFor, format),
-            stringResource(Res.string.recite_clock_said, lastedWords(live.onAirFor, format)),
-        ),
-        listeners = listenersFact(live, format),
-        more = TopBarBack(stringResource(Res.string.recite_more)) { onIntent(ReciteIntent.AskEnd) },
-    )
+    if (!room.forWriting) Bar(state, live, format, onIntent, still)
     // A place he leaves is as he left it when he comes back: the page he was at above all, which he recites on from.
     // So a page that a question opened is a place of its own.
     val whole = Modifier.weight(1f)
@@ -447,11 +449,11 @@ private fun ColumnScope.OnAir(
     rememberSaveableStateHolder().SaveableStateProvider(state.place.name + (aside?.nth ?: "")) {
         when (state.place) {
             BreakPlace.Page -> Page(state, live, format, onIntent, whole)
-            BreakPlace.Room -> Room(live, voices, enabled, format, onIntent, whole)
+            BreakPlace.Room -> Room(live, state.chat, voices, enabled, format, onIntent, whole)
             BreakPlace.Questions -> QuestionsPage(live.questions, state.subject, enabled, format, onIntent, whole)
         }
     }
-    state.answering?.let { AnsweringCard(it, live.questions, state.subject, enabled, short, format, onIntent) }
+    state.answering?.let { AnsweringCard(it, live.questions, state.subject, enabled, room.short, format, onIntent) }
     if (live.unheard) {
         Unheard(
             live,
@@ -461,9 +463,39 @@ private fun ColumnScope.OnAir(
             onIntent,
         )
     } else {
-        Foot(state, live, leaves, phone, format, short, onIntent, level)
+        if (!room.forWriting) Foot(state, live, leaves, phone, format, room.short, onIntent, level)
     }
 }
+
+/** The bar over his page: where the live stands, how long it has lasted, how many listen, its chat, and the ⋯. */
+@Composable
+private fun Bar(
+    state: ReciteUiState,
+    live: RecitedLive,
+    format: AppFormatter,
+    onIntent: (ReciteIntent) -> Unit,
+    still: Boolean,
+) = ReciterTopBar(
+    pill = {
+        if (live.returning) {
+            OnAirPill(stringResource(Res.string.live_pill_lost), off = true)
+        } else {
+            OnAirPill(pillWords(live.phase), still = still)
+        }
+    },
+    pills = listOf(
+        pillWords(Phase.Reciting),
+        pillWords(Phase.Break),
+        stringResource(Res.string.live_pill_lost),
+    ),
+    clock = BarFact(
+        clockWords(live.onAirFor, format),
+        stringResource(Res.string.recite_clock_said, lastedWords(live.onAirFor, format)),
+    ),
+    listeners = listenersFact(live, format),
+    chat = barChat(state, format, onIntent),
+    more = TopBarBack(stringResource(Res.string.recite_more)) { onIntent(ReciteIntent.AskEnd) },
+)
 
 /**
  * The foot of S3 and S4: the round button, his microphone's line, and in a break its places. With large text and on a
@@ -482,23 +514,19 @@ private fun Foot(
     level: () -> Float,
 ) {
     val cardAlone = state.answering != null && (short || LocalDensity.current.fontScale >= TextScales.large)
+    // Nor does he go anywhere while he writes: the keyboard has their room.
+    val hidesPlaces = live.reciting || cardAlone || isWrittenOnNow()
     val label = stringResource(if (live.reciting) Res.string.recite_break else Res.string.recite_resume)
     ReciterFoot(
         act = if (live.reciting) ReciterAct.Pause else ReciterAct.Play,
         label = label,
         onAct = { onIntent(if (live.reciting) ReciteIntent.StartBreak else ReciteIntent.Resume) },
         microphone = ownMicrophone(live.heard, level) { onIntent(ReciteIntent.Microphone) },
-        caption = stringResource(
-            when {
-                live.reciting -> Res.string.recite_mics_closed
-                live.othersOnStage -> Res.string.recite_resume_note_others
-                else -> Res.string.recite_resume_note
-            },
-        ).takeUnless { cardAlone },
+        caption = stringResource(footLine(live, state.chat)).takeUnless { cardAlone },
         passing = passing(live)?.let { stringResource(it) },
         enabled = !state.busy && !live.returning,
         short = short,
-        places = if (live.reciting || cardAlone) null else ({ BreakPlaces(live, state.place, format, onIntent) }),
+        places = if (hidesPlaces) null else ({ BreakPlaces(live, state.place, format, onIntent) }),
         notice = notice(live, leaves, phone, onIntent),
     )
 }
@@ -555,6 +583,15 @@ private fun caption(state: ReciteUiState, live: RecitedLive, format: AppFormatte
         state.answering != null -> stringResource(Res.string.recite_show_another)
         else -> stringResource(Res.string.recite_shown, placeWords(place, format))
     }
+}
+
+/** What the round button does besides what it says: what it closes, and that it opens his microphone. */
+private fun footLine(live: RecitedLive, chat: ChatIs): StringResource = when {
+    live.reciting -> Res.string.recite_mics_closed
+    live.othersOnStage && chat.isOpen -> Res.string.recite_resume_note_all
+    live.othersOnStage -> Res.string.recite_resume_note_others
+    chat.isOpen -> Res.string.recite_resume_note_chat
+    else -> Res.string.recite_resume_note
 }
 
 /** His microphone and its control: open, it fills with his voice; closed, a press opens it; on its way, it waits. */
@@ -748,6 +785,11 @@ private fun BoxScope.SaidLine(said: ReciteSaid?, format: AppFormatter) {
             stringResource(if (said.inBreak) Res.string.recite_returned_break else Res.string.live_returned)
         is ReciteSaid.WillShow -> stringResource(Res.string.recite_will_show, placeWords(said.place, format))
         is ReciteSaid.NotDone -> notDone(said.problem)
+        is ReciteSaid.DoneInChat -> {
+            val name = said.name ?: stringResource(Res.string.live_person_unnamed)
+            val done = if (said.act == ChatAct.Remove) Res.string.recite_removed else Res.string.recite_stopped_writing
+            stringResource(done, format.isolate(name))
+        }
     }
     Box(Modifier.align(Alignment.TopCenter)) {
         Toast(
@@ -770,9 +812,9 @@ private fun notDone(problem: Problem?): String = problem?.words()?.body
 /** «أنهِ البث؟»: what was recited, how long and to how many, and the two answers. «تراجع», the scrim and Back stay. */
 @Composable
 private fun EndSheet(state: ReciteUiState, format: AppFormatter, onIntent: (ReciteIntent) -> Unit, still: Boolean) {
-    val live = state.live
+    val live = lastOf(state.live)
     ModalSheet(
-        visible = state.sheet == LeavingSheet.End && live != null,
+        visible = state.sheet == LeavingSheet.End && state.live != null,
         onDismiss = { onIntent(ReciteIntent.Stay) },
         reducedMotion = still || LocalReducedMotion.current,
         actions = {

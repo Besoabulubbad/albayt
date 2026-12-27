@@ -75,7 +75,9 @@ fun ReciteRoute(
     val onAir = state.live != null
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = onAir && state.sheet == null && state.mushaf.pressed == null,
+        // An open sheet has its own way back.
+        isBackEnabled = onAir && state.sheet == null && !state.chatSheet && state.chat.menu == null &&
+            state.mushaf.pressed == null,
         onBackCompleted = { viewModel.onIntent(ReciteIntent.Back) },
     )
     if (onAir) KeepScreenLit(koinInject<ScreenAwake>())
