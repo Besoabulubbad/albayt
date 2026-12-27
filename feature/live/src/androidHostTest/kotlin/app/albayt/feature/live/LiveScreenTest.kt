@@ -16,6 +16,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -27,6 +28,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import app.albayt.core.common.Cause
@@ -434,6 +437,24 @@ class LiveScreenTest {
     }
 
     @Test
+    fun what_is_said_of_the_sound_stands_in_the_place_of_the_line_of_help_and_gives_it_back() {
+        live(wheel(1), state = LiveUiState(sound = SoundState.On()))
+        see(HELP)
+        sounds(SoundState.Joining)
+        see(JOINING)
+        gone(HELP)
+        sounds(SoundState.Failed(Cause.Service))
+        compose.onNode(hasText(RETRY) and button).assertExists()
+        gone(HELP)
+        sounds(SoundState.On())
+        see(HELP)
+        // A build with no sound says so under the wheel for good, and the help keeps its place.
+        sounds(SoundState.NotBuilt)
+        see(HELP)
+        see(NOT_BUILT)
+    }
+
+    @Test
     fun a_sound_on_its_way_or_on_its_way_back_says_that_it_is_being_joined() {
         live(wheel(1), state = LiveUiState(sound = SoundState.Joining))
         see(JOINING)
@@ -562,7 +583,6 @@ class LiveScreenTest {
             SoundState.On(returning = true),
             SoundState.Off,
             SoundState.Joining,
-            SoundState.NotBuilt,
             SoundState.NeedsLocalNetwork,
         ) + SoundStop.entries.map(SoundState::Stopped) + Cause.entries.map(SoundState::Failed)
         listOf(1f, 1.3f, 1.5f, LARGEST).forEach { size ->
@@ -577,6 +597,7 @@ class LiveScreenTest {
                 assertEquals(band, bandNow, "the band, at $size, with $what")
                 assertEquals(words, wordsNow, "its words, at $size, with $what")
             }
+            // Every state of a build that has a sound; one that has none says so for good.
             sounds.forEach { sound ->
                 holds(heard.copy(sound = sound), "$sound")
                 holds(heard.copy(sound = sound, soundAgain = true), "$sound again")
@@ -744,9 +765,31 @@ class LiveScreenTest {
         gone("اسحب لتقرأ ما قبلها وما بعدها ، واضغط آية لتختارها")
     }
 
+    @Test
+    @Config(sdk = [36], qualifiers = "w740dp-h360dp-land-xxhdpi")
+    fun on_a_short_screen_at_the_largest_text_a_verse_is_there_and_a_finger_reaches_the_foot() {
+        textScale = LARGEST
+        live(wheel(1), state = LiveUiState(sound = SoundState.Failed(Cause.Unexpected), soundAgain = true))
+        val band = compose.onNodeWithContentDescription(said(verses[1])).getBoundsInRoot().rect()
+        assertTrue(band.height >= 100f, "more than a line of the verse, with everything there is to say: $band")
+
+        // The button is under the screen's edge. A drag on the wheel's head moves the page, not the wheel.
+        val retry = compose.onNode(hasText(RETRY) and button)
+        val screen = compose.onNode(isRoot()).getBoundsInRoot().rect()
+        fun under() = retry.getUnclippedBoundsInRoot().rect().bottom
+        assertTrue(under() > screen.bottom, "or this tests nothing: ${under()} in $screen")
+        repeat(3) { compose.onNodeWithText("يتبع القارئ").performTouchInput { swipeUp(startY = bottom, endY = -500f) } }
+        compose.waitForIdle()
+        assertTrue(under() <= screen.bottom, "${under()} in $screen")
+        retry.performClick()
+        assertEquals(LiveIntent.HearAgain, asked.last())
+        assertTrue(asked.none { it is LiveIntent.Browse }, "the wheel was not moved")
+    }
+
     private companion object {
         const val TITLE = "تلاوة المساء"
         const val RETRY = "أعد المحاولة"
+        const val HELP = "اسحب لتقرأ ما قبلها وما بعدها ، واضغط آية لتختارها"
         const val LISTEN = "استمع"
         const val JOINING = "جارٍ وصل الصوت"
         const val NOT_BUILT = "الاستماع يأتي في الإصدار القادم ، وهذه الصفحة تتابع موضع التلاوة."
