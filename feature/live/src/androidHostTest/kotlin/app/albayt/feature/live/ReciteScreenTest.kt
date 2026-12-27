@@ -1,14 +1,9 @@
 package app.albayt.feature.live
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
@@ -18,31 +13,22 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyDescendant
-import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipe
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
-import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.live.EndReason
-import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.Refusal
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.MushafLine
 import app.albayt.core.ui.ScreenState
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -62,67 +48,7 @@ import kotlin.time.Duration.Companion.minutes
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // words are measured as a phone measures them
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
 @Suppress("TooManyFunctions") // one test for each state of the page
-class ReciteScreenTest {
-
-    @get:Rule
-    val compose = createComposeRule()
-
-    private val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
-    private val asked = mutableListOf<ReciteIntent>()
-    private var phoneAsked = mutableListOf<String>()
-
-    private var state by mutableStateOf(ReciteUiState())
-    private var leaves by mutableStateOf(PhoneLeaves(PhoneLeave.Allowed))
-    private var before by mutableStateOf<Float?>(null)
-
-    private fun show(first: ReciteUiState, textScale: Float = 1f) {
-        state = first
-        compose.setContent {
-            AppTheme(reducedMotion = true) {
-                Scaled(textScale) {
-                    ReciteScreen(
-                        state,
-                        leaves,
-                        PhoneAsks({ phoneAsked += "microphone" }, { phoneAsked += "network" }),
-                        { asked += it },
-                        before = { before },
-                        still = true,
-                    )
-                }
-            }
-        }
-        compose.waitForIdle()
-    }
-
-    @Composable
-    private fun Scaled(textScale: Float, content: @Composable () -> Unit) {
-        val density = LocalDensity.current
-        CompositionLocalProvider(LocalDensity provides Density(density.density, textScale), content = content)
-    }
-
-    private fun live(live: RecitedLive, sheet: LeavingSheet? = null, pressed: AyahKey? = null) = ReciteUiState(
-        title = TITLE,
-        portion = hizb3,
-        page = RecitePage.OnAir(live),
-        mushaf = mushafOf(ScreenState.Content(LiveSamples.page22)).copy(pressed = pressed),
-        sheet = sheet,
-    )
-
-    private fun shows(words: String): Boolean =
-        compose.onAllNodes(hasText(words) or hasContentDescription(words)).fetchSemanticsNodes().isNotEmpty()
-
-    private fun see(vararg words: String) = words.forEach { assertTrue(shows(it), "«$it» is not on the page") }
-
-    private fun gone(vararg words: String) = words.forEach { assertTrue(!shows(it), "«$it» is on the page") }
-
-    private fun press(words: String) =
-        compose.onNode((hasText(words) or hasContentDescription(words)) and button).performClick()
-
-    /** A button that is off stands there with its words, and cannot be pressed. */
-    private fun isOff(words: String) {
-        see(words)
-        compose.onAllNodes(hasText(words) and button and hasClickAction()).assertCountEquals(0)
-    }
+class ReciteScreenTest : ReciteScreenCheck() {
 
     // ---- S2
 
@@ -421,7 +347,7 @@ class ReciteScreenTest {
         show(live(aBreak()))
         see("مباشر ، استراحة", "البقرة ١٤٣ معروضة للمستمعين. اضغط آية أخرى لتعرضها.")
         see("التشغيل يكمل التلاوة ، ويفتح ميكروفونك من جديد")
-        gone("الأسئلة", "الميكروفونات مغلقة أثناء التلاوة")
+        gone("الميكروفونات مغلقة أثناء التلاوة")
         press("أكمل التلاوة")
         assertEquals(listOf<ReciteIntent>(ReciteIntent.Resume), asked)
         state = live(aBreak().copy(shown = null))
@@ -436,14 +362,7 @@ class ReciteScreenTest {
         val reciting = reciting(Heard.Yes).copy(place = here)
         show(live(reciting))
         // The ayah he is at is a long one, and he has read past its first lines.
-        repeat(2) {
-            compose.onRoot().performTouchInput {
-                swipe(Offset(centerX, height * HIGHER), Offset(centerX, height * LOWER))
-            }
-            compose.waitForIdle()
-        }
-        fun top(ayah: String) = compose.onAllNodes(hasContentDescription("البقرة ، الآية $ayah", substring = true))
-            .fetchSemanticsNodes().minOf { it.positionInRoot.y }
+        repeat(2) { drawThePageUp() }
         val read = top("١٤٥")
         assertTrue(top("١٤٣") < 0f, "its beginning is still in sight")
         val stopped = reciting.copy(phase = Phase.Break, heard = Heard.InBreak, place = null, shown = here)
@@ -467,7 +386,7 @@ class ReciteScreenTest {
     fun the_end_is_asked_with_how_long_and_to_how_many_and_two_answers() {
         show(live(aBreak(), sheet = LeavingSheet.End))
         see("أنهِ البث؟", "الحزب ٣ ، البقرة ١٤٢ إلى ٢٠٢", "المدة", "٤٢ دقيقة", "المستمعون", "١٬٤٢٠")
-        gone("أبقِ المحادثة مفتوحة ساعتين", "الأسئلة")
+        gone("أبقِ المحادثة مفتوحة ساعتين")
         compose.onNode(hasText("تراجع") and button).performClick()
         compose.onNode(hasText("أنهِ البث") and button).performClick()
         assertEquals(listOf(ReciteIntent.Stay, ReciteIntent.End), asked)
@@ -546,139 +465,6 @@ class ReciteScreenTest {
         assertEquals(listOf<ReciteIntent>(ReciteIntent.RetryPage(22)), asked)
     }
 
-    // ---- The room of a break (S5)
-
-    private fun room(live: RecitedLive, about: AboutPerson? = null, busy: Boolean = false) =
-        live(live).copy(place = BreakPlace.Room, about = about, busy = busy)
-
-    private fun place(words: String) = compose.onNode(
-        hasContentDescription(words) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab),
-    )
-
-    @Test
-    fun a_break_has_its_two_places_and_says_who_waits() {
-        show(live(inTheRoom().copy(heard = Heard.InBreak)))
-        assertEquals(true, place("المصحف").fetchSemanticsNode().config[SemanticsProperties.Selected])
-        val there = place("الغرفة ٤").fetchSemanticsNode().config
-        assertEquals("٤ على المنصة ، ٣ طلبات انضمام", there[SemanticsProperties.StateDescription])
-        place("الغرفة ٤").performClick()
-        assertEquals(listOf<ReciteIntent>(ReciteIntent.GoTo(BreakPlace.Room)), asked)
-        see("التشغيل يكمل التلاوة ، ويفتح ميكروفونك ، ويغلق ميكروفونات غيرك")
-        // While he recites there is no other place, and with nobody else on the stage nothing of theirs is closed.
-        state = live(reciting())
-        compose.waitForIdle()
-        gone("المصحف", "الغرفة ٤")
-        state = live(aBreak())
-        compose.waitForIdle()
-        see("التشغيل يكمل التلاوة ، ويفتح ميكروفونك من جديد")
-    }
-
-    @Test
-    fun the_page_he_was_at_is_there_when_he_comes_back_from_the_room() {
-        val page = ScreenState.Content(LiveSamples.page22)
-        val on = live(inTheRoom())
-        show(on.copy(mushaf = on.mushaf.copy(pages = (21..24).associateWith { page })))
-        see("الصفحة ٢٢")
-        // He turned a page since the live opened at 22.
-        state = state.copy(mushaf = state.mushaf.copy(turnTo = 23))
-        compose.waitForIdle()
-        state = state.copy(mushaf = state.mushaf.copy(turnTo = null))
-        compose.waitForIdle()
-        assertTrue(ReciteIntent.Shown(23) in asked, "$asked")
-        // The pages beside the one on screen are there too, a screen's width away.
-        val width = compose.onNode(isRoot()).fetchSemanticsNode().size.width
-        fun isAt(page: String) = compose.onAllNodes(hasText(page)).fetchSemanticsNodes()
-            .any { it.positionInRoot.x >= 0f && it.positionInRoot.x < width }
-        assertTrue(isAt("الصفحة ٢٣") && !isAt("الصفحة ٢٢"), "the page turned")
-        state = state.copy(place = BreakPlace.Room)
-        compose.waitForIdle()
-        asked.clear()
-        state = state.copy(place = BreakPlace.Page)
-        compose.waitForIdle()
-        assertTrue(isAt("الصفحة ٢٣") && !isAt("الصفحة ٢٢"), "he is where he was")
-        assertEquals(emptyList(), asked.filterIsInstance<ReciteIntent.Shown>(), "and nothing turned")
-    }
-
-    @Test
-    fun the_room_has_everyone_on_the_stage_and_each_request_with_its_two_answers() {
-        show(room(inTheRoom()))
-        see("على المنصة", "٤ من ٩", "طلبات الانضمام", "٣", "منذ ٤ دقائق", "منذ دقيقة", "الآن")
-        // A person is heard by a screen reader with the microphone as their state, and is a button but for himself.
-        val sara = compose.onNode(hasContentDescription("سارة") and button)
-        assertEquals("الميكروفون مفتوح", sara.fetchSemanticsNode().config[SemanticsProperties.StateDescription])
-        compose.onAllNodes(hasContentDescription("أحمد ، قارئ") and button).assertCountEquals(0)
-        see("أحمد ، قارئ")
-        // Whose request an answer is for is said with it, after a colon: a name stands in no case.
-        press("اقبل الطلب: ⁨هدى⁩")
-        press("ارفض الطلب: ⁨زيد⁩")
-        sara.performClick()
-        assertEquals(
-            listOf(
-                ReciteIntent.Accept(PersonId("huda")),
-                ReciteIntent.Decline(PersonId("zayd")),
-                ReciteIntent.OpenPerson(PersonId("sara")),
-            ),
-            asked,
-        )
-        // The chat and the questions are not built: nothing speaks of them.
-        gone("المحادثة مفتوحة للجميع", "اكتب للجميع", "الأسئلة")
-    }
-
-    @Test
-    fun a_full_stage_and_an_answer_on_its_way_take_no_press() {
-        show(room(inTheRoom().copy(seats = 4)))
-        see("المنصة ممتلئة. أنزِل أحدًا لتقبل طلبًا.")
-        compose.onNode(hasContentDescription("اقبل الطلب: ⁨هدى⁩") and button).assertIsNotEnabled()
-        press("ارفض الطلب: ⁨هدى⁩")
-        assertEquals(1, asked.size, "a request may be declined all the same")
-        state = room(inTheRoom(), busy = true)
-        compose.waitForIdle()
-        gone("المنصة ممتلئة. أنزِل أحدًا لتقبل طلبًا.")
-        compose.onNode(hasContentDescription("ارفض الطلب: ⁨هدى⁩") and button).assertIsNotEnabled()
-        state = room(inTheRoom().copy(requests = emptyList()))
-        compose.waitForIdle()
-        see("لا طلبات انضمام الآن", "تظهر هنا طلبات الحديث معك في الاستراحة.")
-    }
-
-    @Test
-    fun a_person_has_three_acts_and_removing_is_asked_once_more() {
-        show(room(inTheRoom(), about = AboutPerson(PersonId("sara"))))
-        listOf("اكتم الميكروفون", "أنزِل عن المنصة", "أخرِج من البث").forEach { act ->
-            compose.onNode(hasText(act)).performClick()
-        }
-        val threeActs = listOf(ReciteIntent.Mute, ReciteIntent.TakeDown, ReciteIntent.AskRemove)
-        assertEquals(threeActs, asked.toList<ReciteIntent>())
-        // A microphone that is closed is not muted.
-        state = room(inTheRoom(), about = AboutPerson(PersonId("nour")))
-        compose.waitForIdle()
-        gone("اكتم الميكروفون")
-        asked.clear()
-        state = room(inTheRoom(), about = AboutPerson(PersonId("nour"), removing = true))
-        compose.waitForIdle()
-        see("إخراج من البث؟")
-        press("تراجع")
-        press("أخرِج")
-        assertEquals(listOf(ReciteIntent.ClosePerson, ReciteIntent.Remove), asked.toList<ReciteIntent>())
-    }
-
-    @Test
-    @Config(qualifiers = "w320dp-h568dp-xhdpi")
-    fun at_the_largest_text_on_the_narrowest_phone_the_rooms_controls_can_all_be_reached() {
-        show(room(inTheRoom()), textScale = 2f)
-        listOf("المصحف", "الغرفة ٤").forEach { words ->
-            val at = place(words).getBoundsInRoot()
-            assertTrue(at.left >= 0.dp && at.right <= 320.dp && at.bottom - at.top >= 40.dp, "«$words»: $at")
-        }
-        val accept = compose.onNode(hasContentDescription("اقبل الطلب: ⁨هدى⁩") and button)
-        accept.performScrollTo()
-        val at = accept.getBoundsInRoot()
-        assertTrue(at.left >= 0.dp && at.right <= 320.dp, "$at")
-        val touched = with(compose.density) { accept.fetchSemanticsNode().touchBoundsInRoot.height.toDp() }
-        assertTrue(touched >= 47.9.dp, "a whole target: $touched")
-        accept.performClick()
-        assertEquals(listOf<ReciteIntent>(ReciteIntent.Accept(PersonId("huda"))), asked)
-    }
-
     // ---- Sizes
 
     @Test
@@ -704,16 +490,7 @@ class ReciteScreenTest {
 
     private val assertive = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Assertive)
 
-    private fun ayah(number: Int): Boolean = compose.onAllNodes(
-        hasContentDescription("البقرة ، الآية ${number.toString().map { '٠' + (it - '0') }.joinToString("")}", true),
-    ).fetchSemanticsNodes().isNotEmpty()
-
     private companion object {
-        const val TITLE = "تلاوة المساء"
-
-        /** From where to where on the screen a finger draws the page up. */
-        const val HIGHER = 0.4f
-        const val LOWER = 0.15f
         const val BEGIN = "ابدأ البث"
         const val RETRY = "أعد المحاولة"
         const val UNHEARD = "لا يسمعك أحد"

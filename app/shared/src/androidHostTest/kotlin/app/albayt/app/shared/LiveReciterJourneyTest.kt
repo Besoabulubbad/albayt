@@ -29,6 +29,7 @@ import app.albayt.core.live.Ayah
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.LiveView
 import app.albayt.core.live.Phase
+import app.albayt.core.live.PlaceAsk
 import app.albayt.core.live.PresenceAsk
 import app.albayt.core.live.StageAsk
 import app.albayt.core.realtime.Answer
@@ -137,6 +138,7 @@ class LiveReciterJourneyTest {
         closesHisMicrophoneAndOpensIt()
         pausesAndGoesOn()
         letsSomeoneSpeakInTheBreak()
+        answersAQuestionInTheBreak()
         losesHisMicrophoneAndOpensIt()
         endsIt()
         // Whoever holds a role is never counted, and nothing of a live is counted yet.
@@ -253,10 +255,7 @@ class LiveReciterJourneyTest {
         asks(StageAsk.RaiseHand)
         gone("المصحف")
         tap(PAUSE)
-        val room = hasContentDescription("الغرفة ١") and
-            SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
-        until { compose.onAllNodes(room).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNode(room).performClick()
+        goTo("الغرفة ١")
         see("طلبات الانضمام")
         see("سارة")
         tap("اقبل الطلب: ⁨سارة⁩")
@@ -273,6 +272,46 @@ class LiveReciterJourneyTest {
         until { seen().stage.none { it.person == Cast.sara.id && it.micOpen } }
         until { inVoice()?.microphoneOpen == true }
         gone("المصحف")
+    }
+
+    /**
+     * S6 and S6b: what was asked while she recites waits for the break; its ayah is shown to whoever listens, on its
+     * own page, and at the play she is on the page she stopped at.
+     */
+    private fun answersAQuestionInTheBreak() {
+        val nour = house.phone("nours-phone")
+        runBlocking {
+            nour.signInAs(Cast.nour)
+            assertIs<Answer.Done<*>>(nour.lives.ask(setLive(), PresenceAsk.Enter()))
+            val subject = assertIs<LiveLink.In>(nour.lives.state.value).seen.subjects.first()
+            assertIs<Answer.Done<*>>(nour.lives.ask(setLive(), PlaceAsk.AskAbout(Ayah(2, 30), subject.id)))
+        }
+        see("الصفحة ١")
+        tap(PAUSE)
+        goTo("الأسئلة ١")
+        see("أسئلة الآيات")
+        val asked = hasContentDescription("البقرة ٣٠ ، سؤال واحد", substring = true) and button
+        until { compose.onAllNodes(asked).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(asked).performClick()
+        until { seen().place == Ayah(2, 30) }
+        see("القائمة")
+        see("الصفحة ٦")
+        gone("الصفحة ١")
+        // Nothing else was asked: there is no next, and the way back is the list.
+        tap("القائمة")
+        see("أسئلة الآيات")
+        tap("أكمل التلاوة")
+        see("مباشر ، تلاوة")
+        see("الصفحة ١")
+        gone("الصفحة ٦")
+        until { inVoice()?.microphoneOpen == true }
+    }
+
+    /** One of the places of a break. */
+    private fun goTo(place: String) {
+        val tab = hasContentDescription(place) and SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab)
+        until { compose.onAllNodes(tab).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(tab).performClick()
     }
 
     /** A call takes the microphone: he is told at once, and opens it himself. */

@@ -197,7 +197,7 @@ fun PrintedPage(
             if (scrolled == null) {
                 content()
             } else {
-                PageScroll(scrolled, viewport, focus = focus(lines, page, frame), content)
+                PageScroll(scrolled, viewport, focus(lines, page, frame, scrolled.toShown), content)
             }
         }
     }
@@ -265,11 +265,21 @@ private fun PrintedLine.words(): List<PrintedWord> = when (this) {
     is PrintedLine.Band -> emptyList()
 }
 
-/** The first line with lit words (the arrival verse, or the ayah being recited). */
-private fun focus(lines: List<PrintedLine>, page: PageArea, frame: FrameLayout?): LineSpan? {
-    val index = lines.indexOfFirst { it is PrintedLine.Words && it.highlighted.isNotEmpty() }
-    if (index < 0) return null
-    if (frame == null) return (page.height.toFloat() / lines.size).let { LineSpan(top = it * index, height = it) }
+/**
+ * What the page is brought to: the first line with lit words (the arrival verse, or the ayah being recited); or with
+ * [toShown] the lines of the ayah that is shown.
+ */
+private fun focus(lines: List<PrintedLine>, page: PageArea, frame: FrameLayout?, toShown: Boolean): PageFocus? {
+    val words = lines.map { it as? PrintedLine.Words }
+    val shown = words.indices.filter { toShown && words[it]?.shown?.isNotEmpty() == true }
+    val first = shown.firstOrNull() ?: words.indexOfFirst { it?.highlighted?.isNotEmpty() == true }
+    if (first < 0) return null
+    return PageFocus(span(first, lines.size, page, frame), lines = maxOf(shown.size, 1))
+}
+
+/** Where line [index] of the page's [count] is. */
+private fun span(index: Int, count: Int, page: PageArea, frame: FrameLayout?): LineSpan {
+    if (frame == null) return (page.height.toFloat() / count).let { LineSpan(top = it * index, height = it) }
     val text = frame.onPage(frame.text)
     val height = text.height / FrameLayout.LINES
     return LineSpan(top = text.top + height * (index - 1), height)
