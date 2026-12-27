@@ -13,11 +13,18 @@ import app.albayt.core.realtime.VoiceRoom
 import app.albayt.core.realtime.VoiceState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -58,6 +65,24 @@ class RoomVoice(
 
     private val said = MutableStateFlow<VoiceState>(VoiceState.Left)
     override val state: StateFlow<VoiceState> = said
+
+    /** The library's one use while the phone is in its room: the one whose sounds are measured. */
+    private val sounding = MutableStateFlow<VoiceEngine?>(null)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override val levels: Flow<Map<VoiceName, Float>> = sounding
+        .flatMapLatest { engine ->
+            // Something to draw before the first sound is measured.
+            val measured = engine?.levels?.onStart { emit(emptyMap()) } ?: return@flatMapLatest flowOf(emptyMap())
+            combine(measured, said, ::seen)
+        }
+        .distinctUntilChanged()
+
+    /** What of the library's [levels] is so for this phone as it is in the room: its own only while it is sent. */
+    private fun seen(levels: Map<String, Float>, state: VoiceState): Map<VoiceName, Float> {
+        val now = (state as? VoiceState.In)?.now ?: return emptyMap()
+        return levels.mapKeys { (name, _) -> VoiceName(name) }.filterKeys { it != now.self || now.microphoneOpen }
+    }
 
     override suspend fun join(pass: VoicePass): Answer<Unit, JoinRefusal> {
         val room = pass.room
@@ -109,6 +134,7 @@ class RoomVoice(
         return when (result) {
             is JoinResult.In -> {
                 said.value = VoiceState.In(mine.room, result.joined.asNow())
+                sounding.value = mine.engine
                 val early = mine.early.toList()
                 mine.early.clear()
                 early.forEach { take(mine, it) }
@@ -274,6 +300,7 @@ class RoomVoice(
      * go unless [keepHold], and a hold kept for a removed person is let go with it.
      */
     private fun end(then: VoiceState, keepHold: Boolean = false) {
+        sounding.value = null
         session?.let { was ->
             was.following?.cancel()
             was.engine.close()

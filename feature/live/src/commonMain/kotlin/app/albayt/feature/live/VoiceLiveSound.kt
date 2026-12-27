@@ -16,16 +16,19 @@ import app.albayt.core.realtime.VoiceDoor
 import app.albayt.core.realtime.VoicePass
 import app.albayt.core.realtime.VoiceRoom
 import app.albayt.core.realtime.VoiceState
+import app.albayt.core.realtime.eased
 import app.albayt.core.realtime.refusalOrNull
 import kotlinx.coroutines.CompletableJob
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -64,6 +67,11 @@ internal class VoiceLiveSound(
 
     private val said = MutableStateFlow<SoundState>(SoundState.Off)
     override val state: StateFlow<SoundState> = said.asStateFlow()
+
+    override val levels: Flow<SoundLevels> = voice.levels.eased().map { voices ->
+        val self = (voice.state.value as? VoiceState.In)?.now?.self
+        SoundLevels(own = voices[self] ?: 0f, voices = voices)
+    }
 
     /** What nothing caught does not end the app: the sound says that it failed. */
     private val scope = CoroutineScope(SupervisorJob() + dispatchers.main + net { failed(it) })

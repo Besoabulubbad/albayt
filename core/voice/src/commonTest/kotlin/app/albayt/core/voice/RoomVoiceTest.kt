@@ -17,6 +17,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -531,5 +532,86 @@ class RoomVoiceTest {
         assertEquals(Answer.Failed(Cause.Service), joining.await())
         assertEquals(VoiceState.Failed(room, Cause.Service), voice.state.value)
         assertNull(hold.speaks)
+    }
+
+    // ---- How loud each voice is
+
+    @Test
+    fun the_levels_are_the_rooms_and_are_measured_only_while_somebody_looks() = runTest {
+        val voice = inRoom()
+        val engine = engines.last()
+        engine.levels.value = mapOf("reciter-in-fajr" to 0.5f)
+        runCurrent()
+        assertEquals(0, engine.levels.subscriptionCount.value, "nobody looks: nothing is measured")
+
+        val seen = mutableListOf<Map<VoiceName, Float>>()
+        val looking = backgroundScope.launch { voice.levels.collect { seen += it } }
+        runCurrent()
+        assertEquals(1, engine.levels.subscriptionCount.value)
+        assertEquals(mapOf(VoiceName("reciter-in-fajr") to 0.5f), seen.last())
+        assertEquals(emptyMap(), seen.first(), "a page has something to draw before the first sound comes")
+
+        looking.cancelAndJoin()
+        runCurrent()
+        assertEquals(0, engine.levels.subscriptionCount.value, "nobody looks any more")
+    }
+
+    @Test
+    fun this_phones_own_level_is_there_only_while_its_microphone_is_sent() = runTest {
+        val voice = inRoom(hasLeave = true)
+        val engine = engines.last()
+        val me = VoiceName("me-in-this-room")
+        var seen = emptyMap<VoiceName, Float>()
+        backgroundScope.launch { voice.levels.collect { seen = it } }
+        // Whatever the library says of a microphone that is not open is not said on.
+        engine.levels.value = mapOf(me.value to 0.7f, "another" to 0.2f)
+        runCurrent()
+        assertEquals(mapOf(VoiceName("another") to 0.2f), seen)
+
+        voice.openMicrophone()
+        runCurrent()
+        assertEquals(0.7f, seen[me])
+
+        // A moderator's mute.
+        engine.says(EngineEvent.MicrophoneClosed)
+        runCurrent()
+        assertNull(seen[me])
+
+        voice.openMicrophone()
+        runCurrent()
+        assertEquals(0.7f, seen[me])
+        engine.says(EngineEvent.Leave(has = false))
+        runCurrent()
+        assertNull(seen[me], "the leave was taken")
+    }
+
+    @Test
+    fun out_of_a_room_and_while_the_connection_is_dropped_there_are_no_levels() = runTest {
+        val voice = voice()
+        var seen: Map<VoiceName, Float>? = null
+        backgroundScope.launch { voice.levels.collect { seen = it } }
+        runCurrent()
+        assertEquals(emptyMap(), seen, "before any room")
+
+        val joining = async { voice.join(pass) }
+        runCurrent()
+        val engine = engines.last()
+        engine.levels.value = mapOf("reciter-in-fajr" to 0.5f)
+        engine.lets()
+        joining.await()
+        runCurrent()
+        assertEquals(setOf(VoiceName("reciter-in-fajr")), seen?.keys, "the same collector, once in the room")
+
+        engine.says(EngineEvent.Reconnecting)
+        runCurrent()
+        assertEquals(emptyMap(), seen, "nothing is heard until it is back")
+        engine.says(EngineEvent.Reconnected)
+        runCurrent()
+        assertEquals(setOf(VoiceName("reciter-in-fajr")), seen?.keys)
+
+        voice.leave()
+        runCurrent()
+        assertEquals(emptyMap(), seen)
+        assertEquals(0, engine.levels.subscriptionCount.value, "the room that was left is not measured")
     }
 }
