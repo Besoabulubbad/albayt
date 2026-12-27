@@ -319,8 +319,9 @@ class LiveViewModel(
         when (link) {
             // Out of every live, or on the way into one: the page's own request says what follows.
             LiveLink.Out, is LiveLink.Joining -> Unit
-            is LiveLink.In -> if (link.seen.view.id == live) seen(link.seen, returning = false)
-            is LiveLink.Returning -> if (link.seen.view.id == live) seen(link.seen, returning = true)
+            // A phone is in one live at a time: one that went into another has left this one.
+            is LiveLink.In -> if (link.seen.view.id == live) seen(link.seen, returning = false) else seat.gone()
+            is LiveLink.Returning -> if (link.seen.view.id == live) seen(link.seen, returning = true) else seat.gone()
             is LiveLink.Lost -> if (link.live == live) lost(link.cause)
         }
     }

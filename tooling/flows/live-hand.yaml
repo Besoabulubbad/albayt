@@ -33,6 +33,9 @@ env:
       - tapOn: "حسنًا"
 
 # A made-up person signs in, and chooses a name the first time.
+- extendedWaitUntil:
+    visible: "دخول"
+    timeout: 120000
 - tapOn: "دخول"
 - tapOn: "تابع بحساب Google"
 - extendedWaitUntil:

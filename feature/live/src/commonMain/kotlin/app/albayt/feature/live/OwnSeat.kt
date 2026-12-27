@@ -137,7 +137,7 @@ internal class OwnSeat(
         settle()
     }
 
-    /** The live is over for this phone, or it stopped trying to return to it ([lost]). */
+    /** The live is over for this phone, it is in another, or it stopped trying to return to this one ([lost]). */
     fun gone(lost: Boolean = false) {
         if (lost) cut() else had = null
         view = null
@@ -208,6 +208,7 @@ internal class OwnSeat(
     fun microphoneIs(now: MicrophoneLeave) {
         val was = leave
         leave = now
+        if (now == MicrophoneLeave.Allowed && sheet == SeatSheet.AskMicrophone) sheet = null
         val mayNow = now == MicrophoneLeave.Allowed && was != MicrophoneLeave.Allowed
         if (mayNow && sits && view?.phase != Phase.Reciting) page.say(LiveSaid.MayOpen)
         settle()
@@ -400,7 +401,8 @@ internal class OwnSeat(
             closedUnsaid = why == Closing.NotSaidYet
             if (why is Closing.Said) page.say(why.said)
         }
-        if (!wanted && on?.microphoneOpen == true && view?.me?.isReciter != true) {
+        // Of this live alone: the app has one sound, and in another live it may be the reciter's own that is open.
+        if (!wanted && on?.microphoneOpen == true && view?.me?.isReciter == false) {
             page.launch { sound.closeMicrophone() }
         }
         val stands = when (sheet) {
@@ -436,11 +438,16 @@ internal class OwnSeat(
     private val isSaidOpen: Boolean
         get() = !wanted && !returning && sits && view?.me?.seat?.micOpen == true
 
-    /** The live still shows their microphone open, and it is closed: it is told, until it has heard. */
+    /**
+     * The live still shows their microphone open, and it is closed: it is told, until it has heard. One that was closed
+     * from outside is mostly the live's own doing (the reciter goes on, or mutes them), whose word is on its way: it is
+     * given the time to say so first, so that the two do not meet at the service.
+     */
     private fun tellTheLive() {
         if (!isSaidOpen || goingDown || telling) return
         telling = true
         page.launch {
+            if (closedUnsaid) delay(SAYS_WHY_WITHIN)
             while (isSaidOpen && lives.ask(live, StageAsk.CloseMic) is Answer.Failed) delay(TELL_AGAIN_AFTER)
             telling = false
         }
@@ -453,5 +460,6 @@ internal class OwnSeat(
          */
         val LEAVE_ARRIVES_WITHIN = 5.seconds
         val TELL_AGAIN_AFTER = 5.seconds
+        val SAYS_WHY_WITHIN = 2.seconds
     }
 }

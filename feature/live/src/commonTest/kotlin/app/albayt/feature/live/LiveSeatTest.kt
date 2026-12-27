@@ -7,9 +7,13 @@ import app.albayt.core.domain.LiveLeaving
 import app.albayt.core.domain.LiveVerses
 import app.albayt.core.domain.VerseFonts
 import app.albayt.core.live.Ask
+import app.albayt.core.live.LiveId
 import app.albayt.core.live.LiveNumbers
+import app.albayt.core.live.LocalDay
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
+import app.albayt.core.live.Plan
+import app.albayt.core.live.Portion
 import app.albayt.core.live.PresenceAsk
 import app.albayt.core.live.Refusal
 import app.albayt.core.live.StageAsk
@@ -379,7 +383,10 @@ class LiveSeatTest {
         does(page, LiveIntent.AllowMicrophone)
         assertNull(page.state.value.seatSheet)
         assertEquals(LiveEffect.AskMicrophone(orSettings = false), page.effects.first())
+        does(page, LiveIntent.Microphone)
+        assertEquals(SeatSheet.AskMicrophone, page.state.value.seatSheet)
         does(page, LiveIntent.MicrophoneIs(MicrophoneLeave.Allowed))
+        assertNull(page.state.value.seatSheet, "allowed, there is nothing left to ask")
         assertEquals(OwnMicrophoneIs.Closed, page.microphone, "a leave is not a press")
         assertEquals<LiveSaid?>(LiveSaid.MayOpen, page.said)
         assertEquals(0, sound.asked)
@@ -565,6 +572,31 @@ class LiveSeatTest {
             assertFalse(sound.isSent, "$phase")
             assertFalse(page.standing.isOpen)
         }
+    }
+
+    /** A page left in the app's history while its person recites a live of their own: the app has one sound. */
+    @Test
+    fun in_another_live_a_microphone_is_not_this_pages_to_close() = runAppTest { dispatchers ->
+        val page = page(dispatchers, who = Cast.otherReciter)
+        val plan = Plan("تلاوة الليل", Portion.Hizb(4), LocalDay(20_000), minute = 1200)
+        val own = assertIs<Answer.Done<LiveId>>(phone.schedule.set(plan, at = null)).value
+        assertIs<Answer.Done<*>>(phone.lives.ask(own, StateAsk.Begin))
+        runCurrent()
+        assertEquals(Standing.None, page.standing)
+        sound.state.value = SoundState.On(maySpeak = true, microphoneOpen = true)
+        runCurrent()
+        assertTrue(sound.isSent, "it is open in the live he recites")
+    }
+
+    /** What closed it from outside says so a moment later: the live is not told meanwhile, and is when nothing came. */
+    @Test
+    fun one_closed_from_outside_waits_for_the_lives_own_word_before_the_live_is_told() = runAppTest { dispatchers ->
+        speaking(dispatchers)
+        sound.leave(false)
+        runCurrent()
+        assertTrue(seenOpen(), "it may be the reciter who goes on, and his word is on its way")
+        pass(2.seconds)
+        assertFalse(seenOpen(), "nobody said anything: the live is told")
     }
 
     // ---- What closes it, and that nothing opens it again
