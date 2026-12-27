@@ -58,11 +58,7 @@ class UpdatedReceiverTest {
         UpdateParts.current = UpdateParts(HandUpdater(), notifications, TestDispatcherProvider())
     }
 
-    /** «ثبّت» was pressed and the app installed its own update: Android keeps which app installed it. */
-    private fun installedByItself() {
-        shadowOf(context.packageManager)
-            .setInstallSourceInfo(context.packageName, context.packageName, context.packageName)
-    }
+    private fun installedByItself() = context.installedByItself()
 
     private fun channels() = shown.allNotifications.map { it.channelId }
 
@@ -73,6 +69,7 @@ class UpdatedReceiverTest {
         installedByItself()
         anAppThatUpdatesItself()
         listOf(29, 33, 36).forEach { android ->
+            anAppThatUpdatesItself()
             notifications.appInFront()
             notifications.appLeft()
             UpdatedReceiver(android).onReceive(context, replaced)
@@ -86,6 +83,7 @@ class UpdatedReceiverTest {
     fun where_android_opens_the_app_again_nothing_is_said_while_it_comes() = runAppTest { dispatchers ->
         installedByItself()
         UpdateParts.current = UpdateParts(HandUpdater(), notifications, dispatchers)
+        context.hasScreens(1)
         UpdatedReceiver(android = 37).onReceive(context, replaced)
         testScheduler.runCurrent()
         assertEquals(0, shown.size(), "no notice flashes over the app as it comes")
@@ -103,10 +101,23 @@ class UpdatedReceiverTest {
     fun where_android_did_not_open_it_after_all_the_notice_is_the_way_back() = runAppTest { dispatchers ->
         installedByItself()
         UpdateParts.current = UpdateParts(HandUpdater(), notifications, dispatchers)
-        // They had gone back to the home screen while it installed: Android 17 leaves the app closed then.
+        // They had gone back to the home screen while it installed: Android 17 leaves the app closed then, and has
+        // no screen of it. They are told within a second or so, and not after every screen would have come.
         UpdatedReceiver(android = 37).onReceive(context, replaced)
-        testScheduler.advanceTimeBy(5.seconds)
+        testScheduler.advanceTimeBy(1.1.seconds)
         assertEquals("اكتمل تحديث البيت", shown.allNotifications.single().title())
+        assertEquals(listOf("updates-done"), channels())
+    }
+
+    @Test
+    fun a_screen_that_was_on_its_way_and_never_came_is_waited_for_and_then_said() = runAppTest { dispatchers ->
+        installedByItself()
+        UpdateParts.current = UpdateParts(HandUpdater(), notifications, dispatchers)
+        context.hasScreens(1)
+        UpdatedReceiver(android = 37).onReceive(context, replaced)
+        testScheduler.advanceTimeBy(4.seconds)
+        assertEquals(0, shown.size(), "a slow phone is still drawing it")
+        testScheduler.advanceTimeBy(2.seconds)
         assertEquals(listOf("updates-done"), channels())
     }
 
@@ -115,6 +126,7 @@ class UpdatedReceiverTest {
         installedByItself()
         UpdateParts.current = UpdateParts(HandUpdater(), notifications, dispatchers)
         listOf(26, 28).forEach { android ->
+            UpdateParts.current = UpdateParts(HandUpdater(), notifications, dispatchers)
             UpdatedReceiver(android).onReceive(context, replaced)
             testScheduler.runCurrent()
             val opened = assertNotNull(shadowOf(context).nextStartedActivity, "Android $android")
@@ -135,6 +147,7 @@ class UpdatedReceiverTest {
         listOf(null, "com.android.shell", "org.example.store").forEach { installer ->
             shadowOf(context.packageManager).setInstallSourceInfo(context.packageName, installer, installer)
             listOf(28, 33, 36, 37).forEach { android ->
+                anAppThatUpdatesItself()
                 notifications.appInFront()
                 notifications.appLeft()
                 UpdatedReceiver(android).onReceive(context, replaced)

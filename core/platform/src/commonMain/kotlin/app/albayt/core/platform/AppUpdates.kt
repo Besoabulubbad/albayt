@@ -111,6 +111,15 @@ enum class AfterInstall {
     /** «يُغلق البيت ويفتح من جديد.»: it is open again without the person doing anything. */
     OpensAgain,
 
+    /**
+     * «يُغلق البيت ويفتح من جديد ، أو يظهر إشعار يفتحه.»: Android opens it again, and now and then takes that back; its
+     * own notice comes up then.
+     */
+    OpensOrNotice,
+
+    /** «يُغلق البيت ويفتح من جديد ، أو يُفتح من أيقونته.»: the same, where it may not notify. */
+    OpensOrStays,
+
     /** «يُغلق البيت ، ثم يظهر إشعار يفتحه.»: it stays closed, and its own notice comes up over the screen. */
     NoticeOpens,
 
