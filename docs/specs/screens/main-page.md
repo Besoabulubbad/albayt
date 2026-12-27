@@ -28,7 +28,7 @@ Built 23 December 2026. The board draws it; these are the decisions on top of th
 Built 26 December 2026 (stage 5, version 10 of [its map](../stage-5-map.md)). The row's look was drawn and waiting; what was missing was a source.
 
 - **While a live is on air, ذِكر's row carries «مباشر»** with the on-air dot at its end, and its outline is the stronger one, as H1b draws it. One tap opens ذِكر, where the live's card is ([dhikr.md](dhikr.md), "ذِكر's live part").
-- **The source is the seam's schedule** ([realtime.md](../realtime.md), "The schedule"). The page follows it by itself: the mark comes when a live goes on air and goes when it ends, while the page is in front, with nothing pressed.
+- **The source is the seam's schedule** ([realtime.md](../realtime.md), "The schedule"). The page follows it by itself: the mark comes when a live goes on air and goes when it ends, while the page is in front, with nothing pressed. The page asks for no schedule itself: over the real service the mark comes at once by the service's word that the schedule moved (since 27 December 2026; [realtime.md](../realtime.md), "A page that shows the lives follows them"); where that word is lost it is as of the last asking, which is ذِكر's or the app's own return.
 - **On air** is a live that recites, is in a break, or waits for a reciter whose connection dropped. A live that is about to begin is not.
 - **Never by a guess.** A schedule that cannot be known leaves the row with no mark, though a live was on air a moment before: it may be over. A build with no service has no schedule, so its row never has one, and its page is as it has been.
 - **A screen reader hears** «مباشر» as the row's state. With reduced motion the dot does not pulse.

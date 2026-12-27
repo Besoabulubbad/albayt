@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { type House, type Moved, LIVES, MOVED_WAITS_MS, tellMoved } from "../src/accounts/house.ts";
 import { asSent, refusedAs } from "../src/accounts/sender.ts";
 
 test("a word to a phone is a data message to that phone's address alone, urgent unless it is quiet", () => {
@@ -34,6 +35,37 @@ test("no message has a part Android would show by itself: the words are the app'
     data: { kind: "live-soon", live: "one" },
     android: { priority: "high", ttl: 600_000 },
   });
+});
+
+const MOVED: Moved = { to: { topic: LIVES }, data: { kind: "lives-moved" }, ttlMs: 60_000, quiet: true };
+
+test("the one word that goes to a subject says that the schedule moved and nothing else, and wakes no phone", () => {
+  // Every field of it, so that one more is seen here: no live, no title, no person, no time.
+  assert.deepEqual(asSent(MOVED), {
+    topic: "lives",
+    data: { kind: "lives-moved" },
+    android: { priority: "normal", ttl: 60_000, collapseKey: "lives-moved" },
+  });
+});
+
+test("the word fails nothing and is waited for no longer than its limit, whatever Cloud Messaging does", async () => {
+  const said: unknown[] = [];
+  const telling = async (tell: House["tell"]): Promise<number> => {
+    const from = performance.now();
+    await tellMoved({ tell: (message) => (said.push(message), tell(message)) } as House);
+    return performance.now() - from;
+  };
+  const never = new Promise<never>(() => {});
+  for (const [how, tell, longest] of [
+    ["taken", async () => "sent" as const, 100],
+    ["not taken", async () => "failed" as const, 100],
+    ["broken", () => Promise.reject(new Error("no way out")), 100],
+    ["never answered", () => never, MOVED_WAITS_MS + 100],
+  ] as [string, House["tell"], number][]) {
+    const took = await telling(tell);
+    assert.ok(took < longest, `${how}: ${Math.round(took)} ms`);
+  }
+  assert.deepEqual(said, [MOVED, MOVED, MOVED, MOVED], "each time the same word, and once");
 });
 
 test("an address the service says is no longer registered is gone, by either of its two codes; anything else failed", () => {

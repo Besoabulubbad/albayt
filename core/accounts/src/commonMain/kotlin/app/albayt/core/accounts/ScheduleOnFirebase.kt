@@ -44,8 +44,9 @@ import kotlinx.serialization.json.putJsonObject
  * - **A phone nobody is signed in on asks nobody** (ADR 0057): it has no schedule at all, as a build with no service
  *   has none, and what the rules answer a visitor is given from the same shared rules.
  * - **Reading is an ask.** No phone reads the database. The schedule is asked for at a sign-in, at each start and
- *   each return to the app, by a page that comes on screen and stands there ([refresh]), and when a word of a live
- *   arrives. There is no listener: a live another person set is on this phone at its next asking.
+ *   each return to the app, by a page that comes on screen and stands there ([refresh]), when a word of a live
+ *   arrives, and at the service's word that the schedule moved ([ScheduleWord]). With that word lost, a live another
+ *   person set is on this phone at its next asking.
  * - **What was last known stays beside a cause,** so that a page may say which, and is forgotten with the person.
  * - **The hour is the reciter's own.** A plan is sent with the name of the phone's time zone ([zone]); the service
  *   works out the moment of its day and minute there, and keeps the zone so that a live that repeats keeps his hour

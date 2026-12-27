@@ -92,11 +92,15 @@ import kotlin.time.TimeSource
  * arrives becomes the phone's own notification ([NoticesOnFirebase]). Without it nothing tells this phone, and the
  * seam says so.
  *
+ * **An open page that shows the lives follows them** where the build gives what that needs of the phone ([hearing]):
+ * the service says that the schedule moved, and nothing of what, and it is asked for again ([ScheduleWord]).
+ *
  * [connected] is the phone's own word on whether it has a connection; [scope] carries the quiet work; [sound] is the
  * room of the voice server this phone is in, whose word is the number of a live's state.
  */
 // The session's three requests, the account's three, and the steps they share; and the four narrow things it is
-// written over, the phone's word on its connection, the switch, its scope, and what telling the phone needs.
+// written over, the phone's word on its connection, the switch, its scope, and what telling the phone and hearing
+// that the schedule moved need.
 @Suppress("TooManyFunctions", "LongParameterList")
 internal class AccountsOnFirebase(
     private val sheet: ProviderSheet,
@@ -110,6 +114,7 @@ internal class AccountsOnFirebase(
     zone: () -> String = { UTC },
     sound: StateFlow<VoiceState> = MutableStateFlow(VoiceState.Left),
     clock: TimeSource.WithComparableMarks = TimeSource.Monotonic,
+    hearing: Hearing? = null,
 ) : Realtime by NoService {
 
     /** One thing at a time changes who is signed in, and what the phone shows of them. */
@@ -164,6 +169,17 @@ internal class AccountsOnFirebase(
         zone = zone,
     )
     override val schedule: Schedule get() = scheduleSide
+
+    /** The service's word that the schedule moved, for whoever is signed in; null: this build hears none. */
+    private val scheduleWord: ScheduleWord? = hearing?.let {
+        ScheduleWord(
+            me = { signedIn()?.account },
+            hearing = it,
+            ask = { if (signedIn() != null) scheduleSide.again() },
+            inTurn = { what -> gate.withLock { what() } },
+            scope = scope,
+        )
+    }
 
     /**
      * This phone as a live knows it: a name drawn at each start of the app and kept nowhere, so that it says nothing
@@ -224,13 +240,18 @@ internal class AccountsOnFirebase(
     }
     override val notices: Notices get() = noticesSide ?: NoService.notices
 
-    /** A word arrived from the messaging service. True when it was one of the account's. */
-    fun told(data: Map<String, String>): Boolean = noticesSide?.told(data) ?: false
+    /** A word arrived from the messaging service. True when it was one of the account's, or of the lives' schedule. */
+    fun told(data: Map<String, String>): Boolean =
+        scheduleWord?.told(data) == true || noticesSide?.told(data) == true
 
     /** The messaging service gave this phone [address], at a start or because it changed. */
     suspend fun registered(address: String) {
+        renewed()
         noticesSide?.registered(address)
     }
+
+    /** The messaging service gave this phone a new number, of whichever kind: what it listened to is asked again. */
+    suspend fun renewed() = gate.withLock { scheduleWord?.renewed() ?: Unit }
 
     init {
         val account = keptAccount()
@@ -243,6 +264,7 @@ internal class AccountsOnFirebase(
         voiceSide.follow(account)
         livesSide.follow(account)
         noticesSide?.follow(account)
+        scheduleWord?.follow(account)
         scope.launch {
             early.collect { on ->
                 if (wayIn.value != on) {
@@ -291,6 +313,7 @@ internal class AccountsOnFirebase(
         voiceSide.follow(account)
         livesSide.follow(account)
         noticesSide?.follow(account)
+        scheduleWord?.follow(account)
     }
 
     private fun signedIn(): SessionState.SignedIn? = sessionState.value as? SessionState.SignedIn

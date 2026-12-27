@@ -73,6 +73,9 @@ fun accountsModule(application: Application, early: Scope.() -> Flow<Boolean>): 
                 // The room of the voice server this phone is in: its word is the number of a live's state. A build
                 // with no voice is in none.
                 sound = get<Voice>().state,
+                // The service says that the lives' schedule moved, on a subject the phone listens to while somebody
+                // is signed in; an app that is in front then asks for it at once.
+                hearing = Hearing(MessagingSubject({ FirebaseMessaging.getInstance() }, ::said), { front.inFront }),
             )
             front.onFront = { scope.launch { accounts.refresh() } }
             Bound(accounts, scope)
@@ -89,6 +92,10 @@ internal class Bound(val accounts: AccountsOnFirebase, scope: CoroutineScope) {
 
         override fun registered(address: String) {
             scope.launch { accounts.registered(address) }
+        }
+
+        override fun renewed() {
+            scope.launch { accounts.renewed() }
         }
     }
 }

@@ -152,6 +152,21 @@ internal class Wire(client: HttpClient, private val now: () -> Long) : Functions
     }
 }
 
+/** The subject of the lives' schedule at the messaging service, made up: whether this phone listens to it now. */
+internal class MadeUpSubject : LivesSubject {
+    @Volatile
+    var listens = false
+        private set
+
+    override fun listen() {
+        listens = true
+    }
+
+    override fun stop() {
+        listens = false
+    }
+}
+
 /** One phone: Firebase's own library with a store of its own, the made-up sheet, and what the phone keeps. */
 @Suppress("LongParameterList") // what a phone of the house is given, most of it by one test alone
 internal class EmulatorPhone(
@@ -165,6 +180,7 @@ internal class EmulatorPhone(
      * Messaging has no emulator and its library does not run here, so what stands in for the phone's side of it is
      * made up: an [address] of the shape an install's id has, and a board that keeps what would be shown. Everything
      * between them is the real thing: when the address is given and taken back, and what the functions keep of it.
+     * Such a phone hears that the lives' schedule moved as well, while it listens ([EmulatorHouse.hear]).
      */
     private val told: Boolean = false,
     val address: String = "fid-$name",
@@ -193,6 +209,9 @@ internal class EmulatorPhone(
     /** The phone's notifications, as they would be shown. */
     val board = FakeBoard()
 
+    /** Whether it listens for the word that the schedule moved. The app is in front on it. */
+    val subject = MadeUpSubject()
+
     /** The app starts on this phone: the seam's side is made anew over what the phone and the library kept. */
     fun start(early: Flow<Boolean> = this.early): AccountsOnFirebase {
         accounts = AccountsOnFirebase(
@@ -205,6 +224,7 @@ internal class EmulatorPhone(
             scope = scope,
             telling = if (told) Telling(FakeAddress(Reached.At(address)), board, house::now) else null,
             sound = sound,
+            hearing = if (told) Hearing(subject) { true } else null,
         )
         return accounts
     }
@@ -253,7 +273,12 @@ internal class EmulatorHouse(parent: CoroutineScope) : ContractWorld {
     override val tellsVisitors: Boolean = false
 
     /** The phones of this house, and the owners' list as this house wrote it. */
-    private val started = ArrayList<EmulatorPhone>()
+    private val started = CopyOnWriteArrayList<EmulatorPhone>()
+
+    /** A [word] the functions sent to the subject reaches every phone that listens, as the service would bring it. */
+    fun hear(word: Map<String, String>) =
+        started.filter { it.subject.listens }.forEach { check(it.accounts.told(word)) { "$word is nobody's" } }
+
     private var top = "nobody-$run@example.com"
     private val others = ArrayList<String>()
 

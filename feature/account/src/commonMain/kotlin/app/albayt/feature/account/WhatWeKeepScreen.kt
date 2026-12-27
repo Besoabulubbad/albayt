@@ -68,6 +68,7 @@ import app.albayt.feature.account.resources.keep_told
 import app.albayt.feature.account.resources.keep_told_number
 import app.albayt.feature.account.resources.keep_told_text
 import app.albayt.feature.account.resources.keep_told_text_account
+import app.albayt.feature.account.resources.keep_told_text_signed_in
 import app.albayt.feature.account.resources.keep_tool
 import app.albayt.feature.account.resources.keep_tool_text
 import app.albayt.feature.account.resources.settings_off
@@ -121,7 +122,8 @@ private val lives: Pair<StringResource, StringResource?> =
  * - Nothing of the switch is drawn before it is read from the device, so it is never seen changing sides.
  * - **A build that counts nothing** shows no «ما نعدّه»: the page never says the app counts when it does not.
  * - **«ليصلك خبر التحديث»** is shown in the app that is told at once of a new version (ADR 0049): the one thing
- *   that needs is said, a random number for the install.
+ *   that needs is said, a random number for the install. While somebody is signed in the same number is what the
+ *   phone hears by that the lives' schedule moved (ADR 0054, amended a third time), and the row says so.
  */
 @Composable
 fun WhatWeKeepScreen(state: WhatWeKeepUiState, onIntent: (WhatWeKeepIntent) -> Unit, modifier: Modifier = Modifier) {
@@ -143,12 +145,15 @@ fun WhatWeKeepScreen(state: WhatWeKeepUiState, onIntent: (WhatWeKeepIntent) -> U
             if (state.told) {
                 SectionHeader(stringResource(Res.string.keep_told), Modifier.sectionSpace())
                 RowList {
-                    // The same number is the phone's address, where that is kept with the account.
-                    val kept = state.signedIn && state.addressKept
                     ListRow(
                         title = stringResource(Res.string.keep_told_number),
                         subtitle = stringResource(
-                            if (kept) Res.string.keep_told_text_account else Res.string.keep_told_text,
+                            when {
+                                !state.signedIn -> Res.string.keep_told_text
+                                // The same number is the phone's address, where that is kept with the account.
+                                state.addressKept -> Res.string.keep_told_text_account
+                                else -> Res.string.keep_told_text_signed_in
+                            },
                         ),
                     )
                 }

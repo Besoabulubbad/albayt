@@ -44,6 +44,9 @@ class Store {
   readonly fails: { call: string; code: number; after?: true }[] = [];
   /** Every order that was ever made, by its number. */
   readonly made: string[] = [];
+  /** Every word that left, to a phone or to the subject, by its kind. */
+  readonly told: string[] = [];
+  private drawn = 0;
 
   private async answered<T>(call: string, work: () => T): Promise<T> {
     this.calls.push(call);
@@ -75,8 +78,13 @@ class Store {
 
   collection = (path: string) => ({
     path,
-    doc: (name = "live-1") => this.doc(`${path}/${name}`),
-    get: () => this.answered(`ask ${path}`, () => ({ docs: [], empty: true, size: 0 })),
+    // A name drawn by the database: the first live's, and the next one's.
+    doc: (name = `live-${(this.drawn += 1)}`) => this.doc(`${path}/${name}`),
+    get: () =>
+      this.answered(`ask ${path}`, () => {
+        const under = [...this.docs.keys()].filter((each) => each.startsWith(`${path}/`) && !each.slice(path.length + 1).includes("/"));
+        return { docs: under.map((each) => ({ id: each.split("/").at(-1), ...this.snapshot(each) })) };
+      }),
     where: () => ({ get: () => this.answered(`ask ${path}`, () => ({ docs: [], empty: true, size: 0 })) }),
   });
 
@@ -113,7 +121,10 @@ class Store {
       for (const path of [...this.docs.keys()]) if (`${path}/`.startsWith(`${ref.path}/`)) this.docs.delete(path);
     });
 
-  readonly house = { db: this } as unknown as House;
+  readonly house = {
+    db: this,
+    tell: async (word: { data: { kind: string } }) => (this.told.push(word.data.kind), "sent"),
+  } as unknown as House;
   times = (call: string): number => this.calls.filter((each) => each === call).length;
 }
 
@@ -199,10 +210,10 @@ test("each reading of a live's asks is read once more when it was answered unkno
 test("a reciter begins his live and ends it, whichever of the calls on the way is answered unknown once", async () => {
   const plan = { title: "تلاوة", portion: { kind: "Hizb", number: 3 }, day: 20_819, minute: 900, repeat: "Once", days: [] };
   const at = Date.UTC(2027, 0, 1, 15, 0);
-  const run = async (fail?: string, lost: { after?: true } = {}): Promise<Store> => {
+  const run = async (repeat: "Once" | "Daily", fail?: string, lost: { after?: true } = {}): Promise<Store> => {
     const store = new Store();
     store.docs.set("accounts/ahmad", { role: "Reciter", name: null, picture: null }).set("private/voice", { heard: Date.now() });
-    await lives.setLive(store.house, "ahmad", { plan, zone: "UTC", now: true }, at);
+    await lives.setLive(store.house, "ahmad", { plan: { ...plan, repeat }, zone: "UTC", now: true }, at);
     store.calls.length = 0;
     if (fail !== undefined) store.fails.push({ call: fail, code: UNKNOWN, ...lost });
     for (const what of [{ ask: "Begin" }, { ask: "End", keepChat: false }]) {
@@ -213,19 +224,46 @@ test("a reciter begins his live and ends it, whichever of the calls on the way i
     // Nothing of it is left but its end, whatever was tried twice; and the room's word, which waits for no answer and
     // is the tick's to delete.
     const left = [...store.docs].filter(([, doc]) => doc.kind !== "SetWord").map(([path]) => path);
-    assert.deepEqual(left.sort(), ["accounts/ahmad", LIVE, "private/voice"], fail);
+    const next = repeat === "Daily" ? ["plans/live-2"] : [];
+    assert.deepEqual(left.sort(), ["accounts/ahmad", LIVE, ...next, "private/voice"], fail);
+    assert.deepEqual(store.told, ["lives-moved", "lives-moved", "lives-moved"], "set, begun and ended: a word for each");
     assert.equal(store.made.length, 3, "a room made, its word, and the room closed: no order twice");
     assert.deepEqual([store.docs.get(LIVE)?.phase, store.docs.get(LIVE)?.roomClosed], ["Ended", true], fail);
     return store;
   };
-  const whole = await run();
-  const calls = [...new Set(whole.calls)].filter((call) => !call.startsWith("update "));
-  for (const call of ["get accounts/ahmad", "get private/voice", "write", "forget", `clear ${LIVE}/heard`, "clear plans/live-1"]) {
-    assert.ok(calls.includes(call), `${call} is on the way: ${calls.join(", ")}`);
+  for (const repeat of ["Once", "Daily"] as const) {
+    const whole = await run(repeat);
+    const calls = [...new Set(whole.calls)].filter((call) => !call.startsWith("update "));
+    const known = ["get accounts/ahmad", "get private/voice", "write", "forget", `clear ${LIVE}/heard`, "clear plans/live-1"];
+    for (const call of repeat === "Daily" ? [...known, "set plans/live-2"] : known) {
+      assert.ok(calls.includes(call), `${call} is on the way: ${calls.join(", ")}`);
+    }
+    // Every one the way has, so that one added later without a second try is found here.
+    for (const call of calls) {
+      await run(repeat, call);
+      await run(repeat, call, { after: true });
+    }
   }
-  // Every one the way has, so that one added later without a second try is found here.
-  for (const call of calls) {
-    await run(call);
-    await run(call, { after: true });
-  }
+});
+
+test("those who asked are told, though a repeat's next time could not be set; and it is set, though they could not be", async () => {
+  const at = Date.UTC(2027, 0, 1, 15, 0);
+  const was = {
+    id: "live-1", title: "تلاوة", portion: { kind: "Hizb", number: 3 }, day: 20_819, minute: 900, repeat: "Daily", days: [],
+    at, reciter: "ahmad", phase: "AboutToBegin", asOf: at, openedAt: at, beganAt: null, revision: 1, endReason: null, listeners: 0, zone: "UTC",
+  };
+  const tell = [{ to: "Reminded", what: "CalledOff" }, { to: "TheService", what: "NextTimeIs", day: 20_820, minute: 900 }];
+  const over = async (fail: string): Promise<Store> => {
+    const store = new Store();
+    store.docs.set("accounts/ahmad", { role: "Reciter" }).set("accounts/sara/phones/fid-of-sara", { seen: 1 });
+    store.collection("plans").doc();
+    store.fails.push({ call: fail, code: DENIED });
+    const left = { tell, reminded: ["sara"], was, moved: true } as unknown as Lives.Left;
+    await assert.rejects(lives.after(store.house, left, true, at, { soon: 0, began: 0, off: 0, again: 0 }), { code: DENIED });
+    return store;
+  };
+  assert.deepEqual((await over("set plans/live-2")).told.sort(), ["live-off", "lives-moved"], "its old card is gone all the same");
+  const untold = await over("ask accounts/sara/phones");
+  assert.deepEqual(untold.told, ["lives-moved"]);
+  assert.ok(untold.docs.has("plans/live-2"));
 });

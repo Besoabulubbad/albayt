@@ -6,14 +6,15 @@ import android.os.Bundle
 import java.lang.ref.WeakReference
 
 /**
- * The activity that is in front, which Google's sheet is shown over, and the moment the app returns to the front,
- * when the service is asked who this person is now. The seam's interfaces never carry an activity: it is handed in
- * here, where the Android side is bound (docs/specs/realtime.md, "The session").
+ * The activity that is in front, which Google's sheet is shown over; whether there is one at all; and the moment
+ * the app returns to the front, when the service is asked who this person is now. The seam's interfaces never carry
+ * an activity: it is handed in here, where the Android side is bound (docs/specs/realtime.md, "The session").
  *
  * It is set going when the app starts, before any activity exists, and holds an activity only while it lives.
  */
 internal class FrontActivity(application: Application) : Application.ActivityLifecycleCallbacks {
 
+    @Volatile
     private var started = 0
     private var front = WeakReference<Activity>(null)
 
@@ -22,6 +23,9 @@ internal class FrontActivity(application: Application) : Application.ActivityLif
     var onFront: (() -> Unit)? = null
 
     val activity: Activity? get() = front.get()
+
+    /** Whether the app is in front now. It is read on whichever thread a word of the messaging service arrives. */
+    val inFront: Boolean get() = started > 0
 
     init {
         application.registerActivityLifecycleCallbacks(this)
