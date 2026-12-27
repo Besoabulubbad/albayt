@@ -9,7 +9,7 @@ import { after, before, beforeEach, test } from "node:test";
 import * as rules from "../rules/albayt-rules.mjs";
 import { type Ordered, Mac } from "./mac.ts";
 import { type Called, type Kind, type Person, Wire, address, allText, call, cast, clock, did, empty, everything } from "./world.ts";
-import { look, member, personal, phoneReads, refusal, remove } from "./world.ts";
+import { look, member, personal, phoneReads, put, refusal, remove } from "./world.ts";
 
 const wire = new Wire();
 const mac = new Mac();
@@ -59,7 +59,7 @@ interface View {
 interface Seen {
   number: number;
   view: View;
-  subjects: { id: string; name: string }[];
+  subjects: { id: string; name: string; about?: string }[];
   faces: Record<string, { name: string | null; picture: number | null }>;
   voices: Record<string, string>;
   told: { what: string }[];
@@ -236,27 +236,35 @@ test("a live has the question subjects as they are when it begins, and keeps the
   type Subject = { id: string | null; name: string; about: string };
   const owner = as("Owner").token;
   const kept = async (): Promise<Subject[]> => (await did("house", owner, { ask: "settings" })).subjects as Subject[];
-  const names = (subjects: { name: string }[]) => subjects.map((each) => each.name);
+  // As a phone is sent them: each with its line, and with no such field where the owner wrote none.
+  const sent = (subjects: Subject[]) => subjects.map(({ id, name, about }) => (about === "" ? { id, name } : { id, name, about }));
   // Set before the owner's change, and begun after it: "a change shows from the next live".
   const live = await set(as("Reciter"), NOW);
   const read = await kept();
   const now = (await did("house", owner, { ask: "setSubjects", read, to: [...read, { id: null, name: "موضوع جديد", about: "" }] })).subjects as Subject[];
   const reciter = new Phone(as("Reciter"), live);
-  assert.deepEqual(names((await reciter.ask("Begin", NOW)).subjects), names(now));
+  assert.deepEqual((await reciter.ask("Begin", NOW)).subjects, sent(now));
+  assert.ok(now.some((one) => one.about !== "") && now.some((one) => one.about === ""), "one with a line and one without");
   const listener = new Phone(as("Member"), live);
-  assert.deepEqual((await listener.ask(enter(), NOW + SECOND)).subjects, now.map(({ id, name }) => ({ id, name })));
+  assert.deepEqual((await listener.ask(enter(), NOW + SECOND)).subjects, sent(now));
   // Renamed and removed while it runs: the live keeps what it began with, for whoever enters it later too.
-  await did("house", owner, { ask: "setSubjects", read: now, to: now.slice(0, 2).map((one) => ({ ...one, name: `${one.name} آخر` })) });
+  await did("house", owner, { ask: "setSubjects", read: now, to: now.slice(0, 2).map((one) => ({ ...one, name: `${one.name} آخر`, about: "سطر آخر" })) });
   await reciter.ask("StartBreak", NOW + 2 * SECOND);
-  assert.deepEqual(names((await listener.see(NOW + 3 * SECOND)).subjects), names(now));
-  assert.deepEqual(names((await new Phone(as("Moderator"), live).ask(enter(), NOW + 3 * SECOND)).subjects), names(now));
+  await clock("tick", NOW + 2 * SECOND);
+  assert.deepEqual((await listener.see(NOW + 3 * SECOND)).subjects, sent(now));
+  assert.deepEqual((await new Phone(as("Moderator"), live).ask(enter(), NOW + 3 * SECOND)).subjects, sent(now));
+  // A live that began under a service which kept no lines, or was written back by one: the names alone, and no more is said.
+  const { subjectLines, ...older } = (await look(`liveStates/${live}`)) as { subjectLines: Record<string, string> };
+  assert.deepEqual(Object.keys(subjectLines).sort(), now.map((one) => one.id).sort());
+  await put(`liveStates/${live}`, older);
+  assert.deepEqual((await listener.see(NOW + 3 * SECOND)).subjects, now.map(({ id, name }) => ({ id, name })));
   // A question is taken under one of them, the one removed since among them, and under no other.
   await listener.ask({ ask: "AskAbout", ayah: AYAH, subject: now[now.length - 1].id }, NOW + 4 * SECOND);
   assert.equal(await listener.no({ ask: "AskAbout", ayah: AYAH, subject: "no-such-subject" }, NOW + 4 * SECOND), "NoSuchSubject");
   await reciter.ask(END, NOW + 5 * SECOND);
   // The next live has them as they are now.
   const next = await begun(NOW + MINUTE);
-  assert.deepEqual(names((await next.reciter.see(NOW + MINUTE)).subjects), names(await kept()));
+  assert.deepEqual((await next.reciter.see(NOW + MINUTE)).subjects, sent(await kept()));
   await next.reciter.ask(END, NOW + MINUTE + SECOND);
   await remove("house/subjects");
   mac.take();
