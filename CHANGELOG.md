@@ -4,6 +4,20 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 
 ## Versions and stages, newest first
 
+**Version 0.18.0** (27 December 2026; the owner, going to sleep: "I want to see a build when I wake up. Screens and rules of course."). For a signed-in person on early versions, ذِكر's live part is real:
+
+- **The lives' schedule is the service's** (ADR 0054, amended). ذِكر shows the next live and the week's, on the phone's own clock; the schedule is asked again when the page comes on screen and with each minute.
+- **«ذكّرني»** is kept with the account, and the phone is sent a notice ten minutes before the live's hour and again when it begins. The notice names the live and its reciter and no ayah. Where the phone does not let the app notify, the page asks first and says plainly when a reminder is kept but cannot reach this phone.
+- **«بث جديد»: a «قارئ» and an owner set a live** from a line on ذِكر: what is recited (a hizb, a juz or a surah), a title, the day and hour on their own clock, and whether it repeats. They change it and cancel it. A button that is held repeats, so the last surah is seconds away. With «أيام محددة» the live's own day is always one of its days (engineering's ruling).
+- **Nothing begins a live yet.** The page says so in one line: beginning one comes with its sound.
+- **«ما نحفظه عنك» and [the public page](https://besoabulubbad.github.io/albayt/privacy/)** say what a reminder and a live that was set keep, and when each is deleted. The schedule is kept where only the service reads it; a person who is not signed in is sent nothing and sees no schedule.
+
+**Behind it, in the project's Firebase:** the functions `account`, `house` and `tick` were deployed again (27 December); the database's rules and index did not change.
+
+**Not verified, and only phones can:** a reminder arriving on a real phone; «بث جديد» on the real service (it was driven on an emulator over the stand-in, and against the emulator suite); and what 0.17.0 lists below.
+
+**Not in the app, the same night:** the owner tried the voice server with his own phone and accepted its library for the app ([ADR 0058](docs/adr/0058-the-voice-server-and-its-library.md)); the first voice is for phones on his Wi-Fi ([ADR 0059](docs/adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md)). The voice module, the tracking rules and the listener's page are being built.
+
 **Version 0.17.0** (26 December 2026). One thing, for a signed-in person on early versions:
 
 - **A phone is told of its person's account** (ADR 0054; the owner: "We need something nice", and of the point it raised: "1, and do push notification for those and for newer updates"). A notice when a request to recite is answered, when there is a new message in its conversation, when a new request arrives (to those who answer), and when a role is given. A role taken shows nothing. A notice names no other person and quotes no message; a tap opens its page. The app asks to notify once, after the first request is sent, and «أخبار حسابك» in الإعدادات turns it off, which takes the phone's address back from the service at once.
@@ -37,6 +51,18 @@ The history of the work, newest first. [STATUS.md](STATUS.md) says what is being
 **Not in it:** the owner's page for real (it is built over a stand-in; its service's side is the next piece); Apple and the iPhone; the public pages, written under `site/` and not published yet.
 
 **Not verified, and only the owner's phone can:** Google's real sheet; that he is made an owner at his first sign-in; the session after a restart; the deletion on the real project. [What to try](docs/specs/realtime.md) is in the seam's page.
+
+**Version 0.14.1 was the newest version for everyone until 27 December** (0.14.0 with one mend, below) (26 December 2026; the owner: "Next release make it for everyone"). What a person sees:
+
+- **The radio in the Mushaf** (the owner: "ayah on air lit in the reader"). With the radio playing, «افتح السورة التي تُتلى» opens the Mushaf with the ayah on air lit and the page turning with it, as it does for a recitation; the radio's bar sits where the player bar is. Nothing is lit while the radio's place is not known. «استمع» on an ayah starts a recitation, which stops the radio.
+- **The radio's settings** (the owner: "Radio you can do settings"). A gear on the radio's page opens «إعدادات الإذاعة»: the sleep timer in one place, and «شغّلها عند فتح ذِكر». Two switches the design draws are not there because nothing would make them true yet: a lower quality on mobile data (the source has one file a surah), and the lock screen's switch (Android's own notification decides it).
+- **الإعدادات is a short list** (the owner: "settings looks crowded. Let's rethink it ... you do it"). Four rows, each saying the present choice and opening a page of its own: «المظهر», «عرض الآيات وأسماء السور», «القمر», «الإذاعة»; the privacy row and the update are where they were. A place's settings also open from the place: the verses' form from قُرآن's menu, the month's count from the month's page, the radio's from its gear.
+
+**Version 0.14.1 is the newest early version** (26 December 2026): one mend. With 0.14.0 on the owner's phone the radio played, its bar showed on the Mushaf page, and no ayah was lit. The light waited for two things a real phone does not always have: a clock that a server had corrected since the app was opened, and a sound within two seconds of the air. It now lights the ayah the phone is sounding, whenever sound is heard. **It could not be reproduced on the emulator,** where 0.14.0 lit the ayah on a first use and on a later one; so it was confirmed only when the owner saw it lit on his own phone, which he did on 26 December ("Yes it lights"). It goes to everyone on his word.
+
+**Not verified for this version:** a real phone; the radio heard, and the lit ayah watched against the sound (every test runs over a sound that makes no noise); the iPhone beyond compiling (its pictures of the changed pages wait for the weekly check); TalkBack.
+
+**Not in the app, the same days:** how the work is done was measured and changed ([the working rhythm](docs/guides/working-rhythm.md), "As far as the change reaches"); the live is mapped and its first decisions are made ([ADR 0054](docs/adr/0054-accounts-roles-and-live-reminders-on-firebase.md)): accounts, roles and the live's reminders in Firebase, sign-in by Google and Apple, the voice server on the owner's Mac, and a full request, with a conversation, to become a reciter.
 
 **Version 0.13.0 is the newest version, for everyone** (25 December 2026). The owner asked for one version with everything the day built ("Send me one version with everything we work on now") and for it to reach everyone ("I want those with the next build for everyone"); it is the first version for everyone since 0.4.1. What a person sees:
 
