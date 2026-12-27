@@ -73,7 +73,9 @@ class UpdatePushService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         val koin = GlobalContext.getOrNull() ?: return
         if (koin.getOrNull<AccountPushes>()?.told(message.data) == true) return
-        koin.getOrNull<UpdateSchedule>()?.told(message.data)
+        // Messaging names the subject a word was sent to: the one every phone listens to, or the early versions'.
+        val everyone = message.from == "/topics/${UpdatePush.EVERYONE}"
+        koin.getOrNull<UpdateSchedule>()?.told(message.data, everyone)
     }
 
     override fun onNewToken(token: String) = UpdatePush.listen()

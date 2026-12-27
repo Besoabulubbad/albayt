@@ -145,6 +145,10 @@ androidComponents {
         val publishedEarly = if (release) "$releases/download/early/latest.json" else ""
         val early = providers.gradleProperty("albayt.updateFeedEarly").orElse(publishedEarly)
         variant.resValues.put(variant.makeResValueKey("string", "update_feed_early"), early.map { ResValue(it) })
+        // Each version's own small file, asked when the phone was told of that version and the two places above do
+        // not name it yet where it asks (ADR 0049). The app puts the version's name in the place of `{version}`.
+        val own = if (release) "$releases/download/v{version}/latest.json" else ""
+        variant.resValues.put(variant.makeResValueKey("string", "update_feed_version"), provider { ResValue(own) })
         // The voice server's address, written into the build that carries the voice and into no other. What a plain
         // address adds to the app (plain traffic to that one host, the local network's question) is written by the
         // build (`make…VoiceNetwork`, build-logic).

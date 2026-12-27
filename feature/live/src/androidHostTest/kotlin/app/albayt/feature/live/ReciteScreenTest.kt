@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasAnyDescendant
 import androidx.compose.ui.test.hasClickAction
@@ -23,8 +25,9 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
@@ -239,7 +242,7 @@ class ReciteScreenTest {
     // ---- His own microphone
 
     @Test
-    fun his_microphone_says_how_it_is_and_what_a_press_does_and_is_a_large_target() {
+    fun his_microphone_is_one_line_that_says_how_it_is_and_is_pressed_anywhere_at_one_place() {
         show(live(reciting()))
         val states = listOf(
             Triple(reciting(), "أغلق الميكروفون", "ميكروفونك مفتوح"),
@@ -247,19 +250,22 @@ class ReciteScreenTest {
             Triple(aBreak(), "افتح الميكروفون", "ميكروفونك مغلق"),
             Triple(aBreak().copy(heard = Heard.Yes), "أغلق الميكروفون", "ميكروفونك مفتوح"),
         )
-        var stands: Dp? = null
+        var stands: DpRect? = null
         states.forEach { (now, press, is_) ->
             state = live(now)
             compose.waitForIdle()
             val control = compose.onNode(hasContentDescription(press) and button)
             assertEquals(is_, control.fetchSemanticsNode().config[SemanticsProperties.StateDescription])
             val at = control.getBoundsInRoot()
-            assertTrue(at.right - at.left >= 56.dp && at.bottom - at.top >= 56.dp, "a large target: $at")
-            assertEquals(stands ?: at.left, at.left, "it stands at one place, reciting and in a break")
-            stands = at.left
+            assertTrue(at.right - at.left >= 48.dp && at.bottom - at.top >= 48.dp, "a whole target: $at")
+            assertEquals(stands ?: at, at, "it stands at one place, reciting and in a break")
+            stands = at
             asked.clear()
-            control.performClick()
-            assertEquals(listOf<ReciteIntent>(ReciteIntent.Microphone), asked)
+            // On its mark, on its words, and at the edge of its target.
+            for (place in listOf(0.05f to 0.5f, 0.9f to 0.5f, 0.5f to 0.04f)) {
+                control.performTouchInput { click(Offset(width * place.first, height * place.second)) }
+            }
+            assertEquals(List(3) { ReciteIntent.Microphone }, asked.toList<ReciteIntent>())
         }
         // While the sound is on its way there is nothing to press.
         state = live(reciting(Heard.Joining))

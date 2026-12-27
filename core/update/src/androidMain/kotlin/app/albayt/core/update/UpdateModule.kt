@@ -20,9 +20,11 @@ import java.io.File
 /**
  * Koin module for the app that is handed out as a file (ADR 0010): its own update, read from the small file at
  * [feed], and from the one at [early] too while the person has chosen early versions (ADR 0043; blank: there is no
- * earlier place). Loaded after the app's modules, it takes the place of the build that does not update itself.
+ * earlier place). A version the phone was told of is read at [own], the address of each version's own small file
+ * with `{version}` in the place of its name, when the first two do not name it yet (ADR 0049; blank: none). Loaded
+ * after the app's modules, it takes the place of the build that does not update itself.
  */
-fun updateModule(feed: String, early: String = ""): Module = module {
+fun updateModule(feed: String, early: String = "", own: String = ""): Module = module {
     single {
         val context = get<Context>()
         val dispatchers = get<DispatcherProvider>()
@@ -42,6 +44,7 @@ fun updateModule(feed: String, early: String = ""): Module = module {
                 installer = AndroidInstaller(context, file, dispatchers, WayBack(context, get())),
                 early = early.takeIf { it.isNotBlank() }
                     ?.let { EarlyPlace(HttpReleaseFeed(client, it, dispatchers), chosen::chosen) },
+                own = own.takeIf { it.isNotBlank() }?.let { HttpVersionPlace(client, it, dispatchers) },
             ),
             scope = CoroutineScope(SupervisorJob() + dispatchers.default + net),
             clock = get(),
@@ -52,7 +55,7 @@ fun updateModule(feed: String, early: String = ""): Module = module {
     // The app's screens know it by its contract; the notification's own buttons need the cycle itself.
     single<AppUpdates> { get<SelfUpdates>() }
     single { UpdateNotifications(get()) }
-    single { UpdateWorkerFactory(get(), get()) } bind WorkerFactory::class
+    single { UpdateWorkerFactory(get(), get(), get<SelfUpdates>()::check) } bind WorkerFactory::class
     single { UpdateSchedule(get(), get(), get(), get()) }
 }
 

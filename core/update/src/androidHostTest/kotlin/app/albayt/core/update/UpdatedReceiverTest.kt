@@ -194,7 +194,7 @@ class UpdatedReceiverTest {
         assertEquals("الإصدار ٠٫١٫١ ، اضغط لتفتح البيت.", shown.allNotifications.single().text())
 
         val check = TestListenableWorkerBuilder<UpdateCheckWorker>(context)
-            .setWorkerFactory(UpdateWorkerFactory(updates, notifications))
+            .setWorkerFactory(UpdateWorkerFactory(updates, notifications, updates::check))
             .build()
         assertEquals(ListenableWorker.Result.success(), check.doWork())
         assertEquals(UpdateState.UpToDate, updates.state.value)

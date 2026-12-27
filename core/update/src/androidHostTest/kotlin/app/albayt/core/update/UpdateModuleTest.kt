@@ -79,16 +79,16 @@ class UpdateModuleTest {
             val running = app.koin.get<AppUpdates>().running.code
             fun asked() = WorkManager.getInstance(context).getWorkInfosForUniqueWork("update-check-told").get().size
 
-            schedule.told(mapOf("kind" to "news", "code" to "${running + 1}"))
-            schedule.told(mapOf("kind" to "update", "code" to "seven"))
-            schedule.told(mapOf("kind" to "update"))
-            schedule.told(mapOf("kind" to "update", "code" to "$running"))
+            schedule.told(mapOf("kind" to "news", "code" to "${running + 1}"), everyone = true)
+            schedule.told(mapOf("kind" to "update", "code" to "seven"), everyone = true)
+            schedule.told(mapOf("kind" to "update"), everyone = true)
+            schedule.told(mapOf("kind" to "update", "code" to "$running"), everyone = true)
             assertEquals(0, asked(), "not the word of a version, or of one the app already is")
 
-            schedule.told(mapOf("kind" to "update", "code" to "${running + 1}"))
+            schedule.told(mapOf("kind" to "update", "code" to "${running + 1}"), everyone = true)
             assertEquals(1, asked())
             // Told again of the same version: still one check, not two.
-            schedule.told(mapOf("kind" to "update", "code" to "${running + 1}"))
+            schedule.told(mapOf("kind" to "update", "code" to "${running + 1}"), everyone = true)
             assertEquals(1, asked())
         } finally {
             app.close()
