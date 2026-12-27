@@ -245,7 +245,9 @@ class OwnMicrophone(
  *
  * - **The button stands in the middle,** the microphone's line before it and its own words after it, as S3 draws
  *   them. **A break** ([ReciterAct.Play]) has the same places, so that the line is where his finger left it; S4 puts
- *   its play at the start to make room for the break's three places, which are not built.
+ *   its play at the start, beside the break's places.
+ * - **[places]:** in a break, the places he may be in ([FootPlaces]), in a row of their own over the button's. S4 has
+ *   them beside its play; here they are over it, so that what stood in the foot while he recited stays where it was.
  * - **[passing]** is what is so for a moment, or what he has done himself (his sound is being joined, he is heard, he
  *   closed his microphone): it stands in the caption's own place, in `text`, so that the foot is no taller for it and
  *   nothing over it moves or is covered.
@@ -266,6 +268,7 @@ fun ReciterFoot(
     passing: String? = null,
     enabled: Boolean = true,
     short: Boolean = false,
+    places: (@Composable () -> Unit)? = null,
     notice: (@Composable () -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
@@ -277,6 +280,7 @@ fun ReciterFoot(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             notice?.invoke()
+            places?.invoke()
             val words = AppTheme.text.label.copy(color = colors.text, textAlign = TextAlign.Center)
             // The play is smaller than the pause and stands in the pause's own room, so that nothing in the foot, and
             // nothing over it, moves from the one to the other.
