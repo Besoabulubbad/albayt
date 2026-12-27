@@ -11,7 +11,7 @@ package app.albayt.core.voice
  *   the house and its tests. A plain address of anywhere else is no address.
  *
  * [local] says that the host is of the local network, by how it is written: a private, link-local or loopback
- * number, or a name ending `.local`. Android 16 and later ask the person before an app reaches such a host.
+ * number, or a name ending `.local`. Android 17 and later ask the person before an app reaches such a host.
  */
 class VoiceAddress private constructor(
     /** The address as the voice library is given it. */

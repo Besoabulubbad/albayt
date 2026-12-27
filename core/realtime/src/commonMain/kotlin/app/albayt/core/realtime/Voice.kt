@@ -77,7 +77,7 @@ enum class JoinRefusal {
 
     /**
      * The voice server is on the phone's own network (the house's Wi-Fi, ADR 0059), and the person has not let the
-     * app reach devices there: Android 16 and later ask. Nothing was sent. A screen asks, saying why in one line,
+     * app reach devices there: Android 17 and later ask. Nothing was sent. A screen asks, saying why in one line,
      * and joins again.
      */
     LocalNetworkNotAllowed,

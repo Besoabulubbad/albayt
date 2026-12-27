@@ -1,12 +1,11 @@
 package app.albayt.core.voice
 
-import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
 import android.os.Build
-import androidx.core.content.ContextCompat
 import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.platform.NetworkInfo
+import app.albayt.core.platform.localNetworkAllowed
+import app.albayt.core.platform.microphoneAllowed
 import app.albayt.core.realtime.Voice
 import app.albayt.core.realtime.VoiceLibrary
 import kotlinx.coroutines.CoroutineScope
@@ -51,28 +50,15 @@ fun voiceModule(context: Context, address: String): Module? {
     }
 }
 
-/** What only the phone knows, on Android: its connection as [online] says it, and the person's two leaves. */
+/**
+ * What only the phone knows, on Android: its connection as [online] says it, and the person's two leaves, which are
+ * read where the app asks for them (`:core:platform`).
+ */
 internal class AndroidVoicePhone(private val context: Context, private val online: suspend () -> Boolean) : VoicePhone {
     override suspend fun connected(): Boolean = online()
     override fun microphoneAllowed(): Boolean = microphoneAllowed(context)
     override fun localNetworkAllowed(): Boolean = localNetworkAllowed(context)
 }
-
-/** Whether the person lets the app use the microphone. The phone asks them when a screen has them open it. */
-internal fun microphoneAllowed(context: Context): Boolean =
-    ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-
-/**
- * Whether the person lets the app reach devices on the phone's own network. Android asks since 16; before it,
- * nothing is asked and an app reaches them. It is asked of the person only for a voice server that is there
- * (ADR 0059), by the screen that joins, and only a build with such an address has it in its manifest.
- */
-internal fun localNetworkAllowed(context: Context, sdk: Int = Build.VERSION.SDK_INT): Boolean =
-    sdk < LOCAL_NETWORK_SINCE ||
-        ContextCompat.checkSelfPermission(context, LOCAL_NETWORK) == PackageManager.PERMISSION_GRANTED
-
-internal const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
-private const val LOCAL_NETWORK_SINCE = 36
 
 /**
  * The kinds of processor the app carries the voice library's native code for: the two every phone of today has.

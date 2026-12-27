@@ -76,7 +76,7 @@ internal val liveSnapshots = listOf(
     // The sound, as whatever plays it will say of itself: being joined, and failed.
     SnapshotCase("live_soundJoining") { Live(onAir(wheel(1)), sound = SoundState.Joining) },
     SnapshotCase("live_soundFailed") { Live(onAir(wheel(1)), sound = SoundState.Failed(Cause.Service)) },
-    SnapshotCase("live_soundOn") { Live(onAir(wheel(1)), sound = SoundState.On) },
+    SnapshotCase("live_soundOn") { Live(onAir(wheel(1)), sound = SoundState.On()) },
     // L6: entering, with the live's state known from the schedule and without it.
     SnapshotCase("live_entering", fullMatrix = true, screen = SnapshotScreen.Page) {
         Page(LivePage.Entering(Phase.Reciting))

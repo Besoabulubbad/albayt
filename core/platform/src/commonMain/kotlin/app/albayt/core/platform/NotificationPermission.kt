@@ -2,17 +2,11 @@ package app.albayt.core.platform
 
 import androidx.compose.runtime.Composable
 
-/** Whether the app may show notifications, and asking for it from a screen. */
-interface NotificationPermission {
-    /** True while they are allowed. Android before 13 allows them unless they were turned off. */
-    val allowed: Boolean
-
-    /**
-     * Asks the reader, as the system allows it (Android asks twice at most). With [orSettings], when the system asks no
-     * more, the app's notification settings open.
-     */
-    fun request(orSettings: Boolean = false)
-}
+/**
+ * Whether the app may show notifications, and asking for it from a screen. They are allowed on Android before 13
+ * unless they were turned off; with `orSettings`, when the phone asks no more, the app's notification settings open.
+ */
+interface NotificationPermission : PhonePermission
 
 /** Remembers the [NotificationPermission], kept up to date with the reader's answer. */
 @Composable

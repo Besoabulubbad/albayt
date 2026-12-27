@@ -527,7 +527,7 @@ private fun SoundLine(sound: SoundState) {
         SoundState.Joining -> stringResource(Res.string.live_sound_joining)
         is SoundState.Failed ->
             stringResource(Res.string.live_sound_failed, Problem.of(sound.cause).words()?.body.orEmpty())
-        SoundState.Off, SoundState.On -> return
+        SoundState.Off, is SoundState.On, SoundState.NeedsLocalNetwork, is SoundState.Stopped -> return
     }
     SystemLine(text, Modifier.padding(top = Space.s4, bottom = Space.s8))
 }

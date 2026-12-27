@@ -1,0 +1,60 @@
+package app.albayt.feature.live
+
+import app.albayt.core.common.Cause
+import app.albayt.core.live.LiveId
+import kotlinx.coroutines.flow.MutableStateFlow
+
+/**
+ * The sound of a live as a test says it is: what a page told it ([joined], [left], [asked] of the microphone), and
+ * what it says of itself, which the test sets. It keeps the interface's own promises, so a test cannot make it say
+ * what the real one never would: the microphone opens only while the sound is on and the phone may speak.
+ */
+class FakeLiveSound(first: SoundState = SoundState.Off) : LiveSound {
+    override val state = MutableStateFlow(first)
+
+    /** Every live a page joined the sound of, in order. */
+    val joined = mutableListOf<LiveId>()
+
+    /** How many times the sound was left. */
+    var left = 0
+        private set
+
+    /** What a joining comes to; null leaves [state] as the test set it. */
+    var joins: SoundState? = null
+
+    /** What opening the microphone comes to in place of its opening: the phone's own leave, or a failure. */
+    var opening: MicrophoneOpening? = null
+
+    /** How many times the microphone was asked to open. */
+    var asked = 0
+        private set
+
+    override suspend fun join(live: LiveId) {
+        joined += live
+        joins?.let { state.value = it }
+    }
+
+    override fun leave() {
+        left++
+        if (state.value != SoundState.NotBuilt) state.value = SoundState.Off
+    }
+
+    override suspend fun openMicrophone(): MicrophoneOpening {
+        asked++
+        val on = state.value as? SoundState.On
+        val instead = opening
+        return when {
+            on == null -> MicrophoneOpening.Failed(Cause.Unexpected)
+            !on.maySpeak -> MicrophoneOpening.NoLeave
+            instead != null -> instead
+            else -> {
+                state.value = on.copy(microphoneOpen = true)
+                MicrophoneOpening.Open
+            }
+        }
+    }
+
+    override suspend fun closeMicrophone() {
+        (state.value as? SoundState.On)?.let { state.value = it.copy(microphoneOpen = false) }
+    }
+}
