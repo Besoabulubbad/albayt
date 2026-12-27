@@ -500,7 +500,7 @@ private fun Strip(
         else -> speaker != null
     }
     StageStrip(
-        speaker = StagePerson(calledOnStrip(first), first.picture),
+        speaker = StagePerson(nameOf(first), first.picture, called = calledOnStrip(first)),
         line = line,
         others = others.take(STRIP_OTHERS).map { StagePerson(nameOf(it), it.picture) },
         said = format.parts(

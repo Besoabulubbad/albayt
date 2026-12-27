@@ -20,6 +20,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
@@ -31,6 +32,10 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
+import kotlin.time.TimeSource
 
 /**
  * One phone in one room, by LiveKit's Android library (ADR 0058): the only file of the app that drives it. It
@@ -55,9 +60,10 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
     @Volatile
     private var closed = false
 
-    /** This phone's microphone as it was last sent. */
+    /** This phone's microphone as it was last sent; null while it is closed. */
     @Volatile
     private var sent: Track? = null
+    private var watching: Job? = null
 
     override suspend fun join(address: VoiceAddress, word: String): JoinResult {
         // Listening begins before the room is asked for, so that nothing it says on the way in is missed.
@@ -133,6 +139,44 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
         room.localParticipant.setMicrophoneEnabled(true) && microphone()?.track?.also { sent = it } != null
     } catch (expected: TrackException.PublishException) {
         false
+    }.also { opened -> if (opened) watchTheWay() }
+
+    /**
+     * While the microphone is sent, whether anything still comes back from the server ([Reach]): a connection that is
+     * gone is said long before the library gives it up. It is looked at until the server was heard again, also once the
+     * microphone was closed for it, since a connection the library resumes by itself is said by nobody else.
+     */
+    private fun watchTheWay() {
+        if (watching?.isActive == true) return
+        watching = scope.launch {
+            val reach = Reach()
+            val began = TimeSource.Monotonic.markNow()
+            while (sent != null || reach.isLost) {
+                when (received()?.let { reach.heard(it, began.elapsedNow()) }) {
+                    true -> said.trySend(EngineEvent.Reconnecting)
+                    false -> said.trySend(EngineEvent.Reconnected)
+                    null -> Unit
+                }
+                delay(Reach.LOOKS_EVERY)
+            }
+        }
+    }
+
+    /**
+     * How much has come from the server on the way this phone sends by: its data, and its answers to "are you there".
+     * Null when the library did not say in time.
+     */
+    private suspend fun received(): Long? = withTimeoutOrNull(Reach.LOOKS_EVERY) {
+        suspendCancellableCoroutine { waiting ->
+            room.getPublisherRTCStats { report ->
+                val ways = report.statsMap.values.filter { it.type == "candidate-pair" }
+                waiting.resume(
+                    ways.sumOf { way ->
+                        COUNTS.sumOf { (way.members[it] as? Number)?.toLong() ?: 0L }
+                    },
+                )
+            }
+        }
     }
 
     /**
@@ -206,6 +250,9 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
 
     internal companion object {
         private const val TAG = "albayt"
+
+        /** Of WebRTC's own statistics of a way: what came on it, and how many checks were answered. */
+        private val COUNTS = listOf("bytesReceived", "responsesReceived")
         private const val UNAUTHORIZED = 401
         private const val FORBIDDEN = 403
         private const val NOT_FOUND = 404

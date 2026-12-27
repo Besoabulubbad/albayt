@@ -38,9 +38,13 @@ import org.jetbrains.compose.resources.stringResource
 // of everyone on it. Both draw people with [PersonCircle] and show what they are given: who is on the stage, who is
 // heard and whose microphone is open are the service's to say.
 
-/** A person on the stage, as a circle shows them: the name they chose, and the number of their picture. */
+/**
+ * A person on the stage, as a circle shows them: the name they chose, and the number of their picture. [called] is what
+ * is written beside the circle where that is not the name: «أنت» for whoever holds the phone (L4c), whose circle keeps
+ * the letter of their name.
+ */
 @Immutable
-class StagePerson(val name: String, val picture: Int? = null)
+class StagePerson(val name: String, val picture: Int? = null, val called: String = name)
 
 /**
  * The stage as a strip (the board's `.stg`; L3a): who speaks now at its start, a circle of 40, their name in `label`
@@ -113,7 +117,7 @@ fun StageStrip(
             )
             Column(Modifier.weight(1f)) {
                 BasicText(
-                    speaker.name,
+                    speaker.called,
                     style = AppTheme.text.label.copy(color = colors.text),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

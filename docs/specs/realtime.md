@@ -70,12 +70,12 @@ Since 27 December 2026. The stand-in is one phone's own house: a person on anoth
 
 ```bash
 ./gradlew :firebase:rules:toFunctions && (cd firebase/functions && npm ci) && (cd server && npm ci) && (cd tooling/voice-trial && npm ci)   # once
-VOICE_PORT=17880 server/try.sh "node --experimental-strip-types ../../tooling/voice-trial/reciter.ts 5556"                          # the reciter, on the Mac
+VOICE_PORT=17880 server/try.sh "node --experimental-strip-types ../../tooling/voice-trial/reciter.ts 18556"                         # the reciter, on the Mac
 ./gradlew :app:android:installDirectDebug -Palbayt.emulators=layla -Palbayt.voiceServer=ws://10.0.2.2:17880                         # the app, on the emulator
 ```
 
 - **`-Palbayt.emulators=<a name>`** binds the seam on Firebase as the handed-out app does ([The Android side](#the-android-side-the-session-the-account-and-the-owners-page-on-firebase)), at the emulator suite's addresses on the machine the voice server's setting names. «تابع بحساب Google» signs in a made-up person of that name, with no sheet of Google's: the one thing replaced. It is read by the debug build of the handed-out app alone (`src/directDebug`), and takes the stand-in's place where both are given.
-- **`reciter.ts`** begins a live and recites one steady tone in it, answers on port 17891 for what he does (`/break`, `/accept`, `/play`, `/mute`, `/down`, `/remove`, `/end`), and measures what reaches a second listener's ear. With the emulator's port it puts a voice that counts in the emulator's microphone (`injectAudio`), which otherwise sends silence.
+- **`reciter.ts`** begins a live and recites one steady tone in it, answers on port 17891 for what he does (`/break`, `/accept`, `/play`, `/mute`, `/down`, `/remove`, `/end`), and measures what reaches a second listener's ear. With the port the emulator was given for its controller (`emulator … -grpc 18556`) it puts a voice that counts in the emulator's microphone (`injectAudio`), which otherwise sends silence.
 - **`VOICE_PORT`** gives the trial's voice server its own three ports, so that a server that runs already on the Mac is left alone. The emulator suite has one set of ports: two such drives cannot run at once.
 
 ## The areas

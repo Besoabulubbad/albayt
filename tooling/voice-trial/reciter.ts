@@ -5,10 +5,10 @@
  * service's orders. What he does is asked for over HTTP, so that a hand at the keyboard or a scripted flow can ask it;
  * and what reaches a listener's ear is measured by a second person of this program's, who only listens.
  *
- *   VOICE_PORT=17880 server/try.sh "node --experimental-strip-types ../../tooling/voice-trial/reciter.ts 5556"
+ *   VOICE_PORT=17880 server/try.sh "node --experimental-strip-types ../../tooling/voice-trial/reciter.ts 18556"
  *
- * [5556] is the console port of the emulator the app is on, whose microphone is then given a voice
- * (`emulator-microphone.ts`); with none the phone's own microphone is what is heard. The app beside it:
+ * [18556] is the port the app's emulator was given for its controller (`-grpc 18556`): its microphone is then given a
+ * voice (`emulator-microphone.ts`). With none the phone's own microphone is what is heard. The app beside it:
  *
  *   ./gradlew :app:android:installDirectDebug -Palbayt.emulators=layla -Palbayt.voiceServer=ws://10.0.2.2:17880
  *
@@ -19,6 +19,7 @@
  *   /mute /down /remove                    the first on the stage beside him
  *   /state                                 the live, who asks, who is on the stage, and who was heard how long ago
  *   /sounds?ms=3000                        what reached the listener of everyone but him, a line for each stretch
+ *   /voice /novoice                        a voice in the microphone of the app's emulator, on and off
  *   /quiet /recite                         his own tone, off and on
  *   /silence?ms=15000                      the voice server says nothing for so long: a connection that is lost
  */
@@ -44,8 +45,7 @@ await ear.ask({ ask: "Enter", way: "Inside" });
 await reciter.hears();
 await reciter.sound.speak(RECITER);
 await ear.hears();
-const microphone = emulator > 0 ? new EmulatorMicrophone(emulator) : null;
-microphone?.speak(true);
+let microphone: EmulatorMicrophone | null = null;
 // Each says that it is there, as the app does; and the live is read by it.
 setInterval(() => void reciter.see().then((seen) => (held = seen.view ? seen : held)).catch(() => {}), 1000);
 setInterval(() => void ear.see().catch(() => {}), 5000);
@@ -120,6 +120,8 @@ const does: Record<string, (url: URL) => Promise<object>> = {
   "/mute": async () => asked({ ask: "Mute", person: await first("stage") }),
   "/down": async () => asked({ ask: "TakeDown", person: await first("stage") }),
   "/remove": async () => asked({ ask: "Remove", person: await first("stage") }),
+  "/voice": async () => ((microphone ??= new EmulatorMicrophone(emulator)).speak(true), {}),
+  "/novoice": async () => (microphone?.speak(false), {}),
   "/quiet": async () => (reciter.sound.tone(0), {}),
   "/recite": async () => (reciter.sound.tone(RECITER), {}),
   "/silence": async (url) => {
