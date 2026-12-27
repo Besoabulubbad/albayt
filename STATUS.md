@@ -1,8 +1,23 @@
 # Where the work stands
 
-**Updated 27 December 2026.** This page says what is being done now, what comes next, and what is left. It is changed with every version ([the working rhythm](docs/guides/working-rhythm.md)), so it is never more than one version behind. Why and in what order is in [the plan](docs/plan.md).
+**Updated 27 December 2026.** This page says what is being done now, the path from here to the finish in order, and what is waited on. It is changed with every version ([the working rhythm](docs/guides/working-rhythm.md)), so it is never more than one version behind. What each stage must prove is in [the plan](docs/plan.md).
 
 البيت is being built to its final version, design v10: قُرآن as a place to read and research, ذِكر with a Quran radio and one live room, the moon and حسابي, for Android and iPhone together.
+
+## At a glance
+
+A piece is one version of a stage's map, whole and checked. "Under way" is built in part.
+
+| Part | Pieces done | Left |
+|---|---|---|
+| The main page, the theme, every size of screen, the app's own update | all | Small things, under "Owed" |
+| القمر | 8 of 8 | Nothing |
+| The Mushaf, search and listening ([map](docs/specs/stage-2-map.md)) | 12 of 15 | The advanced search's own page; what the search offers when nothing is found; choosing the ayah for «استمع حتى» |
+| المرجعيات and «دراسة» ([map](docs/specs/stage-3-map.md)) | 3 of 11, 1 under way | The list of the collections, and all of «دراسة»: words and roots, a root's places, «المتشابهة», notes inside it, «الدراسة مباشرة», its lock |
+| ذِكر and the radio ([map](docs/specs/stage-4-map.md)) | 11 of 14 | More stations, the iPhone's player, and the proof of two phones side by side |
+| The live, accounts and roles ([map](docs/specs/stage-5-map.md)) | 8 of 18, 3 under way | The hand, the chat, the moderator, the rest of an account, the iPhone's side, tracking, the proof |
+| Outside the app: widgets, shortcuts, notifications | not started | All of it |
+| The stores and real hosting | begun | The first upload waits for the list under "Waiting on" |
 
 ## Now
 
@@ -33,93 +48,99 @@ Everyone was on 0.14.1 until 27 December 2026, so 0.19.1 brings them everything 
 
 **Earlier versions and stages:** [CHANGELOG.md](CHANGELOG.md) holds what each version brought, back to the first, and the dated list of what was done. This page keeps only the newest version.
 
-## Next, one version each
+## The path to the finish
 
-From 24 December 2026 the work goes out in versions, often, each holding what belongs together ([the working rhythm](docs/guides/working-rhythm.md), ADR 0043 as the owner amended it that day: "give me more with each release"). The order:
+In the owner's order (27 December 2026: "1 ,4 ,5 ,6 and 2 in the end. go on.", of the list engineering had proposed). A step is done when what stands at its end can be seen. Two steps overlap only where different hands can work without waiting for each other.
 
-1. **What is left of قُرآن, «دراسة» and the radio,** piece by piece (the table below), in the order the owner gives.
+### 1. The live, whole, inside one house (now)
 
+| | What a person gets | State |
+|---|---|---|
+| 1.1 | Before a live: a level that shows the microphone is heard, a word when no sound goes out, how many listen | Built, being checked |
+| 1.2 | The voice that is seen, as pieces every later page uses | Being built |
+| 1.3 | **Raise a hand and speak** in the break; the reciter accepts or declines; everyone is silenced the moment the recitation goes on | Next |
+| 1.4 | Questions about an ayah, which the reciter sees by ayah, with no name | After 1.3 |
+| 1.5 | The chat, with «بلّغ» and «احجب», and «المحجوبون» in حسابي | After 1.4 |
+| 1.6 | The moderator; and the private room where a person who asked to recite is heard | After 1.5 |
+| 1.7 | Listening from ذِكر without entering, a live that goes on while the rest of the app is used, its control outside the app; a call, a headset pulled, on real phones | After 1.6 |
 
-The stages' maps say what each piece is: [stage 2](docs/specs/stage-2-map.md), [stage 3](docs/specs/stage-3-map.md), [stage 4](docs/specs/stage-4-map.md), [stage 5](docs/specs/stage-5-map.md). What is left of each is in the table below.
+*Done when* a live of an hour with the owner's people, each role taken by somebody, ends with nothing to mend. Until then the recitation is followed by hand, and no published version has a live.
+
+### 2. The recitation followed by itself
+
+The app hears the reciter and moves the ayah. Its trial has begun beside step 1: the engine may be used (an open licence, and nothing leaves the machine once its counts are off), and its words are ours in 6,235 of 6,236 ayahs. What is left is how often it is right, over recitations we are allowed to test on: the Quran Foundation's files are not among them, by its own terms. It is switched on only if it meets the bars of [verse-tracking.md](docs/testing/verse-tracking.md). Until then the place is moved by hand. *Waits for* our own reciters: first ten to fifteen minutes from one of them, later a hizb each.
+
+### 3. The iPhone, level with Android
+
+Sign-in with Apple, a live with its voice, the radio in the background, the moon's reminders, the usage counts, the pictures of the two newer shapes of screen, then TestFlight. The shared code builds for it today and is checked weekly. *Waits for* an Apple developer account and an iPhone to hold.
+
+### 4. Outside the app, and the stores
+
+Widgets, shortcuts and the last notifications (stage 6); more radio stations; the store build, its pages and its testers; the checks on GitHub on again; the release checklist of [the plan](docs/plan.md). *Waits for* the list below.
+
+### 5. قُرآن and «دراسة», whole
+
+| | What a person gets | Waits for |
+|---|---|---|
+| 5.1 | **What is kept cannot be lost in silence:** a full phone, a damaged file or a newer one is said plainly, and nothing kept is dropped ([errors.md](docs/specs/errors.md), version 6) | Nothing. Engineering would do this one earlier: until it is done, a phone with no room or a damaged file can lose notes without a word |
+| 5.2 | Every sound that fails says why, and goes on by itself when the connection returns (the same page, version 3) | Nothing |
+| 5.3 | The last three pieces of the Mushaf, search and listening, and the list of the collections, each of their pages saying the cause of its failure (versions 4 and 5) | Nothing |
+| 5.4 | «دراسة»: an ayah's words and roots, a root's places, the ayahs close to it, notes in place | An answer on the licence of the roots' source |
+
+*Done when* the exits of stages 2 and 3 in [the plan](docs/plan.md) are met.
+
+### Where the owner has not said yet: the live, for everyone
+
+He agreed that it comes, "later" (27 December). The stores (step 4) can go out without it, with everything else the app has.
+
+| | What | Waits for |
+|---|---|---|
+| a | Reached from outside the house, over an encrypted address | The owner's choice of where the voice server stands |
+| b | One app file for each kind of phone, so the voice does not make the download heavy (ADR 0058) | a |
+| c | Proven: nine who speak and fifty who listen for an hour, then two rehearsals in a row with nothing new to mend | People for the rehearsals |
+| d | Offered to early versions, then to everyone | The owner's word |
 
 ## Owed
 
-What a version left for a later one, by the working rhythm's rule (a screen's iPhone screenshots until the weekly check, its layout on a phone on its side until the version after).
+Small things a version left behind. Each is taken up with the next change to its page, and all are paid before the stores.
 
-- **From 0.11.0:** the page change felt on a real phone and by hand on the back gesture, on both platforms; a sleep timer run to its end on a phone with the screen off; an update from a published version over real bookmarks on a device (the proof runs on the host); picking an ayah for «استمع حتى», which waits for the ayah's own «المزيد»; a surah's name in the Mushaf's lettering outside the index, if the owner wants it there.
-- **The app after its own update** (in 0.19.1; [what it does](docs/specs/screens/shell.md)): seen on emulators with Android 9, 13, 16 and 17, and on the owner's two phones going to 0.19.1. To see there going to 0.20.0, with `tooling/release/follow-update.sh`: the line that says, before the app closes, whether this phone opens it again, which the old version speaks; and whether the notice of the Samsung with Android 16 comes down over the screen by itself.
-- **The iPhone:** nothing is counted there yet, the moon's reminders are not built there, and the two new shapes of screen (on its side, the wide column) are not drawn in its pictures.
-- **From 0.1.9 and 0.2.0:** TalkBack on the Moon pages; the pages looked at with the real engine far in the north and south of the equator.
-- **From 0.3.0:** TalkBack on the two pages with large drawings, where each row of numbers and each bar is meant to be heard whole.
-- **From the rules for sizes** (24 December, not in a version yet): the app turned on its side on a device, which no check here does, with the status bar, a camera cut-out and the keyboard as a phone has them; a real tablet; a top bar that scrolls away with its page on a short screen and comes back on the first pull down, which is not built; pictures on a phone on its side of the pages that have none yet (the index, the search, the downloads, حسابي, «عن البيت», the sources, «ما نحفظه عنك», the reader's sheets, the dock); the same pictures on the iPhone, where the two shapes are not drawn at all yet, and the 6 new iPhone pictures of the sheet with two answers.
-- **From the last Moon version:** the reminders on the iPhone, which first needs its leave to notify (ADR 0045); a reminder seen arriving on a real phone at its own moment, days after it was set, and after a restart; the compass on a real phone, lying flat and held up, against a known direction; the iPhone compass run at all (it compiles); TalkBack on the ring's words and on the bells.
-- **The picture check is exact on the recording Mac since 0.10.0;** on any other machine, and for the iPhone's pictures, it still lets half a percent pass. Before that: **the picture check let a small change pass** (half a percent of a picture's pixels, which is more than a changed line of words). Found on 24 December; until it is tightened, every change that could touch a picture is recorded, measured against the kept one and looked at.
-- **From 0.7.0 (usage counts):** what leaves the phone read on the network, for any identifier of the device; a crash report seen arriving, with no words in it; the events seen in Firebase's own debug view in the console (they were read in the phone's log); usage counts on the iPhone; TalkBack on «ما نحفظه عنك» and the line; `permission_answer` and `screen_state` on the pages that do not send them yet; the line a person who holds a role sees, with accounts.
-
-- Paid with the rules for sizes: the Moon pages on a phone on its side, owed since 0.1.9, 0.2.0 and 0.3.0. Each of the seven pages and tonight's two sheets is pictured in its column at 800 by 360, at 100, 130 and 200%, and on a tablet at 800 by 1140; the drawings keep the column's width and the pages scroll.
-- Paid with 0.1.3: the iPhone screenshots of الإعدادات with the switch (42 changed, 6 new), and the scripted trial's step for Play Protect's scan, which ran with the 0.1.3 file.
-- **The weekly iPhone check was run again on 25 December 2026, on the code of 0.12.0:** the iPhone app builds; 703 tests, and the only failures were five picture suites whose pictures had fallen behind or did not exist yet. They were recorded (456 new, 264 changed) and a sheet of them looked at: the shelf, a collection, the reading settings with the listening rows, the player bar, the radio's page. **It also found that the usage counts' iPhone tests had never been compiled:** three test names held a comma, which the iPhone's compiler refuses, so since 0.7.0 those ten tests ran on Android only. Renamed; they pass on the iPhone now. This pays the iPhone pictures owed from 0.10.0, 0.11.0 and 0.12.0.
-- **The weekly iPhone check was run on 24 December 2026, on the code of 0.9.0:** the iPhone app builds; 435 tests, and the only failures were the six picture comparisons, whose pictures had fallen behind. They were recorded again and looked at: 132 new and 158 changed outside the Moon, and the Moon pages' 252, new. This pays what was owed since 0.1.4: the player bar, the Moon pages, the main page with the moon's light, الإعدادات, «ما نحفظه عنك», the line that says counting is on, and what the cleanup changed.
-
-## What is left, stage by stage
-
-| Stage | What | State |
-|---|---|---|
-| 0 | A clean start | Done |
-| 1 | The theme and the main page | The theme, the main page, the icon, the whole Moon page (0.1.9 to 0.6.0) and the rules for sizes are in. The old design files and the code of what v10 ended have left |
-| 1b | An app to hand out, with its whole update cycle | Done: version 0.14.0 is published for everyone (26 December 2026); early versions get each version as it is tried, are told of it at once, and say what it brings. Usage counts are in, on Android, and an install's counts are deleted when its switch is turned off |
-| 2 | قُرآن: the index, search, the reader, listening, downloads, in the new look, every verse in its printed shape | Twelve of fifteen pieces are out (to 0.13.0). Left: the advanced search on its own page (Q7), what the search offers when nothing is found (E2), and picking the ayah for «استمع حتى». |
-| 3 | «دراسة» and المرجعيات: words and roots, similar verses, notes, bookmarks, collections | The shelf, one collection and notes are out (0.12.0, 0.13.0). Left: the list of collections' own page (Q9), and all of «دراسة»: the words and their roots, a root's places, «المتشابهة», «ملاحظاتي» inside it, «الدراسة مباشرة», the lock. The roots' licence is an open question |
-| 4 | ذِكر and the radio | The radio plays from one station, with its page, its card, its dock, its settings, Android's notification, and its ayah lit in the Mushaf (0.13.0, 0.14.0). Left: more stations (R2), the iPhone's player, and the stage's proof: the radio heard, and two phones side by side |
-| 5 | The live: accounts and the owner's page, the listener, the reciter, the moderator, verse tracking | Accounts are real on Android (sign-in by Google on trial, the account, «احذف حسابي», 0.15.0); «إدارة البيت» O1 to O5 and the request to become a reciter are real (0.16.0); the rest of «إدارة البيت» is built over the same service (what is open and for whom, the question subjects, the announcement line on ذِكر) with the main page's line for a role given or taken (0.19.1); the live's rules, the seam and its stand-in, and a person as drawn are built. The tracking's rules are built, by hand first, with the engine as an interface of events and no number set before the first trial ([what they are](docs/specs/tracking-rules.md)). The voice server was tried with the owner's own phone on 26 December ([what it showed](docs/research/voice-server.md#the-owners-hour-26-december-2026-what-it-showed)): joining and leave to speak hold on a real phone, and the owner accepted the library for the app with its own cleaning ([ADR 0058](docs/adr/0058-the-voice-server-and-its-library.md)); other phones are heard before anything stronger is tried. The first voice is for phones on the house's Wi-Fi, with the service's orders fetched by a program on the Mac ([ADR 0059](docs/adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md)). The voice itself is built behind the seam on Android (`:core:voice`, with its foreground service; [realtime.md](docs/specs/realtime.md), "The voice") proven on the emulator and in the owner's lives of 27 December; only a build that is given the voice server's address carries the library, so no published build does. The listener's page of a live (entering, the wheel that follows the place, a break, the connection lost, the end) is built over the stand-in, and no published build has a live on air to enter; in a build that has the voice the live is heard from that page, with the screen off too, on the owner's phone ([what it does](docs/specs/screens/live.md)). The service's side of the voice is built and proven in the emulator with a voice server on this Mac: its orders, the program that carries them out ([realtime.md](docs/specs/realtime.md), "The service's orders to the voice server") and the pass for real; all of it is on the real project since 27 December. A live itself is real on both sides since 27 December ([realtime.md](docs/specs/realtime.md), "A live, on Firebase"): begun, entered, followed, stopped for a break, ended and left, with drops and returns, proven in the emulator and used on the real project. A reciter begins a live from ذِكر, recites from his Mushaf page, pauses and ends it, in a build that has the voice, on the owner's phone over the real service. Left: what an account holds beyond this (A2, A5, A6), Apple and the iPhone, listening from ذِكر's card with the live's dock, and everything else that stands on the voice (the rest of the reciter's page with the room and the questions, the moderator, the private room), tracking, and the three trials' written results |
-| 6 | Widgets, shortcuts, notifications | Not started |
-| 7 | Release: real hosting, the stores, a lawyer's reading of the usage-data decision, the checks on GitHub restored | Begun for Google Play (25 December): the owner opened the developer account, which is verifying his identity; the store build, the privacy policy and the store page are next. Nothing is uploaded |
-
-Across the stages: **errors**, versions 3 to 10 of [the specification](docs/specs/errors.md) (listening held and taken up again when the connection is lost, saved data that is damaged or newer, each screen saying its cause); **the iPhone**, which builds and is pictured but does not count usage, remind, or play in the background yet; and **a real phone**, on which nothing of 0.5.0 to 0.13.0 has been verified by engineering.
-
-Later, not in this version: the reciter's desktop console, the daily reading, ضِياء and فُرقان's content, TikTok, English.
+- **By hand on a real phone:** the page change felt with the back gesture; a sleep timer run to its end with the screen off; a moon's reminder arriving days after it was set, and after a restart; the compass against a known direction; the owner's pages and «بث جديد» read through on the real service.
+- **After an update** (in 0.19.1; [what it does](docs/specs/screens/shell.md)): the line that says, before the app closes, whether this phone opens it again, and whether the notice of the Samsung with Android 16 comes down over the screen by itself. To be seen on the owner's phones going to 0.20.0.
+- **With a screen reader:** the Moon pages, the two pages with large drawings, «ما نحفظه عنك» and the line about counting.
+- **Shapes of screen:** the app turned on its side on a device, with a camera cut-out and the keyboard; a real tablet; a top bar that scrolls away on a short screen; pictures on a phone on its side of the pages that have none.
+- **Usage counts:** what leaves the phone read on the network; a crash report seen arriving with no words in it; `permission_answer` and `screen_state` on the pages that do not send them yet; the events of a live.
+- **The iPhone:** its new pages looked at (two of them have no pictures there), and everything step 3 lists.
+- **The causes of a failure** in the Moon, the update and حسابي ([errors.md](docs/specs/errors.md), versions 7 to 9).
+- **What was paid** is in [CHANGELOG.md](CHANGELOG.md), "Owed and paid".
 
 ## Waiting on
 
-**The owner**
+**The owner.** The most pressing first. Each line has what engineering would do.
 
-One list, the most pressing first. Each has what engineering would do, so several can be answered at once.
-
-| What is yours to say or do | What engineering recommends | What waits for it |
+| What is yours | What engineering recommends | What waits for it |
 |---|---|---|
-| **Copy the signing key somewhere that survives this Mac** (the folder `albayt-signing` in the home folder, with its note) | Today. Without it no installed app can ever be updated again | Nothing waits; everything is lost if the Mac is |
-| **Google Play: find at least 12 testers** once the account is verified (the exact rule is read from the console then) | Friends are enough; they need a Google account and an Android phone | The closed test, which must run before a public release |
-| **A domain for the project, or none** | Decide before the first upload: the application id `app.albayt` can never change after it | The first store upload |
-| **A lawyer reads** ADR 0039's risks (counting is on by default), and ADR 0053's contributor terms and `USING.md` | One reading for the three | The first store upload |
-| **The live:** all nine decisions are answered (26 December; [ADR 0054](docs/adr/0054-accounts-roles-and-live-reminders-on-firebase.md)). Left for you: read the rewritten Arabic lines (`docs/design-requests.md`, "Three sets of words rewritten"), and your yes to each switch in the Google project (Authentication, Firestore, the rules and functions) when the accounts' trial reaches it | The lines stand as written unless you change them; things are switched on one at a time, each told to you first | The real sign-in |
-| **Three Arabic lines:** the two new lines of «ما نحفظه عنك» and the main page's usage line, which now names «وتقارير الأعطال» | They stand as written unless you change them | Nothing |
-| **«نزّل تلاوة …» left «المزيد»** when notes were built | Leave it out: «التنزيلات» holds it | Nothing |
-| **When the next version goes to everyone** | 0.19.1 went on 27 December by your word. About once a week after that, the newest tried version; say the word for each | The promotion only |
-| **Try «استخدم موقعي التقريبي» on your phone** (القمر ← اختر مدينتك) | The emulator has no network location; a place that is found is held by tests alone | Knowing it works |
+| **Copy the folder `albayt-signing`** (in your Mac's home folder) to a place that survives the Mac | Today. Without it no installed app can ever be updated again | Nothing waits; everything is lost if the Mac is |
+| **A recitation to test on:** your own, 10 to 15 minutes, recorded on your phone as you hold it in a live; later three or four reciters, a hizb each | Your own first. It stays on your Mac and is never uploaded | Step 2 |
+| **Where the voice server stands for people outside your house** | After step 1, with what it costs laid out | The live for people outside your house |
+| **The roots' licence:** ask the source, or accept another one | Ask first; the study of an ayah's words rests on it | 5.4 |
+| **Google Play:** at least 12 testers once the account is verified | Friends with an Android phone and a Google account | The closed test, before a public release |
+| **A domain, or none** | Decide before the first upload: the app's id `app.albayt` can never change after it | The first store upload |
+| **A lawyer reads** ADR 0039's risks, ADR 0053's contributor terms and `USING.md`, and the privacy pages | One reading for all of them | The first store upload |
+| **An Apple developer account,** and an iPhone to test on | When step 2 is near its end | Step 3 |
+| **Which version goes to everyone, and when** | 0.19.1 went on 27 December by your word. The newest tried one, about once a week | The promotion only |
 | On GitHub: Settings → Emails → "Keep my email addresses private" | So merges stop showing a real mailbox | Nothing |
 | The key file made on 24 December can be deleted in the Firebase console (Project settings, Service accounts) | It is not needed any more | Nothing |
-| Later: the accounts of the other owners, and reciters for a test live (stage 5) | When the live's service is built | Stage 5 |
 
-**The designer** (round 4, not sent yet)
-
-- Where a person allows the update's notification
-- The required update when its download stops
-- The head's line before a city is chosen
-- The player while it loads
-- The launcher icon's mark inside the safe circle, so a round mask does not touch it
-- What a screen reader is told of the ayah being recited, and of the marks inside the text
-- Whether the update's notification takes a download up again when the person leaves the app in the middle of it
-- The Mushaf page at large text on a short screen: the bars grow and the page's letters come out smaller
-- The Moon page's words where the design is silent: the moon below the horizon, far in the north, a search that finds nothing, a location that cannot be had
-- Later: the desktop console
+**The design.** What it leaves open is decided by engineering and written in [design-requests.md](docs/design-requests.md), "Decided, not asked".
 
 ## Done
 
-Moved to [CHANGELOG.md](CHANGELOG.md), "Done, by date". A version's row is added there when it is published.
+[CHANGELOG.md](CHANGELOG.md) holds what each version brought, back to the first, and the dated list of what was done.
 
 ## What is true of the app today
 
-- It runs on Android and builds for iPhone in the new look. It opens on the main page, with no tabs; the main page has two places, قُرآن and ذِكر, both open (ضِياء and فُرقان left it by the owner's word on 25 December 2026). حسابي leads to الإعدادات (the appearance, the text size, the update) and to «عن البيت».
-- Reading the Mushaf, searching it (simple and advanced), listening with the recited ayah lit, changing speed, and downloading surahs all work.
-- Version 0.4.0 is handed out as a file for Android, and updates itself from GitHub. It has the whole Moon page. Nothing is sent anywhere about its use. The iPhone app is built and not handed out.
-- The checks on GitHub are off until stage 7; every change is checked on the developer's machine before it is merged, and every version is tried on the emulator before it becomes the newest.
+- **Handed out:** version 0.19.1 for everyone and 0.20.0 for early versions, as a file for Android from [the releases](https://github.com/Besoabulubbad/albayt/releases). It updates itself. The iPhone app is built and not handed out.
+- **With no account:** the Mushaf, the search, listening, downloads, the shelf, the radio and the moon. **With one,** on early versions while Google's sign-in is on trial: a name and a picture, the lives' schedule and its reminders, asking to become a reciter; and «إدارة البيت» for owners.
+- **No published version has a live in it.** A live runs today between phones in one house, with builds made for that house and a voice server on the owner's Mac (ADR 0059).
+- **What is sent:** anonymous counts of what is used, on until the person turns them off, and never for a person who holds a role ([the tracking plan](docs/analytics/tracking-plan.md)).
+- **The checks on GitHub are off until the stores.** Every change is checked on the developer's machine before it is merged, and every version is tried on an emulator before it is offered.

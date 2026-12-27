@@ -1,5 +1,8 @@
 package app.albayt.core.designsystem.component
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -17,9 +20,14 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -36,6 +44,8 @@ import androidx.compose.ui.unit.dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
+import app.albayt.core.designsystem.tokens.Durations
+import app.albayt.core.designsystem.tokens.Easings
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.TextScales
@@ -48,13 +58,27 @@ import app.albayt.core.designsystem.tokens.TextScales
  * A short fact of a live's bar with an icon before it, and what a screen reader hears in its place ([said]: a clock
  * and a number say nothing by themselves). [room] is the longest text it is expected to come to: its room is kept from
  * the start, so that a number that grows moves nothing.
+ *
+ * [words] stand in the place of [text] where the bar has room for them («لا أحد يستمع بعد» for a «٠», which alone reads
+ * as nothing); [wordsRoom] is every one of them that may come. Whether there is room is decided by what may come and
+ * not by what is there, so that the bar never changes its height when they give way to a number.
  */
-class BarFact(val text: String, val said: String, val icon: AppIcon? = null, val room: String? = null)
+class BarFact(
+    val text: String,
+    val said: String,
+    val icon: AppIcon? = null,
+    val room: String? = null,
+    val words: String? = null,
+    val wordsRoom: List<String> = emptyList(),
+)
 
 /**
  * The bar over the reciter's page (the board's `.top` of S3 and S4, 50 at least, 6 above and below and 10 at its
  * sides): the live's [pill], how long it has been on air ([clock], in `label`), how many listen ([listeners], in
  * `meta` after the icon of people), and at its end the ⋯, which opens the way to end the live ([more]).
+ *
+ * A number of listeners that changes is lit in `text` and goes back to `textMuted` in one beat of the pill's dot: a
+ * person came or went. Nothing moves, nothing sounds, and with less motion asked for it only changes.
  *
  * What does not fit beside the pill goes under it: a narrow phone, or large text. The ⋯ keeps its place at the end.
  *
@@ -80,34 +104,108 @@ fun ReciterTopBar(
             .padding(start = Space.s10, end = Space.s2),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        FlowRow(
+        val large = AppTheme.text.label.copy(color = colors.text)
+        val small = AppTheme.text.meta.copy(color = colors.textMuted)
+        WordsWhereTheyFit(
             Modifier.weight(1f).padding(vertical = Space.s6),
-            horizontalArrangement = Arrangement.spacedBy(Space.s10),
-            verticalArrangement = Arrangement.spacedBy(Space.s2),
-            itemVerticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(contentAlignment = Alignment.CenterStart) {
+            parts = {
                 Unseen { pills.forEach { OnAirPill(it, still = true) } }
-                pill()
+                Unseen { Fact(clock, large) }
+                Unseen { Fact(listeners, small) }
+                Unseen { Fact(listeners, small, inWords = true) }
+            },
+        ) { inWords ->
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(Space.s10),
+                verticalArrangement = Arrangement.spacedBy(Space.s2),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(contentAlignment = Alignment.CenterStart) {
+                    Unseen { pills.forEach { OnAirPill(it, still = true) } }
+                    pill()
+                }
+                Fact(clock, large)
+                Fact(listeners, small, inWords = inWords, lit = colors.text)
             }
-            Fact(clock, AppTheme.text.label.copy(color = colors.text))
-            Fact(listeners, AppTheme.text.meta.copy(color = colors.textMuted))
         }
         IconButton(AppIcon.More, more.label, more.onClick)
     }
 }
 
+/**
+ * Lays out [content], told whether the last of the bar's facts may stand in its words: where they take no more lines
+ * than its number does. [parts] are the facts as they flow, each as wide as it may come to be, with the last of them
+ * twice: as its number, and in its words. They are measured and never shown.
+ */
 @Composable
-private fun Fact(fact: BarFact, style: TextStyle) = Row(
+private fun WordsWhereTheyFit(
+    modifier: Modifier,
+    parts: @Composable () -> Unit,
+    content: @Composable (inWords: Boolean) -> Unit,
+) = SubcomposeLayout(modifier) { constraints ->
+    val wide = subcompose(BarSlot.Parts, parts).map { it.maxIntrinsicWidth(constraints.maxHeight) }
+    val before = wide.dropLast(2)
+    val (number, words) = wide.takeLast(2)
+    val gap = Space.s10.roundToPx()
+    val room = constraints.maxWidth
+    // With something to spare for the words, since the figures of a clock are not all as wide.
+    val inWords = lines(before + words, gap, room - gap) <= lines(before + number, gap, room) && words <= room
+    val laid = subcompose(BarSlot.Content) { content(inWords) }.map { it.measure(constraints) }
+    layout(laid.maxOf { it.width }, laid.maxOf { it.height }) { laid.forEach { it.placeRelative(0, 0) } }
+}
+
+private enum class BarSlot { Parts, Content }
+
+/** How many lines parts this [wide] take in the [room], [gap] apart, as they flow. */
+private fun lines(wide: List<Int>, gap: Int, room: Int): Int {
+    var lines = 1
+    var end = 0
+    wide.forEach { part ->
+        if (end > 0 && end + gap + part > room) {
+            lines++
+            end = part
+        } else {
+            end += part + if (end > 0) gap else 0
+        }
+    }
+    return lines
+}
+
+/** With [inWords], the fact in its words where it has them now; [lit] is what its text is lit in when it changes. */
+@Composable
+private fun Fact(fact: BarFact, style: TextStyle, inWords: Boolean = false, lit: Color = style.color) = Row(
     Modifier.clearAndSetSemantics { contentDescription = fact.said },
     horizontalArrangement = Arrangement.spacedBy(Space.s4),
     verticalAlignment = Alignment.CenterVertically,
 ) {
     if (fact.icon != null) Icon(fact.icon, contentDescription = null, tint = style.color, size = Size.iconSmall)
+    val changed = changed(fact.text)
     Box {
-        if (fact.room != null) Unseen { BasicText(fact.room, style = style, maxLines = 1) }
-        BasicText(fact.text, style = style, maxLines = 1)
+        val rooms = listOfNotNull(fact.room) + if (inWords) fact.wordsRoom else emptyList()
+        Unseen { rooms.forEach { BasicText(it, style = style, maxLines = 1) } }
+        BasicText(
+            fact.words?.takeIf { inWords } ?: fact.text,
+            style = style,
+            maxLines = 1,
+            color = { lerp(style.color, lit, changed.value) },
+        )
     }
+}
+
+/** 1 the moment [text] changes, and softly 0 again; always 0 with less motion asked for, and for the first text. */
+@Composable
+private fun changed(text: String): Animatable<Float, AnimationVector1D> {
+    val lit = remember { Animatable(0f) }
+    val last = remember { arrayOf(text) }
+    val still = LocalReducedMotion.current
+    LaunchedEffect(text) {
+        if (last[0] == text) return@LaunchedEffect
+        last[0] = text
+        if (still) return@LaunchedEffect
+        lit.snapTo(1f)
+        lit.animateTo(0f, tween(Durations.onAirPulse, easing = Easings.leaving))
+    }
+    return lit
 }
 
 /** Takes the room of each of [content], one on another, and shows nothing of it to anyone. */

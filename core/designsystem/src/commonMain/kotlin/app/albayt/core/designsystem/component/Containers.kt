@@ -1,5 +1,6 @@
 package app.albayt.core.designsystem.component
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +22,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
@@ -36,6 +39,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
@@ -113,6 +117,13 @@ sealed interface RowTrailing {
      */
     data class Level(val fraction: Float, val wide: Boolean = false, val stop: Action? = null) : RowTrailing
 
+    /**
+     * How loud a voice is now, 0 to 1, in the bar of a level (the board's S2). [level] is read while drawing and
+     * nowhere else, so a voice that moves composes nothing. With less motion asked for, the bar is whole while there
+     * is a voice and does not move. Decorative: the row's words say what it is.
+     */
+    class Voice(val level: () -> Float) : RowTrailing
+
     /** A still check mark in `text` (the board's Q10): what the row tells of is done. The row's words say so. */
     data object Check : RowTrailing
 
@@ -185,7 +196,8 @@ private fun RowTrailing.Bell.asToggle() = RowTrailing.Toggle(on, onChange, onLab
  * A row may also have a button at its [start], where its icon would be (O7: the mark that moves a subject): an
  * [IconButton] with its spoken label, in the room [RowTrailing.Action] takes at the other end.
  *
- * From large text (150%) a row's button goes under its words, at the row's end (design answers, sizes).
+ * From large text (150%) a row's button goes under its words, at the row's end (design answers, sizes), and so does
+ * the bar of a voice.
  */
 @Composable
 fun ListRow(
@@ -202,7 +214,8 @@ fun ListRow(
     onClick: (() -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
-    val under = trailing is RowTrailing.Button && LocalDensity.current.fontScale >= TextScales.large
+    val goesUnder = trailing is RowTrailing.Button || trailing is RowTrailing.Voice
+    val under = goesUnder && LocalDensity.current.fontScale >= TextScales.large
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -232,7 +245,10 @@ fun ListRow(
             }
             if (!under) RowEnd(trailing)
         }
-        if (under) RowEnd(trailing)
+        if (under) {
+            // A button brings its own room, and a bar has none.
+            Box(if (trailing is RowTrailing.Voice) Modifier.padding(top = Space.s6) else Modifier) { RowEnd(trailing) }
+        }
     }
 }
 
@@ -251,6 +267,7 @@ internal fun RowEnd(trailing: RowTrailing) {
             action = true,
         )
         is RowTrailing.Level -> LevelEnd(trailing)
+        is RowTrailing.Voice -> VoiceEnd(trailing)
         RowTrailing.Check -> Icon(AppIcon.Done, contentDescription = null, tint = colors.text, size = Size.icon)
         is RowTrailing.Busy -> TurningRing(still = trailing.still)
         is RowTrailing.Value -> BasicText(trailing.text, style = AppTheme.text.meta.copy(color = colors.textMuted))
@@ -288,6 +305,23 @@ private fun RowTrailing.Bell.tint(): Color {
 private fun LevelEnd(level: RowTrailing.Level) {
     LevelBar(level.fraction, Modifier.width(if (level.wide) BoardMeasure.rowBar else BoardMeasure.lineBar))
     if (level.stop != null) RowEnd(level.stop)
+}
+
+/** The bar of a level, filled from its start by a voice. */
+@Composable
+private fun VoiceEnd(voice: RowTrailing.Voice) {
+    val (track, fill) = AppTheme.colors.surface2 to AppTheme.colors.accent
+    val still = LocalReducedMotion.current
+    Canvas(Modifier.size(BoardMeasure.voiceBar, BoardMeasure.levelBar)) {
+        val round = CornerRadius(size.height / 2)
+        drawRoundRect(track, cornerRadius = round)
+        val level = voice.level().coerceIn(0f, 1f)
+        if (level <= 0f) return@Canvas
+        // Never narrower than it is tall: a quiet voice is a dot at the start.
+        val width = if (still) size.width else maxOf(size.width * level, size.height)
+        val start = if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f
+        drawRoundRect(fill, Offset(start, 0f), size.copy(width = width), round)
+    }
 }
 
 /**

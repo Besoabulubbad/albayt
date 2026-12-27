@@ -73,7 +73,7 @@ internal class BeingHeard(
     }
 
     companion object {
-        /** A joining takes about three seconds, and a dropped connection often less: longer than that is said aloud. */
+        /** Longer than a joining takes, and than most dropped connections last: what goes on past it is said aloud. */
         val LASTS = 5.seconds
         val SAID_FOR = 4.seconds
     }
