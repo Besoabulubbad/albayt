@@ -44,6 +44,7 @@ import app.albayt.feature.live.resources.live_own_mic_opening
 import app.albayt.feature.live.resources.live_reciter_back
 import app.albayt.feature.live.resources.live_returned
 import app.albayt.feature.live.resources.live_said_accepted
+import app.albayt.feature.live.resources.live_said_accepted_open
 import app.albayt.feature.live.resources.live_said_away
 import app.albayt.feature.live.resources.live_said_call
 import app.albayt.feature.live.resources.live_said_came_down
@@ -51,6 +52,7 @@ import app.albayt.feature.live.resources.live_said_cut
 import app.albayt.feature.live.resources.live_said_hand_gone
 import app.albayt.feature.live.resources.live_said_may_open
 import app.albayt.feature.live.resources.live_said_muted
+import app.albayt.feature.live.resources.live_said_now_open
 import app.albayt.feature.live.resources.live_said_recitation
 import app.albayt.feature.live.resources.live_said_returned_closed
 import app.albayt.feature.live.resources.live_said_seat_gone
@@ -169,6 +171,8 @@ internal fun LiveSaid.words(): String = when (this) {
     LiveSaid.ReciterIsBack -> stringResource(Res.string.live_reciter_back)
     is LiveSaid.HandSent ->
         stringResource(if (stageFull) Res.string.live_hand_said_full else Res.string.live_hand_said)
+    LiveSaid.AcceptedOpen -> stringResource(Res.string.live_said_accepted_open)
+    LiveSaid.NowOpen -> stringResource(Res.string.live_said_now_open)
     LiveSaid.Accepted -> stringResource(Res.string.live_said_accepted)
     LiveSaid.MayOpen -> stringResource(Res.string.live_said_may_open)
     LiveSaid.HandGone -> stringResource(Res.string.live_said_hand_gone)
@@ -201,6 +205,7 @@ internal val LiveSaid.icon: AppIcon?
         this is LiveSaid.HandSent -> AppIcon.Hand
         this is LiveSaid.NotDone -> AppIcon.Warning
         saysItIsClosed -> AppIcon.MicClosed
+        saysItIsOpen -> AppIcon.MicOpen
         else -> null
     }
 

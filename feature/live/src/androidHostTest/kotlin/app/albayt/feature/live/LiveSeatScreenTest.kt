@@ -267,6 +267,8 @@ class LiveSeatScreenTest {
         mapOf(
             LiveSaid.HandSent(stageFull = false) to "أُرسل طلب الانضمام.",
             LiveSaid.HandSent(stageFull = true) to "أُرسل طلبك ، المنصة ممتلئة الآن",
+            LiveSaid.AcceptedOpen to "قُبل طلبك. ميكروفونك مفتوح ، اضغطه لتكتمه.",
+            LiveSaid.NowOpen to "ميكروفونك مفتوح ، اضغطه لتكتمه.",
             LiveSaid.Accepted to "قُبل طلبك. ميكروفونك مغلق ، اضغطه لتتكلم.",
             LiveSaid.MayOpen to "ميكروفونك مغلق ، اضغطه لتتكلم.",
             LiveSaid.Muted to "كُتم ميكروفونك ، ويمكنك فتحه من جديد.",

@@ -86,10 +86,12 @@ sealed class LiveSaid(val lasts: Duration = SEAT_LASTS) {
     /** «أُرسل طلب الانضمام.», or that the stage is full now; with «ألغِ». */
     data class HandSent(val stageFull: Boolean) : LiveSaid()
 
-    /** The request was accepted, and the microphone is theirs to open. */
-    data object Accepted : LiveSaid()
+    /** The microphone opens by itself: the request was accepted; the recitation paused. Said before anybody hears. */
+    data object AcceptedOpen : LiveSaid()
+    data object NowOpen : LiveSaid()
 
-    /** The phone has just let the app use its microphone, for a person who is on the stage. */
+    /** ... and could not then (the app was not in front, a call, no connection): it is theirs to open. */
+    data object Accepted : LiveSaid()
     data object MayOpen : LiveSaid()
 
     /** The request, or the seat, did not outlive the time this phone was away from the live. */
@@ -121,7 +123,11 @@ sealed class LiveSaid(val lasts: Duration = SEAT_LASTS) {
             Accepted, MayOpen, Muted, ClosedForRecitation, ClosedAway, ClosedByCall, ClosedByCut, ReturnedClosed -> true
             is NotDone -> what == Pressed.OpenMicrophone
             Returned, ReciterIsBack, is HandSent, HandGone, SeatGone, CameDown, TakenDown -> false
+            AcceptedOpen, NowOpen -> false
         }
+
+    /** It says that the microphone is open, which is no longer so once anything closes it. */
+    val saysItIsOpen: Boolean get() = this == AcceptedOpen || this == NowOpen
 
     enum class Pressed { RaiseHand, TakeBackHand, OpenMicrophone, LeaveStage }
 }

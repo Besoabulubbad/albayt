@@ -69,8 +69,9 @@ import kotlin.time.Instant
  * reciter is on a phone of his own.
  *
  * The hand is raised while he recites and answered in his break; the phone is asked for its microphone only then, and
- * nothing opens until the person presses; they are silent the moment he goes on, and nothing of theirs opens by itself
- * in the next break, after the app was left, nor when a call is over; and they come down by themselves.
+ * once it is allowed they are told that it is open, and heard; they are silent the moment he goes on, and heard again
+ * at his next pause; nothing opens because the app is back in front or a call is over; they come down by themselves,
+ * listen, ask again, and leave the live.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
@@ -118,14 +119,15 @@ class LiveSeatJourneyTest {
     }
 
     @Test
-    fun a_listener_raises_a_hand_speaks_in_the_break_is_silent_when_he_goes_on_and_comes_down() {
+    fun a_listener_asks_speaks_is_silent_as_he_goes_on_speaks_at_his_pause_comes_down_asks_again_and_leaves() {
         start()
         raisesAHandWhileHeRecites()
         isAcceptedAndAllowsTheMicrophone()
-        opensTheMicrophoneAndIsHeard()
-        isSilentAsHeGoesOn()
+        closesItAndOpensIt()
+        isSilentAsHeGoesOnAndHeardAtHisPause()
         leavesTheAppAndIsCalled()
-        comesDown()
+        comesDownAndListens()
+        asksAgainAndLeavesTheLive()
         // Nothing of a live is counted yet.
         assertEquals(emptyList(), sent.events.filter { "live_" in it })
     }
@@ -156,13 +158,14 @@ class LiveSeatJourneyTest {
         Shadows.shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.RECORD_AUDIO)
         tap(ALLOW)
         gone("افتح الميكروفون لتتكلم")
-        see(MIC_SHUT)
-        see("ميكروفونك مغلق ، اضغطه لتتكلم.")
-        assertFalse(isSent() || seenOpen(), "a hand that was accepted opens nothing")
+        // The live lets it open, and then the voice server gives its leave: not a moment before.
+        until { seenOpen() }
+        assertFalse(isSent() || shows(OPEN_NOW, part = true))
+        isGivenLeave()
+        see("قُبل طلبك. $OPEN_NOW")
     }
 
-    private fun opensTheMicrophoneAndIsHeard() {
-        opens()
+    private fun closesItAndOpensIt() {
         assertTrue(lit, "the phone does not lock over a person who speaks")
         see("أنت ، ميكروفونك مفتوح", part = true)
         // Their own line closes it, and opens it.
@@ -172,7 +175,7 @@ class LiveSeatJourneyTest {
         opens()
     }
 
-    private fun isSilentAsHeGoesOn() {
+    private fun isSilentAsHeGoesOnAndHeardAtHisPause() {
         // The voice server puts them out before the live is said to recite, as the service orders it (ADR 0058).
         voice.sentOut(SentOut.Removed)
         see(MIC_SHUT)
@@ -183,14 +186,14 @@ class LiveSeatJourneyTest {
         // Back in the room by themselves, as a listener.
         until { voice.state.value is VoiceState.In }
         assertFalse(isSent() || seenOpen())
-        // The next break finds the seat theirs and the microphone closed.
+        // The next pause opens it as they left it, and says so.
         reciterAsks(StateAsk.StartBreak)
-        see(MIC_SHUT)
-        assertFalse(isSent())
+        isGivenLeave()
+        see(OPEN_NOW)
+        assertTrue(seenOpen())
     }
 
     private fun leavesTheAppAndIsCalled() {
-        opens()
         val activity = checkNotNull(screen)
         activity.pause()
         until { !isSent() && !seenOpen() }
@@ -207,7 +210,7 @@ class LiveSeatJourneyTest {
         assertFalse(isSent())
     }
 
-    private fun comesDown() {
+    private fun comesDownAndListens() {
         opens()
         tap("غادر المنصة")
         see("تغادر المنصة؟")
@@ -221,11 +224,38 @@ class LiveSeatJourneyTest {
         until { !isSent() }
         assertEquals(listOf(Cast.reciter.id), view().stage.map { it.person })
         assertEquals(Phase.Break, view().phase)
+        // Among the listeners: they follow him, and his next pause opens nothing of theirs.
+        reciterAsks(StateAsk.Resume)
+        see("مباشر ، تلاوة")
+        until { voice.state.value is VoiceState.In }
+        reciterAsks(StateAsk.StartBreak)
+        see("مباشر ، استراحة")
+        see(HAND)
+        assertFalse(isSent() || seenOpen())
+    }
+
+    private fun asksAgainAndLeavesTheLive() {
+        tap(HAND)
+        see(HAND_UP)
+        reciterAsks(StageAsk.Accept(Cast.sara.id))
+        isGivenLeave()
+        see("قُبل طلبك. $OPEN_NOW")
+        tap("رجوع")
+        see("انضم للبث")
+        until { !isSent() }
+        until { view().stage.map { it.person } == listOf(Cast.reciter.id) }
+        assertEquals(emptyList(), view().running?.hands)
+        assertEquals(Phase.Break, view().phase, "the live goes on without them")
     }
 
     /** They open their microphone, and the voice server gives them leave once the live let it. */
     private fun opens() {
         tap("افتح الميكروفون")
+        isGivenLeave()
+    }
+
+    /** The voice server gives them leave, once the live let their microphone open. */
+    private fun isGivenLeave() {
         until { seenOpen() }
         compose.runOnIdle { voice.leave(has = true) }
         see("ميكروفونك مفتوح")
@@ -303,6 +333,7 @@ class LiveSeatJourneyTest {
         const val HAND = "اطلب الانضمام"
         const val HAND_UP = "ألغِ طلب الانضمام"
         const val ALLOW = "اسمح"
+        const val OPEN_NOW = "ميكروفونك مفتوح ، اضغطه لتكتمه."
         const val MIC_SHUT = "ميكروفونك مغلق"
         const val WAIT = 30_000L
     }

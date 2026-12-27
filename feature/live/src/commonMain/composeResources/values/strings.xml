@@ -142,7 +142,9 @@
     <string name="live_mic_text">قُبل طلبك. يسمعك من في البث حين يكون ميكروفونك مفتوحًا ، ولا نسجّل شيئًا.</string>
     <string name="live_mic_allow">اسمح</string>
     <string name="live_mic_later">ليس الآن</string>
-    <!-- What is said of the seat and the microphone, each in one line. L4c's «قُبل طلبك. ميكروفونك مفتوح ، اضغطه لتكتمه.» is reworded: a microphone never opens by itself. The answers' «كتم المشرف ميكروفونك» and «أنزلك المشرف من المنصة» do not say who, since the reciter may do both. The rest is ours -->
+    <!-- What is said of the seat and the microphone, each in one line. The first is L4c's, and the second the end of it, for a pause. The answers' «كتم المشرف ميكروفونك» and «أنزلك المشرف من المنصة» do not say who, since the reciter may do both. The rest is ours -->
+    <string name="live_said_accepted_open">قُبل طلبك. ميكروفونك مفتوح ، اضغطه لتكتمه.</string>
+    <string name="live_said_now_open">ميكروفونك مفتوح ، اضغطه لتكتمه.</string>
     <string name="live_said_accepted">قُبل طلبك. ميكروفونك مغلق ، اضغطه لتتكلم.</string>
     <string name="live_said_may_open">ميكروفونك مغلق ، اضغطه لتتكلم.</string>
     <string name="live_said_muted">كُتم ميكروفونك ، ويمكنك فتحه من جديد.</string>

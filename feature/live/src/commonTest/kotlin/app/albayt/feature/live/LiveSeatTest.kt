@@ -55,8 +55,9 @@ import kotlin.time.Duration.Companion.seconds
  * others on phones of their own. The sound answers as the voice server does: leave to speak comes only after the live
  * let a microphone open, and is taken by putting the person out.
  *
- * Three things are held here whatever happens: nobody but the reciter is sent during the recitation; a microphone never
- * opens by itself; and it is shown closed before its sound has stopped, never after.
+ * Three things are held here whatever happens: nobody but the reciter is sent during the recitation; a microphone opens
+ * by itself as its person is accepted and as the recitation pauses, told of first, and at no other moment; and it is
+ * shown closed before its sound has stopped, never after.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @Suppress("LargeClass", "TooManyFunctions") // one test for each thing the person does, or that happens to them
@@ -82,6 +83,14 @@ class LiveSeatTest {
         house.script.stepTo(LiveScript.ABOUT_TO_BEGIN)
         reciter.lives.ask(live, StateAsk.Begin)
         if (phase == Phase.Break) reciter.lives.ask(live, StateAsk.StartBreak)
+        return madeAnew(dispatchers, leave)
+    }
+
+    /** The page alone, over whatever the live already is for its person. */
+    private fun TestScope.madeAnew(
+        dispatchers: TestDispatcherProvider,
+        leave: MicrophoneLeave = MicrophoneLeave.Allowed,
+    ): LiveViewModel {
         sound.joins = SoundState.On()
         val verses = LiveVerses(PagedQuran(), VerseFonts { MutableStateFlow(PageFont.Fallback) }, dispatchers)
         val page = LiveViewModel(
@@ -138,8 +147,8 @@ class LiveSeatTest {
         runCurrent()
     }
 
-    /** The page of a person whose hand was accepted in a break. */
-    private suspend fun TestScope.seated(
+    /** The page of a person whose hand was accepted in a break: they are heard, where the phone allows it already. */
+    private suspend fun TestScope.accepted(
         dispatchers: TestDispatcherProvider,
         leave: MicrophoneLeave = MicrophoneLeave.Allowed,
     ): LiveViewModel {
@@ -149,13 +158,44 @@ class LiveSeatTest {
         return page
     }
 
-    /** ... who opened their microphone and is heard. */
     private suspend fun TestScope.speaking(dispatchers: TestDispatcherProvider): LiveViewModel {
-        val page = seated(dispatchers)
+        val page = accepted(dispatchers)
+        isHeard(page)
+        return page
+    }
+
+    /** ... who closed their microphone. */
+    private suspend fun TestScope.seated(dispatchers: TestDispatcherProvider): LiveViewModel {
+        val page = speaking(dispatchers)
         does(page, LiveIntent.Microphone)
+        isClosed(page)
+        return page
+    }
+
+    private fun isHeard(page: LiveViewModel) {
         assertEquals(OwnMicrophoneIs.Open, page.microphone)
         assertTrue(sound.isSent && seenOpen())
-        return page
+    }
+
+    private fun isClosed(page: LiveViewModel, why: String? = null) {
+        assertEquals(OwnMicrophoneIs.Closed, page.microphone, why)
+        assertFalse(sound.isSent || seenOpen(), why)
+    }
+
+    /** What takes the phone from its person, and gives it back. */
+    private class Takes(val what: String, val begins: suspend () -> Unit, val ends: suspend () -> Unit)
+
+    private fun takes(page: LiveViewModel) = listOf(
+        Takes(LEFT, { page.onIntent(LiveIntent.Hidden) }, { page.onIntent(LiveIntent.Shown) }),
+        Takes("a call", { calls.calling.value = true }, { calls.calling.value = false }),
+        Takes("no connection", { network.connected.value = false }, { network.connected.value = true }),
+    )
+
+    /** The reciter goes on, and pauses once more. */
+    private suspend fun TestScope.recitesAndPauses() {
+        reciterAsks(StateAsk.Resume)
+        assertFalse(sound.isSent, "during the recitation nobody else is heard")
+        reciterAsks(StateAsk.StartBreak)
     }
 
     private val LiveViewModel.standing get() = state.value.standing
@@ -234,7 +274,7 @@ class LiveSeatTest {
         // A seat empties, and the request that waited is accepted.
         reciterAsks(StageAsk.TakeDown(others.first().id))
         reciterAsks(StageAsk.Accept(Cast.layla.id))
-        assertEquals(OwnMicrophoneIs.Closed, page.microphone)
+        isHeard(page)
     }
 
     @Test
@@ -272,7 +312,7 @@ class LiveSeatTest {
         reciterAsks(StateAsk.StartBreak)
         assertEquals(HandIs.Up, page.hand)
         reciterAsks(StageAsk.Accept(Cast.layla.id))
-        assertEquals(OwnMicrophoneIs.Closed, page.microphone)
+        isHeard(page)
     }
 
     @Test
@@ -346,55 +386,84 @@ class LiveSeatTest {
     // ---- Accepted, and the phone's own question (X2)
 
     @Test
-    fun accepted_the_microphone_is_closed_until_its_person_opens_it() = runAppTest { dispatchers ->
-        val page = seated(dispatchers)
-        assertEquals(OwnMicrophoneIs.Closed, page.microphone)
-        assertEquals<LiveSaid?>(LiveSaid.Accepted, page.said)
-        assertNull(page.state.value.seatSheet, "the phone has the leave already")
-        does(page, LiveIntent.Microphone)
-        assertNull(page.said, "a line that says it is closed goes as it opens")
-        does(page, LiveIntent.Microphone)
+    fun accepted_they_are_told_that_it_is_open_before_anybody_hears_them() = runAppTest { dispatchers ->
+        val page = page(dispatchers)
+        does(page, LiveIntent.Hand)
+        sound.openingWaits = CompletableDeferred()
+        reciterAsks(StageAsk.Accept(Cast.layla.id))
+        assertEquals<LiveSaid?>(LiveSaid.AcceptedOpen, page.said)
+        assertEquals(OwnMicrophoneIs.Opening, page.microphone, "and not shown open before it is")
         assertFalse(sound.isSent)
-        val asked = sound.asked
-        pass(60.seconds)
-        assertEquals(asked, sound.asked, "however long they wait")
-        assertFalse(sound.isSent || seenOpen())
-
-        does(page, LiveIntent.Microphone)
-        assertEquals(OwnMicrophoneIs.Open, page.microphone)
-        assertTrue(sound.isSent)
-        assertTrue(seenOpen(), "and everyone is shown it")
+        assertNull(page.state.value.seatSheet, "the phone has the leave already")
+        sound.openingWaits?.complete(Unit)
+        runCurrent()
+        isHeard(page)
         assertTrue(page.state.value.isFollowed, "the screen does not lock under a person who speaks")
 
         does(page, LiveIntent.Microphone)
-        assertEquals(OwnMicrophoneIs.Closed, page.microphone)
-        assertFalse(sound.isSent || seenOpen())
-        assertNull(page.said, "their own press needs no word")
+        isClosed(page)
+        assertNull(page.said, "a line that says it is open goes as it closes, and their own press needs no word")
+        val asked = sound.asked
+        pass(60.seconds)
+        assertEquals(asked, sound.asked, "however long they wait")
+        does(page, LiveIntent.Microphone)
+        isHeard(page)
+        assertNull(page.said)
     }
 
     @Test
-    fun the_phones_question_comes_only_once_they_are_accepted_and_a_yes_opens_nothing() = runAppTest { dispatchers ->
+    fun the_phones_question_comes_only_once_they_are_accepted_and_a_yes_opens_it() = runAppTest { dispatchers ->
         val page = page(dispatchers, leave = MicrophoneLeave.NotAsked)
         does(page, LiveIntent.Hand)
         assertNull(page.state.value.seatSheet, "raising a hand asks the phone for nothing")
         reciterAsks(StageAsk.Accept(Cast.layla.id))
         assertEquals(SeatSheet.AskMicrophone, page.state.value.seatSheet)
+        isClosed(page)
 
         does(page, LiveIntent.AllowMicrophone)
         assertNull(page.state.value.seatSheet)
         assertEquals(LiveEffect.AskMicrophone(orSettings = false), page.effects.first())
-        does(page, LiveIntent.Microphone)
-        assertEquals(SeatSheet.AskMicrophone, page.state.value.seatSheet)
+        // The phone's own question takes the page's place, and is answered before the page is back in it.
+        does(page, LiveIntent.Hidden)
         does(page, LiveIntent.MicrophoneIs(MicrophoneLeave.Allowed))
-        assertNull(page.state.value.seatSheet, "allowed, there is nothing left to ask")
-        assertEquals(OwnMicrophoneIs.Closed, page.microphone, "a leave is not a press")
+        isClosed(page)
+        does(page, LiveIntent.Shown)
+        isHeard(page)
+        assertEquals<LiveSaid?>(LiveSaid.AcceptedOpen, page.said)
+    }
+
+    @Test
+    fun a_yes_after_the_app_was_left_or_in_the_phones_settings_opens_nothing() = runAppTest { dispatchers ->
+        val page = accepted(dispatchers, leave = MicrophoneLeave.NotAsked)
+        does(page, LiveIntent.AllowMicrophone)
+        does(page, LiveIntent.Hidden)
+        does(page, LiveIntent.Shown)
+        // The question was closed with no answer, and the app left: what is allowed after is no answer to it.
+        does(page, LiveIntent.Hidden)
+        does(page, LiveIntent.MicrophoneIs(MicrophoneLeave.Allowed))
+        does(page, LiveIntent.Shown)
+        isClosed(page)
         assertEquals<LiveSaid?>(LiveSaid.MayOpen, page.said)
-        assertEquals(0, sound.asked)
+        recitesAndPauses()
+        isHeard(page)
+    }
+
+    @Test
+    fun a_yes_that_comes_once_he_recites_opens_it_at_his_next_pause() = runAppTest { dispatchers ->
+        val page = accepted(dispatchers, leave = MicrophoneLeave.NotAsked)
+        does(page, LiveIntent.AllowMicrophone)
+        reciterAsks(StateAsk.Resume)
+        does(page, LiveIntent.MicrophoneIs(MicrophoneLeave.Allowed))
+        assertEquals(OwnMicrophoneIs.HeldClosed, page.microphone)
+        assertFalse(sound.isSent || seenOpen())
+        reciterAsks(StateAsk.StartBreak)
+        isHeard(page)
+        assertEquals<LiveSaid?>(LiveSaid.NowOpen, page.said)
     }
 
     @Test
     fun not_now_gives_the_seat_back_and_closing_the_sheet_keeps_it() = runAppTest { dispatchers ->
-        val page = seated(dispatchers, leave = MicrophoneLeave.NotAsked)
+        val page = accepted(dispatchers, leave = MicrophoneLeave.NotAsked)
         does(page, LiveIntent.CloseSeatSheet)
         assertNull(page.state.value.seatSheet)
         assertEquals(OwnMicrophoneIs.Closed, page.microphone)
@@ -409,7 +478,7 @@ class LiveSeatTest {
 
     @Test
     fun refused_once_and_for_good_they_keep_the_seat_and_each_has_its_way_out() = runAppTest { dispatchers ->
-        val page = seated(dispatchers, leave = MicrophoneLeave.NotAsked)
+        val page = accepted(dispatchers, leave = MicrophoneLeave.NotAsked)
         does(page, LiveIntent.AllowMicrophone)
         page.effects.first()
         // The phone shows its question once more, and a second "no" sends nobody to the settings by itself.
@@ -422,11 +491,22 @@ class LiveSeatTest {
         assertEquals(OwnMicrophoneIs.RefusedForGood, page.microphone)
         does(page, LiveIntent.Microphone)
         assertEquals(LiveEffect.AskMicrophone(orSettings = true), page.effects.first())
-        // Allowed in the phone's settings, on the way back.
+        // Allowed in the phone's settings, on the way back: the app was left, and it is theirs to open.
         does(page, LiveIntent.MicrophoneIs(MicrophoneLeave.Allowed))
-        assertEquals(OwnMicrophoneIs.Closed, page.microphone)
+        isClosed(page)
+        assertEquals<LiveSaid?>(LiveSaid.MayOpen, page.said)
         does(page, LiveIntent.Microphone)
-        assertEquals(OwnMicrophoneIs.Open, page.microphone)
+        isHeard(page)
+    }
+
+    @Test
+    fun refused_once_and_then_allowed_from_its_own_line_it_opens_and_says_so() = runAppTest { dispatchers ->
+        val page = accepted(dispatchers, leave = MicrophoneLeave.RefusedOnce)
+        assertEquals(OwnMicrophoneIs.RefusedOnce, page.microphone)
+        does(page, LiveIntent.Microphone)
+        does(page, LiveIntent.MicrophoneIs(MicrophoneLeave.Allowed))
+        isHeard(page)
+        assertEquals<LiveSaid?>(LiveSaid.NowOpen, page.said)
     }
 
     @Test
@@ -446,9 +526,10 @@ class LiveSeatTest {
     fun opening_waits_for_the_live_and_then_for_the_voice_servers_leave() = runAppTest { dispatchers ->
         val page = seated(dispatchers)
         house.slow = 300.milliseconds
+        val asked = sound.asked
         does(page, LiveIntent.Microphone)
         assertEquals(OwnMicrophoneIs.Opening, page.microphone)
-        assertEquals(0, sound.asked, "nothing of the phone's opens before the live said so")
+        assertEquals(asked, sound.asked, "nothing of the phone's opens before the live said so")
         pass(300.milliseconds)
         assertEquals(OwnMicrophoneIs.Open, page.microphone)
     }
@@ -527,14 +608,8 @@ class LiveSeatTest {
         val asked = sound.asked
         does(page, LiveIntent.Microphone)
         assertEquals(asked, sound.asked, "a press opens nothing")
-        assertFalse(sound.isSent)
-        // Nor does the next break, by itself.
-        reciterAsks(StateAsk.StartBreak)
-        assertEquals(OwnMicrophoneIs.Closed, page.microphone)
-        pass(30.seconds)
-        assertFalse(sound.isSent)
-        does(page, LiveIntent.Microphone)
-        assertTrue(sound.isSent, "and in it their press does")
+        pass(60.seconds)
+        assertFalse(sound.isSent || seenOpen(), "nor does time")
     }
 
     /** The voice server puts them out before the live is said to recite: the phone shows it on the first of the two. */
@@ -599,7 +674,226 @@ class LiveSeatTest {
         assertFalse(seenOpen(), "nobody said anything: the live is told")
     }
 
-    // ---- What closes it, and that nothing opens it again
+    // ---- The recitation pauses: it comes back as its person left it
+
+    @Test
+    fun at_each_pause_it_is_open_again_and_they_are_told_first() = runAppTest { dispatchers ->
+        val page = speaking(dispatchers)
+        repeat(3) {
+            reciterAsks(StateAsk.Resume)
+            assertFalse(sound.isSent || seenOpen())
+            sound.openingWaits = CompletableDeferred()
+            reciterAsks(StateAsk.StartBreak)
+            assertEquals<LiveSaid?>(LiveSaid.NowOpen, page.said)
+            assertFalse(sound.isSent, "told before anybody hears")
+            sound.openingWaits?.complete(Unit)
+            runCurrent()
+            isHeard(page)
+        }
+    }
+
+    @Test
+    fun closed_by_their_own_press_it_stays_closed_at_every_pause_until_their_own_press() = runAppTest { dispatchers ->
+        val page = seated(dispatchers)
+        repeat(2) {
+            recitesAndPauses()
+            pass(10.seconds)
+            isClosed(page)
+        }
+        does(page, LiveIntent.Microphone)
+        isHeard(page)
+        recitesAndPauses()
+        isHeard(page)
+    }
+
+    @Test
+    fun muted_it_stays_closed_at_every_pause_until_their_own_press() = runAppTest { dispatchers ->
+        val page = speaking(dispatchers)
+        reciterAsks(StageAsk.Mute(Cast.layla.id))
+        repeat(2) {
+            recitesAndPauses()
+            pass(10.seconds)
+            isClosed(page)
+        }
+        does(page, LiveIntent.Microphone)
+        recitesAndPauses()
+        isHeard(page)
+    }
+
+    /** The app left, a call and a cut are nobody's wish: closed for the rest of the break, open at the next pause. */
+    @Test
+    fun what_closed_it_in_a_break_holds_for_that_break_and_not_for_the_next() = runAppTest { dispatchers ->
+        val page = speaking(dispatchers)
+        val lost = Takes("the live was lost", { phone.dropConnection() }, { phone.comeBack() })
+        (takes(page) + lost).forEach {
+            val what = it.what
+            it.begins()
+            runCurrent()
+            assertFalse(sound.isSent, what)
+            it.ends()
+            runCurrent()
+            pass(20.seconds)
+            isClosed(page, "$what: over, and still the same break")
+            recitesAndPauses()
+            isHeard(page)
+        }
+    }
+
+    /** A pause that finds the phone taken passes: nothing opens as its person comes back to it. */
+    @Test
+    fun a_pause_that_comes_while_the_phone_is_taken_opens_nothing_then_or_later() = runAppTest { dispatchers ->
+        val page = speaking(dispatchers)
+        takes(page).forEach {
+            val what = it.what
+            reciterAsks(StateAsk.Resume)
+            it.begins()
+            runCurrent()
+            val asked = sound.asked
+            reciterAsks(StateAsk.StartBreak)
+            pass(10.seconds)
+            assertEquals(asked, sound.asked, what)
+            assertFalse(seenOpen(), "$what: the live was not even asked")
+            it.ends()
+            runCurrent()
+            pass(1.seconds)
+            isClosed(page, what)
+            // Read once they are back in front; whoever was there all along has read it.
+            assertEquals<LiveSaid?>(LiveSaid.MayOpen.takeIf { what == LEFT }, page.said, what)
+            does(page, LiveIntent.Microphone)
+            isHeard(page)
+        }
+    }
+
+    @Test
+    fun accepted_while_the_phone_is_taken_it_is_closed_and_said_to_be() = runAppTest { dispatchers ->
+        val page = page(dispatchers)
+        does(page, LiveIntent.Hand)
+        does(page, LiveIntent.Hidden)
+        reciterAsks(StageAsk.Accept(Cast.layla.id))
+        pass(60.seconds)
+        isClosed(page)
+        does(page, LiveIntent.Shown)
+        isClosed(page, "coming back opens nothing")
+        assertEquals<LiveSaid?>(LiveSaid.Accepted, page.said)
+        recitesAndPauses()
+        isHeard(page)
+    }
+
+    /** Every play puts who might speak out of the room, and a short recitation is over before they are back in it. */
+    @Test
+    fun a_pause_waits_for_a_sound_on_its_way_back_and_not_for_one_that_stays_away() = runAppTest { dispatchers ->
+        val page = speaking(dispatchers)
+        reciterAsks(StateAsk.Resume)
+        sound.state.value = SoundState.Joining
+        reciterAsks(StateAsk.StartBreak)
+        pass(2.seconds)
+        assertFalse(seenOpen(), "the live is not told of what cannot be yet")
+        sound.state.value = SoundState.On()
+        runCurrent()
+        isHeard(page)
+
+        reciterAsks(StateAsk.Resume)
+        sound.state.value = SoundState.Joining
+        reciterAsks(StateAsk.StartBreak)
+        pass(6.seconds)
+        sound.state.value = SoundState.On()
+        runCurrent()
+        pass(5.seconds)
+        isClosed(page, "the moment is over")
+    }
+
+    @Test
+    fun a_pause_that_ends_before_the_sound_is_back_opens_nothing() = runAppTest { dispatchers ->
+        val page = speaking(dispatchers)
+        reciterAsks(StateAsk.Resume)
+        sound.state.value = SoundState.Joining
+        reciterAsks(StateAsk.StartBreak)
+        reciterAsks(StateAsk.Resume)
+        sound.state.value = SoundState.On()
+        runCurrent()
+        pass(5.seconds)
+        assertFalse(sound.isSent || seenOpen())
+        assertEquals(OwnMicrophoneIs.HeldClosed, page.microphone)
+    }
+
+    @Test
+    fun a_pause_while_the_phone_was_away_from_the_live_opens_nothing_on_its_return() = runAppTest { dispatchers ->
+        val page = speaking(dispatchers)
+        reciterAsks(StateAsk.Resume)
+        phone.dropConnection()
+        runCurrent()
+        reciterAsks(StateAsk.StartBreak)
+        phone.comeBack()
+        runCurrent()
+        pass(10.seconds)
+        isClosed(page)
+        recitesAndPauses()
+        isHeard(page)
+    }
+
+    /** A page made anew finds the seat and does not know how its microphone was left, nor whether they were muted. */
+    @Test
+    fun a_seat_this_page_did_not_see_being_given_waits_for_a_press() = runAppTest { dispatchers ->
+        reciter.signInAs(Cast.reciter)
+        phone.signInAs(Cast.layla)
+        house.script.stepTo(LiveScript.ABOUT_TO_BEGIN)
+        reciter.lives.ask(live, StateAsk.Begin)
+        phone.lives.ask(live, PresenceAsk.Enter())
+        phone.lives.ask(live, StageAsk.RaiseHand)
+        reciter.lives.ask(live, StateAsk.StartBreak)
+        reciter.lives.ask(live, StageAsk.Accept(Cast.layla.id))
+        reciter.lives.ask(live, StateAsk.Resume)
+        val page = madeAnew(dispatchers)
+        assertEquals(OwnMicrophoneIs.HeldClosed, page.microphone)
+        reciterAsks(StateAsk.StartBreak)
+        pass(10.seconds)
+        isClosed(page)
+        does(page, LiveIntent.Microphone)
+        isHeard(page)
+    }
+
+    @Test
+    fun one_that_does_not_open_at_a_pause_says_why_and_the_next_pause_tries_again() = runAppTest { dispatchers ->
+        val page = speaking(dispatchers)
+        reciterAsks(StateAsk.Resume)
+        sound.opening = MicrophoneOpening.Failed(Cause.Service)
+        reciterAsks(StateAsk.StartBreak)
+        isClosed(page, "and the live is told so")
+        assertEquals<LiveSaid?>(LiveSaid.NotDone(Pressed.OpenMicrophone, Problem.of(Cause.Service)), page.said)
+        sound.opening = null
+        recitesAndPauses()
+        isHeard(page)
+    }
+
+    /** From a hand to the way out: ask, accepted, speak, the recitation, the pause, down, listen, ask again, leave. */
+    @Test
+    fun the_whole_way_up_down_and_out_of_the_live() = runAppTest { dispatchers ->
+        val page = speaking(dispatchers)
+        recitesAndPauses()
+        isHeard(page)
+        does(page, LiveIntent.AskLeaveStage)
+        does(page, LiveIntent.LeaveStage)
+        assertEquals(HandIs.Down, page.hand)
+        assertFalse(sound.isSent)
+        assertIs<LivePage.OnAir>(page.state.value.page)
+        assertIs<SoundState.On>(sound.state.value, "among the listeners, and hearing the live")
+        recitesAndPauses()
+        assertEquals(HandIs.Down, page.hand)
+        assertFalse(sound.isSent, "a pause opens nothing for somebody who has no seat")
+        does(page, LiveIntent.Hand)
+        assertEquals(listOf(Cast.layla.id), hands())
+        reciterAsks(StageAsk.Accept(Cast.layla.id))
+        isHeard(page)
+        does(page, LiveIntent.Back)
+        assertEquals(LiveEffect.Back, page.effects.first())
+        pages.clear()
+        runCurrent()
+        assertFalse(sound.isSent)
+        assertEquals(listOf(Cast.reciter.id), stage().map { it.person })
+        assertEquals(emptyList(), hands())
+    }
+
+    // ---- What closes it, and that its end opens nothing
 
     @Test
     fun it_is_shown_closed_before_its_sound_has_stopped() = runAppTest { dispatchers ->
@@ -831,7 +1125,12 @@ class LiveSeatTest {
         }
         override fun theHandIsDown() = Unit
         override fun theMicrophoneOpens() = Unit
+        override fun theMicrophoneCloses() = Unit
         override fun askThePhone(orSettings: Boolean) = Unit
         override fun signIn() = Unit
+    }
+
+    private companion object {
+        const val LEFT = "the app was left"
     }
 }

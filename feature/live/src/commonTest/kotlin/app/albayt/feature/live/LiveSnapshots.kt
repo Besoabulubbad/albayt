@@ -138,11 +138,16 @@ internal val liveSnapshots = listOf(
     SnapshotCase("live_seatAsks", fullMatrix = true, screen = SnapshotScreen.Page) {
         Seat(OwnMicrophoneIs.Closed, sheet = SeatSheet.AskMicrophone)
     },
-    // L4c: on the stage in a break: accepted with the microphone closed; opening; open, silent and with a voice; and
-    // open while somebody else speaks.
+    // L4c: on the stage in a break: accepted, with the microphone open; open again as the recitation paused; the same
+    // two where it could not open then; opening; open, silent and with a voice; and open while somebody else speaks.
     SnapshotCase("live_seatAccepted", fullMatrix = true, screen = SnapshotScreen.Page) {
-        Seat(OwnMicrophoneIs.Closed, LiveSaid.Accepted)
+        Seat(OwnMicrophoneIs.Open, LiveSaid.AcceptedOpen)
     },
+    SnapshotCase("live_seatPause", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Seat(OwnMicrophoneIs.Open, LiveSaid.NowOpen)
+    },
+    SnapshotCase("live_seatAcceptedClosed") { Seat(OwnMicrophoneIs.Closed, LiveSaid.Accepted) },
+    SnapshotCase("live_seatMayOpen") { Seat(OwnMicrophoneIs.Closed, LiveSaid.MayOpen) },
     SnapshotCase("live_seatOpening") { Seat(OwnMicrophoneIs.Opening) },
     SnapshotCase("live_seatOpen") { Seat(OwnMicrophoneIs.Open) },
     SnapshotCase("live_seatSpeaks", fullMatrix = true, screen = SnapshotScreen.Page) {

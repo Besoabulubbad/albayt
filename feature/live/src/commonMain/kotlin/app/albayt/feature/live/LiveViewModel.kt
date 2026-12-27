@@ -134,6 +134,8 @@ class LiveViewModel(
             override fun theHandIsDown() = setState { if (this.said is LiveSaid.HandSent) copy(said = null) else this }
             override fun theMicrophoneOpens() =
                 setState { if (this.said?.saysItIsClosed == true) copy(said = null) else this }
+            override fun theMicrophoneCloses() =
+                setState { if (this.said?.saysItIsOpen == true) copy(said = null) else this }
             override fun askThePhone(orSettings: Boolean) = sendEffect(LiveEffect.AskMicrophone(orSettings))
             override fun signIn() = sendEffect(LiveEffect.SignIn)
         },
