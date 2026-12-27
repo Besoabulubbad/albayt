@@ -101,7 +101,11 @@ class LivesOnFirebaseTest {
         }
     }
 
-    private class Phone(val accounts: AccountsOnFirebase, val sound: MutableStateFlow<VoiceState>) {
+    private class Phone(
+        val accounts: AccountsOnFirebase,
+        val sound: MutableStateFlow<VoiceState>,
+        val network: MutableStateFlow<Boolean>,
+    ) {
         val lives get() = accounts.lives
         val link: LiveLink get() = lives.state.value
         val view: LiveView get() = (link as? LiveLink.In)?.seen?.view ?: fail("the phone is not in a live: $link")
@@ -122,6 +126,7 @@ class LivesOnFirebaseTest {
     private suspend fun TestScope.phone(word: String, role: Role = Role.Member): Phone {
         val scope = CoroutineScope(backgroundScope.coroutineContext + UnconfinedTestDispatcher(testScheduler))
         val sound = MutableStateFlow<VoiceState>(VoiceState.Left)
+        val network = MutableStateFlow(true)
         val accounts = AccountsOnFirebase(
             FakeSheet(SheetAnswer.Chosen(word, null)),
             OwnSignIns(service),
@@ -132,11 +137,12 @@ class LivesOnFirebaseTest {
             scope,
             sound = sound,
             clock = testScheduler.timeSource,
+            network = network,
         )
         val made = assertNotNull(accounts.session.signIn(SignInProvider.Google).valueOrNull())
         service.records.getValue(made.id.value).role = role.name
         accounts.refresh()
-        return Phone(accounts, sound)
+        return Phone(accounts, sound, network)
     }
 
     private suspend fun Phone.did(live: LiveId, ask: Ask) = assertEquals(
@@ -392,6 +398,35 @@ class LivesOnFirebaseTest {
         assertEquals(AYAH, returning.seen.view.place)
         reciter.accounts.session.signOut()
         service.lives.failing = null
+        advanceTimeBy(3.seconds)
+        assertIs<LiveLink.In>(phone.link)
+    }
+
+    /** In the live's sound a phone asks every thirty seconds: cut off just after, it would say nothing for as long. */
+    @Test
+    fun a_phone_that_knows_it_has_no_network_says_so_at_once_and_not_when_it_was_next_due() = runTest {
+        val reciter = phone("ahmad", Role.Reciter)
+        val phone = phone("reem")
+        val live = begun(reciter)
+        phone.did(live, PresenceAsk.Enter())
+        phone.hears(live, phone.view.revision)
+        advanceTimeBy(1.seconds)
+        reciter.accounts.session.signOut()
+
+        // From one network to the next there is none for a moment.
+        val links = watch(phone.lives.state)
+        phone.network.value = false
+        advanceTimeBy(900.milliseconds)
+        phone.network.value = true
+        advanceTimeBy(5.seconds)
+        assertEquals(1, links.size, "nothing was said: $links")
+
+        service.lives.failing = Asked.Failed(Cause.Offline)
+        phone.network.value = false
+        advanceTimeBy(2.seconds)
+        assertIs<LiveLink.Returning>(phone.link)
+        service.lives.failing = null
+        phone.network.value = true
         advanceTimeBy(3.seconds)
         assertIs<LiveLink.In>(phone.link)
     }

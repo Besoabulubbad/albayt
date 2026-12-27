@@ -73,6 +73,7 @@ fun accountsModule(application: Application, early: Scope.() -> Flow<Boolean>): 
                 // The room of the voice server this phone is in: its word is the number of a live's state. A build
                 // with no voice is in none.
                 sound = get<Voice>().state,
+                network = network.connected,
             )
             front.onFront = { scope.launch { accounts.refresh() } }
             Bound(accounts, scope)

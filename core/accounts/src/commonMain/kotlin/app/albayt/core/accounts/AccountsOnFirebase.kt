@@ -30,9 +30,12 @@ import app.albayt.core.realtime.VoiceRoom
 import app.albayt.core.realtime.VoiceState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -45,6 +48,7 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.random.Random
+import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 
 /**
@@ -92,8 +96,9 @@ import kotlin.time.TimeSource
  * arrives becomes the phone's own notification ([NoticesOnFirebase]). Without it nothing tells this phone, and the
  * seam says so.
  *
- * [connected] is the phone's own word on whether it has a connection; [scope] carries the quiet work; [sound] is the
- * room of the voice server this phone is in, whose word is the number of a live's state.
+ * [connected] is the phone's own word on whether it has a connection, and [network] the same as it changes; [scope]
+ * carries the quiet work; [sound] is the room of the voice server this phone is in, whose word is the number of a
+ * live's state.
  */
 // The session's three requests, the account's three, and the steps they share; and the four narrow things it is
 // written over, the phone's word on its connection, the switch, its scope, and what telling the phone needs.
@@ -110,6 +115,7 @@ internal class AccountsOnFirebase(
     zone: () -> String = { UTC },
     sound: StateFlow<VoiceState> = MutableStateFlow(VoiceState.Left),
     clock: TimeSource.WithComparableMarks = TimeSource.Monotonic,
+    network: Flow<Boolean> = emptyFlow(),
 ) : Realtime by NoService {
 
     /** One thing at a time changes who is signed in, and what the phone shows of them. */
@@ -243,6 +249,15 @@ internal class AccountsOnFirebase(
         voiceSide.follow(account)
         livesSide.follow(account)
         noticesSide?.follow(account)
+        // Between two networks a phone has none for a moment, and nobody needs to hear of that.
+        scope.launch {
+            network.collectLatest { there ->
+                if (!there) {
+                    delay(BETWEEN_NETWORKS)
+                    livesSide.lookNow()
+                }
+            }
+        }
         scope.launch {
             early.collect { on ->
                 if (wayIn.value != on) {
@@ -622,6 +637,9 @@ internal class AccountsOnFirebase(
 
         /** The time zone a plan is sent with where the build names none: the world's own clock. */
         const val UTC = "UTC"
+
+        /** Longer than a phone is without a network while it goes from one to another. */
+        val BETWEEN_NETWORKS = 1.seconds
 
         val ENTER = buildJsonObject { put("ask", "enter") }
         val DELETE = buildJsonObject { put("ask", "delete") }

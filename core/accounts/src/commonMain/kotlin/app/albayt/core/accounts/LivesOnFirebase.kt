@@ -85,7 +85,8 @@ internal interface LivesNews {
  *   an interval the service states, and in one too, more rarely, which is how the service knows it is still there.
  * - **Order of arrival means nothing.** A state is taken only when its number is higher than the one held, and of
  *   two with one number the one that was asked for later.
- * - **A connection that is lost** is tried again at once, and is then [LiveLink.Returning] with the live as it was
+ * - **A connection that is lost** is found at the next asking, or at once where the phone itself says that it has none
+ *   ([lookNow]). It is tried again at once, and is then [LiveLink.Returning] with the live as it was
  *   last seen, until the rules' thirty seconds have passed: [LiveLink.Lost]. A service that let the phone go
  *   meanwhile is entered again, the way the phone was in.
  * - **A phone nobody is signed in on asks nobody** (ADR 0057): it is in no live, and every request is answered that
@@ -189,6 +190,14 @@ internal class LivesOnFirebase(
      */
     suspend fun again(whole: Boolean = false) {
         following?.let { look(it, whole) }
+    }
+
+    /**
+     * Something says that this phone may be cut off: its live is asked about at once, and not when it was next due. So
+     * a person who hears nothing any more is told why within a second or two, whatever the moment of the cut.
+     */
+    fun lookNow() {
+        stirred.value += 1
     }
 
     // A request.

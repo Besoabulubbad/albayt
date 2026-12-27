@@ -21,7 +21,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.Channel
@@ -36,6 +35,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
+import livekit.org.webrtc.RTCStatsCollectorCallback
 import kotlin.coroutines.resume
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.seconds
@@ -67,7 +67,6 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
     /** This phone's microphone as it was last sent; null while it is closed. */
     @Volatile
     private var sent: Track? = null
-    private var watching: Job? = null
 
     override suspend fun join(address: VoiceAddress, word: String): JoinResult {
         // Listening begins before the room is asked for, so that nothing it says on the way in is missed.
@@ -76,6 +75,7 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
         return try {
             room.connect(url = address.url, token = word, options = VoiceSettings.entering(address))
             inRoom = true
+            watchTheWays()
             JoinResult.In(
                 Joined(
                     self = room.localParticipant.identity?.value.orEmpty(),
@@ -169,22 +169,22 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
             Log.i(TAG, "voice: nothing leaves this phone: the connection is dead")
             return MicrophoneSending.NothingLeaves
         }
-        watchTheWay()
         return MicrophoneSending.Sent
     }
 
     /**
-     * While the microphone is sent, whether anything still comes back from the server ([Reach]): a connection that is
-     * gone is said long before the library gives it up. It is looked at until the server was heard again, also once the
-     * microphone was closed for it, since a connection the library resumes by itself is said by nobody else.
+     * While the phone is in the room, whether anything still comes from the server ([Ways]): a connection that is gone
+     * is said long before the library gives it up. One the library resumes by itself is said by nobody else, so it is
+     * looked at until the server was heard again.
      */
-    private fun watchTheWay() {
-        if (watching?.isActive == true) return
-        watching = scope.launch {
-            val reach = Reach()
+    private fun watchTheWays() {
+        scope.launch {
+            val ways = Ways()
             val began = TimeSource.Monotonic.markNow()
-            while (sent != null || reach.isLost) {
-                when (received()?.let { reach.heard(it, began.elapsedNow()) }) {
+            while (!closed) {
+                val hearing = received(room::getSubscriberRTCStats)
+                val speaking = if (sent != null || ways.isSpeakingLost) received(room::getPublisherRTCStats) else null
+                when (ways.heard(hearing, speaking, began.elapsedNow())) {
                     true -> said.trySend(EngineEvent.Reconnecting)
                     false -> said.trySend(EngineEvent.Reconnected)
                     null -> Unit
@@ -195,24 +195,37 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
     }
 
     /**
-     * How much has come from the server on the way this phone sends by: its data, and its answers to "are you there".
-     * Null when the library did not say in time.
+     * How much has come from the server on one [way]: its data, and its answers to "are you there". Null when the
+     * library did not say in time.
      */
-    private suspend fun received(): Long? = counted("candidate-pair", COUNTS)?.values?.sum()
+    private suspend fun received(way: (RTCStatsCollectorCallback) -> Unit): Long? =
+        counted(way, "candidate-pair", COUNTS)?.values?.sum()
 
     /** How many packets of sound have left this phone, by each of the ways it has sent any. */
-    private suspend fun packets(): Map<String, Long>? = counted("outbound-rtp", listOf("packetsSent"))
+    private suspend fun packets(): Map<String, Long>? =
+        counted(room::getPublisherRTCStats, "outbound-rtp", listOf("packetsSent"))
 
-    /** WebRTC's own counts of a [type] of thing, by its id, each the sum of [what]; null when not said in time. */
-    private suspend fun counted(type: String, what: List<String>): Map<String, Long>? =
+    /**
+     * WebRTC's own counts of a [type] of thing on one [way], by its id, each the sum of [what]; null when not said in
+     * time.
+     */
+    private suspend fun counted(
+        way: (RTCStatsCollectorCallback) -> Unit,
+        type: String,
+        what: List<String>,
+    ): Map<String, Long>? =
         withTimeoutOrNull(Reach.LOOKS_EVERY) {
             suspendCancellableCoroutine { waiting ->
-                room.getPublisherRTCStats { report ->
-                    val of = report.statsMap.values.filter { it.type == type }
-                    waiting.resume(
-                        of.associate { one -> one.id to what.sumOf { (one.members[it] as? Number)?.toLong() ?: 0L } },
-                    )
-                }
+                way(
+                    RTCStatsCollectorCallback { report ->
+                        val of = report.statsMap.values.filter { it.type == type }
+                        waiting.resume(
+                            of.associate { one ->
+                                one.id to what.sumOf { (one.members[it] as? Number)?.toLong() ?: 0L }
+                            },
+                        )
+                    },
+                )
             }
         }
 

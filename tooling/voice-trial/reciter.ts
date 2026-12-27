@@ -25,6 +25,9 @@
  *   /opens                                 how long after his last press whoever sits beside him is open and heard
  *   /voice /novoice                        a voice in the microphone of the app's emulator, on and off
  *   /quiet /recite                         his own tone, off and on
+ *   /gone                                  his phone is cut off: it says nothing more, and leaves the sound
+ *   /back                                  it is there again, by the way a phone comes back
+ *   /there                                 whether the app's phone is in the live's sound, and since or until when
  *   /silence?ms=15000                      the voice server says nothing for so long: a connection that is lost
  */
 import { execFileSync } from "node:child_process";
@@ -36,6 +39,8 @@ import { PORT, VOICE, identity, now, sleep } from "./world.ts";
 
 const RECITER = 400;
 const emulator = Number(process.argv[2] ?? 0);
+/** How many listen beside the app: a live whose reciter is away is over at once when fewer than three do. */
+const LISTENERS = Number(process.env.LISTENERS ?? 1);
 const say = (words: string): void => console.log(`# ${new Date().toTimeString().slice(0, 8)} ${words}`);
 
 const top = await house();
@@ -49,10 +54,54 @@ await ear.ask({ ask: "Enter", way: "Inside" });
 await reciter.hears();
 await reciter.sound.speak(RECITER);
 await ear.hears();
+const more: InLive[] = [];
+while (more.length < LISTENERS - 1) {
+  const one = new InLive(await member(), live);
+  await one.ask({ ask: "Enter", way: "Inside" });
+  more.push(one);
+}
 let microphone: EmulatorMicrophone | null = null;
 // Each says that it is there, as the app does; and the live is read by it.
-setInterval(() => void reciter.see().then((seen) => (held = seen.view ? seen : held)).catch(() => {}), 1000);
-setInterval(() => void ear.see().catch(() => {}), 5000);
+let away = false;
+const shows = (seen: Seen): Seen => (held = seen.view ? seen : held);
+setInterval(() => void (away ? ear : reciter).see().then(shows).catch(() => {}), 1000);
+setInterval(() => void [ear, ...more].forEach((one) => one.see().catch(() => {})), 5000);
+
+/** The app's phone in the live's sound: who is there and is none of this program's. */
+const mine = () => [...ear.sound.room.remoteParticipants.keys()].find((who) => who !== reciter.name && !more.some((one) => one.name === who));
+let inTheSound = { there: false, since: now() };
+setInterval(() => {
+  const there = mine() !== undefined;
+  if (there !== inTheSound.there) {
+    inTheSound = { there, since: now() };
+    say(there ? "the app's phone is in the sound" : "the app's phone is out of the sound");
+  }
+}, 50);
+
+/** Back from a cut he has a connection of its own, and his microphone opens with his play, as in his app. */
+let silentSince = false;
+async function speaksAgain(): Promise<void> {
+  if (!silentSince) return;
+  await reciter.sound.speakOnceGiven(RECITER);
+  silentSince = false;
+}
+
+/** His phone is cut off, as the service sees it: it is not heard from again, and is not in the sound. */
+async function gone(): Promise<object> {
+  away = true;
+  await reciter.sound.leave();
+  return {};
+}
+
+/** It is there again: he enters as his app does, and his tone is in the sound; reciting is his own press. */
+async function back(): Promise<object> {
+  held = await reciter.ask({ ask: "Enter", way: "Inside" });
+  away = false;
+  await reciter.hears();
+  silentSince = true;
+  if (held.view.phase === "Reciting") await speaksAgain();
+  return { phase: held.view.phase };
+}
 
 const others = () => held.view.stage.filter((seat) => seat.person !== top.id);
 const nameOf = (person: string): string => identity(person, live);
@@ -114,6 +163,7 @@ async function opens(): Promise<object> {
 /** He recites for so long, and pauses: who sits beside him is put out of the room by the first, and heard after the second. */
 async function short(url: URL): Promise<object> {
   held = await reciter.ask("Resume");
+  await speaksAgain();
   await sleep(Number(url.searchParams.get("ms") ?? 300));
   lastPress = now();
   held = await reciter.ask("StartBreak");
@@ -136,6 +186,7 @@ async function play(): Promise<object> {
   const pressed = (lastPress = now());
   held = await reciter.ask("Resume");
   const answered = now();
+  await speaksAgain();
   await sleep(2000);
   const last = speakers.map((person) => ear.sound.lastVoice(nameOf(person))).filter((at) => at !== undefined);
   const latest = last.length > 0 ? Math.max(...last) : undefined;
@@ -183,6 +234,9 @@ const does: Record<string, (url: URL) => Promise<object>> = {
   "/novoice": async () => (microphone?.quiet(), {}),
   "/quiet": async () => (reciter.sound.tone(0), {}),
   "/recite": async () => (reciter.sound.tone(RECITER), {}),
+  "/gone": gone,
+  "/back": back,
+  "/there": async () => ({ there: inTheSound.there, ago: ms(now() - inTheSound.since) }),
   "/silence": async (url) => {
     const server = execFileSync("lsof", ["-nP", "-t", `-iTCP:${PORT}`, "-sTCP:LISTEN"]).toString().trim().split("\n")[0];
     process.kill(Number(server), "SIGSTOP");
