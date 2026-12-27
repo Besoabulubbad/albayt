@@ -90,26 +90,28 @@ export interface Plan {
   days: string[];
 }
 
-/** A live as the rules need it kept. */
+/** A live as the schedule keeps it: what its card is drawn from. */
 export interface RuledLive extends Plan {
   id: string;
   at: number | null;
   reciter: string;
-  reciterRole: Role | null;
   phase: string;
   asOf: number;
   openedAt: number;
   beganAt: number | null;
-  beganOn: string | null;
   revision: number;
   endReason: string | null;
   listeners: number;
 }
 
-/** What must be told, by the audience's and the notice's names in the rules. */
+/** What must be told, by the audience's and the notice's names in the rules, with what the notice says. */
 export interface LiveTell {
   to: string;
   what: string;
+  /** Of "OnlyTo": whom. */
+  who?: string;
+  /** The person the notice names, if it names one. */
+  person?: string;
   /** Of "NextTimeIs". */
   day?: number;
   minute?: number;
@@ -137,9 +139,6 @@ export const setLive = (
 export const liveAt = (live: RuledLive, now: number): { live: RuledLive; tell: LiveTell[] } =>
   JSON.parse(kotlin.liveAt(JSON.stringify(live), now));
 
-export const liveAsk = (live: RuledLive, by: Holder, phone: string, ask: "Begin" | "End", now: number): LiveAnswer =>
-  JSON.parse(kotlin.liveAsk(JSON.stringify(live), by.id, by.role, phone, ask, now));
-
 export const replanLive = (live: RuledLive, by: Holder, plan: Plan | null, at: number | null, now: number): LiveAnswer =>
   JSON.parse(
     kotlin.replanLive(JSON.stringify(live), by.id, by.role, plan === null ? undefined : JSON.stringify(plan), at ?? undefined, now),
@@ -150,3 +149,98 @@ export const reminderRefusal = (by: Role, phase: string | null, on: boolean): st
 export const voiceRefusal = (live: object, by: Holder, phone: string): string | null =>
   kotlin.voiceRefusal(JSON.stringify(live), by.id, by.role, phone) ?? null;
 export const isReciter = (live: object, id: string): boolean => kotlin.isReciter(JSON.stringify(live), id);
+
+// A live that runs (`firebase/rules`, `OnAir.kt`).
+
+/** The phases a live runs in: it is on air, and has a room of the voice server's. */
+export const RUNNING: readonly string[] = ["Reciting", "Break", "ReciterAway"];
+
+/** A live whole, as `:core:live` itself writes it (`crossing`). Only what the functions look at is named here. */
+export interface WholeLive {
+  id: string;
+  reciter: string;
+  reciterHolds: boolean;
+  phase: string;
+  /** Grows with every change: the rules' revision. */
+  number: number;
+  asOf: number;
+  endedAt: number | null;
+  endReason: string | null;
+  people: Record<string, { role: Role; phones: Record<string, { way: string; since: number; lostAt: number | null; lost: boolean }> }>;
+  stage: { person: string; phone: string; micOpen: boolean }[];
+  hands: { person: string }[];
+  removed: string[];
+  chat: { messages: { by: string }[]; stopped: string[]; reportedPeople: Record<string, unknown> };
+}
+
+/** A phone the service has not heard from, and the last moment it did. */
+export interface Silent {
+  person: string;
+  phone: string;
+  at: number;
+}
+
+/** Something the voice server must do about one person, in the words of an order (`orders.ts`). */
+export interface VoiceNeed {
+  kind: "GiveLeave" | "TakeLeave" | "Mute" | "Remove";
+  person: string;
+}
+
+/** A live after something was asked of it, or happened to it. */
+export interface MovedLive {
+  /** The rules said no, and why. The live is then as the time of the request had left it. */
+  refused?: string;
+  live: WholeLive;
+  tell: LiveTell[];
+  /** What the voice server is owed for what time alone did, and who holds its leave to speak after it. */
+  owed: VoiceNeed[];
+  held: string[];
+  /** Of a request: what must be done before it is granted, and who holds the leave then. */
+  needs?: VoiceNeed[];
+  holders?: string[];
+  room: "MakeRoom" | "CloseRoom" | null;
+}
+
+/** The rules' own numbers the service waits by, in milliseconds. */
+export const ON_AIR = JSON.parse(kotlin.onAirNumbers()) as { reciterAwayAfter: number; connectionGivesUpAfter: number };
+
+export const isAsk = (what: object): boolean => kotlin.isAsk(JSON.stringify(what));
+
+/** A live that has not begun, as the schedule keeps it, whole. */
+export const wholeLive = (plan: RuledLive): WholeLive => JSON.parse(kotlin.wholeLive(JSON.stringify(plan)));
+
+/** The schedule's record of a live, which its card is drawn from. */
+export const planOfLive = (live: WholeLive): RuledLive => JSON.parse(kotlin.planOfLive(JSON.stringify(live)));
+
+export const onAirAt = (live: WholeLive, holders: string[], silent: Silent[], now: number): MovedLive =>
+  JSON.parse(kotlin.onAirAt(JSON.stringify(live), holders, JSON.stringify(silent), now));
+
+export const onAirAsk = (
+  live: WholeLive,
+  holders: string[],
+  silent: Silent[],
+  by: Holder,
+  phone: string,
+  what: object,
+  now: number,
+): MovedLive =>
+  JSON.parse(
+    kotlin.onAirAsk(JSON.stringify(live), holders, JSON.stringify(silent), by.id, by.role, phone, JSON.stringify(what), now),
+  );
+
+export const onAirRole = (live: WholeLive, holders: string[], silent: Silent[], person: string, role: Role, now: number): MovedLive =>
+  JSON.parse(kotlin.onAirRole(JSON.stringify(live), holders, JSON.stringify(silent), person, role, now));
+
+export const onAirForget = (live: WholeLive, holders: string[], silent: Silent[], person: string, now: number): MovedLive =>
+  JSON.parse(kotlin.onAirForget(JSON.stringify(live), holders, JSON.stringify(silent), person, now));
+
+/** What one person is sent of a live on one phone, everyone it names, and what of [told] they hear. */
+export const onAirSeen = (
+  live: WholeLive,
+  by: Holder,
+  phone: string,
+  blocked: string[],
+  told: LiveTell[],
+  now: number,
+): { view: Record<string, unknown>; named: string[]; told: LiveTell[] } =>
+  JSON.parse(kotlin.onAirSeen(JSON.stringify(live), by.id, by.role, phone, blocked, JSON.stringify(told), now));

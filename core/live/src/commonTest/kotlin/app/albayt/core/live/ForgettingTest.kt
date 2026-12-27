@@ -12,9 +12,9 @@ class ForgettingTest {
 
     private fun LiveState.names(person: PersonId): Boolean = names(asTree(), person.value)
 
-    /** Whether [id] stands anywhere in what is kept, as a key or as a value. */
+    /** Whether [id] stands anywhere in what is kept, as a key or as a value: a role has a kind's name, and is none. */
     private fun names(kept: Any?, id: String): Boolean = when (kept) {
-        is Map<*, *> -> id in kept.keys || kept.values.any { names(it, id) }
+        is Map<*, *> -> id in kept.keys || (kept - "role").values.any { names(it, id) }
         is Collection<*> -> kept.any { names(it, id) }
         else -> kept == id
     }

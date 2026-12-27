@@ -28,7 +28,8 @@ fun LiveState.voiceFollows(before: LiveState, holders: Set<PersonId>): VoiceFoll
     val removedNow = removed - before.removed
     val taken = holders.filterNot { maySpeak(it) || it in removedNow }
     val opened = stage.filter { it.micOpen }.map { it.person }
-    val given = opened.filterNot { it in holders || isReciter(it) }
+    // Asked for each time a microphone opens, also of one who is thought to hold it: it is so already at worst.
+    val given = opened.filterNot { isReciter(it) || it in holders && before.seatOf(it)?.micOpen == true }
     return VoiceFollowing(
         needs = removedNow.map { VoiceNeed(VoiceOrderKind.Remove, it) } +
             taken.map { VoiceNeed(VoiceOrderKind.TakeLeave, it) } +

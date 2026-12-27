@@ -30,14 +30,17 @@ class VoiceFollowsTest {
     }
 
     @Test
-    fun `a microphone that opens is given leave once`() {
+    fun `a microphone that opens is given leave each time it does and never while it stays open`() {
         val opened = onBreak.go(speaker, StageAsk.OpenMic)
         val said = (onBreak to opened).with(setOf(reciter.id, other.id))
         assertEquals(listOf(of(VoiceOrderKind.GiveLeave, speaker.id)), said.needs)
         assertEquals(setOf(reciter.id, other.id, speaker.id), said.holders)
-        // Closed and opened again, the leave is theirs already.
-        val again = opened.go(speaker, StageAsk.CloseMic).go(speaker, StageAsk.OpenMic)
-        assertEquals(emptyList(), (opened to again).with(setOf(reciter.id, other.id, speaker.id)).needs)
+        val all = setOf(reciter.id, other.id, speaker.id)
+        assertEquals(emptyList(), (opened to opened.wait(10.seconds)).with(all).needs)
+        // Closed and opened again: it is asked for again, so that one whose leave was lost on the way can speak.
+        val closed = opened.go(speaker, StageAsk.CloseMic)
+        assertEquals(emptyList(), (opened to closed).with(all).needs)
+        assertEquals(said.needs, (closed to closed.go(speaker, StageAsk.OpenMic)).with(all).needs)
     }
 
     @Test

@@ -4,6 +4,7 @@
  */
 import { type AccountRecord, type Answer, type House, type PhoneWord, Failed } from "./house.js";
 import { accountOf, claim, done, refused, tellPhones } from "./house.js";
+import { roleChanged } from "./onair.js";
 import * as rules from "./rules.js";
 
 /**
@@ -228,6 +229,7 @@ export async function request(
   // Accepting gave the role. Its person is told once, that the request was accepted, and not a second time that a
   // role was given.
   if (outcome.role !== null && !failClaim) await claim(house, whose, outcome.role.to);
+  if (outcome.role !== null) await roleChanged(house, whose, outcome.role.to, at);
   for (const told of outcome.tell) {
     // A push "that says only that there is one": the kind, and nothing of the request or of who wrote.
     const word = (told.to === "ThePerson" ? TO_THE_PERSON : TO_THOSE_WHO_ANSWER)[told.what];
