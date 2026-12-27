@@ -118,22 +118,9 @@ internal class PhoneWithAKeyboard(private val compose: ComposeTestRule) {
         compose.waitForIdle()
     }
 
-    /**
-     * The keyboard stands [height] dp over the bottom of the screen; nothing at 0. The phone's own bars are there all
-     * the while: [STATUS_BAR] above and [NAVIGATION_BAR] below.
-     */
+    /** The keyboard stands [height] dp over the bottom of the screen; nothing at 0. */
     fun keyboard(height: Float) {
-        compose.runOnUiThread {
-            val density = activity.resources.displayMetrics.density
-            fun px(dp: Float) = (dp * density).roundToInt()
-            val insets = WindowInsetsCompat.Builder()
-                .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, px(STATUS_BAR), 0, 0))
-                .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, px(NAVIGATION_BAR)))
-                .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, px(height)))
-                .setVisible(WindowInsetsCompat.Type.ime(), height > 0f)
-                .build()
-            ViewCompat.dispatchApplyWindowInsets(activity.findViewById<View>(android.R.id.content), insets)
-        }
+        compose.runOnUiThread { activity.keyboard(height) }
         compose.waitForIdle()
     }
 
@@ -169,14 +156,32 @@ internal class PhoneWithAKeyboard(private val compose: ComposeTestRule) {
         private const val PHONE = "this-phone"
         private const val QURAN = "قُرآن"
         private const val WAIT = 30_000L
-        const val STATUS_BAR = 24f
-        const val NAVIGATION_BAR = 24f
 
         /** The words of the Mushaf's page, wherever it is on the screen. */
         val words = WordsOnScreen()
 
         fun named(label: String) = hasText(label) or hasContentDescription(label)
     }
+}
+
+/** A phone's own bars, in dp: over the page and under it. */
+internal const val STATUS_BAR = 24f
+internal const val NAVIGATION_BAR = 24f
+
+/**
+ * Tells the window of a keyboard that stands [height] dp over the bottom of the screen, as Android does while one
+ * comes and goes; none at 0. The phone's own bars are there all the while.
+ */
+internal fun ComponentActivity.keyboard(height: Float) {
+    val density = resources.displayMetrics.density
+    fun px(dp: Float) = (dp * density).roundToInt()
+    val insets = WindowInsetsCompat.Builder()
+        .setInsets(WindowInsetsCompat.Type.statusBars(), Insets.of(0, px(STATUS_BAR), 0, 0))
+        .setInsets(WindowInsetsCompat.Type.navigationBars(), Insets.of(0, 0, 0, px(NAVIGATION_BAR)))
+        .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, px(height)))
+        .setVisible(WindowInsetsCompat.Type.ime(), height > 0f)
+        .build()
+    ViewCompat.dispatchApplyWindowInsets(findViewById<View>(android.R.id.content), insets)
 }
 
 /** Every word of the Mushaf that is on the screen, read from the page's own layout as each frame leaves it. */

@@ -4,14 +4,18 @@ import android.content.Context
 import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.test.ComposeTimeoutException
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.analytics.AnalyticsSink
 import app.albayt.core.audio.AudioEngine
@@ -218,6 +222,29 @@ class DockJourneyTest {
         runBlocking { GlobalContext.get().get<NotesRepository>().put(NotePlace(1, 2, 2), "ملاحظة") }
         startARecitation()
         walk(Walk.Quran)
+    }
+
+    /** docs/specs/screens/shell.md, "The keyboard". */
+    @Test
+    fun the_dock_stands_on_the_keyboard_over_what_is_written_on_and_takes_no_more_room_with_it() {
+        startARecitation()
+        tap(QURAN)
+        tap(SEARCH)
+        compose.waitUntil(WAIT) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size == 1 }
+        compose.onNode(hasSetTextAction()).performTextInput("الصبر")
+        see("السورة", part = true)
+        fun stands(height: Float): Pair<Rect, Rect> {
+            compose.runOnUiThread { compose.activity.keyboard(height) }
+            compose.waitForIdle()
+            val list = compose.onNode(hasScrollToNodeAction()).fetchSemanticsNode().boundsInRoot
+            return list to compose.onNode(hasText(DOCK_LINE)).fetchSemanticsNode().boundsInRoot
+        }
+        val (results, dock) = stands(0f)
+        val (above, risen) = stands(KEYBOARD)
+        val up = (KEYBOARD - NAVIGATION_BAR) * compose.activity.resources.displayMetrics.density
+        assertEquals(dock.top - up, risen.top, 1f, "the dock stands on the keyboard")
+        assertEquals(results.bottom - up, above.bottom, 1f, "and the results end above it")
+        assertTrue(above.bottom <= risen.top)
     }
 
     @Test
@@ -526,7 +553,7 @@ class DockJourneyTest {
     private fun place(key: AppNavKey): Place = when (key) {
         HomeKey -> quran(MAIN_PAGE, dock = true).copy(radio = true)
         QuranHubKey -> quran(FIRST_SURAH, dock = true, QURAN)
-        is MushafSearchKey -> quran("بحث متقدم", dock = true, QURAN, "ابحث ، أو اكتب سورة وآية")
+        is MushafSearchKey -> quran("بحث متقدم", dock = true, QURAN, SEARCH)
         DownloadsKey -> quran("صفحات المصحف", dock = true, QURAN, "خيارات أخرى", "التنزيلات")
         // A collection opened from the shelf, which is the index's third tab.
         is CollectionKey -> quran("خيارات المجموعة", dock = true, QURAN, "المرجعيات", COLLECTION)
@@ -929,6 +956,10 @@ class DockJourneyTest {
 
         /** The dock's second line, and what its controls and the reader's close say to a screen reader. */
         const val DOCK_LINE = "علي جابر ، تلاوة"
+        const val SEARCH = "ابحث ، أو اكتب سورة وآية"
+
+        /** A phone's keyboard, in dp. */
+        const val KEYBOARD = 320f
         const val CLOSE = "أغلق المشغّل"
         const val PAUSE = "أوقف"
         const val PLAY = "شغّل"
