@@ -87,7 +87,7 @@ internal fun Role.about(): StringResource = when (this) {
 }
 
 /**
- * A role as a sentence names it: «دور المشرف», «الملكية». Null for a member and a visitor, who hold none: a
+ * A role as a sentence names it: «دور المشرف», «الإشراف العام». Null for a member and a visitor, who hold none: a
  * sentence about them says so in its own words.
  */
 internal fun Role.named(): StringResource? = when (this) {

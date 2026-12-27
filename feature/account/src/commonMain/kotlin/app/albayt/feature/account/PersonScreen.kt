@@ -86,7 +86,7 @@ import org.jetbrains.compose.resources.stringResource
  *   for an owner's eyes alone («بريد مخفي» for one its person hid), and the account's number with since when.
  * - **«الدور»** is one choice among the roles the service says may be given, the one held marked. Giving asks
  *   nothing; taking away or lowering opens the question (O4b).
- * - **An owner's page** (O4c) has the role's own card in the options' place, and «أزل الملكية» for the top owner
+ * - **An owner's page** (O4c) has the role's own card in the options' place, and «أزل الإشراف العام» for the top owner
  *   alone. **A person whose role is not the asker's to change** has that card too, and no option.
  * - **While a role is on its way** the options cannot be pressed and a line says so. **A refusal** is said under
  *   the options in the rules' own reason; **a failure** in its cause's line with «أعد المحاولة»; **a role changed
@@ -233,8 +233,8 @@ private fun Head(person: PersonShown, format: AppFormatter) {
 
 /**
  * The role where there is nothing to choose, as O4c draws an owner's: its name and what it is for, in a card. Under
- * an owner's, for the top owner alone, «أزل الملكية» and the line that says who sees it; under a «مشرف أول»'s, who
- * gives and takes that role.
+ * an owner's, for the top owner alone, «أزل الإشراف العام» and the line that says who sees it; under a «مشرف
+ * أول»'s, who gives and takes that role.
  */
 @Composable
 private fun RoleCard(person: PersonShown, onIntent: (PersonIntent) -> Unit, enabled: Boolean) {

@@ -76,10 +76,11 @@ enum class PersonCircleSize {
 enum class PersonMic { Open, Closed }
 
 /**
- * A role, as its tag says it (A1b's caption: "«قارئ», «مشرف», «مشرف أول» or «مالك»"; ADR 0040's levels, with the
- * owners of ADR 0041). A member and a visitor hold none and have no tag. The first owner's tag is an owner's: the
- * board draws no other. A role is named as a role, in one word for everyone who holds it, never as a description
- * of the person: no «مشرفة», whatever the board writes (the owner, 26 December 2026).
+ * A role, as its tag says it: «قارئ», «مشرف», «مشرف أول» or «مشرف عام» (A1b's caption; ADR 0040's levels, with the
+ * owners of ADR 0041, whom no word on a screen names so since 27 December 2026). A member and a visitor hold none and
+ * have no tag. The first owner's tag is an owner's: the board draws no other. A role is named as a role, in the same
+ * words for everyone who holds it, never as a description of the person: no «مشرفة», whatever the board writes (the
+ * owner, 26 December 2026).
  */
 enum class PersonRole(internal val word: StringResource) {
     Reciter(Res.string.person_role_reciter),

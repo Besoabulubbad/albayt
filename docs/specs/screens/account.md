@@ -97,7 +97,7 @@ Built 26 December 2026, version 5 of [the map of stage 5](../stage-5-map.md), ov
 - **Leaving the sheet without a name** (Back, or a press beside it) leaves حسابي: the page has nothing to show for an account with no name. The person is signed in; the main page's circle is empty; حسابي asks again each time it is opened. What a nameless person may do in a live is the live's to decide.
 
 **حسابي, signed in (A1, A1b).**
-- **The head** is the design system's (`AccountHead`): the circle at 52 with the picture or the letter, the name, the role's tag for a person who holds one («قارئ», «مشرف», «مشرف أول», «مالك»; the first owner's is an owner's), «في البيت منذ مارس ٢٠٢٦», and «رقم الحساب ٤٨٢١٧٧٣٠».
+- **The head** is the design system's (`AccountHead`): the circle at 52 with the picture or the letter, the name, the role's tag for a person who holds one («قارئ», «مشرف», «مشرف أول», «مشرف عام»; the first owner's is an owner's), «في البيت منذ مارس ٢٠٢٦», and «رقم الحساب ٤٨٢١٧٧٣٠».
   - **Since when** is the month and the year the account was made, in the months' names the board writes («مارس»: يناير to ديسمبر), also for an account made today.
   - **The number's line is a button** that copies the number, and a line at the page's foot says «نُسخ رقم الحساب» for four seconds. What is copied is the number as the service wrote it, in Latin digits, so that it finds the person wherever it is pasted; the page shows it in Arabic-Indic digits.
   - **A press on the circle** opens «صورتك»; **«عدّل»** opens the sheet of the name.
@@ -128,14 +128,14 @@ Built 26 December 2026, version 5 of [the map of stage 5](../stage-5-map.md), ov
 - **While the account is deleted** neither button can be pressed and a line says «جارٍ الحذف». **A failure** is said in the sheet, «تعذّر الحذف ، لا اتصال الآن.», with «أعد المحاولة»; the account is still there, and a second failure in a row says so as every failure does.
 - **Deleted,** the person stays on حسابي, which is a visitor's with its way in. The phone keeps nothing of the account, at once and at the next start. The service has deleted the record, what is kept under it and the sign-in itself, in that order ([accounts-on-firebase.md](../../research/accounts-on-firebase.md), "Deleting an account").
 - **Signing in again with the same Google account makes a new account:** its name is asked for anew, and its number is a new one.
-- **A refusal that arrives all the same** (the person was made an owner while the sheet was open) is said in the sheet, «حساب مالك البيت لا يُحذف من هنا.», and only «ليس الآن» can be pressed. An account already deleted from another phone closes the sheet, and the page is a visitor's.
+- **A refusal that arrives all the same** (the person was made an owner while the sheet was open) is said in the sheet, «حساب المشرف العام لا يُحذف من هنا.», and only «ليس الآن» can be pressed. An account already deleted from another phone closes the sheet, and the page is a visitor's.
 - **Counted:** nothing. Nothing of an account is an event.
 
 **«قواعد البيت» (A7).** The owner's six rules of 23 December 2026, each a numbered row (`NumberedRow`, the board's `.anum`, new in the design system). A page of fixed words. It opens from حسابي, from «عن البيت» and from the sheet of the sign-in, in a build that has a service.
 
 **«ما نحفظه عنك», for a signed-in person (A9).**
 - **«عندنا»** stands first: the nine rows as rewritten on 26 December 2026 ([design-requests.md](../../design-requests.md), "Three sets of words rewritten"), and three more since the real sign-in, so that nothing is kept that is not a row ([public-pages.md](../public-pages.md), "Where the documents and the code disagree", 2 and 3). A visitor has no such group.
-  - **The three new rows:** «الاسم الكامل» with «يراه الملّاك والمشرف الأول» (ADR 0056; the owner, 26 December 2026: "owners and top moderators"), after the sign-in's email; «ما يعرّفنا به Google أنك أنت» with «رقم من Google ورقم منّا لحسابك ، لا يراهما أحد» (Google's own id for the person and Firebase's), after it; and «سطور سجلّ الأدوار التي تذكرك» with «من أعطاك دورًا أو أخذه ومتى ، ومن أعطيته أنت. يراها الملّاك», after the role.
+  - **The three new rows:** «الاسم الكامل» with «يراه المشرف العام والمشرف الأول» (ADR 0056; the owner, 26 December 2026: "owners and top moderators"), after the sign-in's email; «ما يعرّفنا به Google أنك أنت» with «رقم من Google ورقم منّا لحسابك ، لا يراهما أحد» (Google's own id for the person and Firebase's), after it; and «سطور سجلّ الأدوار التي تذكرك» with «من أعطاك دورًا أو أخذه ومتى ، ومن أعطيته أنت. يراها المشرف العام», after the role.
   - ~~**The row of the reminders,** «البثوث التي طلبت التذكير بها» with «وعنوان هاتفك الذي يصله التنبيه».~~ Gone since 26 December 2026 with «أسئلتك» and «من حجبتهم»: a row is shown only for what is kept today ([below](#ما-نحفظه-عنك-exactly-as-it-is-26-december-2026)). The phone's address has a row of its own while it is kept.
   - **Under the rows, two lines.** Where: «محفوظة لدى خدمة Firebase من Google.» And what a deletion leaves, which the page said wrongly until now («وتُحذف كلها حين تحذف حسابك»): «حين تحذف حسابك تُحذف فورًا ، إلا ثلاثة: رقم حسابك يبقى محجوزًا بلا صاحب ، وسطور سجلّ الأدوار تبقى بعلامة مكان اسمك ، ونُسخ Google الاحتياطية تُمحى خلال ١٨٠ يومًا.»
   - **Still kept and not a row:** when the sign-in was made and last used and whether its email is verified (Firebase keeps them by itself); when the role last changed; a part of the app opened for the person by name; and Google's own log of a sign-in's address, for a few weeks. *For the owner* ([design-requests.md](../../design-requests.md)).
@@ -182,7 +182,7 @@ Built 26 December 2026, the first part of version 8 of [the map of stage 5](../s
 
 **The accounts (O3 for an owner, O3b for a «مشرف أول»).** One page, which the seam says is one or the other.
 - **For an owner, «الحسابات»:** the field («اسم ، بريد ، أو رقم حساب»), the five chips, and everyone in the service's order. A row is the design system's `PersonRow`: the circle, the name people see with the role's tag, the full name, and the sign-in email set left to right; «بريد مخفي ، ٤٨٢١٧٧٣٠» for a person who hid it. Every row opens its person's page, an owner's and the asker's own too.
-- **The chips narrow what was found, on the phone:** «الكل», «ملّاك» (the first owner among them), «مشرفون» (the «مشرف» and the «مشرف أول»), «قرّاء», «أعضاء». They move sideways where the screen is too narrow for the five.
+- **The chips narrow what was found, on the phone:** «الكل», «مشرفون عامّون» (the first owner among them), «مشرفون» (the «مشرف» and the «مشرف أول»), «قرّاء», «أعضاء». They move sideways where the screen is too narrow for the five.
 - **The field asks the service to find,** by the name people see, the full name, the account number or the whole email; a part of an email finds nobody, for an owner too. The service is asked 300 ms after the last key, or at once by the keyboard's search key, and one ask at a time: a new one takes the place of the one under way. What was found stays on the page until the new answer. The field emptied gives everyone again.
 - **Both kinds of digits find a number:** «٤٨٢١٧٧٣٠» and «۴۸۲۱۷۷۳۰» are asked for as 48217730, which is how the service writes it. The field keeps what was typed.
 - **For a «مشرف أول», «الأدوار»:** the field is in use as the page opens (not on the way back from a person's page, where it holds his words and the keyboard stays down over their people), with «ابحث بالاسم أو رقم الحساب ، أو البريد كاملًا.» under it; there are no chips, and nobody is listed until he types. Then only the people who match: the name people see, the tag, the full name. **No email is drawn,** hidden or not, whatever the service sent. A row opens its person's page only where the role is his to change; an owner, another «مشرف أول» and he himself are found and shown, with no chevron, and a press does nothing.
@@ -199,19 +199,19 @@ Built 26 December 2026, the first part of version 8 of [the map of stage 5](../s
   | The rules' reason | The page says |
   |---|---|
   | The person holds that role already | «لهذا الحساب هذا الدور الآن.» |
-  | Only an owner makes or unmakes a «مشرف أول» | «دور المشرف الأول يعطيه المالك ويزيله ، لا غيره.» |
+  | Only an owner makes or unmakes a «مشرف أول» | «دور المشرف الأول يعطيه المشرف العام ويزيله ، لا غيره.» |
   | The asker gives nothing | «ليس لك دور يعطي الأدوار ويزيلها.» |
   | The account is no longer there | «لم يعد هذا الحساب موجودًا.» |
   | Nobody changes their own role | «لا أحد يغيّر دوره بنفسه.» |
-  | Nobody removes the top owner | «المالك الأول لا يُزال.» |
-  | Owners are made on the server only | «الملّاك يُسمَّون على الخادم ، لا من التطبيق.» |
-  | Only the top owner removes an owner | «المالك الأول وحده يزيل الملكية.» |
-  | A removed owner becomes a member, and nothing else | «إزالة الملكية تترك الحساب بلا دور ، لا غير.» |
+  | Nobody removes the top owner | «المشرف العام الأول لا يُزال.» |
+  | Owners are made on the server only | «المشرف العام يُسمّى على الخادم ، لا من التطبيق.» |
+  | Only the top owner removes an owner | «المشرف العام الأول وحده يزيل الإشراف العام.» |
+  | A removed owner becomes a member, and nothing else | «إزالة الإشراف العام تترك الحساب بلا دور ، لا غير.» |
 
   A role that is no role («زائر») is never asked for; a page that asked for it is at fault, and says so as the unexpected cause.
 - **A failure** is said under the options, «تعذّر الحفظ ، لا اتصال الآن.», with «أعد المحاولة», which asks for the same role again.
 - **A role changed by someone else while the page is open** reaches an owner's page by itself, through the record: the page shows the role as it is, closes a question that no longer holds, and says «تغيّر دور هذا الحساب من حساب آخر.» A «مشرف أول» has no record, so nothing tells his phone: he learns of it at his next press, by the service's refusal, and the page then shows the person as they are.
-- **Where there is nothing to choose,** the role stands in a card with its line, as O4c draws an owner's: on an owner's page, and on the page of a «مشرف أول» as another sees it, with «يعطي هذا الدور ويزيله المالك وحده.» under it.
+- **Where there is nothing to choose,** the role stands in a card with its line, as O4c draws an owner's: on an owner's page, and on the page of a «مشرف أول» as another sees it, with «يعطي هذا الدور ويزيله المشرف العام وحده.» under it.
 - **While the person is asked for:** blocks in the head's shape. **An account that is no longer there** (deleted, or a number nobody has) says «لم يعد هذا الحساب موجودًا» with the way back. **A failure** is «تعذّر فتح الحساب» with the cause's line and «أعد المحاولة».
 - **«مفتوح له»** stands under the role for an owner's eyes ([below](#what-an-owner-sets-ما-هو-مفتوح-مواضيع-الأسئلة-الإذاعة-والإعلان-o6-to-o8)).
 
@@ -225,7 +225,7 @@ Built 26 December 2026, the first part of version 8 of [the map of stage 5](../s
   - **«سجل التغييرات» and «آخر تغيير» follow a change someone else made** when the owner next opens «إدارة البيت», returns to the app or gives a role, not while the record's page stands open;
   - **a role changed by someone else while a person's page is open** («تغيّر دور هذا الحساب من حساب آخر.») reaches an owner's page with the record, so at that next asking; a «مشرف أول» learns of it at his next press, as before.
 - **The record is the phone's last known copy** from a start's first moment and with no connection, kept on an owner's phone and gone from it at a sign-out or when the ownership is ([realtime.md](../realtime.md)).
-- **The record's first lines are the service's own.** An owner is named by the service, from its list, and the record says so: «صار المالك الأول: عبد الله» or «أُعطيت الملكية إلى: فاطمة», with «من قِبل: الخادم» where a person's name stands on other lines ([design-requests.md](../../design-requests.md), "Decided, not asked"). The stand-in writes no such line.
+- **The record's first lines are the service's own.** An owner is named by the service, from its list, and the record says so: «صار المشرف العام الأول: عبد الله» or «أُعطي الإشراف العام إلى: فاطمة», with «من قِبل: الخادم» where a person's name stands on other lines ([design-requests.md](../../design-requests.md), "Decided, not asked"). The stand-in writes no such line.
 - **The list is the newest 500 accounts and the record its newest 200 lines:** the service's own limits. «٣ حسابات» is the number listed ([the map](../stage-5-map.md), point 54).
 - **An account deleted from another phone** while a page of the house is open signs this phone out at the page's next request, and the page closes with «هذه الصفحة تحتاج دخولًا بحساب.»
 
@@ -245,9 +245,9 @@ Built 26 December 2026, the first part of version 8 of [the map of stage 5](../s
 - **While it is asked** neither button can be pressed and a line says «جارٍ الحفظ»; done, the sheet closes and the page shows the role, with no line to undo it. **A failure** is said in the sheet with «أعد المحاولة»; **a refusal** closes the sheet and is said on the page.
 
 **An owner's page (O4c).**
-- **The role's card** in the options' place: «مالك», «يفعل كل شيء في إدارة البيت. الملّاك يُسمَّون على الخادم ، لا من التطبيق.» An owner is not made or changed from the app.
-- **«أزل الملكية»,** in the danger's look, with «يرى هذا الزر المالك الأول وحده.», is there for the top owner alone, on another owner's page: the service says so by what it lets him give. Other owners see the page without it, and the top owner has none on his own.
-- **It asks first** (the caption's "after one question", whose words no frame draws): «تزيل الملكية عن: عبد الله؟», «يزول عن هذا الحساب كل ما للمالك فورًا ، حتى في بث يجري الآن ، ويبقى بلا دور. والملكية لا تُعطى إلا من الخادم.», «أزل الملكية» over «تراجع». The person is then a member like any, with the four roles to choose from.
+- **The role's card** in the options' place: «مشرف عام», «يفعل كل شيء في إدارة البيت. يُسمّى على الخادم ، لا من التطبيق.» An owner is not made or changed from the app.
+- **«أزل الإشراف العام»,** in the danger's look, with «يرى هذا الزر المشرف العام الأول وحده.», is there for the top owner alone, on another owner's page: the service says so by what it lets him give. Other owners see the page without it, and the top owner has none on his own.
+- **It asks first** (the caption's "after one question", whose words no frame draws): «تزيل الإشراف العام عن: عبد الله؟», «يزول عن هذا الحساب كل ما للمشرف العام فورًا ، حتى في بث يجري الآن ، ويبقى بلا دور. والإشراف العام لا يُعطى إلا من الخادم.», «أزل الإشراف العام» over «تراجع». The person is then a member like any, with the four roles to choose from.
 
 **«سجل التغييرات» (O5).** Owners only; nobody edits it.
 - **One row for each role given or taken, newest first.** Its first line says what was done and to whom; its second, who did it and when:
@@ -257,8 +257,8 @@ Built 26 December 2026, the first part of version 8 of [the map of stage 5](../s
   | A role given to a person who held none | «أُعطي دور المشرف إلى: أبو يوسف» |
   | A role given in the place of another | «أُعطي دور القارئ بدل دور المشرف إلى: نور» |
   | A role taken away | «أُزيل دور القارئ عن: خالد» |
-  | Ownership taken | «أُزيلت الملكية عن: فاطمة» |
-  | Ownership given, and the first owner named, which only the server does | «أُعطيت الملكية إلى: …», «صار المالك الأول: …» |
+  | Ownership taken | «أُزيل الإشراف العام عن: فاطمة» |
+  | Ownership given, and the first owner named, which only the server does | «أُعطي الإشراف العام إلى: …», «صار المشرف العام الأول: …» |
 
   Under it «من قِبل: عبد الله ، اليوم ، ٩:١٢ ص». The verbs agree with the role and never with a person, so each sentence holds for anyone, where the board's «عبد الله جعل أبا يوسف مشرفًا» and «ليلى جعلت نور قارئة» follow two people's gender and a name's case.
 - **When:** «اليوم ، ٩:١٢ ص», «أمس ، ٧:٠٥ م», then the day alone, «٢١ ديسمبر», with its year when it is not this one, in the phone's own time.
@@ -345,7 +345,7 @@ Built 26 December 2026, the request's own version of [the map of stage 5](../sta
 - **While something is asked for,** grey blocks stand in a person's row's shape once the wait has lasted 400 ms.
 
 **The row of حسابي.**
-- **«اطلب أن تتلو»,** with «اكتب طلبك ، ويقرؤه الملّاك والمشرف الأول», in a list of its own under the account's head, with the reciter's icon: for a signed-in member who holds no role and has no request.
+- **«اطلب أن تتلو»,** with «اكتب طلبك ، ويقرؤه المشرف العام والمشرف الأول», in a list of its own under the account's head, with the reciter's icon: for a signed-in member who holds no role and has no request.
 - **«طلبك أن تتلو»,** once there is a request, with where it stands as its second line: «لم يُرسل بعد», «أُرسل ، ولم يُردّ عليه بعد», «في محادثة», «قُبل», «اعتُذر عنه». A person whose request was accepted holds a role now and still has the row, to read the answer for as long as the service keeps it (thirty days).
 - **Who has no row:** a visitor (whose row «دخول» already says «وطلب الانضمام»); a person who has not chosen a name yet; a person who holds a role and has no request (a «قارئ», a «مشرف», a «مشرف أول», an owner: the rules' `HoldsARole`, "a person has one role, and theirs is taken"); and everyone in a build whose service keeps no requests, which is every published build but the Android app handed out as a file, for a person who chose «النسخ المبكرة» and signed in.
 - **It follows the request by itself,** as the seam says it.
@@ -395,7 +395,7 @@ Built 26 December 2026, the request's own version of [the map of stage 5](../sta
 **«طلبات التلاوة»,** the list.
 - **Newest first, in two groups:** «تنتظر ردًّا» (sent, in conversation) over «أُجيب عنها» (accepted, declined: the service keeps them thirty days). A request still being written is its person's alone and is on no list.
 - **A row** is the design system's `PersonRow`: the circle, the name the person chose, «في البيت منذ مايو ٢٠٢٦», the first words of what they would recite (a line's worth, cut at a word), and where it stands: «أُرسل اليوم ، ٩:١٢ ص», «في محادثة ، آخر رسالة أمس ، ٧:٠٥ م», «قُبل ٢١ ديسمبر», «اعتُذر عنه ٩ ديسمبر». No full name, no email and no account number: the service gives none with a request.
-- **No request at all:** «لا طلب بعد», and one of the three lines above, by whether this phone is told. **A failure:** «تعذّر عرض الطلبات» with the cause's line and «أعد المحاولة»; with a list on the page, a line over it. **Closed** to anyone who answers none: «يجيب عن الطلبات المالك والمشرف الأول ، لا غيرهما.»
+- **No request at all:** «لا طلب بعد», and one of the three lines above, by whether this phone is told. **A failure:** «تعذّر عرض الطلبات» with the cause's line and «أعد المحاولة»; with a list on the page, a line over it. **Closed** to anyone who answers none: «يجيب عن الطلبات المشرف العام والمشرف الأول ، لا غيرهما.»
 
 **One request, «طلب تلاوة».**
 - **Who asks:** the account's head with nothing to press (the circle, the name, since when in the house); where the request stands; «الطلب», the four answers with the phone's time zone; the conversation with its field; then «اقبل» over «اعتذر».
@@ -412,7 +412,7 @@ Built 26 December 2026, the request's own version of [the map of stage 5](../sta
 | Nobody is signed in | The page closes: «هذه الصفحة تحتاج دخولًا بحساب.» |
 | The person holds a role | The page closes: «لك دور في البيت ، والطلب لمن لا دور له.» |
 | It is neither theirs nor theirs to answer | The page closes: «هذا الطلب ليس لك أن تراه.» |
-| Only those who answer do this | «يجيب عن الطلبات المالك والمشرف الأول ، لا غيرهما.» |
+| Only those who answer do this | «يجيب عن الطلبات المشرف العام والمشرف الأول ، لا غيرهما.» |
 | Only its person does this | «يكتب الطلب ويرسله ويسحبه من طلب ، لا غيره.» |
 | One request at a time | «لك طلب قائم ، ولا يُفتح طلبان معًا.» |
 | A week has not passed since the decline | «لم يمضِ أسبوع على الاعتذار بعد.» |
@@ -505,7 +505,7 @@ After the owner's answer on the install's number (ADR 0054, its amendment: answe
 - **Under «ما نعدّه», for a signed-in person who is counted,** one line: «لا نربط الأعداد بحسابك ، ولا نعطي أداة العدّ شيئًا منه.» Where the address is kept it goes on: «عنوان هاتفك المحفوظ مع حسابك هو الرقم الذي تعرف به Google هذا التثبيت ، وأداة العدّ تحمله مع الأعداد: لا نربطها به ، ولا يُعرض علينا ما يربطها.» A person who holds a role has no such line: nothing of theirs is counted.
 - **Five things remain after a deletion, and the page says five:** «حين تحذف حسابك تُحذف فورًا ، ويبقى خمسة: رقم حسابك محجوزًا بلا صاحب ، وسطور سجلّ الأدوار بعلامة مكان اسمك ، ونُسخ Google الاحتياطية حتى ١٨٠ يومًا ، وقاعدة البيانات كما كانت قبل ساعة لمن يدير المشروع وحده ، وعنوان الاتصال الذي جاء منه دخولك في سجل Google بضعة أسابيع.» The question before «احذف حسابي» says the same five: «يبقى رقم حسابك محجوزًا بلا صاحب ، وسطور سجلّ الأدوار بعلامة مكان اسمك. وعند Google: نُسخها الاحتياطية حتى ١٨٠ يومًا ، وقاعدة البيانات كما كانت قبل ساعة ، وعنوان اتصال دخولك بضعة أسابيع. وما على هاتفك يبقى عليه: علاماتك ومجموعاتك وملاحظاتك.»
 - **Two lines elsewhere named «أسئلتك» as kept, and no longer do:** the sign-in sheet, «نحفظ الاسم الذي تختاره ، وصورتك ، وبريد دخولك واسمك من Google. …», and the row of الإعدادات for a signed-in person, «اسمك ، ودورك ، وما نعدّه» (the board's is «اسمك ، وأسئلتك ، وما نعدّه»).
-- **«احذف حسابي» and an owner: read again, and not changed.** The service refuses every owner, the top one and the others (`deleteRefusal`: `role.isOwner`; [live-rules.md](../live-rules.md): "Anyone signed in but an owner, whose ownership is given up first"; the function `account`, `delete`, asks that same rule, and its emulator test holds it). The app follows the service: the row is hidden from every owner, and a refusal that arrives all the same says «حساب مالك البيت لا يُحذف من هنا.» An owner whose ownership the top owner takes can then delete their account; nobody takes the top owner's. The task's words said "only the top owner": that is not what the service does, and changing the service's rule is the owner's.
+- **«احذف حسابي» and an owner: read again, and not changed.** The service refuses every owner, the top one and the others (`deleteRefusal`: `role.isOwner`; [live-rules.md](../live-rules.md): "Anyone signed in but an owner, whose ownership is given up first"; the function `account`, `delete`, asks that same rule, and its emulator test holds it). The app follows the service: the row is hidden from every owner, and a refusal that arrives all the same says «حساب المشرف العام لا يُحذف من هنا.» An owner whose ownership the top owner takes can then delete their account; nobody takes the top owner's. The task's words said "only the top owner": that is not what the service does, and changing the service's rule is the owner's.
 
 **Checked by:** `WhatWeKeepViewModelTest` (1 more: the address's row only while the service holds it), the journeys that read the sheet's line, the row's line and the question before a deletion, and the pictures: `what_we_keep_signed_in` (changed) and `what_we_keep_signed_in_told` (new).
 
@@ -531,7 +531,7 @@ Built 26 December 2026 in `core:designsystem`, as looks only: the pieces every a
   - **The reciter, and a raised hand:** the board draws nothing on a circle for either, so nothing is drawn. Who recites is said by the ring while they recite and by the role's word beside or under the name; a raised hand is a row of the moderator's list (M5).
   - **A screen reader** is told nothing by a circle that stands beside the person's name (a row, a message, the head): the name is read once. A circle that stands by itself (the small circles of the stage, the grid) says the name, then the role in its tag's word, «عنان ، قارئ», and its state in the screen's own words («يقرأ الآن», that a microphone is open or closed, that a hand is raised). The picture's own name is not said there: it is for the page where a picture is chosen. A circle that can be pressed is a button, 48 to touch at every size.
   - **The main page's head** draws the same circle: the person's picture at 40 once they have chosen one, and a letter that stops growing at 130%, where until now it grew to 200%. Its circle is now a button to a screen reader as well; until this change the words «حسابي» hid that it could be pressed (nobody met it: nobody is signed in yet).
-- **The role's tag** (the board's `.tag`): a small pill in `accentTint` with its word in `onAccentTint`, 11 at weight 500, growing with the text. Four words, the board's (A1b's caption): «قارئ», «مشرف», «مشرف أول», «مالك». A member and a visitor have none; the first owner's is an owner's. A role is named as a role, in one word for everyone who holds it, never as a description of the person: no «مشرفة», whatever the board writes. No line follows a person's gender, and a chosen picture's group is never read as an answer (the owner, 26 December 2026; [design-requests.md](../../design-requests.md), "Three sets of words rewritten"). What a screen reader is told of a circle uses the same four words. The same pill carries a count in the moderator's list of reports (M7).
+- **The role's tag** (the board's `.tag`): a small pill in `accentTint` with its word in `onAccentTint`, 11 at weight 500, growing with the text. Four, the board's (A1b's caption) but for the last: «قارئ», «مشرف», «مشرف أول», «مشرف عام». **Nobody is called an owner** on any screen or public page since 27 December 2026 ([ADR 0040](../../adr/0040-roles-and-access.md), as amended): the role's word on the board, «مشرف عام», is «مشرف عام», and its «الإشراف العام» is «الإشراف العام». This page, the code and the service still say "owner" for the level itself. A member and a visitor have none; the first owner's is an owner's. A role is named as a role, in one word for everyone who holds it, never as a description of the person: no «مشرفة», whatever the board writes. No line follows a person's gender, and a chosen picture's group is never read as an answer (the owner, 26 December 2026; [design-requests.md](../../design-requests.md), "Three sets of words rewritten"). What a screen reader is told of a circle uses the same four words. The same pill carries a count in the moderator's list of reports (M7).
 - **The picker** (A1c): the row «حرف اسمك» with «يظهر ما لم تختر صورة», then the pictures under their four groups' names, «رجال» (8), «نساء» (12), «صغار» (4), «من الطبيعة» (12), in the design's order.
   - **Four in a row at every width,** each picture 56 across in a cell at least 64 high, 4 between cells and 12 between rows, 16 from the screen's sides. On a wide screen the page's column keeps the rows to its width; on a phone on its side the page scrolls. Nothing is written under a picture.
   - **The chosen picture has the ring of `accent`,** the one who is speaking has. A press on a picture chooses it; the whole cell is the target.

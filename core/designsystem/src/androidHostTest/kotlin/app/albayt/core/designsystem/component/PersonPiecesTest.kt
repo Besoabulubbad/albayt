@@ -183,7 +183,7 @@ class PersonPiecesTest {
             PersonRole.Reciter to "قارئ",
             PersonRole.Moderator to "مشرف",
             PersonRole.SeniorModerator to "مشرف أول",
-            PersonRole.Owner to "مالك",
+            PersonRole.Owner to "مشرف عام",
         )
         assertEquals(PersonRole.entries.toSet(), words.keys)
         words.values.forEach { compose.onNodeWithText(it).assertExists() }

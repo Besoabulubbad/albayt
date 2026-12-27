@@ -119,7 +119,7 @@ class OwnersPageJourneyTest {
         // O3: everyone, with full names and sign-in emails; a hidden email says so, with the account's number.
         tap("الحسابات والأدوار")
         see("الحسابات")
-        listOf("الكل", "ملّاك", "مشرفون", "قرّاء", "أعضاء").forEach(::see)
+        listOf("الكل", "مشرفون عامّون", "مشرفون", "قرّاء", "أعضاء").forEach(::see)
         listOf("عبد الله", "عبد الله الأمين", "abdullah@example.org").forEach(::see)
         scrollTo("بريد مخفي ، ${digits(numberOf(Cast.layla))}")
 
@@ -134,7 +134,7 @@ class OwnersPageJourneyTest {
         see("حساب")
         see("رقم الحساب ${digits(numberOf(Cast.sara))} ، منذ مايو ٢٠٢٦")
         listOf("الدور", "عضو", "بلا دور", "قارئ", "يبدأ البث ويديره", "مشرف", "مشرف أول").forEach(::see)
-        gone("أزل الملكية")
+        gone("أزل الإشراف العام")
 
         // Giving asks nothing, and takes effect at the service.
         tap("قارئ")
@@ -216,7 +216,7 @@ class OwnersPageJourneyTest {
 
         // O3b: no list. He types, and sees only who matches, with the full name and no email.
         see("ابحث بالاسم أو رقم الحساب ، أو البريد كاملًا.")
-        listOf("عبد الله", "سارة", "الكل", "ملّاك").forEach(::gone)
+        listOf("عبد الله", "سارة", "الكل", "مشرفون عامّون").forEach(::gone)
         search("سارة")
         see("سارة الأمل")
         noEmailIsShown()
@@ -232,7 +232,7 @@ class OwnersPageJourneyTest {
         // An owner is found, and the row leads nowhere: the page is not his to open.
         search("فاطمة")
         see("فاطمة الزهراء")
-        see("مالك")
+        see("مشرف عام")
         tap("فاطمة الزهراء")
         compose.waitForIdle()
         see("ابحث بالاسم أو رقم الحساب ، أو البريد كاملًا.")
@@ -242,7 +242,7 @@ class OwnersPageJourneyTest {
         search("سارة")
         tap("سارة الأمل")
         listOf("الدور", "عضو", "قارئ", "مشرف").forEach(::see)
-        listOf("مشرف أول", "مالك", "أزل الملكية").forEach(::gone)
+        listOf("مشرف أول", "مشرف عام", "أزل الإشراف العام").forEach(::gone)
         noEmailIsShown()
         tap("مشرف")
         until { role(Cast.sara) == HouseRole.Moderator }

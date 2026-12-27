@@ -8,7 +8,7 @@ import app.albayt.core.ui.UiEffect
 import app.albayt.core.ui.UiIntent
 import app.albayt.core.ui.UiState
 
-/** The chips over the list of everyone (O3): «الكل», «ملّاك», «مشرفون», «قرّاء», «أعضاء». */
+/** The chips over the list of everyone (O3): «الكل», «مشرفون عامّون», «مشرفون», «قرّاء», «أعضاء». */
 enum class RoleFilter {
     All,
     Owners,

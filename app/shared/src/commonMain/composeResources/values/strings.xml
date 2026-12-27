@@ -53,7 +53,7 @@
     <string name="shell_role_reciter">دور القارئ</string>
     <string name="shell_role_moderator">دور المشرف</string>
     <string name="shell_role_senior">دور المشرف الأول</string>
-    <string name="shell_role_owner">دور المالك</string>
+    <string name="shell_role_owner">دور المشرف العام</string>
     <string name="shell_role_reciter_where">موعد البث يُحدَّد من ذِكر ، من «بث جديد».</string>
     <string name="shell_role_moderator_where">أدوات المشرف في البث تأتي في إصدار قادم.</string>
     <string name="shell_role_senior_where">«الأدوار» في أعلى الإعدادات.</string>
