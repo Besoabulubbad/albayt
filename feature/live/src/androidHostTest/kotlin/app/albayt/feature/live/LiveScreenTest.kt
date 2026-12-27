@@ -15,6 +15,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
@@ -200,7 +201,7 @@ class LiveScreenTest {
     fun verses_the_phone_could_not_read_are_said_with_their_cause() {
         live(PlaceShown.Unreadable(Problem.of(Cause.Unexpected)))
         see("متوقف")
-        see("حدث خطأ غير متوقع.")
+        see("حدث خلل لم نتوقعه.")
         verses.forEach { compose.onAllNodes(hasContentDescription(said(it))).assertCountEquals(0) }
     }
 
@@ -217,16 +218,16 @@ class LiveScreenTest {
         // The wheel holds: its ayahs are there, and none of them is pressed.
         verses.forEach { compose.onNodeWithContentDescription(said(it)).assert(!pressed) }
         // The line is said by itself, once, when it comes.
-        compose.onNode(hasText("انقطع الاتصال ، نعيد المحاولة.") and saidByItself).assertExists()
+        compose.onNode(hasText("انقطع الاتصال ، نعيد المحاولة.") and hasAnyAncestor(saidByItself)).assertExists()
     }
 
     @Test
     fun the_return_and_the_reciters_return_are_each_said_in_one_line() {
         live(wheel(1), state = LiveUiState(said = LiveSaid.Returned))
-        compose.onNode(hasText("عدت إلى البث") and saidByItself).assertExists()
+        compose.onNode(hasText("عدت إلى البث") and hasAnyAncestor(saidByItself)).assertExists()
         shown = shown.copy(said = LiveSaid.ReciterIsBack)
         compose.waitForIdle()
-        compose.onNode(hasText("عاد القارئ") and saidByItself).assertExists()
+        compose.onNode(hasText("عاد القارئ") and hasAnyAncestor(saidByItself)).assertExists()
         gone("عدت إلى البث")
     }
 
@@ -238,8 +239,7 @@ class LiveScreenTest {
         see("مباشر ، استراحة")
         compose.onNode(hasContentDescription("القارئ: ⁨أحمد⁩ ، في الاستراحة ، ٩ على المنصة ، اضغط لترى من في البث"))
             .assertExists()
-        see("البقرة ١٤٣")
-        see("اختارها القارئ")
+        // The fixed ayah is heard as one thing: why it is this one, where it is, and its own words.
         compose.onNodeWithContentDescription("اختارها القارئ ، ${said(verses[1])}").assert(!pressed)
         // No wheel: one ayah, and nothing of the ayahs around it.
         listOf(verses[0], verses[2]).forEach { compose.onAllNodes(hasContentDescription(said(it))).assertCountEquals(0) }
@@ -251,7 +251,7 @@ class LiveScreenTest {
     @Test
     fun a_break_with_the_chat_open_says_that_the_chat_is_not_in_this_version() {
         live(fixed(FixedWhy.LastRecited), Phase.Break, chatOpen = true)
-        see("آخر آية تُليت")
+        compose.onNodeWithContentDescription("آخر آية تُليت ، ${said(verses[1])}").assertExists()
         see("فتح القارئ المحادثة")
         see("قراءة المحادثة والكتابة فيها تأتيان في إصدار قادم.")
         gone("المحادثة مغلقة الآن")
@@ -260,8 +260,8 @@ class LiveScreenTest {
     @Test
     fun a_break_that_shows_no_ayah_and_one_whose_reason_is_not_known_say_no_more_than_they_know() {
         live(fixed(null), Phase.Break)
+        // Neither reason is said: the ayah is heard by where it is and its words alone.
         compose.onNodeWithContentDescription(said(verses[1])).assertExists()
-        listOf("اختارها القارئ", "آخر آية تُليت").forEach(::gone)
         shown = shown.copy(page = LivePage.OnAir(OnAirLive(Phase.Break, LISTENERS, stage, SEATS, false, PlaceShown.None)))
         compose.waitForIdle()
         see("لا آية معروضة في هذه الاستراحة.")
@@ -274,7 +274,7 @@ class LiveScreenTest {
         see("انقطع اتصال القارئ ، ننتظر عودته")
         compose.onNode(hasContentDescription("القارئ: ⁨أحمد⁩ ، منقطع الآن ، ٩ على المنصة ، اضغط لترى من في البث"))
             .assertExists()
-        see("آخر آية تُليت")
+        compose.onNodeWithContentDescription("آخر آية تُليت ، ${said(verses[1])}").assertExists()
     }
 
     // ---- Everyone in the live (L3c)

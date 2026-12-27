@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -391,14 +390,13 @@ private fun ColumnScope.Neighbour(
     val said = listOfNotNull(here, verse.spoken).joinToString(META_SEPARATOR)
     Column(
         modifier
-            // It gives way to the band: what does not fit of it is cut at the far end.
+            // It gives way to the band: it shows as many of its two lines as the room left to it holds, whole.
             .weight(1f, fill = false)
             .fillMaxWidth()
             .clipToBounds()
             .then(press)
             .clearAndSetSemantics { contentDescription = said }
-            .padding(horizontal = Space.s8, vertical = Space.s4)
-            .wrapContentHeight(if (fromEnd) Alignment.Bottom else Alignment.Top, unbounded = true),
+            .padding(horizontal = Space.s8, vertical = Space.s4),
     ) {
         if (here != null) HereMark(here)
         PrintedVerse(

@@ -61,7 +61,8 @@ import kotlin.math.roundToInt
  *
  * Two things are a live's alone (the board's `.ia`; L3a). [ink] draws the whole verse in another colour: the ayahs
  * around the one being recited are in `textMuted`. [lines] shows a part of a verse that is longer: its first lines,
- * or its last; the verse is laid out whole all the same, so a line is never broken another way for being cut.
+ * or its last; the verse is laid out whole all the same, so a line is never broken another way for being cut. In a
+ * room too low for those lines it shows as many whole lines as fit: a line is never cut through.
  *
  * It draws and holds nothing for a screen reader: what is drawn may be a font's codes. Its row says the verse.
  */
@@ -96,7 +97,8 @@ internal fun PrintedVerse(
     val policy = remember(drawn, lit, style, base, density, keepsMark, lines) {
         MeasurePolicy { _, constraints ->
             val toPlace = VerseToPlace(drawn, lit, keepsMark, gaps)
-            val verse = placeVerse(toPlace, measurer, style, base, constraints, density).shown(lines)
+            val room = constraints.maxHeight.takeIf { lines != null && constraints.hasBoundedHeight }
+            val verse = placeVerse(toPlace, measurer, style, base, constraints, density).shown(lines, room)
             placed = verse
             layout(verse.width, verse.height) {}
         }
@@ -166,12 +168,17 @@ private class PlacedVerse(
     /** Only some of its lines are in its room. */
     val cut: Boolean = false,
 ) {
-    /** The verse with only [lines] of it in its room, where it has more: the words are placed as they were. */
-    fun shown(lines: VerseLines?): PlacedVerse {
+    /**
+     * The verse with only [lines] of it in its room, where it has more: the words are placed as they were. Where the
+     * [room] it is given is less than those lines need, it shows as many whole lines as fit, and never a part of one.
+     */
+    fun shown(lines: VerseLines?, room: Int?): PlacedVerse {
+        if (lines == null) return this
         val all = (height / line).roundToInt()
-        if (lines == null || all <= lines.count) return this
-        val lifted = if (lines.fromEnd) (all - lines.count) * line else 0f
-        return PlacedVerse(words, lit, bands, width, ceil(lines.count * line).toInt(), line, lifted, cut = true)
+        val fit = if (room == null) lines.count else minOf(lines.count, (room / line).toInt())
+        if (all <= fit) return this
+        val lifted = if (lines.fromEnd) (all - fit) * line else 0f
+        return PlacedVerse(words, lit, bands, width, ceil(fit * line).toInt(), line, lifted, cut = true)
     }
 }
 

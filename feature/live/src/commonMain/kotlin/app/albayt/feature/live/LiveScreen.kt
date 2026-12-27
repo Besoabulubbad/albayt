@@ -160,7 +160,7 @@ fun LiveScreen(
         Column(Modifier.fillMaxSize()) {
             Bar(state, format, short, onIntent, still)
             when (val page = state.page) {
-                is LivePage.Entering -> Entering()
+                is LivePage.Entering -> Entering(still)
                 is LivePage.NotEntered -> NotEntered(page.problem, onIntent)
                 is LivePage.NotBegun -> Stopped(
                     title = stringResource(Res.string.live_not_begun),
@@ -253,11 +253,15 @@ private fun Bar(
     }
 }
 
-/** L6: «جارٍ الدخول» where the wheel will be, over grey blocks in the live's shapes once the wait has lasted. */
+/**
+ * L6: «جارٍ الدخول» where the wheel will be, over grey blocks in the live's shapes once the wait has lasted. A page
+ * that is held [still] for its picture is drawn as it stands after that wait.
+ */
 @Composable
-private fun ColumnScope.Entering() {
+private fun ColumnScope.Entering(still: Boolean) {
     Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = Space.s16)) {
-        if (rememberLoadingBlocksShown(true)) LiveEnteringBlocks()
+        val waited = rememberLoadingBlocksShown(true)
+        if (waited || still) LiveEnteringBlocks()
         SystemLine(stringResource(Res.string.live_entering), Modifier.align(Alignment.Center))
     }
 }
