@@ -16,7 +16,7 @@ if (DOES === 'heard' || DOES === 'silent') {
   if (DOES === 'silent' && ear.frames > 0) throw new Error('not silent: ' + ear.frames + ' frames ; ' + ear.stretches.join(' ; '))
 } else {
   var said = ask('/' + DOES)
-  if (DOES === 'opens' && (said.heardAfter === null || said.theLiveSaysSoAfter === null)) throw new Error('it did not open')
+  if ((DOES === 'opens' || DOES.indexOf('short') === 0) && (said.heardAfter === null || said.theLiveSaysSoAfter === null)) throw new Error('it did not open')
   if (DOES === 'play' && said.lastFrameAfterTheAnswer !== null && said.lastFrameAfterTheAnswer > 250) {
     throw new Error('heard ' + said.lastFrameAfterTheAnswer + ' ms after he was told that he recites')
   }

@@ -21,6 +21,7 @@
  *   /state                                 the live, who asks, who is on the stage, and who was heard how long ago
  *   /sounds?ms=3000                        what reached the listener of everyone but him: each stretch of a voice, and
  *                                          how many frames came at all, which is none from a closed microphone
+ *   /short?ms=300                          a recitation of so long, a pause, and then what `/opens` says
  *   /opens                                 how long after his last press whoever sits beside him is open and heard
  *   /voice /novoice                        a voice in the microphone of the app's emulator, on and off
  *   /quiet /recite                         his own tone, off and on
@@ -110,6 +111,15 @@ async function opens(): Promise<object> {
   return { theLiveSaysSoAfter: ms(said === undefined ? undefined : said - lastPress), heardAfter: ms(heard === undefined ? undefined : heard - lastPress) };
 }
 
+/** He recites for so long, and pauses: who sits beside him is put out of the room by the first, and heard after the second. */
+async function short(url: URL): Promise<object> {
+  held = await reciter.ask("Resume");
+  await sleep(Number(url.searchParams.get("ms") ?? 300));
+  lastPress = now();
+  held = await reciter.ask("StartBreak");
+  return opens();
+}
+
 /** A voice begins only in a microphone that is open: the emulator ends otherwise (`emulator-microphone.ts`). */
 async function voice(): Promise<object> {
   for (let tries = 0; frames(now() - 300).length === 0; tries += 1) {
@@ -166,6 +176,7 @@ const does: Record<string, (url: URL) => Promise<object>> = {
   "/down": async () => asked({ ask: "TakeDown", person: await first("stage") }),
   "/remove": async () => asked({ ask: "Remove", person: await first("stage") }),
   "/opens": opens,
+  "/short": short,
   "/voice": voice,
   "/novoice": async () => (microphone?.quiet(), {}),
   "/quiet": async () => (reciter.sound.tone(0), {}),

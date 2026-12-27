@@ -16,6 +16,7 @@ import io.livekit.android.room.track.AudioTrack
 import io.livekit.android.room.track.Track
 import io.livekit.android.room.track.TrackException
 import io.livekit.android.room.track.TrackPublication
+import io.livekit.android.util.flow
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -28,6 +29,7 @@ import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.receiveAsFlow
@@ -68,6 +70,7 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
     override suspend fun join(address: VoiceAddress, word: String): JoinResult {
         // Listening begins before the room is asked for, so that nothing it says on the way in is missed.
         scope.launch(start = CoroutineStart.UNDISPATCHED) { room.events.collect { on(it) } }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) { followTheLeave() }
         return try {
             room.connect(url = address.url, token = word, options = VoiceSettings.entering(address))
             inRoom = true
@@ -92,6 +95,15 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
     }
 
     /**
+     * The phone's leave to send, followed by its value and not by the library's event. The library drops that event
+     * until the room is connected (`Room.emitWhenConnected`, 2.32.0), and answers a joining before it is: a leave given
+     * in between, as to a person let speak the moment they are back in the room, would be lost for good.
+     */
+    private suspend fun followTheLeave() = room.localParticipant::permissions.flow.filterNotNull().collect {
+        said.trySend(EngineEvent.Leave(maySend(it)))
+    }
+
+    /**
      * A joining that did not get in, said in the phone's own log by its kind: the error's class and the server's
      * status. Never the error's own words, which may hold the address, and never the pass.
      */
@@ -105,10 +117,6 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
     private fun on(event: RoomEvent) {
         when (event) {
             is RoomEvent.ActiveSpeakersChanged -> said.trySend(EngineEvent.Speaking(names(event.speakers)))
-            is RoomEvent.ParticipantPermissionsChanged ->
-                if (event.participant is LocalParticipant) {
-                    said.trySend(EngineEvent.Leave(maySend(event.newPermissions)))
-                }
             is RoomEvent.RoomMetadataChanged -> said.trySend(EngineEvent.Word(event.newMetadata))
             // This phone never mutes its own microphone, it stops sending it; so a mute is always from outside.
             is RoomEvent.TrackMuted -> if (ownMicrophone(event.participant, event.publication)) {
@@ -121,7 +129,11 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
                 said.trySend(EngineEvent.MicrophoneSent)
             }
             is RoomEvent.Reconnecting -> said.trySend(EngineEvent.Reconnecting)
-            is RoomEvent.Reconnected -> said.trySend(EngineEvent.Reconnected)
+            is RoomEvent.Reconnected -> {
+                said.trySend(EngineEvent.Reconnected)
+                // What the library published again on the way back it may not have said, for the same reason.
+                if (microphone() != null) said.trySend(EngineEvent.MicrophoneSent)
+            }
             // A joining that failed is answered by the joining itself.
             is RoomEvent.Disconnected -> if (inRoom) {
                 Log.i(TAG, "voice: the room ended: ${event.reason}")

@@ -122,6 +122,15 @@ env:
     timeout: 15000
 - takeScreenshot: shots/live-hand-pause
 
+# Short recitations: a play puts them out of the room, and his pause finds them on their way back into it.
+- runScript: { file: scripts/reciter.js, env: { DOES: "short?ms=200" } }
+- runScript: { file: scripts/reciter.js, env: { DOES: "short?ms=1000" } }
+- runScript: { file: scripts/reciter.js, env: { DOES: "short?ms=2000" } }
+- runScript: { file: scripts/reciter.js, env: { DOES: "short?ms=2300" } }
+- runScript: { file: scripts/reciter.js, env: { DOES: "short?ms=2600" } }
+- runScript: { file: scripts/reciter.js, env: { DOES: "short?ms=3000" } }
+- runScript: { file: scripts/reciter.js, env: { DOES: "short?ms=4000" } }
+
 # Left and come back to: closed for the rest of the break, and said. The next pause opens it.
 - pressKey: Home
 - runScript: { file: scripts/reciter.js, env: { DOES: silent } }
