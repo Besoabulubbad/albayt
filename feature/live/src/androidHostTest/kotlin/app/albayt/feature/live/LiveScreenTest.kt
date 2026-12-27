@@ -2,6 +2,7 @@ package app.albayt.feature.live
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -69,6 +70,7 @@ class LiveScreenTest {
     private val asked = mutableListOf<LiveIntent>()
     private var shown by mutableStateOf(LiveUiState())
     private var textScale by mutableStateOf(1f)
+    private val heard = mutableStateOf(VoicesHeard())
 
     /** The verses as they were laid out, the latest last. */
     private val drawn = mutableListOf<DrawnVerse>()
@@ -86,11 +88,16 @@ class LiveScreenTest {
         CompositionLocalProvider(LocalDensity provides Density(density.density, textScale), content = content)
     }
 
-    private fun show(state: LiveUiState) {
+    private fun show(state: LiveUiState, onComposed: () -> Unit = {}) {
         shown = state
         compose.setContent {
             CompositionLocalProvider(LocalVerseProbe provides VerseProbe { drawn += it }) {
-                Scaled { AppTheme { LiveScreen(state = shown, onIntent = { asked += it }, still = true) } }
+                Scaled {
+                    AppTheme {
+                        SideEffect(onComposed)
+                        LiveScreen(state = shown, onIntent = { asked += it }, heard = heard, still = true)
+                    }
+                }
             }
         }
         // The blocks of a page on its way come after 400 ms: the page is read once they stand.
@@ -106,11 +113,13 @@ class LiveScreenTest {
         returning: Boolean = false,
         chatOpen: Boolean = false,
         state: LiveUiState = LiveUiState(),
+        onComposed: () -> Unit = {},
     ) = show(
         state.copy(
             title = TITLE,
             page = LivePage.OnAir(OnAirLive(phase, LISTENERS, stage, SEATS, chatOpen, place), returning),
         ),
+        onComposed,
     )
 
     private fun onAir(place: PlaceShown) =
@@ -508,6 +517,68 @@ class LiveScreenTest {
         compose.onNode(hasText(REFUSED) and saidByItself).assertExists()
         compose.onNode(hasText("اسمح") and button).performClick()
         assertEquals(LiveIntent.AllowNetwork(orSettings = true), asked.last())
+    }
+
+    // ---- The voice is seen
+
+    @Test
+    fun in_a_break_whoever_speaks_has_the_strips_first_place_and_the_rest_is_as_it_was() {
+        live(fixed(FixedWhy.Chosen), Phase.Break, state = LiveUiState(sound = SoundState.On()))
+        fun strip(words: String) = compose.onNode(hasContentDescription(words) and button).assertExists()
+        strip("القارئ: ⁨أحمد⁩ ، في الاستراحة ، ٩ على المنصة ، اضغط لترى من في البث")
+
+        val hoda = stage[2]
+        heard.value = VoicesHeard(mapOf(hoda.id to 0.7f), setOf(hoda.id), hoda.id)
+        compose.waitForIdle()
+        strip("هدى ، يتحدث الآن ، ٩ على المنصة ، اضغط لترى من في البث")
+        // The reciter in his own break is a person who speaks, and is still named as who he is.
+        val reciter = stage[0]
+        heard.value = VoicesHeard(mapOf(reciter.id to 0.7f), setOf(reciter.id), reciter.id)
+        compose.waitForIdle()
+        strip("القارئ: ⁨أحمد⁩ ، يتحدث الآن ، ٩ على المنصة ، اضغط لترى من في البث")
+        heard.value = VoicesHeard()
+        compose.waitForIdle()
+        strip("القارئ: ⁨أحمد⁩ ، في الاستراحة ، ٩ على المنصة ، اضغط لترى من في البث")
+    }
+
+    @Test
+    fun a_reciter_who_closed_his_microphone_is_said_so_by_itself_and_the_wheel_follows_him_still() {
+        live(wheel(1), state = LiveUiState(sound = SoundState.On()))
+        compose.onAllNodes(saidByItself).assertCountEquals(0)
+        val open = (shown.page as LivePage.OnAir).live
+        val muted = open.copy(stage = stage.map { if (it.isReciter) it.copy(micOpen = false) else it })
+        shown = shown.copy(page = LivePage.OnAir(muted))
+        compose.waitForIdle()
+        val strip = "القارئ: ⁨أحمد⁩ ، الميكروفون مغلق الآن ، ٩ على المنصة ، اضغط لترى من في البث"
+        // Whoever only hears the page hears silence: they are told why.
+        compose.onNode(hasContentDescription(strip) and saidByItself and button).assertExists()
+        gone("يقرأ الآن")
+        see("مباشر ، تلاوة")
+        see("يتبع القارئ")
+
+        // A phone that lost its connection knows only what it last saw.
+        shown = shown.copy(page = LivePage.OnAir(muted, returning = true))
+        compose.waitForIdle()
+        compose.onNode(hasContentDescription("آخر من تكلّم", substring = true)).assertExists()
+    }
+
+    @Test
+    fun a_voice_that_changes_draws_and_composes_nothing_of_the_page() {
+        var composed = 0
+        live(wheel(1), state = LiveUiState(sound = SoundState.On())) { composed++ }
+        val reciter = stage[0].id
+        val before = composed
+        val (band, words) = bandAndItsWords()
+        repeat(20) { step ->
+            heard.value = VoicesHeard(levels = mapOf(reciter to (step + 1) / 20f))
+            compose.waitForIdle()
+        }
+        assertEquals(before, composed, "the page is not composed again for a voice")
+        assertEquals(band to words, bandAndItsWords(), "and nothing on it moves")
+        // While he recites nobody has his place, whoever is heard.
+        heard.value = VoicesHeard(speaking = setOf(stage[2].id), first = stage[2].id)
+        compose.waitForIdle()
+        compose.onNode(hasContentDescription("القارئ: ⁨أحمد⁩ ، يقرأ الآن", substring = true)).assertExists()
     }
 
     // ---- What is read keeps its place

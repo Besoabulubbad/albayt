@@ -60,6 +60,7 @@ interface Seen {
   view: View;
   subjects: { id: string; name: string }[];
   faces: Record<string, { name: string | null; picture: number | null }>;
+  voices: Record<string, string>;
   told: { what: string }[];
   every: number;
   apartEvery: number;
@@ -116,6 +117,9 @@ const cardOf = async (live: string, at: number) =>
 
 const words = (orders: Ordered[]): number[] => orders.filter((order) => order.kind === "SetWord").map((order) => order.word as number);
 const acts = (orders: Ordered[]): string[] => orders.filter((order) => order.kind !== "SetWord").map((order) => order.kind);
+
+/** Who a pass says its person is, to the voice server. */
+const named = ({ pass }: { pass: string }): string => JSON.parse(Buffer.from(pass.split(".")[1], "base64url").toString()).sub as string;
 
 /** Waits until the program has answered what was written without waiting for it. */
 const settled = () => new Promise((resolve) => setTimeout(resolve, 150));
@@ -189,6 +193,11 @@ test("a live from its beginning to its end: each phone is sent its own cut, and 
   assert.deepEqual([ofListener.view.running, ofCard.view.running], [null, null]);
   assert.deepEqual([ofModerator, ofListener, ofCard].map((each) => each.view.messages.length), [1, 1, 0]);
   assert.ok(as("Member").id in ofModerator.faces && as("Reciter").id in ofListener.faces);
+  // Whose a voice is: the stage's people by the names their own passes carry, for whoever is in the live, and nobody
+  // who only listens.
+  const inRoom = named((await pass(reciter)).result?.done as { pass: string });
+  for (const seen of [ofModerator, ofListener, ofCard]) assert.deepEqual(seen.voices, { [as("Reciter").id]: inRoom });
+  assert.notEqual(inRoom, as("Reciter").id, "never the account's id");
   assert.ok(!Object.keys(ofCard.faces).includes(as("Moderator").id), "a face the cut does not name is not sent");
 
   // Play closes the chat; and the end leaves nothing of it.

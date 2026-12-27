@@ -1,6 +1,8 @@
 package app.albayt.feature.live
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.live.EndReason
@@ -78,7 +80,33 @@ internal val liveSnapshots = listOf(
     SnapshotCase("live_soundFailed", fullMatrix = true, screen = SnapshotScreen.Page) {
         Live(onAir(wheel(1)), sound = SoundState.Failed(Cause.Service))
     },
+    // The voice, as the ring, the bars and the wheel's head live with it: silent, in the middle, at its loudest.
     SnapshotCase("live_soundOn") { Live(onAir(wheel(1)), sound = SoundState.On()) },
+    SnapshotCase("live_voiceMiddle") { Live(onAir(wheel(1)), sound = SoundState.On(), heard = recites(0.5f)) },
+    SnapshotCase("live_voiceLoud", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Live(onAir(wheel(1)), sound = SoundState.On(), heard = recites(1f))
+    },
+    // The reciter's mark beside the band, with his voice, while the person browses.
+    SnapshotCase("live_voiceBrowsing") {
+        Live(onAir(LiveSamples.wheel(0, reciter = 1)), sound = SoundState.On(), heard = recites(1f))
+    },
+    // The reciter closed his microphone while he recites: said plainly, with nobody drawn as heard.
+    SnapshotCase("live_recitingMuted", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Live(onAir(wheel(1), stage = listOf(reciter.copy(micOpen = false)) + nine.drop(1)), sound = SoundState.On())
+    },
+    // A break: somebody else speaks, and has the strip's first place; and everyone, with two who speak at once.
+    SnapshotCase("live_breakSpeaks", fullMatrix = true, screen = SnapshotScreen.Page) {
+        val live = onAir(fixed(FixedWhy.Chosen), Phase.Break, stage = withOpenMic)
+        Live(live, sound = SoundState.On(), heard = speak(nine[3] to 0.8f))
+    },
+    SnapshotCase("live_peopleBreakSpeak") {
+        Live(
+            onAir(fixed(FixedWhy.Chosen), Phase.Break, stage = withOpenMic),
+            people = true,
+            sound = SoundState.On(),
+            heard = speak(nine[3] to 0.8f, nine[0] to 0.4f),
+        )
+    },
     // It stopped with nothing failed: another sound of the app began, or the person listens on another phone.
     SnapshotCase("live_soundOther") {
         Live(onAir(wheel(1)), sound = SoundState.Stopped(SoundStop.OtherSound))
@@ -146,6 +174,18 @@ private val nine = listOf(reciter) + listOf(
 /** The wheel following the reciter on the [index]th of the sample ayahs. */
 private fun wheel(index: Int) = LiveSamples.wheel(index)
 
+/** The nine in a break in which the fourth was let speak, and opened their microphone. */
+private val withOpenMic = nine.mapIndexed { index, person -> if (index == 3) person.copy(micOpen = true) else person }
+
+/** The reciter, as loud as [level]. */
+private fun recites(level: Float) = VoicesHeard(levels = mapOf(reciter.id to level))
+
+/** Who speaks in a break and how loud, the first of them in the strip's first place. */
+private fun speak(vararg loud: Pair<OnStage, Float>): VoicesHeard {
+    val levels = loud.associate { (person, level) -> person.id to level }
+    return VoicesHeard(levels, speaking = levels.keys, first = loud.first().first.id)
+}
+
 /** The fixed ayah of a break: the second of the sample ayahs. */
 private fun fixed(why: FixedWhy?) = LiveSamples.wheel(1, fixed = why)
 
@@ -166,6 +206,7 @@ private fun Live(
     said: LiveSaid? = null,
     sound: SoundState = SoundState.NotBuilt,
     askingNetwork: Boolean = false,
+    heard: VoicesHeard = VoicesHeard(),
 ) = LiveScreen(
     LiveUiState(
         TITLE,
@@ -177,6 +218,7 @@ private fun Live(
         said = said,
     ),
     {},
+    heard = remember { mutableStateOf(heard) },
     still = true,
 )
 

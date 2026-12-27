@@ -214,6 +214,7 @@ internal class FakeLives {
                     }
                 }
             }
+            putJsonObject("voices") { view.stage.forEach { put(it.person.value, "voice-of-${it.person.value}") } }
             putJsonArray("subjects") { }
             putJsonArray("told") {
                 told[live.id.value].orEmpty()

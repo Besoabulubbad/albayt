@@ -203,6 +203,11 @@ class LivesOnFirebaseTest {
         assertEquals(service.lives.number(live.value) - 1, again.long("newer"), "and the number it held")
         // The faces of the people the live names, and the reciter's among them.
         assertEquals(setOf(reciter.me), (phone.link as LiveLink.In).seen.faces.keys)
+        // And what the reciter is called in the voice room, so that a page can show whose voice it is.
+        assertEquals(
+            mapOf(reciter.me to VoiceName("voice-of-${reciter.me.value}")),
+            (phone.link as LiveLink.In).seen.voices,
+        )
         phone.did(live, PresenceAsk.Leave)
         assertEquals(LiveLink.Out, phone.link)
         assertEquals(0, phone.card(live)?.listeners)
@@ -536,6 +541,18 @@ class LivesOnFirebaseTest {
             phone.lives.ask(live, PresenceAsk.Leave)
         }
         phone.did(live, PresenceAsk.Enter())
+    }
+
+    @Test
+    fun a_service_that_does_not_say_whose_a_voice_is_changes_nothing_else() = runTest {
+        val reciter = phone("ahmad", Role.Reciter)
+        val phone = phone("reem")
+        val live = begun(reciter)
+        service.lives.spoil = { JsonObject(it - "voices") }
+        phone.did(live, PresenceAsk.Enter())
+        val seen = (phone.link as LiveLink.In).seen
+        assertEquals(emptyMap(), seen.voices)
+        assertEquals(setOf(reciter.me), seen.faces.keys)
     }
 
     @Test

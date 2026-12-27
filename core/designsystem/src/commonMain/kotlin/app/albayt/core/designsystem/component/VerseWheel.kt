@@ -135,6 +135,8 @@ class WheelWords(val next: String, val previous: String, val pick: String)
  *   nor the far one (Z3).
  * - **The reciter's ayah keeps its mark** while the person browses, [here] («القارئ هنا») with the four bars, on `bg`.
  * - **[back]:** the dark pill over the wheel's foot («عُد مع القارئ ، الآية ١٥٢»), while the person browses.
+ * - **[loudness]:** how loud the reciter's voice is as it is heard (0 to 1): the bars of the head and of his mark
+ *   live with it. Without it they stand as the board draws them.
  * - **[foot]:** what stands at the card's foot under the verses: the line of help ([WheelHelp]), or what a screen has
  *   to say there in its place. Its height is the verses' loss, so one that changes keeps one height ([SteadyRoom]).
  *
@@ -167,6 +169,7 @@ fun VerseWheel(
     words: WheelWords? = null,
     here: String? = null,
     back: LiveAct? = null,
+    loudness: (() -> Float)? = null,
     short: Boolean = false,
     still: Boolean = false,
     foot: (@Composable () -> Unit)? = null,
@@ -181,7 +184,7 @@ fun VerseWheel(
         modifier = modifier,
         // The verses are what a finger rolls. On the head and the foot it moves the page, where that is the taller.
         rolls = Modifier.thrownBy(wheel, enabled = onHeld != null, still = stands),
-        head = { HeadNow(wheel, reciter, theirs, head) },
+        head = { HeadNow(wheel, reciter, theirs, loudness, head) },
         foot = foot,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
@@ -197,7 +200,7 @@ fun VerseWheel(
             wheel.book = book
             if (still || rememberStands(wheel, book)) {
                 val press = onHeld?.let { rememberChoosing(wheel, words, stands) }
-                WheelBeside(wheel, book.sizes, here, press)
+                WheelBeside(wheel, book.sizes, here?.let { ReciterMark(it, loudness) }, press)
                 WheelBand(wheel, press) { theirs && wheel.at != reciter }
             }
         }
@@ -214,8 +217,9 @@ private fun HeadNow(
     wheel: VerseWheelState,
     reciter: Int,
     theirs: Boolean,
+    loudness: (() -> Float)?,
     head: @Composable (at: Int, browses: Boolean) -> WheelHead,
-) = WheelHeadRow(head(wheel.at, theirs && wheel.at != reciter))
+) = WheelHeadRow(head(wheel.at, theirs && wheel.at != reciter), loudness)
 
 @Composable
 private fun BackNow(wheel: VerseWheelState, reciter: Int, back: LiveAct, modifier: Modifier) {
@@ -444,6 +448,9 @@ private fun rememberStands(wheel: VerseWheelState, book: WheelBook): Boolean {
     return stood[0]
 }
 
+/** «القارئ هنا» in the screen's [words], with how loud his voice is where that is known. */
+private data class ReciterMark(val words: String, val loudness: (() -> Float)?)
+
 /**
  * One of the places beside the band where a verse is drawn: the ayah [away] from the one the wheel stands on, gone past
  * the band ([over]) or still to come. The places stay as the wheel rolls, and each draws whichever ayah is there: an
@@ -467,7 +474,7 @@ private fun VerseWheelState.verse(away: Int): ReadyVerse? = book?.run {
 
 /** The ayahs beside the band: they go behind it, and come from behind it. */
 @Composable
-private fun WheelBeside(wheel: VerseWheelState, sizes: WheelSizes, here: String?, press: Choosing?) {
+private fun WheelBeside(wheel: VerseWheelState, sizes: WheelSizes, here: ReciterMark?, press: Choosing?) {
     val sides = remember(sizes.showsBefore) { Side.entries.filter { !it.over || sizes.showsBefore } }
     Layout(
         content = { sides.forEach { side -> Beside(side, wheel, sizes.showsFar, here, press) } },
@@ -494,7 +501,7 @@ private fun WheelBeside(wheel: VerseWheelState, sizes: WheelSizes, here: String?
 
 /** An ayah beside the band: some of its lines, muted, with the reciter's mark over it where he is there. */
 @Composable
-private fun Beside(side: Side, wheel: VerseWheelState, showsFar: Boolean, here: String?, press: Choosing?) {
+private fun Beside(side: Side, wheel: VerseWheelState, showsFar: Boolean, here: ReciterMark?, press: Choosing?) {
     val colors = AppTheme.colors
     val look = remember(colors.textMuted) { VerseLook(colors.textMuted) }
     val beside = { wheel.now()?.beside(wheel.place + side.away, side.over) }
@@ -520,7 +527,8 @@ private fun Beside(side: Side, wheel: VerseWheelState, showsFar: Boolean, here: 
         },
         modifier = does
             .clearAndSetSemantics {
-                if (seen) contentDescription = listOfNotNull(mark, wheel.spoken(side.away)).joinToString(META_SEPARATOR)
+                val said = listOfNotNull(mark?.words, wheel.spoken(side.away))
+                if (seen) contentDescription = said.joinToString(META_SEPARATOR)
             }
             .padding(horizontal = Space.s8, vertical = Space.s4),
     ) { measurables, limits ->
@@ -652,7 +660,7 @@ private fun BandSaid(wheel: VerseWheelState, press: Choosing?) {
 }
 
 @Composable
-private fun WheelHeadRow(head: WheelHead) {
+private fun WheelHeadRow(head: WheelHead, loudness: (() -> Float)? = null) {
     val colors = AppTheme.colors
     val meta = AppTheme.text.meta.copy(color = colors.textMuted)
     // From large text the head takes two lines: where the band is, then how the wheel stands (Z7).
@@ -663,7 +671,7 @@ private fun WheelHeadRow(head: WheelHead) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             when (head.look) {
-                WheelLook.Following -> OnAirBars()
+                WheelLook.Following -> OnAirBars(loudness = loudness)
                 WheelLook.Browsing ->
                     Icon(AppIcon.Watch, contentDescription = null, tint = colors.textMuted, size = Size.iconMini)
                 WheelLook.Held -> Box(Modifier.size(Measure.dot).background(colors.line, CircleShape))
@@ -704,7 +712,7 @@ internal fun VerseChip(text: String) {
 
 /** «القارئ هنا» (the board's `.here`): the four bars and the words in `captionStrong`, in a pill of `bg`. */
 @Composable
-private fun HereMark(text: String) {
+private fun HereMark(mark: ReciterMark) {
     val colors = AppTheme.colors
     Row(
         Modifier
@@ -714,8 +722,8 @@ private fun HereMark(text: String) {
         horizontalArrangement = Arrangement.spacedBy(Space.s6),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        OnAirBars()
-        BasicText(text, style = AppTheme.text.captionStrong.copy(color = colors.text), maxLines = 1)
+        OnAirBars(loudness = mark.loudness)
+        BasicText(mark.words, style = AppTheme.text.captionStrong.copy(color = colors.text), maxLines = 1)
     }
 }
 

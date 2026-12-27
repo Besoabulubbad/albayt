@@ -19,6 +19,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -198,7 +199,7 @@ fun LiveMiddle(
         val room = constraints.maxHeight
         Layout(
             contents = listOf(above, wheel, below),
-            modifier = Modifier.verticalScroll(rememberScrollState()),
+            modifier = Modifier.reachesUp(VOICE_RING).verticalScroll(rememberScrollState()).padding(top = VOICE_RING),
         ) { (aboves, wheels, belows), limits ->
             val loose = Constraints(minWidth = limits.maxWidth, maxWidth = limits.maxWidth)
             val over = aboves.map { it.measure(loose) }
@@ -245,6 +246,16 @@ fun SteadyRoom(tallest: @Composable () -> Unit, modifier: Modifier = Modifier, c
             }
         }
     }
+}
+
+/**
+ * Takes [by] more above itself and gives it no place: what scrolls is cut at its edges, and the voice's ring at the
+ * top of a live's middle is drawn a little over them, on the bar's own ground.
+ */
+private fun Modifier.reachesUp(by: Dp): Modifier = layout { measurable, limits ->
+    val more = by.roundToPx()
+    val it = measurable.measure(limits.copy(maxHeight = limits.maxHeight + more))
+    layout(it.width, (it.height - more).coerceAtLeast(0)) { it.place(0, -more) }
 }
 
 /** `.big .livepill`: under the title, the pill starts this far in, clear of the way back. */

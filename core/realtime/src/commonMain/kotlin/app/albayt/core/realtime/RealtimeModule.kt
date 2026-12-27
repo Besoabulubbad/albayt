@@ -68,11 +68,14 @@ fun standInModule(house: StandInHouse = StandInHouse(), phone: String = "this-ph
  *   first of them, the scripted one, plays by itself, a step every twenty seconds: about to begin, on air with
  *   people in it, a break, the reciter away and back, and its end (the last, about five minutes after the app
  *   starts). So ذِكر and the main page can be seen in each of those states without a second phone.
+ * - What is heard of its live comes from a trial's own voice server, which has its own names: the house says none,
+ *   and the page takes a voice it hears while the live is recited for the reciter's.
  * - Nothing is kept: the house is in memory, and ends with the app's process.
  */
 fun developerStandInModule(asked: String, startMs: Long? = null): Module {
     val house = StandInHouse(startMs?.let(::Moment) ?: StandInHouse.START)
     house.slow = DEVELOPER_SLOW
+    house.namesVoices = false
     val one = Cast.everyone.firstOrNull { it.id.value == asked } ?: Cast.moderator
     if (one != Cast.nour) house.withRequest(Cast.nour, DEVELOPER_REQUEST, listOf("السلام عليكم"))
     if (one != Cast.layla) house.withRequest(Cast.layla, DEVELOPER_REQUEST.copy(wouldRecite = "سورة الكهف ، كل جمعة"))
