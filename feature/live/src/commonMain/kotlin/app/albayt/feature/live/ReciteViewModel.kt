@@ -36,6 +36,7 @@ import app.albayt.core.realtime.ScheduleState
 import app.albayt.core.realtime.SeenLive
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SessionState
+import app.albayt.core.realtime.Subject
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.ScreenViewModel
 import kotlinx.coroutines.Job
@@ -131,7 +132,10 @@ class ReciteViewModel(
 
     /** What the addresses the service sent are in the Mushaf. */
     private val places = HashMap<Ayah, PlaceInMushaf?>()
+    private val reading = HashSet<Ayah>()
     private var followed: Ayah? = null
+    private var restsWith: Ayah? = null
+    private var asides = 0
     private val goesOnFrom = PageToGoOnFrom()
     private val fontsFollowed = HashMap<Int, Job>()
 
@@ -152,6 +156,7 @@ class ReciteViewModel(
 
     /** The people the live names, and when it was last sent anew, by the phone's own clock. */
     private var faces: Map<PersonId, Face> = emptyMap()
+    private var subjects: List<Subject> = emptyList()
     private var seenAt: Instant = clock.now()
     private val going = GoingTo(live, lives, { launch(work = it) }, ::redraw) { say(ReciteSaid.NotDone(it)) }
     private var opening: MicrophoneOpening? = null
@@ -182,8 +187,11 @@ class ReciteViewModel(
         when (intent) {
             ReciteIntent.Back -> when {
                 currentState.live == null -> sendEffect(ReciteEffect.Back)
-                // The room is a place of the page he reads from: the way back is to it.
-                currentState.place != BreakPlace.Page -> setState { copy(place = BreakPlace.Page) }
+                // The card's own way back: to the questions the page was opened from.
+                currentState.answering != null -> goTo(BreakPlace.Questions)
+                // From the questions to the page he recites from, and from the room to the one he was looking at.
+                currentState.place == BreakPlace.Questions -> atHisPage()
+                currentState.place != BreakPlace.Page -> goTo(BreakPlace.Page)
                 else -> askEnd()
             }
             ReciteIntent.Begin -> begin()
@@ -194,12 +202,14 @@ class ReciteViewModel(
             is ReciteIntent.Shown -> shownPage(intent.page)
             ReciteIntent.Turned -> setState { copy(mushaf = mushaf.copy(turnTo = null)) }
             is ReciteIntent.RetryPage -> load(intent.page, again = true)
-            is ReciteIntent.TapWord -> tapped(ayahAt(intent.page, intent.line, intent.word))
+            is ReciteIntent.TapWord -> tapped(ayahAt(intent.page, intent.line, intent.word), intent.page)
             is ReciteIntent.HoldWord -> held(ayahAt(intent.page, intent.line, intent.word))
             ReciteIntent.LetGo -> press(null)
             ReciteIntent.HereIAm -> pressed()?.let(::isAt)
             ReciteIntent.ShowIt -> pressed()?.let { ayah -> ask(PlaceAsk.ShowAyah(ayah)) { willShow(ayah) } }
             is ReciteIntent.GoTo -> goTo(intent.place)
+            is ReciteIntent.Under -> setState { copy(subject = intent.subject) }
+            is ReciteIntent.Answer -> answer(intent.ayah)
             // Somebody who took their hand back, or was answered by another, has no request left: nothing is said.
             is ReciteIntent.Accept -> ask(StageAsk.Accept(intent.person), soAlready = Refusal.NoSuchRequest)
             is ReciteIntent.Decline -> ask(StageAsk.Decline(intent.person), soAlready = Refusal.NoSuchRequest)
@@ -334,6 +344,7 @@ class ReciteViewModel(
         val view = seen.view
         val was = currentState.live
         faces = seen.faces
+        subjects = seen.subjects
         if (this.view?.revision != view.revision) seenAt = clock.now()
         room.value = VoicesOfRoom(seen.voices, view.phase, view.reciter)
         numbers = view.numbers
@@ -351,8 +362,9 @@ class ReciteViewModel(
                 hourOf(view)
                 if (was?.phase != view.phase) ownMicrophoneIn(view, entered = was == null)
                 if (currentState.portion == null) launch { portion(view.portion) }
-                if (view.phase == Phase.Reciting) goesOn(view.place) else rests()
+                if (view.phase == Phase.Reciting) goesOn(view.place) else rests(view.place)
                 view.place?.let(::readPlace)
+                view.running?.questions.orEmpty().keys.forEach(::readPlace)
                 // Whoever left the stage, or a recitation that goes on, leaves nothing to be done about them.
                 if (view.phase == Phase.Reciting || view.stage.none { it.person == currentState.about?.person }) {
                     setState { copy(about = null) }
@@ -372,14 +384,22 @@ class ReciteViewModel(
      */
     private fun goesOn(place: Ayah?) {
         if (goesOnFrom.isKnown) followed = place
-        setState { copy(place = BreakPlace.Page) }
+        atHisPage()
+        // The next break begins with everything that was asked, also under a subject he did not look at in this one.
+        setState { copy(subject = null) }
         goesOnFrom.recites()?.let(::turnThePage)
     }
 
-    private fun rests() {
+    /** A break. [with]: the ayah it began with, or was at when he came in: the page turns to it, and to no other. */
+    private fun rests(with: Ayah?) {
+        if (currentState.live?.reciting != false) restsWith = with
         goesOnFrom.rests()
         press(null)
     }
+
+    /** The page he recites from is before him, as he left it: one that a question opened is closed. */
+    private fun atHisPage() =
+        setState { copy(place = BreakPlace.Page, mushaf = mushaf.copy(aside = null)) }
 
     private fun ended(view: LiveView) {
         out()
@@ -437,6 +457,7 @@ class ReciteViewModel(
             stage = view.onStage(faces),
             seats = view.numbers.stageSeats,
             requests = view.asking(faces, clock.now() - seenAt),
+            questions = view.asked(subjects, places),
             returning = returning,
         )
         setState { copy(page = RecitePage.OnAir(on)) }
@@ -643,6 +664,20 @@ class ReciteViewModel(
         if (currentState.live?.reciting == false) setState { copy(place = place) }
     }
 
+    /**
+     * An ayah of the questions (S6b): the listeners are shown it, and its page opens at it, also when it was shown
+     * already. It opens beside the page he recites from, which stays at the line where he stopped.
+     */
+    private fun answer(ayah: Ayah) {
+        val at = places[ayah] ?: return
+        if (currentState.live?.reciting != false) return
+        ask(PlaceAsk.ShowAyah(ayah)) {
+            loadAround(at.page)
+            val opened = Aside(at.key, at.page, nth = ++asides)
+            setState { copy(place = BreakPlace.Page, mushaf = mushaf.copy(aside = opened)) }
+        }
+    }
+
     private fun open(person: PersonId) {
         val on = currentState.live ?: return
         if (!on.reciting && on.stage.any { it.id == person && !it.isReciter }) {
@@ -714,8 +749,12 @@ class ReciteViewModel(
 
     /** The page on screen and the two beside it, so that a turn never shows an empty page. */
     private fun shownPage(page: Int) {
-        goesOnFrom.isAt(page)
+        if (currentState.mushaf.aside == null) goesOnFrom.isAt(page)
         press(null)
+        loadAround(page)
+    }
+
+    private fun loadAround(page: Int) {
         for (near in page - 1..page + 1) if (near in 1..MushafPage.COUNT) load(near)
         follow(BASMALA_PAGE)
     }
@@ -750,8 +789,10 @@ class ReciteViewModel(
     /** Where [ayah] is in the Mushaf, read once; and while he recites, the page turns to a place that moved. */
     private fun readPlace(ayah: Ayah) {
         if (ayah in places) return turnTo(ayah)
+        if (!reading.add(ayah)) return
         launch(twiceIsSafe = true) {
             val got = portions.placeOf(ayah)
+            reading.remove(ayah)
             // An address that names no ayah lights nothing: never one that was guessed.
             if (got is AppResult.Success) places[ayah] = got.value
             turnTo(ayah)
@@ -762,7 +803,9 @@ class ReciteViewModel(
     private fun turnTo(ayah: Ayah) {
         // While a press of his is on its way the live still says where he was: the page does not go back there.
         if (view?.place != ayah || followed == ayah || going.ayah != null) return
-        val page = places[ayah]?.page ?: return
+        // In a break what he shows is shown from where he is looking: only what it began with turns the page.
+        val moves = view?.phase == Phase.Reciting || ayah == restsWith
+        val page = places[ayah]?.page?.takeIf { moves } ?: return
         followed = ayah
         if (currentState.mushaf.opening == null) return openAt(page)
         goesOnFrom.shows(page)
@@ -780,12 +823,12 @@ class ReciteViewModel(
      * "a tap on another ayah shows that one" (the brief, 7.8). While nobody hears him a press moves nothing: the page
      * says so first.
      */
-    private fun tapped(ayah: Ayah?) {
+    private fun tapped(ayah: Ayah?, page: Int) {
         val on = currentState.live
         when {
             on == null || ayah == null || !on.takesPresses -> Unit
             on.reciting -> isAt(ayah)
-            else -> ask(PlaceAsk.ShowAyah(ayah))
+            else -> ask(PlaceAsk.ShowAyah(ayah)) { if (currentState.mushaf.aside == null) goesOnFrom.shows(page) }
         }
     }
 

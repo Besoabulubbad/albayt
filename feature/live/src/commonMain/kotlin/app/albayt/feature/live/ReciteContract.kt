@@ -3,11 +3,13 @@ package app.albayt.feature.live
 import app.albayt.core.common.Problem
 import app.albayt.core.domain.PlaceInMushaf
 import app.albayt.core.domain.PortionInMushaf
+import app.albayt.core.live.Ayah
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.LiveNumbers
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.Refusal
+import app.albayt.core.live.SubjectId
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.ReaderPage
@@ -83,6 +85,7 @@ val Heard.needsHim: Boolean
  * - [someoneCame]: a person has listened since the page opened, so that nobody is "now" and not "yet".
  * - [stage]: who is on the stage, himself first; [seats]: how many it holds. [requests]: who asks to join, the longest
  *   waiting first. They are answered in a break.
+ * - [questions]: what the listeners asked, by ayah and subject: how many, and never who.
  * - [returning]: this phone lost its connection to the live and is trying again; what is shown is as it last was.
  */
 data class RecitedLive(
@@ -100,6 +103,7 @@ data class RecitedLive(
     val stage: List<OnStage> = emptyList(),
     val seats: Int = LiveNumbers().stageSeats,
     val requests: List<JoinRequest> = emptyList(),
+    val questions: Questions = Questions(),
     val returning: Boolean = false,
 ) {
     /** Nobody can be accepted until somebody leaves the stage. */
@@ -117,8 +121,11 @@ data class RecitedLive(
 /** A person who asks to join the stage, by the name they chose (null for none), and how long they have waited. */
 data class JoinRequest(val id: PersonId, val name: String?, val picture: Int?, val minutes: Int)
 
-/** Where he is in a break: at the Mushaf's page (S4), or in the room with whoever is on the stage (S5). */
-enum class BreakPlace { Page, Room }
+/**
+ * Where he is in a break: at the Mushaf's page (S4), in the room with whoever is on the stage (S5), or at what was
+ * asked (S6).
+ */
+enum class BreakPlace { Page, Room, Questions }
 
 /** The person of the stage he has pressed. [removing]: removing them was pressed, and is asked once more. */
 data class AboutPerson(val person: PersonId, val removing: Boolean = false)
@@ -169,9 +176,17 @@ data class LiveMushaf(
     val surahNames: SurahNameFont? = null,
     /** A page to turn to: the place moved there. Null once it is turned to. */
     val turnTo: Int? = null,
+    /** The page an ayah of the questions opened in a break. Null where he is at the one he recites from. */
+    val aside: Aside? = null,
     /** The ayah he held his finger on while reciting, which has its two acts beside it (S3b). */
     val pressed: AyahKey? = null,
 )
+
+/**
+ * A page of the Mushaf that an ayah of the questions opened in a break (S6b), beside the one he recites from, which
+ * stays as he left it: [ayah], on [page]. [nth] tells it from the live's others, so that each opens anew at its ayah.
+ */
+data class Aside(val ayah: AyahKey, val page: Int, val nth: Int)
 
 /** What stands lit on the Mushaf page: the recited ayah, or in a break the one the listeners are shown. */
 internal data class LitAyah(val recited: AyahKey?, val shown: AyahKey?)
@@ -203,6 +218,7 @@ sealed interface ReciteSaid {
  * - [title] and [portion]: the live's title, and what it recites as it is in the Mushaf; null until each is read.
  * - [busy]: something he pressed is on its way to the service, and the same button takes no second press.
  * - [place]: where he is in a break; while he recites it is the page. [about]: the person whose acts are open.
+ * - [subject]: the one subject the questions are looked at under, or null for all.
  * - [onThisNetwork]: the voice server is on the house's own Wi-Fi, so that the phone's leave to reach its devices is
  *   needed before a live begins, as the microphone's is.
  */
@@ -216,9 +232,18 @@ data class ReciteUiState(
     val said: ReciteSaid? = null,
     val place: BreakPlace = BreakPlace.Page,
     val about: AboutPerson? = null,
+    val subject: SubjectId? = null,
     val onThisNetwork: Boolean = false,
 ) : UiState {
     val live: RecitedLive? get() = (page as? RecitePage.OnAir)?.live
+
+    /**
+     * S6b: the ayah of the questions that opened the page he looks at, while the listeners are shown it. Another that
+     * he presses there himself has no way back to the questions.
+     */
+    val answering: AskedAyah?
+        get() = live?.takeIf { place == BreakPlace.Page && !it.reciting && it.shown?.key == mushaf.aside?.ayah }
+            ?.let { on -> on.questions.ayahs.firstOrNull { it.place.key == on.shown?.key } }
 }
 
 sealed interface ReciteIntent : UiIntent {
@@ -280,6 +305,12 @@ sealed interface ReciteIntent : UiIntent {
     data object TakeDown : ReciteIntent
     data object AskRemove : ReciteIntent
     data object Remove : ReciteIntent
+
+    /** The questions under one subject, or under all. */
+    data class Under(val subject: SubjectId?) : ReciteIntent
+
+    /** An ayah of the questions is pressed, or the next of them: the listeners see it, and its page opens. */
+    data class Answer(val ayah: Ayah) : ReciteIntent
 
     /** His own microphone's control: it closes what is open and opens what he closed, or what a break finds closed. */
     data object Microphone : ReciteIntent

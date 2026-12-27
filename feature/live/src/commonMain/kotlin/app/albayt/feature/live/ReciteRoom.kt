@@ -45,6 +45,8 @@ import app.albayt.feature.live.resources.recite_mute_note
 import app.albayt.feature.live.resources.recite_no_requests
 import app.albayt.feature.live.resources.recite_no_requests_text
 import app.albayt.feature.live.resources.recite_place_page
+import app.albayt.feature.live.resources.recite_place_questions
+import app.albayt.feature.live.resources.recite_place_questions_none
 import app.albayt.feature.live.resources.recite_place_room
 import app.albayt.feature.live.resources.recite_remove
 import app.albayt.feature.live.resources.recite_remove_no
@@ -59,7 +61,7 @@ import app.albayt.feature.live.resources.recite_take_down_note
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The places of a break, over the foot's own row: the page, and the room with how many are on its stage. */
+/** The places of a break, over the foot's own row: the page, the room with how many are on its stage, the questions. */
 @Composable
 internal fun BreakPlaces(
     live: RecitedLive,
@@ -68,6 +70,7 @@ internal fun BreakPlaces(
     onIntent: (ReciteIntent) -> Unit,
 ) {
     val asks = live.requests.size
+    val questions = live.questions.count
     FootPlaces(
         places = listOf(
             FootPlace(stringResource(Res.string.recite_place_page), AppIcon.Quran),
@@ -79,6 +82,15 @@ internal fun BreakPlaces(
                     if (asks > 0) requestsSaid(asks, format) else null,
                 ).let(format::parts),
                 waits = asks > 0,
+            ),
+            FootPlace(
+                label = if (questions > 0) {
+                    stringResource(Res.string.recite_place_questions, format.number(questions))
+                } else {
+                    stringResource(Res.string.recite_place_questions_none)
+                },
+                icon = AppIcon.Ask,
+                state = if (questions > 0) questionsSaid(questions, format) else null,
             ),
         ),
         selected = place.ordinal,

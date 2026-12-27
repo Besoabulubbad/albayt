@@ -5,14 +5,17 @@ import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.domain.PlaceInMushaf
 import app.albayt.core.domain.PortionInMushaf
+import app.albayt.core.live.Ayah
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.Portion
 import app.albayt.core.live.Refusal
+import app.albayt.core.live.SubjectId
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.ReaderPage
+import app.albayt.core.realtime.Subject
 import app.albayt.core.testing.SnapshotCase
 import app.albayt.core.testing.SnapshotScreen
 import app.albayt.core.ui.ScreenState
@@ -95,6 +98,14 @@ internal val reciteSnapshots = listOf(
     SnapshotCase("recite_roomAlone") { Room(inTheRoom().copy(stage = listOf(ahmad), requests = emptyList())) },
     SnapshotCase("recite_roomPerson", fullMatrix = true) { Room(inTheRoom(), AboutPerson(PersonId("sara"))) },
     SnapshotCase("recite_roomRemove") { Room(inTheRoom(), AboutPerson(PersonId("sara"), removing = true)) },
+    // S6: the questions by ayah, one subject alone, and none; S6b: an ayah of them on the page with its card.
+    SnapshotCase("recite_questions", fullMatrix = true, screen = SnapshotScreen.Page) { Asked() },
+    SnapshotCase("recite_questionsUnder") { Asked(SubjectId("reading")) },
+    SnapshotCase("recite_questionsNone") { Asked(live = inTheRoom()) },
+    SnapshotCase("recite_answering", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Asked(place = BreakPlace.Page)
+    },
+    SnapshotCase("recite_endWithQuestions") { Live(withQuestions(), sheet = LeavingSheet.End) },
     SnapshotCase("recite_breakWaits") { Live(inTheRoom()) },
     SnapshotCase("recite_breakNoAyah") { Live(aBreak().copy(shown = null)) },
     SnapshotCase("recite_breakSoundFailed") { Live(aBreak().copy(heard = Heard.Failed(Problem.of(Cause.Lost)))) },
@@ -168,6 +179,35 @@ internal fun inTheRoom() = aBreak().copy(
     ),
 )
 
+internal val words = Subject(SubjectId("words"), "شرح كلمات")
+private val meaning = Subject(SubjectId("meaning"), "تأويل")
+private val related = Subject(SubjectId("related"), "آيات متصلة")
+private val reading = Subject(SubjectId("reading"), "التلاوة")
+
+private fun asked(ayah: Int, shown: Boolean, vararg counts: Pair<Subject, Int>) =
+    AskedAyah(Ayah(2, ayah), place(ayah), counts.map { (subject, count) -> SubjectCount(subject, count) }, shown)
+
+/** The board's own numbers: thirty-four asked about three ayahs, and the first of them is shown. */
+internal fun withQuestions() = inTheRoom().copy(
+    heard = Heard.InBreak,
+    shown = place(143),
+    questions = Questions(
+        ayahs = listOf(
+            asked(143, true, words to 9, meaning to 8, related to 3, reading to 1),
+            asked(145, false, words to 5, meaning to 2, related to 1),
+            asked(144, false, meaning to 3, reading to 2),
+        ),
+        subjects = listOf(words to 14, meaning to 13, related to 4, reading to 3)
+            .map { (subject, count) -> SubjectCount(subject, count) },
+    ),
+)
+
+/** S6b: the ayah that is shown was pressed in the questions, and its page opened beside the one he recites from. */
+internal fun ReciteUiState.openedByAQuestion(nth: Int = 1) = copy(
+    place = BreakPlace.Page,
+    mushaf = mushaf.copy(aside = live?.shown?.let { Aside(it.key, it.page, nth) }),
+)
+
 /** All nine, and a request that has to wait; one of them has chosen no name. */
 internal fun aFullRoom() = inTheRoom().copy(
     stage = inTheRoom().stage + listOf(
@@ -233,6 +273,22 @@ private fun Room(live: RecitedLive, about: AboutPerson? = null) = Recite(
         about = about,
     ),
     voices = RoomVoices(setOf(PersonId("sara"))) { if (it.value == "sara") 0.7f else 0f },
+)
+
+@Composable
+private fun Asked(
+    subject: SubjectId? = null,
+    live: RecitedLive = withQuestions(),
+    place: BreakPlace = BreakPlace.Questions,
+) = Recite(
+    ReciteUiState(
+        title = "تلاوة الصباح والمساء",
+        portion = hizb3,
+        page = RecitePage.OnAir(live),
+        mushaf = mushafOf(ScreenState.Content(LiveSamples.page22)),
+        place = place,
+        subject = subject,
+    ).let { if (place == BreakPlace.Page) it.openedByAQuestion() else it },
 )
 
 @Composable

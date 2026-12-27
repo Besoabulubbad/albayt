@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -39,6 +40,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.albayt.core.designsystem.AppTheme
@@ -253,7 +255,8 @@ class OwnMicrophone(
  *   nothing over it moves or is covered.
  * - **[notice]** stands over both, in the foot's own room: what the reciter must know, and may have to answer.
  * - **From large text (150%)** the button is in the middle and the words go under it, whole.
- * - **[short]:** on a short screen the caption is not drawn, and the pause is as small as the play.
+ * - **[short]:** on a short screen the caption is not drawn, and the pause is as small as the play. Such a screen is
+ *   mostly a wide one: at large text too the words stay at the button's sides, where they are whole there.
  *
  * A button that is off ([enabled] false: its press is on its way) keeps its look and says that it cannot be pressed.
  */
@@ -289,12 +292,15 @@ fun ReciterFoot(
                     BigButton(act, label, onAct, enabled, small = short || act == ReciterAct.Play)
                 }
             }
-            if (LocalDensity.current.fontScale >= TextScales.large) {
-                button()
-                Said(label, words)
-                Microphone(microphone)
-            } else {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+            val large = LocalDensity.current.fontScale >= TextScales.large
+            when {
+                large && short -> AtItsSidesOrUnder({ Microphone(microphone) }, button, { Said(label, words) })
+                large -> {
+                    button()
+                    Said(label, words)
+                    Microphone(microphone)
+                }
+                else -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.weight(1f), Alignment.Center) { Microphone(microphone) }
                     button()
                     Box(Modifier.weight(1f), Alignment.Center) { Said(label, words) }
@@ -369,6 +375,43 @@ fun UnheardFoot(
             both.forEach { it(Modifier.fillMaxWidth()) }
         } else if (both.isNotEmpty()) {
             Row(horizontalArrangement = Arrangement.spacedBy(Space.s8)) { both.forEach { it(Modifier.weight(1f)) } }
+        }
+    }
+}
+
+/**
+ * [button] in the middle with [before] and [after] at its sides, as long as each is whole in one line there; or else
+ * [after] under it, and [before] under that.
+ */
+@Composable
+private fun AtItsSidesOrUnder(
+    before: @Composable () -> Unit,
+    button: @Composable () -> Unit,
+    after: @Composable () -> Unit,
+) = Layout(listOf(before, button, after), Modifier.fillMaxWidth()) { (befores, buttons, afters), constraints ->
+    val width = constraints.maxWidth
+    val round = buttons.single().measure(Constraints())
+    val side = (width - round.width) / 2
+    val fit = (befores + afters).all { it.maxIntrinsicWidth(Constraints.Infinity) <= side }
+    val room = Constraints(maxWidth = if (fit) side else width)
+    val first = befores.single().measure(room)
+    val last = afters.single().measure(room)
+    if (fit) {
+        val height = maxOf(round.height, first.height, last.height)
+        layout(width, height) {
+            first.placeRelative((side - first.width) / 2, (height - first.height) / 2)
+            round.placeRelative(side, (height - round.height) / 2)
+            last.placeRelative(width - side + (side - last.width) / 2, (height - last.height) / 2)
+        }
+    } else {
+        val column = listOf(round, last, first)
+        val gap = Space.s8.roundToPx()
+        layout(width, column.sumOf { it.height } + gap * (column.size - 1)) {
+            var top = 0
+            column.forEach {
+                it.placeRelative((width - it.width) / 2, top)
+                top += it.height + gap
+            }
         }
     }
 }

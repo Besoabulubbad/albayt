@@ -21,6 +21,15 @@ import app.albayt.feature.live.resources.recite_minutes_many
 import app.albayt.feature.live.resources.recite_minutes_one
 import app.albayt.feature.live.resources.recite_minutes_two
 import app.albayt.feature.live.resources.recite_minutes_zero
+import app.albayt.feature.live.resources.recite_on_ayahs_few
+import app.albayt.feature.live.resources.recite_on_ayahs_many
+import app.albayt.feature.live.resources.recite_on_ayahs_one
+import app.albayt.feature.live.resources.recite_on_ayahs_two
+import app.albayt.feature.live.resources.recite_questions_few
+import app.albayt.feature.live.resources.recite_questions_many
+import app.albayt.feature.live.resources.recite_questions_one
+import app.albayt.feature.live.resources.recite_questions_other
+import app.albayt.feature.live.resources.recite_questions_two
 import app.albayt.feature.live.resources.recite_surah
 import app.albayt.feature.live.resources.recite_waited_few
 import app.albayt.feature.live.resources.recite_waited_many
@@ -97,6 +106,16 @@ internal fun requestsSaid(count: Int, format: AppFormatter): String = pluralStri
 internal fun nameOf(request: JoinRequest): String =
     request.name?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.live_person_unnamed)
 
+/** «٣٤ سؤالًا», as a screen reader hears it. */
+@Composable
+internal fun questionsSaid(count: Int, format: AppFormatter): String =
+    pluralString(QUESTIONS, count, format.number(count))
+
+/** «٣٤ على ٣ آيات» (S7). */
+@Composable
+internal fun onAyahsWords(questions: Questions, format: AppFormatter): String =
+    pluralString(ON_AYAHS, questions.ayahs.size, format.number(questions.count), format.number(questions.ayahs.size))
+
 private val WAITED = Plural(
     zero = Res.string.recite_waited_zero,
     one = Res.string.recite_waited_one,
@@ -113,4 +132,22 @@ private val ASKING = Plural(
     few = Res.string.recite_asking_few,
     many = Res.string.recite_asking_many,
     other = Res.string.recite_asking_many,
+)
+
+private val QUESTIONS = Plural(
+    zero = Res.string.recite_questions_many,
+    one = Res.string.recite_questions_one,
+    two = Res.string.recite_questions_two,
+    few = Res.string.recite_questions_few,
+    many = Res.string.recite_questions_many,
+    other = Res.string.recite_questions_other,
+)
+
+private val ON_AYAHS = Plural(
+    zero = Res.string.recite_on_ayahs_many,
+    one = Res.string.recite_on_ayahs_one,
+    two = Res.string.recite_on_ayahs_two,
+    few = Res.string.recite_on_ayahs_few,
+    many = Res.string.recite_on_ayahs_many,
+    other = Res.string.recite_on_ayahs_many,
 )
