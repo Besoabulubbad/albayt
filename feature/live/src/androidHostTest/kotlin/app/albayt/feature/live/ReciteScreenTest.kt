@@ -68,6 +68,7 @@ class ReciteScreenTest {
 
     private var state by mutableStateOf(ReciteUiState())
     private var leaves by mutableStateOf(PhoneLeaves(PhoneLeave.Allowed))
+    private var before by mutableStateOf<Float?>(null)
 
     private fun show(first: ReciteUiState, textScale: Float = 1f) {
         state = first
@@ -79,6 +80,7 @@ class ReciteScreenTest {
                         leaves,
                         PhoneAsks({ phoneAsked += "microphone" }, { phoneAsked += "network" }),
                         { asked += it },
+                        before = { before },
                         still = true,
                     )
                 }
@@ -127,7 +129,7 @@ class ReciteScreenTest {
         see("يسمعك من في البث حين يكون ميكروفونك مفتوحًا ، ولا نسجّل شيئًا.", "لا يبدأ البث دون الميكروفون.")
         see("تبدأ من", "البقرة ١٤٢", "يراها المستمعون حين تبدأ ، وتنتقل منها بضغطة على آية.")
         isOff(BEGIN)
-        // What would need the tracking or people in the live is not drawn, and neither is a level nobody gives.
+        // What would need the tracking or people in the live is not drawn, and neither is a level before his leave.
         gone("تتبّع الآية", "المشرفون", "تكلّم لترى المستوى", "شبكة Wi-Fi هذه")
         press("اسمح")
         assertEquals(listOf("microphone"), phoneAsked)
@@ -146,6 +148,20 @@ class ReciteScreenTest {
         press(BEGIN)
         press("رجوع")
         assertEquals(listOf(ReciteIntent.Begin, ReciteIntent.Back), asked)
+    }
+
+    @Test
+    fun the_check_shows_his_microphones_level_and_says_that_nothing_is_sent_yet() {
+        before = 0f
+        show(ReciteUiState(TITLE, hizb3, RecitePage.Check()))
+        see("تكلّم لترى المستوى ، ولا يُرسل شيء بعد.")
+        gone("مسموح به ، ويُفتح حين تبدأ.")
+        compose.onNode(hasText(BEGIN) and button).assertIsEnabled()
+        // Something else has the microphone now: the row says what is so, and he may begin all the same.
+        before = null
+        compose.waitForIdle()
+        see("مسموح به ، ويُفتح حين تبدأ.")
+        compose.onNode(hasText(BEGIN) and button).assertIsEnabled()
     }
 
     /** The owner's first live began without it, and nobody heard him for 85 seconds. */
@@ -203,6 +219,34 @@ class ReciteScreenTest {
         press("أوقف للاستراحة")
         press("أنهِ البث")
         assertEquals(listOf(ReciteIntent.StartBreak, ReciteIntent.AskEnd), asked)
+    }
+
+    @Test
+    fun nobody_listening_is_said_in_words_and_not_as_somebody_hearing_him() {
+        show(live(reciting().copy(listeners = 0, heardNow = true)))
+        see("لا أحد يستمع بعد", "صوتك يصل إلى البث الآن.")
+        gone("يسمعك المستمعون الآن.")
+        state = live(reciting().copy(listeners = 1, someoneCame = true, heardNow = true))
+        compose.waitForIdle()
+        see("واحد يستمع", "يسمعك المستمعون الآن.")
+        state = live(reciting().copy(listeners = 0, someoneCame = true))
+        compose.waitForIdle()
+        see("لا أحد يستمع الآن")
+        gone("لا أحد يستمع بعد")
+        state = live(aBreak().copy(listeners = 0, heard = Heard.Yes))
+        compose.waitForIdle()
+        see("ميكروفونك مفتوح ، وصوتك يصل إلى البث.")
+    }
+
+    @Test
+    fun a_long_silence_is_one_quiet_line_and_takes_nothing_from_him() {
+        show(live(reciting().copy(silent = true)))
+        see("لا يصل صوت من ميكروفونك.", "أغلق الميكروفون", "أوقف للاستراحة")
+        gone("لا يسمعك أحد", "الميكروفونات مغلقة أثناء التلاوة")
+        // What he did himself is said before it.
+        state = live(reciting(Heard.ClosedByHim).copy(silent = true))
+        compose.waitForIdle()
+        gone("لا يصل صوت من ميكروفونك.")
     }
 
     @Test

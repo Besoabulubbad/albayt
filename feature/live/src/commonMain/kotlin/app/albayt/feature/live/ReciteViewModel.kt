@@ -42,6 +42,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onCompletion
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
@@ -92,6 +94,15 @@ class ReciteViewModel(
 
     /** How loud his own voice is as it is sent, from 0 to 1, for his microphone to fill with: drawn, never kept. */
     val loudness: Flow<Float> = sound.levels.map { aboveTheRoom(it.own) }.distinctUntilChanged()
+        .onEach { silence.sounds(it > 0f) }
+        .onCompletion { silence.sounds(null) }
+
+    /**
+     * How loud his microphone is in the check, before anything is sent; null where it cannot be drawn. The phone's
+     * microphone is open while this is collected: the page does so while the check is in front of him.
+     */
+    val microphoneBefore: Flow<Float?> =
+        sound.microphoneBefore.map { level -> level?.let(::aboveTheRoom) }.distinctUntilChanged()
 
     private var numbers = LiveNumbers()
     private var entering: Job? = null
@@ -123,6 +134,8 @@ class ReciteViewModel(
     private var tellAgainAt: Instant? = null
     private var telling: Job? = null
     private val beingHeard = BeingHeard({ launch(work = it) }, ::redraw, ::sendEffect)
+    private val silence = Silence({ launch(work = it) }, ::redraw)
+    private var someoneCame = false
     private val going = GoingTo(live, lives, { launch(work = it) }, ::redraw) { say(ReciteSaid.NotDone(it)) }
     private var opening: MicrophoneOpening? = null
     private var microphone: Job? = null
@@ -327,6 +340,7 @@ class ReciteViewModel(
         microphoneAsked = false
         going.over()
         beingHeard.now(Heard.InBreak, reciting = false)
+        silence.recites(false)
         sound.leave()
     }
 
@@ -349,6 +363,8 @@ class ReciteViewModel(
         val reciting = view.phase == Phase.Reciting
         val heard = heardNow(view)
         beingHeard.now(heard, reciting)
+        silence.recites(reciting && heard == Heard.Yes)
+        someoneCame = someoneCame || view.listeners > 0
         going.isAt(view.place)
         val on = RecitedLive(
             phase = view.phase,
@@ -360,6 +376,8 @@ class ReciteViewModel(
             going = going.ayah?.takeIf { reciting }?.let { AyahKey(it.surah, it.ayah) },
             unheard = beingHeard.unheard,
             heardNow = beingHeard.heardNow,
+            silent = silence.noticed,
+            someoneCame = someoneCame,
             returning = returning,
         )
         setState { copy(page = RecitePage.OnAir(on)) }

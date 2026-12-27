@@ -107,6 +107,14 @@ interface LiveSound {
     val levels: Flow<SoundLevels>
 
     /**
+     * How loud this phone's microphone is **before the live,** from 0 to 1 and eased for the eye: what his check draws,
+     * so that he sees that it hears him. Nothing is sent and nothing is kept. The microphone is open only while this
+     * is collected and only while the phone is in no live's sound: the check collects it while it is in front. Null
+     * where there is nothing to draw (the phone does not allow it, or something else has the microphone).
+     */
+    val microphoneBefore: Flow<Float?>
+
+    /**
      * The phone is in [live]: its sound is joined, if this build has one. It returns once the phone is in the sound,
      * or once [state] says why it is not; the sound is then followed until [leave], also after whoever asked is
      * gone. Whatever else the app plays is stopped. Asked again it joins anew, which is how a failure, a stop and
@@ -139,6 +147,7 @@ object NoLiveSound : LiveSound {
     override val state: StateFlow<SoundState> = MutableStateFlow(SoundState.NotBuilt)
     override val onThisNetwork: Boolean = false
     override val levels: Flow<SoundLevels> = flowOf(SoundLevels())
+    override val microphoneBefore: Flow<Float?> = flowOf(null)
     override suspend fun join(live: LiveId) = Unit
     override fun leave() = Unit
 

@@ -115,7 +115,7 @@ internal abstract class ReciterPageCheck : PageCheck() {
         val said: ReciteSaid? = null,
     ) {
         override fun toString() = "${live.phase}, ${live.heard}, unheard ${live.unheard}, " +
-            "returning ${live.returning}, $microphone, $busy, $said"
+            "returning ${live.returning}, ${live.listeners} listen, silent ${live.silent}, $microphone, $busy, $said"
     }
 
     private companion object {
@@ -144,6 +144,10 @@ internal abstract class ReciterPageCheck : PageCheck() {
             unheard.forEach { heard -> listOf(false, true).forEach { add(Moment(live(heard).copy(unheard = it))) } }
             add(Moment(live(Heard.PhoneRefuses).copy(unheard = true), PhoneLeave.Refused))
             add(Moment(live(Heard.Yes).copy(place = PLACE, listeners = 1_420, onAirFor = 72.minutes)))
+            // Who listens, from nobody yet to nobody any more; and a silence that lasts.
+            add(Moment(live(Heard.Yes).copy(place = PLACE, listeners = 1, someoneCame = true)))
+            add(Moment(live(Heard.Yes).copy(place = PLACE, someoneCame = true)))
+            add(Moment(live(Heard.Yes).copy(place = PLACE, silent = true)))
             add(Moment(live(Heard.Yes).copy(place = PLACE), busy = true))
             add(Moment(live(Heard.Yes).copy(place = PLACE), said = ReciteSaid.WillShow(PLACE)))
             add(Moment(live(Heard.Cut).copy(place = PLACE, returning = true)))

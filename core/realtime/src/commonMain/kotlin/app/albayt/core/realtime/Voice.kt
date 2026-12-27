@@ -126,6 +126,19 @@ interface Voice {
     val levels: Flow<Map<VoiceName, Float>>
 
     /**
+     * How loud this phone's microphone is **before any room**, from 0 to 1 and as often as [levels]: what a check
+     * draws for a person who is about to speak, so that they see that it hears them.
+     *
+     * - **Nothing is sent and nothing is kept.** The sound is measured on the phone and dropped as it is measured.
+     * - **The microphone is open only while this is collected,** and the phone shows its person that it is. It opens
+     *   in no room and while none is being joined; a joining that begins closes it, and a room's own microphone
+     *   opens only once it is let go.
+     * - **Null where there is nothing to draw:** the person does not let the app use the microphone, something else
+     *   has it, or this build has no voice. It never fails.
+     */
+    val microphoneBeforeARoom: Flow<Float?> get() = flowOf(null)
+
+    /**
      * Joins the room [pass] is for, leaving any other first. Done once the phone is in the room; the sound follows
      * by itself. The pass is shown to the voice server and to nothing else, and is never written anywhere.
      */

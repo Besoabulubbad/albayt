@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<title>The main page's pictures</title>
+<style>
+@font-face { font-family: Plex; font-weight: 400; src: url(../../core/designsystem/src/commonMain/composeResources/font/ibm_plex_sans_arabic_regular.ttf); }
+@font-face { font-family: Plex; font-weight: 500; src: url(../../core/designsystem/src/commonMain/composeResources/font/ibm_plex_sans_arabic_medium.ttf); }
+/* The colours are design/v10/tokens.json's, by their names there. */
+:root { --ink: #0B0B0C; --white: #FFFFFF; --off: #F2F2F0; --muted: #5F5F5C; --mutedDark: #A0A09C; --accent: #F2B705; --lit: #FFD43B; --tint: #FCEFC2; --tintDark: #3A3110; --surfaceDark: #1A1A1C; --line: #E2E2DF; --lineDark: #2A2A2C; --paper: #F7F4EC; }
+* { box-sizing: border-box; margin: 0; }
+html, body { background: transparent; }
+body { font-family: Plex; font-weight: 400; -webkit-font-smoothing: antialiased; }
+.panel { position: relative; width: 1280px; overflow: hidden; border-radius: 32px; }
+.panel[hidden] { display: none; }
+.phone { position: absolute; border-radius: 34px; overflow: hidden; box-shadow: 0 0 0 7px #161617, 0 0 0 8px #3b3b3d, 0 28px 60px #0007; background: #000; }
+.phone img { display: block; width: 100%; }
+h2 { font-weight: 500; letter-spacing: 0; }
+.en { direction: ltr; unicode-bidi: isolate; display: block; }
+
+/* 1. The house: the lit door, open on the Mushaf. */
+#hero { height: 700px; background: var(--ink); color: var(--off); }
+#hero svg { position: absolute; inset: 0; }
+#hero .moon { position: absolute; left: 700px; top: 34px; width: 200px; height: 200px; overflow: hidden; -webkit-mask: radial-gradient(circle, #000 48%, transparent 60%); }
+#hero .moon img { position: absolute; }
+#hero .phone { left: 251px; top: 128px; width: 218px; box-shadow: 0 0 0 7px #161617, 0 0 60px 6px #7a5b0066; }
+#hero .words { position: absolute; right: 92px; top: 262px; text-align: right; }
+#hero .name { font-size: 170px; line-height: 1; }
+#hero .say { font-size: 36px; margin-top: 40px; }
+#hero .en { font-size: 21px; margin-top: 12px; color: var(--mutedDark); }
+
+/* 2 to 4. A place of the house: its name and a line on the right, its screens on the left. */
+.place { height: 640px; }
+.place .words { position: absolute; right: 72px; top: 92px; width: 372px; text-align: right; }
+.place h2 { font-size: 92px; line-height: 1.15; }
+.place p { font-size: 28px; line-height: 1.62; margin-top: 18px; }
+.place .en { font-size: 19px; line-height: 1.5; margin-top: 18px; text-align: right; opacity: .72; }
+.place .phone { width: 238px; }
+.place .a { left: 40px; top: 118px; } .place .b { left: 302px; top: 52px; } .place .c { left: 564px; top: 160px; }
+.pill { position: absolute; font-size: 19px; line-height: 1; padding: 11px 18px 13px; border-radius: 99px; background: var(--ink); color: var(--off); display: flex; gap: 10px; align-items: center; }
+.pill::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--lit); }
+#quran { background: var(--paper); color: var(--ink); }
+#dhikr { background: var(--accent); color: var(--ink); }
+#dhikr .phone { box-shadow: 0 0 0 7px #161617, 0 24px 50px #5a430055; }
+#dhikr .en { opacity: .8; }
+#moon { background: var(--ink); color: var(--off); }
+#moon .phone { box-shadow: 0 0 0 7px #232325, 0 0 0 8px #3b3b3d; }
+
+/* 5. What it is for the community. */
+#people { padding: 72px 72px 64px; background: var(--off); color: var(--ink); }
+#people h2 { font-size: 58px; line-height: 1.2; }
+#people .lead { font-size: 26px; margin-top: 10px; color: var(--muted); }
+#people .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; margin-top: 44px; }
+#people .tile { background: var(--white); border-radius: 24px; padding: 28px 28px 26px; min-height: 196px; }
+#people .tile b { display: block; font-weight: 500; font-size: 32px; }
+#people .tile span { display: block; font-size: 21px; line-height: 1.6; margin-top: 8px; color: var(--muted); }
+#people .tile.lit { background: var(--accent); } #people .tile.lit span { color: #3d2e00; }
+#people.dark { background: var(--surfaceDark); color: var(--off); }
+#people.dark .lead { color: var(--mutedDark); }
+#people.dark .tile { background: #242426; } #people.dark .tile span { color: var(--mutedDark); }
+#people.dark .tile.lit { background: var(--lit); color: var(--ink); } #people.dark .tile.lit span { color: #3d2e00; }
+
+/* 6. Accuracy is the product. */
+#proof { background: var(--ink); color: var(--off); padding: 68px 72px 60px; }
+#proof h2 { font-size: 52px; line-height: 1.25; }
+#proof .lead { font-size: 24px; color: var(--mutedDark); margin-top: 8px; }
+#proof .row { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 46px; }
+#proof .row div { padding: 0 26px; border-right: 1px solid #3b3b3d; }
+#proof .row div:first-child { border: 0; padding-right: 0; }
+#proof .row b { display: block; font-weight: 500; font-size: 74px; line-height: 1.1; color: var(--lit); }
+#proof .row span { display: block; font-size: 21px; line-height: 1.6; margin-top: 10px; color: var(--off); }
+
+/* 7. Where it stands: a dot for each piece of the plan's maps. The numbers are in the page below, in one place. */
+#path { background: var(--off); color: var(--ink); padding: 64px 72px 56px; }
+#path h2 { font-size: 52px; line-height: 1.25; }
+#path .lead { font-size: 24px; color: var(--muted); margin-top: 8px; }
+#path .rows { margin-top: 38px; }
+#path .rows > div { display: grid; grid-template-columns: 384px 1fr 130px; align-items: center; min-height: 74px; border-top: 1px solid var(--line); }
+#path b { font-weight: 500; font-size: 29px; }
+#path .dots { display: flex; gap: 10px; }
+#path i { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #c9c9c5; }
+#path i.done { background: var(--accent); border-color: var(--accent); }
+#path i.now { border-color: var(--accent); background: linear-gradient(to top, var(--accent) 50%, transparent 50%); }
+#path .count { font-size: 24px; text-align: left; color: var(--muted); }
+#path .key { display: flex; gap: 34px; margin-top: 30px; font-size: 21px; color: var(--muted); }
+#path .key span { display: flex; gap: 12px; align-items: center; } #path .key i { width: 18px; height: 18px; }
+#path.dark { background: var(--surfaceDark); color: var(--off); } #path.dark .lead, #path.dark .count, #path.dark .key { color: var(--mutedDark); }
+#path.dark .rows > div { border-color: #38383b; } #path.dark i { border-color: #5a5a5d; }
+#path.dark i.done { background: var(--lit); border-color: var(--lit); } #path.dark i.now { border-color: var(--lit); background: linear-gradient(to top, var(--lit) 50%, transparent 50%); }
+</style>
+<body>
+<section class="panel" id="hero">
+  <svg viewBox="0 0 1280 700" fill="none">
+    <defs><radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="360" cy="430" r="430"><stop offset="0" stop-color="#FFD43B" stop-opacity=".38"/><stop offset=".55" stop-color="#FFD43B" stop-opacity=".12"/><stop offset="1" stop-color="#FFD43B" stop-opacity="0"/></radialGradient></defs>
+    <rect width="1280" height="700" fill="url(#glow)"/>
+    <path d="M202 632 V262 A158 158 0 0 1 518 262 V632 Z" fill="#FFD43B"/>
+    <path d="M118 632 V282 A242 242 0 0 1 602 282 V632" stroke="#F2F2F0" stroke-width="44" stroke-linecap="round"/>
+    <path d="M64 632 H1216" stroke="#F2F2F0" stroke-width="44" stroke-linecap="round"/>
+  </svg>
+  <div class="moon"><img src="../../feature/moon/screenshots/androidHostTest/moon_ar_dark_f100_w390.png" style="width:350px;left:-75px;top:-54px"></div>
+  <div class="phone"><img src="../../docs/screenshots/mushaf.png"></div>
+  <div class="words"><div class="name">البيت</div><div class="say">القرآن والذكر ، في بيت هادئ</div><span class="en">The Quran and its remembrance, in a quiet house</span></div>
+</section>
+
+<section class="panel place" id="quran">
+  <div class="phone a"><img src="../../docs/screenshots/search.png"></div>
+  <div class="phone b"><img src="../../docs/screenshots/ayah.png"></div>
+  <div class="phone c"><img src="../../docs/screenshots/index.png"></div>
+  <div class="words"><h2>قُرآن</h2><p>صفحة المصحف كما طُبعت ، وبحث في القرآن كله ، وتلاوة تُضاء معها الآية.</p><span class="en">The printed page. A search over the whole Quran. A recitation that lights the ayah as it is read.</span></div>
+</section>
+
+<section class="panel place" id="dhikr">
+  <div class="phone a"><img src="../../feature/live/screenshots/androidHostTest/recite_heardNow_ar_light_f100_w390.png"></div>
+  <div class="phone b"><img src="../../feature/live/screenshots/androidHostTest/live_voiceLoud_ar_dark_f100_w390.png"></div>
+  <div class="phone c"><img src="../../feature/dhikr/screenshots/androidHostTest/radio_onAir_ar_light_f100_w390.png"></div>
+  <div class="pill" style="left:44px;top:58px">البث المباشر ، قيد البناء</div>
+  <div class="words"><h2>ذِكر</h2><p>إذاعة يسمع فيها الجميع اللحظة نفسها ، وبث مباشر يتلو فيه قارئ ويتابعه الناس آية آية.</p><span class="en">A radio where everyone hears the same moment, and a live room: one recites, the rest follow ayah by ayah.</span></div>
+</section>
+
+<section class="panel place" id="moon">
+  <div class="phone a"><img src="../../feature/moon/screenshots/androidHostTest/moonSun_ar_dark_f100_w390.png"></div>
+  <div class="phone b"><img src="../../feature/moon/screenshots/androidHostTest/moon_ar_dark_f100_w390.png"></div>
+  <div class="phone c"><img src="../../feature/moon/screenshots/androidHostTest/moonMonth_ar_dark_f100_w390.png"></div>
+  <div class="words"><h2>القمر</h2><p>قمر الليلة ، وليلته من الشهر ، وطلوعه وغروبه ، يحسبها هاتفك بلا اتصال.</p><span class="en">Tonight’s moon, its night of the month, its rise and set, worked out on your phone with no connection.</span></div>
+</section>
+
+<section class="panel" id="people">
+  <h2>بيت غير ربحي ، مفتوح للجميع</h2><div class="lead">ما يَعِد به كل من يدخله</div>
+  <div class="tiles">
+    <div class="tile lit"><b>القرآن وحده</b><span>مصدر البيت الوحيد ، بلفظه وشكله المطبوع ، ولا تُقطع منه آية.</span></div>
+    <div class="tile"><b>بلا إعلانات</b><span>ولا شيء يُباع فيه.</span></div>
+    <div class="tile"><b>بلا حساب</b><span>للقراءة والبحث والاستماع والإذاعة.</span></div>
+    <div class="tile"><b>بلا نقاط ولا سلاسل</b><span>لا يعدّ عليك ، ولا يلومك إن غبت.</span></div>
+    <div class="tile"><b>ما تقرؤه لك وحدك</b><span>لا نعدّه ، وعلاماتك وملاحظاتك تبقى على هاتفك.</span></div>
+    <div class="tile"><b>شيفرته منشورة</b><span>يقرؤها من شاء ، ويتحقق أن التطبيق يفعل ما يقول.</span></div>
+  </div>
+</section>
+
+<section class="panel" id="proof">
+  <h2>الدقة قبل كل شيء</h2><div class="lead">يُفحص البيت على القرآن كله ، لا على عيّنة منه</div>
+  <div class="row">
+    <div><b>٦٬٢٣٦</b><span>آية يُثبَت عليها البحث كله قبل أي تغيير فيه</span></div>
+    <div><b>٦٠٤</b><span>صفحات يُفحص رسمها كلها قبل كل إصدار</span></div>
+    <div><b>١٬٦٤٢</b><span>جذرًا ، يجد كلٌّ منها كلماته كلها ولا شيء سواها</span></div>
+    <div><b>+١٠٬٠٠٠</b><span>فحص آلي ينجح كله ، أو لا يخرج الإصدار</span></div>
+  </div>
+</section>
+
+<section class="panel" id="path">
+  <h2>أين وصلنا</h2><div class="lead">كل نقطة قطعة من الخطة. الإصدار ٠٫٢٠٫٠ ، ٢٧ ديسمبر ٢٠٢٦</div>
+  <div class="rows">
+    <div><b>القمر</b><span class="dots" data-of="8" data-done="8"></span><span class="count"></span></div>
+    <div><b>المصحف والبحث والاستماع</b><span class="dots" data-of="15" data-done="12"></span><span class="count"></span></div>
+    <div><b>الإذاعة</b><span class="dots" data-of="14" data-done="11"></span><span class="count"></span></div>
+    <div><b>المرجعيات والدراسة</b><span class="dots" data-of="11" data-done="3" data-now="1"></span><span class="count"></span></div>
+    <div><b>البث المباشر</b><span class="dots" data-of="18" data-done="8" data-now="3"></span><span class="count"></span></div>
+  </div>
+  <div class="key"><span><i class="done"></i>تمّ</span><span><i class="now"></i>يُبنى الآن</span><span><i></i>باقٍ</span></div>
+</section>
+<script>
+const arabic = n => String(n).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[d]);
+for (const row of document.querySelectorAll('.dots')) {
+  const { of, done, now = 0 } = row.dataset;
+  for (let k = 0; k < of; k++) row.append(Object.assign(document.createElement('i'), { className: k < done ? 'done' : k < +done + +now ? 'now' : '' }));
+  row.nextElementSibling.textContent = `${arabic(done)} من ${arabic(of)}`;
+}
+</script>
+</body>
+</html>
