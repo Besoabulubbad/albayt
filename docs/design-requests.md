@@ -110,6 +110,19 @@ H4 and H4b are built (24 December 2026). The board gives one evening in one city
 
 The final package left three choices to the owner. The owner handed them to engineering on 23 December ("you decide"). Each takes the designer's own default.
 
+- **The service's orders to the voice server, and the program on the Mac** (no frame; engineering, 27 December 2026, to ADR 0059, which leaves these to engineering; `docs/specs/realtime.md`, "The service's orders to the voice server"). No screen is changed by them. Decided, not asked:
+  - **The numbers:** an order is answered within 5 seconds or has failed, and is refused by the program when it is older than 4; the program says that it is there every 30 seconds and counts as gone after 75; its sign-in is good for half an hour; an order nobody reads is deleted within a minute or two.
+  - **Nothing of an order is kept:** it is deleted as soon as its answer is read.
+  - **An order that opens something and gets no answer is undone:** a leave given is taken back, a room made is closed.
+  - **"It says it is alive" goes to a function,** with the program's word, so that its sign-in in the database can do two things and no third.
+  - **A removed person's tokens are refused fifty seconds ahead** of the removal.
+  - **The Mac is held awake while the voice runs,** and no longer: a Mac that falls asleep stops a live. Closing its lid still does.
+  - **The program and the voice server stop together:** when one ends, the other is stopped.
+  - **The voice server's real key and the program's word are in `~/albayt-voice`,** outside the repository, readable by the Mac's owner alone; the trial's made-up key stays in the build folder.
+  - **The database's rule for the lives' cards closed** (`lives/`, which anyone could read and nothing writes): the documents said it should with the next change of the rules, unless the owner chose otherwise by then (the map's point 57), and he has not.
+  - **A phone names itself to a live by a word drawn at each start of the app** and kept nowhere.
+  - **The words for a live that cannot begin because the voice server is not there** are for the screen that begins one: the reason has a name of its own (`VoiceNotThere`) and no sentence yet.
+
 - **The voice behind the seam: the notification that holds the sound, the local network's one line, and what the module decided where the documents were silent** (L7 and U6 for the notification; no frame for the rest; engineering, 26 December 2026, with `:core:voice`, to ADR 0058 and ADR 0059; `docs/specs/realtime.md`, "The voice"). No screen is built and no published build shows any of it. Decided, not asked:
   - **The notification while the sound is held.** The board draws the live's own (L7: the live's title, «مباشر ، تلاوة ، البقرة ١٥٢», «اكتم الصوت», «غادر»). The module knows neither a title nor a place, so until the live's control outside the app is built it shows the smallest true thing in the board's own words: «تستمع الآن» (W2d's line without its place) for a person who listens, «ميكروفونك مفتوح» (L4c) while their microphone is open, with no second line and no button. A tap opens the app. Quiet (no sound, no pop-up), ongoing.
   - **Its category in the phone's settings is «التشغيل»,** the board's own (U6), with the id `playback`, so that the notification of the recitation and the radio can join it when that is made the app's own.
@@ -118,7 +131,7 @@ The final package left three choices to the owner. The owner handed them to engi
   - **No release is published from a build that was given a plain address:** the task that makes a release's files refuses it.
   - **The interface is the seam's** (`Voice`, in `:core:realtime`), and the library's module stands behind it as the accounts' does, so that the store's build can be handed the interface without the library.
   - **Only the handed-out app can carry the library, and only a build that is given the voice server's address does** (the main session's ruling, 27 December 2026). No published build is given one, so every published build is as it was. The store's build has no service and no way to a pass.
-  - **The library's native code is carried for the two kinds of processor phones have,** and left out for the two Intel kinds (31 MB). A build that carries it is 22.8 MB larger, where the owner accepted 16 for one kind: the two ways to 16 are his to choose before any published version carries the library ([the measurement](research/voice-server.md#the-module-in-the-app-26-december-2026)). He has not been asked.
+  - **The library's native code is carried for the two kinds of processor phones have,** and left out for the two Intel kinds (31 MB). A build that carries it is 22.8 MB larger, where the owner accepted 16 for one kind: of the two ways to 16 he agreed on 27 December 2026 to one file for each kind of phone ([ADR 0058](adr/0058-the-voice-server-and-its-library.md)), built before any published version carries the library ([the measurement](research/voice-server.md#the-module-in-the-app-26-december-2026)). He has not been asked.
   - **A microphone is closed by taking its track back, not by muting it,** and the library is told to hold the phone's microphone only while it is sent. A closed microphone is then not the phone's to show as in use.
   - **A person the service removed stays held, as a listener, for fifteen seconds,** so that the fresh pass ADR 0058 gives them can bring them back with the screen off.
   - **The phone's one address server is the voice server itself, at the port of its address.** An empty list, which ADR 0058 names, does not keep the library from Google's servers.

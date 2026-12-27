@@ -8,6 +8,9 @@
 #   database               line 6: makes the database, in Belgium. ITS PLACE CAN NEVER BE CHANGED.
 #   rules                  line 7: the database's rules and its one index. Builds nothing.
 #   functions              line 9: builds the live's rules with Gradle, then deploys account, house and tick BY NAME.
+#   voice                  the voice (ADR 0059): when its three secrets are there, deploys voicePass and voiceProgram
+#                          BY NAME, after giving the functions leave to sign and keeping their callers' addresses out
+#                          of Google's log. The other three are deployed with or without it.
 #   logs                   line 11: keeps the callers' addresses of account and house out of Google's log.
 #   settings <path> [app]  line 12: writes the Android app's new settings file to <path>, outside the repository.
 #
@@ -23,11 +26,14 @@ cd "$(dirname "$0")"
 PLACE="europe-west1"
 FUNCTIONS="functions:account,functions:house,functions:tick"
 EXCLUSION="accounts-requests"
+VOICE="functions:voicePass,functions:voiceProgram"
+VOICE_SECRETS=(LIVEKIT_API_KEY LIVEKIT_API_SECRET VOICE_PROGRAM_WORD)
+VOICE_EXCLUSION="voice-requests"
 
 die() { echo "deploy-accounts: $*" >&2; exit 2; }
 
 step="${1:-}"
-[[ -n "$step" ]] || die "which step? listing, database, rules, functions, logs or settings (see the head of this file)"
+[[ -n "$step" ]] || die "which step? listing, database, rules, functions, voice, logs or settings (see the head of this file)"
 shift
 project=""
 plan=false
@@ -51,6 +57,8 @@ ours="$(sed -n 's/.*"default"[^"]*"\([^"]*\)".*/\1/p' .firebaserc)"
 # stand-in that only writes down what it was asked.)
 read -r -a tool <<< "${DEPLOY_ACCOUNTS_TOOL:-npx --prefix functions firebase}"
 read -r -a gradle <<< "${GRADLE:-./gradlew}"
+# What runs this repository's own two scripts that ask Google; the script's own test hands in a stand-in here too.
+node="${DEPLOY_ACCOUNTS_NODE:-node}"
 
 say() { printf '%s\n' "$*"; }
 shown() { printf '    $'; printf ' %q' "$@"; printf '\n'; }
@@ -129,7 +137,7 @@ functions)
     say "It makes: two addresses anyone can call (each checks who asks), one scheduled job, and, the first time,"
     say "a store for the functions' images in $PLACE; it switches on the Cloud Scheduler API if it is off."
     say "It leaves recitation, announceUpdate and forgetInstall as they are: they are not named."
-    say "voicePass is not deployed: it waits for the voice server's secrets (line 10)."
+    say "voicePass and voiceProgram are not named either: they need secrets, and have the step 'voice'."
     say "A dry run comes first. By the tool's own words it 'may still enable APIs on the target project'."
     say "Undone by: ${tool[*]} functions:delete account house tick --region $PLACE --project $project"
     (cd .. && shown "${build[@]}"); shown "${dry[@]}"; shown "${put[@]}"
@@ -140,6 +148,43 @@ functions)
     (cd functions && node scripts/deploy-listing.mjs)
     run "${dry[@]}"
     ask "Deploy account, house and tick to the real project?"
+    run "${put[@]}"
+    ;;
+
+voice)
+    build=("${gradle[@]}" :firebase:rules:toFunctions)
+    leave=("$node" functions/scripts/sign-leave.mjs "$project")
+    keep=("$node" functions/scripts/log-exclusion.mjs "$project")
+    dry=("${tool[@]}" deploy --only "$VOICE" --dry-run --project "$project")
+    put=("${tool[@]}" deploy --only "$VOICE" --project "$project")
+    say "The voice (ADR 0059). Deploys two functions by name, in Belgium ($PLACE): voicePass, which gives a person"
+    say "the pass into a room's sound, and voiceProgram, which the program beside the voice server asks."
+    say "Before it: the three secrets must be in Firebase's store (${VOICE_SECRETS[*]})."
+    say "This step looks that each is there, by its versions and never its value, and stops if one is not. Then it"
+    say "gives the functions' own account leave to sign as itself, which the program's sign-in needs, and adds the"
+    say "exclusion '$VOICE_EXCLUSION' to the project's logging, before anyone has called either function."
+    say "The step 'rules' and the step 'functions' come first: they hold the rule and the orders of the same change."
+    say "Undone by: ${tool[*]} functions:delete voicePass voiceProgram --region $PLACE --project $project"
+    say "           node functions/scripts/sign-leave.mjs $project take"
+    say "           node functions/scripts/log-exclusion.mjs $project delete $VOICE_EXCLUSION"
+    for each in "${VOICE_SECRETS[@]}"; do shown "${tool[@]}" functions:secrets:get "$each" --project "$project"; done
+    shown "${leave[@]}" show; shown "${keep[@]}" show "$VOICE_EXCLUSION"
+    shown "${leave[@]}" give; shown "${keep[@]}" create "$VOICE_EXCLUSION"
+    (cd .. && shown "${build[@]}"); shown "${dry[@]}"; shown "${put[@]}"
+    ask "Look at the three secrets, the leave and the exclusions?"
+    for each in "${VOICE_SECRETS[@]}"; do
+        run "${tool[@]}" functions:secrets:get "$each" --project "$project" \
+            || die "the secret $each is not there. Set the three first. Nothing was changed."
+    done
+    run "${leave[@]}" show
+    run "${keep[@]}" show "$VOICE_EXCLUSION"
+    ask "Give the leave to sign, add the exclusion, build the rules and make a dry run?"
+    run "${leave[@]}" give
+    run "${keep[@]}" create "$VOICE_EXCLUSION"
+    (cd .. && run "${build[@]}")
+    run npm --prefix functions run --silent build
+    run "${dry[@]}"
+    ask "Deploy voicePass and voiceProgram to the real project?"
     run "${put[@]}"
     ;;
 

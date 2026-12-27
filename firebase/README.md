@@ -77,13 +77,17 @@ The database's rules (`firestore.rules`, with its one index) and the functions `
 
 ### The lives' schedule (ADR 0054, its second amendment)
 
-`house` sets a live, changes it and cancels it, answers the schedule to whoever is signed in, and keeps «ذكّرني» for a person and a live (`functions/src/accounts/lives.ts`); `tick` moves what the clock moves, and sends each phone of each person who asked the word that a live is near, has begun, or is off. Who may do what, what a plan may be and what time does are the rules of `:core:live`, asked through `:firebase:rules` (`Lives.kt`). A live is kept once, in `plans/`, which no rule names; nothing is written to `lives/`, which the rules let anyone read, and that rule should close when the rules are next deployed. No rule and no index of the database changed for it. How it is tried: `emulator/lives.test.ts`, and in the app's own module `EmulatorScheduleTest` ([realtime.md](../docs/specs/realtime.md), "The schedule, on Firebase").
+`house` sets a live, changes it and cancels it, answers the schedule to whoever is signed in, and keeps «ذكّرني» for a person and a live (`functions/src/accounts/lives.ts`); `tick` moves what the clock moves, and sends each phone of each person who asked the word that a live is near, has begun, or is off. Who may do what, what a plan may be and what time does are the rules of `:core:live`, asked through `:firebase:rules` (`Lives.kt`). A live is kept once, in `plans/`, which no rule names; nothing is written to `lives/`, which the rules let anyone read until they closed with ADR 0059's. No index of the database changed for it. How it is tried: `emulator/lives.test.ts`, and in the app's own module `EmulatorScheduleTest` ([realtime.md](../docs/specs/realtime.md), "The schedule, on Firebase").
 
 ### What a phone is told (ADR 0054, its amendment)
 
 `account` keeps a phone's address at Cloud Messaging with its account (`phone`), for a signed-in person who lets the app notify, and takes it back (`leave`); `house` tells that person's phones what happened, by kind and with nothing else (`house.ts`, `PhoneWord` and `tellPhones`); `tick`'s daily sweep forgets a phone not seen for two months. A message is a data message with no part Android shows by itself, and an address the sender calls no longer registered is taken off (`sender.ts`). It needs nothing set and no key: the functions send as the project itself, as `announceUpdate` does.
 
 In the emulator nothing is sent: Cloud Messaging has none, and each message is handed to the test that listens at `TRIAL_SINK`. That a message arrives is seen on a real phone only.
+
+### The service's orders to the voice server (ADR 0059)
+
+`orders.ts` writes an order and waits for its answer; `program.ts` is what the program beside the voice server asks with its word; the database's rules let that program's sign-in read an order and answer it, and nothing else. What holds all of it: [realtime.md](../docs/specs/realtime.md), "The service's orders to the voice server". Tried by `emulator/voice-orders.test.ts`, and with the program and a voice server by `server/try.sh`.
 
 ### On the real project
 
@@ -96,7 +100,8 @@ firebase/deploy-accounts.sh <step> --project <the project's id>          # says 
 
 - **Never `firebase deploy --only firestore` by hand.** On a project with no database it makes one by itself, with no question; the database's place can never be changed. The step `rules` looks first and refuses unless the database is there and in Belgium.
 - **Never `firebase deploy --only functions`.** The step `functions` deploys the three by name. `recitation`, `announceUpdate` and `forgetInstall` stay where they are, and `test/guard.test.ts` holds that this code declares them as before.
-- **`voicePass` is not deployed.** It is made inside the emulator only until the voice server's two secrets exist: a function that names a secret cannot be deployed without it.
+- **The voice's two functions need secrets, and the others do not wait for them.** `voicePass` needs `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET`, `voiceProgram` needs `VOICE_PROGRAM_WORD` ([ADR 0059](../docs/adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md)). They have a step of their own, `voice`, which stops before it changes anything when one of the three is not in the store. `account`, `house` and `tick` are deployed by the step `functions`, with or without them: the tool asks for every secret a build *defines* (`defineSecret`), whichever functions it was told to deploy, and for one a function only *names* when that function is being deployed (read in firebase-tools 15.38.1). So the voice's are named as plain words and never defined, and `test/guard.test.ts` holds it.
+- **The step `voice` also** gives the functions' own account leave to sign as itself (`scripts/sign-leave.mjs`), which the program's sign-in needs, and keeps the two functions' callers' addresses out of Google's log (`voice-requests`). The steps in order, with the secrets' commands: [the voice server's page](../docs/research/voice-server.md#the-real-project).
 - **The pass shown to a real voice server.** `VOICE_KEYS=<the key file of tooling/voice-trial/server.sh> firebase/emulator.sh "<a command>"` gives the emulator that server's made-up key in place of its own, so that `tooling/voice-trial/pass.test.ts` can show the function's pass to the server running on this Mac ([the voice server's trial](../docs/research/voice-server.md)).
 - **Any deploy now needs the live's rules built first:** `./gradlew :firebase:rules:toFunctions`. `npm run build` says so if they are missing. This is true of the three older functions too, since they are one package with the new ones.
 

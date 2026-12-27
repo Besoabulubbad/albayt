@@ -11,12 +11,18 @@
 import { createRequire } from "node:module";
 
 export const PLACE = "europe-west1";
-/** The functions a person's phone calls. `tick` is called by Google's own scheduler, and its lines name nobody. */
-export const CALLED_BY_PHONES = ["account", "house"];
+/**
+ * The functions called from a person's own address, by the exclusion that keeps those addresses out: a phone's, and,
+ * for `voiceProgram`, that of the house the voice server stands in (ADR 0059). `tick` is called by Google's own
+ * scheduler, and its lines name nobody.
+ */
+export const KEPT_OUT = { "accounts-requests": ["account", "house"], "voice-requests": ["voicePass", "voiceProgram"] };
 
 /** The requests' lines of those functions, and nothing else of theirs. */
-export function filterFor(project, functions = CALLED_BY_PHONES, place = PLACE) {
-  const services = functions.map((name) => `"${name.toLowerCase()}"`).join(" OR ");
+export function filterFor(project, name = "accounts-requests", place = PLACE) {
+  const functions = KEPT_OUT[name];
+  if (functions === undefined) throw new Error(`no exclusion is called '${name}'`);
+  const services = functions.map((each) => `"${each.toLowerCase()}"`).join(" OR ");
   return [
     'resource.type="cloud_run_revision"',
     `resource.labels.location="${place}"`,
@@ -31,7 +37,8 @@ export function filterFor(project, functions = CALLED_BY_PHONES, place = PLACE) 
  */
 export async function exclusion(client, project, ask, name, say = console.log) {
   const all = `/projects/${project}/exclusions`;
-  const wanted = { name, description: "Requests to the accounts' functions: the caller's address is not kept (ADR 0054).", filter: filterFor(project) };
+  const what = name === "voice-requests" ? "voice's functions: the caller's address is not kept (ADR 0059)." : "accounts' functions: the caller's address is not kept (ADR 0054).";
+  const wanted = { name, description: `Requests to the ${what}`, filter: filterFor(project, name) };
   const kept = (await client.get(all)).body?.exclusions ?? [];
   if (ask === "show") {
     say(kept.length === 0 ? "The project has no exclusion yet." : "The project's exclusions today:");

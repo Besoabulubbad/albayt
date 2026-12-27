@@ -1,0 +1,22 @@
+{
+  "name": "albayt-voice-program",
+  "private": true,
+  "type": "module",
+  "description": "The program beside the voice server, on the Mac: it carries out the service's orders (ADR 0059). Nothing here is in the app.",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "check": "tsc -p tsconfig.json",
+    "test": "node --experimental-strip-types --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@firebase/app": "0.16.7",
+    "@firebase/auth": "1.13.11",
+    "@firebase/firestore": "4.20.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.15.30",
+    "typescript": "5.9.3"
+  }
+}
