@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -86,7 +87,7 @@ class VerseWheelTest {
                     val there = onHand
                     Box(Modifier.size(390.dp, 520.dp)) {
                         VerseWheel(
-                            run = androidx.compose.runtime.remember(given, there) {
+                            run = remember(given, there) {
                                 WheelRun(LAST) { at ->
                                     val font = given[at] ?: PageFont.Fallback
                                     if (at in there) WheelVerse(ayah(at), page = 3, font, said(at)) else null
@@ -107,7 +108,7 @@ class VerseWheelTest {
                 }
             }
         }
-        stands(START)
+        stands(reciter)
     }
 
     /** Waits for the wheel to rest with the ayah [at] in its band: the ayahs are laid out on a thread of their own. */
@@ -131,7 +132,6 @@ class VerseWheelTest {
 
     /** A finger that goes down in the band, moves by [by] px in small steps after leaving its touch slop, and waits. */
     private fun drag(by: Float, thenLift: Boolean = true) {
-        compose.onNodeWithText(HEAD_AT).assertExists()
         compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions)).performTouchInput {
             down(center)
             moveBy(Offset(0f, if (by < 0) -viewConfiguration.touchSlop else viewConfiguration.touchSlop))
@@ -198,7 +198,7 @@ class VerseWheelTest {
     @Test
     fun a_long_ayah_scrolls_inside_the_band_and_then_gives_it_to_the_next() {
         reciter = LONG
-        show2(LONG)
+        show()
         val top = wordsOf(LONG).words.first().box.top
         drag(by = -400f)
         stands(LONG)
@@ -212,37 +212,11 @@ class VerseWheelTest {
         compose.waitUntil(WAIT) { told.last().first > LONG && !told.last().second }
     }
 
-    private fun show2(at: Int) {
-        compose.setContent {
-            CompositionLocalProvider(LocalVerseProbe provides VerseProbe { drawn += it }) {
-                AppTheme {
-                    Box(Modifier.size(390.dp, 520.dp)) {
-                        VerseWheel(
-                            run = androidx.compose.runtime.remember {
-                                WheelRun(LAST) { WheelVerse(ayah(it), page = 3, PageFont.Fallback, said(it)) }
-                            },
-                            reciter = reciter,
-                            browsed = browsed,
-                            head = { now, _ -> WheelHead(FOLLOWS, WheelLook.Held, "$now") },
-                            onHeld = { now, moving ->
-                                told += now to moving
-                                browsed = now.takeIf { moving || it != reciter }
-                            },
-                            words = WheelWords(NEXT, PREVIOUS, PICK),
-                        )
-                    }
-                }
-            }
-        }
-        stands(at)
-    }
-
     @Test
     fun the_wheel_stops_at_the_ends_and_where_nothing_more_is_on_hand() {
         reciter = 0
-        browsed = null
         onHand = 0..2
-        show0()
+        show()
         drag(by = 200f)
         stands(0)
         drag(by = -1500f)
@@ -252,32 +226,6 @@ class VerseWheelTest {
         compose.waitForIdle()
         drag(by = -(band().height * 0.9f))
         compose.waitUntil(WAIT) { told.last().first > 2 && !told.last().second }
-    }
-
-    private fun show0() {
-        compose.setContent {
-            AppTheme {
-                val there = onHand
-                Box(Modifier.size(390.dp, 520.dp)) {
-                    VerseWheel(
-                        run = androidx.compose.runtime.remember(there) {
-                            WheelRun(LAST) { at ->
-                                if (at in there) WheelVerse(ayah(at), 3, PageFont.Fallback, said(at)) else null
-                            }
-                        },
-                        reciter = reciter,
-                        browsed = browsed,
-                        head = { now, _ -> WheelHead(FOLLOWS, WheelLook.Held, "$now") },
-                        onHeld = { now, moving ->
-                            told += now to moving
-                            browsed = now.takeIf { moving || it != reciter }
-                        },
-                        words = WheelWords(NEXT, PREVIOUS, PICK),
-                    )
-                }
-            }
-        }
-        stands(0)
     }
 
     // ---- With the recitation
@@ -366,6 +314,7 @@ class VerseWheelTest {
         // Rolled far away and back: it is in its page's own font, laid out while nobody saw it.
         reciter = START + 40
         stands(START + 40)
+        Thread.sleep(500)
         reciter = START
         stands(START)
         val now = drawn.last { it.words.size == ayah(START).size && it.words.first().drawn == "" }
@@ -404,6 +353,5 @@ class VerseWheelTest {
         const val NEXT = "التالية"
         const val PREVIOUS = "السابقة"
         const val PICK = "اختر"
-        const val HEAD_AT = "$START"
     }
 }

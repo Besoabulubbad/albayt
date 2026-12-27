@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -36,6 +37,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
@@ -165,13 +167,13 @@ fun VerseWheel(
 ) {
     val wheel = remember { VerseWheelState(browsed ?: reciter) }
     val stands = still || LocalReducedMotion.current
-    WheelFollows(wheel, reciter, held = browsed != null && onHeld != null, still = stands)
+    WheelFollows(wheel, reciter, held = browsed != null, holdsStill = onHeld == null, still = stands)
     WheelTells(wheel, reciter, onHeld)
     // Whose the wheel is. It is the person's from their first touch, before anybody was told of it.
     val theirs = browsed != null || wheel.isTheirs
     WheelCard(
         modifier = modifier.thrownBy(wheel, enabled = onHeld != null, still = stands),
-        head = { WheelHeadRow(head(wheel.at, theirs && wheel.at != reciter)) },
+        head = { HeadNow(wheel, reciter, theirs, head) },
         hint = hint,
     ) {
         BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
@@ -191,10 +193,25 @@ fun VerseWheel(
                 WheelBand(wheel, book, press) { theirs && wheel.at != reciter }
             }
         }
-        if (back != null && theirs && wheel.at != reciter) {
-            BackPill(back, Modifier.align(Alignment.BottomCenter).padding(bottom = Space.s4))
+        if (back != null && theirs) {
+            BackNow(wheel, reciter, back, Modifier.align(Alignment.BottomCenter).padding(bottom = Space.s4))
         }
     }
+}
+
+// The two parts that change with every ayah a rolling wheel passes, each drawn anew by itself.
+
+@Composable
+private fun HeadNow(
+    wheel: VerseWheelState,
+    reciter: Int,
+    theirs: Boolean,
+    head: @Composable (at: Int, browses: Boolean) -> WheelHead,
+) = WheelHeadRow(head(wheel.at, theirs && wheel.at != reciter))
+
+@Composable
+private fun BackNow(wheel: VerseWheelState, reciter: Int, back: LiveAct, modifier: Modifier) {
+    if (wheel.at != reciter) BackPill(back, modifier)
 }
 
 /**
@@ -231,7 +248,7 @@ private fun WheelCard(
     modifier: Modifier,
     head: @Composable ColumnScope.() -> Unit,
     hint: String?,
-    verses: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
+    verses: @Composable BoxScope.() -> Unit,
 ) {
     val colors = AppTheme.colors
     Column(
@@ -270,12 +287,18 @@ private fun Modifier.thrownBy(wheel: VerseWheelState, enabled: Boolean, still: B
     return scrollable(wheel.scroll, Orientation.Vertical, enabled, reverseDirection = true, flingBehavior = fling)
 }
 
-/** The wheel goes with the recitation for as long as the person does not hold it. */
+/** The wheel goes with the recitation for as long as the person does not hold it, or may not. */
 @Composable
-private fun WheelFollows(wheel: VerseWheelState, reciter: Int, held: Boolean, still: Boolean) {
+private fun WheelFollows(
+    wheel: VerseWheelState,
+    reciter: Int,
+    held: Boolean,
+    holdsStill: Boolean,
+    still: Boolean,
+) {
     val stands = rememberUpdatedState(still)
-    LaunchedEffect(wheel, reciter, held) {
-        if (!held) wheel.follow(reciter, stands.value)
+    LaunchedEffect(wheel, reciter, held, holdsStill) {
+        if (!held || holdsStill) wheel.follow(reciter, stands.value)
     }
 }
 
@@ -366,8 +389,8 @@ private fun rememberWheelBook(
 @Composable
 private fun rememberStands(wheel: VerseWheelState, book: WheelBook): Boolean {
     val stood = remember(book.shelf) { BooleanArray(1) }
-    book.shelf.near
-    if (!stood[0]) stood[0] = book.stands(wheel.place)
+    // What is ready is read only until then: nothing here is composed anew for an ayah laid out later.
+    if (!stood[0]) stood[0] = book.shelf.near >= 0 && book.stands(wheel.place)
     return stood[0]
 }
 
@@ -388,7 +411,7 @@ private fun WheelBeside(wheel: VerseWheelState, book: WheelBook, here: String?, 
                 key(side) {
                     val ready = checkNotNull(book.shelf.ready(side.place, book.run))
                     val mark = here.takeIf { book.marked && side.place == book.reciter }
-                    Beside(ready, side, wheel, mark, press)
+                    Beside(ready, side, wheel, book.sizes.showsFar, mark, press)
                 }
             }
         },
@@ -406,14 +429,22 @@ private fun WheelBeside(wheel: VerseWheelState, book: WheelBook, here: String?, 
 }
 
 /** An ayah beside the band: some of its lines, muted, with the reciter's mark over it where he is there. */
+@Suppress("LongParameterList") // what it draws, where it is, its mark and its press
 @Composable
-private fun Beside(ready: ReadyVerse, side: Side, wheel: VerseWheelState, here: String?, press: Choosing?) {
+private fun Beside(
+    ready: ReadyVerse,
+    side: Side,
+    wheel: VerseWheelState,
+    showsFar: Boolean,
+    here: String?,
+    press: Choosing?,
+) {
     val colors = AppTheme.colors
     val look = remember(colors.textMuted) { VerseLook(colors.textMuted) }
     val lines = { wheel.now()?.beside(side.place, side.over)?.lines ?: 0 }
-    // It is there to be heard and pressed while it is one of the ayahs around the one in the band.
+    // It is there to be heard and pressed while it is one of the ayahs drawn around the one in the band.
     val away = side.place - wheel.at
-    val seen = if (side.over) away == -1 else away == 1 || away == 2
+    val seen = if (side.over) away == -1 else away == 1 || (away == 2 && showsFar)
     val does = if (press != null && seen) {
         val shape = RoundedCornerShape(Radius.inner)
         Modifier.tappable(shape, Role.Button, { press.choose(side.place) }, ringInside = true, does = press.words?.pick)
@@ -516,7 +547,7 @@ private fun WheelBand(wheel: VerseWheelState, book: WheelBook, press: Choosing?,
 }
 
 /** The band's outline while the person browses, just inside its edge. */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.bandOutline(now: WheelNow, color: Color) {
+private fun DrawScope.bandOutline(now: WheelNow, color: Color) {
     val width = Border.strong.toPx()
     drawRoundRect(
         color = color,

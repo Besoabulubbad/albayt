@@ -179,7 +179,8 @@ class LiveScreenTest {
         live(wheel(1))
         fun press(verse: LiveVerse) {
             asked.clear()
-            compose.onNode(hasContentDescription(said(verse)) and button).performClick()
+            // The reciter's own ayah is heard with its mark before it while the person is elsewhere.
+            compose.onNode(hasContentDescription(said(verse), substring = true) and button).performClick()
             compose.waitForIdle()
         }
         // The far ayah, the one after the band and the one before it are buttons: each is rolled into the band, which
@@ -486,6 +487,55 @@ class LiveScreenTest {
         compose.onNode(hasText(REFUSED) and saidByItself).assertExists()
         compose.onNode(hasText("اسمح") and button).performClick()
         assertEquals(LiveIntent.AllowNetwork(orSettings = true), asked.last())
+    }
+
+    // ---- What is read keeps its place
+
+    /** The band as a screen reader finds it, and every word of the ayah in it as it was drawn. */
+    private fun bandAndItsWords(): Pair<Rect, List<Rect>> {
+        val at = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.CustomActions) or isTheBandHeld())
+        val words = verses[1].ayah.words.map { it.text }
+        return at.fetchSemanticsNode().boundsInRoot to
+            drawn.last { verse -> verse.words.map { it.drawn } == words }.words.map { it.box }
+    }
+
+    /** A phone that lost its connection offers nothing on the band: it is found by its ayah. */
+    private fun isTheBandHeld() = hasContentDescription(said(verses[1]))
+
+    @Test
+    fun the_band_and_its_words_never_move_with_the_sound_the_connection_or_a_notice_at_any_text_size() {
+        live(wheel(1), state = LiveUiState(sound = SoundState.On()))
+        val heard = shown
+        val sounds = listOf(
+            SoundState.On(),
+            SoundState.On(maySpeak = true, microphoneOpen = true),
+            SoundState.On(returning = true),
+            SoundState.Off,
+            SoundState.Joining,
+            SoundState.NotBuilt,
+            SoundState.NeedsLocalNetwork,
+        ) + SoundStop.entries.map(SoundState::Stopped) + Cause.entries.map(SoundState::Failed)
+        listOf(1f, 1.3f, 1.5f, LARGEST).forEach { size ->
+            textScale = size
+            shown = heard
+            compose.waitForIdle()
+            val (band, words) = bandAndItsWords()
+            fun holds(state: LiveUiState, what: String) {
+                shown = state
+                compose.waitForIdle()
+                val (bandNow, wordsNow) = bandAndItsWords()
+                assertEquals(band, bandNow, "the band, at $size, with $what")
+                assertEquals(words, wordsNow, "its words, at $size, with $what")
+            }
+            sounds.forEach { sound ->
+                holds(heard.copy(sound = sound), "$sound")
+                holds(heard.copy(sound = sound, soundAgain = true), "$sound again")
+            }
+            // The phone's own connection, and each line that stands over the page for a moment.
+            val live = (heard.page as LivePage.OnAir).live
+            holds(heard.copy(page = LivePage.OnAir(live, returning = true)), "the connection dropped")
+            LiveSaid.entries.forEach { said -> holds(heard.copy(said = said), "$said") }
+        }
     }
 
     // ---- Entering (L6), and not entered

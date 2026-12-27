@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
@@ -112,8 +113,10 @@ internal fun PrintedVerse(
 internal fun toldToProbe(words: List<QuranWord>, font: FontFamily?, placed: () -> PlacedVerse?): Modifier {
     val probe = LocalVerseProbe.current ?: return Modifier
     var at by remember { mutableStateOf<LayoutCoordinates?>(null, neverEqualPolicy()) }
+    // Where it is comes as the same object each time: a verse that only moved is told apart by its count.
+    var moves by remember { mutableIntStateOf(0) }
     LaunchedEffect(probe, words, font) {
-        snapshotFlow { placed() to at }.collect { (verse, where) ->
+        snapshotFlow { Triple(placed(), at, moves) }.collect { (verse, where) ->
             if (verse == null || where == null || !where.isAttached) return@collect
             val room = where.roomInRoot()
             val up = Offset(0f, verse.lifted ?: 0f)
@@ -125,7 +128,10 @@ internal fun toldToProbe(words: List<QuranWord>, font: FontFamily?, placed: () -
             probe.drawn(DrawnVerse(seen, room, cut = verse.words.any { it.box.width > room.width }))
         }
     }
-    return Modifier.onGloballyPositioned { at = it }
+    return Modifier.onGloballyPositioned {
+        at = it
+        moves++
+    }
 }
 
 /**

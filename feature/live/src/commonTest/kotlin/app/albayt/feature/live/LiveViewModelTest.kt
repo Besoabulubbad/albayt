@@ -394,6 +394,18 @@ class LiveViewModelTest {
     }
 
     @Test
+    fun a_recitation_that_comes_to_the_ayah_the_wheel_was_left_on_takes_it_along() = runAppTest { dispatchers ->
+        to(LiveScript.PLACE_SET)
+        val page = page(dispatchers)
+        rolls(page, 1)
+        assertTrue(page.at.held)
+        to(LiveScript.PLACE_MOVES)
+        assertEquals(AyahKey(2, 143), page.at.reciter.key)
+        assertFalse(page.at.held, "they are together again")
+        assertFalse(page.at.browsing)
+    }
+
+    @Test
     fun a_finger_that_holds_the_reciters_own_ayah_holds_it_when_he_goes_on() = runAppTest { dispatchers ->
         to(LiveScript.PLACE_SET)
         val page = page(dispatchers)

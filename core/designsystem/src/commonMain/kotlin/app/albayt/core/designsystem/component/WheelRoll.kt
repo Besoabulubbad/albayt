@@ -81,16 +81,24 @@ internal class VerseWheelState(at: Int) {
 
     private val inside: Float get() = (book?.rest(place)?.inside ?: 0).toFloat()
 
-    /** The person is moving it: a finger on it, or its fling. */
-    val isMoving: Boolean get() = isTheirs && scroll.isScrollInProgress
+    /**
+     * The person is moving it: from the first touch that moves it until it rests, a throw among it. It is told from
+     * the wheel's own rests and not from whether anything scrolls: between a finger that leaves and the throw that
+     * follows nothing does, and the wheel is not at rest.
+     */
+    var isMoving by mutableStateOf(false)
+        private set
 
     /** Whether the ayah at [place] is on the wheel now, or was a moment ago. */
     fun sees(place: Int): Boolean = place - this.place in -1..DRAWN_AFTER
 
-    /** Moves the wheel by [by] px of a finger's travel, onwards when positive; answers how much of it there was room for. */
+    /** Moves the wheel by [by] px of a finger's travel, onwards when positive; answers how much there was room for. */
     private fun roll(by: Float): Float {
         val book = book ?: return 0f
-        if (!byItself && by != 0f) isTheirs = true
+        if (!byItself && by != 0f) {
+            isTheirs = true
+            isMoving = true
+        }
         var left = by
         while (left > 0f) {
             val room = book.span(place) - past
@@ -148,6 +156,7 @@ internal class VerseWheelState(at: Int) {
     suspend fun follow(reciter: Int, still: Boolean) {
         returns = isTheirs
         isTheirs = false
+        isMoving = false
         byItself = true
         try {
             if (at != reciter) {
@@ -164,7 +173,9 @@ internal class VerseWheelState(at: Int) {
     /** The person chose the ayah at [to], by a press or by name. */
     suspend fun choose(to: Int, still: Boolean) {
         isTheirs = true
+        isMoving = true
         rollTo(to, still)
+        isMoving = false
     }
 
     /** From here to the start of the ayah at [to], in px of travel. */
@@ -262,11 +273,17 @@ internal class VerseWheelState(at: Int) {
      */
     fun thrown(decay: DecayAnimationSpec<Float>, push: Float, still: () -> Boolean) = object : FlingBehavior {
         override suspend fun ScrollScope.performFling(initialVelocity: Float): Float {
+            goOn(initialVelocity)
+            // Only where nothing took it over: a finger that caught it is moving it still.
+            isMoving = false
+            return 0f
+        }
+
+        private suspend fun ScrollScope.goOn(initialVelocity: Float) {
             val reach = decay.calculateTargetValue(0f, initialVelocity)
             var stretch = if (abs(reach) < 1f) 0f else landing(reach)?.let { it / reach }
             if (abs(initialVelocity) < push || (stretch != null && stretch !in STRETCH)) {
-                settle(initialVelocity, still(), push)
-                return 0f
+                return settle(initialVelocity, still(), push)
             }
             // As the phone's other lists: a throw is the person's own movement, whatever the phone's animations are.
             withContext(FullMotion) {
@@ -283,7 +300,6 @@ internal class VerseWheelState(at: Int) {
                 }
             }
             settle(0f, still())
-            return 0f
         }
     }
 

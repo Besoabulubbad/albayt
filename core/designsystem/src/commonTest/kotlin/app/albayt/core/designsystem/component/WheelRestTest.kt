@@ -101,7 +101,8 @@ class WheelRestTest {
                 assertEquals(rests.inBand(3, scrolled = 0), arrived.inBand(3, scrolled = from.inside))
                 (1..6).forEach { at ->
                     listOf(true, false).forEach { before ->
-                        val then = arrived.beside(at, before)?.takeIf { it.alpha > 0f && !it.isBehind(arrived) }
+                        val then = arrived.beside(at, before)
+                            ?.takeIf { it.alpha > 0f && (before || !it.isBehind(arrived)) }
                         val now = rests.beside(at, before)
                         assertEquals(now?.top, then?.top, "ayah $at, before the band: $before")
                         assertEquals(now?.alpha, then?.alpha)
@@ -115,8 +116,9 @@ class WheelRestTest {
         }
     }
 
-    /** Whether this is behind the band, which is drawn over it. */
-    private fun BesideNow.isBehind(now: WheelNow) = top >= now.bandTop - 1 && top < now.bandTop + now.bandHeight
+    /** Whether this has gone behind the band, which is drawn over it; its mark, over it, is not seen any more. */
+    private fun BesideNow.isBehind(now: WheelNow) =
+        top >= now.bandTop - sizes.mark * 2 && top < now.bandTop + now.bandHeight
 
     @Test
     fun the_ayah_that_comes_into_the_band_moves_as_far_as_the_finger() {

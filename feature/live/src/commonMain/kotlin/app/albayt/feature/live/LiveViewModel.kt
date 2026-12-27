@@ -338,6 +338,11 @@ class LiveViewModel(
 
     private fun reciterIsAt(place: Int) {
         reciter = place
+        // The recitation came to the ayah the person left the wheel on: they are together again.
+        if (held == place && returning?.isActive == true) {
+            returning?.cancel()
+            held = null
+        }
         ahead.keep(reciter = place, wheel = held ?: place)
         moreOnHand()
     }
