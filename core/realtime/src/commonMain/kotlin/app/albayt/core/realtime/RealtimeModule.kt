@@ -27,6 +27,7 @@ import kotlin.time.Duration.Companion.seconds
 val realtimeModule: Module = module {
     single<Realtime> { NoService }
     single<Voice> { NoVoice }
+    single { VoiceLibrary(held = false) }
     areas()
 }
 

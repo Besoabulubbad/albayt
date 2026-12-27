@@ -5,13 +5,24 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * What the voice may add to a build (ADR 0058, ADR 0059), read on a merged manifest and on the network
- * configuration made for the build's own setting.
+ * What a build may hold of the voice (ADR 0058, ADR 0059), read on what it carries, on its merged manifest and on
+ * the network configuration made for the build's own setting.
  */
 class VoiceBuildCheckTest {
 
     private val house = VoiceSetting.of("ws://192.168.1.23:7880")
     private val outside = VoiceSetting.of("wss://voice.example.org")
+
+    /** What a build that carries the voice holds, among everything else; and what a build without it holds. */
+    private val withVoice = setOf(
+        ":app:shared",
+        ":core:voice",
+        "io.livekit:livekit-android",
+        "io.github.webrtc-sdk:android-prefixed",
+        "com.github.davidliu:audioswitch",
+        "com.squareup.okhttp3:okhttp",
+    )
+    private val without = setOf(":app:shared", ":core:accounts", "com.squareup.okhttp3:okhttp")
 
     private fun manifest(
         permissions: List<String> = ASKED,
@@ -33,20 +44,82 @@ class VoiceBuildCheckTest {
         appendLine("""</manifest>""")
     }
 
+    /** The manifest of a build that was given no voice server: as the app was before the library came. */
+    private fun bare(permissions: List<String> = BEFORE, application: String = "") =
+        manifest(permissions = permissions, kinds = null, application = application)
+
     /** The manifest of a build given the house's address, as the build itself makes it. */
     private fun houseManifest() = manifest(
         permissions = ASKED + "ACCESS_LOCAL_NETWORK",
         application = """android:networkSecurityConfig="@xml/voice_network"""",
     )
 
-    private fun problems(merged: String, setting: VoiceSetting? = null, config: String? = null) =
-        VoiceBuildCheckTask.problemsIn(merged, setting, config)
+    /** A build that carries the voice, given [setting]. */
+    private fun problems(merged: String, setting: VoiceSetting? = outside, config: String? = null) =
+        VoiceBuildCheckTask.problemsIn(merged, setting, config, withVoice)
+
+    /** A build that was given no voice server. */
+    private fun unset(merged: String, held: Set<String> = without) =
+        VoiceBuildCheckTask.problemsIn(merged, null, null, held)
 
     @Test
     fun `a build as the decisions say it has nothing wrong, with no voice server, one outside and one in the house`() {
-        assertEquals(emptyList(), problems(manifest()))
+        assertEquals(emptyList(), unset(bare()))
         assertEquals(emptyList(), problems(manifest(), outside))
         assertEquals(emptyList(), problems(houseManifest(), house, VoiceNetwork.config("192.168.1.23")))
+    }
+
+    @Test
+    fun `a build that was given no voice server carries nothing of the voice`() {
+        assertEquals(
+            listOf(
+                "it was given no voice server and carries :core:voice",
+                "it was given no voice server and carries com.github.davidliu:audioswitch",
+                "it was given no voice server and carries io.github.webrtc-sdk:android-prefixed",
+                "it was given no voice server and carries io.livekit:livekit-android",
+            ),
+            unset(bare(), held = withVoice),
+        )
+        // A library that is the app's own anyway is not the voice's.
+        assertEquals(emptyList(), unset(bare(), held = without + "com.squareup.okhttp3:okhttp"))
+    }
+
+    @Test
+    fun `a build that was given no voice server asks for no microphone and holds no service of the voice`() {
+        assertEquals(
+            listOf("it was given no voice server and its manifest holds android.permission.RECORD_AUDIO"),
+            unset(bare(permissions = BEFORE + "RECORD_AUDIO")),
+        )
+        assertEquals(1, unset(bare(permissions = BEFORE + "FOREGROUND_SERVICE_MICROPHONE")).size)
+        assertEquals(1, unset(bare(permissions = BEFORE + "CAMERA")).size)
+        assertEquals(1, unset(bare(permissions = BEFORE + "FOREGROUND_SERVICE_MEDIA_PROJECTION")).size)
+        assertEquals(
+            listOf("it was given no voice server and its manifest holds app.albayt.core.voice.VoiceService"),
+            unset(manifest(permissions = BEFORE)),
+        )
+        // The whole of a build that carries the voice, with no setting to carry it for: each part is named.
+        assertEquals(7, unset(manifest(), held = withVoice).size)
+        // Playback in the background is the recitation's and the radio's too: it is not the voice's to forbid.
+        assertEquals(emptyList(), unset(bare(permissions = BEFORE + "FOREGROUND_SERVICE_MEDIA_PLAYBACK")))
+    }
+
+    @Test
+    fun `a build that was given no voice server allows no plain traffic and asks nothing of the local network`() {
+        val open = """android:usesCleartextTraffic="true""""
+        assertEquals(listOf("it allows plain traffic to every host"), unset(bare(application = open)))
+        assertEquals(1, unset(bare(application = """android:networkSecurityConfig="@xml/voice_network"""")).size)
+        assertEquals(
+            listOf("it asks for the local network with no voice server there"),
+            unset(bare(permissions = BEFORE + "ACCESS_LOCAL_NETWORK")),
+        )
+    }
+
+    @Test
+    fun `a build that was given a voice server carries the module`() {
+        assertEquals(
+            listOf("it was given a voice server and does not carry :core:voice"),
+            VoiceBuildCheckTask.problemsIn(manifest(), outside, null, without),
+        )
     }
 
     @Test
@@ -91,17 +164,12 @@ class VoiceBuildCheckTest {
     }
 
     @Test
-    fun `a build with no plain voice server has no network configuration and asks nothing of the local network`() {
+    fun `a build with a voice server outside the house has no network configuration and asks nothing of the local network`() {
         val named = """android:networkSecurityConfig="@xml/voice_network""""
-        assertEquals(1, problems(manifest(application = named)).size)
         assertEquals(1, problems(manifest(application = named), outside).size)
         assertEquals(
             listOf("it asks for the local network with no voice server there"),
             problems(manifest(permissions = ASKED + "ACCESS_LOCAL_NETWORK"), outside),
-        )
-        assertEquals(
-            listOf("it asks for the local network with no voice server there"),
-            problems(manifest(permissions = ASKED + "ACCESS_LOCAL_NETWORK")),
         )
     }
 
@@ -115,10 +183,16 @@ class VoiceBuildCheckTest {
         assertEquals(1, problems(houseManifest(), house, two).size)
         val wide = right.replace("""includeSubdomains="false"""", """includeSubdomains="true"""")
         assertEquals(listOf("plain traffic reaches a host's subdomains"), problems(houseManifest(), house, wide))
-        val open = right.replace("""<base-config cleartextTrafficPermitted="false" />""", """<base-config cleartextTrafficPermitted="true" />""")
+        val open = right.replace(
+            """<base-config cleartextTrafficPermitted="false" />""",
+            """<base-config cleartextTrafficPermitted="true" />""",
+        )
         assertEquals(2, problems(houseManifest(), house, open).size)
         // Not made, or not named by the manifest.
-        assertEquals(listOf("the voice server's network configuration was not made"), problems(houseManifest(), house, null))
+        assertEquals(
+            listOf("the voice server's network configuration was not made"),
+            problems(houseManifest(), house, null),
+        )
         assertTrue(
             "its manifest does not name the voice server's network configuration" in
                 problems(manifest(permissions = ASKED + "ACCESS_LOCAL_NETWORK"), house, right),
@@ -144,12 +218,8 @@ class VoiceBuildCheckTest {
     }
 
     private companion object {
-        val ASKED = listOf(
-            "INTERNET",
-            "RECORD_AUDIO",
-            "FOREGROUND_SERVICE",
-            "FOREGROUND_SERVICE_MEDIA_PLAYBACK",
-            "FOREGROUND_SERVICE_MICROPHONE",
-        )
+        /** What the app asked for before the voice library came, as far as these rules look. */
+        val BEFORE = listOf("INTERNET", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MEDIA_PLAYBACK")
+        val ASKED = BEFORE + listOf("RECORD_AUDIO", "FOREGROUND_SERVICE_MICROPHONE")
     }
 }

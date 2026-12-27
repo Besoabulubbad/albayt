@@ -20,7 +20,10 @@ class NoVoiceTest {
 
     @Test
     fun `the default binding has no voice, whatever is bound as the service`() {
-        assertSame<Voice>(NoVoice, koinApplication { modules(realtimeModule) }.koin.get<Voice>())
+        val alone = koinApplication { modules(realtimeModule) }.koin
+        assertSame<Voice>(NoVoice, alone.get<Voice>())
+        // And such a build holds no voice library to name on «مصادر النص والصوت».
+        assertFalse(alone.get<VoiceLibrary>().held)
         // A service bound after it, real or the stand-in, says nothing of the voice: it stays as it was.
         val withStandIn = koinApplication { modules(realtimeModule, standInModule()) }.koin
         assertSame<Voice>(NoVoice, withStandIn.get<Voice>())

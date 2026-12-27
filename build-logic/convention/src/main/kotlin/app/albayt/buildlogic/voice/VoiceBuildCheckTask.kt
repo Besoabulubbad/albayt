@@ -2,6 +2,10 @@ package app.albayt.buildlogic.voice
 
 import org.gradle.api.DefaultTask
 import org.gradle.api.GradleException
+import org.gradle.api.artifacts.component.ModuleComponentIdentifier
+import org.gradle.api.artifacts.component.ProjectComponentIdentifier
+import org.gradle.api.artifacts.result.ResolvedComponentResult
+import org.gradle.api.artifacts.result.ResolvedDependencyResult
 import org.gradle.api.file.DirectoryProperty
 import org.gradle.api.file.RegularFileProperty
 import org.gradle.api.provider.Property
@@ -15,8 +19,16 @@ import org.gradle.api.tasks.PathSensitivity
 import org.gradle.api.tasks.TaskAction
 
 /**
- * What the voice library may add to a build that carries it (ADR 0058, ADR 0059), read on the build's manifest
- * after every module's manifest is merged into it, and on the network configuration made for it:
+ * What a build may hold of the voice (ADR 0058, ADR 0059), read on what it really holds: every module and library on
+ * its runtime classpath, its manifest after every module's manifest is merged into it, and the network configuration
+ * made for it.
+ *
+ * **A build that was given no voice server holds nothing of the voice:** not the module, not LiveKit's library or
+ * the WebRTC and the other library it brings, not the microphone's permission or its kind of service, not the
+ * service that holds the sound. That is every build published today, which is so exactly as it was before the
+ * library came.
+ *
+ * **A build that was given one holds the module, and of what the library adds only this:**
  *
  * - **Not the camera, and not sharing the screen.** LiveKit's library asks for both, with a service for the second;
  *   a voice-only app takes all three out.
@@ -34,6 +46,10 @@ abstract class VoiceBuildCheckTask : DefaultTask() {
     @get:PathSensitive(PathSensitivity.NONE)
     abstract val manifest: RegularFileProperty
 
+    /** The build's runtime classpath, as resolved. */
+    @get:Input
+    abstract val classpath: Property<ResolvedComponentResult>
+
     /** `albayt.voiceServer` as the build was given it; empty when it was not. */
     @get:Input
     abstract val address: Property<String>
@@ -49,16 +65,40 @@ abstract class VoiceBuildCheckTask : DefaultTask() {
     @TaskAction
     fun check() {
         val config = made.get().asFile.resolve("xml/${VoiceNetwork.CONFIG}.xml").takeIf { it.exists() }?.readText()
-        val problems = problemsIn(manifest.get().asFile.readText(), VoiceSetting.of(address.get()), config)
-        report.get().asFile.writeText((if (problems.isEmpty()) "ok" else problems.joinToString("\n")) + "\n")
+        val setting = VoiceSetting.of(address.get())
+        val problems = problemsIn(manifest.get().asFile.readText(), setting, config, held(classpath.get()))
+        val said = if (problems.isEmpty()) "ok: ${if (setting == null) "nothing of the voice" else "the voice"}" else null
+        report.get().asFile.writeText((said ?: problems.joinToString("\n")) + "\n")
         if (problems.isNotEmpty()) {
             throw GradleException(
-                "What the voice may add to this build (ADR 0058, ADR 0059):\n  " + problems.joinToString("\n  "),
+                "What this build may hold of the voice (ADR 0058, ADR 0059):\n  " + problems.joinToString("\n  "),
             )
         }
     }
 
+    /** Every module of this build (`:core:voice`) and every library (`io.livekit:livekit-android`) it reaches. */
+    private fun held(root: ResolvedComponentResult): Set<String> {
+        val seen = mutableSetOf<ResolvedComponentResult>()
+        val waiting = ArrayDeque(listOf(root))
+        while (waiting.isNotEmpty()) {
+            val component = waiting.removeFirst()
+            if (!seen.add(component)) continue
+            component.dependencies.filterIsInstance<ResolvedDependencyResult>().forEach { waiting += it.selected }
+        }
+        return seen.mapNotNull { component ->
+            when (val id = component.id) {
+                is ProjectComponentIdentifier -> id.projectPath
+                is ModuleComponentIdentifier -> "${id.group}:${id.module}"
+                else -> null
+            }
+        }.toSet()
+    }
+
     companion object {
+        private const val MODULE = ":core:voice"
+
+        /** LiveKit's libraries, the WebRTC they bring, and the one library fetched from JitPack. */
+        private val LIBRARIES = listOf("io.livekit:", "io.github.webrtc-sdk:", "com.github.davidliu:")
         private const val SERVICE = "app.albayt.core.voice.VoiceService"
         private val REMOVED = listOf(
             "android.permission.CAMERA" to "its manifest asks for the camera",
@@ -75,11 +115,26 @@ abstract class VoiceBuildCheckTask : DefaultTask() {
         private val DOMAIN = Regex("""<domain\b([^>]*)>([^<]*)</domain>""")
 
         /**
-         * What is wrong in a [merged] manifest for a build given [setting], whose network configuration is
-         * [config] (null when it has none), each as one line; nothing when it is as the decisions say.
+         * What is wrong in a build given [setting]: [held] is every module and library it carries, [merged] its
+         * manifest, [config] its network configuration (null when it has none). Each as one line; nothing when the
+         * build is as the decisions say.
          */
-        fun problemsIn(merged: String, setting: VoiceSetting?, config: String?): List<String> =
-            library(merged) + network(merged, setting, config)
+        fun problemsIn(merged: String, setting: VoiceSetting?, config: String?, held: Set<String>): List<String> =
+            (if (setting == null) nothing(merged, held) else carried(held) + library(merged)) +
+                network(merged, setting, config)
+
+        /** A build that was given no voice server: nothing of the voice is in it. */
+        private fun nothing(merged: String, held: Set<String>): List<String> {
+            val carried = held.filter { it == MODULE || LIBRARIES.any(it::startsWith) }.sorted()
+                .map { "it was given no voice server and carries $it" }
+            val named = listOf("android.permission.RECORD_AUDIO", "android.permission.FOREGROUND_SERVICE_MICROPHONE") +
+                REMOVED.map { it.first } + SERVICE
+            return carried + named.filter { "\"$it\"" in merged }
+                .map { "it was given no voice server and its manifest holds $it" }
+        }
+
+        private fun carried(held: Set<String>): List<String> =
+            if (MODULE in held) emptyList() else listOf("it was given a voice server and does not carry $MODULE")
 
         private fun library(merged: String): List<String> {
             val removed = REMOVED.filter { (name, _) -> "\"$name\"" in merged }.map { it.second }

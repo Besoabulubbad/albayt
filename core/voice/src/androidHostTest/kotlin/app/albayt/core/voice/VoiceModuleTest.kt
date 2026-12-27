@@ -7,6 +7,7 @@ import app.albayt.core.common.DispatcherProvider
 import app.albayt.core.platform.NetworkInfo
 import app.albayt.core.realtime.NoVoice
 import app.albayt.core.realtime.Voice
+import app.albayt.core.realtime.VoiceLibrary
 import app.albayt.core.realtime.VoiceState
 import app.albayt.core.realtime.realtimeModule
 import org.junit.runner.RunWith
@@ -67,10 +68,14 @@ class VoiceModuleTest {
         }
         val before = koinApplication { modules(realtimeModule, needs) }.koin
         assertSame<Voice>(NoVoice, before.get<Voice>())
+        assertFalse(before.get<VoiceLibrary>().held)
         // Given after the app's own modules, it takes the place of "no voice"; nothing is joined by binding it.
-        val bound = koinApplication { modules(realtimeModule, needs, voice) }.koin.get<Voice>()
+        val after = koinApplication { modules(realtimeModule, needs, voice) }.koin
+        val bound = after.get<Voice>()
         assertIs<RoomVoice>(bound)
         assertEquals(VoiceState.Left, bound.state.value)
+        // And the build says that it holds the library, for the page that names what the app holds from others.
+        assertTrue(after.get<VoiceLibrary>().held)
     }
 
     @Test
@@ -84,7 +89,12 @@ class VoiceModuleTest {
     @Test
     fun a_phone_whose_processor_the_app_carries_no_library_for_has_no_voice() {
         phoneOf("x86_64", "arm64-v8a")
-        assertNull(voiceModule(app, "wss://voice.example.org"))
+        // The file is the same on every phone, so the library is still said to be held; the voice is not bound.
+        val onIntel = koinApplication {
+            modules(realtimeModule, assertNotNull(voiceModule(app, "wss://voice.example.org")))
+        }.koin
+        assertSame<Voice>(NoVoice, onIntel.get<Voice>())
+        assertTrue(onIntel.get<VoiceLibrary>().held)
         assertTrue(carries(arrayOf("arm64-v8a", "armeabi-v7a", "armeabi")))
         assertTrue(carries(arrayOf("armeabi-v7a", "armeabi")))
         // The first is the one whose code the phone loads: an Intel device that can also run ARM's loads Intel's.

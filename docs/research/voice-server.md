@@ -287,6 +287,7 @@ The owner's own phone (a Samsung, Android 16) on the house's Wi-Fi, the server o
 - **A long held note** under each level of cleaning: asked three times, not answered.
 - **Leave taken in the middle of his own sentence,** the screen off for two minutes, another app's music, the far room: not done.
 - **The delay of a voice, clap to clap:** not measured.
+- **Which path his voice took.** *Read on 27 December 2026 from the app's own module tried on the emulator, not measured on his phone:* the trial app hands the library an empty list of address servers, and in those runs a connection made that way never brought its sound up over UDP (four runs; over TCP in three, and not yet up when it was read in the fourth). So his voice in this hour may have travelled over TCP, which is not the path the app's module takes: the module's sound went over UDP in every run ([the module in the app](#the-module-in-the-app-26-december-2026)). What he said of his voice's quality was said of that path. The server's settings are as they were.
 
 **What stronger cleaning would cost** (read on 26 December 2026; he asked "Is there otpoin for us how much they cost?"). He chose none of them for now: "let's ship it ass it is and let's test it on different phoen and we will improve later" ([ADR 0058](../adr/0058-the-voice-server-and-its-library.md)).
 

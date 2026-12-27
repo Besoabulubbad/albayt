@@ -1,8 +1,9 @@
 # `:core:voice`
 
 The sound of a room of the voice server, behind the seam's `Voice` (`:core:realtime`): the one module of the app
-that holds LiveKit's library (ADR 0058, ADR 0059). Only the handed-out Android app carries it, and only a build that
-was given a voice server's address binds it.
+that holds LiveKit's library (ADR 0058, ADR 0059). It is always built and tested. Only a handed-out Android app
+that was built with a voice server's address (`-Palbayt.voiceServer=…`) carries it and binds it; every other build,
+and so every published one, holds nothing of it.
 
 - `commonMain`: the rules (`RoomVoice`: one room at a time, the state whole, what each word of the voice server
   means) over three narrow things (`Ports.kt`: one use of the voice library, what holds the sound with the screen off,

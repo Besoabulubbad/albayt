@@ -9,7 +9,6 @@ import app.albayt.core.accounts.accountsModule
 import app.albayt.core.domain.AppSettings
 import app.albayt.core.update.UpdateSchedule
 import app.albayt.core.update.updateModule
-import app.albayt.core.voice.voiceModule
 import org.koin.core.Koin
 import org.koin.core.module.Module
 
@@ -25,8 +24,9 @@ import org.koin.core.module.Module
  * with the sign-in's client in them. The way in is offered only to a person who turned «النسخ المبكرة» on, and that
  * switch is this app's alone.
  *
- * And it is the app that holds the voice library (ADR 0058): a build that was given the address of a voice server
- * (`albayt.voiceServer`) binds the sound of a room in place of "no voice". No screen joins a room yet.
+ * And it is the app that may hold the voice library (ADR 0058): a build that was given the address of a voice server
+ * (`albayt.voiceServer`) carries the library and binds the sound of a room in place of "no voice"; every other build
+ * carries nothing of it ([VoiceBuild], which has a file for each). No screen joins a room yet.
  */
 internal object Flavor {
     fun modules(context: Application): List<Module> {
@@ -34,8 +34,7 @@ internal object Flavor {
         val early = context.getString(R.string.update_feed_early)
         val update = if (feed.isBlank()) emptyList() else listOf(updateModule(feed, early))
         val accounts = accountsModule(context) { get<AppSettings>().earlyVersions }
-        val voice = voiceModule(context, context.getString(R.string.voice_server))
-        return update + listOfNotNull(accounts, voice)
+        return update + listOfNotNull(accounts) + VoiceBuild.modules(context)
     }
 
     /**
