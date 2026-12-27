@@ -711,7 +711,7 @@ class ReciteViewModelTest {
     }
 
     @Test
-    fun an_app_closed_and_opened_before_the_service_missed_it_is_heard_from_its_new_start() = runAppTest { dispatchers ->
+    fun an_app_closed_and_opened_before_it_was_missed_is_heard_from_its_new_start() = runAppTest { dispatchers ->
         // The app was ended by the phone: nothing left the live, and the phone it starts as is another to the rules.
         reciting(dispatchers)
         moderator()
