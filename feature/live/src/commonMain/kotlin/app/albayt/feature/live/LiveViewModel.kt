@@ -10,6 +10,7 @@ import app.albayt.core.live.Ayah
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.LiveNumbers
 import app.albayt.core.live.Notice
+import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.PresenceAsk
 import app.albayt.core.live.Refusal
@@ -22,10 +23,14 @@ import app.albayt.core.realtime.ScheduleState
 import app.albayt.core.realtime.SeenLive
 import app.albayt.core.realtime.Session
 import app.albayt.core.realtime.SessionState
+import app.albayt.core.realtime.VoiceName
 import app.albayt.core.ui.ScreenViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.minutes
@@ -112,6 +117,31 @@ class LiveViewModel(
     private var held: Int? = null
     private var returning: Job? = null
     private var saying: Job? = null
+
+    /** What the phone was last told of whose a voice is, with what the rules say of who is heard. */
+    private val stage = MutableStateFlow(Voices())
+
+    private data class Voices(
+        val names: Map<PersonId, VoiceName> = emptyMap(),
+        val phase: Phase = Phase.Ended,
+        val reciter: PersonId? = null,
+    )
+
+    /**
+     * What is heard of the live now, for the page to draw ([Heard]). It is no part of [state], which it would change
+     * twenty-five times a second: the page reads it where it draws it. Nothing is measured while nobody collects it,
+     * and a page collects it while it is on screen.
+     */
+    internal val heard: Flow<Heard> = combine(sound.levels, stage) { levels, now ->
+        val reciter = now.reciter
+        when {
+            !now.phase.running || reciter == null -> StageHeard(inBreak = false, emptyMap())
+            else -> StageHeard(
+                inBreak = now.phase != Phase.Reciting,
+                levels = heardOnStage(levels.voices, now.names, now.phase, reciter),
+            )
+        }
+    }.distinctUntilChanged().asHeard()
 
     init {
         enter()
@@ -263,6 +293,7 @@ class LiveViewModel(
     private fun seen(seen: SeenLive, returning: Boolean) {
         val view = seen.view
         numbers = view.numbers
+        stage.value = Voices(seen.voices, view.phase, view.reciter)
         val was = currentState.page
         when {
             view.me.removed -> setState { copy(title = view.title, page = LivePage.Removed, people = false) }

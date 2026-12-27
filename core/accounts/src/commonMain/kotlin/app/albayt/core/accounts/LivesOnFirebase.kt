@@ -28,6 +28,7 @@ import app.albayt.core.realtime.LiveLink
 import app.albayt.core.realtime.Lives
 import app.albayt.core.realtime.SeenLive
 import app.albayt.core.realtime.Subject
+import app.albayt.core.realtime.VoiceName
 import app.albayt.core.realtime.VoiceRoom
 import app.albayt.core.realtime.VoiceState
 import kotlinx.coroutines.CoroutineScope
@@ -52,6 +53,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import kotlin.concurrent.Volatile
 import kotlin.time.ComparableTimeMark
@@ -493,6 +495,10 @@ internal class LivesOnFirebase(
             val subject = each as? JsonObject
             Subject(SubjectId(subject?.word("id") ?: return null), subject.word("name") ?: return null)
         } ?: return null
+        // A service older than the app does not say it, and the live is whole without it.
+        val voices = (given["voices"] as? JsonObject)?.mapNotNull { (id, name) ->
+            (name as? JsonPrimitive)?.contentOrNull?.let { PersonId(id) to VoiceName(it) }
+        }
         // A notice this app does not know is left out: the state is whole without it.
         val told = (given["told"] as? JsonArray)?.mapNotNull { each ->
             val said = each as? JsonObject
@@ -501,7 +507,7 @@ internal class LivesOnFirebase(
             if (number == null || notice == null) null else number to notice
         } ?: return null
         return Got.Cut(
-            seen = SeenLive(view, faces.toMap(), subjects),
+            seen = SeenLive(view, faces.toMap(), subjects, voices.orEmpty().toMap()),
             told = told,
             every = given.long("every")?.milliseconds ?: APART,
             apart = given.long("apartEvery")?.milliseconds ?: APART,

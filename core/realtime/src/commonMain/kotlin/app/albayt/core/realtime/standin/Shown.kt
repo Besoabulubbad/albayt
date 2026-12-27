@@ -149,6 +149,7 @@ internal fun Ledger.seen(live: LiveState, viewer: Asker): SeenLive {
         view = view,
         faces = view.named.mapNotNull { id -> face(id)?.let { id to it } }.toMap(),
         subjects = subjectsOf[live.id].orEmpty().filter { it.id in view.subjects },
+        voices = view.stage.associate { seat -> seat.person to StandInHouse.voiceOf(seat.person, live.id) },
     )
 }
 

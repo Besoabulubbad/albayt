@@ -35,6 +35,7 @@ import { type KeptLive, type Told, after, remindedOf } from "./lives.js";
 import { type Order, carryOut, mustCarryOut, say, voiceIsThere } from "./orders.js";
 import * as rules from "./rules.js";
 import { subjectsKept } from "./subjects.js";
+import { identity } from "./token.js";
 
 /** The service's own numbers of a live, in milliseconds (docs/specs/realtime.md, "What it costs, and how late"). */
 export const WAITS = {
@@ -440,12 +441,20 @@ async function cut(
     number: live.now.number,
     view: seen.view,
     faces: Object.fromEntries(seen.named.filter((id) => id in live.faces).map((id) => [id, live.faces[id]])),
+    voices: voicesOf(seen.view, live.now.id),
     // The subjects a question is asked under, by the names they had when the live began («مواضيع الأسئلة», O7).
     subjects: (live.now.subjects ?? []).map((id) => ({ id, name: live.subjectNames?.[id] ?? "" })).filter((each) => each.name !== ""),
     told: seen.told,
     ...every(live.now, by.id),
   });
 }
+
+/**
+ * What each person on the stage is called in the live's voice room, so that a phone can show whose voice it hears. The
+ * name is made for that room alone (`identity`), and every phone in the room is told it by the voice server already.
+ */
+const voicesOf = (view: Record<string, unknown>, live: string): Record<string, string> =>
+  Object.fromEntries((view.stage as { person: string }[]).map(({ person }) => [person, identity(person, live)]));
 
 /** A live that is over, to a phone that was in it: how it ended, when, and the number of its end. */
 const overAnswer = (over: { number: number; endReason: string | null; endedAt: number | null }): Answer =>

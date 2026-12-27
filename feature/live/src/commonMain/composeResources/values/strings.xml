@@ -29,6 +29,7 @@
     <!-- Ours: a reciter who has chosen no name is named by the role alone -->
     <string name="live_reciter_unnamed">القارئ</string>
     <string name="live_strip_reciting">يقرأ الآن</string>
+    <string name="live_strip_speaking">يتحدث الآن</string>
     <string name="live_strip_last">آخر من تكلّم</string>
     <!-- Ours: in a break the seam does not say who speaks, so the strip says who the first person is, not that they speak -->
     <string name="live_strip_break">في الاستراحة</string>

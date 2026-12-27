@@ -217,6 +217,9 @@ class StandInHouse(
         /** Friday, 1 January 2027, at six in the evening of the service's clock. */
         val START = Moment(1_798_826_400_000)
 
+        /** What [person] is called in the voice room of [live]: a name of that room, as the service's is. */
+        fun voiceOf(person: PersonId, live: LiveId): VoiceName = VoiceName("voice-of-${person.value}-in-${live.value}")
+
         /** «دراسة», the one part of the app that can be opened today. */
         val STUDY = PartId("study")
 

@@ -1,10 +1,5 @@
 package app.albayt.core.designsystem.component
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -17,13 +12,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -33,7 +32,8 @@ import app.albayt.core.designsystem.tokens.Durations
 import app.albayt.core.designsystem.tokens.Measure
 import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Space
-import androidx.compose.animation.core.RepeatMode as Pulse
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 
 /**
  * The on-air dot by itself (the board's `.dot.pulse`): 8 across, in `accent`, beside the words that say what is on
@@ -43,21 +43,22 @@ import androidx.compose.animation.core.RepeatMode as Pulse
  */
 @Composable
 fun OnAirDot(modifier: Modifier = Modifier, still: Boolean = false) {
-    val alpha = if (still || LocalReducedMotion.current) {
-        1f
-    } else {
-        val pulse = rememberInfiniteTransition()
-        val value by pulse.animateFloat(
-            initialValue = 1f,
-            targetValue = PULSE_LOW,
-            animationSpec = infiniteRepeatable(
-                animation = tween(Durations.onAirPulse / 2, easing = LinearEasing),
-                repeatMode = Pulse.Reverse,
-            ),
-        )
-        value
+    var shows by remember { mutableFloatStateOf(1f) }
+    if (!still && !LocalReducedMotion.current) {
+        // In steps, and not with every frame the screen can draw: a dot that is on for hours would otherwise have the
+        // phone draw sixty times a second for as long. On a dot this small the steps are not seen.
+        LaunchedEffect(Unit) {
+            var step = 0
+            while (true) {
+                delay(PULSE_STEP)
+                step = (step + 1) % (Durations.onAirPulse / PULSE_STEP.inWholeMilliseconds.toInt())
+                val turn = step * PULSE_STEP.inWholeMilliseconds / (Durations.onAirPulse / 2f)
+                shows = 1f - (1f - PULSE_LOW) * (if (turn <= 1f) turn else 2f - turn)
+            }
+        }
     }
-    Box(modifier.size(Measure.dot).alpha(alpha).background(AppTheme.colors.accent, CircleShape))
+    val accent = AppTheme.colors.accent
+    Box(modifier.size(Measure.dot).graphicsLayer { alpha = shows }.background(accent, CircleShape))
 }
 
 /**
@@ -92,17 +93,25 @@ fun OnAirPill(label: String, modifier: Modifier = Modifier, still: Boolean = fal
 }
 
 /**
- * The four small bars at the end of the station that is chosen (the board's R2): 22 by 12, in `accent`, standing on
- * one line at four heights. The board draws them still, and so are they. Decorative: the option says that it is
- * chosen, and its words say what is on.
+ * The four small bars of a sound (the board's R2, and L3a's beside who is heard): 22 by 12, in `accent`, standing on
+ * one line at four heights. The board draws them still, and so are they at the end of a station that is chosen.
+ *
+ * With [loudness] they are the voice that is heard (0 to 1, eased already): four dots in silence, the board's own
+ * drawing at the middle of a voice, and full where it is loudest. It is read where the bars are drawn and nowhere
+ * else, so a change of it draws these four again and composes nothing. With reduced motion they are the board's.
+ *
+ * Decorative: the words beside them say what is heard.
  */
 @Composable
-fun OnAirBars(modifier: Modifier = Modifier) {
+fun OnAirBars(modifier: Modifier = Modifier, loudness: (() -> Float)? = null) {
     val accent = AppTheme.colors.accent
-    Canvas(modifier.size(BARS_WIDTH, BARS_HEIGHT)) {
+    val voice = loudness.takeIf { !LocalReducedMotion.current }
+    Canvas(modifier.size(BARS_WIDTH, BARS_HEIGHT).graphicsLayer()) {
         val unit = size.height / BARS_BOX
         val round = CornerRadius(BAR_WIDTH / 2 * unit)
-        BAR_HEIGHTS.forEachIndexed { index, height ->
+        val level = voice?.invoke() ?: MIDDLE_OF_A_VOICE
+        BAR_HEIGHTS.forEachIndexed { index, drawn ->
+            val height = barHeight(drawn, level)
             drawRoundRect(
                 color = accent,
                 topLeft = Offset((BAR_FIRST + index * BAR_PITCH) * unit, (BARS_BOX - height) * unit),
@@ -112,6 +121,26 @@ fun OnAirBars(modifier: Modifier = Modifier) {
         }
     }
 }
+
+/**
+ * How tall a bar the board draws [drawn] tall stands at [loudness]: as wide as it is in silence, which is a dot; as
+ * drawn at the middle of a voice; and the whole box at its loudest.
+ */
+internal fun barHeight(drawn: Float, loudness: Float): Float {
+    val level = loudness.coerceIn(0f, 1f)
+    val upper = level - MIDDLE_OF_A_VOICE
+    return if (upper <= 0f) {
+        BAR_WIDTH + (drawn - BAR_WIDTH) * (level / MIDDLE_OF_A_VOICE)
+    } else {
+        drawn + (BARS_BOX - drawn) * (upper / (1f - MIDDLE_OF_A_VOICE))
+    }
+}
+
+/** The loudness at which the bars are the board's drawing of them. */
+private const val MIDDLE_OF_A_VOICE = 0.5f
+
+/** The on-air dot's pulse goes in steps of this: twelve and a half in a second. */
+private val PULSE_STEP = 80.milliseconds
 
 /** How faint the on-air dot gets at the low point of its pulse (the board's `@keyframes pl`). */
 private const val PULSE_LOW = 0.3f

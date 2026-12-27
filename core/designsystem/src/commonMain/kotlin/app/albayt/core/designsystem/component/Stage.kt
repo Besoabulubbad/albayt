@@ -50,6 +50,8 @@ class StagePerson(val name: String, val picture: Int? = null)
  *
  * - **[heard]:** the speaker's ring, and the four bars of a sound after the line, while the speaker is heard. A
  *   stage nobody is heard on (the reciter is away) has neither.
+ * - **[loudness]:** how loud the speaker's voice is as it is heard (0 to 1): the ring and the bars live with it.
+ *   Without it they stand as the board draws them.
  * - **[quiet]:** the others are drawn muted (`.avs.mt`): "during the recitation only the reciter is heard" (L3a).
  * - **[compact]** (`.stg.two`; L4b, with the keyboard up): one outlined pill, 44 high, with no line under the name.
  * - **From large text (150%)** the others go under the speaker, in from the start by the speaker's circle and its
@@ -69,6 +71,7 @@ fun StageStrip(
     heard: Boolean = true,
     quiet: Boolean = false,
     compact: Boolean = false,
+    loudness: (() -> Float)? = null,
     onOpen: (() -> Unit)? = null,
 ) {
     val colors = AppTheme.colors
@@ -104,6 +107,7 @@ fun StageStrip(
                 speaker.picture,
                 if (compact) PersonCircleSize.Small else PersonCircleSize.Medium,
                 speaking = heard,
+                loudness = loudness,
             )
             Column(Modifier.weight(1f)) {
                 BasicText(
@@ -118,11 +122,11 @@ fun StageStrip(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         BasicText(line, style = AppTheme.text.meta.copy(color = colors.textMuted))
-                        if (heard) OnAirBars()
+                        if (heard) OnAirBars(loudness = loudness)
                     }
                 }
             }
-            if (compact && heard) OnAirBars()
+            if (compact && heard) OnAirBars(loudness = loudness)
             if (!under) StageOthers(others, more, quiet)
         }
         if (under) StageOthers(others, more, quiet, Modifier.padding(start = STRIP_UNDER))
@@ -165,7 +169,8 @@ private fun StageOthers(others: List<StagePerson>, more: String?, quiet: Boolean
 /**
  * A person in the grid of the stage: who they are, their [role] where they hold one, how their microphone stands
  * ([mic], with [micSaid] as a screen reader hears it: «الميكروفون مفتوح», «الميكروفون مغلق»), and whether they are
- * the one heard now ([speaking]). With [onClick] the person can be acted on from here (M5).
+ * the one heard now ([speaking]), with how loud ([loudness]). With [onClick] the person can be acted on from here
+ * (M5).
  */
 @Immutable
 class StageSeat(
@@ -174,6 +179,7 @@ class StageSeat(
     val micSaid: String,
     val role: PersonRole? = null,
     val speaking: Boolean = false,
+    val loudness: (() -> Float)? = null,
     val onClick: (() -> Unit)? = null,
 )
 
@@ -215,6 +221,7 @@ private fun StageCell(seat: StageSeat, modifier: Modifier) {
             speaking = seat.speaking,
             mic = seat.mic,
             said = PersonSaid(seat.role, seat.micSaid),
+            loudness = seat.loudness,
             onClick = seat.onClick,
         )
         // The circle has said the name and the role: the words under it are for the eye.
