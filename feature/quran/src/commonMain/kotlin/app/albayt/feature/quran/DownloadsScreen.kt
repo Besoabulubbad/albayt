@@ -27,6 +27,7 @@ import app.albayt.core.designsystem.component.SectionHeader
 import app.albayt.core.designsystem.component.SheetText
 import app.albayt.core.designsystem.component.TopBar
 import app.albayt.core.designsystem.component.TopBarBack
+import app.albayt.core.designsystem.component.lastOf
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.Downloads
@@ -404,15 +405,6 @@ private fun MobileDataSheet(
 @Composable
 private fun Answers(content: @Composable () -> Unit) {
     Column(Modifier.padding(top = Space.s4), verticalArrangement = Arrangement.spacedBy(Space.s8)) { content() }
-}
-
-/** [value], or the last one there was: what a sheet showed stays in it while it leaves. */
-@Composable
-private fun <T : Any> lastOf(value: T?): T? {
-    val kept = remember { arrayOfNulls<Any>(1) }
-    if (value != null) kept[0] = value
-    @Suppress("UNCHECKED_CAST")
-    return kept[0] as T?
 }
 
 /** «٦٤ م.ب», «١٫٤ غ.ب»; under a megabyte counts as one. */

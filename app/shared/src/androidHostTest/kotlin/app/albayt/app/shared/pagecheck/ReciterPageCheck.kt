@@ -5,6 +5,7 @@ import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.domain.PlaceInMushaf
 import app.albayt.core.live.Ayah
+import app.albayt.core.live.MessageId
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.SubjectId
@@ -12,6 +13,8 @@ import app.albayt.core.model.AyahKey
 import app.albayt.core.realtime.Subject
 import app.albayt.feature.live.Aside
 import app.albayt.feature.live.AskedAyah
+import app.albayt.feature.live.ChatIs
+import app.albayt.feature.live.ChatLine
 import app.albayt.feature.live.Heard
 import app.albayt.feature.live.JoinRequest
 import app.albayt.feature.live.LiveMushaf
@@ -26,11 +29,13 @@ import app.albayt.feature.live.ReciteScreen
 import app.albayt.feature.live.ReciteUiState
 import app.albayt.feature.live.RecitedLive
 import app.albayt.feature.live.SubjectCount
+import app.albayt.feature.live.Writer
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
+import app.albayt.core.live.Moment as LiveMoment
 
 /**
  * The page a live's reciter reads from (docs/specs/screens/live.md, "The reciter's page"), held to the same rules as
@@ -111,6 +116,8 @@ internal abstract class ReciterPageCheck : PageCheck() {
             ),
             busy = moment.busy,
             said = moment.said,
+            chat = moment.chat,
+            chatSheet = moment.readsChat,
         ),
         leaves = PhoneLeaves(moment.microphone, PhoneLeave.NotAsked),
         phone = PhoneAsks({}, {}),
@@ -125,10 +132,12 @@ internal abstract class ReciterPageCheck : PageCheck() {
         val busy: Boolean = false,
         val said: ReciteSaid? = null,
         val answers: Boolean = false,
+        val chat: ChatIs = ChatIs(),
+        val readsChat: Boolean = false,
     ) {
         override fun toString() = "${live.phase}, ${live.heard}, unheard ${live.unheard}, " +
             "returning ${live.returning}, ${live.listeners} listen, silent ${live.silent}, $microphone, $busy, " +
-            "$said, answers $answers"
+            "$said, answers $answers, $chat, reads it $readsChat"
     }
 
     private companion object {
@@ -177,6 +186,16 @@ internal abstract class ReciterPageCheck : PageCheck() {
             val counts = listOf(SubjectCount(Subject(SubjectId("words"), "شرح كلمات"), 3))
             val questions = Questions(listOf(AskedAyah(Ayah(3, 152), PLACE, counts, wasShown = true)))
             add(Moment(live(Heard.InBreak, Phase.Break).copy(shown = PLACE, questions = questions), answers = true))
+            // The chat: on, with something new, read in its sheet over the page, and in a break in the foot's words.
+            val sara = Writer(PersonId("sara"), "سارة", 25)
+            val written = ChatLine.Message(MessageId("1"), sara, "أسمعكم", LiveMoment(0))
+            val chat = ChatIs(isOpen = true, lines = listOf(written))
+            add(Moment(live(Heard.Yes).copy(place = PLACE), chat = chat))
+            add(Moment(live(Heard.Yes).copy(place = PLACE), chat = chat.copy(unread = 12)))
+            add(Moment(live(Heard.Yes).copy(place = PLACE), chat = chat, readsChat = true))
+            add(Moment(live(Heard.Yes).copy(place = PLACE), readsChat = true))
+            add(Moment(live(Heard.InBreak, Phase.Break).copy(shown = PLACE), chat = chat))
+            add(Moment(live(Heard.InBreak, Phase.Break).copy(shown = PLACE, stage = others), chat = chat))
             add(RECITING)
         }
     }

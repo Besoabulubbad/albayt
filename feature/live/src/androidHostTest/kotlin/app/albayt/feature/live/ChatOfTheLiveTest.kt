@@ -25,7 +25,6 @@ import app.albayt.core.live.Moment
 import app.albayt.core.live.PersonId
 import app.albayt.core.localization.AppFormatter
 import app.albayt.core.localization.AppLanguage
-import kotlinx.datetime.TimeZone
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -59,7 +58,7 @@ class ChatOfTheLiveTest {
             AppTheme(reducedMotion = true) {
                 Box(Modifier.size(390.dp, 600.dp)) {
                     val format = AppFormatter(AppLanguage.Arabic)
-                    if (there) ChatOfTheLive(chat, format, { asked += it }, zone = TimeZone.UTC)
+                    if (there) ChatOfTheLive(chat, format, { asked += it })
                 }
             }
         }

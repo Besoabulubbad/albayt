@@ -93,6 +93,7 @@ class ReciteViewModel(
     private val fonts: MushafFonts,
     private val leaving: LiveLeaving,
     private val sound: LiveSound,
+    memory: ChatMemory,
     private val clock: AppClock,
     /** A beat each second, for the clock of the live, unless a test holds it. */
     beats: Flow<Unit> = everySecond(),
@@ -159,6 +160,7 @@ class ReciteViewModel(
     private var subjects: List<Subject> = emptyList()
     private var seenAt: Instant = clock.now()
     private val going = GoingTo(live, lives, { launch(work = it) }, ::redraw) { say(ReciteSaid.NotDone(it)) }
+    private val chat = LiveChat(live, lives, memory, InHisPage(), clock)
     private var opening: MicrophoneOpening? = null
     private var microphone: Job? = null
     private var microphoneBusy = 0
@@ -209,6 +211,9 @@ class ReciteViewModel(
             ReciteIntent.ShowIt -> pressed()?.let { ayah -> ask(PlaceAsk.ShowAyah(ayah)) { willShow(ayah) } }
             is ReciteIntent.GoTo -> goTo(intent.place)
             is ReciteIntent.Under -> setState { copy(subject = intent.subject) }
+            ReciteIntent.OpenChat -> openChat()
+            ReciteIntent.CloseChat -> setState { copy(chatSheet = false) }
+            is ReciteIntent.InChat -> chat.does(intent.does)
             is ReciteIntent.Answer -> answer(intent.ayah)
             // Somebody who took their hand back, or was answered by another, has no request left: nothing is said.
             is ReciteIntent.Accept -> ask(StageAsk.Accept(intent.person), soAlready = Refusal.NoSuchRequest)
@@ -336,6 +341,7 @@ class ReciteViewModel(
     /** The phone stopped trying. A live nobody has heard of is one that is over. */
     private fun lost(cause: Cause) {
         out()
+        chat.gone(over = cause == Cause.Gone)
         val page = if (cause == Cause.Gone) RecitePage.Ended(null) else RecitePage.Lost(Tried(Problem.of(cause)))
         setState { copy(page = page, sheet = null, said = null) }
     }
@@ -356,9 +362,11 @@ class ReciteViewModel(
             !view.phase.running -> Unit
             !view.me.isReciter -> {
                 out()
+                chat.gone(over = false)
                 setState { copy(page = RecitePage.RoleGone, sheet = null, said = null) }
             }
             else -> {
+                chat.seen(seen, returning)
                 hourOf(view)
                 if (was?.phase != view.phase) ownMicrophoneIn(view, entered = was == null)
                 if (currentState.portion == null) launch { portion(view.portion) }
@@ -395,6 +403,8 @@ class ReciteViewModel(
         if (currentState.live?.reciting != false) restsWith = with
         goesOnFrom.rests()
         press(null)
+        // In a break the chat has its place in the room.
+        if (currentState.chatSheet) setState { copy(chatSheet = false) }
     }
 
     /** The page he recites from is before him, as he left it: one that a question opened is closed. */
@@ -403,6 +413,7 @@ class ReciteViewModel(
 
     private fun ended(view: LiveView) {
         out()
+        chat.gone(over = true)
         val began = view.beganAt
         val over = view.endedAt
         val lasted = if (began != null && over != null) over - began else null
@@ -675,6 +686,28 @@ class ReciteViewModel(
             loadAround(at.page)
             val opened = Aside(at.key, at.page, nth = ++asides)
             setState { copy(place = BreakPlace.Page, mushaf = mushaf.copy(aside = opened)) }
+        }
+    }
+
+    // The chat.
+
+    private fun openChat() {
+        if (currentState.live?.reciting == true) setState { copy(chatSheet = true) } else goTo(BreakPlace.Room)
+    }
+
+    /** This page, as his chat needs it. */
+    private inner class InHisPage : LiveChat.Page {
+        override fun launch(work: suspend () -> Unit): Job = this@ReciteViewModel.launch(work = work)
+        override fun changed() = setState { copy(chat = this@ReciteViewModel.chat.chat) }
+
+        // He recites: he is signed in.
+        override fun signIn() = Unit
+
+        override fun say(said: ChatSaid) = when (said) {
+            is ChatSaid.NotDone -> say(ReciteSaid.NotDone(said.problem))
+            is ChatSaid.Done -> say(ReciteSaid.DoneInChat(said.act, said.writer.name))
+            // Whoever runs the live is offered what those who report are not.
+            is ChatSaid.ReportSent -> Unit
         }
     }
 

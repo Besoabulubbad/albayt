@@ -37,6 +37,6 @@ val liveModule: Module = module {
     // Two pages, one kind of argument: each is asked for by its own type.
     viewModel { (live: String) -> LiveViewModel(LiveId(live), get(), get(), get(), get(), get(), get(), get()) }
     viewModel { (live: String) ->
-        ReciteViewModel(LiveId(live), get(), get(), get(), get(), get(), get(), get(), get(), get())
+        ReciteViewModel(LiveId(live), get(), get(), get(), get(), get(), get(), get(), get(), get(), get())
     }
 }

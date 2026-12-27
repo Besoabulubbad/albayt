@@ -25,6 +25,11 @@ import app.albayt.feature.live.resources.recite_on_ayahs_few
 import app.albayt.feature.live.resources.recite_on_ayahs_many
 import app.albayt.feature.live.resources.recite_on_ayahs_one
 import app.albayt.feature.live.resources.recite_on_ayahs_two
+import app.albayt.feature.live.resources.recite_others_few
+import app.albayt.feature.live.resources.recite_others_many
+import app.albayt.feature.live.resources.recite_others_one
+import app.albayt.feature.live.resources.recite_others_other
+import app.albayt.feature.live.resources.recite_others_two
 import app.albayt.feature.live.resources.recite_questions_few
 import app.albayt.feature.live.resources.recite_questions_many
 import app.albayt.feature.live.resources.recite_questions_one
@@ -111,6 +116,10 @@ internal fun nameOf(request: JoinRequest): String =
 internal fun questionsSaid(count: Int, format: AppFormatter): String =
     pluralString(QUESTIONS, count, format.number(count))
 
+/** «وطلبان آخران»: how many wait beside the first (S5). */
+@Composable
+internal fun othersWait(count: Int, format: AppFormatter): String = pluralString(OTHERS, count, format.number(count))
+
 /** «٣٤ على ٣ آيات» (S7). */
 @Composable
 internal fun onAyahsWords(questions: Questions, format: AppFormatter): String =
@@ -150,4 +159,13 @@ private val ON_AYAHS = Plural(
     few = Res.string.recite_on_ayahs_few,
     many = Res.string.recite_on_ayahs_many,
     other = Res.string.recite_on_ayahs_many,
+)
+
+private val OTHERS = Plural(
+    zero = Res.string.recite_others_other,
+    one = Res.string.recite_others_one,
+    two = Res.string.recite_others_two,
+    few = Res.string.recite_others_few,
+    many = Res.string.recite_others_many,
+    other = Res.string.recite_others_other,
 )

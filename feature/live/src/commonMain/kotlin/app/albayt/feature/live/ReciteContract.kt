@@ -210,6 +210,9 @@ sealed interface ReciteSaid {
 
     /** What he pressed was not done: with its cause, or null where the rules refused it. */
     data class NotDone(val problem: Problem?) : ReciteSaid
+
+    /** [act] was done to one who writes in the chat, by the [name] they chose, and nothing else shows it. */
+    data class DoneInChat(val act: ChatAct, val name: String?) : ReciteSaid
 }
 
 /**
@@ -219,6 +222,7 @@ sealed interface ReciteSaid {
  * - [busy]: something he pressed is on its way to the service, and the same button takes no second press.
  * - [place]: where he is in a break; while he recites it is the page. [about]: the person whose acts are open.
  * - [subject]: the one subject the questions are looked at under, or null for all.
+ * - [chat]: the live's chat as he has it (S3d, S5); [chatSheet]: it is open over the page while he recites.
  * - [onThisNetwork]: the voice server is on the house's own Wi-Fi, so that the phone's leave to reach its devices is
  *   needed before a live begins, as the microphone's is.
  */
@@ -233,6 +237,8 @@ data class ReciteUiState(
     val place: BreakPlace = BreakPlace.Page,
     val about: AboutPerson? = null,
     val subject: SubjectId? = null,
+    val chat: ChatIs = ChatIs(),
+    val chatSheet: Boolean = false,
     val onThisNetwork: Boolean = false,
 ) : UiState {
     val live: RecitedLive? get() = (page as? RecitePage.OnAir)?.live
@@ -305,6 +311,13 @@ sealed interface ReciteIntent : UiIntent {
     data object TakeDown : ReciteIntent
     data object AskRemove : ReciteIntent
     data object Remove : ReciteIntent
+
+    /** The chat's button in the bar: while he recites, the sheet over the page; in a break, the room. */
+    data object OpenChat : ReciteIntent
+    data object CloseChat : ReciteIntent
+
+    /** What he does in the chat. */
+    data class InChat(val does: ChatIntent) : ReciteIntent
 
     /** The questions under one subject, or under all. */
     data class Under(val subject: SubjectId?) : ReciteIntent

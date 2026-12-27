@@ -1,0 +1,169 @@
+package app.albayt.feature.live
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import app.albayt.core.designsystem.component.BarChat
+import app.albayt.core.designsystem.component.ListRow
+import app.albayt.core.designsystem.component.LocalReducedMotion
+import app.albayt.core.designsystem.component.MenuItem
+import app.albayt.core.designsystem.component.MenuList
+import app.albayt.core.designsystem.component.ModalSheet
+import app.albayt.core.designsystem.component.RowList
+import app.albayt.core.designsystem.component.RowTrailing
+import app.albayt.core.designsystem.component.SheetSwitch
+import app.albayt.core.designsystem.component.SheetText
+import app.albayt.core.designsystem.component.lastOf
+import app.albayt.core.designsystem.icon.AppIcon
+import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.localization.AppFormatter
+import app.albayt.feature.live.resources.Res
+import app.albayt.feature.live.resources.live_chat_delete
+import app.albayt.feature.live.resources.live_chat_delete_mine
+import app.albayt.feature.live.resources.live_chat_menu_note
+import app.albayt.feature.live.resources.live_chat_stop
+import app.albayt.feature.live.resources.live_chat_stop_note
+import app.albayt.feature.live.resources.live_person_unnamed
+import app.albayt.feature.live.resources.recite_chat
+import app.albayt.feature.live.resources.recite_chat_closed
+import app.albayt.feature.live.resources.recite_chat_off
+import app.albayt.feature.live.resources.recite_chat_on
+import app.albayt.feature.live.resources.recite_chat_open
+import app.albayt.feature.live.resources.recite_remove
+import app.albayt.feature.live.resources.recite_remove_no
+import app.albayt.feature.live.resources.recite_remove_note
+import app.albayt.feature.live.resources.recite_remove_title
+import app.albayt.feature.live.resources.recite_remove_yes
+import org.jetbrains.compose.resources.stringResource
+
+/** The chat's button in his bar: whether the chat is on and what came in it, and the way to it. */
+@Composable
+internal fun barChat(state: ReciteUiState, format: AppFormatter, onIntent: (ReciteIntent) -> Unit): BarChat {
+    val stands = stringResource(if (state.chat.isOpen) Res.string.recite_chat_on else Res.string.recite_chat_off)
+    val new = state.chat.unread
+    return BarChat(
+        label = stringResource(Res.string.recite_chat),
+        state = if (new > 0) format.parts(stands, newMessages(new, format)) else stands,
+        isOpen = state.chatSheet,
+        hasNew = new > 0,
+        onClick = { onIntent(ReciteIntent.OpenChat) },
+    )
+}
+
+/** The chat's switch in his room (S5), in one line: «المحادثة مفتوحة للجميع». */
+@Composable
+internal fun ChatSwitch(chat: ChatIs, onIntent: (ReciteIntent) -> Unit) {
+    val title = if (chat.isTurnedOn) Res.string.recite_chat_open else Res.string.recite_chat_closed
+    RowList { ListRow(stringResource(title), trailing = switch(chat, onIntent)) }
+}
+
+@Composable
+private fun switch(chat: ChatIs, onIntent: (ReciteIntent) -> Unit) = RowTrailing.Toggle(
+    checked = chat.isTurnedOn,
+    onCheckedChange = { onIntent(ReciteIntent.InChat(ChatIntent.Turn(it))) },
+    onLabel = stringResource(Res.string.recite_chat_on),
+    offLabel = stringResource(Res.string.recite_chat_off),
+)
+
+/**
+ * The chat while he recites (S3d): a sheet over the lower half of the page, with its switch and what is written, which
+ * he reads. He writes in a break, in the room: while he recites his hands are on the page.
+ */
+@Composable
+internal fun ChatSheet(
+    state: ReciteUiState,
+    format: AppFormatter,
+    onIntent: (ReciteIntent) -> Unit,
+    still: Boolean,
+) = ModalSheet(
+    visible = state.chatSheet && state.live?.reciting == true,
+    onDismiss = { onIntent(ReciteIntent.CloseChat) },
+    reducedMotion = still || LocalReducedMotion.current,
+    scrolls = false,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(Space.s6)) {
+        SheetSwitch(stringResource(Res.string.recite_chat), switch(state.chat, onIntent))
+        ChatOfTheLive(
+            chat = state.chat,
+            format = format,
+            onChat = { onIntent(ReciteIntent.InChat(it)) },
+            modifier = Modifier.fillMaxHeight(HALF),
+            writes = false,
+            his = true,
+        )
+    }
+}
+
+/**
+ * The ⋮ of a message for whoever runs the live, and of one's own (M6): what may be done with it and with who wrote it,
+ * as the rules give it ([ChatMenu.acts]). Removing a person is asked once more, in the same sheet, since it cannot be
+ * undone. It is titled with the writer's name alone: no line puts a name in a grammatical case or follows a person's
+ * gender.
+ */
+@Composable
+internal fun ChatMenuSheet(menu: ChatMenu?, format: AppFormatter, onChat: (ChatIntent) -> Unit, still: Boolean) {
+    val shown = lastOf(menu)
+    val close = { onChat(ChatIntent.CloseMenu) }
+    ModalSheet(
+        visible = menu != null,
+        onDismiss = close,
+        reducedMotion = still || LocalReducedMotion.current,
+        actions = {
+            if (shown?.removing == true) {
+                TwoAnswers(
+                    stay = stringResource(Res.string.recite_remove_no),
+                    go = stringResource(Res.string.recite_remove_yes),
+                    enabled = true,
+                    onStay = close,
+                    onGo = { onChat(ChatIntent.Do(ChatAct.Remove)) },
+                )
+            }
+        },
+    ) {
+        if (shown == null) return@ModalSheet
+        val name = shown.message.by.name ?: stringResource(Res.string.live_person_unnamed)
+        if (shown.removing) {
+            SheetText(
+                title = stringResource(Res.string.recite_remove_title),
+                text = format.parts(name, stringResource(Res.string.recite_remove_note)),
+            )
+        } else {
+            MenuList(
+                items = shown.acts.mapNotNull { act -> act.item(shown.message.mine, onChat) },
+                title = name,
+                note = stringResource(Res.string.live_chat_menu_note),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ChatAct.item(mine: Boolean, onChat: (ChatIntent) -> Unit): MenuItem? {
+    val act = { onChat(ChatIntent.Do(this)) }
+    return when (this) {
+        ChatAct.Delete -> MenuItem(
+            AppIcon.Delete,
+            stringResource(if (mine) Res.string.live_chat_delete_mine else Res.string.live_chat_delete),
+            onClick = act,
+        )
+        ChatAct.StopWriting -> MenuItem(
+            AppIcon.MicClosed,
+            stringResource(Res.string.live_chat_stop),
+            stringResource(Res.string.live_chat_stop_note),
+            act,
+        )
+        ChatAct.Remove -> MenuItem(
+            AppIcon.SignOut,
+            stringResource(Res.string.recite_remove),
+            stringResource(Res.string.recite_remove_note),
+            act,
+        )
+        // Whoever listens is offered these, on the listener's page.
+        ChatAct.Report, ChatAct.Block -> null
+    }
+}
+
+/** The part of its sheet that the chat has over the page: the lower half of it stays the page's. */
+private const val HALF = 0.5f

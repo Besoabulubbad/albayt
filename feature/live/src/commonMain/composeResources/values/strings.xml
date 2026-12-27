@@ -95,6 +95,12 @@
     <string name="live_chat_send">أرسل الرسالة</string>
     <string name="live_chat_on_its_way">تُرسل الآن</string>
     <string name="live_chat_menu">خيارات الرسالة</string>
+    <!-- A message's menu (M6). Ours where the board follows a person's gender: «أوقف كتابتها», «أخرجها» -->
+    <string name="live_chat_delete">احذف الرسالة</string>
+    <string name="live_chat_delete_mine">احذف</string>
+    <string name="live_chat_stop">أوقف الكتابة حتى نهاية البث</string>
+    <string name="live_chat_stop_note">سطر في مكان الكتابة يقول ذلك.</string>
+    <string name="live_chat_menu_note">تُحذف كل الرسائل عند نهاية البث.</string>
     <!-- Ours: the chat is not built yet, and the page says so -->
     <string name="live_chat_later">قراءة المحادثة والكتابة فيها تأتيان في إصدار قادم.</string>
 
@@ -308,6 +314,30 @@
     <string name="recite_resume_note">التشغيل يكمل التلاوة ، ويفتح ميكروفونك من جديد</string>
     <!-- Ours, over S4's «ويغلق المحادثة والميكروفونات»: the same, once somebody else is on the stage -->
     <string name="recite_resume_note_others">التشغيل يكمل التلاوة ، ويفتح ميكروفونك ، ويغلق ميكروفونات غيرك</string>
+    <!-- The same with the chat on: ours while nobody else is on the stage, and the board's own when somebody is -->
+    <string name="recite_resume_note_chat">التشغيل يكمل التلاوة ، ويفتح ميكروفونك ، ويغلق المحادثة</string>
+    <string name="recite_resume_note_all">التشغيل يكمل التلاوة ، ويغلق المحادثة والميكروفونات</string>
+    <!-- The chat's switch (S3d, S5) -->
+    <string name="recite_chat">المحادثة</string>
+    <string name="recite_chat_on">مفتوحة للجميع</string>
+    <string name="recite_chat_off">مغلقة</string>
+    <!-- Ours: the chat's place while he has it off, and his own words in a chat he has closed -->
+    <string name="recite_chat_open">المحادثة مفتوحة للجميع</string>
+    <string name="recite_chat_closed">المحادثة مغلقة</string>
+    <string name="recite_chat_closed_text">حين تفتحها يكتب فيها كل من في البث ، وتُغلق وحدها حين تكمل التلاوة.</string>
+    <!-- Ours, said once: what was done to one who writes in the chat, by the name they chose -->
+    <string name="recite_stopped_writing">أُوقفت الكتابة حتى نهاية البث: %1$s</string>
+    <string name="recite_removed">خارج البث الآن: %1$s</string>
+    <!-- One request alone stands under what it is; the first of several, over how many wait beside it (S5) -->
+    <string name="recite_request">طلب انضمام</string>
+    <string name="recite_others_one">وطلب آخر</string>
+    <string name="recite_others_two">وطلبان آخران</string>
+    <string name="recite_others_few">و%1$s طلبات أخرى</string>
+    <string name="recite_others_many">و%1$s طلبًا آخر</string>
+    <string name="recite_others_other">و%1$s طلب آخر</string>
+    <!-- Ours: from the first request to all of them, for a screen reader, and back -->
+    <string name="recite_requests_all">اعرض كل الطلبات</string>
+    <string name="recite_requests_first">الأول وحده</string>
     <!-- The places of a break (S4, S5): «المصحف» and «الغرفة ٩» -->
     <string name="recite_place_page">المصحف</string>
     <string name="recite_place_room">الغرفة %1$s</string>
@@ -321,7 +351,6 @@
     <string name="recite_stage_full">المنصة ممتلئة. أنزِل أحدًا لتقبل طلبًا.</string>
     <!-- Ours: nobody asks -->
     <string name="recite_no_requests">لا طلبات انضمام الآن</string>
-    <string name="recite_no_requests_text">تظهر هنا طلبات الحديث معك في الاستراحة.</string>
     <!-- How long a request has waited (M5: «منذ دقيقة»). The small numbers are ours -->
     <string name="recite_waited_zero">الآن</string>
     <string name="recite_waited_one">منذ دقيقة</string>

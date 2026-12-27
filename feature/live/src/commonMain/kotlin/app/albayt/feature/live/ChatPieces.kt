@@ -1,6 +1,5 @@
 package app.albayt.feature.live
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -10,6 +9,7 @@ import androidx.compose.ui.Modifier
 import app.albayt.core.designsystem.component.ChatEntry
 import app.albayt.core.designsystem.component.ChatField
 import app.albayt.core.designsystem.component.ChatFieldGone
+import app.albayt.core.designsystem.component.ChatFrame
 import app.albayt.core.designsystem.component.ChatList
 import app.albayt.core.designsystem.component.ChatNone
 import app.albayt.core.designsystem.component.PersonRole
@@ -42,6 +42,8 @@ import app.albayt.feature.live.resources.live_chat_stopped
 import app.albayt.feature.live.resources.live_chat_write
 import app.albayt.feature.live.resources.live_person_unnamed
 import app.albayt.feature.live.resources.live_retry
+import app.albayt.feature.live.resources.recite_chat_closed
+import app.albayt.feature.live.resources.recite_chat_closed_text
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.stringResource
@@ -51,6 +53,8 @@ import kotlin.time.Instant
  * The chat of a live in the room a page gives it (design v10 L4a, L3j, S3d, S5; docs/specs/screens/live.md, "The
  * chat"): what was said, or why there is nothing to read, and under it what a person writes in, or what stands in its
  * place. [start] stands beside the field: the hand, a microphone. A page that only reads has no field ([writes]).
+ * What else the page has [over] it is scrolled with it where there is not room for both. [his]: it is the reciter's own
+ * page, whose words for a chat that is off are to the one who turns it on.
  *
  * While it is on the page, what it shows is read ([ChatIntent.InSight]).
  */
@@ -61,7 +65,8 @@ internal fun ChatOfTheLive(
     onChat: (ChatIntent) -> Unit,
     modifier: Modifier = Modifier,
     writes: Boolean = true,
-    zone: TimeZone = TimeZone.currentSystemDefault(),
+    his: Boolean = false,
+    over: (@Composable () -> Unit)? = null,
     start: (@Composable () -> Unit)? = null,
 ) {
     val tells by rememberUpdatedState(onChat)
@@ -69,37 +74,45 @@ internal fun ChatOfTheLive(
         tells(ChatIntent.InSight(true))
         onDispose { tells(ChatIntent.InSight(false)) }
     }
-    Column(modifier) {
-        val room = Modifier.weight(1f)
-        when {
-            !chat.isOpen -> ChatNone(
-                title = stringResource(Res.string.live_chat_closed),
-                text = stringResource(Res.string.live_chat_closed_text),
-                modifier = room,
-            )
-            chat.lines.none { it is ChatLine.Message } -> ChatNone(
-                title = stringResource(Res.string.live_chat_empty),
-                text = stringResource(Res.string.live_chat_empty_text),
-                modifier = room,
-            )
-            else -> ChatList(
-                entries = entriesOf(chat, format, zone),
-                onMenu = { onChat(ChatIntent.OpenMenu(MessageId(it))) },
-                onAgain = { onChat(ChatIntent.Again(MessageId(it))) },
-                toTheEnd = { came ->
-                    val new = pluralString(NEW, came, format.number(came))
-                    if (came == 0) stringResource(Res.string.live_chat_end) else new
-                },
-                modifier = room,
-            )
-        }
-        if (writes) Field(chat, format, onChat, start)
+    ChatFrame(over, modifier, field = { if (writes) Field(chat, format, onChat, his, start) }) {
+        Read(chat, format, onChat, his)
     }
 }
 
+/** What was said, or why there is nothing to read. */
+@Composable
+private fun Read(chat: ChatIs, format: AppFormatter, onChat: (ChatIntent) -> Unit, his: Boolean) = when {
+    !chat.isOpen -> ChatNone(
+        title = stringResource(if (his) Res.string.recite_chat_closed else Res.string.live_chat_closed),
+        text = stringResource(if (his) Res.string.recite_chat_closed_text else Res.string.live_chat_closed_text),
+    )
+    chat.lines.none { it is ChatLine.Message } -> ChatNone(
+        title = stringResource(Res.string.live_chat_empty),
+        text = stringResource(Res.string.live_chat_empty_text),
+    )
+    else -> ChatList(
+        entries = entriesOf(chat, format),
+        onMenu = { onChat(ChatIntent.OpenMenu(MessageId(it))) },
+        onAgain = { onChat(ChatIntent.Again(MessageId(it))) },
+        toTheEnd = { came ->
+            if (came == 0) stringResource(Res.string.live_chat_end) else newMessages(came, format)
+        },
+    )
+}
+
+/** «٣ رسائل جديدة». */
+@Composable
+internal fun newMessages(count: Int, format: AppFormatter): String = pluralString(NEW, count, format.number(count))
+
 /** What a person writes in, by how they stand with writing. */
 @Composable
-private fun Field(chat: ChatIs, format: AppFormatter, onChat: (ChatIntent) -> Unit, start: (@Composable () -> Unit)?) {
+private fun Field(
+    chat: ChatIs,
+    format: AppFormatter,
+    onChat: (ChatIntent) -> Unit,
+    his: Boolean,
+    start: (@Composable () -> Unit)?,
+) {
     val closed = stringResource(Res.string.live_chat_closed_on_words)
     val count = stringResource(Res.string.live_chat_count, format.digits(chat.typed), format.digits(chat.longest))
     when (chat.writing) {
@@ -111,7 +124,8 @@ private fun Field(chat: ChatIs, format: AppFormatter, onChat: (ChatIntent) -> Un
             placeholder = stringResource(Res.string.live_chat_write),
             send = stringResource(Res.string.live_chat_send),
             onSend = { onChat(ChatIntent.Send) }.takeIf { chat.writing == Writing.Open && chat.draft.isNotBlank() },
-            note = closed.takeIf { chat.writing == Writing.ClosedOnWords },
+            // He closed it himself, and his switch says so over it.
+            note = closed.takeIf { chat.writing == Writing.ClosedOnWords && !his },
             count = count.takeIf { chat.typed >= chat.countedFrom },
             onPress = { onChat(ChatIntent.SignIn) }.takeIf { chat.writing == Writing.NeedsAccount },
             start = start,
@@ -121,7 +135,7 @@ private fun Field(chat: ChatIs, format: AppFormatter, onChat: (ChatIntent) -> Un
 
 /** The chat's lines as the list draws them. */
 @Composable
-private fun entriesOf(chat: ChatIs, format: AppFormatter, zone: TimeZone): List<ChatEntry> {
+private fun entriesOf(chat: ChatIs, format: AppFormatter): List<ChatEntry> {
     val reasons = chat.lines.mapNotNull { ((it as? ChatLine.Message)?.sending as? Sending.NotSent)?.why }.distinct()
         .associateWith { it.words()?.body }
     val words = ChatWords(
@@ -137,14 +151,14 @@ private fun entriesOf(chat: ChatIs, format: AppFormatter, zone: TimeZone): List<
         again = stringResource(Res.string.live_retry),
     )
     val marked = chat.menu?.message?.id
-    return remember(chat.lines, marked, words, format, zone) {
+    return remember(chat.lines, marked, words, format, chat.zone) {
         chat.lines.map { line ->
             when (line) {
                 is ChatLine.Opened -> ChatEntry.Line(
                     key = "opened ${line.nth}",
                     words = if (line.byTheReciter) words.opened else words.openedByAnother,
                 )
-                is ChatLine.Message -> words.entry(line, line.at.hour(format, zone), marked = line.id == marked)
+                is ChatLine.Message -> words.entry(line, line.at.hour(format, chat.zone), marked = line.id == marked)
             }
         }
     }

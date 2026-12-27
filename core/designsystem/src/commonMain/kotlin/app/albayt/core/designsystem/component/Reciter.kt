@@ -5,6 +5,7 @@ import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +18,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -38,6 +40,7 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
@@ -46,8 +49,11 @@ import androidx.compose.ui.unit.dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.icon.Icon
+import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Durations
 import app.albayt.core.designsystem.tokens.Easings
+import app.albayt.core.designsystem.tokens.Measure
+import app.albayt.core.designsystem.tokens.Radius
 import app.albayt.core.designsystem.tokens.Size
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.designsystem.tokens.TextScales
@@ -75,9 +81,25 @@ class BarFact(
 )
 
 /**
+ * The chat's button in a live's bar: [label], and [state] as a screen reader hears it («مفتوحة للجميع ، ٣ رسائل
+ * جديدة»). [isOpen]: what it opens is open now. [hasNew]: something came that was not read.
+ */
+class BarChat(
+    val label: String,
+    val state: String,
+    val isOpen: Boolean,
+    val hasNew: Boolean,
+    val onClick: () -> Unit,
+)
+
+/**
  * The bar over the reciter's page (the board's `.top` of S3 and S4, 50 at least, 6 above and below and 10 at its
  * sides): the live's [pill], how long it has been on air ([clock], in `label`), how many listen ([listeners], in
- * `meta` after the icon of people), and at its end the ⋯, which opens the way to end the live ([more]).
+ * `meta` after the icon of people), the way to the [chat], and at its end the ⋯, which opens the way to end the live
+ * ([more]).
+ *
+ * **The chat's button** is the board's chip with its icon alone, filled while what it opens is open; a dot in the
+ * accent at its corner says that something came that was not read.
  *
  * A number of listeners that changes is lit in `text` and goes back to `textMuted` in one beat of the pill's dot: a
  * person came or went. Nothing moves, nothing sounds, and with less motion asked for it only changes.
@@ -94,6 +116,7 @@ fun ReciterTopBar(
     pills: List<String>,
     clock: BarFact,
     listeners: BarFact,
+    chat: BarChat,
     more: TopBarBack,
     modifier: Modifier = Modifier,
 ) {
@@ -130,7 +153,44 @@ fun ReciterTopBar(
                 Fact(listeners, small, inWords = inWords, lit = colors.text)
             }
         }
+        ChatChip(chat)
         IconButton(AppIcon.More, more.label, more.onClick)
+    }
+}
+
+@Composable
+private fun ChatChip(chat: BarChat) {
+    val colors = AppTheme.colors
+    val shape = RoundedCornerShape(Radius.pill)
+    val (fill, ink) = if (chat.isOpen) colors.text to colors.bg else colors.bg to colors.text
+    TouchTarget(
+        Modifier
+            .semantics {
+                contentDescription = chat.label
+                stateDescription = chat.state
+            }
+            .tappable(shape, Role.Button, chat.onClick, ink = ink),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .heightIn(min = Measure.chip)
+                    .background(fill, shape)
+                    .border(Border.hairline, if (chat.isOpen) colors.text else colors.line, shape)
+                    .padding(horizontal = Space.s12),
+                contentAlignment = Alignment.Center,
+            ) { Icon(AppIcon.Chat, contentDescription = null, tint = ink, size = Size.iconMini) }
+            if (chat.hasNew) {
+                // On the outline's own corner, parted from it by a ring of the page.
+                Box(
+                    Modifier.align(Alignment.TopEnd)
+                        .background(colors.bg, CircleShape)
+                        .padding(Border.ring)
+                        .size(Space.s8)
+                        .background(colors.accent, CircleShape),
+                )
+            }
+        }
     }
 }
 

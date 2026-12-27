@@ -124,6 +124,7 @@ class ReciterPiecesTest {
                         pills = listOf("مباشر ، تلاوة", "مباشر ، استراحة"),
                         clock = BarFact("٠١:١٢:٤٠", "مدة البث: ٧٢ دقيقة"),
                         listeners = BarFact("١٬٤٢٠", "١٬٤٢٠ يستمعون", AppIcon.Listeners),
+                        chat = BarChat(CHAT, "مفتوحة للجميع", isOpen = false, hasNew = true) { pressed += 10 },
                         more = TopBarBack(END) { pressed++ },
                     )
                 }
@@ -139,6 +140,12 @@ class ReciterPiecesTest {
         assertTrue(at.left >= 0.dp && at.right <= 320.dp && at.right - at.left >= 48.dp, "the ⋯ is a whole target: $at")
         end.performClick()
         assertEquals(1, pressed)
+        val chat = compose.onNode(hasContentDescription(CHAT) and button)
+        val beside = chat.getBoundsInRoot()
+        assertTrue(beside.right - beside.left >= 48.dp && beside.right <= 320.dp, "the chat's too: $beside")
+        assertTrue(beside.left >= at.right, "neither stands on the other: $beside, $at")
+        chat.performClick()
+        assertEquals(11, pressed)
     }
 
     @Test
@@ -202,6 +209,7 @@ class ReciterPiecesTest {
         const val FOOT = "foot"
         const val LABEL = "أوقف للاستراحة"
         const val END = "أنهِ البث"
+        const val CHAT = "المحادثة"
         const val LINE = "أُغلق ميكروفونك ، فلا يسمعك أحد."
     }
 }

@@ -1,5 +1,6 @@
 package app.albayt.feature.live
 
+import app.albayt.core.common.AppClock
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.live.Ask
@@ -44,7 +45,7 @@ internal class LiveChat(
     private val lives: Lives,
     private val memory: ChatMemory,
     private val page: Page,
-    private val now: () -> Moment,
+    private val clock: AppClock,
     private val newId: () -> MessageId = ::someId,
 ) {
     /** What this needs of the page it is part of. */
@@ -75,25 +76,32 @@ internal class LiveChat(
     private var menu: MessageId? = null
     private var removing = false
     private var sending: Job? = null
+
+    /** What the switch was turned to, until the live has answered. */
+    private var turning: Boolean? = null
     private var lines: List<ChatLine> = emptyList()
 
     private val view: LiveView? get() = last?.view
 
     val chat: ChatIs
         get() {
-            val now = view ?: return ChatIs(draft = typed.draft)
+            val now = view ?: return ChatIs(draft = typed.draft, zone = clock.timeZone)
             return ChatIs(
                 isOpen = now.chatOpen,
+                isTurnedOn = turning ?: now.chatOpen,
                 lines = lines,
                 draft = typed.draft,
                 typed = typed.draft.characters(),
                 longest = now.numbers.messageLength,
                 countedFrom = now.numbers.messageCounterFrom,
                 writing = writing(now),
-                unread = lines.count { it is ChatLine.Message && !it.mine && it.id !in read.orEmpty() },
+                unread = if (now.chatOpen) lines.count { it.isNew } else 0,
                 menu = menu?.let(::menuOf),
+                zone = clock.timeZone,
             )
         }
+
+    private val ChatLine.isNew: Boolean get() = this is ChatLine.Message && !mine && id !in read.orEmpty()
 
     private fun writing(now: LiveView): Writing = when {
         now.chatOpen -> when {
@@ -196,11 +204,18 @@ internal class LiveChat(
             }
             ChatIntent.CloseMenu -> closeMenu()
             is ChatIntent.Do -> act(intent.act)
-            is ChatIntent.Turn -> ask(if (intent.open) ChatAsk.OpenChat else ChatAsk.CloseChat)
+            is ChatIntent.Turn -> turn(intent.open)
             is ChatIntent.InSight -> inSight(intent.now)
             ChatIntent.SignIn -> page.signIn()
         }
         page.changed()
+    }
+
+    /** The switch is turned: a second press waits for the answer to the first. */
+    private fun turn(open: Boolean) {
+        if (turning != null) return
+        turning = open
+        ask(if (open) ChatAsk.OpenChat else ChatAsk.CloseChat, answered = { turning = null })
     }
 
     private fun inSight(now: Boolean) {
@@ -219,7 +234,7 @@ internal class LiveChat(
     private fun sendTheDraft() {
         val text = typed.draft.trim()
         if (view?.let(::writing) != Writing.Open || text.isEmpty()) return
-        typed.unsent += ChatMemory.Unsent(newId(), text, now(), Sending.OnItsWay)
+        typed.unsent += ChatMemory.Unsent(newId(), text, Moment(clock.now().toEpochMilliseconds()), Sending.OnItsWay)
         typed.draft = ""
         draw()
         send()
@@ -376,9 +391,11 @@ internal class LiveChat(
         }
     }
 
-    private fun ask(ask: Ask, undone: () -> Unit = {}, done: () -> Unit = {}) {
+    private fun ask(ask: Ask, answered: () -> Unit = {}, undone: () -> Unit = {}, done: () -> Unit = {}) {
         page.launch {
-            when (val answer = lives.ask(live, ask)) {
+            val answer = lives.ask(live, ask)
+            answered()
+            when (answer) {
                 is Answer.Done -> done()
                 is Answer.Failed -> {
                     undone()

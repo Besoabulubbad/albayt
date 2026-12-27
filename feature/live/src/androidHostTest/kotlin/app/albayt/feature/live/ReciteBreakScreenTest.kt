@@ -97,7 +97,12 @@ class ReciteBreakScreenTest : ReciteScreenCheck() {
     @Test
     fun the_room_has_everyone_on_the_stage_and_each_request_with_its_two_answers() {
         show(room(inTheRoom()))
-        see("على المنصة", "٤ من ٩", "طلبات الانضمام", "٣", "منذ ٤ دقائق", "منذ دقيقة", "الآن")
+        // The first request alone, who has waited longest, and how many wait beside it: a press shows them all.
+        see("على المنصة", "٤ من ٩", "منذ ٤ دقائق ، وطلبان آخران")
+        gone("طلبات الانضمام", "منذ دقيقة", "الآن")
+        compose.onNode(hasText("منذ ٤ دقائق ، وطلبان آخران") and button).performClick()
+        compose.waitForIdle()
+        see("طلبات الانضمام", "٣", "منذ ٤ دقائق", "منذ دقيقة", "الآن")
         // A person is heard by a screen reader with the microphone as their state, and is a button but for himself.
         val sara = compose.onNode(hasContentDescription("سارة") and button)
         assertEquals("الميكروفون مفتوح", sara.fetchSemanticsNode().config[SemanticsProperties.StateDescription])
@@ -115,8 +120,13 @@ class ReciteBreakScreenTest : ReciteScreenCheck() {
             ),
             asked,
         )
-        // The chat is not built: nothing speaks of it.
-        gone("المحادثة مفتوحة للجميع", "اكتب للجميع")
+        press("الأول وحده")
+        compose.waitForIdle()
+        gone("منذ دقيقة")
+        // One that waits alone says what it is.
+        state = room(inTheRoom().copy(requests = inTheRoom().requests.take(1)))
+        compose.waitForIdle()
+        see("طلب انضمام ، منذ ٤ دقائق")
     }
 
     @Test
@@ -132,7 +142,7 @@ class ReciteBreakScreenTest : ReciteScreenCheck() {
         compose.onNode(hasContentDescription("ارفض الطلب: ⁨هدى⁩") and button).assertIsNotEnabled()
         state = room(inTheRoom().copy(requests = emptyList()))
         compose.waitForIdle()
-        see("لا طلبات انضمام الآن", "تظهر هنا طلبات الحديث معك في الاستراحة.")
+        see("لا طلبات انضمام الآن")
     }
 
     @Test

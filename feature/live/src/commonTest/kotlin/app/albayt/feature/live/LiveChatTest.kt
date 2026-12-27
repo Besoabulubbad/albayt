@@ -50,7 +50,7 @@ class LiveChatTest {
         var signIns = 0
         private val works = mutableListOf<Job>()
         private val scope = scope.backgroundScope
-        val chat = LiveChat(live, phone.lives, memory, this, now = { house.now }) { MessageId("message-${ids++}") }
+        val chat = LiveChat(live, phone.lives, memory, this, HouseClock(house)) { MessageId("message-${ids++}") }
 
         init {
             works += this.scope.launch {
@@ -359,7 +359,7 @@ class LiveChatTest {
         val before = assertIs<LiveLink.In>(sara.phone.lives.state.value).seen
         does(his, ChatIntent.Turn(open = false))
         val closed = assertIs<LiveLink.In>(sara.phone.lives.state.value).seen
-        val heard = LiveChat(live, sara.phone.lives, ChatMemory(), sara, now = { house.now })
+        val heard = LiveChat(live, sara.phone.lives, ChatMemory(), sara, HouseClock(house))
         heard.seen(closed, returning = false)
         val since = before.view.messages.last().copy(id = MessageId("since"), text = "ثالثة")
         heard.seen(before.copy(view = before.view.copy(messages = before.view.messages + since)), returning = false)

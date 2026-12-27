@@ -144,7 +144,7 @@ class ReciteScreenTest : ReciteScreenCheck() {
         see("سورة البقرة", "الجزء ٢ ، الحزب ٣", "الصفحة ٢٢", "من ٦٠٤", "موضعك عند المستمعين: البقرة ١٤٣")
         see("أغلق الميكروفون", "الميكروفونات مغلقة أثناء التلاوة")
         // The chat's chip and the questions' come with the chat and the questions, and tracking is by hand.
-        gone("يتبعك تلقائيًا", "المحادثة", "الأسئلة", "الغرفة")
+        gone("يتبعك تلقائيًا", "الأسئلة", "الغرفة")
         // The page is read an ayah at a time, by its name and then the words' own letters.
         assertTrue(ayah(142) && ayah(143) && ayah(144) && ayah(145))
         press("أوقف للاستراحة")

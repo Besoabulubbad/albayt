@@ -26,8 +26,10 @@ import app.albayt.core.common.AppClock
 import app.albayt.core.domain.PrepareQuran
 import app.albayt.core.live.Ask
 import app.albayt.core.live.Ayah
+import app.albayt.core.live.ChatAsk
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.LiveView
+import app.albayt.core.live.MessageId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.PlaceAsk
 import app.albayt.core.live.PresenceAsk
@@ -139,6 +141,7 @@ class LiveReciterJourneyTest {
         pausesAndGoesOn()
         letsSomeoneSpeakInTheBreak()
         answersAQuestionInTheBreak()
+        readsAndWritesInTheChat()
         losesHisMicrophoneAndOpensIt()
         endsIt()
         // Whoever holds a role is never counted, and nothing of a live is counted yet.
@@ -256,7 +259,7 @@ class LiveReciterJourneyTest {
         gone("المصحف")
         tap(PAUSE)
         goTo("الغرفة ١")
-        see("طلبات الانضمام")
+        see("على المنصة")
         see("سارة")
         tap("اقبل الطلب: ⁨سارة⁩")
         see("لا طلبات انضمام الآن")
@@ -266,7 +269,7 @@ class LiveReciterJourneyTest {
         see("التشغيل يكمل التلاوة ، ويفتح ميكروفونك ، ويغلق ميكروفونات غيرك")
         // The way back from the room is the page, and the play is there in both.
         back()
-        gone("طلبات الانضمام")
+        gone("على المنصة")
         tap("أكمل التلاوة")
         see("مباشر ، تلاوة")
         until { seen().stage.none { it.person == Cast.sara.id && it.micOpen } }
@@ -304,6 +307,51 @@ class LiveReciterJourneyTest {
         see("مباشر ، تلاوة")
         see("الصفحة ١")
         gone("الصفحة ٦")
+        until { inVoice()?.microphoneOpen == true }
+    }
+
+    /**
+     * S3d, S5 and M6: she turns the chat on while she recites and reads it over her page, answers from the room in the
+     * break, takes a message away, and her play closes it for everyone.
+     */
+    private fun readsAndWritesInTheChat() {
+        val omar = house.phone("omars-phone")
+        val asks = { ask: Ask -> runBlocking { assertIs<Answer.Done<*>>(omar.lives.ask(setLive(), ask)) } }
+        runBlocking { omar.signInAs(Cast.omar) }
+        asks(PresenceAsk.Enter())
+        val chat = hasContentDescription("المحادثة") and button
+        until { compose.onAllNodes(chat).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNode(chat).performClick()
+        see("المحادثة مغلقة")
+        compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Switch)).performClick()
+        until { seen().chatOpen }
+        asks(ChatAsk.Write(MessageId("theirs"), "الصوت واضح من هنا"))
+        val read = hasContentDescription("الصوت واضح من هنا", substring = true)
+        until { compose.onAllNodes(read).fetchSemanticsNodes().isNotEmpty() }
+        // Back closes what is on top: the message's menu, then the sheet, and the page is under it as it was.
+        compose.onNode(hasContentDescription("خيارات الرسالة", substring = true) and button).performClick()
+        see("أوقف الكتابة حتى نهاية البث")
+        back()
+        gone("أوقف الكتابة حتى نهاية البث")
+        assertTrue(compose.onAllNodes(read).fetchSemanticsNodes().isNotEmpty())
+        back()
+        until { compose.onAllNodes(read).fetchSemanticsNodes().isEmpty() }
+
+        tap(PAUSE)
+        goTo("الغرفة ٢")
+        see("المحادثة مفتوحة للجميع")
+        compose.onNode(hasSetTextAction()).performTextInput("أهلًا بكم")
+        compose.onNode(hasContentDescription("أرسل الرسالة") and button).performClick()
+        until { seen().messages.any { it.text == "أهلًا بكم" } }
+        val theirs = compose.onAllNodes(hasContentDescription("خيارات الرسالة", substring = true) and button)
+        until { theirs.fetchSemanticsNodes().size == 2 }
+        // The list is laid out from its end: her own is the first of the two, and theirs is over it.
+        theirs[1].performClick()
+        tap("احذف الرسالة")
+        until { seen().messages.none { it.text == "الصوت واضح من هنا" } }
+        tap("أكمل التلاوة")
+        until { !seen().chatOpen }
+        see("مباشر ، تلاوة")
         until { inVoice()?.microphoneOpen == true }
     }
 

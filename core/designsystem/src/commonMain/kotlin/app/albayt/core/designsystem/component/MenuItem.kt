@@ -32,20 +32,24 @@ fun MenuSheet(
     title: String? = null,
     note: String? = null,
 ) {
-    ModalSheet(visible, onDismiss, modifier, reducedMotion) {
-        if (title != null) {
-            BasicText(
-                title,
-                style = AppTheme.text.subhead.copy(color = AppTheme.colors.text),
-                modifier = Modifier.semantics { heading() },
-            )
-        }
-        RowList(inSheet = true) {
-            items.forEachIndexed { index, item ->
-                if (index > 0) Divider()
-                ListRow(item.label, subtitle = item.text, icon = item.icon, onClick = item.onClick)
-            }
-        }
-        if (note != null) BasicText(note, style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted))
+    ModalSheet(visible, onDismiss, modifier, reducedMotion) { MenuList(items, title, note) }
+}
+
+/** What a [MenuSheet] holds, for a sheet that has more to ask once a row of it was chosen. */
+@Composable
+fun MenuList(items: List<MenuItem>, title: String? = null, note: String? = null) {
+    if (title != null) {
+        BasicText(
+            title,
+            style = AppTheme.text.subhead.copy(color = AppTheme.colors.text),
+            modifier = Modifier.semantics { heading() },
+        )
     }
+    RowList(inSheet = true) {
+        items.forEachIndexed { index, item ->
+            if (index > 0) Divider()
+            ListRow(item.label, subtitle = item.text, icon = item.icon, onClick = item.onClick)
+        }
+    }
+    if (note != null) BasicText(note, style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted))
 }

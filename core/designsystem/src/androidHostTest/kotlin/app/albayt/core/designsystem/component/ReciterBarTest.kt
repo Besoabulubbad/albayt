@@ -31,7 +31,7 @@ import kotlin.test.assertTrue
 /**
  * How many listen, in the bar over the reciter's page (design v10 S3; docs/specs/screens/live.md, "The reciter's
  * page"): nobody is said in words where the bar has room for them, the bar is as tall and the count as wide whoever
- * comes and goes, and a count that changes is lit for one beat.
+ * comes and goes and whatever the chat's button says, and a count that changes is lit for one beat.
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
@@ -43,6 +43,7 @@ class ReciterBarTest {
 
     private var listening by mutableStateOf(0)
     private var width by mutableStateOf(0.dp)
+    private var chat by mutableStateOf(BarChat(CHAT, "مغلقة", isOpen = false, hasNew = false, onClick = {}))
     private var textScale = 1f
 
     private fun show(at: Dp, still: Boolean = false) {
@@ -61,6 +62,7 @@ class ReciterBarTest {
                         words = "لا أحد يستمع بعد".takeIf { listening == 0 },
                         wordsRoom = listOf("لا أحد يستمع بعد", "لا أحد يستمع الآن"),
                     ),
+                    chat = chat,
                     more = TopBarBack("أنهِ البث") { },
                     modifier = Modifier.width(width).testTag(BAR),
                 )
@@ -106,6 +108,26 @@ class ReciterBarTest {
             }
         }
         assertTrue(words in 1..100, "the words are there on wide phones and not on narrow ones: $words of 101")
+        // The owner's own phone (384 dp) has them, with the chat's button beside them.
+        width = 384.dp
+        listening = 0
+        compose.waitForIdle()
+        assertTrue(wide() > ROOM_OF_A_NUMBER, "${wide()}")
+    }
+
+    @Test
+    fun the_chats_button_moves_nothing_of_the_bar_whatever_it_says() {
+        show(384.dp)
+        val (tall, wide) = tall() to wide()
+        val button = compose.onNode(hasContentDescription(CHAT))
+        val at = button.getBoundsInRoot()
+        assertTrue(at.right - at.left >= 48.dp && at.bottom - at.top >= 48.dp, "a whole target: $at")
+        for ((isOpen, hasNew) in listOf(false to true, true to true, true to false)) {
+            chat = BarChat(CHAT, "مفتوحة للجميع", isOpen, hasNew, onClick = {})
+            compose.waitForIdle()
+            assertEquals(tall to wide, tall() to wide(), "open $isOpen, new $hasNew")
+            assertEquals(at, button.getBoundsInRoot(), "open $isOpen, new $hasNew")
+        }
     }
 
     @Test
@@ -147,6 +169,7 @@ class ReciterBarTest {
     private companion object {
         const val BAR = "bar"
         const val COUNT = "كم يستمعون"
+        const val CHAT = "المحادثة"
         const val FRAMES = 6
 
         /** The icon, its gap and four digits. */

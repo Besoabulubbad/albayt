@@ -7,6 +7,8 @@ import app.albayt.core.domain.PlaceInMushaf
 import app.albayt.core.domain.PortionInMushaf
 import app.albayt.core.live.Ayah
 import app.albayt.core.live.EndReason
+import app.albayt.core.live.MessageId
+import app.albayt.core.live.Moment
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.Portion
@@ -98,6 +100,23 @@ internal val reciteSnapshots = listOf(
     SnapshotCase("recite_roomAlone") { Room(inTheRoom().copy(stage = listOf(ahmad), requests = emptyList())) },
     SnapshotCase("recite_roomPerson", fullMatrix = true) { Room(inTheRoom(), AboutPerson(PersonId("sara"))) },
     SnapshotCase("recite_roomRemove") { Room(inTheRoom(), AboutPerson(PersonId("sara"), removing = true)) },
+    // S5 with the chat on: what is read and written, nothing yet, and closed on what he was writing.
+    SnapshotCase("recite_roomChat", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Room(inTheRoom(), chat = aChat())
+    },
+    SnapshotCase("recite_roomChatEmpty") { Room(inTheRoom(), chat = aChat().copy(lines = emptyList(), draft = "")) },
+    SnapshotCase("recite_roomChatClosed") {
+        Room(inTheRoom(), chat = ChatIs(draft = "نبدأ من الآية", writing = Writing.ClosedOnWords))
+    },
+    // S3d: the chat over the page while he recites, on and off; M6: a message's ⋮, and removing its writer.
+    SnapshotCase("recite_chatSheet", fullMatrix = true, screen = SnapshotScreen.Page) { Sheet(aChat()) },
+    SnapshotCase("recite_chatSheetOff") { Sheet(ChatIs()) },
+    // What came of it is said over the sheet.
+    SnapshotCase("recite_chatStopped") { Sheet(aChat(), ReciteSaid.DoneInChat(ChatAct.StopWriting, "سارة")) },
+    SnapshotCase("recite_chatMenu", fullMatrix = true) { Room(inTheRoom(), chat = aChat().copy(menu = aMenu)) },
+    SnapshotCase("recite_chatRemove") {
+        Room(inTheRoom(), chat = aChat().copy(menu = aMenu.copy(removing = true)))
+    },
     // S6: the questions by ayah, one subject alone, and none; S6b: an ayah of them on the page with its card.
     SnapshotCase("recite_questions", fullMatrix = true, screen = SnapshotScreen.Page) { Asked() },
     SnapshotCase("recite_questionsUnder") { Asked(SubjectId("reading")) },
@@ -262,8 +281,43 @@ private fun Live(
     voice,
 )
 
+/** What four people wrote, two of whom run the live, and what he is writing now. */
+internal fun aChat() = ChatIs(
+    isOpen = true,
+    lines = listOf(
+        said("1", "ليلى", 33, "بدأت الاستراحة. اكتبوا أسئلتكم عن آيات اليوم.", LivePart.Moderator),
+        said("2", "سارة", 25, "هل الصبر في الآية ١٥٣ عام في كل أمر؟"),
+        said("3", "يوسف", null, "أسمعكم بوضوح من ماليزيا."),
+        said("4", "أحمد", 12, "أجيب عن أسئلة الآية ١٥٣ الآن.", LivePart.Reciter).copy(mine = true),
+        said("5", "مريم عبد الرحمن", 22, "جزاكم الله خيرًا"),
+    ),
+    draft = "نقرأ الآية ثم",
+    typed = 13,
+    writing = Writing.Open,
+)
+
+private fun said(id: String, name: String, picture: Int?, text: String, part: LivePart? = null) =
+    ChatLine.Message(MessageId(id), Writer(PersonId(id), name, picture, part), text, Moment(73_440_000))
+
+private val aMenu =
+    ChatMenu(said("2", "سارة", 25, ""), listOf(ChatAct.Delete, ChatAct.StopWriting, ChatAct.Remove))
+
+/** The chat's sheet over the page he recites from. */
 @Composable
-private fun Room(live: RecitedLive, about: AboutPerson? = null) = Recite(
+private fun Sheet(chat: ChatIs, said: ReciteSaid? = null) = Recite(
+    ReciteUiState(
+        title = "تلاوة الصباح والمساء",
+        portion = hizb3,
+        page = RecitePage.OnAir(reciting().copy(place = place(143))),
+        mushaf = mushafOf(ScreenState.Content(LiveSamples.page22)),
+        chat = chat,
+        chatSheet = true,
+        said = said,
+    ),
+)
+
+@Composable
+private fun Room(live: RecitedLive, about: AboutPerson? = null, chat: ChatIs = ChatIs()) = Recite(
     ReciteUiState(
         title = "تلاوة الصباح والمساء",
         portion = hizb3,
@@ -271,6 +325,7 @@ private fun Room(live: RecitedLive, about: AboutPerson? = null) = Recite(
         mushaf = mushafOf(ScreenState.Content(LiveSamples.page22)),
         place = BreakPlace.Room,
         about = about,
+        chat = chat,
     ),
     voices = RoomVoices(setOf(PersonId("sara"))) { if (it.value == "sara") 0.7f else 0f },
 )

@@ -204,6 +204,18 @@ fun ModalSheet(
 }
 
 /**
+ * [value], or the last one there was: what a sheet showed stays in it while it leaves. A [ModalSheet] draws what it is
+ * told now also on its way down, so one that is of a person or a message is given it through this.
+ */
+@Composable
+fun <T : Any> lastOf(value: T?): T? {
+    val kept = remember { arrayOfNulls<Any>(1) }
+    if (value != null) kept[0] = value
+    @Suppress("UNCHECKED_CAST")
+    return kept[0] as T?
+}
+
+/**
  * Lays the scrim out over what is around the page as well as over the page: the empty [sides] of the page's column,
  * and the strip [above] the page, behind the phone's status bar. So the whole screen behind a sheet is dimmed, not
  * the page alone under a strip left light, and a tap anywhere beside the sheet closes it.

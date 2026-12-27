@@ -40,18 +40,19 @@ abstract class ReciteScreenCheck {
     protected var leaves by mutableStateOf(PhoneLeaves(PhoneLeave.Allowed))
     protected var before by mutableStateOf<Float?>(null)
 
-    protected fun show(first: ReciteUiState, textScale: Float = 1f) {
+    protected fun show(first: ReciteUiState, textScale: Float = 1f, still: Boolean = true) {
         state = first
         compose.setContent {
-            AppTheme(reducedMotion = true) {
+            AppTheme(reducedMotion = still) {
                 Scaled(textScale) {
                     ReciteScreen(
                         state,
                         leaves,
                         PhoneAsks({ phoneAsked += "microphone" }, { phoneAsked += "network" }),
-                        { asked += it },
+                        // What he presses: that a chat came in sight is no press.
+                        { if ((it as? ReciteIntent.InChat)?.does !is ChatIntent.InSight) asked += it },
                         before = { before },
-                        still = true,
+                        still = still,
                     )
                 }
             }

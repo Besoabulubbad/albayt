@@ -1,0 +1,226 @@
+# A reciter opens her live's chat, reads it while she recites, writes in the break, says what stays in it, and closes it
+# for everyone with her play (design v10 S3d, S5, M6): the app's side of a drive with two sides (docs/testing/live.md,
+# layer 5). The chat is turned on over the page she recites from and read there; one who wrote is stopped from writing;
+# in the break she writes herself, takes a message away and removes a person; what she had typed and not sent waits in
+# her field through a recitation; and when the live is over the service holds nothing of what was written.
+#
+# IT NEEDS THE OTHER SIDE ON THIS MAC, AND A DEVELOPER'S BUILD OVER THE REAL FUNCTIONS (docs/specs/realtime.md, "The
+# real functions in a developer's build"):
+#   VOICE_PORT=17880 server/try.sh "node --experimental-strip-types ../../tooling/voice-trial/listeners.ts fatima"
+#   ./gradlew :app:android:installDirectDebug -Palbayt.emulators=fatima -Palbayt.voiceServer=ws://10.0.2.2:17880
+# and is run by its name, with the emulator named (ANDROID_SERIAL=emulator-5556). It is tagged `developer`, and `run.sh`
+# with no name leaves such flows out. What the three listeners do is asked of that program from here
+# (scripts/listeners.js), and what each of THEM is sent is asserted here too: a page that says "deleted" over a message
+# that others still read fails this flow.
+#
+# NO NAME OF A DAY, and no hour: the live is set for now.
+appId: app.albayt
+tags:
+  - developer
+env:
+  LISTENERS: http://127.0.0.1:17891
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+
+# The owner of the house signs in, chooses a name the first time, and sets a live for now.
+- extendedWaitUntil:
+    visible: "دخول"
+    timeout: 120000
+- tapOn: "دخول"
+- tapOn: "تابع بحساب Google"
+- extendedWaitUntil:
+    visible: "اختر اسمًا يراه الناس|حسابي"
+    timeout: 60000
+- runFlow:
+    when:
+      visible: "اختر اسمًا يراه الناس"
+    commands:
+      - tapOn: "تابع"
+      - extendedWaitUntil:
+          visible: "حسابي"
+          timeout: 30000
+- back
+- tapOn: "ذِكر"
+- extendedWaitUntil:
+    visible: "بث جديد"
+    timeout: 60000
+- tapOn: "بث جديد"
+- tapOn: "تلاوة المساء"
+- inputText: "تلاوة الليل"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "التالي: فحص الصوت"
+- tapOn: "التالي: فحص الصوت"
+- assertVisible: "يبدأ بالتلاوة. المحادثة مغلقة حتى تفتحها أنت."
+- tapOn: "ابدأ البث"
+- extendedWaitUntil:
+    visible: "مباشر ، تلاوة"
+    timeout: 60000
+# She is heard: the line under her button is not waited for, since an emulator sends silence and it soon says so.
+- extendedWaitUntil:
+    visible: "أغلق الميكروفون"
+    timeout: 30000
+- runScript:
+    file: scripts/listeners.js
+    env:
+      DOES: /in
+- runScript:
+    file: scripts/listeners.js
+    env:
+      DOES: "refused:ChatClosed /write?who=0&text=قبل أن تُفتح"
+
+# S3d: the chat over the page she recites from. It is off, then on for everyone, and what is written comes there.
+- tapOn: "المحادثة"
+- assertVisible: "المحادثة مغلقة"
+- takeScreenshot: shots/live-chat-off
+- tapOn: "مغلقة"
+- extendedWaitUntil:
+    visible: "لا رسائل بعد"
+    timeout: 15000
+- runScript:
+    file: scripts/listeners.js
+    env:
+      DOES: chat:on
+- runScript:
+    file: scripts/listeners.js
+    env:
+      DOES: /write?who=0&text=الصوت واضح من هنا
+- extendedWaitUntil:
+    visible: "سارة ، .* ، الصوت واضح من هنا"
+    timeout: 15000
+- takeScreenshot: shots/live-chat-sheet
+
+# M6: one who wrote is stopped from writing until the end, and the page says so over the sheet.
+- tapOn: "سارة ، خيارات الرسالة"
+- tapOn: "أوقف الكتابة حتى نهاية البث"
+- extendedWaitUntil:
+    visible: "أُوقفت الكتابة حتى نهاية البث: .*سارة.*"
+    timeout: 15000
+- takeScreenshot: shots/live-chat-stopped
+- runScript:
+    file: scripts/listeners.js
+    env:
+      DOES: stopped:0
+- runScript:
+    file: scripts/listeners.js
+    env:
+      DOES: "refused:StoppedFromWriting /write?who=0&text=بعد الإيقاف"
+
+# The way back closes the sheet, and the live goes on. What comes now is said by the button.
+- back
+- assertNotVisible: "مفتوحة للجميع"
+- assertVisible: "أوقف للاستراحة"
+- runScript:
+    file: scripts/listeners.js
+    env:
+      DOES: /write?who=1&text=هل نسأل الآن؟
+- takeScreenshot: shots/live-chat-new
+
+# S5: the break. The chat is in the room as it was, with her own field.
+- tapOn: "أوقف للاستراحة"
+- extendedWaitUntil:
+    visible: "مباشر ، استراحة"
+    timeout: 30000
+- tapOn: "المحادثة"
+- extendedWaitUntil:
+    visible: "المحادثة مفتوحة للجميع"
+    timeout: 15000
+- assertVisible: "عمر ، .* ، هل نسأل الآن؟"
+- takeScreenshot: shots/live-chat-room
+- tapOn: "اكتب للجميع"
+- inputText: "نعم ، أسمعكم"
+- takeScreenshot: shots/live-chat-writing
+- tapOn: "أرسل الرسالة"
+- extendedWaitUntil:
+    visible: ".* ، قارئ ، .* ، نعم ، أسمعكم"
+    timeout: 15000
+- runScript:
+    file: scripts/listeners.js
+    env:
+      DOES: "reads:نعم ، أسمعكم"
+# Back puts the keyboard away, once: a second would lead from the room to the page.
+- pressKey: Back
+- extendedWaitUntil:
+    visible: "على المنصة"
+    timeout: 10000
+
+# A message is taken away for everyone, and then a person, which is asked once more.
+- tapOn: "عمر ، خيارات الرسالة"
+- tapOn: "احذف الرسالة"
+- runScript:
+    file: scripts/listeners.js
+    env:
+      DOES: "not:هل نسأل الآن؟"
+- runScript:
+    file: scripts/listeners.js
+    env:
+      DOES: /write?who=2&text=كلام من نور
+- extendedWaitUntil:
+    visible: "نور ، .* ، كلام من نور"
+    timeout: 15000
+- tapOn: "نور ، خيارات الرسالة"
+- tapOn: "أخرِج من البث"
+- assertVisible: "إخراج من البث؟"
+- takeScreenshot: shots/live-chat-remove
+- tapOn: "أخرِج"
+- extendedWaitUntil:
+    visible: "خارج البث الآن: .*نور.*"
+    timeout: 15000
+- runScript:
+    file: scripts/listeners.js
+    env:
+      DOES: "refused:Removed /write?who=2&text=بعد الإخراج"
+
+# Her play closes it for everyone, with the microphones. What she had typed waits through the recitation.
+- tapOn: "اكتب للجميع"
+- inputText: "نعود بعد"
+- tapOn: "أكمل التلاوة"
+- extendedWaitUntil:
+    visible: "مباشر ، تلاوة"
+    timeout: 30000
+- runScript:
+    file: scripts/listeners.js
+    env:
+      DOES: chat:off
+- tapOn: "أوقف للاستراحة"
+- extendedWaitUntil:
+    visible: "مباشر ، استراحة"
+    timeout: 30000
+- tapOn: "المحادثة"
+- extendedWaitUntil:
+    visible: "نعود بعد"
+    timeout: 15000
+- assertVisible: "المحادثة مغلقة"
+- takeScreenshot: shots/live-chat-kept-words
+- tapOn: "المحادثة مغلقة"
+- extendedWaitUntil:
+    visible: "المحادثة مفتوحة للجميع"
+    timeout: 15000
+- tapOn: "أرسل الرسالة"
+- runScript:
+    file: scripts/listeners.js
+    env:
+      DOES: "reads:نعود بعد"
+
+# The end: nothing of what was written is left with the service.
+- tapOn: "أنهِ البث"
+- assertVisible: "أنهِ البث؟"
+- tapOn:
+    text: "أنهِ البث"
+    below: "المستمعون"
+- extendedWaitUntil:
+    visible: "انتهى البث"
+    timeout: 30000
+- runScript:
+    file: scripts/listeners.js
+    env:
+      DOES: "gone:نعود بعد"
+- takeScreenshot: shots/live-chat-ended
