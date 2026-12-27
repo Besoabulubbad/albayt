@@ -66,6 +66,7 @@ class ListeningRowsTest {
             opening = 50,
             look = ReadingLook(),
             current = 50,
+            fonts = inDigitalKhatt,
             pages = mapOf(50 to ScreenState.Content(samplePage(50))),
             fontsProgress = FontsProgress(present = 604, running = false),
             settingsOpen = true,

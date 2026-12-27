@@ -20,7 +20,6 @@ import app.albayt.core.domain.Notes
 import app.albayt.core.domain.PageTheme
 import app.albayt.core.domain.Radio
 import app.albayt.core.domain.ReadMushaf
-import app.albayt.core.domain.ReaderPage
 import app.albayt.core.domain.ReaderSettings
 import app.albayt.core.domain.UntilAnswer
 import app.albayt.core.domain.settingValue
@@ -31,6 +30,7 @@ import app.albayt.core.model.MushafPage
 import app.albayt.core.model.NotePlace
 import app.albayt.core.model.PlaybackState
 import app.albayt.core.model.RadioState
+import app.albayt.core.model.ReaderPage
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.VerseCollection
 import app.albayt.core.navigation.MushafKey

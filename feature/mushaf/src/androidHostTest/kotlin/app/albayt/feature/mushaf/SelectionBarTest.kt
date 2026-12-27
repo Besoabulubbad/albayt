@@ -35,6 +35,7 @@ class SelectionBarTest {
             opening = 50,
             look = ReadingLook(),
             current = 50,
+            fonts = inDigitalKhatt,
             pages = (49..52).associateWith { ScreenState.Content(samplePage(it)) },
             selection = AyahSpan(sampleAyah(50), sampleAyah(50)),
         ),

@@ -7,6 +7,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.albayt.core.analytics.AnalyticsSink
@@ -363,7 +365,7 @@ class LiveReciterJourneyTest {
     private fun pressAyah(number: Int) {
         val ayah = hasContentDescription("الفاتحة ، الآية ${'٠' + number}", substring = true)
         compose.waitUntil("ayah $number", WAIT) { compose.onAllNodes(ayah).fetchSemanticsNodes().isNotEmpty() }
-        compose.onAllNodes(ayah).onLast().performClick()
+        compose.onAllNodes(ayah).onLast().performSemanticsAction(SemanticsActions.OnClick)
         compose.waitForIdle()
     }
 

@@ -62,6 +62,7 @@ class KeepingTest {
             opening = 50,
             look = ReadingLook(),
             current = 50,
+            fonts = inDigitalKhatt,
             pages = mapOf(50 to ScreenState.Content(samplePage(50))),
             selection = AyahSpan(sampleAyah(50), sampleAyah(50)),
             tapped = sampleAyah(50),

@@ -140,6 +140,9 @@ internal class Collections : CollectionsRepository {
     override suspend fun setNote(collectionId: String, key: AyahKey, note: String?) = Unit
 }
 
+/** The fonts of a phone that has none of the pages' own: it has said so of every page, so every page is drawn. */
+internal val inDigitalKhatt: Map<Int, PageFont> = (1..MushafPage.COUNT).associateWith { PageFont.Fallback }
+
 /** Page fonts: every page is on the fallback until [saved] says otherwise. */
 internal class Fonts(var answer: MobileData = MobileData.NotAsked, present: Int = 0) : MushafFonts {
     val saved = MutableStateFlow<Set<Int>>(emptySet())

@@ -18,6 +18,7 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -44,9 +45,10 @@ import app.albayt.core.designsystem.tokens.TextScales
 
 /**
  * A short fact of a live's bar with an icon before it, and what a screen reader hears in its place ([said]: a clock
- * and a number say nothing by themselves).
+ * and a number say nothing by themselves). [room] is the longest text it is expected to come to: its room is kept from
+ * the start, so that a number that grows moves nothing.
  */
-class BarFact(val text: String, val said: String, val icon: AppIcon? = null)
+class BarFact(val text: String, val said: String, val icon: AppIcon? = null, val room: String? = null)
 
 /**
  * The bar over the reciter's page (the board's `.top` of S3 and S4, 50 at least, 6 above and below and 10 at its
@@ -54,11 +56,15 @@ class BarFact(val text: String, val said: String, val icon: AppIcon? = null)
  * `meta` after the icon of people), and at its end the ⋯, which opens the way to end the live ([more]).
  *
  * What does not fit beside the pill goes under it: a narrow phone, or large text. The ⋯ keeps its place at the end.
+ *
+ * **The bar is as tall in every state of the live,** since the page he reads from stands under it: the pill has the
+ * room of the longest of [pills], the words it may come to say.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ReciterTopBar(
     pill: @Composable () -> Unit,
+    pills: List<String>,
     clock: BarFact,
     listeners: BarFact,
     more: TopBarBack,
@@ -79,7 +85,10 @@ fun ReciterTopBar(
             verticalArrangement = Arrangement.spacedBy(Space.s2),
             itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            pill()
+            Box(contentAlignment = Alignment.CenterStart) {
+                Unseen { pills.forEach { OnAirPill(it, still = true) } }
+                pill()
+            }
             Fact(clock, AppTheme.text.label.copy(color = colors.text))
             Fact(listeners, AppTheme.text.meta.copy(color = colors.textMuted))
         }
@@ -94,8 +103,16 @@ private fun Fact(fact: BarFact, style: TextStyle) = Row(
     verticalAlignment = Alignment.CenterVertically,
 ) {
     if (fact.icon != null) Icon(fact.icon, contentDescription = null, tint = style.color, size = Size.iconSmall)
-    BasicText(fact.text, style = style, maxLines = 1)
+    Box {
+        if (fact.room != null) Unseen { BasicText(fact.room, style = style, maxLines = 1) }
+        BasicText(fact.text, style = style, maxLines = 1)
+    }
 }
+
+/** Takes the room of each of [content], one on another, and shows nothing of it to anyone. */
+@Composable
+private fun Unseen(content: @Composable () -> Unit) =
+    Box(Modifier.drawWithContent { }.clearAndSetSemantics { }) { content() }
 
 /** What the round button of the reciter's foot is: the pause of a recitation, or the play of a break. */
 enum class ReciterAct {
@@ -115,7 +132,9 @@ enum class ReciterAct {
  *   its own words after it, as S3 draws them.
  * - **In a break** ([ReciterAct.Play]) the button stands at the start with its words and the microphone's line
  *   beside it, in the room S4 gives to the break's three places, which are not built.
- * - **[notice]** stands over both, in the foot's own room: what the reciter must know at once.
+ * - **[passing]** is what is so for a moment and mends by itself (his sound is being joined): it stands in the
+ *   caption's own place, in `text`, so that the foot is no taller for it and nothing over it moves or is covered.
+ * - **[notice]** stands over both, in the foot's own room: what the reciter must know at once, and may have to answer.
  * - **From large text (150%)** the button is in the middle and the words go under it, whole.
  * - **[short]:** on a short screen the caption is not drawn, and the pause is as small as the play.
  *
@@ -129,6 +148,7 @@ fun ReciterFoot(
     mic: BarFact,
     modifier: Modifier = Modifier,
     caption: String? = null,
+    passing: String? = null,
     enabled: Boolean = true,
     short: Boolean = false,
     notice: (@Composable () -> Unit)? = null,
@@ -170,11 +190,14 @@ fun ReciterFoot(
                     }
                 }
             }
-            if (caption != null && !short) {
-                BasicText(
-                    caption,
-                    style = AppTheme.text.caption.copy(color = colors.textMuted, textAlign = TextAlign.Center),
+            val line = AppTheme.text.caption.copy(textAlign = TextAlign.Center)
+            when {
+                passing != null -> BasicText(
+                    passing,
+                    style = line.copy(color = colors.text),
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Assertive },
                 )
+                caption != null && !short -> BasicText(caption, style = line.copy(color = colors.textMuted))
             }
         }
     }

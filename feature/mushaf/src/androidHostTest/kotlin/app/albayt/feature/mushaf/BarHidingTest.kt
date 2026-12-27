@@ -50,6 +50,7 @@ class BarHidingTest {
             opening = 50,
             look = ReadingLook(),
             current = 50,
+            fonts = inDigitalKhatt,
             pages = (49..52).associateWith { ScreenState.Content(wordPage(it)) },
         ),
     )

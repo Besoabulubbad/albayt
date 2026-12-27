@@ -1,10 +1,10 @@
 package app.albayt.feature.mushaf
 
-import app.albayt.core.domain.ReaderPage
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.QuranWord
+import app.albayt.core.model.ReaderPage
 import app.albayt.core.model.RevelationPlace
 import app.albayt.core.model.Surah
 import app.albayt.core.ui.ScreenState

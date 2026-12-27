@@ -179,7 +179,7 @@ internal class VersesAhead(
 
         /**
          * How far ahead of the wheel ayahs are on hand: ten pages, or in the short surahs a hundred and twenty ayahs.
-         * That is more than the hardest throw passes. The phone keeps thirty pages' fonts ready to be read (ADR 0016).
+         * That is more than the hardest throw passes.
          */
         const val PAGES = 10
         const val AYAHS = 120
