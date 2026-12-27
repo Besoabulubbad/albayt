@@ -404,6 +404,11 @@ internal class LivesOnFirebase(
                 if (said.why == Refusal.NotInTheLive.name) {
                     val back = asked(mine.live, PresenceAsk.Enter(mine.way), again = false)
                     if (back is Answer.Failed) missed(mine, back.cause)
+                    // The reciter's phone, when nobody would hear him: the voice server is gone. He enters again
+                    // once it is back, and until then the live waits for him, or ends, by the rules.
+                    if (back == Answer.Refused(Refusal.VoiceNotThere) && following === mine) {
+                        stop(LiveLink.Lost(mine.live, Cause.Service))
+                    }
                 } else if (following === mine) {
                     // A live the service has nothing of is one that is over.
                     stop(LiveLink.Lost(mine.live, Cause.Gone))

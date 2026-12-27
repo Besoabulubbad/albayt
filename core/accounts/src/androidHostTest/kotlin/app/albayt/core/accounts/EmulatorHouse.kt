@@ -405,6 +405,11 @@ internal class EmulatorHouse(private val scope: CoroutineScope) : ContractWorld 
         started.forEach { it.accounts.refresh() }
     }
 
+    /** Time passes, and nothing is run or asked for it: every later request carries the moment it has come to. */
+    fun passQuietly(time: Duration) {
+        ahead += time
+    }
+
     /** The emulator's own way to run a tick or a sweep at the house's moment; what it answers, as it said it. */
     suspend fun clock(ask: String): JsonObject {
         val asked = buildJsonObject {

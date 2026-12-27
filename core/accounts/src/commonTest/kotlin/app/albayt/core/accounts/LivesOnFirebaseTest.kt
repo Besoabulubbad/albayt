@@ -2,8 +2,10 @@ package app.albayt.core.accounts
 
 import app.albayt.core.common.Cause
 import app.albayt.core.live.Ask
+import app.albayt.core.live.Asker
 import app.albayt.core.live.Ayah
 import app.albayt.core.live.ChatAsk
+import app.albayt.core.live.DeviceId
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.Event
 import app.albayt.core.live.LiveId
@@ -12,6 +14,7 @@ import app.albayt.core.live.LocalDay
 import app.albayt.core.live.MessageId
 import app.albayt.core.live.Moment
 import app.albayt.core.live.Notice
+import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.live.PlaceAsk
 import app.albayt.core.live.Plan
@@ -44,11 +47,11 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import kotlinx.serialization.json.putJsonObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -268,13 +271,19 @@ class LivesOnFirebaseTest {
         inTheRoom.hears(live, service.lives.number(live.value))
         runCurrent()
         asked()
-        advanceTimeBy(1.hours)
+        advanceTimeBy(1.hours + 1.milliseconds)
         assertEquals(120, asked().size)
         inTheRoom.sound.value = VoiceState.Left
         runCurrent()
         asked()
-        advanceTimeBy(1.hours)
+        advanceTimeBy(1.hours + 1.milliseconds)
         assertEquals(360, asked().size)
+        // The reciter's own, wherever it is: each three seconds, as the service says it.
+        val live2 = begun(phone("ahmad", Role.Reciter).also { service.lives.apart = 3_000 })
+        inTheRoom.did(live, PresenceAsk.Leave)
+        asked()
+        advanceTimeBy(1.hours + 1.milliseconds)
+        assertEquals(1200, asked().size, live2.value)
     }
 
     @Test
@@ -311,7 +320,7 @@ class LivesOnFirebaseTest {
         val links = watch(phone.lives.state)
         // Once: nothing is said, and it is asked again at once.
         service.lives.failing = Asked.Failed(Cause.Offline)
-        advanceTimeBy(10.seconds - 200.milliseconds)
+        advanceTimeBy(9.seconds + 200.milliseconds)
         service.lives.failing = null
         advanceTimeBy(1.seconds)
         assertEquals(1, links.size, "nothing was said: $links")
@@ -355,17 +364,28 @@ class LivesOnFirebaseTest {
         val phone = phone("reem")
         val live = begun(reciter)
         phone.did(live, PresenceAsk.Enter(Way.Card))
-        service.lives.letGo(live.value, phone.me, service.now)
+        service.lives.letGo(live.value, phone.me)
         asked()
         advanceTimeBy(11.seconds)
         assertTrue(asked().filter { it != "see" } == listOf("Enter"))
         assertEquals(Way.Card, phone.view.me.way)
         phone.did(live, PresenceAsk.Enter(Way.Inside))
-        service.lives.letGo(live.value, phone.me, service.now)
+        service.lives.letGo(live.value, phone.me)
         asked()
         phone.did(live, StageAsk.RaiseHand)
         assertEquals(listOf("RaiseHand", "Enter", "RaiseHand"), asked().filter { it != "see" })
         assertTrue(phone.view.me.handUp)
+    }
+
+    @Test
+    fun a_reciter_nobody_would_hear_is_told_that_the_service_does_not_answer() = runTest {
+        val reciter = phone("ahmad", Role.Reciter)
+        val live = begun(reciter)
+        // The voice server is gone: the service lets him go and does not take him back.
+        service.lives.failing = Asked.Refused(Refusal.NotInTheLive.name)
+        service.onTheWay = { service.lives.failing = Asked.Refused(Refusal.VoiceNotThere.name) }
+        advanceTimeBy(11.seconds)
+        assertEquals(LiveLink.Lost(live, Cause.Service), reciter.link)
     }
 
     @Test
@@ -459,10 +479,10 @@ class LivesOnFirebaseTest {
         // One the app does not know, sent by a later service, is left out, and the state is taken all the same.
         reciter.did(live, PlaceAsk.MovePlace(NEXT))
         service.lives.spoil = { given ->
-            val more = (given.getValue("told") as kotlinx.serialization.json.JsonArray).map {
+            val more = (given["told"] as? JsonArray).orEmpty().map {
                 JsonObject((it as JsonObject) + ("what" to JsonPrimitive("SomethingNew")))
             }
-            JsonObject(given + ("told" to kotlinx.serialization.json.JsonArray(more)))
+            JsonObject(given + ("told" to JsonArray(more)))
         }
         phone.accounts.refresh()
         assertEquals(NEXT, phone.view.place)
@@ -554,11 +574,7 @@ class LivesOnFirebaseTest {
         assertFalse(phone.accounts.account.unblock(other.me) is Answer.Done)
     }
 
-    private fun asker(who: String) = app.albayt.core.live.Asker(
-        app.albayt.core.live.PersonId(who),
-        Role.Member,
-        app.albayt.core.live.DeviceId("phone-of-$who"),
-    )
+    private fun asker(who: String) = Asker(PersonId(who), Role.Member, DeviceId("phone-of-$who"))
 
     private companion object {
         val PLAN = Plan("تلاوة", Portion.Hizb(1), LocalDay(20_000), minute = 0)

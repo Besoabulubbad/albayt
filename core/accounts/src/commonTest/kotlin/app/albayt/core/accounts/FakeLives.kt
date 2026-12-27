@@ -225,10 +225,11 @@ internal class FakeLives {
         }
 
     /** The service heard nothing of [person]'s phones for too long, and the rules let them go. */
-    fun letGo(id: String, person: PersonId, now: Long) {
+    fun letGo(id: String, person: PersonId) {
         for (phone in lives.getValue(id).people[person]?.links?.keys.orEmpty()) {
-            happened(id, Event.Dropped(person, phone, Moment(now)))
-            happened(id, Event.TimePassed(Moment(now) + LiveNumbers().connectionGivesUpAfter))
+            val at = lives.getValue(id).asOf
+            happened(id, Event.Dropped(person, phone, at))
+            happened(id, Event.TimePassed(at + LiveNumbers().connectionGivesUpAfter))
         }
     }
 
