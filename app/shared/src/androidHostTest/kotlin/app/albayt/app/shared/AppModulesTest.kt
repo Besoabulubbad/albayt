@@ -19,6 +19,7 @@ import app.albayt.feature.account.AccountViewModel
 import app.albayt.feature.dhikr.LivePlanViewModel
 import app.albayt.feature.dhikr.ScheduleViewModel
 import app.albayt.feature.live.LiveViewModel
+import app.albayt.feature.live.ReciteViewModel
 import app.albayt.feature.mushaf.MushafViewModel
 import app.albayt.feature.quran.SearchViewModel
 import app.albayt.feature.shelf.NoteViewModel
@@ -70,6 +71,8 @@ class AppModulesTest {
                 definition<LivePlanViewModel>(LiveId::class, LiveNumbers::class),
                 // A live's own page takes the live it enters.
                 definition<LiveViewModel>(LiveId::class),
+                // And the reciter's page the live it begins, or returns to.
+                definition<ReciteViewModel>(LiveId::class),
             ),
         )
     }

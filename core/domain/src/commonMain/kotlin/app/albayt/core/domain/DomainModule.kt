@@ -54,6 +54,7 @@ val domainModule: Module = module {
     factoryOf(::Radio)
     singleOf(::RadioCounts) bind RadioUsage::class
     factoryOf(::LiveVerses)
+    factoryOf(::LivePortions)
     singleOf(::LiveLeaving) // a live is left after its page has gone
     factoryOf(::LiveTurn)
     singleOf(::DeviceRadioChoices) bind RadioChoices::class

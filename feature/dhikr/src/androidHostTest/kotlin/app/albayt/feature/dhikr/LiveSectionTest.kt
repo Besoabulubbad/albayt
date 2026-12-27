@@ -337,8 +337,11 @@ class LiveSectionTest {
         compose.onNode(row).performScrollTo().performClick()
         assertEquals(ScheduleIntent.OpenMine(dawn.id), asked.last())
         compose.onAllNodes(hasText("غيّره أو ألغِه")).assertCountEquals(1)
-        // No live can be begun from here yet.
+        // This build has no sound for a live, so nothing is begun from it, not even one about to begin.
+        live = live.copy(part = known(coming = listOf(mine.copy(soon = true), monday)))
+        compose.waitForIdle()
         assertEquals(0, says("ابدأ"))
+        assertEquals(1, says("بث جديد"))
 
         // An owner recites with no other role: the line says what he may do, and that he has set no live.
         live = live.copy(
@@ -356,6 +359,45 @@ class LiveSectionTest {
         live = live.copy(part = LivePart.Unknown(Cause.Offline), viewer = Viewer(signedIn = true, recites = true))
         compose.waitForIdle()
         assertEquals(0, says("بث جديد"))
+    }
+
+    @Test
+    fun where_a_live_is_heard_the_line_begins_one_that_is_near_and_returns_to_one_on_air() {
+        val mine = dawn.copy(mine = true)
+        val reciter = ScheduleUiState(viewer = Viewer(signedIn = true, recites = true), heard = true)
+        onDhikr(known(coming = listOf(mine, monday)), reciter)
+        // Its time has not come: the line is as it was.
+        assertEquals(0, says("ابدأ"))
+        compose.onNode(hasText("بث جديد") and button).assertExists()
+
+        live = live.copy(part = known(coming = listOf(mine.copy(soon = true), monday)))
+        compose.waitForIdle()
+        compose.onNode(hasText("لك دور القارئ في البيت") and hasText("بثك جاهز: تلاوة الفجر")).assertExists()
+        compose.onNode(hasText("ابدأ") and button).performClick()
+        assertEquals(ScheduleIntent.Recite(dawn.id), asked.last())
+        // «بث جديد» stands over the lives he set, and the live can still be changed or taken off.
+        compose.onNode(hasText("بث جديد") and button).performScrollTo().performClick()
+        assertEquals(ScheduleIntent.NewLive, asked.last())
+        compose.onNode(hasText("غيّره أو ألغِه") and button).assertExists()
+
+        // On air: his line and his live's own card both lead back to his page, and not to a listener's.
+        val onAir = LiveOnAir(dawn.id, dawn.title, "أنس", Announced.Hizb(1), listeners = 3, mine = true)
+        live = live.copy(part = known(onAir = listOf(onAir), coming = listOf(monday)))
+        compose.waitForIdle()
+        compose.onNode(hasText("بثك مباشر الآن: تلاوة الفجر", substring = true)).assertExists()
+        assertEquals(0, says("انضم للبث"))
+        val returns = compose.onAllNodes(hasText("عُد إلى بثك") and button)
+        returns.assertCountEquals(2)
+        repeat(2) { index ->
+            asked.clear()
+            returns[index].performScrollTo().performClick()
+            assertEquals(listOf<ScheduleIntent>(ScheduleIntent.Recite(dawn.id)), asked)
+        }
+        // Another person's live is joined as ever, by him too.
+        live = live.copy(part = known(onAir = listOf(onAir.copy(mine = false)), coming = emptyList()))
+        compose.waitForIdle()
+        compose.onNode(hasText("انضم للبث") and button).assertExists()
+        assertEquals(0, says("عُد إلى بثك"))
     }
 
     // ---- Nothing at all, and not known

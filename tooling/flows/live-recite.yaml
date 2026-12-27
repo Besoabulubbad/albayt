@@ -1,0 +1,129 @@
+# A reciter begins a live, recites, pauses, and ends it (design v10 S0, S1, S2, S3, S3b, S4, S7): an owner, who recites
+# with no other role, sets a live for now, is asked for the microphone, goes on air, says where she is on the printed
+# page, chooses an ayah for the break, pauses, shows another, goes on, and ends it. Back never ends it by accident.
+#
+# IT NEEDS A DEVELOPER'S BUILD THAT BINDS THE STAND-IN FOR THE SERVICE, WITH AN OWNER TO SIGN IN, AND THAT HOLDS A
+# SOUND FOR A LIVE. No published build has either: in one with no sound nothing of beginning is offered, and this flow
+# fails there at «الآن». Install the build first, with the voice server's address on the house's Wi-Fi:
+#   ./gradlew :app:android:installDirectDebug -Palbayt.standIn=fatima -Palbayt.voiceServer=ws://<the Mac>:7880
+# («تابع بحساب Apple» then signs in فاطمة, an owner.) Run it by its name, tooling/flows/run.sh live-recite. It is
+# tagged `developer`, and `run.sh` with no name leaves such flows out.
+#
+# IT HOLDS WHETHER OR NOT THE VOICE SERVER ANSWERS. The live is the service's and goes on without its sound; the page
+# then says that nobody hears her and why, and with the server on (tooling/voice-trial/hear.ts beside it) that her
+# microphone is open. So no step waits for the sound: the picture shots/live-recite-reciting shows which it was.
+#
+# IT HOLDS AT ANY HOUR OF ANY DAY. It names no day and no hour; a live for now has none.
+# THE PHONE'S OWN QUESTION is met for real: Maestro would give the app every leave at its start, so the microphone's
+# is taken back there, and its button is pressed by its id, which is the same in every language of the phone.
+appId: app.albayt
+tags:
+  - developer
+---
+- launchApp:
+    clearState: true
+    permissions:
+      all: allow
+      microphone: deny
+- runFlow:
+    when:
+      visible: "حسنًا"
+    commands:
+      - tapOn: "حسنًا"
+
+- tapOn: "دخول"
+- tapOn: "تابع بحساب Apple"
+- assertVisible: "فاطمة"
+- back
+- tapOn: "ذِكر"
+
+# S0, then S1 with «الآن» chosen already: a title is all it needs, and no hour is asked for.
+- assertVisible: "لك أن تتلو في البيت"
+- tapOn: "بث جديد"
+- assertVisible: "ماذا ستقرأ؟"
+- assertVisible: "الحزب ١"
+- tapOn: "تلاوة المساء"
+- inputText: "تلاوة الليل"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "التالي: فحص الصوت"
+- assertVisible: "الآن"
+- assertNotVisible: "بتوقيت هاتفك. يراه كل مستمع بتوقيته."
+- takeScreenshot: shots/live-recite-now
+- tapOn: "التالي: فحص الصوت"
+
+# S2: the check. The live cannot begin until the phone allows the microphone.
+- assertVisible: "فحص قبل البث"
+- assertVisible: "لا يبدأ البث دون الميكروفون."
+- takeScreenshot: shots/live-recite-check
+- tapOn: "اسمح"
+- tapOn:
+    id: "com.android.permissioncontroller:id/permission_allow_foreground_only_button"
+- assertVisible: "مسموح به ، ويُفتح حين تبدأ."
+- assertVisible: "يبدأ بالتلاوة. المحادثة مغلقة حتى تفتحها أنت."
+- tapOn: "ابدأ البث"
+
+# S3: on air, on the first page of what she announced.
+- extendedWaitUntil:
+    visible: "مباشر ، تلاوة"
+    timeout: 60000
+- assertVisible: "الصفحة ١"
+- assertVisible: "الميكروفونات مغلقة أثناء التلاوة"
+- assertVisible: "اضغط آية ثم «أنا هنا» ليرى المستمعون موضعك."
+- takeScreenshot: shots/live-recite-reciting
+
+# S3b: an ayah of the page has its two acts beside it. The ayah is found by what a screen reader is told of it.
+- tapOn: "الفاتحة ، الآية ٢.*"
+- assertVisible: "اعرضها"
+- takeScreenshot: shots/live-recite-pressed
+- tapOn: "أنا هنا"
+- extendedWaitUntil:
+    visible: "موضعك عند المستمعين: الفاتحة ٢"
+    timeout: 30000
+- tapOn: "الفاتحة ، الآية ٥.*"
+- tapOn: "اعرضها"
+- extendedWaitUntil:
+    visible: "الفاتحة ٥ تُعرض للمستمعين في الاستراحة القادمة."
+    timeout: 30000
+
+# Back on air asks, and «تراجع» goes on.
+- back
+- assertVisible: "أنهِ البث؟"
+- takeScreenshot: shots/live-recite-end
+- tapOn: "تراجع"
+- assertVisible: "مباشر ، تلاوة"
+
+# S4: the break shows the ayah she chose; a press on another shows that one at once.
+- tapOn: "أوقف للاستراحة"
+- extendedWaitUntil:
+    visible: "مباشر ، استراحة"
+    timeout: 30000
+- assertVisible: "الفاتحة ٥ معروضة للمستمعين. اضغط آية أخرى لتعرضها."
+- takeScreenshot: shots/live-recite-break
+- tapOn: "الفاتحة ، الآية ٦.*"
+- extendedWaitUntil:
+    visible: "الفاتحة ٦ معروضة للمستمعين. اضغط آية أخرى لتعرضها."
+    timeout: 30000
+
+# The play goes on where she was.
+- tapOn: "أكمل التلاوة"
+- extendedWaitUntil:
+    visible: "مباشر ، تلاوة"
+    timeout: 30000
+- assertVisible: "موضعك عند المستمعين: الفاتحة ٢"
+
+# S7, from the ⋯: with how long and to how many; then the live is over.
+- tapOn: "أنهِ البث"
+- assertVisible: "أنهِ البث؟"
+- assertVisible: "المدة"
+- assertVisible: "المستمعون"
+- tapOn:
+    text: "أنهِ البث"
+    below: "المستمعون"
+- extendedWaitUntil:
+    visible: "انتهى البث"
+    timeout: 30000
+- takeScreenshot: shots/live-recite-ended
+- tapOn: "حسنًا"
+- assertVisible: "لك أن تتلو في البيت"
+- assertNotVisible: "تلاوة الليل"

@@ -63,6 +63,7 @@ import app.albayt.core.navigation.PictureKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.RadioSettingsKey
+import app.albayt.core.navigation.ReciteKey
 import app.albayt.core.navigation.RecitingRequestKey
 import app.albayt.core.navigation.RulesKey
 import app.albayt.core.navigation.SettingsAccountNewsKey
@@ -134,6 +135,8 @@ internal fun screenName(key: AppNavKey): ScreenName? = when (key) {
     // A live's own page is counted with its sound, when `live_join` and `live_leave` join the tracking plan: until
     // then it has no name, and nothing is sent from it.
     is LiveKey -> null
+    // A reciter's page of his own live: only a reciter and an owner see it (tracking plan, rule 6).
+    is ReciteKey -> null
 }
 
 /**

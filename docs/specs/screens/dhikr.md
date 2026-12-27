@@ -37,7 +37,7 @@ Built 25 December 2026 in `:feature:dhikr`: first as a frame (stage 4, version 5
 **Not built yet, and why**
 
 - **The live's own sound and screen:** «استمع» (W2d), «انضم للبث» (L3) and the live's dock (W2e) come with the next pieces of stage 5. Until then the live's card draws no button ("ذِكر's live part" below).
-- ~~**The reciter's line (S0)** comes with the reciter's screens.~~ Built, with the page that sets a live ("«بث جديد»" below). Its «ابدأ» comes with the live's sound.
+- ~~**The reciter's line (S0)** comes with the reciter's screens.~~ Built, with the page that sets a live ("«بث جديد»" below). Its «ابدأ» came with the live's sound (27 December 2026).
 - **The announcement line (O8)** is not drawn: nothing sets one. The owner's page for it (O8) is not built, and the seam has no word for an announcement.
 
 **Checked by**
@@ -124,7 +124,7 @@ Built 26 December 2026 with the live's part. No frame draws it (the map's part 1
 
 Built 26 December 2026 (stage 5, version 14 of [its map](../stage-5-map.md), in part), in `:feature:dhikr`, over the seam's `Schedule` and the rules of `:core:live` ([realtime.md](../realtime.md), "The schedule"; [live-rules.md](../live-rules.md), "A live's place in the schedule"). What was decided where the board is silent is in [design-requests.md](../../design-requests.md), "Decided, not asked".
 
-**A live is set, changed and cancelled here, and not begun.** A live with no sound is not on air: a card that said «مباشر الآن» over silence, and a notice that said a live began to someone who then hears nothing, would not be true. The service keeps a live's beginning and its end ([realtime.md](../realtime.md)), and no screen asks them until the live's sound is built. So S0's «ابدأ», S1's «الآن» and «التالي: فحص الصوت», and everything of S2 to S7, wait for that piece; the page says so in one plain line.
+**A live is set, changed and cancelled here; it is begun only in a build that has a sound for a live** (since 27 December 2026; [live.md](live.md), "The reciter's page"). A live with no sound is not on air: a card that said «مباشر الآن» over silence, and a notice that said a live began to someone who then hears nothing, would not be true. **No published build has a sound,** and in one without it everything below is as it was: no «ابدأ», no «الآن», and the page says so in one plain line. Where a build has one, what differs is under "Where a live is heard".
 
 **The line (S0)**
 
@@ -132,7 +132,15 @@ Built 26 December 2026 (stage 5, version 14 of [its map](../stage-5-map.md), in 
 - **Where it stands.** Between the two cards and the live's part, as S0 draws it: an outlined box with the microphone's mark.
 - **What it says.** For a «قارئ», «لك دور القارئ في البيت»; for an owner, «لك أن تتلو في البيت» (the board's «أنت قارئ في البيت» follows its reader's gender, and an owner holds no such role). Under it «بثك القادم: غدًا ٦:٠٠ ص», the next live they set, on the phone's own clock; or «لم تحدّد بثًا بعد». At its end, «بث جديد».
 - **Under it, «ما حدّدته من بث»:** each live they set that has not begun, as a row with its title, its day and hour, how it repeats, and «غيّره أو ألغِه». A press opens that live's own page. With none, the section is not drawn.
-- **No «ابدأ».** S0's caption has a scheduled live show here with «ابدأ» when its time comes; that is the voice's piece.
+- **Where a live is heard,** the line's one button is what he came for:
+
+  | His lives | The line | The button |
+  |---|---|---|
+  | one on air | «بثك مباشر الآن: تلاوة المساء» | «عُد إلى بثك», which opens his page of it |
+  | one about to begin (ten minutes before its hour, by the rules; or set for «الآن») | «بثك جاهز: تلاوة المساء» | «ابدأ», which opens the check (S2) |
+  | none of these | as above | «بث جديد» |
+
+  In the first two «بث جديد» stands at the head of «ما حدّدته من بث». The rules let a live begin earlier than ten minutes before its hour; no button offers it (S0: "when its time comes"). The card of his own live on air has «عُد إلى بثك» in the place of «انضم للبث»: he returns to his live, and does not listen to it.
 - **An owner changes and cancels another person's live** by the rules and in the service, and has no page for it yet: these rows are the lives the person set.
 
 **The page (S1)**
@@ -151,7 +159,7 @@ Built 26 December 2026 (stage 5, version 14 of [its map](../stage-5-map.md), in 
   - **They are the phone's own clock.** Under them: «بتوقيت هاتفك. يراه كل مستمع بتوقيته.»
   - **A new live opens at the next whole hour,** which after eleven at night is tomorrow's first.
   - **An hour that has passed** is said under them, by itself to a screen reader: «هذا الموعد مضى. اختر موعدًا قادمًا.»
-  - **«الآن» and «لاحقًا» are not here:** every live is for a later hour until one can be begun.
+  - **«الآن» and «لاحقًا»** stand first under «الموعد» where a live is heard, for a new live, with «الآن» chosen as the board draws it. With «الآن» there is no day, no hour and no «يتكرر»; the foot's button is «التالي: فحص الصوت»: the live is set to begin at once, and its check opens in this page's place. In a build with no sound neither is here, and every live is for a later hour.
 - **«يتكرر»:** three segments, «لا», «كل يوم», «أيام محددة». For the third, seven chips, the weekdays from Saturday, each chosen or not. For a live that repeats, «يبقى في ساعته عندك حين يتغير التوقيت.»
   - **The weekday of the live's own day is always one of its days** (engineering's ruling, 26 December 2026, not the owner's; the rules' `planFault`, `DayNotAmongDays`). "On Monday, repeating: Friday" is no plan: by the rules it would be one time on a Monday and then every Friday, which no reciter means.
   - **It is chosen by itself** when «أيام محددة» is opened, so a plan never stands with no day chosen and no line asks for one.
@@ -159,7 +167,7 @@ Built 26 December 2026 (stage 5, version 14 of [its map](../stage-5-map.md), in 
   - **When the day is moved its chip follows it:** the day it left is let go and the day it came to is chosen. The days the person chose themselves stay as they put them, and so do a live's other days when its own page is opened.
   - **The service holds a plan to the same rule:** one whose day is not among its days is answered as a fault, like any plan the app should never have sent.
 - **«المشرفون» is not here.** The list gives nobody a tool (the rules, proposed 22), and nobody attends a live that cannot be entered.
-- **Over the foot,** one plain line: «بدء البث من التطبيق يأتي مع الصوت ، في إصدار قادم. الآن تحدّد الموعد ، فيظهر في المواعيد ويُذكَّر به من طلب.»
+- **Over the foot,** in a build with no sound, one plain line: «بدء البث من التطبيق يأتي مع الصوت ، في إصدار قادم. الآن تحدّد الموعد ، فيظهر في المواعيد ويُذكَّر به من طلب.» Where a live is heard, for a later one: «حين يقترب موعده تجد «ابدأ» في ذِكر.»
 - **The foot** is one button, «حدّد الموعد», off until the plan is whole: a title, and an hour to come. Pressed, it cannot be pressed again until the service has answered. Granted, the page closes and the live is on ذِكر: in the person's own, and in the schedule of whoever is signed in.
 - **A live already set** opens with its plan as the schedule has it. Its button is «احفظ التغيير», and under it «ألغِ هذا البث», in the danger form.
   - **«ألغِ هذا البث» asks first,** in a sheet: «تلغي هذا البث؟», «يُزال من المواعيد. من طلب التذكير به لا يصله تنبيه.», with «ألغِ البث» and «تراجع». For a live that is about to begin, whose reminder has gone out: «يُزال من المواعيد. من وصله تنبيه بقرب موعده يُسحب تنبيهه.»

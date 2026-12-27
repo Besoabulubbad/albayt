@@ -126,6 +126,34 @@ class LivePlanScreenTest {
     }
 
     @Test
+    fun where_a_live_is_heard_it_is_set_for_now_or_for_later_and_now_goes_on_to_the_check() {
+        onThePage(NEW.copy(begins = true, atOnce = true))
+        // The board's two words, and nothing of an hour while «الآن» is chosen.
+        compose.onNode(hasText("الآن") and isSelected()).assertExists()
+        listOf("بتوقيت هاتفك", "يتكرر", "كل يوم", "بدء البث من التطبيق").forEach { assertEquals(0, says(it), it) }
+        isOff("التالي: فحص الصوت")
+        plan = plan.copy(title = "تلاوة الليل", passed = true)
+        compose.waitForIdle()
+        compose.onNode(hasText("التالي: فحص الصوت") and button).performScrollTo().performClick()
+        compose.onNodeWithText("لاحقًا").performScrollTo().performClick()
+        assertEquals(listOf(LivePlanIntent.Submit, LivePlanIntent.AtOnce(now = false)), asked)
+
+        plan = plan.copy(atOnce = false, passed = false)
+        compose.waitForIdle()
+        compose.onNodeWithText("بتوقيت هاتفك. يراه كل مستمع بتوقيته.").assertExists()
+        compose.onNode(hasText("يتكرر") and heading).assertExists()
+        compose.onNodeWithText("حين يقترب موعده تجد «ابدأ» في ذِكر.").performScrollTo().assertExists()
+        compose.onNode(hasText("حدّد الموعد") and button).assertExists()
+        assertEquals(0, says("بدء البث من التطبيق"))
+
+        // A live that is set already has its hour: it is changed, and not begun from its form.
+        plan = plan.copy(live = LiveId("one"))
+        compose.waitForIdle()
+        compose.onAllNodesWithText("الآن").assertCountEquals(0)
+        compose.onNode(hasText("احفظ التغيير") and button).assertExists()
+    }
+
+    @Test
     fun each_control_is_named_and_asks_one_thing() {
         onThePage(NEW.copy(day = LocalDate(2027, 1, 3), hour = 6, minute = 30))
         compose.onNodeWithText("جزء").performClick()

@@ -1,0 +1,634 @@
+package app.albayt.feature.live
+
+import app.albayt.core.common.AppClock
+import app.albayt.core.common.AppResult
+import app.albayt.core.common.Cause
+import app.albayt.core.common.Problem
+import app.albayt.core.domain.LiveLeaving
+import app.albayt.core.domain.LivePortions
+import app.albayt.core.domain.MushafFonts
+import app.albayt.core.domain.PlaceInMushaf
+import app.albayt.core.domain.ReadMushaf
+import app.albayt.core.domain.ReaderPage
+import app.albayt.core.live.Ask
+import app.albayt.core.live.Ayah
+import app.albayt.core.live.LiveId
+import app.albayt.core.live.LiveNumbers
+import app.albayt.core.live.LiveView
+import app.albayt.core.live.Phase
+import app.albayt.core.live.PlaceAsk
+import app.albayt.core.live.Portion
+import app.albayt.core.live.PresenceAsk
+import app.albayt.core.live.Refusal
+import app.albayt.core.live.StateAsk
+import app.albayt.core.live.Way
+import app.albayt.core.model.AyahKey
+import app.albayt.core.model.MushafLine
+import app.albayt.core.model.MushafPage
+import app.albayt.core.realtime.Answer
+import app.albayt.core.realtime.LiveLink
+import app.albayt.core.realtime.Lives
+import app.albayt.core.realtime.Schedule
+import app.albayt.core.realtime.ScheduleState
+import app.albayt.core.realtime.Session
+import app.albayt.core.realtime.SessionState
+import app.albayt.core.ui.ScreenState
+import app.albayt.core.ui.ScreenViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.Instant
+
+/**
+ * A live as its reciter holds it (design v10 S2, S3, S3b, S4, S7; docs/specs/screens/live.md, "The reciter's page"):
+ * the check, beginning, reciting from his Mushaf page, breaks, and the end, over the seam's [Lives] and the rules
+ * behind it.
+ *
+ * - **Everything he does is asked of the service,** and the page shows what the service answered, never what was
+ *   pressed: the pill, the lit ayah, the break. A refusal and a failure are each said, and the same press can be
+ *   made again.
+ * - **The microphone is open exactly while he recites and the voice server lets him speak.** It is opened by this
+ *   page when both are so, and closed in a break, when the live ends, and when he is no longer its reciter. Closed
+ *   by anything else (a call takes it), it is not opened again behind his back: the page says that he is not heard,
+ *   and he opens it. [Heard] is worked out from what the sound says of itself and from nothing else.
+ * - **Leaving the page is not ending the live.** On air, Back asks (S7). A page that goes all the same (the app's
+ *   history dropped it) leaves the live as a phone that dropped: the live waits for him, by the rules.
+ * - **Opened for a live that already runs,** the page goes back into it, which is how he returns after the app was
+ *   closed: the rules hold it in a break until he presses play.
+ * - **The Mushaf** opens at the first page of what is recited, or at the place already set. It turns by itself when
+ *   the place moves to another page, and by his finger at any time; it does not move his own place of reading.
+ *
+ * Nothing is counted here: whoever holds a role never is (tracking plan, rule 6).
+ */
+// The live it is, the areas of the seam it asks, the Quran's pages, leaving after the page, the sound and the clock.
+@Suppress("LongParameterList", "TooManyFunctions", "LargeClass") // one small step for each thing he does or is told
+class ReciteViewModel(
+    private val live: LiveId,
+    private val lives: Lives,
+    private val schedule: Schedule,
+    private val session: Session,
+    private val reader: ReadMushaf,
+    private val portions: LivePortions,
+    private val fonts: MushafFonts,
+    private val leaving: LiveLeaving,
+    private val sound: LiveSound,
+    private val clock: AppClock,
+    /** A beat each second, for the clock of the live, unless a test holds it. */
+    beats: Flow<Unit> = everySecond(),
+) : ScreenViewModel<ReciteUiState, ReciteIntent, ReciteEffect>(ReciteUiState()) {
+
+    private var numbers = LiveNumbers()
+    private var entering: Job? = null
+    private var asking: Job? = null
+    private var saying: Job? = null
+    private var failures = 0
+
+    /** The live as it was last sent, and whether the phone was then trying to return to it. */
+    private var view: LiveView? = null
+    private var returning = false
+
+    /** When this live went on air by the phone's own clock, as near as the service's word lets it be told. */
+    private var onAirSince: Instant? = null
+
+    /** What the addresses the service sent are in the Mushaf. */
+    private val places = HashMap<Ayah, PlaceInMushaf?>()
+    private var followed: Ayah? = null
+    private val fontsFollowed = HashMap<Int, Job>()
+
+    /** Whether this page asked for the microphone and has not closed it since, and what the last asking came to. */
+    private var microphoneAsked = false
+    private var opening: MicrophoneOpening? = null
+    private var microphone: Job? = null
+    private var microphoneBusy = 0
+
+    /** The sound asked for again by itself, and how often it was since he was last able to speak. */
+    private var soundAgain: Job? = null
+    private var soundTries = 0
+
+    init {
+        if (sound.state.value == SoundState.NotBuilt) {
+            setState { copy(page = RecitePage.NoVoice) }
+        } else {
+            launch { open() }
+            launch { lives.state.collect(::linked) }
+            launch { sound.state.collect { heard() } }
+            launch {
+                fonts.surahNames().collect { names -> setState { copy(mushaf = mushaf.copy(surahNames = names)) } }
+            }
+            launch { beats.collect { redraw() } }
+        }
+    }
+
+    @Suppress("CyclomaticComplexMethod") // one line for each thing the page asks: the list is the point
+    override fun handle(intent: ReciteIntent) {
+        when (intent) {
+            ReciteIntent.Back -> if (currentState.live == null) sendEffect(ReciteEffect.Back) else askEnd()
+            ReciteIntent.Begin -> begin()
+            ReciteIntent.Return -> enter()
+            ReciteIntent.StartBreak -> ask(StateAsk.StartBreak)
+            ReciteIntent.Resume -> ask(StateAsk.Resume)
+            ReciteIntent.InFront -> mend()
+            is ReciteIntent.Shown -> shownPage(intent.page)
+            ReciteIntent.Turned -> setState { copy(mushaf = mushaf.copy(turnTo = null)) }
+            is ReciteIntent.RetryPage -> load(intent.page, again = true)
+            is ReciteIntent.TapWord -> tapped(intent)
+            ReciteIntent.LetGo -> press(null)
+            ReciteIntent.HereIAm -> pressed()?.let { ayah -> ask(PlaceAsk.MovePlace(ayah)) { press(null) } }
+            ReciteIntent.ShowIt -> pressed()?.let { ayah -> ask(PlaceAsk.ShowAyah(ayah)) { willShow(ayah) } }
+            ReciteIntent.TryToBeHeard -> tryToBeHeard()
+            ReciteIntent.AskEnd -> askEnd()
+            ReciteIntent.End -> end()
+            ReciteIntent.Stay -> setState { copy(sheet = null) }
+            ReciteIntent.SaidRead -> setState { copy(said = null) }
+        }
+    }
+
+    /** The page is gone, whichever way: the sound is left, and the service hears that this phone went. */
+    override fun onCleared() {
+        sound.leave()
+        leaving.leave(live)
+        super.onCleared()
+    }
+
+    // The way in: the check, beginning, and going back into a live that runs.
+
+    /** The live as the schedule has it: one that runs is returned to, one that is to come is checked for (S2). */
+    private suspend fun open() {
+        val state = schedule.state.first { it !is ScheduleState.Loading }
+        val known = state as? ScheduleState.Known ?: (state as? ScheduleState.Unknown)?.last
+        val card = known?.lives?.firstOrNull { it.id == live }
+        if (card != null) {
+            setState { copy(title = card.title) }
+            portion(card.portion)
+        }
+        val mine = (session.state.value as? SessionState.SignedIn)?.account?.id
+        when {
+            // The service cannot be asked now, or never was: beginning asks it, and says why it cannot.
+            state !is ScheduleState.Known -> check()
+            card == null -> setState { copy(page = RecitePage.Ended(null)) }
+            card.reciter.id != mine -> setState { copy(page = RecitePage.Refused(Refusal.NotTheReciter)) }
+            card.phase.running -> enter()
+            else -> check()
+        }
+    }
+
+    private fun check(failed: Tried? = null) = setState { copy(page = RecitePage.Check(failed = failed)) }
+
+    /** «ابدأ البث». A press that arrived though its answer did not is answered "already so", and is a way in. */
+    private fun begin() {
+        if (currentState.page !is RecitePage.Check || entering?.isActive == true) return
+        setState { copy(page = RecitePage.Check(beginning = true)) }
+        asksToBeIn(StateAsk.Begin) { check(it) }
+    }
+
+    private fun enter() {
+        if (entering?.isActive == true) return
+        setState { copy(page = RecitePage.Loading, said = null) }
+        asksToBeIn(PresenceAsk.Enter(Way.Inside)) { setState { copy(page = RecitePage.Lost(it)) } }
+    }
+
+    private fun asksToBeIn(ask: Ask, notDone: (Tried) -> Unit) {
+        entering = launch {
+            when (val answer = withTimeoutOrNull(numbers.joiningGivesUpAfter) { lives.ask(live, ask) }) {
+                null -> notDone(Tried(null))
+                is Answer.Done -> isIn()
+                is Answer.Failed -> notDone(Tried(Problem.of(answer.cause, again = failures++ > 0)))
+                is Answer.Refused -> when (answer.why) {
+                    // Begun already, by a press whose answer was lost or from another phone: the way in is entering.
+                    Refusal.AlreadySo -> if (ask == StateAsk.Begin) goIn() else isIn()
+                    Refusal.NotBegun -> check()
+                    Refusal.LiveEnded -> setState { copy(page = RecitePage.Ended(null)) }
+                    Refusal.VoiceNotThere -> notDone(Tried(null, voiceAway = true))
+                    else -> setState { copy(page = RecitePage.Refused(answer.why)) }
+                }
+            }
+        }
+    }
+
+    private suspend fun goIn() {
+        when (val answer = lives.ask(live, PresenceAsk.Enter(Way.Inside))) {
+            is Answer.Done -> isIn()
+            is Answer.Refused -> if (answer.why == Refusal.AlreadySo) isIn() else check(Tried(null))
+            is Answer.Failed -> check(Tried(Problem.of(answer.cause)))
+        }
+    }
+
+    /** The phone is in the live: what it is sent is in the seam's state, and its sound is joined. */
+    private fun isIn() {
+        failures = 0
+        linked(lives.state.value)
+        joinTheSound()
+    }
+
+    // What the seam says.
+
+    private fun linked(link: LiveLink) {
+        when (link) {
+            LiveLink.Out, is LiveLink.Joining -> Unit
+            is LiveLink.In -> if (link.seen.view.id == live) seen(link.seen.view, returning = false)
+            is LiveLink.Returning -> if (link.seen.view.id == live) seen(link.seen.view, returning = true)
+            is LiveLink.Lost -> if (link.live == live) lost(link.cause)
+        }
+    }
+
+    /** The phone stopped trying. A live nobody has heard of is one that is over. */
+    private fun lost(cause: Cause) {
+        out()
+        val page = if (cause == Cause.Gone) RecitePage.Ended(null) else RecitePage.Lost(Tried(Problem.of(cause)))
+        setState { copy(page = page, sheet = null, said = null) }
+    }
+
+    private fun seen(view: LiveView, returning: Boolean) {
+        val was = currentState.live
+        numbers = view.numbers
+        this.view = view
+        this.returning = returning
+        setState { copy(title = view.title) }
+        when {
+            view.phase == Phase.Ended || view.phase == Phase.AfterChat -> ended(view)
+            !view.phase.running -> Unit
+            !view.me.isReciter -> {
+                out()
+                setState { copy(page = RecitePage.RoleGone, sheet = null, said = null) }
+            }
+            else -> {
+                hourOf(view)
+                if (currentState.portion == null) launch { portion(view.portion) }
+                view.place?.let(::readPlace)
+                if (view.phase != Phase.Reciting) press(null)
+                heard()
+                if (was?.returning == true && !returning) {
+                    say(ReciteSaid.Returned(view.phase != Phase.Reciting))
+                    mend()
+                }
+            }
+        }
+    }
+
+    private fun ended(view: LiveView) {
+        out()
+        val began = view.beganAt
+        val over = view.endedAt
+        val lasted = if (began != null && over != null) over - began else null
+        setState { copy(page = RecitePage.Ended(view.endReason, lasted), sheet = null, said = null, busy = false) }
+    }
+
+    /** The phone is in the live no more: nothing of its sound is kept, and no microphone. */
+    private fun out() {
+        view = null
+        microphoneAsked = false
+        sound.leave()
+    }
+
+    /**
+     * When the live went on air, on the phone's own clock. The service's last word on it can be older than now, so
+     * of two readings the earlier start is the true one: the clock on the page never goes back.
+     */
+    private fun hourOf(view: LiveView) {
+        val began = view.beganAt ?: return
+        val since = clock.now() - (view.asOf - began)
+        onAirSince = onAirSince?.let { minOf(it, since) } ?: since
+    }
+
+    // The page, from all of it.
+
+    /** The live's own state is on the page as it is now: made from what was sent, the sound and the clock. */
+    private fun redraw() {
+        val view = view ?: return
+        val since = onAirSince ?: return
+        val on = RecitedLive(
+            phase = view.phase,
+            listeners = view.listeners,
+            onAirFor = (clock.now() - since).coerceAtLeast(Duration.ZERO),
+            heard = heardNow(view),
+            place = places[view.place].takeIf { view.phase == Phase.Reciting },
+            shown = places[view.place].takeIf { view.phase != Phase.Reciting },
+            returning = returning,
+        )
+        setState { copy(page = RecitePage.OnAir(on)) }
+    }
+
+    // Being heard.
+
+    /** The live or its sound changed: the microphone is opened or closed as both now ask, and the page says it. */
+    private fun heard() {
+        val view = view ?: return
+        val on = sound.state.value as? SoundState.On
+        val wanted = mayBeHeard(view)
+        when {
+            !wanted -> if (microphoneAsked || on?.microphoneOpen == true) closeMicrophone()
+            // A sound that is not on, or that lost its connection, is opened into anew once it is back.
+            on == null || on.returning || !on.maySpeak -> microphoneAsked = false
+            !microphoneAsked -> openMicrophone()
+        }
+        askForTheSoundAgain()
+        redraw()
+    }
+
+    private fun joinTheSound() {
+        launch {
+            sound.join(live)
+            askForTheSoundAgain()
+        }
+    }
+
+    /**
+     * A sound that failed, or that holds no leave for the live's own reciter, is asked for again by itself, a few
+     * times and two seconds apart. His leave comes with his pass and with nothing else (docs/specs/realtime.md, "The
+     * service's orders to the voice server"): once it was taken from him while he was away, only a new pass brings it
+     * back, and for about two seconds after the taking the voice server refuses that pass too. After that it is his
+     * to ask, by the button of the line that says he is not heard.
+     */
+    private fun askForTheSoundAgain() {
+        if ((sound.state.value as? SoundState.On)?.maySpeak == true) soundTries = 0
+        if (soundAgain?.isActive == true) return
+        soundAgain = launch {
+            while (lacksHisSound() && soundTries < SOUND_TRIES) {
+                delay(SOUND_AGAIN_AFTER)
+                if (!lacksHisSound()) break
+                soundTries++
+                sound.join(live)
+            }
+        }
+    }
+
+    /** In the live, and without the sound a reciter has: it failed, or was never given, or gives him no leave. */
+    private fun lacksHisSound(): Boolean = view != null && !returning && when (val state = sound.state.value) {
+        is SoundState.Failed, SoundState.Off -> true
+        is SoundState.On -> !state.maySpeak && !state.returning
+        else -> false
+    }
+
+    /**
+     * He recites, and this phone is in the live: only then is there a microphone to open. Which of his phones is
+     * heard is not asked of the live's seat, which stays on the phone it was taken from: an app that was closed and
+     * opened again before the service missed it is another phone to the rules. It is the voice server's to say, by
+     * the leave it gives: one person has one connection there, and entering from this phone takes the other's.
+     */
+    private fun mayBeHeard(view: LiveView): Boolean =
+        view.phase == Phase.Reciting && !returning && view.me.isReciter
+
+    private fun openMicrophone() {
+        microphoneAsked = true
+        inTurn { opening = sound.openMicrophone() }
+    }
+
+    private fun closeMicrophone() {
+        microphoneAsked = false
+        inTurn { sound.closeMicrophone() }
+    }
+
+    /** One thing at a time is asked of the microphone, in the order it was asked. */
+    private fun inTurn(work: suspend () -> Unit) {
+        val before = microphone
+        microphoneBusy++
+        microphone = launch {
+            try {
+                before?.join()
+                work()
+            } finally {
+                microphoneBusy--
+            }
+            redraw()
+        }
+    }
+
+    @Suppress("CyclomaticComplexMethod") // one line for each thing the sound can say: the list is the point
+    private fun heardNow(view: LiveView): Heard {
+        if (returning) return Heard.Cut
+        return when (val state = sound.state.value) {
+            SoundState.NotBuilt, SoundState.Joining, SoundState.Off -> Heard.Joining
+            SoundState.NeedsLocalNetwork -> Heard.NeedsLocalNetwork
+            is SoundState.Stopped -> if (state.why == SoundStop.OtherPhone) Heard.OtherPhone else Heard.Stopped
+            is SoundState.Failed -> Heard.Failed(Problem.of(state.cause))
+            is SoundState.On -> when {
+                state.returning -> Heard.Cut
+                view.phase != Phase.Reciting -> Heard.InBreak
+                !state.maySpeak -> Heard.NoLeave
+                state.microphoneOpen -> Heard.Yes
+                microphoneBusy > 0 -> Heard.Joining
+                else -> notOpened()
+            }
+        }
+    }
+
+    /** The sound is on, he may speak, and the microphone is not open: what the last asking came to says why. */
+    private fun notOpened(): Heard = when (val last = opening) {
+        MicrophoneOpening.NotAllowedByPhone -> Heard.PhoneRefuses
+        is MicrophoneOpening.Failed -> Heard.Failed(Problem.of(last.cause))
+        MicrophoneOpening.NoLeave -> Heard.NoLeave
+        MicrophoneOpening.Open, null -> Heard.MicrophoneClosed
+    }
+
+    /** The sound is on: the microphone is opened again. It is not: it is joined again, and the rest follows. */
+    private fun tryToBeHeard() {
+        val view = view ?: return
+        soundTries = 0
+        // Without leave to speak it is his pass that is missing, and it comes with joining anew.
+        if ((sound.state.value as? SoundState.On)?.maySpeak == true) {
+            if (mayBeHeard(view)) openMicrophone()
+        } else {
+            joinTheSound()
+        }
+        redraw()
+    }
+
+    /**
+     * What can be mended without him is: his connection is back, or the page is in front again. A sound that failed,
+     * or that was left while the phone was away, is joined again; a microphone the phone did not allow is asked for
+     * again, since its leave may have been given in the phone's settings meanwhile. A sound that stopped because
+     * another began, or another phone of his took it, is his to bring back.
+     */
+    private fun mend() {
+        val view = view ?: return
+        soundTries = 0
+        when (val state = sound.state.value) {
+            is SoundState.Failed, SoundState.Off -> joinTheSound()
+            is SoundState.Stopped -> if (state.why == SoundStop.RoomClosed) joinTheSound()
+            is SoundState.On -> if (opening == MicrophoneOpening.NotAllowedByPhone && mayBeHeard(view)) openMicrophone()
+            SoundState.NotBuilt, SoundState.Joining, SoundState.NeedsLocalNetwork -> Unit
+        }
+    }
+
+    // What he asks of the live.
+
+    /** Asks [ask] of the live, one at a time; [done] is what follows when it was granted. */
+    private fun ask(ask: Ask, done: () -> Unit = {}) {
+        if (currentState.live == null || asking?.isActive == true) return
+        setState { copy(busy = true, said = null) }
+        asking = launch {
+            val answer = lives.ask(live, ask)
+            setState { copy(busy = false) }
+            when (answer) {
+                is Answer.Done -> done()
+                // Asked for what is so already: the press arrived twice, or someone else did it first.
+                is Answer.Refused -> if (answer.why == Refusal.AlreadySo) done() else say(ReciteSaid.NotDone(null))
+                is Answer.Failed -> say(ReciteSaid.NotDone(Problem.of(answer.cause)))
+            }
+        }
+    }
+
+    /** S7, or with no connection the plain question whether to go out. */
+    private fun askEnd() {
+        val on = currentState.live ?: return
+        setState { copy(sheet = if (on.returning) LeavingSheet.LeaveCut else LeavingSheet.End, said = null) }
+    }
+
+    private fun end() {
+        when (currentState.sheet) {
+            null -> Unit
+            // The page goes, and with it this phone: the live waits for him, or ends by itself.
+            LeavingSheet.LeaveCut -> {
+                setState { copy(sheet = null) }
+                sendEffect(ReciteEffect.Back)
+            }
+            // The chat after a live comes with the chat: no choice of it is drawn, and none is kept.
+            LeavingSheet.End -> ask(StateAsk.End(keepChat = false)) { setState { copy(sheet = null) } }
+        }
+    }
+
+    // The Mushaf page.
+
+    private suspend fun portion(portion: Portion) {
+        val found = (portions.of(portion) as? AppResult.Success)?.value
+        setState { copy(portion = found) }
+        openAt(found?.from?.page ?: 1)
+    }
+
+    private fun openAt(page: Int) {
+        if (currentState.mushaf.opening != null) return
+        setState { copy(mushaf = mushaf.copy(opening = page)) }
+        shownPage(page)
+    }
+
+    /** The page on screen and the two beside it, so that a turn never shows an empty page. */
+    private fun shownPage(page: Int) {
+        press(null)
+        for (near in page - 1..page + 1) if (near in 1..MushafPage.COUNT) load(near)
+        follow(BASMALA_PAGE)
+    }
+
+    private fun load(page: Int, again: Boolean = false) {
+        val known = currentState.mushaf.pages[page]
+        if (!again && (known is ScreenState.Content || known is ScreenState.Loading)) return
+        setPage(page, ScreenState.Loading)
+        launch(twiceIsSafe = true) {
+            val read = when (val got = reader.page(page)) {
+                is AppResult.Success -> ScreenState.Content(got.value)
+                is AppResult.Failure -> ScreenState.fromError(got.error)
+            }
+            follow(page)
+            setPage(page, read)
+        }
+    }
+
+    private fun setPage(page: Int, read: ScreenState<ReaderPage>) =
+        setState { copy(mushaf = mushaf.copy(pages = mushaf.pages + (page to read))) }
+
+    /** Each page's font is followed once: the fallback, then its own the moment it is on the phone. */
+    private fun follow(page: Int) {
+        if (page in fontsFollowed) return
+        fontsFollowed[page] = launch {
+            fonts.font(page).collect { font ->
+                setState { copy(mushaf = mushaf.copy(fonts = mushaf.fonts + (page to font))) }
+            }
+        }
+    }
+
+    /** Where [ayah] is in the Mushaf, read once; and while he recites, the page turns to a place that moved. */
+    private fun readPlace(ayah: Ayah) {
+        if (ayah in places) return turnTo(ayah)
+        launch(twiceIsSafe = true) {
+            val got = portions.placeOf(ayah)
+            // An address that names no ayah lights nothing: never one that was guessed.
+            if (got is AppResult.Success) places[ayah] = got.value
+            turnTo(ayah)
+            redraw()
+        }
+    }
+
+    private fun turnTo(ayah: Ayah) {
+        if (view?.place != ayah || followed == ayah) return
+        val page = places[ayah]?.page ?: return
+        followed = ayah
+        if (currentState.mushaf.opening == null) return openAt(page)
+        load(page)
+        setState { copy(mushaf = mushaf.copy(turnTo = page)) }
+    }
+
+    /** S3b while he recites; in a break, "a tap on another ayah shows that one" (the brief, 7.8). */
+    private fun tapped(tap: ReciteIntent.TapWord) {
+        val on = currentState.live
+        val page = (currentState.mushaf.pages[tap.page] as? ScreenState.Content)?.data
+        val line = page?.page?.lines?.getOrNull(tap.line) as? MushafLine.Words
+        val ayah = line?.words?.getOrNull(tap.word)?.ayah
+        when {
+            on == null || ayah == null || on.returning -> Unit
+            on.reciting -> press(ayah.takeIf { it != currentState.mushaf.pressed })
+            else -> ask(PlaceAsk.ShowAyah(Ayah(ayah.surah, ayah.ayah)))
+        }
+    }
+
+    private fun press(ayah: AyahKey?) = setState { copy(mushaf = mushaf.copy(pressed = ayah)) }
+
+    private fun pressed(): Ayah? = currentState.mushaf.pressed?.let { Ayah(it.surah, it.ayah) }
+
+    private fun willShow(ayah: Ayah) {
+        press(null)
+        launch(twiceIsSafe = true) {
+            val place = (portions.placeOf(ayah) as? AppResult.Success)?.value ?: return@launch
+            say(ReciteSaid.WillShow(place))
+        }
+    }
+
+    // One line over the page.
+
+    private fun say(said: ReciteSaid) {
+        setState { copy(said = said) }
+        saying?.cancel()
+        saying = launch {
+            delay(SAID_FOR)
+            setState { if (this.said == said) copy(said = null) else this }
+        }
+    }
+
+    /** Work of this page that failed and that nothing caught: what it was for did not come through. */
+    override fun failed(cause: Cause) {
+        val problem = Problem.of(cause, again = failures++ > 0)
+        when (currentState.page) {
+            RecitePage.Loading -> setState { copy(page = RecitePage.Lost(Tried(problem))) }
+            is RecitePage.Check -> check(Tried(problem))
+            is RecitePage.OnAir -> {
+                setState { copy(busy = false) }
+                say(ReciteSaid.NotDone(problem))
+            }
+            else -> super.failed(cause)
+        }
+    }
+
+    companion object {
+        /** The page whose font draws 1:1, the basmala every surah's start shows. */
+        const val BASMALA_PAGE = 1
+
+        /** As long as the listener's lines stand. */
+        private val SAID_FOR = 4.seconds
+
+        /** The voice server refuses a pass for about two seconds after it took someone's leave (ADR 0058). */
+        private val SOUND_AGAIN_AFTER = 2.seconds
+        private const val SOUND_TRIES = 3
+
+        /** A beat a second, for as long as it is listened to. */
+        private fun everySecond(): Flow<Unit> = flow {
+            while (true) {
+                delay(1_000.milliseconds)
+                emit(Unit)
+            }
+        }
+    }
+}

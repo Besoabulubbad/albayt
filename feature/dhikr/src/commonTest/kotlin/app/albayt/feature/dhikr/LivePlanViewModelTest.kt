@@ -26,6 +26,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -57,9 +58,10 @@ class LivePlanViewModelTest {
         by: CastMember? = Cast.reciter,
         schedule: Schedule = phone.schedule,
         clock: AppClock = HouseClock(house),
+        begins: Boolean = false,
     ): LivePlanViewModel {
         if (by != null) phone.signInAs(by)
-        return LivePlanViewModel(schedule, OnAir(this).radio, clock, live).also { runCurrent() }
+        return LivePlanViewModel(schedule, OnAir(this).radio, clock, live, begins).also { runCurrent() }
     }
 
     private fun LivePlanViewModel.write(title: String = "تلاوة الليل") = onIntent(LivePlanIntent.Title(title))
@@ -375,6 +377,65 @@ class LivePlanViewModelTest {
         val new = page(by = null)
         new.onIntent(LivePlanIntent.AskCancel)
         assertFalse(new.state.value.cancelling)
+    }
+
+    // ---- «الآن», in a build that has a sound for a live
+
+    @Test
+    fun where_a_live_is_heard_a_new_one_is_for_now_until_later_is_chosen() = runAppTest {
+        val page = page(begins = true)
+        assertTrue(page.state.value.run { begins && atOnce }, "the board's own first choice")
+        page.write()
+        // An hour that has passed says nothing of a live that begins now.
+        page.onIntent(LivePlanIntent.Hour(-23))
+        assertTrue(page.state.value.run { passed && whole })
+        page.effects.test {
+            page.onIntent(LivePlanIntent.Submit)
+            val effect = assertIs<LivePlanEffect.OpenRecite>(awaitItem())
+            val set = known().lives.first { it.id == effect.live }
+            assertNull(set.at, "a live for now has no hour")
+            assertEquals(Phase.AboutToBegin, set.phase, "and its reciter is in his check")
+            assertEquals("تلاوة الليل", set.title)
+        }
+
+        val later = page(by = null, begins = true)
+        later.write("تلاوة العشاء")
+        later.onIntent(LivePlanIntent.AtOnce(now = false))
+        assertFalse(later.state.value.atOnce)
+        later.effects.test {
+            later.onIntent(LivePlanIntent.Submit)
+            assertEquals(LivePlanEffect.Back, awaitItem(), "a live for later is on ذِكر")
+        }
+        assertEquals(
+            friday,
+            known().lives.first { it.title == "تلاوة العشاء" }.at?.let {
+                Instant.fromEpochMilliseconds(it.ms).toLocalDateTime(TimeZone.UTC).date
+            },
+        )
+    }
+
+    @Test
+    fun a_repeat_chosen_for_later_is_not_sent_with_a_live_for_now() = runAppTest {
+        val page = page(begins = true)
+        page.write()
+        page.onIntent(LivePlanIntent.AtOnce(now = false))
+        page.onIntent(LivePlanIntent.Repeats(RepeatKind.Daily))
+        page.onIntent(LivePlanIntent.AtOnce(now = true))
+        page.effects.test {
+            page.onIntent(LivePlanIntent.Submit)
+            val live = assertIs<LivePlanEffect.OpenRecite>(awaitItem()).live
+            assertEquals(Repeat.Once, known().lives.first { it.id == live }.repeat)
+        }
+    }
+
+    @Test
+    fun neither_a_build_with_no_sound_nor_a_live_already_set_is_offered_now() = runAppTest {
+        val silent = page()
+        silent.onIntent(LivePlanIntent.AtOnce(now = true))
+        assertFalse(silent.state.value.run { begins || atOnce })
+        val mine = page(live = house.scriptedLive, by = null, begins = true)
+        mine.onIntent(LivePlanIntent.AtOnce(now = true))
+        assertFalse(mine.state.value.atOnce)
     }
 
     // ---- What is refused, and what fails

@@ -32,6 +32,7 @@ import app.albayt.core.navigation.PictureKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.RadioSettingsKey
+import app.albayt.core.navigation.ReciteKey
 import app.albayt.core.navigation.RecitingRequestKey
 import app.albayt.core.navigation.RulesKey
 import app.albayt.core.navigation.SettingsAccountNewsKey
@@ -94,6 +95,7 @@ private fun recitationsDockShowsOn(key: AppNavKey): Boolean = when (key) {
     LiveScheduleKey -> false
     is LivePlanKey -> false
     is LiveKey -> false
+    is ReciteKey -> false
     // The Moon's pages.
     MoonKey -> false
     MoonMonthKey -> false
@@ -144,6 +146,8 @@ private fun radiosDockShowsOn(key: AppNavKey): Boolean = when (key) {
     // A live's own page: its foot is the live's, and a live's sound will be the one that plays there (ADR 0051:
     // "a page that holds the sound's own control shows no dock").
     is LiveKey -> false
+    // The reciter's own page of his live: whatever played is stopped as he begins it, and its foot is the live's.
+    is ReciteKey -> false
     // قُرآن's pages are the recitation's place, not the radio's.
     QuranHubKey -> false
     is MushafSearchKey -> false

@@ -60,6 +60,7 @@ import app.albayt.core.navigation.PictureKey
 import app.albayt.core.navigation.QuranHubKey
 import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.RadioSettingsKey
+import app.albayt.core.navigation.ReciteKey
 import app.albayt.core.navigation.RecitingRequestKey
 import app.albayt.core.navigation.RulesKey
 import app.albayt.core.navigation.SettingsAccountNewsKey
@@ -72,10 +73,12 @@ import app.albayt.core.navigation.SourcesKey
 import app.albayt.core.navigation.WhatWeKeepKey
 import app.albayt.core.navigation.appNavSerializersModule
 import app.albayt.core.realtime.RequestForm
+import app.albayt.core.realtime.Voice
 import app.albayt.core.realtime.standInModule
 import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.LiveScript
 import app.albayt.core.realtime.standin.StandInHouse
+import app.albayt.core.testing.FakeVoice
 import app.albayt.core.testing.RecordingSink
 import kotlinx.coroutines.runBlocking
 import kotlinx.datetime.TimeZone
@@ -129,6 +132,7 @@ import kotlin.time.Instant
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // the frame of the Mushaf's first page is drawn into a picture
+@Suppress("TooManyFunctions") // one walk for each place and each sound
 class DockJourneyTest {
 
     @get:Rule
@@ -160,7 +164,11 @@ class DockJourneyTest {
     @Before
     fun open() {
         val app = RuntimeEnvironment.getApplication()
-        val service = listOfNotNull(standInModule(house, PHONE).takeIf { WITH_A_SERVICE in test.methodName })
+        val service = listOfNotNull(
+            standInModule(house, PHONE).takeIf { WITH_A_SERVICE in test.methodName },
+            // A sound for a live, bound after the app's own modules as the build that holds one binds it.
+            module { single<Voice> { FakeVoice() } }.takeIf { AND_A_VOICE in test.methodName },
+        )
         startKoin {
             modules(
                 appModules + service + module {
@@ -234,6 +242,17 @@ class DockJourneyTest {
         walk(Walk.Live)
     }
 
+    /**
+     * The reciter's own page of his live, which only a build with a sound for a live has: the check before it begins.
+     * It is no place of either sound, and stops none: that is done as the live's own sound is joined.
+     */
+    @Test
+    fun the_dock_is_not_on_a_reciters_page_with_a_service_and_a_voice_and_the_sound_goes_on() {
+        aLiveOfHisIsNear()
+        startARecitation()
+        walk(Walk.Reciter)
+    }
+
     @Test
     fun the_dock_is_on_no_page_of_the_moon_and_the_sound_goes_on() {
         startARecitation()
@@ -290,6 +309,20 @@ class DockJourneyTest {
         runBlocking { house.script.stepTo(LiveScript.PLACE_SET) }
         startTheRadio()
         walkWithTheRadio(Walk.Live)
+    }
+
+    @Test
+    fun the_radios_dock_is_not_on_a_reciters_page_with_a_service_and_a_voice_and_the_sound_goes_on() {
+        startTheRadio()
+        // After it: whoever holds a role is not counted, and the walk reads that the radio was, once.
+        aLiveOfHisIsNear()
+        walkWithTheRadio(Walk.Reciter)
+    }
+
+    /** The phone is the reciter's, and the live he set is about to begin: his line on ذِكر has «ابدأ». */
+    private fun aLiveOfHisIsNear() = runBlocking {
+        house.phone(PHONE).signInAs(Cast.reciter)
+        house.script.stepTo(LiveScript.ABOUT_TO_BEGIN)
     }
 
     @Test
@@ -427,6 +460,9 @@ class DockJourneyTest {
 
         /** A live's own page, which is there only while a live is on air. */
         Live,
+
+        /** The reciter's page of his own live, in a build that has a sound for one. */
+        Reciter,
     }
 
     /**
@@ -505,7 +541,7 @@ class DockJourneyTest {
         // The radio's page under the sheet of its settings, which the row «الإذاعة» of الإعدادات opens. It is known by
         // the sheet's switch. The page under the sheet holds the radio's dial, so it has no dock for the radio.
         RadioSettingsKey -> account(AUTOPLAY, Step(ACCOUNT), Step(SETTINGS), Step(RADIO_ROW)).copy(dial = true)
-        LiveScheduleKey, is LivePlanKey, is LiveKey -> livesPlace(key)
+        LiveScheduleKey, is LivePlanKey, is LiveKey, is ReciteKey -> livesPlace(key)
         MoonKey -> moon("غيّر المدينة", MOON)
         MoonMonthKey -> moon("الليلة ١٥ ، البدر", MOON, "الشهر")
         MoonCrescentKey -> moon("هلال محرم", MOON, "الهلال القادم")
@@ -566,6 +602,9 @@ class DockJourneyTest {
     private fun livesPlace(key: AppNavKey): Place = when (key) {
         LiveScheduleKey -> everyLive()
         is LivePlanKey -> newLive()
+        // His own, from his line: known by its check, since nothing is begun by a walk.
+        is ReciteKey ->
+            Place(Walk.Reciter, listOf(Step(DHIKR), Step("ابدأ")), landmark = "فحص قبل البث", dock = false)
         // A live's own page, entered from its card on ذِكر: its foot is the live's, and no dock stands over it.
         else -> Place(Walk.Live, listOf(Step(DHIKR), Step("انضم للبث")), landmark = "يتبع القارئ", dock = false)
     }
@@ -815,6 +854,7 @@ class DockJourneyTest {
     private companion object {
         /** In the name of a test that walks the pages only a build with a service has. */
         const val WITH_A_SERVICE = "with_a_service"
+        const val AND_A_VOICE = "and_a_voice"
 
         /** This phone, in the stand-in's house. */
         const val PHONE = "this-phone"
@@ -917,6 +957,7 @@ class DockJourneyTest {
                             type == HouseRequestKey::class.java -> HouseRequestKey(person = "")
                             // Nor can a live's page without its live: the walk reaches it through the live's card.
                             type == LiveKey::class.java -> LiveKey(live = "")
+                            type == ReciteKey::class.java -> ReciteKey(live = "")
                             else -> type.getDeclaredConstructor().newInstance()
                         }
                         keys += made as AppNavKey

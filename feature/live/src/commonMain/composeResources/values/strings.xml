@@ -131,4 +131,126 @@
     <!-- Ours: entering was refused for a reason no listener should meet -->
     <string name="live_refused">لا يمكن دخول هذا البث الآن</string>
     <string name="live_refused_text">لم يقبل البث هذا الدخول. جرّب مرة أخرى من ذِكر.</string>
+
+    <!-- The reciter's page (S2, S3, S3b, S4, S7; docs/specs/screens/live.md, "The reciter's page"). The words of the frames are the board's; the rest is ours, under "Decided, not asked" in docs/design-requests.md -->
+    <!-- S2: the check -->
+    <string name="recite_check_title">فحص قبل البث</string>
+    <string name="recite_mic">الميكروفون</string>
+    <!-- X2's own line, before the phone's question -->
+    <string name="recite_mic_why">يسمعك من في البث حين يكون ميكروفونك مفتوحًا ، ولا نسجّل شيئًا.</string>
+    <!-- Ours: the board draws a level here, and no level is given yet -->
+    <string name="recite_mic_ready">مسموح به ، ويُفتح حين تبدأ.</string>
+    <string name="recite_mic_refused">لا نستطيع فتح الميكروفون</string>
+    <string name="recite_allow">اسمح</string>
+    <string name="recite_open_settings">افتح الإعدادات</string>
+    <string name="recite_headset">سماعة</string>
+    <!-- Ours, from ADR 0058: his voice is taken by the phone's own microphone or a wired one -->
+    <string name="recite_headset_why">صوتك من ميكروفون الهاتف أو سماعة بسلك. سماعة البلوتوث صوتها كصوت المكالمة ، فلا نأخذ منها.</string>
+    <string name="recite_begin">ابدأ البث</string>
+    <string name="recite_begin_note">يبدأ بالتلاوة. المحادثة مغلقة حتى تفتحها أنت.</string>
+    <!-- Ours: why the button is off -->
+    <string name="recite_begin_needs_mic">لا يبدأ البث دون الميكروفون.</string>
+    <string name="recite_beginning">جارٍ بدء البث</string>
+    <string name="recite_not_begun">تعذّر بدء البث ، %1$s</string>
+    <string name="recite_no_answer">لم يصل رد. جرّب مرة أخرى.</string>
+    <!-- Ours: the machine that carries the sound is not on (the rules' VoiceNotThere): no live begins without it -->
+    <string name="recite_voice_away">الجهاز الذي يحمل صوت البث لا يعمل الآن. جرّب حين يعود.</string>
+
+    <!-- What is recited, under a title (S2, S7: «الحزب ٣ ، البقرة ١٤٢ إلى ٢٠٢»). %1$s and %2$s are places -->
+    <string name="recite_hizb">الحزب %1$s</string>
+    <string name="recite_juz">الجزء %1$s</string>
+    <string name="recite_surah">سورة %1$s</string>
+    <string name="recite_from_to">%1$s إلى %2$s</string>
+
+    <!-- S3: the bar. The clock is the time since the live began -->
+    <string name="recite_more">أنهِ البث</string>
+    <string name="recite_clock_said">مدة البث: %1$s</string>
+    <string name="recite_minutes_zero">أقل من دقيقة</string>
+    <string name="recite_minutes_one">دقيقة واحدة</string>
+    <string name="recite_minutes_two">دقيقتان</string>
+    <string name="recite_minutes_few">%1$s دقائق</string>
+    <string name="recite_minutes_many">%1$s دقيقة</string>
+
+    <!-- S3 and S3b: the page and the foot -->
+    <string name="recite_break">أوقف للاستراحة</string>
+    <string name="recite_mics_closed">الميكروفونات مغلقة أثناء التلاوة</string>
+    <string name="recite_show">اعرضها</string>
+    <string name="recite_here">أنا هنا</string>
+    <!-- Ours: the line over the page bar while reciting, as S4 has one in a break -->
+    <string name="recite_place">موضعك عند المستمعين: %1$s</string>
+    <string name="recite_place_none">اضغط آية ثم «أنا هنا» ليرى المستمعون موضعك.</string>
+    <string name="recite_will_show">%1$s تُعرض للمستمعين في الاستراحة القادمة.</string>
+    <!-- Ours: how his microphone is, in the room of «يتبعك تلقائيًا» -->
+    <string name="recite_mic_open">ميكروفونك مفتوح</string>
+    <string name="recite_mic_shut">لا يُسمع صوتك</string>
+    <string name="recite_mic_joining">جارٍ وصل الصوت</string>
+    <string name="recite_mic_break">ميكروفونك مغلق في الاستراحة</string>
+
+    <!-- S4 -->
+    <string name="recite_shown">%1$s معروضة للمستمعين. اضغط آية أخرى لتعرضها.</string>
+    <string name="recite_shown_none">لا آية معروضة للمستمعين. اضغط آية لتعرضها.</string>
+    <!-- Ours: S4 draws the play with no words, beside the three places that are not built -->
+    <string name="recite_resume">أكمل التلاوة</string>
+    <!-- Ours, in the place of «التشغيل يكمل التلاوة ، ويغلق المحادثة والميكروفونات»: neither the chat nor another microphone can be opened yet -->
+    <string name="recite_resume_note">التشغيل يكمل التلاوة ، ويفتح ميكروفونك من جديد</string>
+
+    <!-- Ours: that he is not heard, and why; each with the one thing that can be done -->
+    <string name="recite_unheard_joining">جارٍ وصل الصوت ، ولا يُسمع صوتك بعد.</string>
+    <string name="recite_unheard_leave">لم يُفتح لك الصوت بعد ، فلا يسمعك أحد.</string>
+    <string name="recite_unheard_phone">لا يسمعك أحد. الهاتف لا يسمح بالميكروفون.</string>
+    <string name="recite_unheard_closed">أُغلق ميكروفونك ، فلا يسمعك أحد.</string>
+    <string name="recite_unheard_cut">انقطع الاتصال ، فلا يسمعك أحد. نعيد المحاولة.</string>
+    <string name="recite_unheard_network">لا يسمعك أحد. صوت البث يمر بجهاز على شبكة Wi-Fi هذه ، ويحتاج هاتفك إذنك ليصل إليه.</string>
+    <string name="recite_unheard_other">بثك مفتوح من هاتف آخر لك ، والصوت منه.</string>
+    <string name="recite_unheard_stopped">توقّف صوت البث على هذا الهاتف ، فلا يسمعك أحد.</string>
+    <string name="recite_unheard_failed">لا يسمعك أحد ، %1$s</string>
+    <string name="recite_unheard_failed_break">تعذّر وصل الصوت ، %1$s</string>
+    <string name="recite_open_mic">افتح الميكروفون</string>
+    <string name="recite_join_here">أكمل من هذا الهاتف</string>
+    <string name="recite_retry">أعد المحاولة</string>
+
+    <!-- S7. Its switch comes with the chat, and its row of questions with the questions -->
+    <string name="recite_end_title">أنهِ البث؟</string>
+    <string name="recite_end_lasted">المدة</string>
+    <string name="recite_end_listeners">المستمعون</string>
+    <string name="recite_end_yes">أنهِ البث</string>
+    <string name="recite_end_no">تراجع</string>
+    <!-- Ours: with no connection the live cannot be ended, and he may still go out -->
+    <string name="recite_leave_title">تخرج من بثك؟</string>
+    <string name="recite_leave_text">لا اتصال الآن لننهيه. ينتظرك البث قليلًا ، ثم ينتهي وحده.</string>
+    <string name="recite_leave_yes">اخرج</string>
+
+    <!-- Ours: after it, and where it cannot go on -->
+    <string name="recite_ended_by_moderator">أنهاه المشرف وأنت منقطع عنه.</string>
+    <string name="recite_ended_away">انتهى وحده بعد انقطاعك عنه.</string>
+    <string name="recite_ended_lasted">المدة: %1$s</string>
+    <string name="recite_role_gone">لم يعد لك دور يتلو في هذا البث</string>
+    <string name="recite_role_gone_text">لا يُسمع صوتك فيه. ينهيه المشرف ، أو ينتهي وحده.</string>
+    <string name="recite_not_yours">هذا البث ليس لك</string>
+    <string name="recite_not_yours_text">يبدأ البث من حدّد موعده.</string>
+    <string name="recite_no_role">ليس لك دور يبدأ بثًا</string>
+    <string name="recite_needs_account">بدء البث يحتاج حسابًا</string>
+    <string name="recite_refused">لا يمكن بدء هذا البث الآن</string>
+    <string name="recite_no_voice">لا صوت للبث في هذه النسخة</string>
+    <string name="recite_no_voice_text">بدء البث يحتاج نسخة فيها صوته.</string>
+    <string name="recite_loading">جارٍ فتح البث</string>
+
+    <!-- Ours: the one line over the page -->
+    <string name="recite_returned_break">عدت إلى البث ، وهو في استراحة. اضغط التشغيل لتكمل.</string>
+    <string name="recite_not_done">تعذّر ذلك ، %1$s</string>
+    <string name="recite_not_done_refused">تعذّر ذلك الآن.</string>
+
+    <!-- The Mushaf page under the live, in the reader's own words -->
+    <string name="recite_page">الصفحة %1$s</string>
+    <string name="recite_page_of">من %1$s</string>
+    <string name="recite_page_error">تعذّر فتح الصفحة.</string>
+    <string name="recite_band_order">ترتيبها</string>
+    <string name="recite_band_ayahs">آياتها</string>
+    <string name="recite_order">ترتيبها في المصحف %1$s</string>
+    <string name="recite_ayahs_zero">لا آيات</string>
+    <string name="recite_ayahs_one">آية واحدة</string>
+    <string name="recite_ayahs_two">آيتان</string>
+    <string name="recite_ayahs_few">%1$s آيات</string>
+    <string name="recite_ayahs_many">%1$s آية</string>
+    <string name="recite_ayah_said">%1$s ، الآية %2$s</string>
 </resources>

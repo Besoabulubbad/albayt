@@ -12,6 +12,7 @@ import app.albayt.core.navigation.LiveScheduleKey
 import app.albayt.core.navigation.MushafKey
 import app.albayt.core.navigation.Navigator
 import app.albayt.core.navigation.RadioKey
+import app.albayt.core.navigation.ReciteKey
 import app.albayt.core.navigation.SettingsAccountNewsKey
 import app.albayt.core.navigation.SignInKey
 import app.albayt.core.platform.NotificationPermission
@@ -80,6 +81,7 @@ private fun ScheduleEffects(lives: ScheduleViewModel, navigator: Navigator, noti
             ScheduleEffect.OpenNews -> navigator.goTo(SettingsAccountNewsKey)
             is ScheduleEffect.OpenPlan -> navigator.goTo(LivePlanKey(effect.live?.value))
             is ScheduleEffect.OpenLive -> navigator.goTo(LiveKey(effect.live.value))
+            is ScheduleEffect.OpenRecite -> navigator.goTo(ReciteKey(effect.live.value))
         }
     }
     // Whenever the phone's answer about notifications changes, the seam reads the leave again: a phone that now
@@ -107,6 +109,9 @@ fun LivePlanRoute(
     CollectEffects(viewModel.effects) { effect ->
         when (effect) {
             LivePlanEffect.Back -> navigator.back()
+            // The check takes the form's place: Back from it is ذِكر, where the live now stands on his line.
+            is LivePlanEffect.OpenRecite ->
+                navigator.goToReplacing(ReciteKey(effect.live.value)) { it is LivePlanKey }
         }
     }
     LivePlanScreen(state = state, onIntent = viewModel::onIntent)

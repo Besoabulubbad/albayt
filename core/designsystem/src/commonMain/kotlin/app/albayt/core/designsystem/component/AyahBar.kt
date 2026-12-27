@@ -43,12 +43,13 @@ import app.albayt.core.designsystem.tokens.Space
 /**
  * The selected ayahs' actions in one bar (the board's Q3, `.fbar`): a `text` fill with `bg` words, radius 18, with the
  * second shadow since it floats. Each action is its icon over its name. [play] comes first on a fill of `accent`,
- * the one thing the bar starts; then [actions]. At large text the bar wraps to a second row. It sits beside the
+ * the one thing the bar starts; then [actions]. A bar that starts nothing has no [play] (S3b: «اعرضها» and «أنا
+ * هنا», on a page that is being recited). At large text the bar wraps to a second row. It sits beside the
  * selection, never over it ([AyahBarPopup]).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun AyahBar(play: AyahBarAction, actions: List<AyahBarAction>, modifier: Modifier = Modifier) {
+fun AyahBar(play: AyahBarAction?, actions: List<AyahBarAction>, modifier: Modifier = Modifier) {
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(Radius.bar)
     FlowRow(
@@ -59,7 +60,7 @@ fun AyahBar(play: AyahBarAction, actions: List<AyahBarAction>, modifier: Modifie
         horizontalArrangement = Arrangement.spacedBy(Space.s2),
         verticalArrangement = Arrangement.spacedBy(Space.s2),
     ) {
-        BarButton(play, fill = colors.accent, content = colors.onAccent)
+        if (play != null) BarButton(play, fill = colors.accent, content = colors.onAccent)
         actions.forEach { BarButton(it, fill = Color.Transparent, content = colors.bg) }
     }
 }

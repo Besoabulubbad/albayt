@@ -129,6 +129,7 @@ class ScheduleViewModel(
             ScheduleIntent.NewLive -> if (currentState.viewer.recites) sendEffect(ScheduleEffect.OpenPlan(null))
             is ScheduleIntent.OpenMine -> sendEffect(ScheduleEffect.OpenPlan(intent.live))
             is ScheduleIntent.Join -> sendEffect(ScheduleEffect.OpenLive(intent.live))
+            is ScheduleIntent.Recite -> if (currentState.heard) sendEffect(ScheduleEffect.OpenRecite(intent.live))
         }
     }
 
@@ -224,7 +225,7 @@ class ScheduleViewModel(
         LivePart.NotHere, LivePart.Loading -> null
     }
 
-    private suspend fun LiveCard.onAir() = LiveOnAir(id, title, reciter.name, announced(portion), listeners)
+    private suspend fun LiveCard.onAir() = LiveOnAir(id, title, reciter.name, announced(portion), listeners, mine())
 
     private suspend fun LiveCard.toCome() = LiveToCome(
         id = id,
@@ -235,8 +236,11 @@ class ScheduleViewModel(
         repeat = repeat,
         soon = phase == Phase.AboutToBegin,
         reminded = reminded,
-        mine = reciter.id == (session.state.value as? SessionState.SignedIn)?.account?.id,
+        mine = mine(),
     )
+
+    private fun LiveCard.mine(): Boolean =
+        reciter.id == (session.state.value as? SessionState.SignedIn)?.account?.id
 
     private suspend fun announced(portion: Portion): Announced = when (portion) {
         is Portion.Hizb -> Announced.Hizb(portion.number)

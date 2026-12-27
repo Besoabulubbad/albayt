@@ -163,6 +163,20 @@ internal val liveSnapshots = listOf(
     SnapshotCase("livePlan_begun") { Plan(mine.copy(said = PlanSaid.Begun)) },
     SnapshotCase("livePlan_gone", fullMatrix = true) { Plan(mine.copy(gone = true, said = PlanSaid.Gone)) },
     SnapshotCase("livePlan_loading") { Plan(mine.copy(ready = false)) },
+
+    // In a build that has a sound for a live (S0's «ابدأ», S1's «الآن»): the line of a live about to begin and of one
+    // on air; a new live for now, and for later; and the page of one already set.
+    SnapshotCase("dhikr_mineReady", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Live(LivePart.Known(emptyList(), listOf(soon.copy(mine = true), monday), now, zone), state = reciter)
+    },
+    SnapshotCase("dhikr_mineOnAir", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Live(LivePart.Known(listOf(evening.copy(mine = true)), listOf(monday), now, zone), state = reciter)
+    },
+    SnapshotCase("livePlan_now", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Plan(plan.copy(begins = true, atOnce = true, title = "تلاوة الليل"))
+    },
+    SnapshotCase("livePlan_later", fullMatrix = true) { Plan(whole.copy(begins = true)) },
+    SnapshotCase("livePlan_mineHeard") { Plan(mine.copy(begins = true)) },
 )
 
 private val zone = TimeZone.UTC
@@ -216,6 +230,7 @@ private val range = dawn.copy(
 )
 private val soon =
     dawn.copy(id = LiveId("soon"), title = "تلاوة المساء", at = now + 8.minutes, repeat = Repeat.Once, soon = true)
+private val reciter = ScheduleUiState(viewer = Viewer(signedIn = true, recites = true), heard = true)
 private val coming = LivePart.Known(emptyList(), listOf(dawn, monday, friday), now, zone)
 
 @Composable

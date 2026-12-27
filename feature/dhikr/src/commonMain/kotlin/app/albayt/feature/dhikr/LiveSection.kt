@@ -57,11 +57,15 @@ import app.albayt.feature.dhikr.resources.live_leave_later
 import app.albayt.feature.dhikr.resources.live_leave_text
 import app.albayt.feature.dhikr.resources.live_leave_title
 import app.albayt.feature.dhikr.resources.live_listen_later
+import app.albayt.feature.dhikr.resources.live_mine_begin
 import app.albayt.feature.dhikr.resources.live_mine_next
 import app.albayt.feature.dhikr.resources.live_mine_none
 import app.albayt.feature.dhikr.resources.live_mine_open
 import app.albayt.feature.dhikr.resources.live_mine_owner
+import app.albayt.feature.dhikr.resources.live_mine_ready
 import app.albayt.feature.dhikr.resources.live_mine_reciter
+import app.albayt.feature.dhikr.resources.live_mine_return
+import app.albayt.feature.dhikr.resources.live_mine_running
 import app.albayt.feature.dhikr.resources.live_mine_section
 import app.albayt.feature.dhikr.resources.live_needs_account
 import app.albayt.feature.dhikr.resources.live_new
@@ -133,7 +137,7 @@ internal fun LiveSection(
             UnknownCard(part.cause, onIntent)
         }
         is LivePart.Known -> {
-            if (state.viewer.recites) MineStrip(part, state.viewer, format, onIntent)
+            if (state.viewer.recites) MineStrip(part, state.viewer, state.heard, format, onIntent)
             KnownPart(part, state, format, onIntent, mayNotify, still)
             ReminderCard(state, part, mayNotify, onIntent)
         }
@@ -145,25 +149,35 @@ internal fun LiveSection(
  * live or that they have set none, and «بث جديد». Under it, the lives they set and that have not begun, each a row
  * that opens its page, where it is changed or taken off the schedule.
  *
- * No «ابدأ» stands here yet: a live is begun with its sound, which is not built (docs/specs/screens/dhikr.md, "«بث
- * جديد»").
+ * In a build that has a sound for a live ([heard]), the line's one button is what he came for: «عُد إلى بثك» while his
+ * live is on air, «ابدأ» once one of his is about to begin (S0: "a scheduled live shows here with «ابدأ» when its
+ * time comes"), and «بث جديد» otherwise, which then stands over the lives he set.
  */
 @Composable
-private fun MineStrip(part: LivePart.Known, viewer: Viewer, format: AppFormatter, onIntent: (ScheduleIntent) -> Unit) {
+private fun MineStrip(
+    part: LivePart.Known,
+    viewer: Viewer,
+    heard: Boolean,
+    format: AppFormatter,
+    onIntent: (ScheduleIntent) -> Unit,
+) {
     val mine = part.coming.filter { it.mine }
-    val next = mine.firstOrNull()
+    val new = LiveAct(stringResource(Res.string.live_new), { onIntent(ScheduleIntent.NewLive) })
+    val own = if (heard) ownLive(part, onIntent) else null
     ReciterStrip(
         title = stringResource(if (viewer.owner) Res.string.live_mine_owner else Res.string.live_mine_reciter),
         modifier = Modifier.padding(horizontal = Space.screenGutter).padding(top = Space.cardGap),
-        line = if (next == null) {
-            stringResource(Res.string.live_mine_none)
-        } else {
-            stringResource(Res.string.live_mine_next, whenLine(next, part.now, part.zone, format))
-        },
-        action = LiveAct(stringResource(Res.string.live_new), { onIntent(ScheduleIntent.NewLive) }),
+        line = own?.line ?: mine.firstOrNull()
+            ?.let { stringResource(Res.string.live_mine_next, whenLine(it, part.now, part.zone, format)) }
+            ?: stringResource(Res.string.live_mine_none),
+        action = own?.act ?: new,
     )
     if (mine.isEmpty()) return
-    PlainHeader(stringResource(Res.string.live_mine_section))
+    if (own != null) {
+        SectionHeader(stringResource(Res.string.live_mine_section), link = new.label, onLink = new.onClick)
+    } else {
+        PlainHeader(stringResource(Res.string.live_mine_section))
+    }
     RowList {
         mine.forEachIndexed { index, live ->
             if (index > 0) Divider()
@@ -177,6 +191,27 @@ private fun MineStrip(part: LivePart.Known, viewer: Viewer, format: AppFormatter
                 onClick = { onIntent(ScheduleIntent.OpenMine(live.id)) },
             )
         }
+    }
+}
+
+/** What the line says of a live of his that is on air or about to begin, and its one act. */
+private class OwnLive(val line: String, val act: LiveAct)
+
+/** The live of his that asks for him now: the one on air, or else the first about to begin. Null with neither. */
+@Composable
+private fun ownLive(part: LivePart.Known, onIntent: (ScheduleIntent) -> Unit): OwnLive? {
+    val running = part.onAir.firstOrNull { it.mine }
+    val ready = part.coming.firstOrNull { it.mine && it.soon }
+    return when {
+        running != null -> OwnLive(
+            stringResource(Res.string.live_mine_running, running.title),
+            LiveAct(stringResource(Res.string.live_mine_return), { onIntent(ScheduleIntent.Recite(running.id)) }),
+        )
+        ready != null -> OwnLive(
+            stringResource(Res.string.live_mine_ready, ready.title),
+            LiveAct(stringResource(Res.string.live_mine_begin), { onIntent(ScheduleIntent.Recite(ready.id)) }),
+        )
+        else -> null
     }
 }
 
@@ -300,6 +335,8 @@ private fun PlainHeader(title: String) = SectionHeader(title, Modifier.heightIn(
  * The card of a live on air (W2). «انضم للبث» opens the live's own page, which enters it, and where [heard] plays its
  * sound. «استمع», which plays it in place, is not built (W2d, the next piece): a button that leads nowhere is not
  * drawn. In a build with no sound for a live, a line under the card's button says that listening comes later.
+ * A person's own live is returned to and not listened to: where a live is [heard], its button is «عُد إلى بثك», the
+ * way into his own page.
  */
 @Composable
 internal fun OnAirCard(
@@ -315,7 +352,11 @@ internal fun OnAirCard(
         line = announcedLine(live.announced, format),
         listeners = format.number(live.listeners),
         listenersSaid = listenersSaid(live.listeners, format),
-        join = LiveAct(stringResource(Res.string.live_join), { onIntent(ScheduleIntent.Join(live.id)) }),
+        join = if (heard && live.mine) {
+            LiveAct(stringResource(Res.string.live_mine_return), { onIntent(ScheduleIntent.Recite(live.id)) })
+        } else {
+            LiveAct(stringResource(Res.string.live_join), { onIntent(ScheduleIntent.Join(live.id)) })
+        },
         note = stringResource(Res.string.live_listen_later).takeUnless { heard },
     )
 }

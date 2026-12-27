@@ -69,13 +69,15 @@ import kotlin.math.roundToInt
 sealed interface PrintedLine {
     /**
      * Words in order; [highlighted] holds the indices shown in `accent` (a jump's verse), [selected] those of the
-     * ayah the reader tapped (on `selection`); a [centered] line is not justified.
+     * ayah the reader tapped (on `selection`); [shown] those of the ayah a live's reciter shows to the listeners
+     * (S4), outlined; a [centered] line is not justified.
      */
     data class Words(
         val words: List<PrintedWord>,
         val centered: Boolean,
         val highlighted: Set<Int> = emptySet(),
         val selected: Set<Int> = emptySet(),
+        val shown: Set<Int> = emptySet(),
     ) : PrintedLine
 
     /** The basmala on its own line, centred and not numbered: its words are of no ayah, and are read out together. */
@@ -478,8 +480,9 @@ private class WordProbe(private val line: Int, private val probe: PageProbe) {
  * A line of words in the page's ink. The [PrintedLine.Words.selected] words stand on one neutral band, from the first
  * to the last, the gaps between them included, as a selected ayah reads in the printed page; the
  * [PrintedLine.Words.highlighted] words (the ayah being recited, or the one arrived at) stand on a band of the accent
- * tint, drawn over it (the board's Q3 and Q4). A centred line's words are [spaced] when their font does not carry the
- * printed space itself.
+ * tint, drawn over it (the board's Q3 and Q4); the [PrintedLine.Words.shown] words (the ayah a live's listeners are
+ * shown in a break) on a band of their own with a line around it (`.shw`, S4). A centred line's words are [spaced]
+ * when their font does not carry the printed space itself.
  *
  * The line gives a screen reader nothing itself: what it draws may be a font's codes, and an ayah is read whole, not
  * line by line. The page's stops ([PageStops]) say its words. So the line clears what is under it, and each word holds
@@ -493,16 +496,22 @@ private fun WordsLine(line: PrintedLine.Words, style: TextStyle, spaced: Boolean
     // Each word's start and end on the line, to draw a band behind a run of words.
     val spans = placed.spans
     val band = Modifier.drawBehind {
-        listOf(line.selected to page.neutral, line.highlighted to page.recited).forEach { (words, color) ->
+        val corner = CornerRadius(Radius.band.toPx())
+        val bands = listOf(
+            line.selected to page.neutral,
+            line.highlighted to page.recited,
+            line.shown to page.shown,
+        )
+        bands.forEach { (words, color) ->
             val run = words.mapNotNull { spans[it] }
             if (run.isNotEmpty()) {
                 val start = run.minOf { it.first }
-                drawRoundRect(
-                    color,
-                    topLeft = Offset(start, 0f),
-                    size = Size(run.maxOf { it.second } - start, size.height),
-                    cornerRadius = CornerRadius(Radius.band.toPx()),
-                )
+                val area = Size(run.maxOf { it.second } - start, size.height)
+                drawRoundRect(color, topLeft = Offset(start, 0f), size = area, cornerRadius = corner)
+                if (words === line.shown) {
+                    val ring = Stroke(Border.strong.toPx())
+                    drawRoundRect(page.shownRing, Offset(start, 0f), area, cornerRadius = corner, style = ring)
+                }
             }
         }
     }

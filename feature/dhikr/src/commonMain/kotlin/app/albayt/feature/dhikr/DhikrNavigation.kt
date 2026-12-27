@@ -45,6 +45,7 @@ val dhikrModule: Module = module {
             get(),
             get(),
             live.takeIf { it.isNotEmpty() }?.let(::LiveId),
+            begins = get<Voice>().canBeHeard,
         )
     }
     // Given whether the page arrives with its settings open: the row «الإذاعة» of الإعدادات opens it so.

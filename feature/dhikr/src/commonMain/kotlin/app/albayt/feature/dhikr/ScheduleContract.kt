@@ -23,7 +23,7 @@ sealed interface Announced {
 
 /**
  * A live that is on air (design v10 W2): its [title], who recites it by the name they chose ([reciter], null for an
- * account with no name), what was [announced], and how many listen.
+ * account with no name), what was [announced], and how many listen. [mine]: whoever is signed in recites it.
  */
 data class LiveOnAir(
     val id: LiveId,
@@ -31,6 +31,7 @@ data class LiveOnAir(
     val reciter: String?,
     val announced: Announced,
     val listeners: Int,
+    val mine: Boolean = false,
 )
 
 /**
@@ -125,7 +126,7 @@ sealed interface ScheduleSaid {
  * - [viewer]: who looks, which decides whether «ذكّرني» is offered and whether the reciter's line stands (S0).
  * - [told]: whether a reminder reaches this phone.
  * - [heard]: whether this build, on this phone, has a sound for a live. Where it has none the card of a live on air
- *   says that listening comes later.
+ *   says that listening comes later, and nothing of beginning a live is offered.
  */
 data class ScheduleUiState(
     val part: LivePart = LivePart.NotHere,
@@ -186,6 +187,9 @@ sealed interface ScheduleIntent : UiIntent {
 
     /** «انضم للبث», on the card of a live on air: the live's own page, which enters it. */
     data class Join(val live: LiveId) : ScheduleIntent
+
+    /** «ابدأ» on the reciter's line, or «عُد إلى بثك» once it is on air: his own page of his live. */
+    data class Recite(val live: LiveId) : ScheduleIntent
 }
 
 sealed interface ScheduleEffect : UiEffect {
@@ -208,4 +212,7 @@ sealed interface ScheduleEffect : UiEffect {
 
     /** Open the page of a live on air, which enters it. */
     data class OpenLive(val live: LiveId) : ScheduleEffect
+
+    /** Open the reciter's page of a live the person set: its check, or the live itself while it runs. */
+    data class OpenRecite(val live: LiveId) : ScheduleEffect
 }

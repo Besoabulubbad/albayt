@@ -203,3 +203,11 @@ enum class SearchDoor { Index, Reader }
  * through the seam and shows what it is sent. Only a build with the service has a live to enter.
  */
 @Serializable data class LiveKey(val live: String) : AppNavKey
+
+/**
+ * A live as its reciter holds it (S2, S3, S3b, S4, S7): the check before it begins, then his Mushaf page while he
+ * recites and through its breaks, and its end. «ابدأ» on his line of ذِكر opens it for the live with this id, and so
+ * does «الآن» of «بث جديد». The key holds nothing else of the live: the page begins it, or returns to it, through the
+ * seam. Only a build that holds a voice has a way to it.
+ */
+@Serializable data class ReciteKey(val live: String) : AppNavKey
