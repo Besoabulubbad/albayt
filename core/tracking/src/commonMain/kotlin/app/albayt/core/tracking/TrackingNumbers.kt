@@ -29,11 +29,23 @@ data class TrackingNumbers(
      * taken as it arrives, and one that arrives after a later one is dropped.
      */
     val lateWithin: Int,
+    /**
+     * How many locks in a row must agree before the wheel leaves the shown ayah for one that follows on from it. One:
+     * the next ayah is taken as the next word is.
+     *
+     * The first sound after an ayah ends is often taken by the engine for the next ayah's first word, however sure it
+     * says it is, also when the reciter stopped to talk, went back or went elsewhere. At its second word a guess
+     * falls away and the truth does not (docs/research/verse-tracking.md, "What the numbers must be").
+     */
+    val newAyahLocks: Int = 1,
+    /** The least confidence of each of those locks. */
+    val newAyahConfidence: Double = followsConfidence,
 ) {
     init {
         require(followsAhead >= 1) { "The next word must follow on" }
         require(followsBack >= 0 && lateWithin >= 0) { "A count is not negative" }
-        require(jumpLocks >= 1) { "A jump needs a lock" }
+        require(jumpLocks >= 1 && newAyahLocks >= 1) { "A jump, and a new ayah, need a lock" }
+        require(newAyahConfidence >= followsConfidence) { "A new ayah needs no less than the next word" }
         require(quietAfter.isPositive()) { "Quiet takes time" }
         // "A far jump needs more evidence than the next word."
         require(jumpConfidence >= followsConfidence && (jumpLocks > 1 || jumpConfidence > followsConfidence)) {

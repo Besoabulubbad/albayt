@@ -125,6 +125,14 @@ class TrackingPromisesTest {
         if (!quran.followsOn(state.followed.place, after, numbers)) {
             hold(lock.confidence >= numbers.jumpConfidence) { "$lock is too faint for a jump" }
             hold((state.followed.pending?.locks ?: 0) >= numbers.jumpLocks - 1) { "$lock jumped with too few locks" }
+            hold(numbers.jumpLocks == 1 || (state.followed.pending?.least ?: 0.0) >= numbers.jumpConfidence) {
+                "$lock jumped on locks too faint for a jump"
+            }
+        } else if (after.ayah != state.followed.place?.ayah) {
+            hold(lock.confidence >= numbers.newAyahConfidence) { "$lock is too faint for a new ayah" }
+            hold((state.followed.pending?.locks ?: 0) >= numbers.newAyahLocks - 1) {
+                "$lock came to a new ayah with too few locks"
+            }
         }
     }
 
@@ -374,6 +382,8 @@ class TrackingPromisesTest {
             jumpLocks = locks,
             quietAfter = nextInt(5, 30).seconds,
             lateWithin = nextInt(0, 4),
+            newAyahLocks = nextInt(1, 4),
+            newAyahConfidence = if (nextBoolean()) follows else follows + 0.1,
         )
     }
 
