@@ -482,17 +482,17 @@ class LiveViewModelTest {
     fun the_voice_that_is_heard_is_the_reciters_and_in_a_break_whoevers_it_is() = runAppTest { dispatchers ->
         to(LiveScript.PLACE_SET)
         val page = page(dispatchers)
-        var heard = Heard()
+        var heard = VoicesHeard()
         backgroundScope.launch { page.heard.collect { heard = it } }
         fun voice(of: PersonId) = StandInHouse.voiceOf(of, live)
 
         sound.levels.value = SoundLevels(voices = mapOf(voice(Cast.reciter.id) to 0.6f))
         runCurrent()
-        assertEquals(Heard(levels = mapOf(Cast.reciter.id to 0.6f)), heard)
+        assertEquals(VoicesHeard(levels = mapOf(Cast.reciter.id to 0.6f)), heard)
         // What arrives of anybody else while he recites is not shown at anybody.
         sound.levels.value = SoundLevels(voices = mapOf(voice(Cast.sara.id) to 0.6f))
         runCurrent()
-        assertEquals(Heard(), heard)
+        assertEquals(VoicesHeard(), heard)
 
         to(LiveScript.HANDS)
         pass(1.seconds)
@@ -501,13 +501,13 @@ class LiveViewModelTest {
 
         // The recitation goes on: nobody but him, and the first place is his by the live's own state.
         to(LiveScript.RECITING_AGAIN)
-        assertEquals(Heard(), heard)
+        assertEquals(VoicesHeard(), heard)
         // The live is over: nothing is heard of it.
         sound.levels.value = SoundLevels(voices = mapOf(voice(Cast.reciter.id) to 0.6f))
         runCurrent()
         assertEquals(0.6f, heard.levels[Cast.reciter.id])
         to(LiveScript.ENDS)
-        assertEquals(Heard(), heard)
+        assertEquals(VoicesHeard(), heard)
     }
 
     @Test

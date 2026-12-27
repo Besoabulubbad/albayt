@@ -128,11 +128,11 @@ class LiveViewModel(
     )
 
     /**
-     * What is heard of the live now, for the page to draw ([Heard]). It is no part of [state], which it would change
+     * What is heard of the live now, for the page to draw ([VoicesHeard]). It is no part of [state], which it would change
      * twenty-five times a second: the page reads it where it draws it. Nothing is measured while nobody collects it,
      * and a page collects it while it is on screen.
      */
-    internal val heard: Flow<Heard> = combine(sound.levels, stage) { levels, now ->
+    internal val heard: Flow<VoicesHeard> = combine(sound.levels, stage) { levels, now ->
         val reciter = now.reciter
         when {
             !now.phase.running || reciter == null -> StageHeard(inBreak = false, emptyMap())

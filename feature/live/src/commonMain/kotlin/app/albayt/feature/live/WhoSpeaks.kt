@@ -41,7 +41,7 @@ internal fun heardOnStage(
  * person who is not there is silent), and in a break who speaks ([speaking]) and which of them has the strip's first
  * place ([first]). While the live is recited the last two are empty: who is heard then is the rules' to say.
  */
-internal data class Heard(
+internal data class VoicesHeard(
     val levels: Map<PersonId, Float> = emptyMap(),
     val speaking: Set<PersonId> = emptySet(),
     val first: PersonId? = null,
@@ -106,7 +106,7 @@ internal data class StageHeard(val inBreak: Boolean, val levels: Map<PersonId, F
  * What a page draws of [StageHeard]: the levels as they come, and in a break who speaks, followed step by step for as
  * long as anybody does. While nobody is heard nothing is worked out and nothing changes.
  */
-internal fun Flow<StageHeard>.asHeard(): Flow<Heard> {
+internal fun Flow<StageHeard>.asHeard(): Flow<VoicesHeard> {
     val stage = this
     return flow {
         coroutineScope {
@@ -115,7 +115,7 @@ internal fun Flow<StageHeard>.asHeard(): Flow<Heard> {
             while (true) {
                 val now = latest.value
                 if (now.inBreak) who.next(now.levels, LEVELS_EVERY) else who.nobody()
-                emit(Heard(now.levels, who.speaking, who.first))
+                emit(VoicesHeard(now.levels, who.speaking, who.first))
                 if (who.isAtRest) latest.first { it != now } else delay(LEVELS_EVERY)
             }
         }

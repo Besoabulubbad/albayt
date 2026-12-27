@@ -55,7 +55,7 @@ fun LiveRoute(
     // The verses are followed with the eye: the screen does not dim under a person who touches nothing.
     if (state.isFollowed) KeepScreenLit(koinInject<ScreenAwake>())
     // Collected while the page is on screen and no longer, and read by what draws it: a voice composes nothing here.
-    val heard = viewModel.heard.collectAsStateWithLifecycle(Heard())
+    val heard = viewModel.heard.collectAsStateWithLifecycle(VoicesHeard())
     LiveScreen(state = state, onIntent = viewModel::onIntent, heard = heard)
 }
 

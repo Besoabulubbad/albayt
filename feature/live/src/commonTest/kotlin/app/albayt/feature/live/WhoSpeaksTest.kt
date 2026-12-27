@@ -109,25 +109,25 @@ class WhoSpeaksTest {
     @Test
     fun the_page_is_given_who_speaks_and_is_left_alone_while_nobody_does() = runTest {
         val stage = MutableStateFlow(StageHeard(inBreak = true, emptyMap()))
-        val given = mutableListOf<Heard>()
+        val given = mutableListOf<VoicesHeard>()
         backgroundScope.launch { stage.asHeard().collect { given += it } }
         advanceTimeBy(60.seconds)
-        assertEquals(listOf(Heard()), given, "a silent minute changes nothing")
+        assertEquals(listOf(VoicesHeard()), given, "a silent minute changes nothing")
 
         // Their level holds, so no level comes: that they speak on is known all the same, and that they ended.
         stage.value = StageHeard(inBreak = true, mapOf(sara to 0.6f))
         advanceTimeBy(1.seconds)
-        assertEquals(Heard(mapOf(sara to 0.6f), setOf(sara), sara), given.last())
+        assertEquals(VoicesHeard(mapOf(sara to 0.6f), setOf(sara), sara), given.last())
         stage.value = StageHeard(inBreak = true, emptyMap())
         advanceTimeBy(1.seconds)
-        assertEquals(Heard(emptyMap(), setOf(sara), sara), given.last())
+        assertEquals(VoicesHeard(emptyMap(), setOf(sara), sara), given.last())
         advanceTimeBy(2.seconds)
-        assertEquals(Heard(), given.last())
+        assertEquals(VoicesHeard(), given.last())
         assertTrue(given.size <= 6, "one for each thing that changed: ${given.size}")
 
         // The recitation goes on: who is heard is the rules' to say, and nobody speaks.
         stage.value = StageHeard(inBreak = false, mapOf(ahmad to 0.7f))
         runCurrent()
-        assertEquals(Heard(mapOf(ahmad to 0.7f)), given.last())
+        assertEquals(VoicesHeard(mapOf(ahmad to 0.7f)), given.last())
     }
 }

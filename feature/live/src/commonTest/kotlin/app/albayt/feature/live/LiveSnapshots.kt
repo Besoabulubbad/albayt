@@ -170,12 +170,12 @@ private val nine = listOf(reciter) + listOf(
 private fun wheel(index: Int) = LiveSamples.wheel(index)
 
 /** The reciter, as loud as [level]. */
-private fun recites(level: Float) = Heard(levels = mapOf(reciter.id to level))
+private fun recites(level: Float) = VoicesHeard(levels = mapOf(reciter.id to level))
 
 /** Who speaks in a break and how loud, the first of them in the strip's first place. */
-private fun speak(vararg loud: Pair<OnStage, Float>): Heard {
+private fun speak(vararg loud: Pair<OnStage, Float>): VoicesHeard {
     val levels = loud.associate { (person, level) -> person.id to level }
-    return Heard(levels, speaking = levels.keys, first = loud.first().first.id)
+    return VoicesHeard(levels, speaking = levels.keys, first = loud.first().first.id)
 }
 
 /** The fixed ayah of a break: the second of the sample ayahs. */
@@ -198,7 +198,7 @@ private fun Live(
     said: LiveSaid? = null,
     sound: SoundState = SoundState.NotBuilt,
     askingNetwork: Boolean = false,
-    heard: Heard = Heard(),
+    heard: VoicesHeard = VoicesHeard(),
 ) = LiveScreen(
     LiveUiState(
         TITLE,

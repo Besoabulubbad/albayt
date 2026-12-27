@@ -70,7 +70,7 @@ class LiveScreenTest {
     private val asked = mutableListOf<LiveIntent>()
     private var shown by mutableStateOf(LiveUiState())
     private var textScale by mutableStateOf(1f)
-    private val heard = mutableStateOf(Heard())
+    private val heard = mutableStateOf(VoicesHeard())
 
     /** The verses as they were laid out, the latest last. */
     private val drawn = mutableListOf<DrawnVerse>()
@@ -528,15 +528,15 @@ class LiveScreenTest {
         strip("القارئ: ⁨أحمد⁩ ، في الاستراحة ، ٩ على المنصة ، اضغط لترى من في البث")
 
         val hoda = stage[2]
-        heard.value = Heard(mapOf(hoda.id to 0.7f), setOf(hoda.id), hoda.id)
+        heard.value = VoicesHeard(mapOf(hoda.id to 0.7f), setOf(hoda.id), hoda.id)
         compose.waitForIdle()
         strip("هدى ، يتحدث الآن ، ٩ على المنصة ، اضغط لترى من في البث")
         // The reciter in his own break is a person who speaks, and is still named as who he is.
         val reciter = stage[0]
-        heard.value = Heard(mapOf(reciter.id to 0.7f), setOf(reciter.id), reciter.id)
+        heard.value = VoicesHeard(mapOf(reciter.id to 0.7f), setOf(reciter.id), reciter.id)
         compose.waitForIdle()
         strip("القارئ: ⁨أحمد⁩ ، يتحدث الآن ، ٩ على المنصة ، اضغط لترى من في البث")
-        heard.value = Heard()
+        heard.value = VoicesHeard()
         compose.waitForIdle()
         strip("القارئ: ⁨أحمد⁩ ، في الاستراحة ، ٩ على المنصة ، اضغط لترى من في البث")
     }
@@ -549,13 +549,13 @@ class LiveScreenTest {
         val before = composed
         val (band, words) = bandAndItsWords()
         (1..20).forEach { step ->
-            heard.value = Heard(levels = mapOf(reciter to step / 20f))
+            heard.value = VoicesHeard(levels = mapOf(reciter to step / 20f))
             compose.waitForIdle()
         }
         assertEquals(before, composed, "the page is not composed again for a voice")
         assertEquals(band to words, bandAndItsWords(), "and nothing on it moves")
         // While he recites nobody has his place, whoever is heard.
-        heard.value = Heard(speaking = setOf(stage[2].id), first = stage[2].id)
+        heard.value = VoicesHeard(speaking = setOf(stage[2].id), first = stage[2].id)
         compose.waitForIdle()
         compose.onNode(hasContentDescription("القارئ: ⁨أحمد⁩ ، يقرأ الآن", substring = true)).assertExists()
     }

@@ -181,7 +181,7 @@ internal fun LiveScreen(
     state: LiveUiState,
     onIntent: (LiveIntent) -> Unit,
     modifier: Modifier = Modifier,
-    heard: State<Heard> = remember { mutableStateOf(Heard()) },
+    heard: State<VoicesHeard> = remember { mutableStateOf(VoicesHeard()) },
     still: Boolean = false,
 ) {
     val language = LocalAppLanguage.current
@@ -384,7 +384,7 @@ private fun ColumnScope.OnAir(
  * The [heard] voices as the page's pieces take them: how loud each person is, read where it is drawn. A build that has
  * no sound for a live ([there] is false) gives none, and the pieces stand as the board draws them.
  */
-private class Voices(private val heard: State<Heard>, private val there: Boolean) {
+private class Voices(private val heard: State<VoicesHeard>, private val there: Boolean) {
     private val each = HashMap<PersonId, () -> Float>()
 
     /** Who speaks in a break, and which of them has the strip's first place. */
