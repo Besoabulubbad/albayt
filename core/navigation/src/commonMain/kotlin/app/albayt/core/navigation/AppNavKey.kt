@@ -196,3 +196,10 @@ enum class SearchDoor { Index, Reader }
  * off the schedule. The key holds nothing else of the live, and the page reads the rest from the schedule.
  */
 @Serializable data class LivePlanKey(val live: String? = null) : AppNavKey
+
+/**
+ * A live as a listener is in it (L3a, with L6, L6a, L6b, L3c, L3d, L3h and its end, L5): the page «انضم للبث» opens
+ * from the live's card on ذِكر, for the live with this id. The key holds nothing else of the live: the page enters it
+ * through the seam and shows what it is sent. Only a build with the service has a live to enter.
+ */
+@Serializable data class LiveKey(val live: String) : AppNavKey

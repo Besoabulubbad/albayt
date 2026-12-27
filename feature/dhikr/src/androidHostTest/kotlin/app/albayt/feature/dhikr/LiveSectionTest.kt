@@ -127,7 +127,7 @@ class LiveSectionTest {
     // ---- A live on air (W2)
 
     @Test
-    fun a_live_on_air_has_its_card_with_no_button_and_the_next_one_as_a_row() {
+    fun a_live_on_air_has_its_card_with_the_one_way_in_and_the_next_one_as_a_row() {
         onDhikr(known(listOf(evening), listOf(dawn, friday)))
         compose.onNode(hasText("البث المباشر") and heading).assertExists()
         compose.onNodeWithText("مباشر الآن").assertExists()
@@ -135,9 +135,13 @@ class LiveSectionTest {
         val card = compose.onNode(hasText("تلاوة المساء") and hasText("القارئ: ⁨أحمد⁩") and hasText("١٬٤٢٠ يستمعون"))
         card.assert(hasText("الحزب ٣"))
         assertEquals(0, compose.onAllNodes(hasText("تلاوة المساء") and button).fetchSemanticsNodes().size)
-        // No way in exists yet, so none is drawn: the card says so in words.
-        compose.onNodeWithText("الاستماع والدخول قريبًا").assertExists()
-        listOf("استمع", "انضم للبث").forEach { compose.onAllNodesWithText(it).assertCountEquals(0) }
+        // The live's sound is not built, so «استمع» is not drawn: the card says so in words under its one button.
+        compose.onNodeWithText("الاستماع من هنا يأتي في إصدار قادم.").assertExists()
+        compose.onAllNodesWithText("استمع").assertCountEquals(0)
+        // «انضم للبث» opens the live's own page, for this live.
+        compose.onNode(hasText("انضم للبث") and button).performClick()
+        assertEquals(listOf<ScheduleIntent>(ScheduleIntent.Join(evening.id)), asked)
+        asked.clear()
 
         // «القادم» with «الكل», and one row: the next live, whose row is its bell's switch.
         compose.onNode(hasText("القادم") and heading).assertExists()
@@ -425,7 +429,8 @@ class LiveSectionTest {
         textScale = LARGEST
         onDhikr(known(listOf(evening), listOf(later)))
         val screen = compose.onNode(isRoot()).getBoundsInRoot().rect()
-        listOf("البث المباشر", "تلاوة المساء", "الاستماع والدخول قريبًا", "القادم", later.title).forEach { words ->
+        val listenLater = "الاستماع من هنا يأتي في إصدار قادم."
+        listOf("البث المباشر", "تلاوة المساء", "انضم للبث", listenLater, "القادم", later.title).forEach { words ->
             val place = compose.onNode(hasText(words)).performScrollTo().getBoundsInRoot().rect()
             assertTrue(place.left >= screen.left && place.right <= screen.right, "«$words» leaves the screen: $place")
         }

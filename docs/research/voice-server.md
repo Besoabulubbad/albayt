@@ -344,7 +344,7 @@ The store's build (`play`) is 10,052,369 bytes and holds nothing of the voice, w
 - **A build that carries it is larger than the owner was told.** ADR 0058 gives "about 14 MB of native code and under 2 MB of other code, for one kind of processor", and he accepted "about 16 MB more". The app is one file for every phone, and carries the code of each kind of processor it runs on: the two kinds phones have add 22.8 MB. Left alone it would have been about 55 MB more, with the two Intel kinds; those are left out, and such a device has no voice.
 - **To give each phone only its own kind** the release would be published as a file for each kind of processor, and the app's own update would choose among them. Not built; it is the release tooling's. With it a phone of today would take about 16 MB more, and an older 32-bit one about 9.
 - **Or 32-bit phones go without a live:** carrying `arm64-v8a` alone keeps the app at about 16 MB more, and a phone that runs only 32-bit code, which Android 8 and later still allow, would be told the voice is not there.
-- **Which of the two is the owner's to choose, before any published version carries the library.** He has not been asked. What is built carries both kinds, in a build given a voice server.
+- **The owner agreed to the first, one file for each kind of processor** (27 December 2026, [ADR 0058](../adr/0058-the-voice-server-and-its-library.md)). It is built before any published version carries the library. What is built carries both kinds, in a build given a voice server.
 
 **Not done here:** the sound going on with the screen off through the module's own service (it has no screen to leave; the trial app's showed it, and the owner's ear has not yet confirmed the mended kinds); any real phone; the iPhone.
 

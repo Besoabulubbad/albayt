@@ -79,8 +79,10 @@
     <string name="live_listeners_one">واحد يستمع</string>
     <string name="live_listeners_two">اثنان يستمعان</string>
     <string name="live_listeners_many">%1$s يستمعون</string>
-    <!-- In the place of the card's two buttons, until a live can be heard and entered (the map of stage 5, version 11). Ours, with the page's own word for what is not built yet -->
-    <string name="live_no_way_in">الاستماع والدخول قريبًا</string>
+    <!-- The card's way into the live's own page (W2) -->
+    <string name="live_join">انضم للبث</string>
+    <!-- Under the card's button, in the place of «استمع», until a live can be heard (the map of stage 5, version 11). Ours, in the words the reminder's card already says it in -->
+    <string name="live_listen_later">الاستماع من هنا يأتي في إصدار قادم.</string>
     <!-- What a live recites, as it was announced. %1$s is a number, or a surah's name from the bundled text -->
     <string name="live_hizb">الحزب %1$s</string>
     <string name="live_juz">الجزء %1$s</string>

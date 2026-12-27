@@ -1,0 +1,601 @@
+package app.albayt.feature.live
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import app.albayt.core.common.Problem
+import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.component.Button
+import app.albayt.core.designsystem.component.ButtonKind
+import app.albayt.core.designsystem.component.EmptyState
+import app.albayt.core.designsystem.component.FixedAyah
+import app.albayt.core.designsystem.component.LiveAct
+import app.albayt.core.designsystem.component.LiveEnteringBlocks
+import app.albayt.core.designsystem.component.LiveMiddle
+import app.albayt.core.designsystem.component.LiveTopBar
+import app.albayt.core.designsystem.component.LiveWords
+import app.albayt.core.designsystem.component.LocalReducedMotion
+import app.albayt.core.designsystem.component.ModalSheet
+import app.albayt.core.designsystem.component.OnAirPill
+import app.albayt.core.designsystem.component.PageFontFamilies
+import app.albayt.core.designsystem.component.PersonMic
+import app.albayt.core.designsystem.component.PersonRole
+import app.albayt.core.designsystem.component.SheetText
+import app.albayt.core.designsystem.component.StageGrid
+import app.albayt.core.designsystem.component.StagePerson
+import app.albayt.core.designsystem.component.StageSeat
+import app.albayt.core.designsystem.component.StageStrip
+import app.albayt.core.designsystem.component.SystemLine
+import app.albayt.core.designsystem.component.Toast
+import app.albayt.core.designsystem.component.TopBarBack
+import app.albayt.core.designsystem.component.VerseWheel
+import app.albayt.core.designsystem.component.WarningLine
+import app.albayt.core.designsystem.component.WheelHead
+import app.albayt.core.designsystem.component.WheelLook
+import app.albayt.core.designsystem.component.WheelSpot
+import app.albayt.core.designsystem.component.WheelVerse
+import app.albayt.core.designsystem.component.WheelWords
+import app.albayt.core.designsystem.component.rememberLoadingBlocksShown
+import app.albayt.core.designsystem.component.rememberPageFontFamilies
+import app.albayt.core.designsystem.icon.AppIcon
+import app.albayt.core.designsystem.tokens.Size
+import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.domain.LiveVerse
+import app.albayt.core.live.EndReason
+import app.albayt.core.live.Phase
+import app.albayt.core.localization.AppFormatter
+import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.model.PageFont
+import app.albayt.core.ui.ProblemButton
+import app.albayt.core.ui.words
+import app.albayt.feature.live.resources.Res
+import app.albayt.feature.live.resources.live_back
+import app.albayt.feature.live.resources.live_chat_closed
+import app.albayt.feature.live.resources.live_chat_closed_text
+import app.albayt.feature.live.resources.live_chat_later
+import app.albayt.feature.live.resources.live_chat_open
+import app.albayt.feature.live.resources.live_ended
+import app.albayt.feature.live.resources.live_ended_not_begun
+import app.albayt.feature.live.resources.live_ended_reciter_away
+import app.albayt.feature.live.resources.live_entering
+import app.albayt.feature.live.resources.live_fixed_chosen
+import app.albayt.feature.live.resources.live_fixed_last
+import app.albayt.feature.live.resources.live_fixed_none
+import app.albayt.feature.live.resources.live_leave
+import app.albayt.feature.live.resources.live_lost
+import app.albayt.feature.live.resources.live_mic_closed
+import app.albayt.feature.live.resources.live_mic_open
+import app.albayt.feature.live.resources.live_not_begun
+import app.albayt.feature.live.resources.live_not_begun_later
+import app.albayt.feature.live.resources.live_not_begun_soon
+import app.albayt.feature.live.resources.live_not_entered
+import app.albayt.feature.live.resources.live_ok
+import app.albayt.feature.live.resources.live_people_count
+import app.albayt.feature.live.resources.live_people_reciting
+import app.albayt.feature.live.resources.live_people_title
+import app.albayt.feature.live.resources.live_pill_lost
+import app.albayt.feature.live.resources.live_reciter_away
+import app.albayt.feature.live.resources.live_reciter_back
+import app.albayt.feature.live.resources.live_refused
+import app.albayt.feature.live.resources.live_refused_text
+import app.albayt.feature.live.resources.live_removed
+import app.albayt.feature.live.resources.live_removed_text
+import app.albayt.feature.live.resources.live_retry
+import app.albayt.feature.live.resources.live_returned
+import app.albayt.feature.live.resources.live_returning
+import app.albayt.feature.live.resources.live_schedule
+import app.albayt.feature.live.resources.live_sound_failed
+import app.albayt.feature.live.resources.live_sound_joining
+import app.albayt.feature.live.resources.live_sound_later
+import app.albayt.feature.live.resources.live_strip_away
+import app.albayt.feature.live.resources.live_strip_break
+import app.albayt.feature.live.resources.live_strip_last
+import app.albayt.feature.live.resources.live_strip_more
+import app.albayt.feature.live.resources.live_strip_open
+import app.albayt.feature.live.resources.live_strip_reciting
+import app.albayt.feature.live.resources.live_untitled
+import app.albayt.feature.live.resources.live_wheel_browsing
+import app.albayt.feature.live.resources.live_wheel_finding
+import app.albayt.feature.live.resources.live_wheel_following
+import app.albayt.feature.live.resources.live_wheel_held
+import app.albayt.feature.live.resources.live_wheel_here
+import app.albayt.feature.live.resources.live_wheel_hint
+import app.albayt.feature.live.resources.live_wheel_juz
+import app.albayt.feature.live.resources.live_wheel_next
+import app.albayt.feature.live.resources.live_wheel_no_place
+import app.albayt.feature.live.resources.live_wheel_pick
+import app.albayt.feature.live.resources.live_wheel_previous
+import app.albayt.feature.live.resources.live_wheel_return
+import app.albayt.feature.live.resources.live_wheel_stopped
+import app.albayt.feature.live.resources.live_wheel_unsure
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * The listener's page of a live, stateless (design v10 L3a, L3c, L3d, L3h, L5, L6, L6a, L6b, L6d). The bar on top
+ * holds the way back, the live's title and, while the live runs, how many listen and the pill of its state. Under
+ * it the page is what [LiveUiState.page] says:
+ *
+ * - **Entering (L6):** «جارٍ الدخول», with grey blocks in the live's shapes once the wait has lasted.
+ * - **Not entered:** «تعذّر الدخول», the cause's own line where there is one, and «أعد المحاولة».
+ * - **Not begun:** that the live has not begun, and «مواعيد البث». The page enters it when it begins.
+ * - **On air, reciting (L3a):** the stage's strip, which opens everyone in the live (L3c), and the verse wheel,
+ *   which follows the recitation until the person moves it (L3d) and says so in grey when no place is shown (L3h).
+ * - **On air, a break (L4a, L4d):** the strip, the fixed ayah, and what stands in the chat's place. While the
+ *   reciter's connection is lost, a line under the bar says so (L6b).
+ * - **The phone's own connection lost (L6a):** the pill turns grey, the wheel holds, and a line says that the phone
+ *   is trying again; when it stops trying, «تعذّر الاتصال» with «أعد المحاولة» and «اخرج».
+ * - **Ended (L5), removed (L6d), refused:** said plainly, each with its one way on.
+ *
+ * The sound of a live is not in this version: the page says so in one line at its foot, and shows nothing that
+ * needs a sound. On a short screen (under 480 of height, Z3) the stage folds into the bar's second line, which
+ * opens everyone, and the wheel drops the ayah before and its line of help.
+ *
+ * With [still], whatever moves is held still: so do the theme's reduced motion and the pictures.
+ */
+@Composable
+fun LiveScreen(
+    state: LiveUiState,
+    onIntent: (LiveIntent) -> Unit,
+    modifier: Modifier = Modifier,
+    still: Boolean = false,
+) {
+    val language = LocalAppLanguage.current
+    val format = remember(language) { AppFormatter(language) }
+    val fonts = rememberPageFontFamilies(state.fonts.values)
+    BoxWithConstraints(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
+        val short = maxHeight < Size.shortHeightBelow
+        Column(Modifier.fillMaxSize()) {
+            Bar(state, format, short, onIntent, still)
+            when (val page = state.page) {
+                is LivePage.Entering -> Entering(still)
+                is LivePage.NotEntered -> NotEntered(page.problem, onIntent)
+                is LivePage.NotBegun -> Stopped(
+                    title = stringResource(Res.string.live_not_begun),
+                    text = stringResource(
+                        if (page.soon) Res.string.live_not_begun_soon else Res.string.live_not_begun_later,
+                    ),
+                    act = LiveAct(stringResource(Res.string.live_schedule), { onIntent(LiveIntent.OpenSchedule) }),
+                    icon = AppIcon.Pending,
+                )
+                is LivePage.OnAir -> OnAir(page, state, fonts, format, short, onIntent)
+                is LivePage.ConnectionLost -> Stopped(
+                    title = stringResource(Res.string.live_lost),
+                    text = Problem.of(page.cause).words()?.body,
+                    act = LiveAct(stringResource(Res.string.live_retry), { onIntent(LiveIntent.Retry) }),
+                    second = LiveAct(stringResource(Res.string.live_leave), { onIntent(LiveIntent.Back) }),
+                    icon = AppIcon.Warning,
+                )
+                is LivePage.Ended -> Stopped(
+                    title = stringResource(
+                        if (page.reason == EndReason.ReciterAway) {
+                            Res.string.live_ended_reciter_away
+                        } else {
+                            Res.string.live_ended
+                        },
+                    ),
+                    text = stringResource(Res.string.live_ended_not_begun).takeIf { page.reason == EndReason.NotBegun },
+                    act = LiveAct(stringResource(Res.string.live_schedule), { onIntent(LiveIntent.OpenSchedule) }),
+                    icon = AppIcon.Done,
+                )
+                LivePage.Removed -> Stopped(
+                    title = stringResource(Res.string.live_removed),
+                    text = stringResource(Res.string.live_removed_text),
+                    act = LiveAct(stringResource(Res.string.live_ok), { onIntent(LiveIntent.Back) }),
+                )
+                is LivePage.Refused -> Stopped(
+                    title = stringResource(Res.string.live_refused),
+                    text = stringResource(Res.string.live_refused_text),
+                    act = LiveAct(stringResource(Res.string.live_ok), { onIntent(LiveIntent.Back) }),
+                )
+            }
+        }
+        SaidLine(state)
+        PeopleSheet(state, format, onIntent, still)
+    }
+}
+
+/** The bar: the way back and the title always; the count and the pill while the phone is in the live or entering. */
+@Composable
+private fun Bar(
+    state: LiveUiState,
+    format: AppFormatter,
+    short: Boolean,
+    onIntent: (LiveIntent) -> Unit,
+    still: Boolean,
+) {
+    val back = TopBarBack(stringResource(Res.string.live_back)) { onIntent(LiveIntent.Back) }
+    val title = state.title ?: stringResource(Res.string.live_untitled)
+    when (val page = state.page) {
+        is LivePage.Entering -> LiveTopBar(
+            title = title,
+            back = back,
+            line = stringResource(Res.string.live_entering),
+            pill = { OnAirPill(pillWords(page.phase), off = true) },
+        )
+        is LivePage.OnAir -> {
+            val live = page.live
+            // On a short screen the stage is the bar's second line, and a press on it opens everyone (Z3).
+            val first = live.stage.firstOrNull().takeIf { short }
+            val folded = first != null
+            LiveTopBar(
+                title = title,
+                back = back,
+                line = if (first != null) {
+                    format.parts(nameOf(first), stripLine(page))
+                } else {
+                    listenersLine(live.listeners, format)
+                },
+                pill = {
+                    if (page.returning) {
+                        OnAirPill(stringResource(Res.string.live_pill_lost), off = true)
+                    } else {
+                        OnAirPill(pillWords(live.phase), still = still)
+                    }
+                },
+                onLine = { onIntent(LiveIntent.OpenPeople) }.takeIf { folded },
+                lineDoes = stringResource(Res.string.live_strip_open).takeIf { folded },
+            )
+        }
+        else -> LiveTopBar(title = title, back = back)
+    }
+}
+
+/**
+ * L6: «جارٍ الدخول» where the wheel will be, over grey blocks in the live's shapes once the wait has lasted. A page
+ * that is held [still] for its picture is drawn as it stands after that wait.
+ */
+@Composable
+private fun ColumnScope.Entering(still: Boolean) {
+    Box(Modifier.weight(1f).fillMaxWidth().padding(bottom = Space.s16)) {
+        val waited = rememberLoadingBlocksShown(true)
+        if (waited || still) LiveEnteringBlocks()
+        SystemLine(stringResource(Res.string.live_entering), Modifier.align(Alignment.Center))
+    }
+}
+
+@Composable
+private fun ColumnScope.NotEntered(problem: Problem?, onIntent: (LiveIntent) -> Unit) {
+    val words = problem?.words()
+    // What is gone cannot be tried again: the way back is the bar's.
+    val retry = if (problem == null) stringResource(Res.string.live_retry) else words?.action(ProblemButton.Retry)
+    Stopped(
+        title = stringResource(Res.string.live_not_entered),
+        text = words?.body,
+        act = retry?.let { LiveAct(it, { onIntent(LiveIntent.Retry) }) },
+        icon = AppIcon.Warning,
+    )
+}
+
+/**
+ * A page that says, in the live's place, why the live is not there: its words in the middle, one way on under them,
+ * and a second where there are two («أعد المحاولة», «اخرج»). It scrolls where the words are taller than the room.
+ */
+@Composable
+private fun ColumnScope.Stopped(
+    title: String,
+    text: String?,
+    act: LiveAct?,
+    second: LiveAct? = null,
+    icon: AppIcon? = null,
+) {
+    Column(
+        Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(vertical = Space.s24),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        EmptyState(title, text, act?.label, { act?.onClick?.invoke() }, icon = icon)
+        if (second != null) Button(second.label, second.onClick, kind = ButtonKind.Text)
+    }
+}
+
+/** The live while it runs: what stands over the wheel, the wheel or the break's own, and the sound's line. */
+@Composable
+private fun ColumnScope.OnAir(
+    page: LivePage.OnAir,
+    state: LiveUiState,
+    fonts: PageFontFamilies,
+    format: AppFormatter,
+    short: Boolean,
+    onIntent: (LiveIntent) -> Unit,
+) {
+    val live = page.live
+    val reciting = live.phase == Phase.Reciting
+    LiveMiddle(
+        modifier = Modifier.weight(1f),
+        above = {
+            if (live.phase == Phase.ReciterAway) {
+                WarningLine(
+                    stringResource(Res.string.live_reciter_away),
+                    Modifier.padding(start = Space.screenGutter, end = Space.screenGutter, bottom = Space.s8),
+                )
+            }
+            if (!short) Strip(page, format, onIntent)
+            if (!reciting) Fixed(live.place, state.fonts, fonts, format)
+            if (!reciting && live.chatOpen) SystemLine(stringResource(Res.string.live_chat_open))
+        },
+        wheel = {
+            if (reciting) {
+                Wheel(page, state.fonts, fonts, format, short, onIntent)
+            } else if (live.chatOpen) {
+                LiveWords(stringResource(Res.string.live_chat_later))
+            } else {
+                LiveWords(
+                    stringResource(Res.string.live_chat_closed),
+                    text = stringResource(Res.string.live_chat_closed_text),
+                )
+            }
+        },
+        below = { SoundLine(state.sound) },
+    )
+}
+
+/** What the strip's line says of its first person: reciting, in a break, away, or the last heard before the cut. */
+@Composable
+private fun stripLine(page: LivePage.OnAir): String = stringResource(
+    when {
+        page.live.phase == Phase.ReciterAway -> Res.string.live_strip_away
+        page.live.phase != Phase.Reciting -> Res.string.live_strip_break
+        page.returning -> Res.string.live_strip_last
+        else -> Res.string.live_strip_reciting
+    },
+)
+
+/**
+ * The stage's strip (L3a): the reciter first, then up to four others and «+n». The ring and the bars of a sound
+ * stand only while the reciter is the one heard: reciting, on a phone that is connected. Who speaks in a break is
+ * the voice's to say, so there the strip draws nobody as heard.
+ */
+@Composable
+private fun Strip(page: LivePage.OnAir, format: AppFormatter, onIntent: (LiveIntent) -> Unit) {
+    val live = page.live
+    val first = live.stage.firstOrNull() ?: return
+    val others = live.stage.drop(1)
+    val reciting = live.phase == Phase.Reciting
+    val line = stripLine(page)
+    val who = if (first.isReciter) reciterSaid(first, format) else nameOf(first)
+    StageStrip(
+        speaker = StagePerson(nameOf(first), first.picture),
+        line = line,
+        others = others.take(STRIP_OTHERS).map { StagePerson(nameOf(it), it.picture) },
+        said = format.parts(
+            who,
+            line,
+            onStageSaid(live.stage.size, format),
+            stringResource(Res.string.live_strip_open),
+        ),
+        more = (others.size - STRIP_OTHERS).takeIf { it > 0 }
+            ?.let { stringResource(Res.string.live_strip_more, format.digits(it)) },
+        heard = reciting && !page.returning,
+        quiet = reciting,
+        onOpen = { onIntent(LiveIntent.OpenPeople) },
+    )
+}
+
+/** A verse as the design system draws it: its words, its page and that page's font, and what is said of it. */
+@Composable
+private fun LiveVerse.drawn(pageFonts: Map<Int, PageFont>, format: AppFormatter): WheelVerse =
+    WheelVerse(ayah.words, ayah.page, pageFonts[ayah.page] ?: PageFont.Fallback, verseSaid(this, format))
+
+/**
+ * The wheel (L3a, L3d, L3h, L6a), by what is shown of the Quran. With no place, it shows no verse and says in grey
+ * that the place is not known; with a place whose verses the phone could not read, the cause's own line.
+ */
+@Composable
+private fun Wheel(
+    page: LivePage.OnAir,
+    pageFonts: Map<Int, PageFont>,
+    fonts: PageFontFamilies,
+    format: AppFormatter,
+    short: Boolean,
+    onIntent: (LiveIntent) -> Unit,
+) {
+    val held = stringResource(Res.string.live_wheel_held)
+    when (val place = page.live.place) {
+        PlaceShown.None -> VerseWheel(
+            head = headOf(page, placed = false, at = null, format),
+            fonts = fonts,
+            modifier = Modifier.fillMaxSize(),
+            empty = stringResource(Res.string.live_wheel_no_place),
+        )
+        PlaceShown.Reading -> VerseWheel(
+            head = headOf(page, placed = true, at = null, format),
+            fonts = fonts,
+            modifier = Modifier.fillMaxSize(),
+        )
+        is PlaceShown.Unreadable -> VerseWheel(
+            head = WheelHead(held, WheelLook.Held),
+            fonts = fonts,
+            modifier = Modifier.fillMaxSize(),
+            empty = place.problem.words()?.body,
+        )
+        is PlaceShown.At -> {
+            val band = place.band
+            val head = if (place.browsing && !page.returning) {
+                WheelHead(
+                    stringResource(Res.string.live_wheel_browsing),
+                    WheelLook.Browsing,
+                    placeOf(band.at, format),
+                    juzOf(band.at, format),
+                )
+            } else {
+                headOf(page, placed = true, at = band.at, format)
+            }
+            VerseWheel(
+                head = head,
+                fonts = fonts,
+                modifier = Modifier.fillMaxSize(),
+                // On a short screen the wheel holds the recited ayah and the next (Z3).
+                before = band.before?.takeIf { !short }?.drawn(pageFonts, format),
+                current = band.at.drawn(pageFonts, format),
+                after = band.after.getOrNull(0)?.drawn(pageFonts, format),
+                far = band.after.getOrNull(1)?.takeIf { !short }?.drawn(pageFonts, format),
+                hint = stringResource(Res.string.live_wheel_hint).takeIf { !short },
+                here = stringResource(Res.string.live_wheel_here).takeIf { place.browsing },
+                hereAt = when (place.reciterOffset) {
+                    -1 -> WheelSpot.Before
+                    1 -> WheelSpot.After
+                    2 -> WheelSpot.Far
+                    else -> null
+                },
+                back = if (place.browsing) {
+                    LiveAct(
+                        stringResource(Res.string.live_wheel_return, format.digits(place.reciter.key.ayah)),
+                        { onIntent(LiveIntent.ReturnToReciter) },
+                    )
+                } else {
+                    null
+                },
+                browses = place.browsing,
+                // A phone that lost its connection holds the wheel still (L6a).
+                onPick = if (page.returning) null else ({ by -> onIntent(LiveIntent.Move(by)) }),
+                words = WheelWords(
+                    next = stringResource(Res.string.live_wheel_next),
+                    previous = stringResource(Res.string.live_wheel_previous),
+                    pick = stringResource(Res.string.live_wheel_pick),
+                ),
+            )
+        }
+    }
+}
+
+/**
+ * The wheel's head while the wheel is the recitation's: the ayah in the band ([at]) where there is one, and what the
+ * head says of the place. A phone that is trying to return says «متوقف» whatever was last said (L6a). Otherwise the
+ * words are the tracking's own for each of its five values (L3h); by hand, which the board does not draw, the head
+ * follows over a place a person set ([placed]) and says that the place is not known while nobody has set one.
+ */
+@Composable
+private fun headOf(page: LivePage.OnAir, placed: Boolean, at: LiveVerse?, format: AppFormatter): WheelHead {
+    val following = Res.string.live_wheel_following to WheelLook.Following
+    val unsure = Res.string.live_wheel_unsure to WheelLook.Held
+    val (words, look) = when {
+        page.returning -> Res.string.live_wheel_held to WheelLook.Held
+        else -> when (page.live.head) {
+            PlaceHead.Finding -> Res.string.live_wheel_finding to WheelLook.Held
+            PlaceHead.Following -> following
+            PlaceHead.Unsure -> unsure
+            PlaceHead.Stopped -> Res.string.live_wheel_stopped to WheelLook.Held
+            PlaceHead.ByHand -> if (placed) following else unsure
+        }
+    }
+    return WheelHead(stringResource(words), look, at?.let { placeOf(it, format) }, at?.let { juzOf(it, format) })
+}
+
+@Composable
+private fun juzOf(verse: LiveVerse, format: AppFormatter): String =
+    stringResource(Res.string.live_wheel_juz, format.digits(verse.juz))
+
+/** The fixed ayah of a break (L4a, L6b), or one plain line where the break shows none. */
+@Composable
+private fun Fixed(place: PlaceShown, pageFonts: Map<Int, PageFont>, fonts: PageFontFamilies, format: AppFormatter) {
+    when (place) {
+        PlaceShown.Reading -> Unit
+        PlaceShown.None -> SystemLine(stringResource(Res.string.live_fixed_none))
+        is PlaceShown.Unreadable -> SystemLine(place.problem.words()?.body.orEmpty())
+        is PlaceShown.At -> FixedAyah(
+            verse = place.reciter.drawn(pageFonts, format),
+            place = placeOf(place.reciter, format),
+            fonts = fonts,
+            note = when (place.fixed) {
+                FixedWhy.Chosen -> stringResource(Res.string.live_fixed_chosen)
+                FixedWhy.LastRecited -> stringResource(Res.string.live_fixed_last)
+                null -> null
+            },
+        )
+    }
+}
+
+/** The sound's one line at the page's foot: that it is not in this version, that it is being joined, or why not. */
+@Composable
+private fun SoundLine(sound: SoundState) {
+    val text = when (sound) {
+        SoundState.NotBuilt -> stringResource(Res.string.live_sound_later)
+        SoundState.Joining -> stringResource(Res.string.live_sound_joining)
+        is SoundState.Failed ->
+            stringResource(Res.string.live_sound_failed, Problem.of(sound.cause).words()?.body.orEmpty())
+        SoundState.Off, SoundState.On -> return
+    }
+    SystemLine(text, Modifier.padding(top = Space.s4, bottom = Space.s8))
+}
+
+/**
+ * The one line over the page's foot, said by itself to a screen reader when it comes: that the phone is trying to
+ * return (for as long as it tries), that it is back, that the reciter is back.
+ */
+@Composable
+private fun BoxScope.SaidLine(state: LiveUiState) {
+    val returning = (state.page as? LivePage.OnAir)?.returning == true
+    val text = when {
+        returning -> stringResource(Res.string.live_returning)
+        state.said == LiveSaid.Returned -> stringResource(Res.string.live_returned)
+        state.said == LiveSaid.ReciterIsBack -> stringResource(Res.string.live_reciter_back)
+        else -> return
+    }
+    Box(Modifier.align(Alignment.BottomCenter)) {
+        Toast(
+            text,
+            modifier = Modifier
+                .padding(start = Space.s14, end = Space.s14, bottom = Space.s12)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+            icon = AppIcon.Warning.takeIf { returning },
+        )
+    }
+}
+
+/**
+ * Everyone in the live (L3c): how many of the stage's seats are taken and how many listen, that only the reciter
+ * is heard while he recites, and the stage as a grid. A listener only looks: nobody here is pressed.
+ */
+@Composable
+private fun PeopleSheet(state: LiveUiState, format: AppFormatter, onIntent: (LiveIntent) -> Unit, still: Boolean) {
+    val live = (state.page as? LivePage.OnAir)?.live
+    ModalSheet(
+        visible = state.people && live != null,
+        onDismiss = { onIntent(LiveIntent.ClosePeople) },
+        reducedMotion = still || LocalReducedMotion.current,
+    ) {
+        if (live == null) return@ModalSheet
+        val reciting = live.phase == Phase.Reciting
+        SheetText(
+            title = stringResource(Res.string.live_people_title),
+            text = format.parts(
+                stringResource(
+                    Res.string.live_people_count,
+                    format.digits(live.stage.size),
+                    format.digits(live.seats),
+                ),
+                listenersLine(live.listeners, format),
+            ),
+        )
+        if (reciting) SheetText(stringResource(Res.string.live_people_reciting))
+        val open = stringResource(Res.string.live_mic_open)
+        val closed = stringResource(Res.string.live_mic_closed)
+        val seats = live.stage.map { person ->
+            StageSeat(
+                person = StagePerson(nameOf(person), person.picture),
+                mic = if (person.micOpen) PersonMic.Open else PersonMic.Closed,
+                micSaid = if (person.micOpen) open else closed,
+                role = PersonRole.Reciter.takeIf { person.isReciter },
+                speaking = person.isReciter && reciting,
+            )
+        }
+        StageGrid(seats, Modifier.padding(top = Space.s12, bottom = Space.s8))
+    }
+}
+
+/** L3a: "up to four others, then «+٤»". */
+private const val STRIP_OTHERS = 4
