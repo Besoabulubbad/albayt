@@ -1,0 +1,569 @@
+package app.albayt.feature.live
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import app.albayt.core.common.Problem
+import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.component.BarFact
+import app.albayt.core.designsystem.component.Button
+import app.albayt.core.designsystem.component.ButtonKind
+import app.albayt.core.designsystem.component.Divider
+import app.albayt.core.designsystem.component.ListRow
+import app.albayt.core.designsystem.component.LiveAct
+import app.albayt.core.designsystem.component.LiveTopBar
+import app.albayt.core.designsystem.component.LocalReducedMotion
+import app.albayt.core.designsystem.component.ModalSheet
+import app.albayt.core.designsystem.component.NotHeardNotice
+import app.albayt.core.designsystem.component.OnAirPill
+import app.albayt.core.designsystem.component.ReciterAct
+import app.albayt.core.designsystem.component.ReciterFoot
+import app.albayt.core.designsystem.component.ReciterTopBar
+import app.albayt.core.designsystem.component.RowList
+import app.albayt.core.designsystem.component.RowTrailing
+import app.albayt.core.designsystem.component.SheetText
+import app.albayt.core.designsystem.component.SystemLine
+import app.albayt.core.designsystem.component.Toast
+import app.albayt.core.designsystem.component.TopBarBack
+import app.albayt.core.designsystem.component.WarningLine
+import app.albayt.core.designsystem.icon.AppIcon
+import app.albayt.core.designsystem.tokens.Size
+import app.albayt.core.designsystem.tokens.Space
+import app.albayt.core.designsystem.tokens.TextScales
+import app.albayt.core.live.EndReason
+import app.albayt.core.live.Refusal
+import app.albayt.core.localization.AppFormatter
+import app.albayt.core.localization.LocalAppLanguage
+import app.albayt.core.ui.ProblemButton
+import app.albayt.core.ui.words
+import app.albayt.feature.live.resources.Res
+import app.albayt.feature.live.resources.live_back
+import app.albayt.feature.live.resources.live_ended
+import app.albayt.feature.live.resources.live_ended_not_begun
+import app.albayt.feature.live.resources.live_leave
+import app.albayt.feature.live.resources.live_lost
+import app.albayt.feature.live.resources.live_ok
+import app.albayt.feature.live.resources.live_pill_lost
+import app.albayt.feature.live.resources.live_retry
+import app.albayt.feature.live.resources.live_returned
+import app.albayt.feature.live.resources.live_untitled
+import app.albayt.feature.live.resources.recite_allow
+import app.albayt.feature.live.resources.recite_begin
+import app.albayt.feature.live.resources.recite_begin_needs_mic
+import app.albayt.feature.live.resources.recite_begin_note
+import app.albayt.feature.live.resources.recite_beginning
+import app.albayt.feature.live.resources.recite_break
+import app.albayt.feature.live.resources.recite_check_title
+import app.albayt.feature.live.resources.recite_clock_said
+import app.albayt.feature.live.resources.recite_end_lasted
+import app.albayt.feature.live.resources.recite_end_listeners
+import app.albayt.feature.live.resources.recite_end_no
+import app.albayt.feature.live.resources.recite_end_title
+import app.albayt.feature.live.resources.recite_end_yes
+import app.albayt.feature.live.resources.recite_ended_away
+import app.albayt.feature.live.resources.recite_ended_by_moderator
+import app.albayt.feature.live.resources.recite_ended_lasted
+import app.albayt.feature.live.resources.recite_headset
+import app.albayt.feature.live.resources.recite_headset_why
+import app.albayt.feature.live.resources.recite_join_here
+import app.albayt.feature.live.resources.recite_leave_text
+import app.albayt.feature.live.resources.recite_leave_title
+import app.albayt.feature.live.resources.recite_leave_yes
+import app.albayt.feature.live.resources.recite_loading
+import app.albayt.feature.live.resources.recite_mic
+import app.albayt.feature.live.resources.recite_mic_break
+import app.albayt.feature.live.resources.recite_mic_joining
+import app.albayt.feature.live.resources.recite_mic_open
+import app.albayt.feature.live.resources.recite_mic_ready
+import app.albayt.feature.live.resources.recite_mic_refused
+import app.albayt.feature.live.resources.recite_mic_shut
+import app.albayt.feature.live.resources.recite_mic_why
+import app.albayt.feature.live.resources.recite_mics_closed
+import app.albayt.feature.live.resources.recite_more
+import app.albayt.feature.live.resources.recite_needs_account
+import app.albayt.feature.live.resources.recite_no_answer
+import app.albayt.feature.live.resources.recite_no_role
+import app.albayt.feature.live.resources.recite_no_voice
+import app.albayt.feature.live.resources.recite_no_voice_text
+import app.albayt.feature.live.resources.recite_not_begun
+import app.albayt.feature.live.resources.recite_not_done
+import app.albayt.feature.live.resources.recite_not_done_refused
+import app.albayt.feature.live.resources.recite_not_yours
+import app.albayt.feature.live.resources.recite_not_yours_text
+import app.albayt.feature.live.resources.recite_open_mic
+import app.albayt.feature.live.resources.recite_open_settings
+import app.albayt.feature.live.resources.recite_place
+import app.albayt.feature.live.resources.recite_place_none
+import app.albayt.feature.live.resources.recite_refused
+import app.albayt.feature.live.resources.recite_resume
+import app.albayt.feature.live.resources.recite_retry
+import app.albayt.feature.live.resources.recite_returned_break
+import app.albayt.feature.live.resources.recite_role_gone
+import app.albayt.feature.live.resources.recite_role_gone_text
+import app.albayt.feature.live.resources.recite_shown
+import app.albayt.feature.live.resources.recite_shown_none
+import app.albayt.feature.live.resources.recite_unheard_closed
+import app.albayt.feature.live.resources.recite_unheard_cut
+import app.albayt.feature.live.resources.recite_unheard_failed
+import app.albayt.feature.live.resources.recite_unheard_failed_break
+import app.albayt.feature.live.resources.recite_unheard_joining
+import app.albayt.feature.live.resources.recite_unheard_leave
+import app.albayt.feature.live.resources.recite_unheard_network
+import app.albayt.feature.live.resources.recite_unheard_other
+import app.albayt.feature.live.resources.recite_unheard_phone
+import app.albayt.feature.live.resources.recite_unheard_stopped
+import app.albayt.feature.live.resources.recite_will_show
+import org.jetbrains.compose.resources.stringResource
+
+/** What the phone says of the app's use of the microphone, as the reciter's page needs it. */
+enum class MicrophoneLeave {
+    /** It has not been asked on this page: the row says what it is for, with «اسمح». */
+    NotAsked,
+
+    Allowed,
+
+    /** The person, or the phone, said no: the phone's settings are the way on. */
+    Refused,
+}
+
+/** What the page asks of the phone, where its person gives a leave. */
+class PhoneAsks(val microphone: () -> Unit, val localNetwork: () -> Unit)
+
+/**
+ * The reciter's page of his live, stateless (design v10 S2, S3, S3b, S4, S7), by what [ReciteUiState.page] says:
+ *
+ * - **The check (S2):** the microphone, with «اسمح» until the phone lets the app use it, or its refusal with «افتح
+ *   الإعدادات»; what his voice is taken by; and «ابدأ البث», off until the microphone is allowed. The rows of the
+ *   tracking and of the moderators are not drawn: the place is set by hand, and nobody attends before it begins.
+ * - **On air (S3, S4):** the bar with the pill, the clock, how many listen and the ⋯; the Mushaf page; and the foot
+ *   with the one round button and how his microphone is. **Whenever he is not heard the foot says so and why,** with
+ *   the one thing that can be done.
+ * - **S3b:** a pressed ayah's two acts. **S7:** the sheet that asks before the live ends.
+ * - **Everything else** is said plainly, each with its one way on.
+ *
+ * Not drawn, each for the piece that builds it: the chat's chip and the questions' of the bar, the three places of
+ * the break, S7's switch and its row of questions, and the word marked in the recited ayah.
+ *
+ * With [still], whatever moves is held still: so do the theme's reduced motion and the pictures.
+ */
+@Composable
+fun ReciteScreen(
+    state: ReciteUiState,
+    microphone: MicrophoneLeave,
+    phone: PhoneAsks,
+    onIntent: (ReciteIntent) -> Unit,
+    modifier: Modifier = Modifier,
+    still: Boolean = false,
+) {
+    val language = LocalAppLanguage.current
+    val format = remember(language) { AppFormatter(language) }
+    BoxWithConstraints(modifier.fillMaxSize().background(AppTheme.colors.bg)) {
+        val short = maxHeight < Size.shortHeightBelow
+        Column(Modifier.fillMaxSize()) {
+            when (val page = state.page) {
+                is RecitePage.OnAir -> OnAir(state, page.live, microphone, phone, format, short, onIntent, still)
+                else -> {
+                    LiveTopBar(
+                        title = barTitle(state),
+                        back = TopBarBack(stringResource(Res.string.live_back)) { onIntent(ReciteIntent.Back) },
+                        line = checkLine(state, format),
+                    )
+                    if (page is RecitePage.Check) {
+                        Check(page, microphone, phone, onIntent)
+                    } else {
+                        Said(page, format, onIntent)
+                    }
+                }
+            }
+        }
+        SaidLine(state.said, format)
+        EndSheet(state, format, onIntent, still)
+        LeaveSheet(state, onIntent, still)
+    }
+}
+
+/** «فحص قبل البث» for the check; the live's own title for whatever else is said before or after it is on air. */
+@Composable
+private fun barTitle(state: ReciteUiState): String = when {
+    state.page is RecitePage.Check -> stringResource(Res.string.recite_check_title)
+    else -> state.title ?: stringResource(Res.string.live_untitled)
+}
+
+/** Under the check's title, what he is about to begin: its title, and what it recites once that is read. */
+@Composable
+private fun checkLine(state: ReciteUiState, format: AppFormatter): String? =
+    if (state.page !is RecitePage.Check) {
+        null
+    } else {
+        listOfNotNull(state.title, state.portion?.let { portionWords(it, format) })
+            .takeIf { it.isNotEmpty() }?.let(format::parts)
+    }
+
+// S2.
+
+@Composable
+private fun ColumnScope.Check(
+    page: RecitePage.Check,
+    microphone: MicrophoneLeave,
+    phone: PhoneAsks,
+    onIntent: (ReciteIntent) -> Unit,
+) {
+    Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = Space.s4)) {
+        RowList {
+            ListRow(
+                title = stringResource(Res.string.recite_mic),
+                subtitle = stringResource(
+                    when (microphone) {
+                        MicrophoneLeave.Allowed -> Res.string.recite_mic_ready
+                        MicrophoneLeave.NotAsked -> Res.string.recite_mic_why
+                        MicrophoneLeave.Refused -> Res.string.recite_mic_refused
+                    },
+                ),
+                icon = AppIcon.Reciter,
+                trailing = when (microphone) {
+                    MicrophoneLeave.Allowed -> RowTrailing.Check
+                    MicrophoneLeave.NotAsked ->
+                        RowTrailing.Button(stringResource(Res.string.recite_allow), phone.microphone, filled = true)
+                    MicrophoneLeave.Refused ->
+                        RowTrailing.Button(stringResource(Res.string.recite_open_settings), phone.microphone)
+                },
+            )
+            Divider()
+            ListRow(
+                title = stringResource(Res.string.recite_headset),
+                subtitle = stringResource(Res.string.recite_headset_why),
+                icon = AppIcon.Headset,
+            )
+        }
+    }
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = Space.screenGutter).padding(top = Space.s8, bottom = Space.s14),
+        verticalArrangement = Arrangement.spacedBy(Space.s6),
+    ) {
+        page.failed?.let { failed ->
+            WarningLine(
+                stringResource(Res.string.recite_not_begun, failed.words()),
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+        }
+        Button(
+            stringResource(if (page.beginning) Res.string.recite_beginning else Res.string.recite_begin),
+            { onIntent(ReciteIntent.Begin) },
+            Modifier.fillMaxWidth(),
+            enabled = microphone == MicrophoneLeave.Allowed && !page.beginning,
+        )
+        BasicText(
+            stringResource(
+                if (microphone == MicrophoneLeave.Allowed) {
+                    Res.string.recite_begin_note
+                } else {
+                    Res.string.recite_begin_needs_mic
+                },
+            ),
+            style = AppTheme.text.caption.copy(color = AppTheme.colors.textMuted, textAlign = TextAlign.Center),
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+/** Why a request did not come through: its cause's own line, or that no answer came. */
+@Composable
+private fun Tried.words(): String =
+    problem?.words()?.body ?: stringResource(Res.string.recite_no_answer)
+
+// S3 and S4.
+
+@Composable
+private fun ColumnScope.OnAir(
+    state: ReciteUiState,
+    live: RecitedLive,
+    microphone: MicrophoneLeave,
+    phone: PhoneAsks,
+    format: AppFormatter,
+    short: Boolean,
+    onIntent: (ReciteIntent) -> Unit,
+    still: Boolean,
+) {
+    ReciterTopBar(
+        pill = {
+            if (live.returning) {
+                OnAirPill(stringResource(Res.string.live_pill_lost), off = true)
+            } else {
+                OnAirPill(pillWords(live.phase), still = still)
+            }
+        },
+        clock = BarFact(
+            clockWords(live.onAirFor, format),
+            stringResource(Res.string.recite_clock_said, lastedWords(live.onAirFor, format)),
+        ),
+        listeners = BarFact(format.number(live.listeners), listenersLine(live.listeners, format), AppIcon.Listeners),
+        more = TopBarBack(stringResource(Res.string.recite_more)) { onIntent(ReciteIntent.AskEnd) },
+    )
+    ReciteMushaf(
+        mushaf = state.mushaf,
+        lit = remember(live.place, live.shown) { LitAyah(live.place?.key, live.shown?.key) },
+        caption = caption(live, format),
+        barHidden = state.sheet != null,
+        format = format,
+        onIntent = onIntent,
+        modifier = Modifier.weight(1f),
+    )
+    ReciterFoot(
+        act = if (live.reciting) ReciterAct.Pause else ReciterAct.Play,
+        label = stringResource(if (live.reciting) Res.string.recite_break else Res.string.recite_resume),
+        onAct = { onIntent(if (live.reciting) ReciteIntent.StartBreak else ReciteIntent.Resume) },
+        mic = micLine(live.heard),
+        caption = stringResource(Res.string.recite_mics_closed).takeIf { live.reciting },
+        enabled = !state.busy && !live.returning,
+        short = short,
+        notice = notice(live, microphone, phone, onIntent),
+    )
+}
+
+/** The one line over the page bar: where the listeners are shown him, or in a break what they are shown. */
+@Composable
+private fun caption(live: RecitedLive, format: AppFormatter): String {
+    val place = if (live.reciting) live.place else live.shown
+    return when {
+        live.reciting && place == null -> stringResource(Res.string.recite_place_none)
+        place == null -> stringResource(Res.string.recite_shown_none)
+        live.reciting -> stringResource(Res.string.recite_place, placeWords(place, format))
+        else -> stringResource(Res.string.recite_shown, placeWords(place, format))
+    }
+}
+
+/** How his microphone is, in a few words that are always there. */
+@Composable
+private fun micLine(heard: Heard): BarFact {
+    val (words, icon) = when (heard) {
+        Heard.Yes -> Res.string.recite_mic_open to AppIcon.MicOpen
+        Heard.InBreak -> Res.string.recite_mic_break to AppIcon.MicClosed
+        Heard.Joining -> Res.string.recite_mic_joining to AppIcon.MicClosed
+        else -> Res.string.recite_mic_shut to AppIcon.MicClosed
+    }
+    return stringResource(words).let { BarFact(it, it, icon) }
+}
+
+/** That he is not heard, why, and the one thing that can be done; null while he is, or is not meant to be. */
+@Composable
+private fun notice(
+    live: RecitedLive,
+    microphone: MicrophoneLeave,
+    phone: PhoneAsks,
+    onIntent: (ReciteIntent) -> Unit,
+): (@Composable () -> Unit)? {
+    val again = { onIntent(ReciteIntent.TryToBeHeard) }
+    val retry = Res.string.recite_retry
+    val (words, act) = when (val heard = live.heard) {
+        Heard.Yes, Heard.InBreak -> return null
+        Heard.Joining -> stringResource(Res.string.recite_unheard_joining) to null
+        Heard.NoLeave -> stringResource(Res.string.recite_unheard_leave) to null
+        Heard.Cut -> stringResource(Res.string.recite_unheard_cut) to null
+        Heard.PhoneRefuses -> {
+            val ask = if (microphone == MicrophoneLeave.Refused) Res.string.recite_open_settings else Res.string.recite_allow
+            stringResource(Res.string.recite_unheard_phone) to LiveAct(stringResource(ask), phone.microphone)
+        }
+        Heard.MicrophoneClosed ->
+            stringResource(Res.string.recite_unheard_closed) to LiveAct(stringResource(Res.string.recite_open_mic), again)
+        Heard.NeedsLocalNetwork ->
+            stringResource(Res.string.recite_unheard_network) to
+                LiveAct(stringResource(Res.string.recite_allow), phone.localNetwork)
+        Heard.OtherPhone ->
+            stringResource(Res.string.recite_unheard_other) to LiveAct(stringResource(Res.string.recite_join_here), again)
+        Heard.Stopped -> stringResource(Res.string.recite_unheard_stopped) to LiveAct(stringResource(retry), again)
+        is Heard.Failed -> {
+            val said = if (live.reciting) Res.string.recite_unheard_failed else Res.string.recite_unheard_failed_break
+            stringResource(said, heard.problem.words()?.body.orEmpty()) to LiveAct(stringResource(retry), again)
+        }
+    }
+    return { NotHeardNotice(words, act = act) }
+}
+
+// What is said in the live's place.
+
+@Composable
+private fun ColumnScope.Said(page: RecitePage, format: AppFormatter, onIntent: (ReciteIntent) -> Unit) {
+    val back = LiveAct(stringResource(Res.string.live_ok), { onIntent(ReciteIntent.Back) })
+    when (page) {
+        RecitePage.Loading -> Box(Modifier.weight(1f).fillMaxWidth(), Alignment.Center) {
+            SystemLine(stringResource(Res.string.recite_loading))
+        }
+        RecitePage.NoVoice -> Stopped(
+            title = stringResource(Res.string.recite_no_voice),
+            text = stringResource(Res.string.recite_no_voice_text),
+            act = back,
+        )
+        is RecitePage.Lost -> Stopped(
+            title = stringResource(Res.string.live_lost),
+            text = page.failed.words(),
+            act = LiveAct(stringResource(Res.string.live_retry), { onIntent(ReciteIntent.Return) })
+                .takeIf { page.failed.problem?.words()?.let { it.action(ProblemButton.Retry) != null } ?: true },
+            second = LiveAct(stringResource(Res.string.live_leave), { onIntent(ReciteIntent.Back) }),
+            icon = AppIcon.Warning,
+        )
+        is RecitePage.Ended -> Stopped(
+            title = stringResource(Res.string.live_ended),
+            text = endedWords(page, format),
+            act = back,
+            icon = AppIcon.Done,
+        )
+        RecitePage.RoleGone -> Stopped(
+            title = stringResource(Res.string.recite_role_gone),
+            text = stringResource(Res.string.recite_role_gone_text),
+            act = back,
+        )
+        is RecitePage.Refused -> Stopped(
+            title = stringResource(
+                when (page.why) {
+                    Refusal.NotTheReciter -> Res.string.recite_not_yours
+                    Refusal.NotAReciter -> Res.string.recite_no_role
+                    Refusal.NeedsAccount -> Res.string.recite_needs_account
+                    else -> Res.string.recite_refused
+                },
+            ),
+            text = stringResource(Res.string.recite_not_yours_text).takeIf { page.why == Refusal.NotTheReciter },
+            act = back,
+        )
+        is RecitePage.Check, is RecitePage.OnAir -> Unit
+    }
+}
+
+/** How it ended, where it was not he who ended it; and how long it lasted. */
+@Composable
+private fun endedWords(page: RecitePage.Ended, format: AppFormatter): String? {
+    val how = when (page.reason) {
+        EndReason.ByAModerator -> stringResource(Res.string.recite_ended_by_moderator)
+        EndReason.ReciterAway -> stringResource(Res.string.recite_ended_away)
+        EndReason.NotBegun -> stringResource(Res.string.live_ended_not_begun)
+        EndReason.ByTheReciter, null -> null
+    }
+    val lasted = page.lasted?.let { stringResource(Res.string.recite_ended_lasted, lastedWords(it, format)) }
+    return listOfNotNull(how, lasted).takeIf { it.isNotEmpty() }?.joinToString(" ")
+}
+
+/** The one line over the page after a press or a return, said by itself to a screen reader when it comes. */
+@Composable
+private fun BoxScope.SaidLine(said: ReciteSaid?, format: AppFormatter) {
+    val text = when (said) {
+        null -> return
+        is ReciteSaid.Returned ->
+            stringResource(if (said.inBreak) Res.string.recite_returned_break else Res.string.live_returned)
+        is ReciteSaid.WillShow -> stringResource(Res.string.recite_will_show, placeWords(said.place, format))
+        is ReciteSaid.NotDone -> notDone(said.problem)
+    }
+    Box(Modifier.align(Alignment.TopCenter)) {
+        Toast(
+            text,
+            modifier = Modifier
+                .padding(start = Space.s14, end = Space.s14, top = Space.s6)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+            icon = AppIcon.Warning.takeIf { said is ReciteSaid.NotDone },
+        )
+    }
+}
+
+@Composable
+private fun notDone(problem: Problem?): String = problem?.words()?.body
+    ?.let { stringResource(Res.string.recite_not_done, it) }
+    ?: stringResource(Res.string.recite_not_done_refused)
+
+// S7.
+
+/** «أنهِ البث؟»: what was recited, how long and to how many, and the two answers. «تراجع», the scrim and Back stay. */
+@Composable
+private fun EndSheet(state: ReciteUiState, format: AppFormatter, onIntent: (ReciteIntent) -> Unit, still: Boolean) {
+    val live = state.live
+    ModalSheet(
+        visible = state.sheet == LeavingSheet.End && live != null,
+        onDismiss = { onIntent(ReciteIntent.Stay) },
+        reducedMotion = still || LocalReducedMotion.current,
+        actions = {
+            TwoAnswers(
+                stay = stringResource(Res.string.recite_end_no),
+                go = stringResource(Res.string.recite_end_yes),
+                enabled = !state.busy,
+                onIntent = onIntent,
+            )
+        },
+    ) {
+        if (live == null) return@ModalSheet
+        SheetText(
+            title = stringResource(Res.string.recite_end_title),
+            text = state.portion?.let { portionWords(it, format) } ?: state.title.orEmpty(),
+        )
+        RowList(inSheet = true) {
+            ListRow(
+                stringResource(Res.string.recite_end_lasted),
+                trailing = RowTrailing.Value(lastedWords(live.onAirFor, format)),
+            )
+            Divider()
+            ListRow(
+                stringResource(Res.string.recite_end_listeners),
+                trailing = RowTrailing.Value(format.number(live.listeners)),
+            )
+        }
+    }
+}
+
+/** With no connection the live cannot be ended: what going out does is said, and the choice is his. */
+@Composable
+private fun LeaveSheet(state: ReciteUiState, onIntent: (ReciteIntent) -> Unit, still: Boolean) = ModalSheet(
+    visible = state.sheet == LeavingSheet.LeaveCut,
+    onDismiss = { onIntent(ReciteIntent.Stay) },
+    reducedMotion = still || LocalReducedMotion.current,
+    actions = {
+        TwoAnswers(
+            stay = stringResource(Res.string.recite_end_no),
+            go = stringResource(Res.string.recite_leave_yes),
+            enabled = true,
+            onIntent = onIntent,
+        )
+    },
+) {
+    SheetText(
+        title = stringResource(Res.string.recite_leave_title),
+        text = stringResource(Res.string.recite_leave_text),
+    )
+}
+
+/** S7's two answers side by side, the danger form last; from 130% one over the other, so neither is broken. */
+@Composable
+private fun TwoAnswers(stay: String, go: String, enabled: Boolean, onIntent: (ReciteIntent) -> Unit) {
+    val no = @Composable { modifier: Modifier ->
+        Button(stay, { onIntent(ReciteIntent.Stay) }, modifier, kind = ButtonKind.Secondary)
+    }
+    val yes = @Composable { modifier: Modifier ->
+        Button(go, { onIntent(ReciteIntent.End) }, modifier, kind = ButtonKind.Danger, enabled = enabled)
+    }
+    if (LocalDensity.current.fontScale >= TextScales.mid) {
+        Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
+            yes(Modifier.fillMaxWidth())
+            no(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(horizontalArrangement = Arrangement.spacedBy(Space.s8)) {
+            no(Modifier.weight(1f))
+            yes(Modifier.weight(1f))
+        }
+    }
+}

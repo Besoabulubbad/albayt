@@ -11,6 +11,8 @@ kotlin {
             api(project(":core:realtime")) // the page is built over the seam's lives, its schedule and its session
             api(project(":core:live")) // a live's id, its states and the rules' own refusals
             api(libs.kotlinx.coroutines.core) // the sound of a live says its state as a StateFlow
+            implementation(project(":core:platform")) // the leaves a reciter gives, and the screen kept lit
+            implementation(libs.navigationevent.compose) // Back on air asks before it ends a live
         }
         commonTest.dependencies {
             implementation(project(":core:quran")) // the view model's verses are read through a small Quran

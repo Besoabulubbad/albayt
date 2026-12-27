@@ -286,7 +286,7 @@ private fun ColumnScope.NotEntered(problem: Problem?, onIntent: (LiveIntent) -> 
  * and a second where there are two («أعد المحاولة», «اخرج»). It scrolls where the words are taller than the room.
  */
 @Composable
-private fun ColumnScope.Stopped(
+internal fun ColumnScope.Stopped(
     title: String,
     text: String?,
     act: LiveAct?,
