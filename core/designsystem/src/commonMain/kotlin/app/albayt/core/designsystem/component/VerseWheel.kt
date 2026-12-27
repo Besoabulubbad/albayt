@@ -481,8 +481,11 @@ private fun WheelBeside(wheel: VerseWheelState, sizes: WheelSizes, here: String?
                 val at = now?.beside(wheel.place + side.away, side.over) ?: return@forEachIndexed
                 block.placeWithLayer(0, at.top.roundToInt()) {
                     alpha = at.alpha
-                    // Its words do not lie over each other, so each is drawn fainter: no picture of it is made first.
-                    compositingStrategy = CompositingStrategy.ModulateAlpha
+                    // On its way each stroke is drawn fainter by itself, which costs the phone least. Where two letters
+                    // join they lie over each other, and would show darker there: so a verse that stands is drawn
+                    // whole, and faded as one.
+                    compositingStrategy =
+                        if (now.isAtRest) CompositingStrategy.Auto else CompositingStrategy.ModulateAlpha
                 }
             }
         }

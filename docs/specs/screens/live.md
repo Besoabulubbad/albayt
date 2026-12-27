@@ -111,10 +111,22 @@ Built 27 December 2026, after the first real live, whose listener found that "wh
 - **An ayah taller than the band** scrolls inside it first, and may be left anywhere in it; the finger then goes on to the next.
 - **Thrown,** it slows as the phone's own lists do and comes to rest with an ayah in the band: its way is drawn out or in a little from the start, so it never stops between two and starts again. Let go without a throw, it settles on the nearest in the design's time for the wheel (`motion.slow`).
 - **With the recitation** it rolls in the same time. From far away (a press on «عُد مع القارئ» after a long way, a place set in another surah) it rolls the last two ayahs of the way.
+- **An ayah that passes composes nothing.** The wheel's places stay, and each draws whichever ayah is there; what goes behind the band fades stroke by stroke while it moves, and as one where it stands.
 - **Everything is there before it is needed.** The verses and their pages' fonts are read ten pages ahead on each side, or 120 ayahs where that is less, and what stands around the reciter is kept wherever the person has gone (`VersesAhead`). Forty ayahs on each side are laid out ahead, away from the thread that draws (`WheelShelf`); on the iPhone, whose text cannot be laid out elsewhere, a verse at a time between frames. An ayah that a wheel reached before all of that is laid out there and then, and one the phone has not read yet is where the wheel stops: it never shows an empty place.
 - **A verse never changes its font while it is read.** An ayah is shown once its page's font is known. One drawn in Digital Khatt because its page's font is not on the phone keeps it for as long as it is on the wheel, and takes its page's own once it is out of sight. The fixed ayah of a break keeps its first font too.
 - **A place that moves on never empties the wheel:** it stays on the last until the next is read, which for a place near it is already so.
-- **What it came to,** on the emulator, from a cold start of the page, eight throws in three seconds: NUMBERS
+- **What it came to,** on an emulator (a number from one shows that a thing works; it is never a bar), from a cold start of the page, eight throws in about three seconds, the old wheel and the new in turns with nothing else running on the Mac:
+
+  | | The old wheel | The new |
+  |---|---|---|
+  | Thrown from the band | 0 ayahs passed, in every round | 53 or 54 |
+  | Thrown from beside the band | 12 to 14, of 56 to 59 the finger asked for | |
+  | Frames that were late, in four rounds | 5 of 2,175 | 0 of 2,141 |
+  | The slowest frame in a hundred | 29 to 31 ms | 21 to 24 ms, as when the page stands still |
+  | Verses laid out on the thread that draws | 68 to 74 in a round | none |
+  | Verses seen in the stand-in font first | 0 to 2 in a round | none: every one is in its page's own font from the moment it comes in |
+
+  With other builds running beside the emulator both were late in 2 to 10 of a hundred frames. *Not measured:* a real phone.
 
 ### The sound of a live
 
