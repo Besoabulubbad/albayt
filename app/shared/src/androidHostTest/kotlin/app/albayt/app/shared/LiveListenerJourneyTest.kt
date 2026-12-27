@@ -135,7 +135,7 @@ class LiveListenerJourneyTest {
         // L4a: a break. The wheel gives way to the fixed ayah, which is the last one recited; the chat is open.
         step(LiveScript.BREAK)
         see("مباشر ، استراحة")
-        see("آخر آية تُليت")
+        until { said("آخر آية تُليت ، البقرة ١٤٣ ، ") }
         see("فتح القارئ المحادثة")
         gone(FOLLOWING)
 
@@ -164,7 +164,8 @@ class LiveListenerJourneyTest {
         tap(JOIN)
         see(FOLLOWING)
 
-        // A press on the ayah after the band chooses it (L3d).
+        // A press on the ayah after the band chooses it (L3d), once the verses are read from the phone.
+        until { verse(143) }
         compose.onNode(hasContentDescription("البقرة ١٤٣ ، ", substring = true) and button).performClick()
         see("تتصفّح")
         gone(FOLLOWING)

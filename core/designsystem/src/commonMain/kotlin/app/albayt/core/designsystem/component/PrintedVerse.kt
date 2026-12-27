@@ -98,7 +98,8 @@ internal fun PrintedVerse(
         MeasurePolicy { _, constraints ->
             val toPlace = VerseToPlace(drawn, lit, keepsMark, gaps)
             val room = constraints.maxHeight.takeIf { lines != null && constraints.hasBoundedHeight }
-            val verse = placeVerse(toPlace, measurer, style, base, constraints, density).shown(lines, room)
+            val line = with(density) { base.fontSize.toPx() } * VerseSizes.lineHeight
+            val verse = placeVerse(toPlace, measurer, style, base, constraints, density).shown(lines, room, line)
             placed = verse
             layout(verse.width, verse.height) {}
         }
@@ -162,23 +163,24 @@ private class PlacedVerse(
     val bands: List<Rect>,
     val width: Int,
     val height: Int,
-    /** The height of one line, and how far up the verse is moved so that the lines shown are in its room. */
-    val line: Float,
-    val lifted: Float = 0f,
-    /** Only some of its lines are in its room. */
-    val cut: Boolean = false,
+    /**
+     * Where only some of its lines are in its room: how far up the verse is moved so that those lines are the ones
+     * in it. Null for a verse that is drawn whole.
+     */
+    val lifted: Float? = null,
 ) {
     /**
      * The verse with only [lines] of it in its room, where it has more: the words are placed as they were. Where the
      * [room] it is given is less than those lines need, it shows as many whole lines as fit, and never a part of one.
+     * [line] is the height of one line.
      */
-    fun shown(lines: VerseLines?, room: Int?): PlacedVerse {
+    fun shown(lines: VerseLines?, room: Int?, line: Float): PlacedVerse {
         if (lines == null) return this
         val all = (height / line).roundToInt()
         val fit = if (room == null) lines.count else minOf(lines.count, (room / line).toInt())
         if (all <= fit) return this
         val lifted = if (lines.fromEnd) (all - fit) * line else 0f
-        return PlacedVerse(words, lit, bands, width, ceil(fit * line).toInt(), line, lifted, cut = true)
+        return PlacedVerse(words, lit, bands, width, ceil(fit * line).toInt(), lifted)
     }
 }
 
@@ -235,7 +237,6 @@ private fun placeVerse(
         bands = bands(words, row, verse.lit, line),
         width = width,
         height = ceil((rows + 1) * line).toInt(),
-        line = line,
     )
 }
 
@@ -259,9 +260,9 @@ private fun bands(words: List<PlacedWord>, row: IntArray, lit: Set<Int>, line: F
 }
 
 private fun DrawScope.draw(verse: PlacedVerse, look: VerseLook) {
-    if (!verse.cut) return drawWhole(verse, look)
+    val lifted = verse.lifted ?: return drawWhole(verse, look)
     // Only the lines that are shown: the rest of a longer verse is above or below its room.
-    clipRect(0f, 0f, size.width, size.height) { translate(top = -verse.lifted) { drawWhole(verse, look) } }
+    clipRect(0f, 0f, size.width, size.height) { translate(top = -lifted) { drawWhole(verse, look) } }
 }
 
 private fun DrawScope.drawWhole(verse: PlacedVerse, look: VerseLook) {

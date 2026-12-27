@@ -283,16 +283,17 @@ class LiveViewModel(
         Read.NoPlace -> PlaceShown.None
         Read.Reading -> PlaceShown.Reading
         is Read.Failed -> PlaceShown.Unreadable(read.problem)
-        is Read.Got -> {
-            val reciter = read.around.at
-            if (phase == Phase.Reciting) {
-                val band = browsed?.takeIf { it.at.key != reciter.key } ?: read.around
-                PlaceShown.At(band, reciter)
-            } else {
-                val fixed = lastRecited?.let { if (it == address) FixedWhy.LastRecited else FixedWhy.Chosen }
-                PlaceShown.At(read.around, reciter, fixed)
-            }
-        }
+        is Read.Got -> if (phase == Phase.Reciting) wheelOn(read.around) else fixedOn(read.around)
+    }
+
+    /** The wheel: on the ayah the person moved it to, or with the reciter. */
+    private fun wheelOn(reciter: VersesAround): PlaceShown.At =
+        PlaceShown.At(browsed?.takeIf { it.at.key != reciter.at.key } ?: reciter, reciter.at)
+
+    /** A break's one ayah, with why it is that ayah where this phone can tell. */
+    private fun fixedOn(shown: VersesAround): PlaceShown.At {
+        val why = lastRecited?.let { if (it == address) FixedWhy.LastRecited else FixedWhy.Chosen }
+        return PlaceShown.At(shown, shown.at, why)
     }
 
     private fun redraw() = setState {
@@ -353,9 +354,7 @@ class LiveViewModel(
         val card = cardOf(state, live) ?: return
         setState { copy(title = title ?: card.title) }
         when (currentState.page) {
-            is LivePage.Entering -> setState {
-                if (page is LivePage.Entering) copy(page = LivePage.Entering(card.phase.takeIf { it.running })) else this
-            }
+            is LivePage.Entering -> entering(card.phase.takeIf { it.running })
             is LivePage.NotBegun -> if (card.phase.running) {
                 enter()
             } else {
@@ -363,6 +362,11 @@ class LiveViewModel(
             }
             else -> Unit
         }
+    }
+
+    /** The pill of a page that is still entering says the live's state, where the schedule knows it. */
+    private fun entering(phase: Phase?) = setState {
+        if (page is LivePage.Entering) copy(page = LivePage.Entering(phase)) else this
     }
 
     /** One line over the page, for three seconds. */

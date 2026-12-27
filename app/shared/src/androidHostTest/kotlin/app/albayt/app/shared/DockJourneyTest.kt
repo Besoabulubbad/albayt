@@ -284,7 +284,7 @@ class DockJourneyTest {
         walkWithTheRadio(Walk.Owner)
     }
 
-    /** The live has no sound yet, so entering one stops nothing: the radio plays on, with no dock on the live's page. */
+    /** The live has no sound yet, so entering one stops nothing: the radio plays on, and its page has no dock. */
     @Test
     fun the_radios_dock_is_not_on_a_lives_own_page_with_a_service_and_the_sound_goes_on() {
         runBlocking { house.script.stepTo(LiveScript.PLACE_SET) }
@@ -505,10 +505,7 @@ class DockJourneyTest {
         // The radio's page under the sheet of its settings, which the row «الإذاعة» of الإعدادات opens. It is known by
         // the sheet's switch. The page under the sheet holds the radio's dial, so it has no dock for the radio.
         RadioSettingsKey -> account(AUTOPLAY, Step(ACCOUNT), Step(SETTINGS), Step(RADIO_ROW)).copy(dial = true)
-        LiveScheduleKey -> everyLive()
-        is LivePlanKey -> newLive()
-        // A live's own page, entered from its card on ذِكر: its foot is the live's, and no dock stands over it.
-        is LiveKey -> Place(Walk.Live, listOf(Step(DHIKR), Step("انضم للبث")), landmark = "يتبع القارئ", dock = false)
+        LiveScheduleKey, is LivePlanKey, is LiveKey -> livesPlace(key)
         MoonKey -> moon("غيّر المدينة", MOON)
         MoonMonthKey -> moon("الليلة ١٥ ، البدر", MOON, "الشهر")
         MoonCrescentKey -> moon("هلال محرم", MOON, "الهلال القادم")
@@ -565,6 +562,14 @@ class DockJourneyTest {
      * «بث جديد», which an owner, who recites with no other role, opens from the line on ذِكر. It is a page that is
      * written on: neither sound's dock stands over its field and its foot.
      */
+    /** The pages of a live: every live, the page that sets one, and a live's own page. */
+    private fun livesPlace(key: AppNavKey): Place = when (key) {
+        LiveScheduleKey -> everyLive()
+        is LivePlanKey -> newLive()
+        // A live's own page, entered from its card on ذِكر: its foot is the live's, and no dock stands over it.
+        else -> Place(Walk.Live, listOf(Step(DHIKR), Step("انضم للبث")), landmark = "يتبع القارئ", dock = false)
+    }
+
     private fun newLive() =
         Place(Walk.Owner, listOf(Step(DHIKR), Step("بث جديد")), landmark = "ماذا ستقرأ؟", dock = false)
 

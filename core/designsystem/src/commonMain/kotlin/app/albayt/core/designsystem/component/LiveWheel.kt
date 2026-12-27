@@ -388,8 +388,20 @@ private fun ColumnScope.Neighbour(
         Modifier
     }
     val said = listOfNotNull(here, verse.spoken).joinToString(META_SEPARATOR)
-    Column(
-        modifier
+    Layout(
+        content = {
+            PrintedVerse(
+                words = verse.words,
+                lit = emptySet(),
+                page = verse.page,
+                family = (verse.font as? PageFont.Exact)?.let(fonts::family),
+                share = VerseSizes.wheelNeighbour,
+                ink = colors.textMuted,
+                lines = VerseLines(NEIGHBOUR_LINES, fromEnd),
+            )
+            if (here != null) HereMark(here)
+        },
+        modifier = modifier
             // It gives way to the band: it shows as many of its two lines as the room left to it holds, whole.
             .weight(1f, fill = false)
             .fillMaxWidth()
@@ -397,17 +409,19 @@ private fun ColumnScope.Neighbour(
             .then(press)
             .clearAndSetSemantics { contentDescription = said }
             .padding(horizontal = Space.s8, vertical = Space.s4),
-    ) {
-        if (here != null) HereMark(here)
-        PrintedVerse(
-            words = verse.words,
-            lit = emptySet(),
-            page = verse.page,
-            family = (verse.font as? PageFont.Exact)?.let(fonts::family),
-            share = VerseSizes.wheelNeighbour,
-            ink = colors.textMuted,
-            lines = VerseLines(NEIGHBOUR_LINES, fromEnd),
-        )
+    ) { measurables, limits ->
+        val loose = limits.copy(minWidth = 0, minHeight = 0)
+        val mark = measurables.getOrNull(1)?.measure(loose)
+        val room = if (limits.hasBoundedHeight) (limits.maxHeight - (mark?.height ?: 0)).coerceAtLeast(0) else null
+        val lines = measurables.first().measure(loose.copy(maxHeight = room ?: Constraints.Infinity))
+        // With no room for a line of the verse, nothing of it is drawn: its mark never stands alone.
+        val shown = lines.height > 0
+        layout(limits.maxWidth, if (shown) (mark?.height ?: 0) + lines.height else 0) {
+            if (shown) {
+                mark?.placeRelative(0, 0)
+                lines.placeRelative(0, mark?.height ?: 0)
+            }
+        }
     }
 }
 
@@ -462,13 +476,14 @@ fun FixedAyah(
     note: String? = null,
 ) {
     val colors = AppTheme.colors
+    val said = listOfNotNull(note, verse.spoken).joinToString(META_SEPARATOR)
     Column(
         modifier
             .fillMaxWidth()
             .padding(start = Space.screenGutter, end = Space.screenGutter, bottom = Space.s8)
             .background(colors.surface, RoundedCornerShape(Radius.card))
             .padding(horizontal = Space.s14, vertical = Space.s10)
-            .clearAndSetSemantics { contentDescription = listOfNotNull(note, verse.spoken).joinToString(META_SEPARATOR) },
+            .clearAndSetSemantics { contentDescription = said },
         verticalArrangement = Arrangement.spacedBy(Space.s2),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(Space.s8), verticalAlignment = Alignment.CenterVertically) {

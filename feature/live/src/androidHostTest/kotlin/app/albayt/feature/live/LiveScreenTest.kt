@@ -270,7 +270,10 @@ class LiveScreenTest {
         // The fixed ayah is heard as one thing: why it is this one, where it is, and its own words.
         compose.onNodeWithContentDescription("اختارها القارئ ، ${said(verses[1])}").assert(!pressed)
         // No wheel: one ayah, and nothing of the ayahs around it.
-        listOf(verses[0], verses[2]).forEach { compose.onAllNodes(hasContentDescription(said(it))).assertCountEquals(0) }
+        listOf(
+            verses[0],
+            verses[2],
+        ).forEach { compose.onAllNodes(hasContentDescription(said(it))).assertCountEquals(0) }
         gone("يتبع القارئ")
         see("المحادثة مغلقة الآن")
         see("يفتحها القارئ حين يشاء.")
@@ -290,7 +293,8 @@ class LiveScreenTest {
         live(fixed(null), Phase.Break)
         // Neither reason is said: the ayah is heard by where it is and its words alone.
         compose.onNodeWithContentDescription(said(verses[1])).assertExists()
-        shown = shown.copy(page = LivePage.OnAir(OnAirLive(Phase.Break, LISTENERS, stage, SEATS, false, PlaceShown.None)))
+        val none = OnAirLive(Phase.Break, LISTENERS, stage, SEATS, chatOpen = false, place = PlaceShown.None)
+        shown = shown.copy(page = LivePage.OnAir(none))
         compose.waitForIdle()
         see("لا آية معروضة في هذه الاستراحة.")
     }
@@ -480,7 +484,10 @@ class LiveScreenTest {
         // The recited ayah and the next; the ayah before, the far one and the line of help are dropped.
         compose.onNodeWithContentDescription(said(verses[1])).assertExists()
         compose.onNodeWithContentDescription(said(verses[2])).assertExists()
-        listOf(verses[0], verses[3]).forEach { compose.onAllNodes(hasContentDescription(said(it))).assertCountEquals(0) }
+        listOf(
+            verses[0],
+            verses[3],
+        ).forEach { compose.onAllNodes(hasContentDescription(said(it))).assertCountEquals(0) }
         gone("اسحب لتقرأ ما قبلها وما بعدها ، واضغط آية لتختارها")
     }
 

@@ -84,7 +84,7 @@ tags:
 - extendedWaitUntil:
     visible: "مباشر ، استراحة"
     timeout: 90000
-- assertVisible: "آخر آية تُليت"
+- assertVisible: ".*آخر آية تُليت.*"
 - assertVisible: "فتح القارئ المحادثة"
 - assertVisible: "قراءة المحادثة والكتابة فيها تأتيان في إصدار قادم."
 - assertNotVisible: "يتبع القارئ"
