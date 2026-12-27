@@ -1,0 +1,163 @@
+/**
+ * The other side of a live for a drive with two sides (docs/testing/live.md, layer 5): the reciter, on this Mac, of a
+ * live that a developer's build of the app is in as a listener. Everything between the two is real: the functions and
+ * the rules in the Firebase emulator suite, the voice server of this Mac, and the program that carries out the
+ * service's orders. What he does is asked for over HTTP, so that a hand at the keyboard or a scripted flow can ask it;
+ * and what reaches a listener's ear is measured by a second person of this program's, who only listens.
+ *
+ *   VOICE_PORT=17880 server/try.sh "node --experimental-strip-types ../../tooling/voice-trial/reciter.ts 5556"
+ *
+ * [5556] is the console port of the emulator the app is on, whose microphone is then given a voice
+ * (`emulator-microphone.ts`); with none the phone's own microphone is what is heard. The app beside it:
+ *
+ *   ./gradlew :app:android:installDirectDebug -Palbayt.emulators=layla -Palbayt.voiceServer=ws://10.0.2.2:17880
+ *
+ * He begins at once and recites one tone. Then, on port 17891 (the voice server's and eleven):
+ *
+ *   /break /play /end                      his button, and the end
+ *   /accept /decline                       the first who asks to join
+ *   /mute /down /remove                    the first on the stage beside him
+ *   /state                                 the live, who asks, who is on the stage, and who was heard how long ago
+ *   /sounds?ms=3000                        what reached the listener of everyone but him, a line for each stretch
+ *   /quiet /recite                         his own tone, off and on
+ *   /silence?ms=15000                      the voice server says nothing for so long: a connection that is lost
+ */
+import { execFileSync } from "node:child_process";
+import { createServer } from "node:http";
+import { did, member } from "../../firebase/functions/emulator/world.ts";
+import { EmulatorMicrophone } from "./emulator-microphone.ts";
+import { InLive, type Seen, closed, house } from "./in-live.ts";
+import { PORT, VOICE, identity, now, sleep } from "./world.ts";
+
+const RECITER = 400;
+const emulator = Number(process.argv[2] ?? 0);
+const say = (words: string): void => console.log(`# ${new Date().toTimeString().slice(0, 8)} ${words}`);
+
+const top = await house();
+const plan = { title: "تلاوة المساء", portion: { kind: "Hizb", number: 3 }, day: 20_000, minute: 900, repeat: "Once", days: [] };
+const live = (await did("house", top.token, { ask: "setLive", plan, zone: "UTC", now: true })).live as string;
+const reciter = new InLive(top, live);
+const ear = new InLive(await member(), live);
+let held: Seen = await reciter.ask("Begin");
+await reciter.ask({ ask: "MovePlace", ayah: { surah: 2, ayah: 142 } });
+await ear.ask({ ask: "Enter", way: "Inside" });
+await reciter.hears();
+await reciter.sound.speak(RECITER);
+await ear.hears();
+const microphone = emulator > 0 ? new EmulatorMicrophone(emulator) : null;
+microphone?.speak(true);
+// Each says that it is there, as the app does; and the live is read by it.
+setInterval(() => void reciter.see().then((seen) => (held = seen.view ? seen : held)).catch(() => {}), 1000);
+setInterval(() => void ear.see().catch(() => {}), 5000);
+
+const others = () => held.view.stage.filter((seat) => seat.person !== top.id);
+const nameOf = (person: string): string => identity(person, live);
+const ms = (value: number | undefined): number | null => (value === undefined ? null : Math.round(value));
+
+/** Everyone but the reciter who reached the ear in the last [last] milliseconds: each stretch, by how long ago. */
+function sounds(last: number): string[] {
+  const out: string[] = [];
+  const since = now() - last;
+  for (const [who, heard] of ear.sound.heard) {
+    if (who === reciter.name) continue;
+    let from: number | null = null;
+    let to = 0;
+    for (const { at, loud } of heard.sounds.filter((each) => each.at >= since)) {
+      if (loud <= VOICE) continue;
+      // Between two words of one voice there is a third of a second at most.
+      if (from === null || at - to > 350) {
+        if (from !== null) out.push(`${Math.round(from - now())} to ${Math.round(to - now())}`);
+        from = at;
+      }
+      to = at;
+    }
+    if (from !== null) out.push(`${Math.round(from - now())} to ${Math.round(to - now())}`);
+  }
+  return out;
+}
+
+async function asked(what: string | object): Promise<object> {
+  const pressed = now();
+  held = await reciter.ask(what);
+  return { answeredAfter: ms(now() - pressed), phase: held.view.phase };
+}
+
+/** Play, with everyone who spoke until then listened to for two seconds after. */
+async function play(): Promise<object> {
+  const speakers = others().map((seat) => seat.person);
+  const pressed = now();
+  held = await reciter.ask("Resume");
+  const answered = now();
+  await sleep(2000);
+  const last = speakers.map((person) => ear.sound.lastVoice(nameOf(person))).filter((at) => at !== undefined);
+  const latest = last.length > 0 ? Math.max(...last) : undefined;
+  return {
+    phase: held.view.phase,
+    answeredAfter: ms(answered - pressed),
+    lastHeardAfterThePress: ms(latest === undefined ? undefined : latest - pressed),
+    lastHeardAfterTheAnswer: ms(latest === undefined ? undefined : latest - answered),
+    reciterStillHeard: (reciter.sound !== undefined && (ear.sound.lastHeard(reciter.name, RECITER) ?? 0)) > answered,
+  };
+}
+
+const does: Record<string, (url: URL) => Promise<object>> = {
+  "/state": async () => ({
+    phase: held.view.phase,
+    listeners: held.view.listeners,
+    asks: (held.view.running?.hands ?? []).map((hand) => held.faces[hand.person]?.name ?? hand.person),
+    stage: others().map((seat) => ({
+      name: held.faces[seat.person]?.name ?? null,
+      micOpen: seat.micOpen,
+      heardAgo: ms(now() - (ear.sound.lastVoice(nameOf(seat.person)) ?? Number.NaN)),
+    })),
+  }),
+  "/sounds": async (url) => ({ stretches: sounds(Number(url.searchParams.get("ms") ?? 3000)) }),
+  "/break": () => asked("StartBreak"),
+  "/play": play,
+  "/end": () => asked({ ask: "End", keepChat: false }),
+  "/accept": async () => asked({ ask: "Accept", person: (await first("hands")) }),
+  "/decline": async () => asked({ ask: "Decline", person: (await first("hands")) }),
+  "/mute": async () => asked({ ask: "Mute", person: await first("stage") }),
+  "/down": async () => asked({ ask: "TakeDown", person: await first("stage") }),
+  "/remove": async () => asked({ ask: "Remove", person: await first("stage") }),
+  "/quiet": async () => (reciter.sound.tone(0), {}),
+  "/recite": async () => (reciter.sound.tone(RECITER), {}),
+  "/silence": async (url) => {
+    const server = execFileSync("lsof", ["-nP", "-t", `-iTCP:${PORT}`, "-sTCP:LISTEN"]).toString().trim().split("\n")[0];
+    process.kill(Number(server), "SIGSTOP");
+    await sleep(Number(url.searchParams.get("ms") ?? 15_000));
+    process.kill(Number(server), "SIGCONT");
+    return {};
+  },
+};
+
+/** The first who asks to join, or the first on the stage beside him; waited for, since a press is on its way. */
+async function first(where: "hands" | "stage"): Promise<string> {
+  for (let tries = 0; tries < 50; tries += 1) {
+    const found = where === "stage" ? others()[0]?.person : held.view.running?.hands[0]?.person;
+    if (found !== undefined) return found;
+    await sleep(200);
+  }
+  throw new Error(where === "stage" ? "nobody is on the stage beside him" : "nobody asks to join");
+}
+
+createServer((ask, answer) => {
+  const url = new URL(ask.url ?? "/", "http://this-mac");
+  const act = does[url.pathname];
+  const reply = (status: number, body: object) => answer.writeHead(status, { "Content-Type": "application/json" }).end(`${JSON.stringify(body)}\n`);
+  if (act === undefined) return void reply(404, { does: Object.keys(does) });
+  act(url).then(
+    (body) => {
+      say(`${url.pathname} ${JSON.stringify(body)}`);
+      reply(200, body);
+    },
+    (error: Error) => reply(500, { error: error.message }),
+  );
+}).listen(PORT + 11, "127.0.0.1", () => say(`the live is on air; ask on port ${PORT + 11}`));
+
+for (const signal of ["SIGINT", "SIGTERM"] as const) {
+  process.on(signal, () => {
+    microphone?.close();
+    void closed().finally(() => process.exit(0));
+  });
+}

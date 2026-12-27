@@ -19,7 +19,7 @@ import { readdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { Phone, aRoom, asService, identity, key, makeRoom, now, passFor, people, record, remove, setLeave, sleep, until } from "./world.ts";
+import { PORT, Phone, aRoom, asService, identity, key, makeRoom, now, passFor, people, record, remove, setLeave, sleep, until } from "./world.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DEVICE = "emulator-5554";
@@ -28,7 +28,7 @@ const APP = "app.albayt.core.voice.test";
 const TEST = "app.albayt.core.voice.VoiceOnADeviceTest";
 const APKS = join(HERE, "../../core/voice/build/outputs/apk/androidTest");
 /** This Mac as its emulator sees it. */
-const FROM_PHONE = "ws://10.0.2.2:7880";
+const FROM_PHONE = `ws://10.0.2.2:${PORT}`;
 const RECITER = 400;
 const OWN = 1000;
 

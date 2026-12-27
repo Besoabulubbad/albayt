@@ -11,11 +11,12 @@ import app.albayt.core.live.Phase
 import app.albayt.core.live.Refusal
 import app.albayt.core.testing.SnapshotCase
 import app.albayt.core.testing.SnapshotScreen
+import app.albayt.feature.live.LiveSaid.Pressed
 
 /**
- * The listener's page of a live (design v10 L3a, L3c, L3d, L3h, L5, L6, L6a, L6b, L6d), in every state it has, over
- * a build that has the service and a live on air: no published build shows any of it. Light and dark at 100, 130
- * and 200 %; the states the board draws also at 320 dp, on a phone on its side (Z3) and on a tablet (Z6). The live,
+ * The listener's page of a live (design v10 L3a, L3c, L3d, L3g, L3h, L4c, L5, L6, L6a, L6b, L6d, X2), in every state it
+ * has, over a build that has the service and a live on air: no published build shows any of it. Light and dark at 100,
+ * 130 and 200 %; the states the board draws also at 320 dp, on a phone on its side (Z3) and on a tablet (Z6). The live,
  * its title and its people are made up; the ayahs are the bundled data's, drawn in Digital Khatt; whatever pulses
  * is held still.
  */
@@ -120,6 +121,63 @@ internal val liveSnapshots = listOf(
         Live(onAir(wheel(1)), sound = SoundState.NeedsLocalNetwork, askingNetwork = true)
     },
     SnapshotCase("live_soundNetworkRefused") { Live(onAir(wheel(1)), sound = SoundState.NeedsLocalNetwork) },
+    // L3g: the hand while the live is recited: plain, sent with its line, on its way, off while the phone returns; and
+    // over a full stage, and a request that did not come through.
+    SnapshotCase("live_hand", fullMatrix = true, screen = SnapshotScreen.Page) { Hand(HandIs.Down) },
+    SnapshotCase("live_handSent", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Hand(HandIs.Up, LiveSaid.HandSent(stageFull = false))
+    },
+    SnapshotCase("live_handSentFull") { Hand(HandIs.Up, LiveSaid.HandSent(stageFull = true), Phase.Break) },
+    SnapshotCase("live_handOnItsWay") { Hand(HandIs.OnItsWay) },
+    SnapshotCase("live_handReturning") { Hand(HandIs.Up, returning = true) },
+    SnapshotCase("live_handNotSent", fullMatrix = true) {
+        Hand(HandIs.Down, LiveSaid.NotDone(Pressed.RaiseHand, Problem.of(Cause.Service)))
+    },
+    SnapshotCase("live_handGone") { Hand(HandIs.Down, LiveSaid.HandGone, Phase.Break) },
+    // X2: accepted, and the phone not asked yet.
+    SnapshotCase("live_seatAsks", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Seat(OwnMicrophoneIs.Closed, sheet = SeatSheet.AskMicrophone)
+    },
+    // L4c: on the stage in a break: accepted with the microphone closed; opening; open, silent and with a voice; and
+    // open while somebody else speaks.
+    SnapshotCase("live_seatAccepted", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Seat(OwnMicrophoneIs.Closed, LiveSaid.Accepted)
+    },
+    SnapshotCase("live_seatOpening") { Seat(OwnMicrophoneIs.Opening) },
+    SnapshotCase("live_seatOpen") { Seat(OwnMicrophoneIs.Open) },
+    SnapshotCase("live_seatSpeaks", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Seat(OwnMicrophoneIs.Open, heard = speak(me to 0.8f))
+    },
+    SnapshotCase("live_seatOtherSpeaks") { Seat(OwnMicrophoneIs.Open, heard = speak(seated[0] to 0.8f)) },
+    SnapshotCase("live_seatPeople") { Seat(OwnMicrophoneIs.Open, people = true, heard = speak(me to 0.8f)) },
+    // Refused at the phone's question: once, and for good.
+    SnapshotCase("live_seatRefusedOnce") { Seat(OwnMicrophoneIs.RefusedOnce) },
+    SnapshotCase("live_seatRefused", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Seat(OwnMicrophoneIs.RefusedForGood)
+    },
+    SnapshotCase("live_seatOtherPhone") { Seat(OwnMicrophoneIs.OnAnotherPhone) },
+    // The recitation went on over an open microphone; and the seat while he recites, once that was read.
+    SnapshotCase("live_seatRecitation", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Seat(OwnMicrophoneIs.HeldClosed, LiveSaid.ClosedForRecitation, Phase.Reciting)
+    },
+    SnapshotCase("live_seatHeld") { Seat(OwnMicrophoneIs.HeldClosed, phase = Phase.Reciting) },
+    // What closes a microphone or ends a seat, each in its line.
+    SnapshotCase("live_seatMuted") { Seat(OwnMicrophoneIs.Closed, LiveSaid.Muted) },
+    SnapshotCase("live_seatAway") { Seat(OwnMicrophoneIs.Closed, LiveSaid.ClosedAway) },
+    SnapshotCase("live_seatCall") { Seat(OwnMicrophoneIs.Closed, LiveSaid.ClosedByCall) },
+    SnapshotCase("live_seatCut") { Seat(OwnMicrophoneIs.NoSound, LiveSaid.ClosedByCut) },
+    SnapshotCase("live_seatReturned") { Seat(OwnMicrophoneIs.Closed, LiveSaid.ReturnedClosed) },
+    SnapshotCase("live_seatTakenDown") { Hand(HandIs.Down, LiveSaid.TakenDown, Phase.Break) },
+    SnapshotCase("live_seatGone") { Hand(HandIs.Down, LiveSaid.SeatGone, Phase.Break) },
+    SnapshotCase("live_seatNotOpened", fullMatrix = true) {
+        Seat(OwnMicrophoneIs.Closed, LiveSaid.NotDone(Pressed.OpenMicrophone, Problem.of(Cause.Service)))
+    },
+    // «غادر المنصة», asked once, on its way, and done.
+    SnapshotCase("live_seatLeave", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Seat(OwnMicrophoneIs.Open, sheet = SeatSheet.LeaveStage)
+    },
+    SnapshotCase("live_seatLeaving") { Seat(OwnMicrophoneIs.NoSound, leaving = true) },
+    SnapshotCase("live_seatLeft") { Hand(HandIs.Down, LiveSaid.CameDown, Phase.Break) },
     // L6: entering, with the live's state known from the schedule and without it.
     SnapshotCase("live_entering", fullMatrix = true, screen = SnapshotScreen.Page) {
         Page(LivePage.Entering(Phase.Reciting))
@@ -177,6 +235,12 @@ private fun wheel(index: Int) = LiveSamples.wheel(index)
 /** The nine in a break in which the fourth was let speak, and opened their microphone. */
 private val withOpenMic = nine.mapIndexed { index, person -> if (index == 3) person.copy(micOpen = true) else person }
 
+/** The person holding this phone, on the stage. */
+private val me = OnStage(PersonId("me"), "ليلى", 33, micOpen = true, isReciter = false, isMe = true)
+
+/** The stage they were let onto: the reciter, his microphone open, one more, and themselves. */
+private val seated = listOf(reciter, nine[1], me)
+
 /** The reciter, as loud as [level]. */
 private fun recites(level: Float) = VoicesHeard(levels = mapOf(reciter.id to level))
 
@@ -198,6 +262,37 @@ private fun onAir(
     head: PlaceHead = PlaceHead.ByHand,
 ) = OnAirLive(phase, listeners, stage, seats = 9, chatOpen = chatOpen, place = place, head = head)
 
+/** The foot of somebody who listens, with [hand] as it is, while he recites or in a break. */
+@Composable
+private fun Hand(hand: HandIs, said: LiveSaid? = null, phase: Phase = Phase.Reciting, returning: Boolean = false) =
+    Live(
+        if (phase == Phase.Reciting) onAir(wheel(1)) else onAir(fixed(FixedWhy.Chosen), phase),
+        returning = returning,
+        said = said,
+        sound = SoundState.On(),
+        standing = Standing.Listens(hand),
+    )
+
+/** ... and of somebody on the stage. */
+@Composable
+private fun Seat(
+    microphone: OwnMicrophoneIs,
+    said: LiveSaid? = null,
+    phase: Phase = Phase.Break,
+    sheet: SeatSheet? = null,
+    people: Boolean = false,
+    leaving: Boolean = false,
+    heard: VoicesHeard = VoicesHeard(),
+) = Live(
+    onAir(if (phase == Phase.Reciting) wheel(1) else fixed(FixedWhy.Chosen), phase, stage = seated),
+    people = people,
+    said = said,
+    sound = SoundState.On(maySpeak = true, microphoneOpen = microphone == OwnMicrophoneIs.Open),
+    heard = heard,
+    standing = Standing.Seated(microphone, leaving),
+    seatSheet = sheet,
+)
+
 @Composable
 private fun Live(
     live: OnAirLive,
@@ -207,6 +302,8 @@ private fun Live(
     sound: SoundState = SoundState.NotBuilt,
     askingNetwork: Boolean = false,
     heard: VoicesHeard = VoicesHeard(),
+    standing: Standing = Standing.None,
+    seatSheet: SeatSheet? = null,
 ) = LiveScreen(
     LiveUiState(
         TITLE,
@@ -215,6 +312,8 @@ private fun Live(
         sound = sound,
         askingNetwork = askingNetwork,
         people = people,
+        standing = standing,
+        seatSheet = seatSheet,
         said = said,
     ),
     {},

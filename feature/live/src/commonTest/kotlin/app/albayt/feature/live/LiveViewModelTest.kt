@@ -35,6 +35,8 @@ import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.LiveScript
 import app.albayt.core.realtime.standin.StandInHouse
 import app.albayt.core.realtime.standin.StandInPhone
+import app.albayt.core.testing.FakeNetworkInfo
+import app.albayt.core.testing.FakePhoneCalls
 import app.albayt.core.testing.FakeVoice
 import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
@@ -89,11 +91,12 @@ class LiveViewModelTest {
     ): LiveViewModel {
         val ofPage = VerseFonts { page -> fonts.getOrPut(page) { MutableStateFlow(PageFont.Fallback) } }
         val verses = LiveVerses(quran, ofPage, dispatchers)
-        return LiveViewModel(of, lives, on.schedule, on.session, verses, LiveLeaving(lives, dispatchers), hears, beats)
-            .also {
-                pages.put("live-${opened++}", it)
-                runCurrent()
-            }
+        val leaving = LiveLeaving(lives, dispatchers)
+        val taken = WhatTakesAMicrophone(FakePhoneCalls(), FakeNetworkInfo())
+        return LiveViewModel(of, lives, on.schedule, on.session, verses, leaving, hears, taken, beats).also {
+            pages.put("live-${opened++}", it)
+            runCurrent()
+        }
     }
 
     private val LiveViewModel.onAir: LivePage.OnAir get() = assertIs<LivePage.OnAir>(state.value.page)

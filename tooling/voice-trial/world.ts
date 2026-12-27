@@ -42,7 +42,9 @@ export { identity };
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const KEPT = join(HERE, "../../build/voice-trial");
-export const SOCKET = process.env.VOICE_URL ?? "ws://127.0.0.1:7880";
+/** The voice server of `server.sh`, at the port it was given. */
+export const PORT = Number(process.env.VOICE_PORT ?? 7880);
+export const SOCKET = process.env.VOICE_URL ?? `ws://127.0.0.1:${PORT}`;
 const HTTP = SOCKET.replace(/^ws/, "http");
 
 /** The trial's key, from the build folder. It is never printed: a failure message is cleaned of it. */
@@ -191,7 +193,20 @@ interface Heard {
   /** The first moment, since the listener last cleared its ear. */
   first: Map<number, number>;
   frames: number;
+  /** The last moments of this person's sound, each as loud as it was: for a voice, which has no one pitch. */
+  sounds: { at: number; loud: number }[];
 }
+
+/** How loud a frame is, from 0 to 1: its root mean square. */
+function loudness(samples: Int16Array): number {
+  let squares = 0;
+  for (const sample of samples) squares += (sample / 32768) ** 2;
+  return Math.sqrt(squares / samples.length);
+}
+
+/** Louder than this is a voice; a room, a phone's noise and the codec's comfort noise are far below it. */
+export const VOICE = 0.01;
+const KEPT_FRAMES = 6000; // a minute
 
 export class Phone {
   readonly room = new Room();
@@ -248,12 +263,14 @@ export class Phone {
   }
 
   private async listen(track: RemoteTrack, who: string): Promise<void> {
-    const ear: Heard = this.heard.get(who) ?? { last: new Map(), first: new Map(), frames: 0 };
+    const ear: Heard = this.heard.get(who) ?? { last: new Map(), first: new Map(), frames: 0, sounds: [] };
     this.heard.set(who, ear);
     const stream = new AudioStream(track, RATE, 1);
     for await (const frame of stream) {
       ear.frames += 1;
       const at = now();
+      ear.sounds.push({ at, loud: loudness(frame.data) });
+      if (ear.sounds.length > KEPT_FRAMES) ear.sounds.shift();
       // A pitch is present when it is loud and no other is twice as loud: a tone a little off its pitch (a phone's
       // own clock, a microphone at another rate) spills into its neighbours, far below itself.
       const levels = PITCHES.map((hz) => level(frame.data, hz));
@@ -280,6 +297,16 @@ export class Phone {
   /** The last moment this pitch reached the listener from this person. */
   lastHeard(who: string, hz: number): number | undefined {
     return this.heard.get(who)?.last.get(hz);
+  }
+
+  /** The last moment a voice, whatever its pitch, reached the listener from this person. */
+  lastVoice(who: string): number | undefined {
+    return this.heard.get(who)?.sounds.findLast(({ loud }) => loud > VOICE)?.at;
+  }
+
+  /** The first moment a voice reached the listener from this person after [since]. */
+  firstVoice(who: string, since: number): number | undefined {
+    return this.heard.get(who)?.sounds.find(({ at, loud }) => at >= since && loud > VOICE)?.at;
   }
 
   /** The first moment a pitch reached the listener from this person, since the ear was cleared. */

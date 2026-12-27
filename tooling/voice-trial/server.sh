@@ -3,6 +3,8 @@
 #
 #   tooling/voice-trial/server.sh            for the phones on this Wi-Fi (and the emulator)
 #   tooling/voice-trial/server.sh --alone    for this Mac and its Android emulator: signalling on 127.0.0.1 only
+#   VOICE_PORT=17880 …                       at another port than 7880, with the two after it for the sound, so that a
+#                                            trial never touches a server that runs already
 #
 # It needs `brew install livekit` (the server, 1.14.1 when this was written). It makes the trial's own key on its
 # first run, in the build folder, which git ignores; the key is never printed. Stop it with Ctrl-C.
@@ -29,6 +31,7 @@ if [[ ! -f "$kept/keys.env" ]]; then
 fi
 chmod 600 "$kept/keys.env" "$kept/keys.yaml"
 
+port="${VOICE_PORT:-7880}"
 settings="$kept/settings.yaml"
 if [[ "${1:-}" == "--alone" ]]; then
     # Sound on the loopback interface alone, under two names: 127.0.0.1 for this Mac's own programs, and 10.0.2.2,
@@ -46,8 +49,9 @@ else
     cp "$here/livekit.yaml" "$settings.new"
     bind=()
 fi
-sed "s/THIS_MAC/$address/" "$settings.new" > "$settings" && rm "$settings.new"
-echo "The voice server: ws://$address:7880 (signalling, TCP), sound on UDP 7882, or TCP 7881 when UDP is closed." >&2
+sed -e "s/THIS_MAC/$address/" -e "s/7880/$port/" -e "s/7881/$((port + 1))/" -e "s/7882/$((port + 2))/" \
+    "$settings.new" > "$settings" && rm "$settings.new"
+echo "The voice server: ws://$address:$port (signalling, TCP), sound on UDP $((port + 2)), or TCP $((port + 1)) when UDP is closed." >&2
 
 # An empty environment: the server reads its settings from the file and from nowhere else.
 exec env -i PATH="$PATH" HOME="$HOME" livekit-server \
