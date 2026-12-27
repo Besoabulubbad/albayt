@@ -36,6 +36,7 @@ import app.albayt.core.designsystem.resources.ic_external_link
 import app.albayt.core.designsystem.resources.ic_eye
 import app.albayt.core.designsystem.resources.ic_flag
 import app.albayt.core.designsystem.resources.ic_hand
+import app.albayt.core.designsystem.resources.ic_headphones
 import app.albayt.core.designsystem.resources.ic_info
 import app.albayt.core.designsystem.resources.ic_layers
 import app.albayt.core.designsystem.resources.ic_lightbulb
@@ -142,6 +143,7 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
     Hand(Res.drawable.ic_hand), // ask to join the live (L3a)
     Stop(Res.drawable.ic_square), // stop what is heard of a live (W2d, W2e)
     Listening(Res.drawable.ic_ear), // who listens, and listening (M3, S2)
+    Headset(Res.drawable.ic_headphones), // what a reciter speaks into (S2)
     Send(Res.drawable.ic_send, drawnFor = LayoutDirection.Ltr),
 
     // Moon and place

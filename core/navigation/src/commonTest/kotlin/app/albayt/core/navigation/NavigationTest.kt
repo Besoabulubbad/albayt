@@ -27,7 +27,7 @@ class NavigationTest {
         CollectionKey("0b1e6c9a-6f0e-4d0c-9d0b-6a1c2b3d4e5f"),
         NoteKey(surah = 67, fromAyah = 1, toAyah = 5),
         DhikrKey, RadioKey, RadioSettingsKey, LiveScheduleKey, LivePlanKey(), LivePlanKey("live-1"),
-        LiveKey("live-1"),
+        LiveKey("live-1"), ReciteKey("live-1"),
     )
 
     @Test

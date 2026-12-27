@@ -20,7 +20,9 @@ An icon is bundled while a screen uses it or `design/v10/ICONS.md` lists it. On 
 
 `users` joined on the same day, from the same package and in the same way, for the row «الحسابات والأدوار» of «إدارة البيت» (O2); the same function gave `shield` back byte for byte from that package, which is how the source was checked. With it the bundled set is 55 Lucide icons and the filled `bookmark-check`.
 
-`hand`, `square` and `ear` joined on the same day, from the same package and in the same way, for the live (design v10 L3a, W2d, M3): the hand that asks to join, the square that stops, the ear of who listens. The same function gave `users` back byte for byte from that package, which is how the source was checked. With them the bundled set is 58 Lucide icons and the filled `bookmark-check`.
+`hand`, `square` and `ear` joined on the same day, from the same package and in the same way, for the live (design v10 L3a, W2d, M3): the hand that asks to join, the square that stops, the ear of who listens. The same function gave `users` back byte for byte from that package, which is how the source was checked. With them the bundled set was 58 Lucide icons and the filled `bookmark-check`.
+
+`headphones` joined on 27 December 2026, from the same package (`lucide-static@1.82.0`), for the headset row of a reciter's check before a live (design v10 S2). Its path is the package's own, letter for letter. With it the bundled set is 59 Lucide icons and the filled `bookmark-check`.
 
 ## The profile pictures
 

@@ -56,7 +56,7 @@ ICONS = [
     # «الحسابات والأدوار» (O2): the accounts, and later how many are listening.
     "users",
     # The live (L3a, W2d, M3): the hand that asks to join, the square that stops, the ear of who listens.
-    "hand", "square", "ear",
+    "hand", "square", "ear", "headphones",
 ]
 
 
