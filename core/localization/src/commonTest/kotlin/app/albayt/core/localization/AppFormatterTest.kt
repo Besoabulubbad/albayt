@@ -74,6 +74,7 @@ class AppFormatterTest {
         assertEquals("٤:٤٩ م", ar.clock(16, 49))
         assertEquals("١٢:٠٥ ص", ar.clock(0, 5))
         assertEquals("١٢:٠٠ م", ar.clock(12, 0))
+        assertEquals(listOf("٨:٢٤", "١٢:٠٥"), listOf(ar.hour(20, 24), ar.hour(0, 5)))
         assertEquals("١١:٥٩ م", ar.clock(23, 59))
         assertEquals("9:41 am", en.clock(9, 41))
     }

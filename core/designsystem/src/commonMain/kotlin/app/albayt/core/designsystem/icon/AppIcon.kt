@@ -14,6 +14,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import app.albayt.core.designsystem.resources.Res
 import app.albayt.core.designsystem.resources.ic_arrow_right
+import app.albayt.core.designsystem.resources.ic_ban
 import app.albayt.core.designsystem.resources.ic_bell
 import app.albayt.core.designsystem.resources.ic_book_open
 import app.albayt.core.designsystem.resources.ic_book_open_text
@@ -135,7 +136,8 @@ enum class AppIcon(internal val resource: DrawableResource, internal val drawnFo
 
     // Asking, the chat and its reports (the live, stage 5)
     Ask(Res.drawable.ic_message_circle_question),
-    Reply(Res.drawable.ic_message_circle),
+    Chat(Res.drawable.ic_message_circle), // the chat of a live (S3d, L3i, L4d)
+    Block(Res.drawable.ic_ban), // see no more of a person's messages (L4e)
     Report(Res.drawable.ic_flag),
     MicOpen(Res.drawable.ic_mic), // a person's microphone is open: the mark on their circle (L3c, S5)
     MicClosed(Res.drawable.ic_mic_off), // and closed

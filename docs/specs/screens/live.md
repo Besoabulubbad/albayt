@@ -193,6 +193,32 @@ Built 27 December 2026 (the owner, after the first real live: "for who's in live
 - **Somebody whose connection is lost** is faded, with no ring and no microphone's mark: the reciter while he is away (L6b), in the strip and in «في البث».
 - **A new screen that shows a voice** uses the design system's pieces as they are: `PersonCircle(voice = …)` for a person, `OnAirBars` beside the words, `MicrophoneMark` for the phone's own microphone. It gives each the loudness as `LiveSound.levels` has it and smooths nothing (`core/designsystem/README.md`, "A voice that is seen").
 
+### The chat: its pieces and its presenter
+
+Built 27 December 2026 (version 13 of [the map](../stage-5-map.md), its first part): what every page that shows a chat is made of. No page shows it yet: the reciter's (S3d, S5) and the listener's (L4a, L4b, L3i, L3j, L4e, L6c) come next, each on these. The rules are [live-rules.md](../live-rules.md), "The chat"; nothing of them, of the service or of the seam is changed.
+
+**What is drawn** (`:core:designsystem`; the sizes are the board's `.msg`, `.cmp`, `.sysl`):
+
+- **A message** (`ChatEntry.Message`): the circle of 32, the name, the tag of one who runs the live, the time on twelve hours with no half of the day, the words, and ⋮ at the end, 48 to touch. The words are the person's own, whole, in the app's font: nothing in them is drawn as a verse and no address can be pressed. Words in Latin letters run their own way and begin at the same side. A screen reader hears a message as one, and its ⋮ by its writer's name.
+- **The list** (`ChatList`) does not move under its reader. At its end it follows. Whoever has scrolled up, by a finger or a screen reader, stays at the message they read, whatever comes or is taken away, and a pill over the list's end says how many came since («٣ رسائل جديدة») and goes there. What a person sends takes them to it. The keyboard takes from the list's top, never from the newest message.
+- **The field** (`ChatField`) is 44 high and grows to five lines, three from 150%. It sends by its button, by the phone's own key and by a keyboard's. Under it stand why it does not send now, and from 250 characters the count («٢٨٠ / ٣٠٠»).
+- **In its place** (`ChatFieldGone`): «أوقف المشرف الكتابة لك حتى نهاية البث». **In the list's place** (`ChatNone`): «المحادثة مغلقة الآن», or that nothing was written yet and who reads what is written.
+- **A menu** (`MenuSheet`) may have a title, a second line for each act and a line under all of them (L4e, M6).
+
+**One presenter for every page** (`LiveChat` in `:feature:live`, as `OwnSeat` is for a seat). A page tells it of the live and gives it what is pressed (`ChatIntent`); it answers with all there is to show (`ChatIs`), and `ChatOfTheLive` draws that in the room the page gives it.
+
+- **What is typed is never lost.** In the field it stays through a chat that closes («أغلق القارئ المحادثة»), a connection that is cut, a phone that is turned and a page that is left and come back to in the same live. It is in the phone's memory alone (`ChatMemory`), by person, and goes when the live ends.
+- **What is sent leaves the field at once** and stands in the list, muted, until it has arrived. Messages go one after another, in the order they were written. One that did not arrive says why, with «أعد المحاولة»; it is the same message however often it is tried. While the phone is cut off it waits and goes when the phone is back. One that was on its way when the page was left waits for its person instead. One that reached a closed chat is in the field again.
+- **One paragraph of at most 300 characters,** counted as the rules count them. Typing stops there, and a picture is never cut in half.
+- **Everybody reads what the live still has,** its newest 400 messages, also those who come late; nothing of that is new to them. «فتح القارئ المحادثة» stands where the chat was opened while this phone was there, after what it had read already, and «فُتحت المحادثة» where a moderator opened it while he was away. The reciter's own page has no such line.
+- **What may be done with a message** is what the rules give this person, and nothing else is offered: one's own is taken away; whoever runs the live takes away any, stops its writer and removes them, which is asked once more; anybody else reports it, once, and blocks its writer. The reciter is not blocked, stopped or removed by anyone, and nobody who runs the live is blocked.
+- **A blocked person's messages go from this phone at the press,** and come back if the service did not take it.
+- **Nobody's words are printed:** the types that hold them say how many there are and never what they are.
+
+*Waits for the service:* who runs the live besides the reciter is not sent, so only «قارئ» stands beside a name, and only he cannot be blocked. *Not in it:* a guard against flooding.
+
+**Tests.** `ChatPiecesTest`: the list under a finger, a screen reader and the keyboard, with messages that come and go; the field and its three ways of sending. `LiveChatTest`, over the stand-in with several people: all of the presenter's points above. `ChatOfTheLiveTest`: the words of every state. Pictures: `chatMessages`, `chatFields`, `chatMenu`.
+
 ### The reciter's page (S2, S3, S3b, S4, S7)
 
 Built 27 December 2026 (stage 5, the first whole slice of version 14 of [its map](../stage-5-map.md)), in `:feature:live`, over the seam's `Lives`, the rules' `Begin`, `StartBreak`, `Resume`, `End`, `MovePlace` and `ShowAyah` ([live-rules.md](../live-rules.md)) and the live's sound (above). What was decided where the documents are silent is in [design-requests.md](../../design-requests.md), "Decided, not asked".

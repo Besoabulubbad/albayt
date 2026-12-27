@@ -11,28 +11,22 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.TextFieldValue
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.tokens.Border
 import app.albayt.core.designsystem.tokens.Measure
@@ -62,18 +56,11 @@ fun NameField(
     onDone: () -> Unit = {},
     focusRequester: FocusRequester? = null,
 ) {
-    IsWrittenOn()
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(Radius.pill)
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val field = focusRequester ?: remember { FocusRequester() }
-    // As a field of plain words keeps its caret, with one difference: a name that is there when the field first
-    // shows has the caret after it, so typing goes on from its end and not from its start.
-    var held by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
-    val shown = held.copy(text = value)
-    SideEffect { if (shown.selection != held.selection || shown.composition != held.composition) held = shown }
-    var last by remember(value) { mutableStateOf(value) }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s6)) {
         Box(
             modifier = Modifier
@@ -88,20 +75,13 @@ fun NameField(
             contentAlignment = Alignment.CenterStart,
         ) {
             if (value.isEmpty()) BasicText(placeholder, style = AppTheme.text.field.copy(color = colors.textMuted))
-            BasicTextField(
-                value = shown,
-                onValueChange = { typed ->
-                    held = typed
-                    val changed = last != typed.text
-                    last = typed.text
-                    if (changed) onValueChange(typed.text)
-                },
-                singleLine = true,
-                textStyle = AppTheme.text.field.copy(color = colors.text),
-                cursorBrush = SolidColor(colors.accentInk),
-                interactionSource = interaction,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { onDone() }),
+            WrittenWords(
+                value = value,
+                onValueChange = onValueChange,
+                interaction = interaction,
+                keyboard = KeyboardOptions(imeAction = ImeAction.Done),
+                onKey = KeyboardActions(onDone = { onDone() }),
+                maxLines = 1,
                 modifier = Modifier
                     .fillMaxWidth()
                     .focusRequester(field)

@@ -1,0 +1,142 @@
+package app.albayt.feature.live
+
+import app.albayt.core.common.Problem
+import app.albayt.core.live.LiveNumbers
+import app.albayt.core.live.MessageId
+import app.albayt.core.live.Moment
+import app.albayt.core.live.PersonId
+import app.albayt.core.live.Reported
+
+/**
+ * The chat of a live as the person of this phone has it (design v10 L4a, L3j, S3d, S5; docs/specs/screens/live.md, "The
+ * chat"). [LiveChat] makes it, and every page that shows a chat shows this.
+ *
+ * - [isOpen]: it is on: what was said is read, and more is written.
+ * - [lines]: what is read, the oldest first. What they sent and has not arrived stands last.
+ * - [draft]: what they have typed and not sent, [typed] characters of the [longest] a message may be; a page counts
+ *   aloud from [countedFrom].
+ * - [writing]: how they stand with writing.
+ * - [unread]: how many messages of others came since they last had the chat in sight.
+ * - [menu]: the message whose ⋮ is open.
+ *
+ * Neither this nor a message prints what was written: people's words are in no log and in no report of a fault.
+ */
+data class ChatIs(
+    val isOpen: Boolean = false,
+    val lines: List<ChatLine> = emptyList(),
+    val draft: String = "",
+    val typed: Int = 0,
+    val longest: Int = LiveNumbers().messageLength,
+    val countedFrom: Int = LiveNumbers().messageCounterFrom,
+    val writing: Writing = Writing.Closed,
+    val unread: Int = 0,
+    val menu: ChatMenu? = null,
+) {
+    override fun toString() = "ChatIs(open $isOpen, ${lines.size} lines, $typed typed, $writing, $unread new)"
+}
+
+/** How a person stands with writing in a chat. */
+enum class Writing {
+    Open,
+
+    /** The chat is off, and they had typed nothing. */
+    Closed,
+
+    /** The chat was closed while they wrote: what they typed stays in the field, and cannot be sent now. */
+    ClosedOnWords,
+
+    /** «أوقف المشرف الكتابة لك حتى نهاية البث» (L6c). */
+    Stopped,
+
+    /** A visitor reads, and writes once they have signed in (A4). */
+    NeedsAccount,
+}
+
+/** What stands in the list of a chat. */
+sealed interface ChatLine {
+    /** The chat was opened for the [nth] time, by the reciter or, while he was away, by a moderator. */
+    data class Opened(val nth: Int, val byTheReciter: Boolean) : ChatLine
+
+    /** A message: the person's words as they typed them. [mine]: this person's own. [reported]: by this person. */
+    data class Message(
+        val id: MessageId,
+        val by: Writer,
+        val text: String,
+        val at: Moment,
+        val mine: Boolean = false,
+        val reported: Boolean = false,
+        val sending: Sending = Sending.Arrived,
+    ) : ChatLine {
+        override fun toString() = "Message(${id.value}, by ${by.id.value}, $sending)"
+    }
+}
+
+/** Who wrote a message: the name they chose (null for none), their picture, and what they are in this live. */
+data class Writer(val id: PersonId, val name: String?, val picture: Int?, val part: LivePart? = null)
+
+/** What a person does in a live besides listening: he recites it, or they run it. Nothing more is told of a role. */
+enum class LivePart { Reciter, Moderator }
+
+/** Where a message of this person's is. */
+sealed interface Sending {
+    data object Arrived : Sending
+    data object OnItsWay : Sending
+
+    /** It did not arrive. [why] is null where the live would not take it; [mayAgain]: it can be tried once more. */
+    data class NotSent(val why: Problem?, val mayAgain: Boolean) : Sending
+}
+
+/** What may be done with a message, or with who wrote it, from its ⋮ (L4e, M6). */
+enum class ChatAct {
+    Delete,
+
+    /** Nothing more of theirs in this live. For whoever runs it. */
+    StopWriting,
+
+    /** Out of this live, with no way back into it. For whoever runs it; it is asked once more. */
+    Remove,
+
+    /** «بلّغ»: one press, and it can be taken back for five seconds. */
+    Report,
+
+    /** «احجب»: none of their messages is shown to this person, in this live and later ones. */
+    Block,
+}
+
+/** The open ⋮ of [message], with what this person may do. [removing]: removing them was pressed, and is asked again. */
+data class ChatMenu(val message: ChatLine.Message, val acts: List<ChatAct>, val removing: Boolean = false)
+
+/** What a page that shows a chat asks of it. */
+sealed interface ChatIntent {
+    data class Typed(val text: String) : ChatIntent
+    data object Send : ChatIntent
+
+    /** A message that did not arrive is tried once more. */
+    data class Again(val id: MessageId) : ChatIntent
+    data class OpenMenu(val id: MessageId) : ChatIntent
+    data object CloseMenu : ChatIntent
+
+    /** Something is done with the message whose menu is open. */
+    data class Do(val act: ChatAct) : ChatIntent
+
+    /** The reciter's switch, and a moderator's while he is away. */
+    data class Turn(val open: Boolean) : ChatIntent
+
+    /** The chat came in sight, or left it: what was in sight is read. */
+    data class InSight(val now: Boolean) : ChatIntent
+
+    /** A visitor pressed the field. */
+    data object SignIn : ChatIntent
+}
+
+/** What a page says once of its chat, in the one line it has for that. */
+sealed interface ChatSaid {
+    /** Something asked did not come through; [problem] is null where the live would not do it. */
+    data class NotDone(val problem: Problem?) : ChatSaid
+
+    /** «وصل بلاغك للمشرفين», with «تراجع» for as long as the rules let it be taken back. */
+    data class ReportSent(val about: Reported) : ChatSaid
+
+    /** [act] was done to [writer], and nothing else on the page shows it. */
+    data class Done(val act: ChatAct, val writer: Writer) : ChatSaid
+}
