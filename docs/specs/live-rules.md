@@ -142,13 +142,15 @@ The first that applies is the answer.
 | Ten minutes before a scheduled live's hour | It is about to begin, and those who asked are reminded |
 | An hour after the hour of a live nobody began | It ends as not begun (**proposed**). Those who were told it is about to begin are told that it is not so (**proposed**) |
 | A live that is about to begin is cancelled, or moved to an hour that is not near | Those who were told it is about to begin are told that it is not so. Moved, they are reminded again ten minutes before its new hour; one that stays near is told of once |
-| A phone's connection drops | Its microphone closes at once. Its person stays in the live, and counted, for thirty seconds (the time the phone keeps trying; **proposed**, point 34); then the phone is out, with its seat and its hand |
+| A phone's connection drops | Its microphone closes at once. Its person stays in the live, and counted, for thirty seconds (the time the phone keeps trying; **proposed**, point 34); then the phone is out, with its seat and its hand. *When it dropped* is below |
 | The reciter is in the live from no phone for ten seconds | استراحة, the reciter away. Everyone is told. Nobody else can become the reciter |
 | The reciter returns | Within the ten seconds, nothing happened. Later: «عاد القارئ», and a break until he presses play |
 | The reciter is away and a moderator is in the live | It stays open, with no limit |
 | The reciter is away and no moderator is in it | It ends ten minutes after he dropped, or after the last moderator left if that was later, however many listen ([Ruled](#ruled), 3) |
 | Two hours after a live that kept its chat | The chat's text and its reports are gone |
 | A live that repeats ends, or is not begun | The service is told its next time: the next day of the repeat, the same minute of the reciter's own day, and the hizb after the last one recited (the same portion, when nothing was recited) |
+
+**When a phone dropped** (engineering's, 27 December 2026). Nobody sees a cut begin: the service knows only when it last heard a phone, and a cut may have begun at any moment after that. So the thirty seconds and the ten are counted from when the phone was next due to be heard, which is thirty seconds after its last word for a listener's and three for the reciter's ([realtime.md](realtime.md), "What it costs, and how late"). Nobody then loses a hand, a seat or a live to a cut shorter than the rules promise, and somebody who is really gone is counted a little longer. The ten minutes go with it: a live nobody attends ends ten minutes and three seconds after its reciter's last word.
 
 **Who is a listener** (**proposed**; the map's point 34 found no definition): every person in the live other than its reciter, inside or from the card, signed in or not, on the stage or not, each counted once whatever the number of their phones.
 
