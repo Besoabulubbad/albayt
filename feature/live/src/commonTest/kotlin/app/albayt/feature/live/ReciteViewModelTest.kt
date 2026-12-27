@@ -898,7 +898,7 @@ class ReciteViewModelTest {
     @Test
     fun a_longer_cut_finds_the_live_in_a_break_that_waits_for_his_play() = runAppTest { dispatchers ->
         val page = reciting(dispatchers)
-        moderator()
+        // With nobody to attend it and nobody listening, it waits for him all the same.
         phone.dropConnection()
         runCurrent()
         house.pass(20.seconds)
@@ -916,9 +916,9 @@ class ReciteViewModelTest {
     @Test
     fun a_live_that_ended_while_he_was_away_is_found_ended_when_he_tries_to_return() = runAppTest { dispatchers ->
         val page = reciting(dispatchers)
-        // Nobody attends it and fewer than three listen: it ends by itself as soon as he is away.
+        // Nobody attends it: it waited its ten minutes for him, and ended.
         phone.dropConnection()
-        house.pass(20.seconds)
+        house.pass(11.minutes)
         runCurrent()
         assertEquals(RecitePage.Lost(Tried(Problem.of(Cause.Lost))), page.now, "all a phone with no connection knows")
         assertEquals(SoundState.Off, sound.state.value, "and nothing of its sound is kept")
