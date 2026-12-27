@@ -10,6 +10,8 @@ import app.albayt.core.navigation.LiveScheduleKey
 import app.albayt.core.navigation.Navigator
 import app.albayt.core.navigation.RadioKey
 import app.albayt.core.navigation.RadioSettingsKey
+import app.albayt.core.realtime.Voice
+import app.albayt.core.realtime.canBeHeard
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
 import org.koin.core.module.dsl.viewModelOf
@@ -33,7 +35,9 @@ fun EntryProviderScope<NavKey>.dhikrEntries(navigator: Navigator) {
 val dhikrModule: Module = module {
     viewModelOf(::DhikrViewModel)
     // Given the screen whose dead ends it counts: ذِكر, or the page of every live.
-    viewModel { (screen: ScreenName) -> ScheduleViewModel(get(), get(), get(), get(), get(), get(), screen) }
+    viewModel { (screen: ScreenName) ->
+        ScheduleViewModel(get(), get(), get(), get(), get(), get(), screen, heard = get<Voice>().canBeHeard)
+    }
     // Given the live whose page it is, or none for a new one.
     viewModel { (live: String) ->
         LivePlanViewModel(

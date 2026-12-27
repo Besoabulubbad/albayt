@@ -124,11 +124,14 @@ sealed interface ScheduleSaid {
  * - [said]: the one line over the page.
  * - [viewer]: who looks, which decides whether «ذكّرني» is offered and whether the reciter's line stands (S0).
  * - [told]: whether a reminder reaches this phone.
+ * - [heard]: whether this build, on this phone, has a sound for a live. Where it has none the card of a live on air
+ *   says that listening comes later.
  */
 data class ScheduleUiState(
     val part: LivePart = LivePart.NotHere,
     val viewer: Viewer = Viewer(signedIn = true),
     val told: Told = Told.Arrives,
+    val heard: Boolean = false,
     val asking: LiveId? = null,
     val busy: Set<LiveId> = emptySet(),
     val refreshing: Boolean = false,

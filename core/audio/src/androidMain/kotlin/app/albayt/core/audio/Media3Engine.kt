@@ -76,6 +76,9 @@ internal class Media3Engine(private val context: Context) : AudioEngine {
             )
             .build()
         val player = controller()
+        // A play pressed outside the app while the player was empty left the wish to play behind it. It was not this
+        // file's: the file starts when it is asked to, at the place it is brought to first.
+        if (player.mediaItemCount == 0) player.pause()
         player.setMediaItem(item)
         player.prepare()
         // A seek sent while the file is still opening is lost (the files begin with a large cover image): wait until
@@ -99,7 +102,7 @@ internal class Media3Engine(private val context: Context) : AudioEngine {
 
     override suspend fun position(): EnginePosition = onMain { controller().enginePosition() }
 
-    override suspend fun stop() = onMain { controller?.stop() ?: Unit }
+    override suspend fun stop() = onMain { controller?.empty() ?: Unit }
 
     private suspend fun <T> onMain(block: suspend () -> T): T = withContext(Dispatchers.Main) { block() }
 
@@ -123,6 +126,16 @@ internal fun Player.enginePosition() = EnginePosition(
     // An error leaves Media3 idle, with the error to be read until a file is prepared again.
     failed = playerError != null,
 )
+
+/**
+ * Stops and holds nothing any more. Media3's `stop` alone keeps the file it had, and a headset's button, or any
+ * "play" from outside the app, prepares it and plays it on: a recitation nobody follows, over the live or the radio
+ * that took its place (seen on the emulator with a live, 27 December 2026). An empty player has nothing to play.
+ */
+internal fun Player.empty() {
+    stop()
+    clearMediaItems()
+}
 
 internal actual val audioEngineModule: Module = module {
     single<AudioEngine> { Media3Engine(get()) }

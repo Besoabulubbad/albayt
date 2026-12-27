@@ -21,7 +21,7 @@
 **Three things the trial found that nobody had asked:**
 
 1. **The service must be able to call the voice server.** Giving and taking the microphone, a mute, a removal and making a room are all asks of the server's own API by whoever holds its key. That is the function. A function in Google's cloud cannot reach a Mac on a home Wi-Fi. So before the first live with the real service, the Mac's server needs an address the function can reach, over TLS. A listener outside the owner's house needs the same. It is the one thing in the way that this trial did not try.
-2. **A phone on the same Wi-Fi as the Mac is asked a second question by Android 16 and later**, before the microphone's: leave to reach devices on the local network. Without it the app's packets to the Mac are dropped with no word of why. A server with a public address needs none of it.
+2. **A phone on the same Wi-Fi as the Mac is asked a second question by Android 17 and later** (*corrected 27 December 2026; this page said 16*), before the microphone's: leave to reach devices on the local network. Without it the app's packets to the Mac are dropped with no word of why. A server with a public address needs none of it.
 3. **Left alone, LiveKit's server tells every phone to ask Twilio's and Google's servers for its own address.** It is switched off in the settings, and a test reads what a joining phone is told.
 
 ## What was built
@@ -160,7 +160,7 @@ LiveKit records through a program of its own, Egress, and brings sound in from o
 |---|---|
 | Size, in a build shrunk as a release is, for one kind of processor (`assembleMeasure`) | 15.0 MB for the whole trial app: 14.1 MB of native code (WebRTC 12.3 MB, LiveKit's own 1.6 MB, a loader 0.2 MB), which an APK stores as it is, and 1.7 MB of other code, Kotlin's and AndroidX's included, which the app already has. Compressed for a download, the native code is 6.7 MB |
 | Permissions it brings | The network (the app has it), the microphone, `MODIFY_AUDIO_SETTINGS`, Bluetooth on Android 11 and older (for a headset), a foreground service, **and the camera and screen sharing with a service for it, which the trial app's manifest removes** |
-| Permissions the app adds for it | The foreground service's two kinds (below), leave to notify, and, only for a server on the same Wi-Fi, Android 16's `ACCESS_LOCAL_NETWORK` |
+| Permissions the app adds for it | The foreground service's two kinds (below), leave to notify, and, only for a server on the same Wi-Fi, Android 17's `ACCESS_LOCAL_NETWORK` |
 | A place to fetch from | One library it names (`audioswitch`, its maker's copy of Twilio's) is published on JitPack alone. The build asks JitPack for that one group and nothing else |
 | Its lowest Android | 5.0; the app's is 8.0 |
 
@@ -236,7 +236,7 @@ What you need: this Mac, your Android phone with its cable, a headset, and both 
 |---|---|---|
 | 1 | On the Mac, in the project's folder, run `tooling/voice-trial/server.sh`. If macOS asks whether "livekit-server" may accept incoming connections, press **Allow** (it was allowed on 26 December, so it may not ask) | The server starts with one command, and the Mac lets the Wi-Fi in |
 | 2 | Plug the phone in. Engineering installs the trial app, "Voice trial", from this branch. It is not البيت and does not touch it | A real phone can carry the library |
-| 3 | Open it as a listener. The phone asks to send notifications, and, on Android 16 or later, to find devices on your local network: **Allow** both | What a person on the Mac's own Wi-Fi is asked |
+| 3 | Open it as a listener. The phone asks to send notifications, and, on Android 17 or later, to find devices on your local network: **Allow** both | What a person on the Mac's own Wi-Fi is asked |
 | 4 | Put the headset on. The Mac plays the reciter's part: a steady tone. Say whether you hear it, and whether it is clean | One voice reaches a real phone over the Wi-Fi: question 1's missing half |
 | 5 | Engineering writes down the seconds from your tap to the first sound, five times | Joining under three seconds, on a phone |
 | 6 | Press the phone's side button, wait two minutes, then put the app away and open another | The sound goes on with the screen off, and what the notification looks like |
@@ -346,7 +346,26 @@ The store's build (`play`) is 10,052,369 bytes and holds nothing of the voice, w
 - **Or 32-bit phones go without a live:** carrying `arm64-v8a` alone keeps the app at about 16 MB more, and a phone that runs only 32-bit code, which Android 8 and later still allow, would be told the voice is not there.
 - **The owner agreed to the first, one file for each kind of processor** (27 December 2026, [ADR 0058](../adr/0058-the-voice-server-and-its-library.md)). It is built before any published version carries the library. What is built carries both kinds, in a build given a voice server.
 
-**Not done here:** the sound going on with the screen off through the module's own service (it has no screen to leave; the trial app's showed it, and the owner's ear has not yet confirmed the mended kinds); any real phone; the iPhone.
+**Not done here:** the sound going on with the screen off through the module's own service (done the next day, below; the owner's ear has not yet confirmed the mended kinds); any real phone; the iPhone.
+
+## A live heard in the app, 27 December 2026
+
+The live's page of the real app ([screens/live.md](../specs/screens/live.md), "The sound of a live") with the voice server of this Mac: a developer's build with the stand-in for the service (`-Palbayt.standIn=true -Palbayt.voiceServer=ws://10.0.2.2:7880`), its passes from `tooling/voice-trial/hear.ts`, which stands a reciter in the room who sends a steady 400 Hz. One emulator, Android 13, started without a window and without sound, so nobody heard it: "heard" here is the phone's own mixer (`dumpsys media.audio_flinger`), which writes the power of what it plays twenty times a second. That the pitch is the reciter's was measured in the module's own trial above, and not again here.
+
+| What | Result |
+|---|---|
+| From ذِكر's card, «انضم للبث» | The page opened, the room was joined within four seconds of the press, and the mixer played one steady tone (-46.0 dB, within 0.1) |
+| The screen off for a minute | At its end the phone asleep, the service in the foreground, the track playing, and the mixer's last twenty seconds the same tone with no gap; the server had one listener throughout |
+| Another app in front | The same; the notice said «تستمع الآن» |
+| Notifications refused at the phone's question | The question came once the live was heard; refused, the tone went on, with the screen off for half a minute too |
+| Back | The room was left within two seconds; no service, no track |
+| The live over the radio | The radio's player emptied, one track, the live's |
+| A headset's "play" in the live | **Before the fix two sounds at once:** Media3 prepared the file it still held and played it beside the live. The player is now emptied for real when it gives way, and the same press plays nothing |
+| A call | While it rang the phone silenced the live by itself, and gave it back when the call ended. An answered call was not shown: the emulator did not take the answer |
+| The voice server cut off, with no goodbye | «جارٍ وصل الصوت» 15 s after it, «تعذّر وصل الصوت» with «أعد المحاولة» 57 s after it; pressed with no server, said again as a service that does not answer; pressed once the server was back, heard again |
+| The live's end with the page open | «انتهى البث», and no service and no track |
+
+*Not shown:* a real phone, a real voice and a real Wi-Fi; Android 17's question about the local network on a phone that asks it (the module joined on Android 17 with the leave given, above); a headset pulled; a call answered.
 
 ## The service's orders, 27 December 2026
 

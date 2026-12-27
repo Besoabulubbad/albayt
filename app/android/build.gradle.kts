@@ -125,6 +125,13 @@ androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
         val standIn = providers.gradleProperty("albayt.standIn").orElse("")
         variant.resValues.put(variant.makeResValueKey("string", "stand_in"), standIn.map { ResValue(it) })
+        // Where the stand-in's live gets a pass a real voice server takes: the program beside the voice server on the
+        // Mac (tooling/voice-trial/hear.ts). Nothing for a build with no voice server, or one outside the house.
+        val passes = voiceServer.map { address ->
+            val host = Regex("""ws://(\[[^]]+]|[^:/]+).*""").matchEntire(address)?.groupValues?.get(1)
+            host?.let { "http://$it:7890" }.orEmpty()
+        }
+        variant.resValues.put(variant.makeResValueKey("string", "stand_in_passes"), passes.map { ResValue(it) })
     }
     onVariants(selector().withFlavor("distribution" to "direct")) { variant ->
         // Where the handed-out app asks for its next version (ADR 0041). Only a release asks by itself: a
@@ -178,6 +185,7 @@ dependencies {
     implementation(project(":core:common")) // the notifications' look
     implementation(project(":core:firebase")) // keeps words out of crash reports, from the first moment
     "debugImplementation"(project(":core:realtime")) // a developer's build can bind the stand-in for the service
+    "debugImplementation"(libs.kotlinx.coroutines.core) // the developer's door asks for its pass off the main thread
     "directImplementation"(project(":core:update")) // only the handed-out app updates itself (ADR 0010)
     // The word that a version was published (ADR 0049): only the app that updates itself listens for it.
     "directImplementation"(platform(libs.firebase.bom))

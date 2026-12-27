@@ -21,6 +21,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -138,7 +139,7 @@ class LiveScreenTest {
         verses.forEach { compose.onNodeWithContentDescription(said(it)).assertExists() }
         gone("القارئ هنا")
         gone("تتصفّح")
-        // The sound is not in this version, and the page says so in one line.
+        // A build with no voice of a live says so in one line, and not by itself.
         see("الاستماع يأتي في الإصدار القادم ، وهذه الصفحة تتابع موضع التلاوة.")
         compose.onAllNodes(saidByItself).assertCountEquals(0)
     }
@@ -377,6 +378,93 @@ class LiveScreenTest {
         gone("أثناء التلاوة يُسمع القارئ وحده.")
     }
 
+    // ---- The sound of the live
+
+    /** The page with [sound], in place of what it said before. */
+    private fun sounds(sound: SoundState, state: LiveUiState = shown) {
+        shown = state.copy(sound = sound)
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun a_live_that_is_heard_or_was_never_asked_for_says_nothing_of_its_sound() {
+        live(wheel(1), state = LiveUiState(sound = SoundState.On()))
+        listOf(
+            SoundState.On(),
+            SoundState.On(maySpeak = true, microphoneOpen = true),
+            SoundState.Off,
+        ).forEach { quiet ->
+            sounds(quiet)
+            listOf(NOT_BUILT, JOINING, REFUSED, RETRY, LISTEN).forEach(::gone)
+            assertEquals(0, compose.onAllNodes(hasText("الصوت", substring = true)).fetchSemanticsNodes().size)
+        }
+    }
+
+    @Test
+    fun a_sound_on_its_way_or_on_its_way_back_says_that_it_is_being_joined() {
+        live(wheel(1), state = LiveUiState(sound = SoundState.Joining))
+        see(JOINING)
+        gone(RETRY)
+        compose.onAllNodes(saidByItself).assertCountEquals(0)
+        sounds(SoundState.On(returning = true))
+        see(JOINING)
+        gone(NOT_BUILT)
+    }
+
+    @Test
+    fun a_sound_that_is_not_heard_says_why_by_itself_with_the_one_thing_to_do() {
+        live(wheel(1), state = LiveUiState(sound = SoundState.On()))
+        listOf(
+            Triple(SoundState.Failed(Cause.Offline), "تعذّر وصل الصوت ، لا اتصال الآن.", RETRY),
+            Triple(SoundState.Failed(Cause.Lost), "تعذّر وصل الصوت ، لا اتصال الآن.", RETRY),
+            Triple(SoundState.Failed(Cause.Service), "تعذّر وصل الصوت ، الخدمة لا تستجيب الآن ، حاول بعد قليل.", RETRY),
+            Triple(SoundState.Failed(Cause.Gone), "تعذّر وصل الصوت ، لم يعد هذا موجودًا.", RETRY),
+            Triple(SoundState.Stopped(SoundStop.OtherSound), "توقّف صوت البث لأن صوتًا آخر بدأ.", LISTEN),
+            Triple(SoundState.Stopped(SoundStop.OtherPhone), "يُسمع هذا البث من هاتف آخر لك.", LISTEN),
+            Triple(SoundState.Stopped(SoundStop.RoomClosed), "توقّف صوت البث.", RETRY),
+        ).forEach { (sound, words, act) ->
+            sounds(sound)
+            compose.onNode(hasText(words) and saidByItself).assertExists("$sound")
+            asked.clear()
+            compose.onNode(hasText(act) and button).performClick()
+            assertEquals(listOf<LiveIntent>(LiveIntent.HearAgain), asked, "$sound")
+            // The live itself goes on: the wheel is there all the while.
+            see("يتبع القارئ")
+        }
+    }
+
+    @Test
+    fun while_the_phone_is_trying_to_return_only_that_is_said() {
+        live(wheel(1), returning = true, state = LiveUiState(sound = SoundState.On(returning = true)))
+        listOf(SoundState.On(returning = true), SoundState.Joining, SoundState.Failed(Cause.Lost)).forEach { sound ->
+            sounds(sound)
+            see("انقطع الاتصال ، نعيد المحاولة.")
+            gone(JOINING)
+            gone(RETRY)
+        }
+        // A build with no voice says what it said before.
+        sounds(SoundState.NotBuilt)
+        see(NOT_BUILT)
+    }
+
+    @Test
+    fun the_leave_for_the_phones_network_is_asked_with_its_reason_and_its_refusal_has_a_way_on() {
+        live(wheel(1), state = LiveUiState(sound = SoundState.NeedsLocalNetwork, askingNetwork = true))
+        see("ليصلك صوت البث")
+        see("صوت البث يأتي من جهاز على شبكة Wi-Fi هذه ، ويحتاج هاتفك إذنك ليصل إليه.")
+        compose.onNode(hasText("ليس الآن") and button).performClick()
+        assertEquals(listOf<LiveIntent>(LiveIntent.NotNow), asked)
+        compose.onAllNodes(hasText("اسمح") and button).onLast().performClick()
+        assertEquals(LiveIntent.AllowNetwork(orSettings = false), asked.last())
+
+        // Refused, or put off: the sheet is gone and the foot says what is needed.
+        sounds(SoundState.NeedsLocalNetwork, shown.copy(askingNetwork = false))
+        gone("ليصلك صوت البث")
+        compose.onNode(hasText(REFUSED) and saidByItself).assertExists()
+        compose.onNode(hasText("اسمح") and button).performClick()
+        assertEquals(LiveIntent.AllowNetwork(orSettings = true), asked.last())
+    }
+
     // ---- Entering (L6), and not entered
 
     @Test
@@ -504,6 +592,13 @@ class LiveScreenTest {
         listOf("يتبع القارئ", "الاستماع يأتي في الإصدار القادم ، وهذه الصفحة تتابع موضع التلاوة.").forEach { words ->
             inside(compose.onNodeWithText(words).performScrollTo().getBoundsInRoot().rect(), words)
         }
+        // A sound that failed twice has the longest words, and its button is reached and pressed.
+        shown = shown.copy(sound = SoundState.Failed(Cause.Unexpected), soundAgain = true)
+        compose.waitForIdle()
+        val again = "تعذّر وصل الصوت ، حدث خلل لم نتوقعه. إن تكرّر ، أغلق البيت وافتحه من جديد."
+        inside(compose.onNodeWithText(again).performScrollTo().getBoundsInRoot().rect(), again)
+        compose.onNode(hasText(RETRY) and button).performScrollTo().performClick()
+        assertEquals(LiveIntent.HearAgain, asked.last())
     }
 
     @Test
@@ -528,6 +623,11 @@ class LiveScreenTest {
 
     private companion object {
         const val TITLE = "تلاوة المساء"
+        const val RETRY = "أعد المحاولة"
+        const val LISTEN = "استمع"
+        const val JOINING = "جارٍ وصل الصوت"
+        const val NOT_BUILT = "الاستماع يأتي في الإصدار القادم ، وهذه الصفحة تتابع موضع التلاوة."
+        const val REFUSED = "لا يصل صوت البث إلا بإذن «الأجهزة المجاورة» في هاتفك."
         const val LISTENERS = 1420
         const val SEATS = 9
         const val LARGEST = 2f

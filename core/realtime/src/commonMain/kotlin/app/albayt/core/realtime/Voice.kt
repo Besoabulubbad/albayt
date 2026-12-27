@@ -77,7 +77,7 @@ enum class JoinRefusal {
 
     /**
      * The voice server is on the phone's own network (the house's Wi-Fi, ADR 0059), and the person has not let the
-     * app reach devices there: Android 16 and later ask. Nothing was sent. A screen asks, saying why in one line,
+     * app reach devices there: Android 17 and later ask. Nothing was sent. A screen asks, saying why in one line,
      * and joins again.
      */
     LocalNetworkNotAllowed,
@@ -133,6 +133,12 @@ object NoVoice : Voice {
     override suspend fun closeMicrophone() = Unit
     override suspend fun leave() = Unit
 }
+
+/**
+ * Whether a live can be heard on this phone: there is a voice behind the seam, and not [NoVoice]. It is what a page
+ * asks before it says that listening comes later.
+ */
+val Voice.canBeHeard: Boolean get() = this !== NoVoice
 
 /**
  * Whether this build holds a voice library behind [Voice] (ADR 0058). It is what «مصادر النص والصوت» reads: the

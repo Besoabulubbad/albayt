@@ -5,47 +5,121 @@ import app.albayt.core.live.LiveId
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 
-/** The sound of a live on this phone, as the listener's page needs to know it. */
+/** The sound of a live on this phone, as a live's pages need to know it. */
 sealed interface SoundState {
     /** This build has no sound for a live: the page says so in one line, and is whole without it. */
     data object NotBuilt : SoundState
 
-    /** There is a sound, and this phone is not in it. */
+    /**
+     * There is a sound, and this phone is not in it: nobody asked for it, it was left, or the rules gave no pass
+     * for a reason the live's own state says (the live is over, the person was removed).
+     */
     data object Off : SoundState
 
     /** The sound is being joined. */
     data object Joining : SoundState
 
-    /** The live is heard. */
-    data object On : SoundState
+    /**
+     * The live is heard.
+     *
+     * - [maySpeak]: the voice server lets this phone send its microphone now. The service gives and takes it; the
+     *   app only shows it. Taken, an open microphone closes by itself.
+     * - [microphoneOpen]: this phone's microphone is open and sent. Never true without [maySpeak].
+     * - [returning]: the connection to the voice server dropped and the phone tries again by itself. Nothing is
+     *   heard or sent until it is back; the two above are as they last were.
+     */
+    data class On(
+        val maySpeak: Boolean = false,
+        val microphoneOpen: Boolean = false,
+        val returning: Boolean = false,
+    ) : SoundState
+
+    /**
+     * The voice server is on the phone's own network, and the person has not let the app reach devices there
+     * (Android 17 and later ask). Nothing was sent. The page asks, saying why, and joins again.
+     */
+    data object NeedsLocalNetwork : SoundState
+
+    /** The sound was on and is not, and nothing failed: [why]. Joining again is the way back. */
+    data class Stopped(val why: SoundStop) : SoundState
 
     /** The sound could not be joined, or was lost, and why: said in the cause's own line. */
     data class Failed(val cause: Cause) : SoundState
 }
 
+/** Why the sound of a live stopped on this phone with nothing failed and nobody leaving. */
+enum class SoundStop {
+    /** Another sound of the app began: a recitation, or the radio (ADR 0038, "One sound"). */
+    OtherSound,
+
+    /** The same person entered the live's sound on another phone, which took this one's place. */
+    OtherPhone,
+
+    /** The voice server closed the live's room. The live's own end is the service's to say, with the live's state. */
+    RoomClosed,
+}
+
+/** What came of asking for this phone's microphone. */
+sealed interface MicrophoneOpening {
+    /** It is open and sent, or was already. */
+    data object Open : MicrophoneOpening
+
+    /** The voice server does not let this phone speak now. The service decides who may; the app shows it. */
+    data object NoLeave : MicrophoneOpening
+
+    /**
+     * The phone does not let the app use its microphone: the person has not been asked, or refused. The page asks
+     * (`core:platform`, `rememberMicrophonePermission`) and opens it again.
+     */
+    data object NotAllowedByPhone : MicrophoneOpening
+
+    /** It could not be opened, and why. Outside a live's sound the cause is "unexpected": no page asks there. */
+    data class Failed(val cause: Cause) : MicrophoneOpening
+}
+
 /**
- * The sound of the live a listener's page is in: the one small thing the page asks of whatever plays a live
- * (docs/specs/screens/live.md, "The listener's page"). The page tells it when the phone is in a live and when it
- * has left, and shows what it says of itself; it never learns what is behind it.
+ * The sound of the live a page is in: the one small thing a live's pages (the listener's, the reciter's) ask of
+ * whatever plays a live (docs/specs/screens/live.md, "The sound of a live"). A page tells it when the phone is in a
+ * live and when it has left, and shows what it says of itself; it never learns what is behind it.
  *
  * The design draws no control of the sound on the listener's page: «اكتم الصوت» and «غادر» are the notification's
  * (L7), and a speaker's microphone comes with the hand (L4c). So this has no pause of the listener's own.
  *
- * Bound to [NoLiveSound] until the voice is built: the page is then whole and honest without a sound.
+ * Bound to [NoLiveSound] in a build with no voice: the page is then whole and honest without a sound.
+ *
+ * It is asked from the main thread, as a page's ViewModel asks. Nothing of it throws: [state] and the answers say.
  */
 interface LiveSound {
     val state: StateFlow<SoundState>
 
-    /** The phone is in [live]: its sound is joined, if this build has one. It does not throw: [state] says. */
+    /**
+     * The phone is in [live]: its sound is joined, if this build has one. It returns once the phone is in the sound,
+     * or once [state] says why it is not; the sound is then followed until [leave], also after whoever asked is
+     * gone. Whatever else the app plays is stopped. Asked again it joins anew, which is how a failure, a stop and
+     * a phone's leave just given are gone on from.
+     */
     suspend fun join(live: LiveId)
 
-    /** The page left the live: the sound is left with it. Safe to ask twice. */
+    /** The page left the live: the sound is left with it. Safe to ask twice, and when nothing was joined. */
     fun leave()
+
+    /**
+     * Opens this phone's microphone and sends it, where the voice server lets this phone speak ([SoundState.On]'s
+     * `maySpeak`). The phone's own leave is asked for by the page, not here.
+     */
+    suspend fun openMicrophone(): MicrophoneOpening
+
+    /** Closes this phone's microphone: nothing is sent, and the phone's microphone is let go. Safe to ask twice. */
+    suspend fun closeMicrophone()
 }
 
-/** No sound: what the page is bound to until the voice is built. It says so, and does nothing. */
+/** No sound: what a build with no voice behind it is bound to. It says so, and does nothing. */
 object NoLiveSound : LiveSound {
     override val state: StateFlow<SoundState> = MutableStateFlow(SoundState.NotBuilt)
     override suspend fun join(live: LiveId) = Unit
     override fun leave() = Unit
+
+    /** Nothing in such a build offers a microphone, so a request that arrives all the same is a fault of the app. */
+    override suspend fun openMicrophone(): MicrophoneOpening = MicrophoneOpening.Failed(Cause.Unexpected)
+    override suspend fun closeMicrophone() = Unit
 }

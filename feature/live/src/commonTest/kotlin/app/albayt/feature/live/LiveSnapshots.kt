@@ -75,8 +75,23 @@ internal val liveSnapshots = listOf(
     SnapshotCase("live_returned") { Live(onAir(wheel(1)), said = LiveSaid.Returned) },
     // The sound, as whatever plays it will say of itself: being joined, and failed.
     SnapshotCase("live_soundJoining") { Live(onAir(wheel(1)), sound = SoundState.Joining) },
-    SnapshotCase("live_soundFailed") { Live(onAir(wheel(1)), sound = SoundState.Failed(Cause.Service)) },
-    SnapshotCase("live_soundOn") { Live(onAir(wheel(1)), sound = SoundState.On) },
+    SnapshotCase("live_soundFailed", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Live(onAir(wheel(1)), sound = SoundState.Failed(Cause.Service))
+    },
+    SnapshotCase("live_soundOn") { Live(onAir(wheel(1)), sound = SoundState.On()) },
+    // It stopped with nothing failed: another sound of the app began, or the person listens on another phone.
+    SnapshotCase("live_soundOther") {
+        Live(onAir(wheel(1)), sound = SoundState.Stopped(SoundStop.OtherSound))
+    },
+    SnapshotCase("live_soundElsewhere") {
+        Live(onAir(fixed(FixedWhy.Chosen), Phase.Break), sound = SoundState.Stopped(SoundStop.OtherPhone))
+    },
+    // The phone's own leave for the devices of its network: the sheet before its question, and what stands after it
+    // was refused.
+    SnapshotCase("live_soundNetwork", fullMatrix = true, screen = SnapshotScreen.Page) {
+        Live(onAir(wheel(1)), sound = SoundState.NeedsLocalNetwork, askingNetwork = true)
+    },
+    SnapshotCase("live_soundNetworkRefused") { Live(onAir(wheel(1)), sound = SoundState.NeedsLocalNetwork) },
     // L6: entering, with the live's state known from the schedule and without it.
     SnapshotCase("live_entering", fullMatrix = true, screen = SnapshotScreen.Page) {
         Page(LivePage.Entering(Phase.Reciting))
@@ -150,8 +165,17 @@ private fun Live(
     people: Boolean = false,
     said: LiveSaid? = null,
     sound: SoundState = SoundState.NotBuilt,
+    askingNetwork: Boolean = false,
 ) = LiveScreen(
-    LiveUiState(TITLE, LivePage.OnAir(live, returning), signedIn = true, sound = sound, people = people, said = said),
+    LiveUiState(
+        TITLE,
+        LivePage.OnAir(live, returning),
+        signedIn = true,
+        sound = sound,
+        askingNetwork = askingNetwork,
+        people = people,
+        said = said,
+    ),
     {},
     still = true,
 )
