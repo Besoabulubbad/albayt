@@ -382,16 +382,19 @@ private fun notice(
         Heard.NoLeave -> stringResource(Res.string.recite_unheard_leave) to null
         Heard.Cut -> stringResource(Res.string.recite_unheard_cut) to null
         Heard.PhoneRefuses -> {
-            val ask = if (microphone == MicrophoneLeave.Refused) Res.string.recite_open_settings else Res.string.recite_allow
-            stringResource(Res.string.recite_unheard_phone) to LiveAct(stringResource(ask), phone.microphone)
+            val refused = microphone == MicrophoneLeave.Refused
+            val ask = stringResource(if (refused) Res.string.recite_open_settings else Res.string.recite_allow)
+            stringResource(Res.string.recite_unheard_phone) to LiveAct(ask, phone.microphone)
         }
         Heard.MicrophoneClosed ->
-            stringResource(Res.string.recite_unheard_closed) to LiveAct(stringResource(Res.string.recite_open_mic), again)
+            stringResource(Res.string.recite_unheard_closed) to
+                LiveAct(stringResource(Res.string.recite_open_mic), again)
         Heard.NeedsLocalNetwork ->
             stringResource(Res.string.recite_unheard_network) to
                 LiveAct(stringResource(Res.string.recite_allow), phone.localNetwork)
         Heard.OtherPhone ->
-            stringResource(Res.string.recite_unheard_other) to LiveAct(stringResource(Res.string.recite_join_here), again)
+            stringResource(Res.string.recite_unheard_other) to
+                LiveAct(stringResource(Res.string.recite_join_here), again)
         Heard.Stopped -> stringResource(Res.string.recite_unheard_stopped) to LiveAct(stringResource(retry), again)
         is Heard.Failed -> {
             val said = if (live.reciting) Res.string.recite_unheard_failed else Res.string.recite_unheard_failed_break

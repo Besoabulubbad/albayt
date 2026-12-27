@@ -178,7 +178,7 @@ Built 27 December 2026 (stage 5, the first whole slice of version 14 of [its map
 - **Everything else is said plainly:** a role taken while he recites («لم يعد لك دور يتلو في هذا البث»), another person's live, no role, no account, a live that ended while he was away and how.
 - **What he presses is asked of the service, and the page shows its answer,** never the press. One that failed is said in a line with its cause.
 - **The screen stays lit** while he is on air and the page is in front (the map's point 50, for the reciter).
-- **Sizes.** Where the page's room is lower than 1.2 of its width (a phone on its side; the largest text on a small phone) the page fills the width and is scrolled, as the reader's is. From 150% the foot's words stand under its button. In the 560 column on a wide screen.
+- **Sizes.** Where the room left for the page's fifteen lines is lower than 0.95 of their width (a phone on its side; the largest text with a line that he is not heard) the page fills the width and is scrolled, as the reader's is. From 150% the foot's words stand under its button. In the 560 column on a wide screen.
 - **Counted:** nothing: whoever holds a role is never counted, and the page has no `screen_name` (tracking plan, rule 6).
 - **Not drawn, each for the piece that builds it:** the chat's chip and S3d; the questions' chip, S6 and S6b; the nudge (S3c); the room (S5); the word marked in the recited ayah (the map's point 47); S2's level, tracking and moderators.
 
@@ -189,4 +189,4 @@ Built 27 December 2026 (stage 5, the first whole slice of version 14 of [its map
 - `LiveReciterJourneyTest`, in the real shell over the app's own Quran, the stand-in and a voice a test answers for: an owner sets a live for now, allows the microphone, begins, says where he is, shows an ayah, pauses, goes on, loses his microphone and opens it, and ends it, while a second person listens; a «قارئ» begins the live he had set, and returns to it after the app was closed; a build with no voice offers none of it.
 - `LivePortionTest` (`:core:domain`): what a hizb, a juz, a surah and a range are in the Mushaf.
 - Pictures on Android of every state in light and dark at 100, 130 and 200%; the frames the board draws also at 320 dp, on a phone on its side and on a tablet.
-- A scripted drive for a developer's build, `tooling/flows/live-recite.yaml`.
+- A scripted drive for a developer's build, `tooling/flows/live-recite.yaml`. *Not run yet.*

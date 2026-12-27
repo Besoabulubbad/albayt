@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.OnPaper
 import app.albayt.core.designsystem.component.AyahBar
@@ -102,7 +103,9 @@ internal fun ReciteMushaf(
 ) {
     BoxWithConstraints(modifier.fillMaxSize().background(AppTheme.page.paper)) {
         val opening = mushaf.opening ?: return@BoxWithConstraints
-        val scrolls = maxHeight < maxWidth * LOWEST
+        // What stands around the page's lines grows with the text; the lines themselves never do.
+        val around = with(LocalDensity.current) { AppTheme.text.caption.fontSize.toDp() } * AROUND + Space.s32
+        val scrolls = maxHeight - around < maxWidth * LOWEST
         val pager = rememberPagerState(initialPage = opening - 1) { MushafPage.COUNT }
         LaunchedEffect(pager) {
             snapshotFlow { pager.settledPage }.distinctUntilChanged().drop(1).collect { index ->
@@ -134,7 +137,9 @@ internal fun ReciteMushaf(
                 val number = index + 1
                 DisposableEffect(number) { onDispose { bounds.remove(number) } }
                 val under: (@Composable () -> Unit)? = if (scrolls) ({ foot(number) }) else null
-                Page(number, mushaf, lit, format, onIntent, foot = under) { at -> if (at == null) bounds.remove(number) else bounds[number] = at }
+                Page(number, mushaf, lit, format, onIntent, foot = under) { at ->
+                    if (at == null) bounds.remove(number) else bounds[number] = at
+                }
             }
             if (!scrolls) foot(pager.currentPage + 1)
         }
@@ -143,11 +148,14 @@ internal fun ReciteMushaf(
     }
 }
 
+/** The page's own line over it, and under it the caption and the page bar: three lines, in heights of their letters. */
+private const val AROUND = 5
+
 /**
- * How tall the room must be for its width to hold a page whole, with its line, its caption and its bar: under it the
- * page's letters would be well under the size the width gives them.
+ * How tall the room of the page's fifteen lines must be for its width: under it the letters would be less than about
+ * three quarters of the size that the width gives them.
  */
-private const val LOWEST = 1.2f
+private const val LOWEST = 0.95f
 
 /** S3b: the two acts of the pressed ayah, beside it. */
 @Composable

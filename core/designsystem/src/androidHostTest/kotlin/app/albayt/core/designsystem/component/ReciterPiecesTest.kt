@@ -158,7 +158,10 @@ class ReciterPiecesTest {
             AppTheme {
                 AyahBar(
                     play = null,
-                    actions = listOf(AyahBarAction(AppIcon.Watch, "اعرضها") {}, AyahBarAction(AppIcon.Here, "أنا هنا") {}),
+                    actions = listOf(
+                        AyahBarAction(AppIcon.Watch, "اعرضها") {},
+                        AyahBarAction(AppIcon.Here, "أنا هنا") {},
+                    ),
                 )
             }
         }

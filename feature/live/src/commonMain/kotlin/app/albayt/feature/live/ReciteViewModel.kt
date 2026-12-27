@@ -12,7 +12,6 @@ import app.albayt.core.domain.ReadMushaf
 import app.albayt.core.domain.ReaderPage
 import app.albayt.core.live.Ask
 import app.albayt.core.live.Ayah
-import app.albayt.core.live.EndReason
 import app.albayt.core.live.LiveId
 import app.albayt.core.live.LiveNumbers
 import app.albayt.core.live.LiveView
@@ -27,7 +26,6 @@ import app.albayt.core.model.AyahKey
 import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
 import app.albayt.core.realtime.Answer
-import app.albayt.core.realtime.LiveCard
 import app.albayt.core.realtime.LiveLink
 import app.albayt.core.realtime.Lives
 import app.albayt.core.realtime.Schedule
@@ -95,7 +93,7 @@ class ReciteViewModel(
     private var view: LiveView? = null
     private var returning = false
 
-    /** The moment of the phone's clock at which this live went on air, as near as the service's word lets it be told. */
+    /** When this live went on air by the phone's own clock, as near as the service's word lets it be told. */
     private var onAirSince: Instant? = null
 
     /** What the addresses the service sent are in the Mushaf. */
@@ -116,7 +114,9 @@ class ReciteViewModel(
             launch { open() }
             launch { lives.state.collect(::linked) }
             launch { sound.state.collect { heard() } }
-            launch { fonts.surahNames().collect { names -> setState { copy(mushaf = mushaf.copy(surahNames = names)) } } }
+            launch {
+                fonts.surahNames().collect { names -> setState { copy(mushaf = mushaf.copy(surahNames = names)) } }
+            }
             launch { beats.collect { redraw() } }
         }
     }

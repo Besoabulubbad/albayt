@@ -266,7 +266,10 @@ class LiveReciterJourneyTest {
         tap("بث جديد")
         see("ماذا ستقرأ؟")
         listOf("الآن", "لاحقًا", NEXT).forEach { assertFalse(shows(it), "«$it» is offered") }
-        scrollTo("بدء البث من التطبيق يأتي مع الصوت ، في إصدار قادم. الآن تحدّد الموعد ، فيظهر في المواعيد ويُذكَّر به من طلب.")
+        scrollTo(
+            "بدء البث من التطبيق يأتي مع الصوت ، في إصدار قادم. " +
+                "الآن تحدّد الموعد ، فيظهر في المواعيد ويُذكَّر به من طلب.",
+        )
     }
 
     // ---- What the service and the voice hold

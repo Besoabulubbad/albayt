@@ -196,7 +196,7 @@ class ReciteViewModelTest {
     }
 
     @Test
-    fun ten_seconds_with_no_answer_is_said_and_the_same_press_goes_in_even_if_it_had_begun() = runAppTest { dispatchers ->
+    fun ten_seconds_with_no_answer_is_said_and_the_same_press_goes_in_though_it_had_begun() = runAppTest { dispatchers ->
         val page = page(dispatchers)
         house.slow = 11.seconds
         does(page, ReciteIntent.Begin)
@@ -549,7 +549,7 @@ class ReciteViewModelTest {
     // ---- What he asks and is not given
 
     @Test
-    fun a_press_that_does_not_come_through_is_said_with_its_cause_and_the_page_stays_true() = runAppTest { dispatchers ->
+    fun a_press_that_does_not_come_through_is_said_with_its_cause_and_the_page_is_true() = runAppTest { dispatchers ->
         val page = reciting(dispatchers)
         Cause.entries.forEach { cause ->
             house.failWith(cause)

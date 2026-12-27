@@ -41,7 +41,7 @@ internal val reciteSnapshots = listOf(
     // S3: reciting with the ayah lit; and before he has said where he is.
     SnapshotCase("recite_reciting", fullMatrix = true, screen = SnapshotScreen.Page) { Live(reciting()) },
     SnapshotCase("recite_noPlace") { Live(reciting().copy(place = null)) },
-    // S3b: the pressed ayah. Its two acts are a window of their own, which a picture of the page does not hold.
+    // S3b: the pressed ayah with its two acts beside it.
     SnapshotCase("recite_pressed") { Live(reciting(), pressed = AyahKey(2, 144)) },
     SnapshotCase("recite_busy") { Live(reciting(), busy = true) },
     SnapshotCase("recite_willShow") { Live(reciting(), said = ReciteSaid.WillShow(place(144))) },

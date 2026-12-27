@@ -481,8 +481,8 @@ private class WordProbe(private val line: Int, private val probe: PageProbe) {
  * to the last, the gaps between them included, as a selected ayah reads in the printed page; the
  * [PrintedLine.Words.highlighted] words (the ayah being recited, or the one arrived at) stand on a band of the accent
  * tint, drawn over it (the board's Q3 and Q4); the [PrintedLine.Words.shown] words (the ayah a live's listeners are
- * shown in a break) on a band of their own with a line around it (`.shw`, S4). A centred line's words are [spaced] when their font does not carry the
- * printed space itself.
+ * shown in a break) on a band of their own with a line around it (`.shw`, S4). A centred line's words are [spaced]
+ * when their font does not carry the printed space itself.
  *
  * The line gives a screen reader nothing itself: what it draws may be a font's codes, and an ayah is read whole, not
  * line by line. The page's stops ([PageStops]) say its words. So the line clears what is under it, and each word holds

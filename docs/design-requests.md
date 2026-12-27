@@ -125,7 +125,7 @@ The final package left three choices to the owner. The owner handed them to engi
   - **One line over the page bar while he recites** says where the listeners are shown him, or how to say it: S4 has such a line and S3 has none.
   - **S4's foot** has «أكمل التلاوة» beside the play, in the room of its three places, and «التشغيل يكمل التلاوة ، ويفتح ميكروفونك من جديد» in the place of the board's line about the chat and the others' microphones, which nobody can open yet. It is as tall as S3's, so the page does not move between them.
   - **With no connection the ⋯ asks another question,** «تخرج من بثك؟»: the live cannot be ended, and he is told what going out does.
-  - **The page is scrolled where its room is lower than 1.2 of its width,** instead of shrinking under letters that can be recited from.
+  - **The page is scrolled where the room of its lines is lower than 0.95 of their width,** instead of shrinking under letters that can be recited from.
   - **The screen stays lit** while he is on air and the page is in front.
   - **The words for a voice server that is not there:** «تعذّر بدء البث ، صوت البث متوقف الآن. جرّب بعد قليل.»
 
