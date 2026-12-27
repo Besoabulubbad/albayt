@@ -2,6 +2,7 @@ package app.albayt.core.accounts
 
 import app.albayt.core.live.LiveId
 import app.albayt.core.realtime.InVoice
+import app.albayt.core.realtime.SentOut
 import app.albayt.core.realtime.VoiceName
 import app.albayt.core.realtime.VoiceRoom
 import app.albayt.core.realtime.VoiceState
@@ -19,10 +20,10 @@ import io.ktor.http.isSuccess
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
@@ -52,6 +53,7 @@ internal class MadeUpMac(private val http: HttpClient, private val scope: Corout
         private set
 
     private val words = MutableStateFlow(emptyMap<String, Long>())
+    private val closed = MutableStateFlow(emptySet<String>())
     private val met = HashSet<String>()
 
     suspend fun start() {
@@ -83,11 +85,11 @@ internal class MadeUpMac(private val http: HttpClient, private val scope: Corout
      * The sound of [live]'s room as a phone in it is told of it, while [joined] says it is in: the state's number is
      * the room's word.
      */
-    fun soundOf(live: StateFlow<LiveId?>): StateFlow<VoiceState> = combine(live, words) { id, words ->
-        if (id == null) {
-            VoiceState.Left
-        } else {
-            VoiceState.In(
+    fun soundOf(live: StateFlow<LiveId?>): StateFlow<VoiceState> = combine(live, words, closed) { id, words, closed ->
+        when (id?.value) {
+            null -> VoiceState.Left
+            in closed -> VoiceState.Out(VoiceRoom.OfLive(id), SentOut.Closed)
+            else -> VoiceState.In(
                 VoiceRoom.OfLive(id),
                 InVoice(VoiceName("me"), emptySet(), hasLeave = false, microphoneOpen = false, words[id.value]),
             )
@@ -123,13 +125,8 @@ internal class MadeUpMac(private val http: HttpClient, private val scope: Corout
         orders += order
         val said = answer(order)
         if (said == "Done") {
-            words.update { now ->
-                when {
-                    order.kind == "CloseRoom" -> now - order.room
-                    order.word != null -> now + (order.room to order.word)
-                    else -> now
-                }
-            }
+            if (order.kind == "CloseRoom") closed.update { it + order.room }
+            if (order.word != null) words.update { it + (order.room to order.word) }
         }
         written(
             "voiceOrders/$number?updateMask.fieldPaths=answer&currentDocument.exists=true",

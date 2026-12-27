@@ -28,6 +28,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -48,6 +49,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
@@ -117,10 +119,13 @@ class EmulatorLivesTest {
         reciter.showsLive("the one who entered") { it.listeners == 1 }
 
         val took = (1..5).map { ayah ->
+            withContext(Dispatchers.Default) { delay(700.milliseconds) }
+            val from = TimeSource.Monotonic.markNow()
             reciter.did(live, PlaceAsk.MovePlace(Ayah(2, 254 + ayah)))
             listener.showsLive("the place") { it.place == Ayah(2, 254 + ayah) }
+            from.elapsedNow()
         }
-        println("a place moved is on the listener's phone in ${took.map { it.inWholeMilliseconds }} ms, asked apart")
+        println("from the reciter's press to the listener's phone: ${took.map { it.inWholeMilliseconds }} ms")
         reciter.did(live, StateAsk.StartBreak)
         listener.showsLive("the break") { it.phase == Phase.Break }
         assertEquals(Ayah(2, 259), listener.view.place, "the last one recited is the break's")

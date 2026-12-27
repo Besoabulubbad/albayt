@@ -172,9 +172,13 @@ internal class LivesOnFirebase(
     /** Signing out: the live is left while the service still knows who asks. It does not wait long, or fail. */
     suspend fun leaving() {
         val live = following?.live ?: return
-        withTimeoutOrNull(LEAVING) { send(live, PresenceAsk.Leave) }
+        within(LEAVING) { send(live, PresenceAsk.Leave) }
         stop(LiveLink.Out)
     }
+
+    /** [work], or null when it took longer than [time] by the clock of this side's own work, whoever waits for it. */
+    private suspend fun <T> within(time: Duration, work: suspend () -> T): T? =
+        withContext(scope.coroutineContext.minusKey(Job)) { withTimeoutOrNull(time) { work() } }
 
     /**
      * Asks for the live again now: at a return to the app, and when the account's own list changed ([whole]: also
@@ -366,17 +370,21 @@ internal class LivesOnFirebase(
             // While the service is not reached, the room's word cannot be asked about any sooner.
             if (mine.missed > 0) return delay(left)
             val newer = withTimeoutOrNull(left) { changeOf(mine, inRoom) } ?: return
-            // One asking for each change, and one a second at most when they come faster.
+            // One asking for each change, and two a second at most when they come faster.
             if (newer) return delay((BETWEEN - mine.lookedAt.elapsedNow()).coerceAtLeast(Duration.ZERO))
         }
     }
 
-    /** True once there is something newer to ask for; false when this phone entered the live's room or left it. */
+    /**
+     * True once there is something newer to ask for: a higher number, or the room let this phone go, which it does to
+     * everyone when the live is over. False when this phone entered the live's room or left it by itself.
+     */
     private suspend fun changeOf(mine: Following, inRoom: Boolean): Boolean =
         combine(voice, stirred) { state, stirs ->
             val room = state.roomOf(mine.live)
+            val sentOut = inRoom && state is VoiceState.Out && state.room == VoiceRoom.OfLive(mine.live)
             when {
-                stirs != mine.stirs || (room?.now?.number ?: 0) > mine.number -> true
+                stirs != mine.stirs || sentOut || (room?.now?.number ?: 0) > mine.number -> true
                 (room != null) != inRoom -> false
                 else -> null
             }
@@ -390,7 +398,7 @@ internal class LivesOnFirebase(
         val order = nextAsk()
         mine.lookedAt = clock.markNow()
         mine.stirs = stirred.value
-        val said = withTimeoutOrNull(PATIENCE) { ask(looking(mine.live, mine.number.takeIf { !whole })) }
+        val said = within(PATIENCE) { ask(looking(mine.live, mine.number.takeIf { !whole })) }
         if (following !== mine) return
         when (said) {
             null -> missed(mine, Cause.Lost)
@@ -498,7 +506,7 @@ internal class LivesOnFirebase(
         val RETRY = 2.seconds
 
         /** Changes that come faster than this are asked for together. */
-        val BETWEEN = 1.seconds
+        val BETWEEN = 500.milliseconds
 
         /** The rules' own: "gives up after 30 seconds" (the answers, point 13). */
         val GIVES_UP = LiveNumbers().connectionGivesUpAfter

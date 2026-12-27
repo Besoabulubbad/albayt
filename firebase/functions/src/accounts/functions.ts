@@ -85,7 +85,7 @@ export function accountsFunctions(inEmulator: boolean) {
   // A limit on each caller. The emulator "holds no limits on rate", and its tests ask as fast as they can.
   const limiter = new RateLimiter(inEmulator ? Number.MAX_SAFE_INTEGER : 60, 60_000);
   // A phone in a live asks oftener than a page does: the reciter's says each three seconds that it is there, and a
-  // listener's asks at each change, once a second at most (docs/specs/realtime.md, "What it costs, and how late").
+  // listener's asks at each change, twice a second at most (docs/specs/realtime.md, "What it costs, and how late").
   const inALive = new RateLimiter(inEmulator ? Number.MAX_SAFE_INTEGER : 180, 60_000);
 
   /** One callable: who asks is the checked sign-in, what is asked is one of [asks], and the log holds fixed words. */

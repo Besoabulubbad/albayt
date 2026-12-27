@@ -30,6 +30,7 @@ import app.albayt.core.realtime.InVoice
 import app.albayt.core.realtime.LiveCard
 import app.albayt.core.realtime.LiveLink
 import app.albayt.core.realtime.ScheduleState
+import app.albayt.core.realtime.SentOut
 import app.albayt.core.realtime.SignInProvider
 import app.albayt.core.realtime.VoiceName
 import app.albayt.core.realtime.VoiceRoom
@@ -235,7 +236,23 @@ class LivesOnFirebaseTest {
     }
 
     @Test
-    fun changes_that_come_faster_than_one_a_second_are_asked_for_together() = runTest {
+    fun a_room_that_lets_the_phone_go_has_the_live_asked_for_at_once() = runTest {
+        val reciter = phone("ahmad", Role.Reciter)
+        val phone = phone("reem")
+        val live = begun(reciter)
+        phone.did(live, PresenceAsk.Enter())
+        phone.hears(live, service.lives.number(live.value))
+        advanceTimeBy(5.seconds)
+        reciter.did(live, StateAsk.End())
+        assertEquals(Phase.Reciting, phone.view.phase)
+        // The live is over and its room is closed: no word of it is left to say so.
+        phone.sound.value = VoiceState.Out(VoiceRoom.OfLive(live), SentOut.Closed)
+        runCurrent()
+        assertEquals(Phase.Ended, phone.view.phase)
+    }
+
+    @Test
+    fun changes_that_come_faster_than_two_a_second_are_asked_for_together() = runTest {
         service.lives.every = HOUR_MS
         val reciter = phone("ahmad", Role.Reciter)
         val phone = phone("reem")
@@ -245,7 +262,7 @@ class LivesOnFirebaseTest {
         advanceTimeBy(5.seconds)
         reciter.accounts.session.signOut()
         asked()
-        // Twenty changes in two seconds: the first is asked for at once, the rest once a second.
+        // Twenty changes in two seconds: the first is asked for at once, the rest twice a second.
         repeat(20) { round ->
             service.lives.happened(
                 live.value,
@@ -255,7 +272,7 @@ class LivesOnFirebaseTest {
             advanceTimeBy(100.milliseconds)
         }
         advanceTimeBy(1.seconds)
-        assertEquals(listOf("see", "see", "see"), asked())
+        assertEquals(5, asked().size)
         assertEquals(service.lives.number(live.value), phone.view.revision, "and it holds the last of them")
     }
 

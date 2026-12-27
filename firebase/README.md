@@ -79,6 +79,10 @@ The database's rules (`firestore.rules`, with its one index) and the functions `
 
 `house` sets a live, changes it and cancels it, answers the schedule to whoever is signed in, and keeps «ذكّرني» for a person and a live (`functions/src/accounts/lives.ts`); `tick` moves what the clock moves, and sends each phone of each person who asked the word that a live is near, has begun, or is off. Who may do what, what a plan may be and what time does are the rules of `:core:live`, asked through `:firebase:rules` (`Lives.kt`). A live is kept once, in `plans/`, which no rule names; nothing is written to `lives/`, which the rules let anyone read until they closed with ADR 0059's. No index of the database changed for it. How it is tried: `emulator/lives.test.ts`, and in the app's own module `EmulatorScheduleTest` ([realtime.md](../docs/specs/realtime.md), "The schedule, on Firebase").
 
+### A live that runs (ADR 0054, ADR 0059)
+
+`house` carries a live that runs (`live`, `seeLive`; `functions/src/accounts/onair.ts`): every request of it is judged by the rules on the live as it is kept, the voice server is ordered to follow it, and each phone is sent its own cut ([realtime.md](../docs/specs/realtime.md), "A live, on Firebase"). `tick` tells it the time when nobody asks. How it is tried: `emulator/onair.test.ts`, with the program beside the voice server standing in for itself (`mac.ts`), and in the app's own module `EmulatorLivesTest`.
+
 ### What a phone is told (ADR 0054, its amendment)
 
 `account` keeps a phone's address at Cloud Messaging with its account (`phone`), for a signed-in person who lets the app notify, and takes it back (`leave`); `house` tells that person's phones what happened, by kind and with nothing else (`house.ts`, `PhoneWord` and `tellPhones`); `tick`'s daily sweep forgets a phone not seen for two months. A message is a data message with no part Android shows by itself, and an address the sender calls no longer registered is taken off (`sender.ts`). It needs nothing set and no key: the functions send as the project itself, as `announceUpdate` does.
