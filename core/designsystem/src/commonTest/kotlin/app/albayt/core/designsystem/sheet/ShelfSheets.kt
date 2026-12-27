@@ -24,7 +24,7 @@ internal val shelfSnapshots = listOf(
     SnapshotCase("shelfBlocks") { ShelfBlocks() },
     SnapshotCase("verseRowBlocks") { VerseRowBlocks() },
     SnapshotCase("menuOfWords", fullMatrix = true) {
-        val items = listOf(MenuItem(null, "أعد التسمية", noop), MenuItem(null, "احذف المجموعة", noop))
+        val items = listOf("أعد التسمية", "احذف المجموعة").map { MenuItem(null, it, onClick = noop) }
         MenuSheet(visible = true, items = items, onDismiss = noop, reducedMotion = true)
     },
 )

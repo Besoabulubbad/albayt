@@ -12,27 +12,21 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.TextFieldValue
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.tokens.BoardMeasure
 import app.albayt.core.designsystem.tokens.Border
@@ -69,32 +63,18 @@ fun NoteField(
     oneLine: Boolean = false,
     onDone: () -> Unit = {},
 ) {
-    IsWrittenOn()
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(Radius.bar)
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val field = focusRequester ?: remember { FocusRequester() }
-    // As a field of plain words keeps its caret, with one difference: words that are there when the field first
-    // shows have the caret after them, so typing goes on from their end and not from their start.
-    var held by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
-    val shown = held.copy(text = value)
-    SideEffect { if (shown.selection != held.selection || shown.composition != held.composition) held = shown }
-    var last by remember(value) { mutableStateOf(value) }
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s4)) {
-        BasicTextField(
-            value = shown,
-            onValueChange = { typed ->
-                held = typed
-                val changed = last != typed.text
-                last = typed.text
-                if (changed) onValueChange(typed.text)
-            },
-            textStyle = AppTheme.text.field.copy(color = colors.text),
-            cursorBrush = SolidColor(colors.accentInk),
-            interactionSource = interaction,
-            keyboardOptions = if (oneLine) KeyboardOptions(imeAction = ImeAction.Done) else KeyboardOptions.Default,
-            keyboardActions = if (oneLine) KeyboardActions(onDone = { onDone() }) else KeyboardActions.Default,
+        WrittenWords(
+            value = value,
+            onValueChange = onValueChange,
+            interaction = interaction,
+            keyboard = if (oneLine) KeyboardOptions(imeAction = ImeAction.Done) else KeyboardOptions.Default,
+            onKey = if (oneLine) KeyboardActions(onDone = { onDone() }) else KeyboardActions.Default,
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = if (oneLine) BoardMeasure.lineField else BoardMeasure.tallField)
@@ -108,7 +88,7 @@ fun NoteField(
                     contentDescription = placeholder
                     if (note != null && refusing) error(note)
                 },
-            decorationBox = { words ->
+            decoration = { words ->
                 Box(Modifier.padding(horizontal = Measure.fieldPadding, vertical = Space.s12)) {
                     Placeholder(placeholder.takeIf { value.isEmpty() })
                     words()
@@ -127,7 +107,7 @@ private fun Placeholder(words: String?) {
 
 /** What the field may hold, or why it takes no more, and how much of it is written. */
 @Composable
-private fun UnderTheField(note: String?, count: String?) {
+internal fun UnderTheField(note: String?, count: String?) {
     val colors = AppTheme.colors
     Row(
         Modifier.fillMaxWidth().padding(horizontal = Space.s4),

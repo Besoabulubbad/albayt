@@ -96,14 +96,14 @@ class ArchitectureTest {
         val shipped = scope.files.filter { file -> TEST_SOURCES.none { file.projectPath.contains(it) } }
         shipped.filterNot { it.path.contains("/core/designsystem/") }
             .assertFalse(
-                additionalMessage = "Compose a field of core:designsystem: SearchField, NameField or NoteField.",
+                additionalMessage = "Compose a field of core:designsystem: Search-, Name-, Note- or ChatField.",
             ) { file -> FIELD.containsMatchIn(file.text) }
         val fields = shipped.filter { it.path.contains("/core/designsystem/") && FIELD.containsMatchIn(it.text) }
         fields.assertTrue(
             additionalMessage = "A field calls IsWrittenOn(), or its page ends under the keyboard (KeyboardRoom.kt).",
         ) { file -> Regex("""\bIsWrittenOn\(\)""").containsMatchIn(file.text) }
-        // The rule reads something: the app has its three fields.
-        assertEquals(listOf("NameField", "NoteField", "SearchFieldLabels"), fields.map { it.name }.sorted())
+        // The rule reads something: the search has its own field, and every other is written in one.
+        assertEquals(listOf("SearchFieldLabels", "WrittenWords"), fields.map { it.name }.sorted())
     }
 
     @Test

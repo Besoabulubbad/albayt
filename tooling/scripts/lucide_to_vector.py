@@ -57,6 +57,8 @@ ICONS = [
     "users",
     # The live (L3a, W2d, M3): the hand that asks to join, the square that stops, the ear of who listens.
     "hand", "square", "ear", "headphones",
+    # A message's menu (L4e): see no more of a person's messages.
+    "ban",
 ]
 
 

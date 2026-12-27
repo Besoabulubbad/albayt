@@ -64,8 +64,8 @@ private fun LiveState.write(by: Asker, ask: ChatAsk.Write): Verdict {
 
 private val LINE_BREAK = Regex("\r\n|\r|\n")
 
-/** Characters as a person counts them: a pair of surrogates is one. */
-internal fun String.characters(): Int = count { !it.isLowSurrogate() }
+/** The length of a message, as the rules count it: characters as a person counts them, a pair of surrogates as one. */
+fun String.characters(): Int = count { !it.isLowSurrogate() }
 
 /**
  * One's own message («احذف»), or any message for a moderator. PROPOSED: the reciter holds, in his own live, what a

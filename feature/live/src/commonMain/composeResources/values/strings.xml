@@ -71,6 +71,30 @@
     <string name="live_chat_closed">المحادثة مغلقة الآن</string>
     <string name="live_chat_closed_text">يفتحها القارئ حين يشاء.</string>
     <string name="live_chat_open">فتح القارئ المحادثة</string>
+    <!-- Ours: a moderator opened it while the reciter was away -->
+    <string name="live_chat_opened">فُتحت المحادثة</string>
+    <string name="live_chat_write">اكتب للجميع</string>
+    <!-- Ours: nothing was written yet, and who reads what is written -->
+    <string name="live_chat_empty">لا رسائل بعد</string>
+    <string name="live_chat_empty_text">ما يُكتب هنا يراه كل من في البث ، ويُحذف حين ينتهي.</string>
+    <!-- Closed while a person was writing: what they typed stays in the field -->
+    <string name="live_chat_closed_on_words">أغلق القارئ المحادثة</string>
+    <string name="live_chat_stopped">أوقف المشرف الكتابة لك حتى نهاية البث</string>
+    <!-- «٢٨٠ / ٣٠٠», from 250 -->
+    <string name="live_chat_count">%1$s / %2$s</string>
+    <!-- Ours: a message that did not arrive, alone and with its cause's own sentence -->
+    <string name="live_chat_not_sent">لم تُرسل.</string>
+    <string name="live_chat_not_sent_why">لم تُرسل. %1$s</string>
+    <!-- Ours: the way to the end of the list, for one who has scrolled up, and how many came since -->
+    <string name="live_chat_end">آخر الرسائل</string>
+    <string name="live_chat_new_one">رسالة جديدة</string>
+    <string name="live_chat_new_two">رسالتان جديدتان</string>
+    <string name="live_chat_new_few">%1$s رسائل جديدة</string>
+    <string name="live_chat_new_many">%1$s رسالة جديدة</string>
+    <!-- Ours, for a screen reader: the button that sends, a message on its way, and the ⋮ after its writer's name -->
+    <string name="live_chat_send">أرسل الرسالة</string>
+    <string name="live_chat_on_its_way">تُرسل الآن</string>
+    <string name="live_chat_menu">خيارات الرسالة</string>
     <!-- Ours: the chat is not built yet, and the page says so -->
     <string name="live_chat_later">قراءة المحادثة والكتابة فيها تأتيان في إصدار قادم.</string>
 

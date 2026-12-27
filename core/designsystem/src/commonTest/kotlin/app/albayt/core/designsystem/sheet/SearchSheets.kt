@@ -129,8 +129,8 @@ private fun MenuSheetSheet() = Box(Modifier.fillMaxSize()) {
     MenuSheet(
         visible = true,
         items = listOf(
-            MenuItem(AppIcon.Settings, "إعدادات القراءة", noop),
-            MenuItem(AppIcon.Download, "التنزيلات", noop),
+            MenuItem(AppIcon.Settings, "إعدادات القراءة", onClick = noop),
+            MenuItem(AppIcon.Download, "التنزيلات", onClick = noop),
         ),
         onDismiss = noop,
         reducedMotion = true,

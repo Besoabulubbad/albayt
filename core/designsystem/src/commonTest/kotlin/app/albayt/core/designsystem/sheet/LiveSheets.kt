@@ -289,8 +289,8 @@ private fun BottomRowSheet() = Column(verticalArrangement = Arrangement.spacedBy
         RoundAct(AppIcon.Hand, "اطلب الانضمام", noop)
         RoundAct(AppIcon.Hand, "اطلب الانضمام", noop, look = RoundActLook.On, mark = RoundMark.Check, state = "أُرسل")
         RoundAct(AppIcon.MicOpen, "الميكروفون", noop, look = RoundActLook.Mic, state = "مفتوح")
-        RoundAct(AppIcon.Reply, "المحادثة", noop, mark = RoundMark.Count("٣"), state = "٣ رسائل جديدة")
-        RoundAct(AppIcon.Reply, "المحادثة", noop, mark = RoundMark.Count("٩٩+"))
+        RoundAct(AppIcon.Chat, "المحادثة", noop, mark = RoundMark.Count("٣"), state = "٣ رسائل جديدة")
+        RoundAct(AppIcon.Chat, "المحادثة", noop, mark = RoundMark.Count("٩٩+"))
     }
     LiveBottomRow(
         round = { RoundAct(AppIcon.Hand, "اطلب الانضمام", noop) },

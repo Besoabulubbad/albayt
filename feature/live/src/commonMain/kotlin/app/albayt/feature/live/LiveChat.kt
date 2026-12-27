@@ -1,0 +1,413 @@
+package app.albayt.feature.live
+
+import app.albayt.core.common.Cause
+import app.albayt.core.common.Problem
+import app.albayt.core.live.Ask
+import app.albayt.core.live.ChatAsk
+import app.albayt.core.live.LiveId
+import app.albayt.core.live.LiveView
+import app.albayt.core.live.MessageId
+import app.albayt.core.live.Moment
+import app.albayt.core.live.PersonId
+import app.albayt.core.live.Phase
+import app.albayt.core.live.Refusal
+import app.albayt.core.live.Reported
+import app.albayt.core.live.StageAsk
+import app.albayt.core.live.characters
+import app.albayt.core.realtime.Answer
+import app.albayt.core.realtime.LiveLink
+import app.albayt.core.realtime.Lives
+import app.albayt.core.realtime.SeenLive
+import kotlinx.coroutines.Job
+import kotlin.uuid.ExperimentalUuidApi
+import kotlin.uuid.Uuid
+
+/**
+ * The chat of a live for the person of this phone, whichever page shows it (design v10 L4a, L3j, L4e, S3d, S5, M6;
+ * docs/specs/screens/live.md, "The chat"): what is read, what they write, and what they may do with a message.
+ *
+ * The live decides ([Lives.ask]): whether the chat is on, who may write in it, what is hidden and from whom. What is
+ * this phone's own is what was typed on it, and that is never lost ([ChatMemory]):
+ *
+ * - **Typed and not sent,** it stays in the field, whatever happens around it: the chat closed, the connection gone,
+ *   the page left.
+ * - **Sent, it leaves the field at once** and stands in the list as on its way, in the order it was sent. What does not
+ *   arrive says why, and can be tried again. While the phone is cut off it waits, and goes when the phone is back; one
+ *   that was on its way when the page was left waits for its person instead, who may not want it said any more.
+ * - **It is one message however often it is tried:** its id is made here, once.
+ *
+ * It is told of the live by [seen], as its page is, and answers with [chat].
+ */
+@Suppress("TooManyFunctions") // one small step for each thing the person does or the live says
+internal class LiveChat(
+    private val live: LiveId,
+    private val lives: Lives,
+    private val memory: ChatMemory,
+    private val page: Page,
+    private val now: () -> Moment,
+    private val newId: () -> MessageId = ::someId,
+) {
+    /** What this needs of the page it is part of. */
+    interface Page {
+        fun launch(work: suspend () -> Unit): Job
+
+        /** [chat] is another. */
+        fun changed()
+        fun say(said: ChatSaid)
+        fun signIn()
+    }
+
+    private var last: SeenLive? = null
+    private var returning = false
+    private var typed = ChatMemory.Typed()
+
+    /** The chat was opened while this phone was there: by whom, and after which messages. */
+    private class Opening(val line: ChatLine.Opened, val after: Set<MessageId>)
+
+    private var openings: List<Opening> = emptyList()
+
+    /** Those this person has just blocked: the service keeps their messages back from the next word on. */
+    private var hidden: Set<PersonId> = emptySet()
+
+    /** Everything up to here was in sight, or was there before this person came. */
+    private var read: Set<MessageId>? = null
+    private var isInSight = false
+    private var menu: MessageId? = null
+    private var removing = false
+    private var sending: Job? = null
+    private var lines: List<ChatLine> = emptyList()
+
+    private val view: LiveView? get() = last?.view
+
+    val chat: ChatIs
+        get() {
+            val now = view ?: return ChatIs(draft = typed.draft)
+            return ChatIs(
+                isOpen = now.chatOpen,
+                lines = lines,
+                draft = typed.draft,
+                typed = typed.draft.characters(),
+                longest = now.numbers.messageLength,
+                countedFrom = now.numbers.messageCounterFrom,
+                writing = writing(now),
+                unread = lines.count { it is ChatLine.Message && !it.mine && it.id !in read.orEmpty() },
+                menu = menu?.let(::menuOf),
+            )
+        }
+
+    private fun writing(now: LiveView): Writing = when {
+        now.chatOpen -> when {
+            !now.me.role.signedIn -> Writing.NeedsAccount
+            now.me.stoppedWriting -> Writing.Stopped
+            else -> Writing.Open
+        }
+        typed.draft.isBlank() || now.me.stoppedWriting -> Writing.Closed
+        else -> Writing.ClosedOnWords
+    }
+
+    // What the live says.
+
+    /** The live as it now is for this person; with [returning] as it was last seen, by a phone that lost it. */
+    fun seen(now: SeenLive, returning: Boolean) {
+        val was = view
+        last = now
+        this.returning = returning
+        typed = memory.of(live, now.view.me.person)
+        if (was != null && !was.chatOpen && now.view.chatOpen) opened(was, now.view)
+        val there = now.view.messages.mapTo(HashSet()) { it.id }
+        typed.unsent = typed.unsent.filter { it.id !in there }.map { if (was == null) it.left() else it }
+        read = if (isInSight) there else read ?: there
+        draw()
+        send()
+        page.changed()
+    }
+
+    /**
+     * It stands after what this phone had seen, and not by the clock: a phone may hear of it together with what was
+     * written since. Whoever opened it needs no line to say so.
+     */
+    private fun opened(was: LiveView, now: LiveView) {
+        if (now.me.isReciter) return
+        val line = ChatLine.Opened(openings.size + 1, byTheReciter = now.phase != Phase.ReciterAway)
+        openings = openings + Opening(line, after = was.messages.mapTo(HashSet()) { it.id })
+    }
+
+    /** This phone is in the live no more. [over]: nobody is, and what was typed in it goes with it. */
+    fun gone(over: Boolean) {
+        if (over) {
+            memory.forget(live)
+            typed = ChatMemory.Typed()
+        }
+        last = null
+        openings = emptyList()
+        read = null
+        menu = null
+        draw()
+        page.changed()
+    }
+
+    private fun draw() {
+        val drawn = last?.let(::linesOf).orEmpty()
+        // The same words stay the same list, so that a page draws nothing anew for what else the live says.
+        if (drawn != lines) lines = drawn
+        if (menu?.let(::message) == null) closeMenu()
+    }
+
+    /** The messages of those not blocked, where the chat was opened between them, and last what is on its way. */
+    private fun linesOf(now: SeenLive): List<ChatLine> {
+        val me = now.view.me.person
+        val said: List<ChatLine> = now.view.messages.filter { it.by !in hidden }.map {
+            ChatLine.Message(it.id, writer(it.by, now), it.text, it.at, mine = it.by == me, reported = it.reportedByMe)
+        }
+        val own = typed.unsent.map {
+            ChatLine.Message(it.id, writer(me, now), it.text, it.at, mine = true, sending = it.sending)
+        }
+        val woven = openings.fold(said) { all, opened ->
+            val at = all.indexOfLast { it is ChatLine.Message && it.id in opened.after } + 1
+            // One that nothing was written after says nothing beside the next.
+            all.take(at) + opened.line + all.drop(at).dropWhile { it is ChatLine.Opened }
+        }
+        return woven + own
+    }
+
+    private fun writer(person: PersonId, now: SeenLive): Writer {
+        val face = now.faces[person]
+        return Writer(person, face?.name, face?.picture, LivePart.Reciter.takeIf { person == now.view.reciter })
+    }
+
+    private fun message(id: MessageId): ChatLine.Message? =
+        lines.firstOrNull { it is ChatLine.Message && it.id == id } as? ChatLine.Message
+
+    // What the person does.
+
+    fun does(intent: ChatIntent) {
+        when (intent) {
+            is ChatIntent.Typed -> typed(intent.text)
+            ChatIntent.Send -> sendTheDraft()
+            is ChatIntent.Again -> again(intent.id)
+            is ChatIntent.OpenMenu -> {
+                menu = intent.id
+                removing = false
+            }
+            ChatIntent.CloseMenu -> closeMenu()
+            is ChatIntent.Do -> act(intent.act)
+            is ChatIntent.Turn -> ask(if (intent.open) ChatAsk.OpenChat else ChatAsk.CloseChat)
+            is ChatIntent.InSight -> inSight(intent.now)
+            ChatIntent.SignIn -> page.signIn()
+        }
+        page.changed()
+    }
+
+    private fun inSight(now: Boolean) {
+        isInSight = now
+        if (now) read = view?.messages?.mapTo(HashSet()) { it.id } ?: read
+    }
+
+    // Writing.
+
+    /** What the field holds now: one paragraph, and no longer than a message may be. */
+    private fun typed(text: String) {
+        val longest = view?.numbers?.messageLength ?: return
+        typed.draft = text.replace(LINE_BREAK, " ").first(longest)
+    }
+
+    private fun sendTheDraft() {
+        val text = typed.draft.trim()
+        if (view?.let(::writing) != Writing.Open || text.isEmpty()) return
+        typed.unsent += ChatMemory.Unsent(newId(), text, now(), Sending.OnItsWay)
+        typed.draft = ""
+        draw()
+        send()
+    }
+
+    private fun again(id: MessageId) {
+        becomes(id, Sending.OnItsWay)
+        send()
+    }
+
+    /** Sends what waits, one message after another, so that they arrive in the order they were written. */
+    private fun send() {
+        if (sending?.isActive == true || waits() == null) return
+        sending = page.launch {
+            while (true) {
+                val next = waits() ?: break
+                answered(next, lives.ask(live, ChatAsk.Write(next.id, next.text)))
+                page.changed()
+            }
+        }
+    }
+
+    /** The first message that waits to be sent. Nothing is sent by a phone that is cut off: it waits for the phone. */
+    private fun waits(): ChatMemory.Unsent? =
+        typed.unsent.firstOrNull { it.sending == Sending.OnItsWay }.takeIf { last != null && !returning }
+
+    private fun answered(message: ChatMemory.Unsent, answer: Answer<Unit, Refusal>) {
+        when (answer) {
+            is Answer.Done -> arrived(message.id)
+            is Answer.Failed -> if (!returning) notSent(message.id, Problem.of(answer.cause))
+            is Answer.Refused -> when (answer.why) {
+                // It arrived the first time, and the word of it was lost.
+                Refusal.AlreadySo -> arrived(message.id)
+                Refusal.ChatClosed -> backToTheField(message)
+                Refusal.NeedsAccount -> {
+                    backToTheField(message)
+                    page.signIn()
+                }
+                Refusal.StoppedFromWriting, Refusal.LiveEnded, Refusal.Removed, Refusal.NotInTheLive ->
+                    notSent(message.id, why = null, mayAgain = false)
+                else -> notSent(message.id, Problem.of(Cause.Unexpected))
+            }
+        }
+    }
+
+    /** A message that is not in the live that came with its answer was taken away as it arrived, and is not shown. */
+    private fun arrived(id: MessageId) {
+        typed.unsent = typed.unsent.filter { it.id != id }
+        look()
+    }
+
+    /** The live as the seam now has it is read: the service's answer brings it. */
+    private fun look() {
+        val now = (lives.state.value as? LiveLink.In)?.seen?.takeIf { it.view.id == live }
+        if (now != null) seen(now, returning = false) else draw()
+    }
+
+    /** One that was on its way when the page was left. */
+    private fun ChatMemory.Unsent.left(): ChatMemory.Unsent =
+        if (sending == Sending.OnItsWay) copy(sending = Sending.NotSent(why = null, mayAgain = true)) else this
+
+    private fun notSent(id: MessageId, why: Problem?, mayAgain: Boolean = true) =
+        becomes(id, Sending.NotSent(why, mayAgain))
+
+    private fun becomes(id: MessageId, sending: Sending) {
+        typed.unsent = typed.unsent.map { if (it.id == id) it.copy(sending = sending) else it }
+        draw()
+    }
+
+    /** The chat closed as it was sent: its words are in the field again, unless others are being typed there. */
+    private fun backToTheField(message: ChatMemory.Unsent) {
+        if (typed.draft.isNotBlank()) return notSent(message.id, why = null)
+        typed.draft = message.text
+        typed.unsent -= message
+        draw()
+    }
+
+    // A message's menu.
+
+    private fun menuOf(id: MessageId): ChatMenu? = message(id)?.let { ChatMenu(it, acts(it), removing) }
+
+    /**
+     * What this person may do with [message]: with their own, take it away; with another's, what those who run a live
+     * may, and what anybody may. Nobody stops, removes or blocks the reciter, nor blocks one who runs the live: their
+     * words say what is happening in it.
+     */
+    private fun acts(message: ChatLine.Message): List<ChatAct> {
+        val me = view?.me ?: return emptyList()
+        val part = message.by.part
+        return when {
+            message.mine -> listOf(ChatAct.Delete)
+            me.isReciter || me.moderates -> listOfNotNull(
+                ChatAct.Delete,
+                ChatAct.StopWriting.takeIf {
+                    part != LivePart.Reciter && message.by.id !in view?.running?.stoppedWriting.orEmpty()
+                },
+                ChatAct.Remove.takeIf { part != LivePart.Reciter },
+            )
+            else -> listOfNotNull(
+                ChatAct.Report.takeIf { !message.reported },
+                ChatAct.Block.takeIf { part == null },
+            )
+        }
+    }
+
+    private fun closeMenu() {
+        menu = null
+        removing = false
+    }
+
+    private fun act(act: ChatAct) {
+        val open = menu?.let(::menuOf)?.takeIf { act in it.acts } ?: return
+        // Removing a person cannot be undone: the same menu asks it once more.
+        if (act == ChatAct.Remove && !removing) {
+            removing = true
+            return
+        }
+        closeMenu()
+        val message = open.message
+        when (act) {
+            ChatAct.Delete -> delete(message)
+            ChatAct.StopWriting ->
+                ask(ChatAsk.StopWriting(message.by.id)) { page.say(ChatSaid.Done(act, message.by)) }
+            ChatAct.Remove -> ask(StageAsk.Remove(message.by.id)) { page.say(ChatSaid.Done(act, message.by)) }
+            ChatAct.Report -> report(Reported.AMessage(message.id))
+            ChatAct.Block -> block(message.by)
+        }
+    }
+
+    private fun delete(message: ChatLine.Message) {
+        if (message.sending == Sending.Arrived) return ask(ChatAsk.DeleteMessage(message.id))
+        typed.unsent = typed.unsent.filter { it.id != message.id }
+        draw()
+    }
+
+    /** «بلّغ», of a message or of a person in the live. */
+    fun report(about: Reported) = ask(ChatAsk.Report(about)) { page.say(ChatSaid.ReportSent(about)) }
+
+    /** «تراجع». */
+    fun takeBack(about: Reported) = ask(ChatAsk.TakeBackReport(about))
+
+    /** «احجب»: their messages go from this phone at once, and come back if the service did not take it. */
+    fun block(person: Writer) {
+        hidden = hidden + person.id
+        draw()
+        val shown = {
+            hidden = hidden - person.id
+            look()
+        }
+        // Once it is done the service sends nothing of theirs: so whoever takes the block back sees them again.
+        ask(ChatAsk.Block(person.id), undone = shown) {
+            shown()
+            page.say(ChatSaid.Done(ChatAct.Block, person))
+        }
+    }
+
+    private fun ask(ask: Ask, undone: () -> Unit = {}, done: () -> Unit = {}) {
+        page.launch {
+            when (val answer = lives.ask(live, ask)) {
+                is Answer.Done -> done()
+                is Answer.Failed -> {
+                    undone()
+                    page.say(ChatSaid.NotDone(Problem.of(answer.cause)))
+                }
+                is Answer.Refused -> when (answer.why) {
+                    // It is so already: the press arrived twice, or somebody else did it first.
+                    Refusal.AlreadySo, Refusal.NoSuchMessage, Refusal.NothingThere -> Unit
+                    Refusal.NeedsAccount -> {
+                        undone()
+                        page.signIn()
+                    }
+                    else -> {
+                        undone()
+                        page.say(ChatSaid.NotDone(null))
+                    }
+                }
+            }
+            page.changed()
+        }
+    }
+
+    private companion object {
+        val LINE_BREAK = Regex("\r\n|\r|\n")
+
+        /** The first [longest] characters, as the rules count them, and no half of one. */
+        fun String.first(longest: Int): String {
+            // No character is more than two of what a string is made of.
+            val enough = take(longest * 2 + 1)
+            val starts = enough.indices.filter { !enough[it].isLowSurrogate() }
+            return if (starts.size <= longest) enough else enough.substring(0, starts[longest])
+        }
+
+        @OptIn(ExperimentalUuidApi::class)
+        fun someId() = MessageId(Uuid.random().toString())
+    }
+}

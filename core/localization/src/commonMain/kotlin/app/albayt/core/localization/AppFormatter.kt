@@ -38,14 +38,16 @@ class AppFormatter(val language: AppLanguage) {
         return if (tenths < TENTHS * TENTHS) tenths(tenths) else digits((tenths + TENTHS / 2) / TENTHS)
     }
 
-    /** A range with an en dash and no spaces: «١٤٣–١٤٤» / "143–144". */
     /** An hour of the day as people say it, on twelve hours: «٩:٤١ ص», «٤:٤٩ م». */
-    fun clock(hour: Int, minute: Int): String {
+    fun clock(hour: Int, minute: Int): String = "${hour(hour, minute)} ${if (hour < HALF_DAY) morning else evening}"
+
+    /** The same with no half of the day, where nobody can mistake it: when a message of a live was written, «٨:٢٤». */
+    fun hour(hour: Int, minute: Int): String {
         val twelve = (hour % HALF_DAY).let { if (it == 0) HALF_DAY else it }
-        val half = if (hour < HALF_DAY) morning else evening
-        return "${digits(twelve)}:${digits(minute).padStart(2, digits(0).single())} $half"
+        return "${digits(twelve)}:${digits(minute).padStart(2, digits(0).single())}"
     }
 
+    /** A range with an en dash and no spaces: «١٤٣–١٤٤» / "143–144". */
     fun range(from: Int, to: Int): String = "${digits(from)}$EN_DASH${digits(to)}"
 
     /** Parts of one meta line: «تلاوة ، يوتيوب» / "Recitation, YouTube" (design v8: « ، », never «·»). */
