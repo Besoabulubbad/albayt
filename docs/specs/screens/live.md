@@ -178,7 +178,14 @@ Built 27 December 2026 (the owner, after the first real live: "for who's in live
 - **A reciter who closes his microphone while he recites** (it is [his to close](#his-own-microphone)) is not shown as heard: «الميكروفون مغلق الآن» in the place of «يقرأ الآن», the mark of a closed microphone on his circle in place of the ring, and every bar at rest. A screen reader says it by itself, since its person hears only silence. The live is recited still, so the pill and the wheel stay as they are, and in «في البث» nobody has the ring.
 - **In a break** a person speaks once they were heard for three tenths of a second, and until they were silent for two seconds. The one who began has the strip's first place, and gives it to another who speaks while they are silent. In «في البث» everyone who speaks has their ring. A person who is shown so is said by the strip to a screen reader; the voice itself is not.
 - **Reduced motion:** nothing moves with the voice; the ring, the bars as the board draws them, and the words say who is heard.
-- **What it costs.** The levels are no part of the page's state and are read where they are drawn: a voice draws the ring and the bars again, at most twenty-five times a second, and composes nothing. Silence draws nothing. They are measured only while the page is on screen. The pill's dot, which had the phone draw sixty frames a second for as long as the page stood, pulses in twelve and a half steps a second. On the emulator, frames a second: VOICENUMBERS
+- **What it costs.** The levels are no part of the page's state and are read where they are drawn: a voice draws the ring and the bars again, at most twenty-five times a second, and composes nothing. Silence draws nothing. They are measured only while the page is on screen. The pill's dot, which had the phone draw sixty frames a second for as long as the page stood, pulses in twelve and a half steps a second. With real sound on an emulator (a program on the Mac sent something shaped as a voice, syllables, a long note and a breath, through a voice server to the app), in frames a second, three times each:
+
+  | | Before | Now |
+  |---|---|---|
+  | While a voice is heard | 60 | 21 to 23 |
+  | In silence | 60 | 12, which is the dot's pulse |
+
+  *Not measured:* a real voice on a real phone, and what it saves of a battery.
 
 ### The reciter's page (S2, S3, S3b, S4, S7)
 
