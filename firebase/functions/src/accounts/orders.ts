@@ -130,7 +130,7 @@ export async function carryOut(house: House, room: string, orders: Order[]): Pro
   const ms = Date.now() - at;
   await forget(house, refs);
   const failed = answers.find((answer) => answer !== "Done");
-  if (failed === undefined || failed === "Done") return { carried: true, ms };
+  if (failed === undefined) return { carried: true, ms };
   // One refused for its age was certainly not carried out; any other may have been.
   const undoing = orders.flatMap((order, place) => {
     const kind = answers[place] === "TooOld" ? null : ORDER_KINDS[order.kind].undoneBy;

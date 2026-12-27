@@ -5,11 +5,13 @@ rules_version = '2';
 // Put on the real database by `firebase/deploy-accounts.sh rules`, on the owner's yes (line 7 of his list), and
 // held by the tests of `functions/emulator/rules.test.ts`, which try every writing and every reading from outside.
 //
-// Two sentences are the whole of it:
-//   1. Nothing is written from a phone, by anyone, in any role. No rule below allows a write, and what no rule
-//      allows is refused. Every change is asked of a function, which is not held by these rules.
+// Three sentences are the whole of it:
+//   1. Nothing is written from a phone, by anyone, in any role. No rule below allows a person a write, and what no
+//      rule allows is refused. Every change is asked of a function, which is not held by these rules.
 //   2. Each reading is named. What is not named here is read by nobody: the numbers, the owners' list, the record of
 //      changes, the phones' addresses, the people a part is open for, what was told, a live as the service keeps it.
+//   3. One sign-in is no person's: the program's beside the voice server (ADR 0059). It reads the service's orders
+//      and writes an order's answer, once, and nothing else here is its to read or to write.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -30,6 +32,26 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/accounts/$(request.auth.uid)).data.role == request.auth.token.role;
     }
 
+    // The program beside the voice server. Its sign-in is made by the function `voiceProgram`, for a word of its own,
+    // under a fixed name and with these two claims; nobody can give themselves either. Firebase would renew it for
+    // as long as it is asked to, so its own end is held here.
+    function isTheProgram() {
+      return signedIn()
+        && request.auth.uid == 'voice-program'
+        && request.auth.token.voice == 'orders'
+        && request.time.toMillis() < request.auth.token.until;
+    }
+
+    // The service's orders to the voice server. They are written and deleted by the functions alone. The program
+    // answers one that has no answer yet, with one of the rules' three words, and changes nothing else of it.
+    match /voiceOrders/{number} {
+      allow read: if isTheProgram();
+      allow update: if isTheProgram()
+        && resource.data.answer == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer'])
+        && request.resource.data.answer in ['Done', 'TooOld', 'NotDone'];
+    }
+
     // A person reads their own account and what hangs under it for them, and nobody else's.
     match /accounts/{id} {
       allow get: if own(id);
@@ -43,13 +65,9 @@ service cloud.firestore {
       }
     }
 
-    // What is open for everyone, and the lives' cards: read by everyone, signed out too.
+    // What is open for everyone: read by everyone, signed out too.
     match /house/parts {
       allow get: if true;
-    }
-
-    match /lives/{live} {
-      allow read: if true;
     }
 
     // A request to become a reciter and its conversation: its person; and those who answer, once it is sent.

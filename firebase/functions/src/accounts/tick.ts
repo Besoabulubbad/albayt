@@ -6,6 +6,7 @@
 import { type AccountRecord, type House } from "./house.js";
 import { claim, forgetPhone } from "./house.js";
 import { type Told, passTime } from "./lives.js";
+import { forgetOrders } from "./orders.js";
 import { KEPT_AFTER_ANSWER_MS } from "./requests.js";
 
 /** A phone that has not given its address for two months is taken off its account. */
@@ -27,6 +28,8 @@ export async function tick(house: House, at: number): Promise<Ticked> {
     await claim(house, account.id, (account.data() as AccountRecord).role);
     ticked.claims += 1;
   }
+  // The orders to the voice server that nobody waits for any more (`orders.ts`).
+  await forgetOrders(house);
   return ticked;
 }
 
