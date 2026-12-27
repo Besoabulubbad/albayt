@@ -326,9 +326,14 @@ class ReciteViewModel(
         redraw()
     }
 
-    /** He recites, from this phone, and the phone is in the live: only then is there a microphone to open. */
+    /**
+     * He recites, and this phone is in the live: only then is there a microphone to open. Which of his phones is
+     * heard is not asked of the live's seat, which stays on the phone it was taken from: an app that was closed and
+     * opened again before the service missed it is another phone to the rules. It is the voice server's to say, by
+     * the leave it gives: one person has one connection there, and entering from this phone takes the other's.
+     */
     private fun mayBeHeard(view: LiveView): Boolean =
-        view.phase == Phase.Reciting && !returning && view.me.isReciter && view.me.seatIsHere
+        view.phase == Phase.Reciting && !returning && view.me.isReciter
 
     private fun openMicrophone() {
         microphoneAsked = true
@@ -358,7 +363,6 @@ class ReciteViewModel(
     @Suppress("CyclomaticComplexMethod") // one line for each thing the sound can say: the list is the point
     private fun heardNow(view: LiveView): Heard {
         if (returning) return Heard.Cut
-        if (!view.me.seatIsHere) return Heard.OtherPhone
         return when (val state = sound.state.value) {
             SoundState.NotBuilt, SoundState.Joining, SoundState.Off -> Heard.Joining
             SoundState.NeedsLocalNetwork -> Heard.NeedsLocalNetwork

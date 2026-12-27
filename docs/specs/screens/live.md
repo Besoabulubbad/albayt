@@ -166,7 +166,7 @@ Built 27 December 2026 (stage 5, the first whole slice of version 14 of [its map
   | the phone does not allow the microphone | «لا يسمعك أحد. الهاتف لا يسمح بالميكروفون.» | «اسمح», or «افتح الإعدادات» |
   | something else closed the microphone | «أُغلق ميكروفونك ، فلا يسمعك أحد.» | «افتح الميكروفون» |
   | the phone may not reach the devices of its network | «لا يسمعك أحد. صوت البث يمر بجهاز على شبكة Wi-Fi هذه ، ويحتاج هاتفك إذنك ليصل إليه.» | «اسمح» |
-  | the live is open from another phone of his | «بثك مفتوح من هاتف آخر لك ، والصوت منه.» | «أكمل من هذا الهاتف» |
+  | his sound was taken by another phone of his, which entered the live after this one | «بثك مفتوح من هاتف آخر لك ، والصوت منه.» | «أكمل من هذا الهاتف» |
   | another sound began, or the room was closed | «توقّف صوت البث على هذا الهاتف ، فلا يسمعك أحد.» | «أعد المحاولة» |
   | it failed | «لا يسمعك أحد ، » and the cause's own line | «أعد المحاولة» |
 

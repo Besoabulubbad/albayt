@@ -210,7 +210,10 @@ class ReciteViewModelTest {
         other.lives.ask(live, StateAsk.Begin)
         does(page, ReciteIntent.Begin)
         assertEquals(Phase.Reciting, page.on.phase)
-        assertEquals(Heard.OtherPhone, page.on.heard, "the seat is on the phone that began it, and so is the sound")
+        // The seat is on the phone that began it, and he is heard from this one: his sound goes where he does.
+        sound.state.value = SoundState.On(maySpeak = true)
+        runCurrent()
+        assertEquals(Heard.Yes, page.on.heard)
     }
 
     @Test
@@ -670,7 +673,20 @@ class ReciteViewModelTest {
         val page = page(dispatchers, by = null)
         assertEquals(Phase.Reciting, page.on.phase)
         assertEquals(AyahKey(2, 142), page.on.place?.key)
-        assertEquals(Heard.OtherPhone, page.on.heard, "the seat stays on the phone that began it")
         assertEquals(142, page.state.value.mushaf.opening)
+    }
+
+    @Test
+    fun an_app_closed_and_opened_before_the_service_missed_it_is_heard_from_its_new_start() = runAppTest { dispatchers ->
+        // The app was ended by the phone: nothing left the live, and the phone it starts as is another to the rules.
+        reciting(dispatchers)
+        moderator()
+        val again = house.phone("the-same-phone-after-a-start")
+        sound.state.value = SoundState.Off
+        val page = page(dispatchers, on = again)
+        assertEquals(Phase.Reciting, page.on.phase, "the service had not missed him yet")
+        sound.state.value = SoundState.On(maySpeak = true)
+        runCurrent()
+        assertEquals(Heard.Yes, page.on.heard, "he is not told that the sound is on a phone that is gone")
     }
 }
