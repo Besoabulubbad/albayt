@@ -58,8 +58,10 @@ private fun rememberPhonePermission(
     val activity = LocalActivity.current
     val answered by rememberUpdatedState(onAnswer)
     val state = remember(name) { HeldLeave { held(context) } }
+
     // "Whether to show why": yes only after one "no", while the phone still shows its question.
     fun asksAgain() = activity != null && ActivityCompat.shouldShowRequestPermissionRationale(activity, name)
+
     fun read() {
         state.read()
         answered(state.allowed)

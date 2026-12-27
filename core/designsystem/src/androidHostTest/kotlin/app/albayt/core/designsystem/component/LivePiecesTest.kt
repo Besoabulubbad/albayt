@@ -1,6 +1,7 @@
 package app.albayt.core.designsystem.component
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -34,15 +35,15 @@ import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.icon.AppIcon
-import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 /**
  * The live's pieces (design v10 W2, W2b, W2d, S0, L3a, L3c, L3g, L6a), laid out for real and read from the
@@ -304,11 +305,12 @@ class LivePiecesTest {
     fun a_seats_row_has_the_microphone_and_the_way_down_and_is_as_tall_as_the_hands() {
         var scale by mutableStateOf(1f)
         var on by mutableStateOf(true)
+        var wide by mutableStateOf(SCREEN)
         val pressed = mutableListOf<String>()
         compose.setContent {
             Scaled(scale) {
                 AppTheme {
-                    Column {
+                    Column(Modifier.width(wide.dp)) {
                         LiveBottomRow({ RoundAct(AppIcon.Hand, HAND, noop) }, modifier = Modifier.testTag("hand"))
                         SeatRow(
                             OwnMicrophone(MicrophoneLook.Open, CLOSE_MIC, MIC_OPEN, { pressed += CLOSE_MIC }),
@@ -329,7 +331,10 @@ class LivePiecesTest {
         assertEquals(listOf(CLOSE_MIC, DOWN), pressed)
 
         scale = LARGE
-        assertTrue(microphone.getBoundsInRoot().bottom <= down().getBoundsInRoot().top + 1.dp, "one over the other")
+        assertEquals(microphone.getBoundsInRoot().rect().center.y, down().getBoundsInRoot().rect().center.y, HAIR)
+        scale = LARGEST
+        wide = NARROW
+        assertTrue(microphone.getBoundsInRoot().bottom <= down().getBoundsInRoot().top + 1.dp, "they no longer fit")
         on = false
         down().assertIsNotEnabled()
     }
@@ -560,9 +565,11 @@ class LivePiecesTest {
         const val TARGET = 48f
         const val VISIBLE = 44f
         const val SCREEN = 390f
+        const val NARROW = 320f
         const val GUTTER = 16f
         const val MID = 1.3f
         const val LARGE = 1.5f
+        const val LARGEST = 2f
 
         /** Half a pixel on the test's screen, in dp. */
         const val HAIR = 0.34f

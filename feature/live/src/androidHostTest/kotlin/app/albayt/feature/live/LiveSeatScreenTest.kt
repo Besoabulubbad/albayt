@@ -23,7 +23,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
@@ -324,8 +323,9 @@ class LiveSeatScreenTest {
             val leave = inside(compose.onNode(hasText(LEAVE) and button).place(), LEAVE)
             assertTrue(line.bottom <= leave.top + 1f, "one over the other: $line, $leave")
         }
-        // What waits for the person is reached, by scrolling where it must be.
-        val settings = compose.onNode(hasText("افتح الإعدادات") and button).performScrollTo()
+        // What waits for the person is on the screen, with nothing to scroll.
+        val settings = compose.onNode(hasText("افتح الإعدادات") and button)
+        inside(settings.place(), "the way to the settings")
         assertEquals(LiveIntent.Microphone, press(settings))
     }
 

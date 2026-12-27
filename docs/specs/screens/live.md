@@ -22,7 +22,7 @@ Built 26 December 2026 in `core:designsystem` (stage 5, version 9 of [its map](.
 | The stage as a grid, `StageGrid` (`.sg`, `.sgi`, `.mc`) | L3c | Three in a row, up to nine: a circle of 52 with the mark of the microphone, the name, and the role in its own word |
 | The round button, `RoundAct` (`.hb`, `.hb.on`, `.hb.mic`, `.hbk`) | L3a, L3g, L4c | A circle of 48 in three looks (plain, raised, microphone open), with a check or a count at its corner. Its state is said in words. Off (L6, L6a: "the buttons off"), it is a disabled button as K1 draws one, with no mark (27 December 2026) |
 | The bottom row, `LiveBottomRow` (`.bb`) | L and M frames | The round button and the wide one; from 150% the wide one stands over the other. With no wide one the round button stands in its own place |
-| The row of a person on the stage, `SeatRow` | L4c | In the bottom row's place and as tall: their own microphone at the start, by the reciter's own piece (`MicrophoneLine`), and at the end «غادر المنصة», the board's chip. From 150% the chip goes under the line. Built 27 December 2026 |
+| The row of a person on the stage, `SeatRow` | L4c | In the bottom row's place and as tall: their own microphone at the start, by the reciter's own piece (`MicrophoneLine`), and at the end «غادر المنصة», the board's chip, which goes under the line where the two do not fit beside each other. Built 27 December 2026 |
 | A warning in a line, `WarningLine` (`.warnl`) | L6b, M8 | An `accentTint` line with the warning's mark |
 | The reciter's line, `ReciterStrip` (`.strip`) | S0 | An outlined box with one button at its end; from 150% the button goes under the words |
 | A stepper, `Stepper` (`.stp`) | S1 | A value between a minus and a plus, in an outlined box of radius 16 with 8 inside: the value in `title`, a line under it in `meta` where there is one. Each button is a circle of 44 with a hairline, inside a whole target; one that has nowhere to go is muted and off. A press moves the value by one; a button that is held repeats, after 400 ms and then faster (160 ms, each wait 85% of the one before, down to 40 ms), until the finger lifts or leaves or the value reaches its end. A screen reader's activation moves by one. The waits are `BoardTimes`' own ([design requests](../../design-requests.md), "Decided, not asked"). Built 26 December 2026 with the page that sets a live |
@@ -209,7 +209,7 @@ Built 27 December 2026 (L3g, L4c, X2; stage 5, the first part of version 12 of [
 
 - **The phone is asked for its microphone only now,** and only where it was not answered before: the board's sheet (X2), with «قُبل طلبك.» before its line, since it opens by itself. «اسمح» opens the phone's own question. «ليس الآن» gives the seat back. The scrim and Back only close it: the seat stays theirs, and a press on their microphone opens it again.
 - **A seat begins with the microphone closed, whatever the phone answers,** and their own press opens it: «قُبل طلبك. ميكروفونك مغلق ، اضغطه لتتكلم.» The board's line has it open already; [the rules](../live-rules.md#the-stage-of-nine) and the owner's "a person must not be heard by surprise" do not.
-- **Refused at the phone's question** they keep the seat, closed (the answers, point 13), and the foot says «لا نستطيع فتح الميكروفون» with its way out: «اسمح» where the phone would ask once more, «افتح الإعدادات» where it asks no more.
+- **Refused at the phone's question** they keep the seat, closed (the answers, point 13), and over their microphone stands «لا نستطيع فتح الميكروفون» with its way out: «اسمح» where the phone would ask once more, «افتح الإعدادات» where it asks no more. It is on the screen at every size, and never in what scrolls. A second "no" opens nothing by itself.
 - **From the phone the hand was raised on.** The seat is that phone's. Another of theirs says «المقعد على هاتف آخر لك», opens nothing, and can still leave the stage.
 
 ##### Their microphone
@@ -234,7 +234,7 @@ Three things hold whatever happens (`OwnSeat`), each with its test:
 | Whoever runs the live mutes them, takes them down or removes them | The same |
 | The app is no longer in front: another app, the lock, the phone's own question | Android's word that the page is paused. A phone turned on its side is not left, and its microphone stays |
 | A call, from its first ring | The phone's audio mode (`PhoneCalls`, `:core:platform`), listened to only while a microphone is open. *A call of an app that does not say so to the phone is not known.* |
-| No connection | The phone's own word at once; the sound's, once the library has tried for ten seconds; the live's |
+| No connection | The phone's own word at once; the voice server's silence after four seconds ([realtime.md](../realtime.md), "The Android side"); the live's |
 
 ##### What is said of it
 
@@ -253,7 +253,7 @@ One line over the foot for five seconds, said by itself to a screen reader:
 
 Removed is not a line but the page's own state (L6d).
 
-- **A verse does not move for any of it** while he recites: the hand's looks, the seat's row and the lines take no other room (at 150% and more the seat's row is taller than the hand's, so there a person who comes down as he recites sees the wheel grow).
+- **A verse does not move for any of it** while he recites: the hand's looks, the seat's row and the lines take no other room. (At the largest text on a narrow phone the seat's row is two lines and the hand's one, so there a person who comes down as he recites sees the wheel grow.)
 - **Two phones in one room** hear each other ([what was measured](../../research/voice-server.md#echo-when-a-listener-speaks-27-december-2026)): the library takes out what a phone plays itself, and cannot know what another plays beside it. Nothing on the page says so yet.
 - **Counted:** nothing. `permission_answer` for the microphone waits with the live's other events for the tracking plan.
 

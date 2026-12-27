@@ -95,7 +95,6 @@ import app.albayt.feature.live.resources.live_leave
 import app.albayt.feature.live.resources.live_listen
 import app.albayt.feature.live.resources.live_lost
 import app.albayt.feature.live.resources.live_me
-import app.albayt.feature.live.resources.live_mic_allow
 import app.albayt.feature.live.resources.live_mic_closed
 import app.albayt.feature.live.resources.live_mic_open
 import app.albayt.feature.live.resources.live_network_allow
@@ -151,14 +150,12 @@ import app.albayt.feature.live.resources.live_wheel_stopped
 import app.albayt.feature.live.resources.live_wheel_unsure
 import app.albayt.feature.live.resources.recite_mic_closed
 import app.albayt.feature.live.resources.recite_mic_open
-import app.albayt.feature.live.resources.recite_mic_refused
-import app.albayt.feature.live.resources.recite_open_settings
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The listener's page of a live, stateless (design v10 L3a, L3c, L3d, L3g, L3h, L4c, L5, L6, L6a, L6b, L6d, X2). The bar on top
- * holds the way back, the live's title and, while the live runs, how many listen and the pill of its state. Under
- * it the page is what [LiveUiState.page] says:
+ * The listener's page of a live, stateless (design v10 L3a, L3c, L3d, L3g, L3h, L4c, L5, L6, L6a, L6b, L6d, X2). The
+ * bar on top holds the way back, the live's title and, while the live runs, how many listen and the pill of its state.
+ * Under it the page is what [LiveUiState.page] says:
  *
  * - **Entering (L6):** «جارٍ الدخول», with grey blocks in the live's shapes once the wait has lasted.
  * - **Not entered:** «تعذّر الدخول», the cause's own line where there is one, and «أعد المحاولة».
@@ -683,16 +680,13 @@ private fun Fixed(place: PlaceShown, pageFonts: Map<Int, PageFont>, format: AppF
 }
 
 /** What is said of the live's sound: the [words], and the one thing the person can do about it, where there is one. */
-private class SoundSaid(val words: String, val act: LiveAct? = null)
+internal class SoundSaid(val words: String, val act: LiveAct? = null)
 
 /**
  * What there is to say of the sound (docs/specs/screens/live.md, "The sound of a live"): that this build has none,
  * that it is being joined, or why it is not heard, each of the last with the one thing the person can do. While the
  * live is heard there is nothing, and nothing while the page itself says that the phone is trying to return
  * ([returning]): one lost connection is said once.
- *
- * In a break of a person on the stage whose phone does not let the app use its microphone, that stands here instead,
- * with its way out: they hear, and cannot speak.
  */
 @Composable
 private fun soundSaid(state: LiveUiState, returning: Boolean, onIntent: (LiveIntent) -> Unit): SoundSaid? {
@@ -705,7 +699,7 @@ private fun soundSaid(state: LiveUiState, returning: Boolean, onIntent: (LiveInt
     return when (sound) {
         SoundState.NotBuilt -> SoundSaid(stringResource(Res.string.live_sound_later))
         SoundState.Joining -> joining
-        is SoundState.On -> if (sound.returning) joining else microphoneSaid(state, onIntent)
+        is SoundState.On -> joining.takeIf { sound.returning }
         is SoundState.Failed -> {
             val why = Problem.of(sound.cause, again = state.soundAgain).words()?.body.orEmpty()
             SoundSaid(stringResource(Res.string.live_sound_failed, why), retry)
@@ -724,21 +718,6 @@ private fun soundSaid(state: LiveUiState, returning: Boolean, onIntent: (LiveInt
         )
         SoundState.Off -> null
     }
-}
-
-/** «لا نستطيع فتح الميكروفون», with the phone's question once more, or its settings where it asks no more (X2). */
-@Composable
-private fun microphoneSaid(state: LiveUiState, onIntent: (LiveIntent) -> Unit): SoundSaid? {
-    val live = (state.page as? LivePage.OnAir)?.live
-    val act = when ((state.standing as? Standing.Seated)?.microphone.takeIf { live?.phase != Phase.Reciting }) {
-        OwnMicrophoneIs.RefusedOnce -> Res.string.live_mic_allow
-        OwnMicrophoneIs.RefusedForGood -> Res.string.recite_open_settings
-        else -> return null
-    }
-    return SoundSaid(
-        stringResource(Res.string.recite_mic_refused),
-        LiveAct(stringResource(act), { onIntent(LiveIntent.Microphone) }),
-    )
 }
 
 /**
@@ -773,7 +752,7 @@ private fun SoundsTallest() {
  * the words are then said by themselves to a screen reader.
  */
 @Composable
-private fun SoundWords(said: SoundSaid) {
+internal fun SoundWords(said: SoundSaid) {
     val act = said.act
     if (act == null) {
         SystemLine(said.words, Modifier.padding(top = Space.s4, bottom = Space.s8))

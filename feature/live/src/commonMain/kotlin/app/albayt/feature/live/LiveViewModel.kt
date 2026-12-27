@@ -362,19 +362,7 @@ class LiveViewModel(
                 notBegun(view.phase == Phase.AboutToBegin)
             }
             else -> {
-                if (view.phase == Phase.Reciting) lastRecited = view.place ?: lastRecited else follow()
-                // A phone that is trying to return holds the wheel where the reciter was.
-                if (returning) follow()
-                placed(view.place)
-                val live = OnAirLive(
-                    phase = view.phase,
-                    listeners = view.listeners,
-                    stage = stageOf(seen),
-                    seats = view.numbers.stageSeats,
-                    chatOpen = view.chatOpen,
-                    place = shown(view.phase),
-                )
-                setState { copy(title = view.title, page = LivePage.OnAir(live, returning), fonts = ahead.fonts) }
+                onAir(seen, returning)
                 if (was is LivePage.OnAir && was.returning && !returning) say(LiveSaid.Returned)
                 seat.seen(view, returning)
                 if (!returning) seat.returned()?.let(::say)
@@ -382,6 +370,24 @@ class LiveViewModel(
         }
         if (currentState.page !is LivePage.OnAir) seat.gone()
         soundFollows(was)
+    }
+
+    /** The live while it runs, on the page as it is now. */
+    private fun onAir(seen: SeenLive, returning: Boolean) {
+        val view = seen.view
+        if (view.phase == Phase.Reciting) lastRecited = view.place ?: lastRecited else follow()
+        // A phone that is trying to return holds the wheel where the reciter was.
+        if (returning) follow()
+        placed(view.place)
+        val live = OnAirLive(
+            phase = view.phase,
+            listeners = view.listeners,
+            stage = stageOf(seen),
+            seats = view.numbers.stageSeats,
+            chatOpen = view.chatOpen,
+            place = shown(view.phase),
+        )
+        setState { copy(title = view.title, page = LivePage.OnAir(live, returning), fonts = ahead.fonts) }
     }
 
     /** Who is on the stage, the reciter first, each with the face the service sent. */

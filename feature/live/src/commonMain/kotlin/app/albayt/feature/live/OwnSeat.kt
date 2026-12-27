@@ -215,8 +215,8 @@ internal class OwnSeat(
 
     /** A press on the hand: it is raised, or taken back. */
     fun hand() {
-        val me = view?.me
-        if (me == null || returning || asking || me.seat != null) return
+        // While the phone is cut off, or a press is on its way, the hand takes none.
+        val me = view?.me?.takeIf { it.seat == null && !returning && !asking } ?: return
         if (!me.role.signedIn) return page.signIn()
         val raises = !me.handUp
         asking = true
@@ -257,7 +257,9 @@ internal class OwnSeat(
         when (microphone()) {
             OwnMicrophoneIs.Open, OwnMicrophoneIs.Opening -> stop()
             OwnMicrophoneIs.Closed -> if (leave == MicrophoneLeave.Allowed) open() else sheet = SeatSheet.AskMicrophone
-            OwnMicrophoneIs.RefusedOnce, OwnMicrophoneIs.RefusedForGood -> page.askThePhone(orSettings = true)
+            // A second "no" is an answer, and opens nothing more: the settings are for a phone that asks no more.
+            OwnMicrophoneIs.RefusedOnce -> page.askThePhone(orSettings = false)
+            OwnMicrophoneIs.RefusedForGood -> page.askThePhone(orSettings = true)
             OwnMicrophoneIs.HeldClosed, OwnMicrophoneIs.NoSound, OwnMicrophoneIs.OnAnotherPhone -> Unit
         }
         settle()

@@ -1,5 +1,6 @@
 package app.albayt.feature.live
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import app.albayt.core.common.Problem
 import app.albayt.core.designsystem.component.LiveAct
@@ -58,7 +59,9 @@ import app.albayt.feature.live.resources.live_stage_not_left
 import app.albayt.feature.live.resources.recite_close_mic
 import app.albayt.feature.live.resources.recite_mic_closed
 import app.albayt.feature.live.resources.recite_mic_open
+import app.albayt.feature.live.resources.recite_mic_refused
 import app.albayt.feature.live.resources.recite_open_mic
+import app.albayt.feature.live.resources.recite_open_settings
 import org.jetbrains.compose.resources.stringResource
 
 /** The person's own microphone is open and sent, by this phone's word. */
@@ -76,12 +79,34 @@ internal fun LiveFoot(standing: Standing, enabled: Boolean, level: () -> Float, 
     when (standing) {
         Standing.None -> Unit
         is Standing.Listens -> LiveBottomRow({ Hand(standing.hand, enabled) { onIntent(LiveIntent.Hand) } })
-        is Standing.Seated -> SeatRow(
-            microphone = ownMicrophone(standing.microphone, enabled, level) { onIntent(LiveIntent.Microphone) },
-            leave = LiveAct(stringResource(Res.string.live_leave_stage), { onIntent(LiveIntent.AskLeaveStage) }),
-            enabled = enabled && !standing.leaving,
-        )
+        is Standing.Seated -> Column {
+            if (enabled) Refused(standing.microphone, onIntent)
+            SeatRow(
+                microphone = ownMicrophone(standing.microphone, enabled, level) { onIntent(LiveIntent.Microphone) },
+                leave = LiveAct(stringResource(Res.string.live_leave_stage), { onIntent(LiveIntent.AskLeaveStage) }),
+                enabled = enabled && !standing.leaving,
+            )
+        }
     }
+}
+
+/**
+ * «لا نستطيع فتح الميكروفون», with the phone's question once more, or its settings where it asks no more (X2). It
+ * stands over the row and not in what scrolls, so that a person who was accepted and cannot speak sees why at any size.
+ */
+@Composable
+private fun Refused(microphone: OwnMicrophoneIs, onIntent: (LiveIntent) -> Unit) {
+    val act = when (microphone) {
+        OwnMicrophoneIs.RefusedOnce -> Res.string.live_mic_allow
+        OwnMicrophoneIs.RefusedForGood -> Res.string.recite_open_settings
+        else -> return
+    }
+    SoundWords(
+        SoundSaid(
+            stringResource(Res.string.recite_mic_refused),
+            LiveAct(stringResource(act), { onIntent(LiveIntent.Microphone) }),
+        ),
+    )
 }
 
 /**
@@ -103,7 +128,7 @@ private fun Hand(hand: HandIs, enabled: Boolean, onPress: () -> Unit) = RoundAct
     enabled = enabled,
 )
 
-/** Their microphone in the words and the looks the reciter's has (`ReciteScreen`), and the few that are a seat's own. */
+/** Their microphone in the words and the looks the reciter's has (`ReciteScreen`), and the few that are a seat's. */
 @Composable
 private fun ownMicrophone(
     microphone: OwnMicrophoneIs,
@@ -137,6 +162,7 @@ private fun ownMicrophone(
 }
 
 /** What each line over the page says. */
+@Suppress("CyclomaticComplexMethod") // one line for each thing that is said: the list is the point
 @Composable
 internal fun LiveSaid.words(): String = when (this) {
     LiveSaid.Returned -> stringResource(Res.string.live_returned)

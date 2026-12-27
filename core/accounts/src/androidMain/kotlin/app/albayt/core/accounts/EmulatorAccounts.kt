@@ -37,10 +37,11 @@ fun emulatorAccountsModule(application: Application, mac: String, person: String
             val network = get<NetworkInfo>()
             val connected: suspend () -> Boolean = { network.connected.first() }
             val scope = CoroutineScope(SupervisorJob() + get<DispatcherProvider>().default)
+            val functions = "http://$mac:$FUNCTIONS_PORT/$DEMO/${HttpFunctions.REGION}"
             val accounts = AccountsOnFirebase(
                 sheet = MadeUpPerson(person),
                 signIns = FirebaseSignIns({ auth(application, mac) }, connected, ::said),
-                functions = HttpFunctions(get(), "http://$mac:$FUNCTIONS_PORT/$DEMO/${HttpFunctions.REGION}", connected),
+                functions = HttpFunctions(get(), functions, connected),
                 kept = PhoneKeptSession(application),
                 connected = connected,
                 early = flowOf(true),

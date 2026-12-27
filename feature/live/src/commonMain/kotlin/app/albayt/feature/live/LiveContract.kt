@@ -152,7 +152,6 @@ sealed interface LivePage {
     data class Refused(val why: Refusal) : LivePage
 }
 
-
 /**
  * The listener's page of a live (design v10 L3a with L3c, L3d, L3g, L3h, L4c, L5, L6, L6a, L6b, L6d, X2).
  *

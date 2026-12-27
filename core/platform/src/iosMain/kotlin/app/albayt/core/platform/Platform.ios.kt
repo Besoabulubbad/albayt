@@ -78,7 +78,7 @@ internal class IosNetworkInfo : NetworkInfo {
     }.distinctUntilChanged()
 }
 
-/** The iPhone app opens no microphone yet, so nobody asks it of a call. Its own word comes with a live's voice there. */
+/** The iPhone app opens no microphone yet, so nobody asks it of a call. Its word comes with a live's voice there. */
 private object NoPhoneCalls : PhoneCalls {
     override val calling: Flow<Boolean> = flowOf(false)
 }

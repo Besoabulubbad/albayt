@@ -272,6 +272,7 @@ class RoomVoice(
     }
 
     /** Called with the lock held, for the room this phone is in. */
+    @Suppress("CyclomaticComplexMethod") // one line for each of the library's words: the list is the point
     private suspend fun take(mine: Session, event: EngineEvent) {
         when (event) {
             is EngineEvent.Speaking -> change { it.copy(speaking = event.who.mapTo(mutableSetOf(), ::VoiceName)) }

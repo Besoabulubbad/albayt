@@ -405,16 +405,16 @@ class LiveSeatTest {
         val page = seated(dispatchers, leave = MicrophoneLeave.NotAsked)
         does(page, LiveIntent.AllowMicrophone)
         page.effects.first()
-        listOf(
-            MicrophoneLeave.RefusedOnce to OwnMicrophoneIs.RefusedOnce,
-            MicrophoneLeave.RefusedForGood to OwnMicrophoneIs.RefusedForGood,
-        ).forEach { (answer, shown) ->
-            does(page, LiveIntent.MicrophoneIs(answer))
-            assertEquals(shown, page.microphone)
-            does(page, LiveIntent.Microphone)
-            // The phone shows its question once more, or its settings open.
-            assertEquals(LiveEffect.AskMicrophone(orSettings = true), page.effects.first())
-        }
+        // The phone shows its question once more, and a second "no" sends nobody to the settings by itself.
+        does(page, LiveIntent.MicrophoneIs(MicrophoneLeave.RefusedOnce))
+        assertEquals(OwnMicrophoneIs.RefusedOnce, page.microphone)
+        does(page, LiveIntent.Microphone)
+        assertEquals(LiveEffect.AskMicrophone(orSettings = false), page.effects.first())
+        // Where it asks no more, they are the one way.
+        does(page, LiveIntent.MicrophoneIs(MicrophoneLeave.RefusedForGood))
+        assertEquals(OwnMicrophoneIs.RefusedForGood, page.microphone)
+        does(page, LiveIntent.Microphone)
+        assertEquals(LiveEffect.AskMicrophone(orSettings = true), page.effects.first())
         // Allowed in the phone's settings, on the way back.
         does(page, LiveIntent.MicrophoneIs(MicrophoneLeave.Allowed))
         assertEquals(OwnMicrophoneIs.Closed, page.microphone)
@@ -489,7 +489,7 @@ class LiveSeatTest {
         assertEquals(OwnMicrophoneIs.Closed, page.microphone)
     }
 
-    /** The live still has it open from before a cut, and the leave went with the room: it is closed there and opened. */
+    /** The live has it open from before a cut, and the leave went with the room: it is closed there and opened. */
     @Test
     fun a_microphone_the_live_thinks_open_is_opened_anew_so_that_leave_is_given_again() = runAppTest { dispatchers ->
         val page = speaking(dispatchers)
@@ -730,7 +730,7 @@ class LiveSeatTest {
     // ---- Coming down
 
     @Test
-    fun leaving_the_stage_is_asked_once_and_the_microphone_closes_before_the_live_answers() = runAppTest { dispatchers ->
+    fun leaving_the_stage_is_asked_once_and_the_microphone_closes_before_the_answer() = runAppTest { dispatchers ->
         val page = speaking(dispatchers)
         does(page, LiveIntent.AskLeaveStage)
         assertEquals(SeatSheet.LeaveStage, page.state.value.seatSheet)

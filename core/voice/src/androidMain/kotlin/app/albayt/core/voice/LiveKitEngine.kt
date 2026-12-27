@@ -101,6 +101,7 @@ internal class LiveKitEngine(context: Context) : VoiceEngine {
         return JoinResult.Not(kind)
     }
 
+    @Suppress("CyclomaticComplexMethod") // one line for each of the library's words: the list is the point
     private fun on(event: RoomEvent) {
         when (event) {
             is RoomEvent.ActiveSpeakersChanged -> said.trySend(EngineEvent.Speaking(names(event.speakers)))
