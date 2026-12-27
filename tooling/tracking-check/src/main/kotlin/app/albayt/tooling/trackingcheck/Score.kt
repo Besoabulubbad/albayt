@@ -55,7 +55,7 @@ fun rangeOf(file: File, recited: List<Recited>): TrackingRange {
 
 /**
  * Numbers written as `ahead,back,confidence,jump confidence,jump locks,quiet seconds`, and after them, when a new ayah
- * is to need more than the next word, `new ayah's confidence,new ayah's locks`.
+ * is to need more than the next word, `new ayah's locks,new ayah's confidence`.
  */
 fun numbers(written: String): TrackingNumbers {
     val part = written.split(',').map(String::toDouble).iterator()
@@ -69,7 +69,7 @@ fun numbers(written: String): TrackingNumbers {
         lateWithin = 0,
     )
     if (!part.hasNext()) return numbers
-    return numbers.copy(newAyahConfidence = part.next(), newAyahLocks = part.next().toInt())
+    return numbers.copy(newAyahLocks = part.next().toInt(), newAyahConfidence = part.next())
 }
 
 /** One recording: what the engine reported of it, and what was recited in it. */

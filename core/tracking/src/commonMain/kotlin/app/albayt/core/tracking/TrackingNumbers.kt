@@ -30,17 +30,16 @@ data class TrackingNumbers(
      */
     val lateWithin: Int,
     /**
-     * The least confidence at which one lock is enough to leave the shown ayah for one that follows on from it. Under
-     * it, [newAyahLocks] locks in a row must agree on the new ayah first. The least there is: what is enough for the
-     * next word is enough for the next ayah.
+     * How many locks in a row must agree before the wheel leaves the shown ayah for one that follows on from it. One:
+     * the next ayah is taken as the next word is.
      *
-     * The first sound after an ayah ends is often taken by the engine for the next ayah's first word, also when the
-     * reciter stopped to talk, went back or went elsewhere; at its second word a guess falls away and the truth does
-     * not (docs/research/verse-tracking.md, "What the numbers must be").
+     * The first sound after an ayah ends is often taken by the engine for the next ayah's first word, however sure it
+     * says it is, also when the reciter stopped to talk, went back or went elsewhere. At its second word a guess
+     * falls away and the truth does not (docs/research/verse-tracking.md, "What the numbers must be").
      */
+    val newAyahLocks: Int = 1,
+    /** The least confidence of each of those locks. */
     val newAyahConfidence: Double = followsConfidence,
-    /** How many locks in a row must agree on an ayah that follows on, when the first is not sure enough by itself. */
-    val newAyahLocks: Int = 2,
 ) {
     init {
         require(followsAhead >= 1) { "The next word must follow on" }

@@ -62,8 +62,8 @@ private class Judge(val state: TrackingState, val numbers: TrackingNumbers, val 
             !state.holds(lock.ayah) ->
                 if (state.tellOutside && lock.ayah != shown?.ayah) held.copy(outside = lock.ayah) else held
             shown != null && followsOn(shown, lock) -> when {
-                lock.confidence < numbers.followsConfidence -> held
-                lock.ayah == shown.ayah || lock.confidence >= numbers.newAyahConfidence -> taken(heard, lock)
+                lock.ayah == shown.ayah -> if (lock.confidence >= numbers.followsConfidence) taken(heard, lock) else held
+                lock.confidence < numbers.newAyahConfidence -> held
                 // Not yet sure that the reciter went on: the wheel waits for the next word and says nothing of it.
                 else -> agreed(heard, heard, pending, lock, numbers.newAyahLocks)
             }
