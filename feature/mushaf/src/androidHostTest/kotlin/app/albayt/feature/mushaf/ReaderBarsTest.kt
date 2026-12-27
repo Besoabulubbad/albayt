@@ -1,5 +1,6 @@
 package app.albayt.feature.mushaf
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,6 +12,7 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -136,6 +138,27 @@ class ReaderBarsTest {
         compose.onNodeWithText("الصفحة ٥١").assertExists()
     }
 
+    /**
+     * A person who searches from the page, or jumps to a verse, comes back to the page they left. The reader said the
+     * page it was first opened at: the number under the page was wrong, and a recitation's page was not followed.
+     */
+    @Test
+    fun come_back_to_from_another_screen_the_reader_is_at_the_page_that_was_left() {
+        val away = StateRestorationTester(compose)
+        away.setContent { Reader() }
+        compose.onAllNodes(isRoot())[0].performTouchInput { swipeRight() }
+        compose.waitForIdle()
+        compose.onNodeWithText("الصفحة ٥١").assertExists()
+        intents.clear()
+        away.emulateSavedInstanceStateRestore()
+        compose.waitForIdle()
+        assertEquals(
+            listOf<MushafIntent>(MushafIntent.Shown(51, turned = false)),
+            intents.filter { it is MushafIntent.Shown },
+        )
+        compose.onNodeWithText("الصفحة ٥١").assertExists()
+    }
+
     @Test
     fun a_page_that_is_not_there_yet_keeps_the_room_of_its_line() {
         state = state.copy(pages = mapOf(50 to ScreenState.Loading))
@@ -148,17 +171,18 @@ class ReaderBarsTest {
         assertTrue(bounds(hasText("سورة آل عمران")).bottom <= word.top, "the line had its room before its words")
     }
 
-    private fun show() = compose.setContent {
-        AppTheme {
-            MushafScreen(
-                state,
-                { intent ->
-                    intents += intent
-                    // As the ViewModel does: the page on screen is the current one.
-                    if (intent is MushafIntent.Shown) state = state.copy(current = intent.page)
-                },
-            )
-        }
+    private fun show() = compose.setContent { Reader() }
+
+    @Composable
+    private fun Reader() = AppTheme {
+        MushafScreen(
+            state,
+            { intent ->
+                intents += intent
+                // As the ViewModel does: the page on screen is the current one.
+                if (intent is MushafIntent.Shown) state = state.copy(current = intent.page)
+            },
+        )
     }
 
     private fun bounds(matcher: SemanticsMatcher): DpRect {

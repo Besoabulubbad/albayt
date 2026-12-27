@@ -286,8 +286,9 @@ private fun Pages(
     val scrolled = shape.scrolled
     val pager = rememberPagerState(initialPage = opening - 1) { MushafPage.COUNT }
     LaunchedEffect(pager) {
-        // The opening page is shown, not read; every page settled on after a swipe is read.
-        onIntent(MushafIntent.Shown(opening, turned = false))
+        // The page the reader arrives at is shown, not read; every page settled on after a swipe is read. That is the
+        // opening page the first time, and the page that was left when a person comes back from a search or a jump.
+        onIntent(MushafIntent.Shown(pager.settledPage + 1, turned = false))
         snapshotFlow { pager.settledPage }.distinctUntilChanged().drop(1).collect { index ->
             onIntent(MushafIntent.Shown(index + 1, turned = true))
         }
