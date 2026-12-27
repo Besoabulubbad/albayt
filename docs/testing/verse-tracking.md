@@ -141,6 +141,16 @@ Reported per surah, per reciter and per condition, and saved as a scoreboard fil
 | Ayah delay | From an ayah's true start to the wheel moving to it |
 | Word delay | From a word's true time to its mark (where word times exist) |
 
+**How a moment is marked** (27 December 2026, with the scorer, `:tooling:tracking-check`). What is on the wheel is one of five things, each tenth of a second:
+
+- **right:** the ayah being recited, or the next one in the second before it begins;
+- **late:** the ayah that was just over, while the wheel still says it follows, for five seconds at most;
+- **held:** an ayah that was right when the wheel came to it, while the wheel says it is not sure;
+- **nothing:** no place yet;
+- **wrong:** anything else. An ayah that was wrong when the wheel came to it stays wrong whatever the head says, and an ayah that is over is wrong after five seconds of being said to be followed.
+
+A pause, a talk or a silence belongs to the ayah before it. A false jump is the wheel coming to a wrong ayah. "Following" is right and late together.
+
 **The bars**
 
 The first full run sets the numbers; until then these are the starting bars for clean recordings (sets A and C, unchanged audio, mode مقفل). A bar is never loosened without an ADR.
