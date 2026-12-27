@@ -16,7 +16,7 @@
 # Android's own word that the app itself was the installer. `-i app.albayt` has Android keep that word for this
 # install too. Without it, as when a developer installs over the app, the notice waits in the shade.
 #
-# A version from before 27 December 2026 (0.18.0 and older) has no notice that comes up, and fails here.
+# A version from before 27 December 2026 (0.19.0 and older) has no notice that comes up, and fails here.
 #
 # tooling/release/trial.sh runs this after the update. It builds nothing and needs no key.
 set -euo pipefail
