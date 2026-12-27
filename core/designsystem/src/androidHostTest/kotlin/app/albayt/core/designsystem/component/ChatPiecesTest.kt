@@ -1,0 +1,268 @@
+package app.albayt.core.designsystem.component
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasImeAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import app.albayt.core.designsystem.AppTheme
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+/**
+ * A live's chat as whoever reads it and writes in it finds it: the list does not move under a reader and follows at its
+ * end, a message is one thing to a screen reader, and the field sends once, grows, and says why it does not send.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
+class ChatPiecesTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+    private var entries by mutableStateOf(said(1..30))
+    private var room by mutableStateOf(400.dp)
+    private val menus = mutableListOf<String>()
+    private val again = mutableListOf<String>()
+
+    private fun said(numbers: IntRange): List<ChatEntry> = numbers.map { message("$it") }
+
+    private fun name(key: String) = if (key == "1") "سارة" else "عمر"
+
+    /** What a screen reader is told of a message, all of it as one. */
+    private fun said(key: String) =
+        listOfNotNull(name(key), "مشرف".takeIf { key == "1" }, "٨:٢٥", "رسالة $key").joinToString(" ، ")
+
+    private fun message(key: String, mine: Boolean = false, notSent: String? = null) = ChatEntry.Message(
+        key = key,
+        name = name(key),
+        time = "٨:٢٥",
+        words = "رسالة $key",
+        menu = "خيارات الرسالة",
+        role = PersonRole.Moderator.takeIf { key == "1" },
+        mine = mine,
+        notSent = notSent,
+        again = notSent?.let { "أعد المحاولة" },
+    )
+
+    private fun show() {
+        compose.setContent {
+            AppTheme(reducedMotion = true) {
+                Box(Modifier.size(390.dp, room)) {
+                    ChatList(entries, { menus += it }, { again += it }, { came -> "end $came" })
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+
+    private fun top(key: String): Float =
+        compose.onNode(hasContentDescription(said(key))).fetchSemanticsNode().positionInRoot.y
+
+    /** In sight whole, over the list's end. */
+    private fun sees(key: String): Boolean {
+        val nodes = compose.onAllNodes(hasContentDescription(said(key))).fetchSemanticsNodes()
+        val end = with(compose.density) { room.toPx() }
+        return nodes.any { it.positionInRoot.y >= 0f && it.positionInRoot.y + it.size.height <= end + 1f }
+    }
+
+    private fun comes(vararg more: ChatEntry) {
+        entries = entries + more
+        compose.waitForIdle()
+    }
+
+    private fun pill(words: String) = compose.onAllNodes(hasText(words)).fetchSemanticsNodes().isNotEmpty()
+
+    private fun readsUp() {
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollToIndex))
+            .performTouchInput { swipeDown(startY = height * 0.2f, endY = height * 0.8f) }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun at_its_end_the_list_follows_what_comes() {
+        show()
+        assertTrue(sees("30") && !sees("1"), "it opens at the newest")
+        comes(message("31"))
+        assertTrue(sees("31"))
+        comes(message("32"), message("33"))
+        assertTrue(sees("33"))
+        assertTrue(!pill("end 0"), "nothing is said to be new to one who sees it")
+    }
+
+    @Test
+    fun a_reader_further_up_is_left_where_they_are_and_told_how_much_came() {
+        show()
+        readsUp()
+        val read = (1..30).map(Int::toString).first(::sees)
+        val there = top(read)
+        assertTrue(pill("end 0"), "the way to the end")
+        comes(message("31"), message("32"))
+        assertEquals(there, top(read), "what comes moves nothing")
+        assertTrue(pill("end 2"))
+        // Neither does a message that is taken away, over or under what they read, nor one of those that came.
+        entries = entries.filter { it.key != "1" && it.key != "30" && it.key != "31" }
+        compose.waitForIdle()
+        assertEquals(there, top(read))
+        assertTrue(pill("end 1"))
+        compose.onNode(hasText("end 1")).performClick()
+        compose.waitForIdle()
+        assertTrue(sees("32"))
+        assertTrue(!pill("end 0") && !pill("end 1"))
+        comes(message("33"))
+        assertTrue(sees("33"), "at the end it follows again")
+    }
+
+    @Test
+    fun a_screen_reader_that_scrolls_up_is_left_there_too() {
+        show()
+        compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.ScrollBy))
+            // The list is laid out from its end up, and so is its scroll.
+            .performSemanticsAction(SemanticsActions.ScrollBy) { it(0f, 500f) }
+        compose.waitForIdle()
+        assertTrue(!sees("30") && pill("end 0"))
+        val read = (1..30).map(Int::toString).first(::sees)
+        val there = top(read)
+        comes(message("31"))
+        assertEquals(there, top(read))
+        assertTrue(pill("end 1"))
+    }
+
+    @Test
+    fun what_a_person_sends_takes_them_to_it() {
+        show()
+        readsUp()
+        comes(message("31", mine = true))
+        assertTrue(sees("31"))
+        assertTrue(!pill("end 0"))
+        // It arrives, and is the same message: nothing moves.
+        val there = top("31")
+        entries = entries.dropLast(1) + message("31", mine = true)
+        compose.waitForIdle()
+        assertEquals(there, top("31"))
+    }
+
+    @Test
+    fun the_keyboard_takes_from_the_top_and_little_begins_there() {
+        show()
+        room = 180.dp
+        compose.waitForIdle()
+        assertTrue(sees("30"), "the newest stays over the field")
+        room = 400.dp
+        compose.waitForIdle()
+        assertTrue(sees("30"))
+        entries = said(1..2)
+        compose.waitForIdle()
+        assertTrue(top("1") < top("2") && top("1") < with(compose.density) { 40.dp.toPx() }, "at the top: ${top("1")}")
+    }
+
+    @Test
+    fun a_message_is_one_thing_to_a_screen_reader_and_its_menu_another() {
+        val opened = ChatEntry.Line("open", "فتح القارئ المحادثة")
+        entries = listOf(opened, message("1"), message("2", notSent = "لم تُرسل."))
+        show()
+        assertTrue(pill("فتح القارئ المحادثة"))
+        assertTrue(sees("1"))
+        val menu = compose.onNode(hasContentDescription("سارة ، خيارات الرسالة") and button)
+        menu.performClick()
+        compose.onNode(hasText("أعد المحاولة") and button).performClick()
+        assertEquals(listOf("1"), menus)
+        assertEquals(listOf("2"), again)
+        val target = menu.getBoundsInRoot()
+        assertTrue(target.right - target.left >= 48.dp && target.bottom - target.top >= 48.dp, "$target")
+    }
+
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Test
+    fun the_field_sends_by_its_button_by_the_phones_key_and_by_a_keyboards_and_never_what_it_may_not() {
+        var words by mutableStateOf("")
+        var may by mutableStateOf(true)
+        var sent = 0
+        val sends: () -> Unit = { sent += 1 }
+        compose.setContent {
+            AppTheme {
+                Column {
+                    ChatField(
+                        value = words,
+                        onValueChange = { words = it },
+                        placeholder = "اكتب للجميع",
+                        send = "أرسل",
+                        onSend = sends.takeIf { may && words.isNotBlank() },
+                        note = "أغلق القارئ المحادثة".takeIf { !may },
+                        count = "٢٨٠ / ٣٠٠".takeIf { words.length > 3 },
+                    )
+                }
+            }
+        }
+        val field = compose.onNode(hasSetTextAction())
+        val send = compose.onNode(hasContentDescription("أرسل") and button)
+        send.assertIsNotEnabled()
+        field.performTextInput("نعم")
+        send.performClick()
+        assertEquals(1, sent)
+        compose.onNode(hasImeAction(ImeAction.Send)).performImeAction()
+        assertEquals(2, sent)
+        field.requestFocus()
+        field.performKeyInput { pressKey(Key.Enter) }
+        assertEquals(3, sent)
+        assertEquals("نعم", words, "the key adds no line")
+        val low = field.getBoundsInRoot().let { it.bottom - it.top }
+        field.performTextInput(" " + "كلمات كثيرة ".repeat(40))
+        compose.waitForIdle()
+        val tall = field.getBoundsInRoot().let { it.bottom - it.top }
+        assertTrue(tall > low * 2f && tall < 160.dp, "it grows, to five lines: $low, then $tall")
+        assertTrue(pill("٢٨٠ / ٣٠٠"))
+        may = false
+        compose.waitForIdle()
+        send.assertIsNotEnabled()
+        assertTrue(pill("أغلق القارئ المحادثة"))
+        field.performKeyInput { pressKey(Key.Enter) }
+        assertEquals(3, sent)
+        assertTrue(field.fetchSemanticsNode().config.getOrNull(SemanticsProperties.EditableText)?.text == words)
+    }
+
+    @Test
+    fun words_run_the_way_of_their_first_letter() {
+        assertEquals(LayoutDirection.Rtl, "السلام عليكم Hello".direction())
+        assertEquals(LayoutDirection.Ltr, "Hello السلام".direction())
+        assertEquals(LayoutDirection.Rtl, "١٥٣ ، نعم".direction())
+        assertNull("١٥٣ !".direction())
+    }
+}
