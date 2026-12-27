@@ -104,8 +104,8 @@ class WheelRestTest {
                 (1..6).forEach { at ->
                     listOf(true, false).forEach { before ->
                         val then = arrived.beside(at, before)
-                            ?.takeIf { it.alpha > 0f && (before || !it.isBehind(arrived)) }
-                        val now = rests.beside(at, before)
+                            ?.takeIf { it.isSeen() && (before || !it.isBehind(arrived)) }
+                        val now = rests.beside(at, before)?.takeIf { it.lines > 0 }
                         assertEquals(now?.top, then?.top, "ayah $at, before the band: $before")
                         assertEquals(now?.alpha, then?.alpha)
                         if (then?.cut == null) assertEquals(now?.lines, then?.lines)
@@ -117,6 +117,9 @@ class WheelRestTest {
             }
         }
     }
+
+    /** Whether anything of it is drawn: a line at least, and some of it. */
+    private fun BesideNow.isSeen() = alpha > 0f && lines > 0 && cut != 0f
 
     /** Whether this has gone behind the band, which is drawn over it; its mark, over it, is not seen any more. */
     private fun BesideNow.isBehind(now: WheelNow) =

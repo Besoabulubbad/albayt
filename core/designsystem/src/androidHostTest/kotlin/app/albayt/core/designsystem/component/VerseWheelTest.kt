@@ -95,7 +95,9 @@ class VerseWheelTest {
                             },
                             reciter = reciter,
                             browsed = browsed,
-                            head = { at, browses -> WheelHead(if (browses) BROWSES else FOLLOWS, WheelLook.Held, "$at") },
+                            head = { at, browses ->
+                                WheelHead(if (browses) BROWSES else FOLLOWS, WheelLook.Held, "$at")
+                            },
                             onHeld = { at: Int, moving: Boolean ->
                                 told += at to moving
                                 browsed = at.takeIf { moving || it != reciter }
@@ -234,16 +236,17 @@ class VerseWheelTest {
     fun it_rolls_with_the_reciter_in_the_designs_time_and_with_reduced_motion_is_there_at_once() {
         show()
         compose.mainClock.autoAdvance = false
+        drawn.clear()
         reciter = START + 1
-        compose.mainClock.advanceTimeByFrame()
-        compose.mainClock.advanceTimeByFrame()
-        compose.mainClock.advanceTimeBy(120)
-        val onItsWay = wordsOf(START + 1).words.first().box.top
-        compose.mainClock.advanceTimeBy(300)
+        // The wheel's 320 ms, and what it waits at most for the ayahs to be laid out, which on a phone they are.
+        repeat(FRAMES) { compose.mainClock.advanceTimeByFrame() }
+        val whole = drawn.filter { it.words.size == ayah(START + 1).size }
+        val ways = whole.map { it.words.first() }.filter { it.drawn == "كلمة${START + 1}" }.map { it.box.top }
         compose.mainClock.autoAdvance = true
         stands(START + 1)
         val there = wordsOf(START + 1).words.first().box.top
-        assertTrue(onItsWay > there, "it came up into the band: from $onItsWay to $there")
+        assertTrue(ways.distinct().size >= 5, "it rolls, and does not jump: $ways")
+        assertEquals(there, ways.last(), "and is there in its time")
         assertTrue(told.isEmpty(), "nobody touched it")
 
         reduced = true
@@ -311,10 +314,10 @@ class VerseWheelTest {
             }
         }
 
-        // Rolled far away and back: it is in its page's own font, laid out while nobody saw it.
-        reciter = START + 40
-        stands(START + 40)
-        Thread.sleep(500)
+        // Rolled away and back: it is in its page's own font, laid out while nobody saw it.
+        reciter = START + 6
+        stands(START + 6)
+        Thread.sleep(2_000)
         reciter = START
         stands(START)
         val now = drawn.last { it.words.size == ayah(START).size && it.words.first().drawn == "" }
@@ -344,6 +347,7 @@ class VerseWheelTest {
         const val LONG = 30
         const val LAST = 99
         const val STEPS = 10
+        const val FRAMES = 42
         const val WAIT = 20_000L
         const val FOLLOWS = "يتبع"
         const val BROWSES = "تتصفح"

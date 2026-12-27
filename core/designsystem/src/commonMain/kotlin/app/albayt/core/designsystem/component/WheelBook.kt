@@ -181,7 +181,7 @@ internal class WheelBook(
     private var asOf = shelf.turns
 
     /** The reciter's ayah with those the wheel passes as it returns: kept ready wherever the person has rolled it. */
-    val aroundReciter: IntRange = reciter - 4..reciter + 4
+    val aroundReciter: IntRange = reciter - 3..reciter + 3
 
     /** Whether a wheel that returns to the reciter finds its ayahs ready; true where nothing is laid out ahead. */
     val reciterIsReady: Boolean

@@ -12,6 +12,7 @@ import kotlin.math.sign
 // (WheelBook), so what stands still is the design's own, and what moves passes from one of its drawings to another.
 
 /** The measures of a wheel that do not change while it rolls. */
+@Suppress("LongParameterList") // each is one length of the board's
 internal class WheelSizes(
     /** The room between the wheel's head and its foot. */
     val height: Int,
