@@ -347,6 +347,25 @@ test("a wrong word lets no program in, and the program prints no room, person, k
   await until("it says so", () => output.includes("the service does not take this Mac's word"), 10_000);
   assert.equal(await there(), false);
   await stop();
+  // A sign-in the database's rules do not take, as when they are not on the database yet: it says so, goes on trying,
+  // and is never said to be there.
+  const claims = { voice: "another", until: Date.now() + 60_000 };
+  const part = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+  const unsigned = `${part({ alg: "none", typ: "JWT" })}.${part({ uid: "voice-program", claims, iss: "t", sub: "t", aud: "https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit", iat: 1, exp: 4_000_000_000 })}.`;
+  let entered = 0;
+  const functions = createServer((_, response) => {
+    entered += 1;
+    response.end(JSON.stringify({ result: { done: { asOf: Date.now(), signIn: unsigned, until: claims.until } } }));
+  });
+  await new Promise<void>((resolve) => functions.listen(7991, "127.0.0.1", resolve));
+  output = "";
+  start({ VOICE_FUNCTIONS: "http://127.0.0.1:7991" });
+  await until("it says so", () => output.includes("the orders cannot be read (permission-denied)"), 10_000);
+  await until("it tries again", () => entered >= 2, 10_000);
+  assert.equal(program?.exitCode, null, output);
+  assert.equal(await there(), false);
+  await stop();
+  await new Promise((resolve) => functions.close(resolve));
   output = "";
   start();
   await isThere();
