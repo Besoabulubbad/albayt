@@ -23,6 +23,14 @@ Built 24 December 2026, as the board draws them. They replace the bar that held 
 - **The room left to the page.** The top bar no longer grows with the text, since it holds no words. On a screen where the page is fitted to its height, what the bars and lines take is in "The page check" of [the Quran's testing page](../../testing/quran.md).
 - **Not in this version:** the fonts' progress line moving under the top bar (Q10b, with «التنزيلات»). «لون الصفحة» changes the page's colours alone since «إعدادات القراءة» was built (below).
 
+### The page's letters
+
+The reader and a live's reciter draw a page through the same piece (`MushafPageLines`, `core:ui`), so what is said here holds for both.
+
+- **A page is drawn once, in the letters it will keep.** Until the phone has said which font the page has, its own or Digital Khatt, and page 1's where the page has a basmala, the page is its paper, with its line and its number in their places. It takes a moment at most: the font is on the phone, or it is said that it is not.
+- **Its own font is read whole before anything is measured with it.** A font that cannot be read gives Digital Khatt, which draws the words' own letters. A page's codes are never given to another font.
+- **Its font stays on the phone for as long as the app runs** once a page was opened, however many pages are turned after it; the next start keeps the thirty newest. Before 27 December 2026 the thirty newest were all that was ever kept: a page turned back to after a long sitting, and the basmala of a surah thirty pages after the first page opened, came out in the phone's own letters.
+
 ### The reader's bars hide by themselves (Q2, Z2)
 
 Built 24 December 2026, by point B.6 of the design's answers. Where that point is silent, what was chosen is in [design-requests.md](../../design-requests.md), "Decided, not asked".

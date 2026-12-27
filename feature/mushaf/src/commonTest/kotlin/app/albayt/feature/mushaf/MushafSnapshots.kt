@@ -8,7 +8,6 @@ import app.albayt.core.domain.FontsProgress
 import app.albayt.core.domain.PageMargins
 import app.albayt.core.domain.PageTheme
 import app.albayt.core.domain.Passage
-import app.albayt.core.domain.ReaderPage
 import app.albayt.core.model.Ayah
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.ListenUntil
@@ -18,6 +17,7 @@ import app.albayt.core.model.NotePlace
 import app.albayt.core.model.PlayScope
 import app.albayt.core.model.PlaybackState
 import app.albayt.core.model.QuranWord
+import app.albayt.core.model.ReaderPage
 import app.albayt.core.model.RevelationPlace
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.Surah
@@ -176,6 +176,7 @@ private val reading = MushafUiState(
     opening = 1,
     look = ReadingLook(),
     current = 1,
+    fonts = inDigitalKhatt,
     pages = mapOf(1 to ScreenState.Content(page)),
     highlight = AyahKey(1, 2),
 )

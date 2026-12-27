@@ -2,8 +2,11 @@ package app.albayt.feature.live
 
 import app.albayt.core.common.Cause
 import app.albayt.core.live.LiveId
+import app.albayt.core.realtime.VoiceName
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.flowOf
 
 /** The sound of a live on this phone, as a live's pages need to know it. */
 sealed interface SoundState {
@@ -93,6 +96,14 @@ interface LiveSound {
     val state: StateFlow<SoundState>
 
     /**
+     * How loud the voices of the live are now, eased for the eye (docs/specs/realtime.md, "How loud each voice is"):
+     * what moves the ring and the bars of whoever speaks, and what shows a person that their own voice goes out.
+     * It changes at most twenty-five times a second, and not at all while nothing changes visibly. It is measured
+     * only while it is collected: a page collects it while it is on screen, and draws it where it is read.
+     */
+    val levels: Flow<SoundLevels>
+
+    /**
      * The phone is in [live]: its sound is joined, if this build has one. It returns once the phone is in the sound,
      * or once [state] says why it is not; the sound is then followed until [leave], also after whoever asked is
      * gone. Whatever else the app plays is stopped. Asked again it joins anew, which is how a failure, a stop and
@@ -113,9 +124,17 @@ interface LiveSound {
     suspend fun closeMicrophone()
 }
 
+/**
+ * How loud the voices of a live are, each from 0, which is silence, to 1. [own] is this phone's microphone as it is
+ * sent: 0 while it is closed, muted, without leave or not taken by the voice server. [voices] is everyone's, this
+ * phone's among them, by the names the room has for them; one that is not there is silent.
+ */
+data class SoundLevels(val own: Float = 0f, val voices: Map<VoiceName, Float> = emptyMap())
+
 /** No sound: what a build with no voice behind it is bound to. It says so, and does nothing. */
 object NoLiveSound : LiveSound {
     override val state: StateFlow<SoundState> = MutableStateFlow(SoundState.NotBuilt)
+    override val levels: Flow<SoundLevels> = flowOf(SoundLevels())
     override suspend fun join(live: LiveId) = Unit
     override fun leave() = Unit
 

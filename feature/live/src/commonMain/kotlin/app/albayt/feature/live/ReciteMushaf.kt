@@ -2,8 +2,6 @@ package app.albayt.feature.live
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
@@ -23,51 +21,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalDensity
 import app.albayt.core.designsystem.AppTheme
 import app.albayt.core.designsystem.OnPaper
+import app.albayt.core.designsystem.component.AwaitedPage
 import app.albayt.core.designsystem.component.AyahBar
 import app.albayt.core.designsystem.component.AyahBarAction
 import app.albayt.core.designsystem.component.AyahBarPopup
-import app.albayt.core.designsystem.component.BandMark
 import app.albayt.core.designsystem.component.EmptyState
 import app.albayt.core.designsystem.component.LocalReducedMotion
-import app.albayt.core.designsystem.component.PageBar
 import app.albayt.core.designsystem.component.PageCaption
-import app.albayt.core.designsystem.component.PageHeadLine
-import app.albayt.core.designsystem.component.PrintedAyah
-import app.albayt.core.designsystem.component.PrintedLine
-import app.albayt.core.designsystem.component.PrintedPage
 import app.albayt.core.designsystem.component.ScrolledPage
 import app.albayt.core.designsystem.component.turnTo
 import app.albayt.core.designsystem.icon.AppIcon
-import app.albayt.core.designsystem.printed
-import app.albayt.core.designsystem.printedLineWidth
-import app.albayt.core.designsystem.rememberMushafFontFamily
-import app.albayt.core.designsystem.rememberSurahNameFontFamily
 import app.albayt.core.designsystem.tokens.Space
-import app.albayt.core.domain.ReaderPage
 import app.albayt.core.localization.AppFormatter
-import app.albayt.core.model.AyahKey
-import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
-import app.albayt.core.model.PageFont
+import app.albayt.core.ui.MushafPageHead
+import app.albayt.core.ui.MushafPageLines
+import app.albayt.core.ui.MushafPageNumber
+import app.albayt.core.ui.PageFonts
+import app.albayt.core.ui.PageLights
+import app.albayt.core.ui.PageTouch
 import app.albayt.core.ui.ScreenState
-import app.albayt.core.ui.pluralString
 import app.albayt.feature.live.resources.Res
-import app.albayt.feature.live.resources.recite_ayah_said
-import app.albayt.feature.live.resources.recite_band_ayahs
-import app.albayt.feature.live.resources.recite_band_order
 import app.albayt.feature.live.resources.recite_here
-import app.albayt.feature.live.resources.recite_hizb
-import app.albayt.feature.live.resources.recite_juz
-import app.albayt.feature.live.resources.recite_order
-import app.albayt.feature.live.resources.recite_page
 import app.albayt.feature.live.resources.recite_page_error
-import app.albayt.feature.live.resources.recite_page_of
 import app.albayt.feature.live.resources.recite_retry
 import app.albayt.feature.live.resources.recite_show
-import app.albayt.feature.live.resources.recite_surah
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.stringResource
@@ -77,14 +57,16 @@ import org.jetbrains.compose.resources.stringResource
  * right to left as in a Mushaf, each under its own line («سورة البقرة» and «الجزء ٢ ، الحزب ٣»), with the live's one
  * line of words ([caption]) and the page bar under it.
  *
+ * - **The page is laid out by its width alone** and stands at the top of its room ([ScrolledPage.upright]): nothing
+ *   that comes and goes under it, a line that he is not heard, its button, the foot of a break, makes its letters
+ *   smaller, draws its words apart or moves them. Its width is the reader's, so its letters are the reader's. What
+ *   its room does not hold is scrolled to.
  * - The recited ayah stands on its tinted band; in a break the ayah the listeners are shown stands in an outline.
  * - A pressed ayah has its two acts beside it (S3b): «اعرضها» and «أنا هنا». The bar shows only once a turn is over
  *   and never under a sheet.
- * - Where the room is too low for the page (a phone on its side, the largest text on a small phone), the page fills
- *   the width and is scrolled, as the reader's is, instead of shrinking to letters nobody can recite from.
  *
- * The page is the design system's own ([PrintedPage]), so it is drawn as the reader draws it. What the reader adds
- * around it (its bars that hide, the ayah's other acts, the player) is not a live's.
+ * The page is the one every screen draws ([MushafPageLines]). What the reader adds around it (its bars that hide, the
+ * ayah's other acts, the player) is not a live's.
  */
 @Composable
 internal fun ReciteMushaf(
@@ -96,61 +78,41 @@ internal fun ReciteMushaf(
     onIntent: (ReciteIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    BoxWithConstraints(modifier.fillMaxSize().background(AppTheme.page.paper)) {
-        val opening = mushaf.opening ?: return@BoxWithConstraints
-        // What stands around the page's lines grows with the text; the lines themselves never do.
-        val around = with(LocalDensity.current) { AppTheme.text.caption.fontSize.toDp() } * AROUND + Space.s32
-        val scrolls = maxHeight - around < maxWidth * LOWEST
-        val pager = rememberPagerState(initialPage = opening - 1) { MushafPage.COUNT }
-        LaunchedEffect(pager) {
-            snapshotFlow { pager.settledPage }.distinctUntilChanged().drop(1).collect { index ->
-                onIntent(ReciteIntent.Shown(index + 1))
-            }
-        }
-        val still = LocalReducedMotion.current
-        LaunchedEffect(mushaf.turnTo) {
-            val page = mushaf.turnTo ?: return@LaunchedEffect
-            if (pager.settledPage != page - 1) pager.turnTo(page - 1, still)
-            onIntent(ReciteIntent.Turned)
-        }
-        val bounds = remember { mutableStateMapOf<Int, Rect>() }
-        var area by remember { mutableStateOf(Rect.Zero) }
-        val settled by remember { derivedStateOf { pager.currentPage == pager.settledPage } }
-        val foot = @Composable { page: Int ->
-            PageCaption(caption)
-            PageBar(
-                page = stringResource(Res.string.recite_page, format.digits(page)),
-                of = stringResource(Res.string.recite_page_of, format.digits(MushafPage.COUNT)),
-            )
-        }
-        Column(Modifier.fillMaxSize()) {
-            HorizontalPager(
-                state = pager,
-                modifier = Modifier.weight(1f).onGloballyPositioned { area = it.boundsInRoot() },
-                beyondViewportPageCount = 1,
-            ) { index ->
-                val number = index + 1
-                DisposableEffect(number) { onDispose { bounds.remove(number) } }
-                val under: (@Composable () -> Unit)? = if (scrolls) ({ foot(number) }) else null
-                Page(number, mushaf, lit, format, onIntent, foot = under) { at ->
-                    if (at == null) bounds.remove(number) else bounds[number] = at
-                }
-            }
-            if (!scrolls) foot(pager.currentPage + 1)
-        }
-        bounds[pager.currentPage + 1]?.takeIf { mushaf.pressed != null && settled && !barHidden && it.overlaps(area) }
-            ?.let { OnPaper { PressedBar(it.intersect(area), area, onIntent) } }
+    val opening = mushaf.opening
+    if (opening == null) {
+        Box(modifier.fillMaxSize().background(AppTheme.page.paper))
+        return
     }
+    val pager = rememberPagerState(initialPage = opening - 1) { MushafPage.COUNT }
+    LaunchedEffect(pager) {
+        snapshotFlow { pager.settledPage }.distinctUntilChanged().drop(1).collect { index ->
+            onIntent(ReciteIntent.Shown(index + 1))
+        }
+    }
+    val still = LocalReducedMotion.current
+    LaunchedEffect(mushaf.turnTo) {
+        val page = mushaf.turnTo ?: return@LaunchedEffect
+        if (pager.settledPage != page - 1) pager.turnTo(page - 1, still)
+        onIntent(ReciteIntent.Turned)
+    }
+    val bounds = remember { mutableStateMapOf<Int, Rect>() }
+    var area by remember { mutableStateOf(Rect.Zero) }
+    val settled by remember { derivedStateOf { pager.currentPage == pager.settledPage } }
+    HorizontalPager(
+        state = pager,
+        modifier = modifier.fillMaxSize().background(AppTheme.page.paper)
+            .onGloballyPositioned { area = it.boundsInRoot() },
+        beyondViewportPageCount = 1,
+    ) { index ->
+        val number = index + 1
+        DisposableEffect(number) { onDispose { bounds.remove(number) } }
+        Page(number, mushaf, lit, caption, format, onIntent) { at ->
+            if (at == null) bounds.remove(number) else bounds[number] = at
+        }
+    }
+    bounds[pager.currentPage + 1]?.takeIf { mushaf.pressed != null && settled && !barHidden && it.overlaps(area) }
+        ?.let { OnPaper { PressedBar(it.intersect(area), area, onIntent) } }
 }
-
-/** The page's own line over it, and under it the caption and the page bar: three lines, in heights of their letters. */
-private const val AROUND = 5
-
-/**
- * How tall the room of the page's fifteen lines must be for its width: under it the letters would be less than about
- * three quarters of the size that the width gives them.
- */
-private const val LOWEST = 0.95f
 
 /** S3b: the two acts of the pressed ayah, beside it. */
 @Composable
@@ -165,115 +127,57 @@ private fun PressedBar(anchor: Rect, page: Rect, onIntent: (ReciteIntent) -> Uni
         )
     }
 
-/** Page [number] under its own line, in its own font, or why it is not there. With a [foot] it is scrolled. */
+/** Page [number] between its own line and what stands under it, in its own font, or why it is not there. */
 @Composable
 private fun Page(
     number: Int,
     mushaf: LiveMushaf,
     lit: LitAyah,
+    caption: String,
     format: AppFormatter,
     onIntent: (ReciteIntent) -> Unit,
-    foot: (@Composable () -> Unit)?,
     onBounds: (Rect?) -> Unit,
 ) {
     val state = mushaf.pages[number]
-    val loaded = (state as? ScreenState.Content)?.data
-    val head = @Composable { Head(loaded, format) }
-    Column(Modifier.fillMaxSize()) {
-        // The line keeps its room while the page is on its way, so the page's lines do not move when it comes.
-        if (foot == null) Box(Modifier.padding(top = Space.s6)) { head() }
-        Box(
-            Modifier.fillMaxSize().padding(horizontal = Space.screenGutter)
-                .then(if (foot == null) Modifier.padding(bottom = Space.s6) else Modifier),
-        ) {
-            when {
-                loaded != null -> {
-                    val font = mushaf.fonts[number] ?: PageFont.Fallback
-                    val basmala = mushaf.fonts[ReciteViewModel.BASMALA_PAGE] ?: PageFont.Fallback
-                    PrintedPage(
-                        lines = lines(loaded, lit, mushaf.pressed, font, basmala, format),
-                        framed = number <= MushafPage.FRAMED,
-                        scrolled = foot?.let { ScrolledPage(top = Space.s2, head = head, foot = it) },
-                        pageFont = rememberMushafFontFamily(font),
-                        printedLineWidth = font.printedLineWidth(),
-                        surahNames = rememberSurahNameFontFamily(mushaf.surahNames),
-                        basmalaFont = (basmala as? PageFont.Exact)?.let { rememberMushafFontFamily(it) },
-                        onWordTap = { line, word -> onIntent(ReciteIntent.TapWord(number, line, word)) },
-                        onSelectionBounds = onBounds,
-                    )
-                }
-                state is ScreenState.Error || state is ScreenState.Offline -> OnPaper {
-                    EmptyState(
-                        title = stringResource(Res.string.recite_page_error),
-                        body = null,
-                        action = stringResource(Res.string.recite_retry),
-                        onAction = { onIntent(ReciteIntent.RetryPage(number)) },
-                        modifier = Modifier.align(Alignment.Center),
-                    )
-                }
-            }
-        }
+    val page = (state as? ScreenState.Content)?.data
+    val scrolled = ScrolledPage(
+        top = Space.s6,
+        head = { MushafPageHead(page, format) },
+        upright = true,
+    ) {
+        PageCaption(caption, Modifier.padding(top = Space.s6))
+        MushafPageNumber(number, format)
     }
-}
-
-/** «سورة البقرة» for the surah open at the page's top, and «الجزء ٢ ، الحزب ٣». */
-@Composable
-private fun Head(page: ReaderPage?, format: AppFormatter) = PageHeadLine(
-    surah = page?.let { stringResource(Res.string.recite_surah, it.surah.name) }.orEmpty(),
-    place = page?.let {
-        format.parts(
-            stringResource(Res.string.recite_juz, format.digits(it.juz)),
-            stringResource(Res.string.recite_hizb, format.digits(it.hizb)),
-        )
-    }.orEmpty(),
-)
-
-/**
- * The page's lines for the printed page, as the reader gives them: the surah bands, the basmala, and the words, each
- * with its ayah, which a screen reader is given by name and then in the words' own letters.
- */
-@Composable
-private fun lines(
-    page: ReaderPage,
-    lit: LitAyah,
-    pressed: AyahKey?,
-    font: PageFont,
-    basmala: PageFont,
-    format: AppFormatter,
-): List<PrintedLine> {
-    val ayahs = remember(page) {
-        page.page.lines.filterIsInstance<MushafLine.Words>().flatMap { it.words }.map { it.ayah }.distinct()
-    }.associateWith { key ->
-        val surah = page.bands[key.surah] ?: page.surah
-        PrintedAyah(key, stringResource(Res.string.recite_ayah_said, surah.name, format.digits(key.ayah)))
-    }
-    return page.page.lines.map { line ->
-        when (line) {
-            is MushafLine.SurahTitle -> {
-                val surah = page.bands.getValue(line.surah)
-                PrintedLine.Band(
-                    surah = surah.number,
-                    name = stringResource(Res.string.recite_surah, surah.name),
-                    details = format.parts(
-                        pluralString(AYAHS, surah.ayahCount, format.digits(surah.ayahCount)),
-                        stringResource(Res.string.recite_order, format.digits(surah.number)),
-                    ),
-                    start = BandMark(stringResource(Res.string.recite_band_order), format.digits(surah.number)),
-                    end = BandMark(stringResource(Res.string.recite_band_ayahs), format.digits(surah.ayahCount)),
+    Box(Modifier.fillMaxSize().padding(horizontal = MARGIN)) {
+        when {
+            page != null -> MushafPageLines(
+                page = page,
+                fonts = PageFonts(
+                    own = mushaf.fonts[number],
+                    basmala = mushaf.fonts[ReciteViewModel.BASMALA_PAGE],
+                    names = mushaf.surahNames,
+                ),
+                lights = PageLights(lit.recited, lit.shown, selected = { it == mushaf.pressed }),
+                touch = PageTouch(
+                    onTap = { line, word -> onIntent(ReciteIntent.TapWord(number, line, word)) },
+                    onSelectionBounds = onBounds,
+                ),
+                format = format,
+                scrolled = scrolled,
+            )
+            state is ScreenState.Error || state is ScreenState.Offline -> OnPaper {
+                EmptyState(
+                    title = stringResource(Res.string.recite_page_error),
+                    body = null,
+                    action = stringResource(Res.string.recite_retry),
+                    onAction = { onIntent(ReciteIntent.RetryPage(number)) },
+                    modifier = Modifier.align(Alignment.Center),
                 )
             }
-            is MushafLine.Basmala -> PrintedLine.Basmala(page.basmala.map { it.printed(basmala) })
-            is MushafLine.Words -> PrintedLine.Words(
-                words = line.words.map { it.printed(font, ayahs.getValue(it.ayah)) },
-                centered = line.centered,
-                highlighted = line.of(lit.recited),
-                selected = line.of(pressed),
-                shown = line.of(lit.shown),
-            )
+            else -> AwaitedPage(scrolled, framed = number <= MushafPage.FRAMED)
         }
     }
 }
 
-/** Which of a line's words are [ayah]'s. */
-private fun MushafLine.Words.of(ayah: AyahKey?): Set<Int> =
-    if (ayah == null) emptySet() else words.indices.filterTo(HashSet()) { words[it].ayah == ayah }
+/** The reader's own margin («ضيقة», what it starts with): the page is as wide here as it is there. */
+private val MARGIN = Space.s8

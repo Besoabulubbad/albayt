@@ -34,6 +34,10 @@ internal class AndroidFontFiles(private val directory: File) : FontFiles {
 /**
  * Android draws only TTF/OTF, so a page's WOFF is inflated to a TTF the first time the page is drawn and kept in a
  * small cache of recent pages (ADR 0016). The cache is rebuilt from the stored WOFF if the system clears it.
+ *
+ * **A file that was given out is kept for as long as the app runs.** Whoever asked holds its path and draws with it
+ * later: a page turned back to after a long sitting, the basmala of a surah thirty pages on. When it was gone by then
+ * Android drew the page's codes in the phone's own font (found 27 December 2026). The next start prunes what it left.
  */
 class AndroidPageFontCache internal constructor(
     private val store: PageFontStore,
@@ -45,11 +49,15 @@ class AndroidPageFontCache internal constructor(
         OLD_DIRECTORIES.forEach { File(context.cacheDir, it).deleteRecursively() }
     }
 
+    /** The names of the files given out since the app started. */
+    private val given = HashSet<String>()
+
     /** The page's TTF file, or null when the page is not downloaded. */
     @Synchronized
     fun ttf(page: Int): File? {
         PageFontStore.requirePage(page)
         val file = File(directory, "p$page.ttf")
+        given += file.name
         if (file.isFile) {
             file.setLastModified(System.currentTimeMillis())
             return file
@@ -85,6 +93,7 @@ class AndroidPageFontCache internal constructor(
         directory.listFiles { f -> f.name.endsWith(".ttf") }.orEmpty()
             .sortedByDescending { it.lastModified() }
             .drop(keep)
+            .filterNot { it.name in given }
             .forEach { it.delete() }
     }
 

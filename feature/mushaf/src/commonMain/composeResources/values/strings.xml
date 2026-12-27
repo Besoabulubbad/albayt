@@ -1,24 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The reader (design v10 Q2). -->
+<!-- The reader (design v10 Q2). What a page says around its words is core:ui's, for every screen that shows one. -->
 <resources>
     <string name="reader_back">رجوع</string>
     <string name="reader_search">ابحث</string>
-    <string name="reader_juz">الجزء %1$s</string>
-    <string name="reader_hizb">الحزب %1$s</string>
     <string name="reader_page">الصفحة %1$s</string>
-    <string name="reader_of">من %1$s</string>
-    <string name="reader_surah">سورة %1$s</string>
-    <!-- The surah band's medallions (like the printed Mushaf's frame): the label over the number. -->
-    <string name="reader_band_order">ترتيبها</string>
-    <string name="reader_band_ayahs">آياتها</string>
-    <string name="reader_order">ترتيبها في المصحف %1$s</string>
-    <string name="reader_ayahs_zero">لا آيات</string>
-    <string name="reader_ayahs_one">آية واحدة</string>
-    <string name="reader_ayahs_two">آيتان</string>
-    <string name="reader_ayahs_few">%1$s آيات</string>
-    <string name="reader_ayahs_many">%1$s آية</string>
-    <string name="reader_ayahs_other">%1$s آية</string>
-    <!-- The ayah bar (design v10 Q3, Q3c), and what a screen reader hears before an ayah's words -->
+    <!-- An ayah by its surah's name, and the ayah bar (design v10 Q3, Q3c) -->
     <string name="reader_sheet_title">%1$s ، الآية %2$s</string>
     <string name="reader_bookmark">علامة</string>
     <string name="reader_saved">محفوظة</string>

@@ -3,12 +3,16 @@ package app.albayt.core.voice
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 
 /** The voice library as a test says it answers: what it was asked, in order, and what happens in its room. */
 internal class FakeEngine(private val asked: MutableList<String>, private val name: String = "engine") : VoiceEngine {
     private val said = Channel<EngineEvent>(Channel.UNLIMITED)
     override val events: Flow<EngineEvent> = said.receiveAsFlow()
+
+    /** How loud each voice of the room is, as the test says it; its count of collectors says who looks. */
+    override val levels = MutableStateFlow<Map<String, Float>>(emptyMap())
 
     /** What a joining comes to. Left unanswered, the joining waits, as a slow server makes it wait. */
     val joining = CompletableDeferred<JoinResult>()

@@ -610,6 +610,7 @@ Not an area of the service: the voice server is another server, entered with the
 | | |
 |---|---|
 | `state` | Whole, always: **left** (in no room), **joining**, **in**, **reconnecting** (the connection dropped and the phone tries by itself; the room as it last was), **out** (the voice server let the phone go, and why: removed, the room closed, the same person entered elsewhere), **failed** with one of the nine causes |
+| `levels` | How loud each voice is now, while somebody looks ([below](#how-loud-each-voice-is)) |
 | In a room | This phone's own name there; **who is speaking now**, by the room's own names; **whether this phone has leave to speak**; **whether its microphone is open**; **the state's number** |
 | `join(pass)` | Leaves any other room first. Done, refused, or failed with its cause |
 | `openMicrophone()`, `closeMicrophone()` | This phone's own microphone |
@@ -620,6 +621,17 @@ Not an area of the service: the voice server is another server, entered with the
 - **The causes, never guessed:** no connection is `offline`; a voice server that does not answer is `service`; a room the server does not know is `gone`; a room lost after the phone stopped trying is `lost`; a phone that does not let the sound be held, or a person who does not let the app use the microphone, is `permission`; anything the library says that the code does not know is `unexpected`.
 - **It decides nothing about who may enter or speak.** It asks, and the voice server answers (ADR 0058). A phone without leave is refused by the module before the library is asked, so its microphone is never touched; what the server answers to an app that asks anyway is tried from outside (`tooling/voice-trial/voice.test.ts`).
 - **A build with no voice** is bound to `NoVoice`: in no room, and every request answered as the app's own fault (`unexpected`), like `NoService`.
+
+### How loud each voice is
+
+Since 27 December 2026 (the owner, after the first real live: a listener should see "the voice from who coming from", and a reciter that "his voice is going"). `Voice.levels` gives how loud each voice in the room is now, by the room's own names, from 0 to 1.
+
+- **It is not part of `state`,** and it is measured only while a page collects it: a room nobody looks at costs nothing. Out of a room, and while the connection is dropped, it is empty. It says nothing of who may speak, and it is kept nowhere.
+- **Whose.** Every other voice whose sound arrives, and this phone's own microphone **while it is sent**: nothing of it while it is closed, muted, without leave or not taken by the voice server.
+- **Read from the sounds themselves,** on Android: each voice's samples as the phone is about to play them, and its own microphone's as the phone gives them, before the library's cleaning. Their root mean square over 40 ms, in decibels: 0 at 50 under the loudest a sample can be, 1 at 10 under it (**proposed**; `loudnessOf`). Nothing of the sound is kept, and nothing of it is changed. LiveKit's own `audioLevel` was not taken: it is the voice server's word of who speaks, which comes about every four tenths of a second, too seldom to follow a voice.
+- **Its rate and its delay:** twenty-five times a second, each over the last 40 ms. What is seen is therefore at most 40 ms behind what is handed to the phone's speaker.
+- **A page draws it eased** (`eased`, `VoiceEase`; the same piece for the listener's page and the reciter's): nine tenths of the way up in 120 ms, half of the way down in a quarter of a second, so that a long note holds and a breath does not flicker. A change too small to see (under a fortieth) is no change, so a page with no voice in it is not drawn again.
+- **A live's pages** read it as `LiveSound.levels`, with this phone's own apart (`own`).
 
 ### The state's number
 

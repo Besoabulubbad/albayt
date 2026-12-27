@@ -26,12 +26,12 @@ import app.albayt.core.designsystem.printedLineWidth
 import app.albayt.core.domain.FontsProgress
 import app.albayt.core.domain.MushafFonts
 import app.albayt.core.domain.ReadMushaf
-import app.albayt.core.domain.ReaderPage
 import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.PlayScope
 import app.albayt.core.model.PlaybackState
+import app.albayt.core.model.ReaderPage
 import app.albayt.core.model.drawnWith
 import app.albayt.core.quran.font.PageFontStore
 import app.albayt.core.quran.font.Woff
@@ -112,7 +112,7 @@ internal abstract class PageCheck {
     protected fun check(screen: Screen, letters: Letters, pages: Iterable<Int>) {
         assertOn(screen)
         // Skipped, and reported as skipped, without the fonts: a pass would claim what was not looked at.
-        if (letters == Letters.Printed) assumeTrue("QPC_WOFF_DIR names no folder of page fonts", printedFonts != null)
+        assumeFonts(letters)
         val started = TimeSource.Monotonic.markNow()
         val playing = listOf(false, true)
         val found = pages.flatMap { page -> playing.flatMap { problems(page, screen, letters, it) } }
@@ -122,6 +122,10 @@ internal abstract class PageCheck {
         println("PAGE CHECK $screen, ${letters.named}: ${pages.count()} pages, $count, in $seconds s")
         println(Report.of(found, over, whole = pages.count() == MushafPage.COUNT))
         assertTrue(verdict.sound, verdict.toString())
+    }
+
+    protected fun assumeFonts(letters: Letters) {
+        if (letters == Letters.Printed) assumeTrue("QPC_WOFF_DIR names no folder of page fonts", printedFonts != null)
     }
 
     /** [page] on [screen] with [letters], at each of the three text sizes: every fault found. */
@@ -159,7 +163,7 @@ internal abstract class PageCheck {
         return same?.takeIf { it.area.width == page.area.width && it.area.height == page.area.height }
     }
 
-    private fun layOut(drawn: Drawn, textScale: Float, shorterBy: Int = 0): PageReading =
+    protected fun layOut(drawn: Drawn, textScale: Float, shorterBy: Int = 0): PageReading =
         layOut(drawn.lines, drawn.framed, textScale, shorterBy) { MushafScreen(drawn.state, {}) }
 
     /**
@@ -174,7 +178,19 @@ internal abstract class PageCheck {
         content: @Composable () -> Unit,
     ): PageReading {
         probe.forget()
-        shown = Shown(++turn, textScale, shorterBy, content)
+        turn++
+        return again(lines, framed, textScale, shorterBy, content)
+    }
+
+    /** Lays [content] out in place of what is there, in the same composition: what was laid out may stay as it is. */
+    protected fun again(
+        lines: List<DrawnLine>,
+        framed: Boolean,
+        textScale: Float,
+        shorterBy: Int = 0,
+        content: @Composable () -> Unit,
+    ): PageReading {
+        shown = Shown(turn, textScale, shorterBy, content)
         compose.waitForIdle()
         val density = Density(compose.density.density, textScale)
         val root = compose.onRoot(useUnmergedTree = true).fetchSemanticsNode()
@@ -182,13 +198,19 @@ internal abstract class PageCheck {
     }
 
     /** The reader's state for [page] alone, with what the verse data says is drawn on each of its lines. */
-    protected fun draw(page: Int, letters: Letters, playing: Boolean = false): Drawn = runBlocking {
-        val read = (reader.page(page) as AppResult.Success<ReaderPage>).value
+    protected fun draw(page: Int, letters: Letters, playing: Boolean = false): Drawn {
+        // A basmala is drawn in page 1's font, whatever its page.
+        val needed = listOf(page, MushafViewModel.BASMALA_PAGE).distinct()
         val fonts = when (letters) {
-            Letters.Fallback -> emptyMap()
-            // A basmala is drawn in page 1's font, whatever its page.
-            Letters.Printed -> listOf(page, MushafViewModel.BASMALA_PAGE).distinct().associateWith { printedFont(it) }
+            Letters.Fallback -> needed.associateWith { PageFont.Fallback }
+            Letters.Printed -> runBlocking { needed.associateWith { printedFont(it) } }
         }
+        return draw(page, fonts, playing)
+    }
+
+    /** The same with the [fonts] the reader holds, as they were given to it. */
+    protected fun draw(page: Int, fonts: Map<Int, PageFont>, playing: Boolean = false): Drawn = runBlocking {
+        val read = (reader.page(page) as AppResult.Success<ReaderPage>).value
         val font = fonts[page] ?: PageFont.Fallback
         val basmala = fonts[MushafViewModel.BASMALA_PAGE] ?: PageFont.Fallback
         val first = read.page.lines.filterIsInstance<MushafLine.Words>().first().words.first().ayah
@@ -200,7 +222,7 @@ internal abstract class PageCheck {
                 pages = mapOf(page to ScreenState.Content(read)),
                 fonts = fonts,
                 // Digital Khatt is seen while the fonts come down: the line that says so is under the page.
-                fontsProgress = FontsProgress(present = 0, running = true).takeIf { letters == Letters.Fallback },
+                fontsProgress = FontsProgress(present = 0, running = true).takeIf { font == PageFont.Fallback },
                 // A recitation under way from the page's first ayah: the player bar is under the page.
                 playback = if (playing) PlaybackState(PlayScope.FromHere(first), first, playing = true) else STILL,
                 playingSurah = read.surah.name.takeIf { playing },
@@ -220,7 +242,7 @@ internal abstract class PageCheck {
     }
 
     /** [page]'s font, kept and made ready as a downloaded one is. */
-    private suspend fun printedFont(page: Int): PageFont {
+    protected suspend fun printedFont(page: Int): PageFont {
         val koin = GlobalContext.get()
         val store = koin.get<PageFontStore>()
         if (!store.has(page)) {
@@ -230,7 +252,7 @@ internal abstract class PageCheck {
     }
 
     /** The page's kept font is not needed again: 604 of them are 52 MB in every run's folder. */
-    private fun forget(page: Int) {
+    protected fun forget(page: Int) {
         if (page != MushafViewModel.BASMALA_PAGE) GlobalContext.get().get<PageFontStore>().delete(page)
     }
 

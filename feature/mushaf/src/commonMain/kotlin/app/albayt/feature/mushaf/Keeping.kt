@@ -36,6 +36,7 @@ import app.albayt.core.designsystem.icon.AppIcon
 import app.albayt.core.designsystem.tokens.Space
 import app.albayt.core.domain.CollectionNames
 import app.albayt.core.localization.AppFormatter
+import app.albayt.core.ui.Ayahs
 import app.albayt.core.ui.pluralString
 import app.albayt.feature.mushaf.resources.Res
 import app.albayt.feature.mushaf.resources.reader_collect

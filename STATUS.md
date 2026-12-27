@@ -6,7 +6,19 @@
 
 ## Now
 
-**Version 0.18.0 is the newest early version** (27 December 2026; the owner, going to sleep: "I want to see a build when I wake up. Screens and rules of course."). For a signed-in person on early versions, ذِكر's live part is real:
+**Version 0.19.0 is the newest early version** (27 December 2026). One grave fault mended, and what an owner sets:
+
+- **A page of the Quran could be drawn in letters of no verse.** After some thirty pages in one sitting, a page turned back to, and the basmala of a surah further on, came out in the phone's own font: the page fonts are kept ready for the newest pages only, and the file of an older page was deleted while a page still drew with it. It is in every version from 0.13.0 on, and was found on 27 December while the live's page was being mended; whether anyone met it is not known. Now a font that was given out stays for as long as the app runs, and a page whose font cannot be read is never drawn with its codes ([reader.md](docs/specs/screens/reader.md), "The page's letters"; [testing/quran.md](docs/testing/quran.md)).
+- **What an owner sets** (0.18.0 had only the accounts and the record): what is open and for whom, with a switch for each person; the subjects a question is asked under; the announcement line, shown at the top of ذِكر to whoever is signed in; the stations; and the record's lines of parts. A role given or taken is said on the main page until «تمّ».
+- **A disabled button says its words to a screen reader,** in every page: it did not.
+
+**Behind it, in the project's Firebase** (27 December, with the owner's yes to the first four): the rule for the voice's program, its three secrets, the functions `voicePass` and `voiceProgram`, the leave to sign; and `account`, `house` and `tick` deployed again. No published version uses the voice's.
+
+**Not verified, and only phones can:** the owner's new pages on the real service; and what 0.18.0 lists below.
+
+**The first real live was held on 27 December,** between two of the owner's phones on his Wi-Fi, from «ابدأ البث» to its end, with a build made for his house: "voice was amazing, not late fast" ([what it showed](docs/research/voice-server.md#the-first-real-live-27-december-2026)). No published version has a live in it yet. What he asked for after it is being built: the Quran page never drawn before its font, a wheel that rolls with the finger, his microphone his to close and open, and a speaker who moves with the voice.
+
+Before it, the same day, **version 0.18.0** (the owner, going to sleep: "I want to see a build when I wake up. Screens and rules of course."). For a signed-in person on early versions, ذِكر's live part is real:
 
 - **The lives' schedule is the service's** (ADR 0054, amended). ذِكر shows the next live and the week's, on the phone's own clock; the schedule is asked again when the page comes on screen and with each minute.
 - **«ذكّرني»** is kept with the account, and the phone is sent a notice ten minutes before the live's hour and again when it begins. The notice names the live and its reciter and no ayah. Where the phone does not let the app notify, the page asks first and says plainly when a reminder is kept but cannot reach this phone.
@@ -18,19 +30,9 @@
 
 **Not verified, and only phones can:** a reminder arriving on a real phone; «بث جديد» on the real service (it was driven on an emulator over the stand-in, and against the emulator suite); and what 0.17.0 lists below.
 
-**The first real live was held on 27 December,** between two of the owner's phones on his Wi-Fi, from «ابدأ البث» to its end, with a build made for his house: "voice was amazing, not late fast" ([what it showed](docs/research/voice-server.md#the-first-real-live-27-december-2026)). No published version has a live in it yet. What he asked for after it is being built: the Quran page never drawn before its font, a wheel that rolls with the finger, his microphone his to close and open, and a speaker who moves with the voice.
-
 **Not in the app, the same night:** the owner tried the voice server with his own phone and accepted its library for the app ([ADR 0058](docs/adr/0058-the-voice-server-and-its-library.md)); the first voice is for phones on his Wi-Fi ([ADR 0059](docs/adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md)). The voice module, the tracking rules and the listener's page are being built.
 
-Before it, **version 0.17.0** (26 December 2026). One thing, for a signed-in person on early versions:
-
-- **A phone is told of its person's account** (ADR 0054; the owner: "We need something nice", and of the point it raised: "1, and do push notification for those and for newer updates"). A notice when a request to recite is answered, when there is a new message in its conversation, when a new request arrives (to those who answer), and when a role is given. A role taken shows nothing. A notice names no other person and quotes no message; a tap opens its page. The app asks to notify once, after the first request is sent, and «أخبار حسابك» in الإعدادات turns it off, which takes the phone's address back from the service at once.
-- **What that keeps, said plainly.** For a signed-in person who lets the app notify, the install's own number is kept with the account, since nothing else addresses one phone. It is the number Google knows the install by, also for its counts. We join nothing and are shown nothing that would. «ما نحفظه عنك» and [the public page](https://besoabulubbad.github.io/albayt/privacy/) say so; the owner chose this over counting nothing on such a phone.
-- **«ما نحفظه عنك» lists only what is kept today,** and says the five things that remain after an account is deleted.
-
-**Not verified, and only phones can:** that a notice arrives; that the word of a new version still arrives now that the app registers by the install's number.
-
-**Not for everyone yet:** it waits for the owner's word. Everyone is on 0.14.1, which still has the writes that can be lost.
+**Not for everyone yet:** it waits for the owner's word. Everyone is on 0.14.1, which still has the writes that can be lost, and the page of the Quran drawn in letters of no verse.
 
 
 **Version 0.14.1 is the newest version for everyone** (0.14.0 with one mend, below) (26 December 2026; the owner: "Next release make it for everyone"). What a person sees:

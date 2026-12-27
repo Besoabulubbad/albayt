@@ -16,6 +16,7 @@ import app.albayt.core.realtime.PassState
 import app.albayt.core.realtime.SentOut
 import app.albayt.core.realtime.Voice
 import app.albayt.core.realtime.VoiceDoor
+import app.albayt.core.realtime.VoiceName
 import app.albayt.core.realtime.VoicePass
 import app.albayt.core.realtime.VoiceRoom
 import app.albayt.core.realtime.VoiceState
@@ -60,6 +61,41 @@ class VoiceLiveSoundTest {
     private fun TestScope.joining(sound: LiveSound, of: LiveId = live) {
         backgroundScope.launch { sound.join(of) }
         runCurrent()
+    }
+
+    // ---- How loud the voices are
+
+    @Test
+    fun the_levels_say_this_phones_own_apart_and_are_measured_only_while_a_page_looks() = runAppTest { dispatchers ->
+        val sound = sound(dispatchers)
+        val reciter = VoiceName("the-reciter-in-this-room")
+        val me = VoiceName("this-phone-in-the-room")
+        voice.joinsWithLeave = true
+        joining(sound)
+        voice.sounds(me to 1f, reciter to 1f)
+        runCurrent()
+        assertFalse(voice.isLookedAt, "no page looks")
+
+        var seen = SoundLevels()
+        val looking = backgroundScope.launch { sound.levels.collect { seen = it } }
+        advanceTimeBy(1.seconds)
+        assertEquals(SoundLevels(own = 0f, voices = mapOf(reciter to 1f)), seen, "this phone's microphone is closed")
+
+        sound.openMicrophone()
+        advanceTimeBy(1.seconds)
+        assertEquals(1f, seen.own)
+        assertEquals(setOf(me, reciter), seen.voices.keys)
+
+        sound.closeMicrophone()
+        voice.sounds()
+        advanceTimeBy(100.milliseconds)
+        assertTrue(seen.own in 0.1f..0.9f, "it goes down and does not vanish: ${seen.own}")
+        advanceTimeBy(3.seconds)
+        assertEquals(SoundLevels(), seen)
+
+        looking.cancel()
+        runCurrent()
+        assertFalse(voice.isLookedAt)
     }
 
     // ---- Joining
