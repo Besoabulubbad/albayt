@@ -40,7 +40,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.MeasurePolicy
 import androidx.compose.ui.platform.LocalDensity
@@ -408,10 +407,8 @@ private data class Side(val place: Int, val over: Boolean)
 @Composable
 private fun WheelBeside(wheel: VerseWheelState, book: WheelBook, here: ReciterMark?, press: Choosing?) {
     val place = wheel.place
-    val sides = buildList {
-        (place - 1..place).forEach { add(Side(it, over = true)) }
-        (place + 1..place + 3).forEach { add(Side(it, over = false)) }
-    }.filter { (at, over) -> (!over || book.sizes.showsBefore) && book.shelf.ready(at, book.run) != null }
+    val sides = (place - 1..place + AFTER_THE_FAR).map { Side(it, over = it <= place) }
+        .filter { (at, over) -> (!over || book.sizes.showsBefore) && book.shelf.ready(at, book.run) != null }
     Layout(
         content = {
             sides.forEach { side ->
@@ -462,10 +459,7 @@ private fun Beside(
     Layout(
         content = {
             VerseLinesOf(ready, look, side.over, lines, seen) { wheel.now()?.beside(side.place, side.over)?.cut }
-            if (here != null) {
-                // It goes with the ayah as far as the band, and is not in it.
-                HereMark(here, Modifier.graphicsLayer { alpha = wheel.now()?.markOf(side.place) ?: 1f })
-            }
+            if (here != null) HereMark(here)
         },
         modifier = does
             .clearAndSetSemantics { if (seen) contentDescription = said }
@@ -531,8 +525,8 @@ private fun WheelBand(wheel: VerseWheelState, book: WheelBook, press: Choosing?,
             val now = wheel.now() ?: return@drawWithContent
             val corner = CornerRadius(Radius.inner.toPx())
             drawRoundRect(colors.bg, Offset(0f, now.bandTop), DrawnSize(size.width, now.bandHeight), corner)
-            val pad = Space.s8.toPx()
-            clipRect(top = now.bandTop + pad, bottom = now.bandTop + now.bandHeight - pad) {
+            // A verse that passes, or one taller than the band, goes on to the band's own edge.
+            clipRect(top = now.bandTop, bottom = now.bandTop + now.bandHeight) {
                 this@drawWithContent.drawContent()
             }
             if (browses()) bandOutline(now, colors.accentInk)
@@ -653,10 +647,10 @@ internal fun VerseChip(text: String) {
 
 /** «القارئ هنا» (the board's `.here`): the four bars and the words in `captionStrong`, in a pill of `bg`. */
 @Composable
-private fun HereMark(mark: ReciterMark, modifier: Modifier = Modifier) {
+private fun HereMark(mark: ReciterMark) {
     val colors = AppTheme.colors
     Row(
-        modifier
+        Modifier
             .padding(bottom = Space.s2)
             .background(colors.bg, RoundedCornerShape(Radius.pill))
             .padding(horizontal = Space.s8, vertical = Space.s2),

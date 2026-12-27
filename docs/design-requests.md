@@ -142,7 +142,8 @@ The final package left three choices to the owner. The owner handed them to engi
   - **One line over the page bar while he recites** says where the listeners are shown him, or how to say it: S4 has such a line and S3 has none.
   - **S4's foot** has «أكمل التلاوة» beside the play, in the room of its three places, and «التشغيل يكمل التلاوة ، ويفتح ميكروفونك من جديد» in the place of the board's line about the chat and the others' microphones, which nobody can open yet. It is as tall as S3's, so the page does not move between them.
   - **With no connection the ⋯ asks another question,** «تخرج من بثك؟»: the live cannot be ended, and he is told what going out does.
-  - **The page is scrolled where the room of its lines is lower than 0.95 of their width,** instead of shrinking under letters that can be recited from.
+  - **The page never changes its size or its place** (27 December 2026, after the owner's first live; it replaces "scrolled where its room is lower than 0.95 of its width"). It is as wide as the reader's page, 8 at its sides where the board has 14, so that its letters are the reader's; its height follows from that, and what its room does not hold is scrolled to. So on most phones the page bar («الصفحة ٢٣ ، من ٦٠٤») is under the fold, where the board has it in sight: the lines, and the one line of words under them, were chosen before it.
+  - **«جارٍ وصل الصوت ، ولا يُسمع صوتك بعد.»** stands in the place of «الميكروفونات مغلقة أثناء التلاوة» while it is so, and not in a box over the foot: it comes with every live and is gone in seconds.
   - **The screen stays lit** while he is on air and the page is in front.
   - **The words for a voice server that is not there:** «تعذّر بدء البث ، الجهاز الذي يحمل صوت البث لا يعمل الآن. جرّب حين يعود.»
 

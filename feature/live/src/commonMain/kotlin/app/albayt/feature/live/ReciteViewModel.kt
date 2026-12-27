@@ -9,7 +9,6 @@ import app.albayt.core.domain.LivePortions
 import app.albayt.core.domain.MushafFonts
 import app.albayt.core.domain.PlaceInMushaf
 import app.albayt.core.domain.ReadMushaf
-import app.albayt.core.domain.ReaderPage
 import app.albayt.core.live.Ask
 import app.albayt.core.live.Ayah
 import app.albayt.core.live.LiveId
@@ -25,6 +24,7 @@ import app.albayt.core.live.Way
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
+import app.albayt.core.model.ReaderPage
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.LiveLink
 import app.albayt.core.realtime.Lives

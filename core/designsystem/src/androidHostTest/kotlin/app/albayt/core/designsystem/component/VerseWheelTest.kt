@@ -2,11 +2,13 @@ package app.albayt.core.designsystem.component
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -76,36 +78,38 @@ class VerseWheelTest {
 
     private fun said(at: Int) = "آية $at"
 
+    @Composable
+    private fun Wheel() {
+        val given = fonts
+        val there = onHand
+        val run = remember(given, there) {
+            WheelRun(LAST) { at ->
+                val font = given[at] ?: PageFont.Fallback
+                if (at in there) WheelVerse(ayah(at), page = 3, font, said(at)) else null
+            }
+        }
+        Box(Modifier.size(390.dp, 520.dp)) {
+            VerseWheel(
+                run = run,
+                reciter = reciter,
+                browsed = browsed,
+                head = { at, browses -> WheelHead(if (browses) BROWSES else FOLLOWS, WheelLook.Held, "$at") },
+                onHeld = { at: Int, moving: Boolean ->
+                    told += at to moving
+                    browsed = at.takeIf { moving || it != reciter }
+                }.takeIf { holds },
+                words = WheelWords(NEXT, PREVIOUS, PICK),
+                here = HERE,
+                back = LiveAct(BACK, { browsed = null }),
+            )
+        }
+    }
+
     private fun show() {
         compose.setContent {
-            CompositionLocalProvider(
-                LocalVerseProbe provides VerseProbe { drawn += it },
-                LocalReducedMotion provides reduced,
-            ) {
-                AppTheme {
-                    val given = fonts
-                    val there = onHand
-                    Box(Modifier.size(390.dp, 520.dp)) {
-                        VerseWheel(
-                            run = remember(given, there) {
-                                WheelRun(LAST) { at ->
-                                    val font = given[at] ?: PageFont.Fallback
-                                    if (at in there) WheelVerse(ayah(at), page = 3, font, said(at)) else null
-                                }
-                            },
-                            reciter = reciter,
-                            browsed = browsed,
-                            head = { at, browses -> WheelHead(if (browses) BROWSES else FOLLOWS, WheelLook.Held, "$at") },
-                            onHeld = { at: Int, moving: Boolean ->
-                                told += at to moving
-                                browsed = at.takeIf { moving || it != reciter }
-                            }.takeIf { holds },
-                            words = WheelWords(NEXT, PREVIOUS, PICK),
-                            here = HERE,
-                            back = LiveAct(BACK, { browsed = null }),
-                        )
-                    }
-                }
+            CompositionLocalProvider(LocalVerseProbe provides VerseProbe { drawn += it }) {
+                // The theme reads the phone's own answer: the test's stands inside it.
+                AppTheme { CompositionLocalProvider(LocalReducedMotion provides reduced) { Wheel() } }
             }
         }
         stands(reciter)
@@ -117,6 +121,23 @@ class VerseWheelTest {
             compose.waitForIdle()
             compose.onAllNodes(hasContentDescription(said(at))).fetchSemanticsNodes().size == 1 && isBand(at)
         }
+    }
+
+    /** What is around the wheel is laid out one ayah after another on a thread of its own: each is waited for. */
+    private fun laidOut() = repeat(150) {
+        Thread.sleep(10)
+        // An answer from another thread is taken up when the test's clock moves, and not by waiting for idle.
+        compose.mainClock.advanceTimeByFrame()
+    }
+
+    /** Everywhere the ayah [at] was drawn whole, which is in the band alone, in order: the top of its first word. */
+    private fun placesOf(at: Int): List<Float> = drawn.filter { it.words.size == ayah(at).size }
+        .map { it.words.first() }.filter { it.drawn == "كلمة$at" }.map { it.box.top }
+
+    /** The reciter comes to [at], told to a page whose clock the test moves by hand. */
+    private fun comesTo(at: Int) {
+        reciter = at
+        Snapshot.sendApplyNotifications()
     }
 
     private fun isBand(at: Int): Boolean =
@@ -233,26 +254,29 @@ class VerseWheelTest {
     @Test
     fun it_rolls_with_the_reciter_in_the_designs_time_and_with_reduced_motion_is_there_at_once() {
         show()
+        laidOut()
         compose.mainClock.autoAdvance = false
-        reciter = START + 1
-        compose.mainClock.advanceTimeByFrame()
-        compose.mainClock.advanceTimeByFrame()
-        compose.mainClock.advanceTimeBy(120)
-        val onItsWay = wordsOf(START + 1).words.first().box.top
-        compose.mainClock.advanceTimeBy(300)
+        drawn.clear()
+        comesTo(START + 1)
+        // The wheel's 320 ms, and the frames before it begins and after it ends.
+        repeat(FRAMES) { compose.mainClock.advanceTimeByFrame() }
+        val ways = placesOf(START + 1)
         compose.mainClock.autoAdvance = true
         stands(START + 1)
         val there = wordsOf(START + 1).words.first().box.top
-        assertTrue(onItsWay > there, "it came up into the band: from $onItsWay to $there")
+        assertTrue(ways.distinct().size >= 5, "it rolls, and does not jump: $ways")
+        assertEquals(there, ways.last(), "and is there in its time")
         assertTrue(told.isEmpty(), "nobody touched it")
 
         reduced = true
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
-        reciter = START + 2
-        repeat(4) { compose.mainClock.advanceTimeByFrame() }
-        assertTrue(isBand(START + 2), "there within a few frames")
+        drawn.clear()
+        comesTo(START + 2)
+        repeat(FRAMES) { compose.mainClock.advanceTimeByFrame() }
+        assertEquals(1, placesOf(START + 2).distinct().size, "in one place, and nowhere on the way")
         compose.mainClock.autoAdvance = true
+        stands(START + 2)
     }
 
     @Test
@@ -302,19 +326,17 @@ class VerseWheelTest {
         val file = File("src/commonMain/composeResources/font/ibm_plex_sans_arabic_regular.ttf")
         val seen = drawn.size
         fonts = (0..LAST).associateWith { PageFont.Exact(it + 1, file.path) }
-        // Long enough for everything around the wheel to be laid out again.
-        Thread.sleep(500)
-        compose.waitForIdle()
-        (START - 1..START + 2).forEach { at ->
+        laidOut()
+        listOf(START - 1, START, START + 1, START + 2).forEach { at ->
             drawn.drop(seen).filter { it.words.firstOrNull()?.drawn == "كلمة$at" }.forEach { verse ->
                 assertEquals(stoodIn, verse.words.first().font, "ayah $at keeps the font it was read in")
             }
         }
 
-        // Rolled far away and back: it is in its page's own font, laid out while nobody saw it.
-        reciter = START + 40
-        stands(START + 40)
-        Thread.sleep(500)
+        // Rolled away and back: it is in its page's own font, laid out while nobody saw it.
+        reciter = START + 6
+        stands(START + 6)
+        laidOut()
         reciter = START
         stands(START)
         val now = drawn.last { it.words.size == ayah(START).size && it.words.first().drawn == "" }
@@ -344,6 +366,7 @@ class VerseWheelTest {
         const val LONG = 30
         const val LAST = 99
         const val STEPS = 10
+        const val FRAMES = 30
         const val WAIT = 20_000L
         const val FOLLOWS = "يتبع"
         const val BROWSES = "تتصفح"

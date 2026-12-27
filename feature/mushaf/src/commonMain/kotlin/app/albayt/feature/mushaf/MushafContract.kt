@@ -7,12 +7,12 @@ import app.albayt.core.domain.MushafOrder
 import app.albayt.core.domain.PageMargins
 import app.albayt.core.domain.PageTheme
 import app.albayt.core.domain.Passage
-import app.albayt.core.domain.ReaderPage
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.ListenUntil
 import app.albayt.core.model.NotePlace
 import app.albayt.core.model.PageFont
 import app.albayt.core.model.PlaybackState
+import app.albayt.core.model.ReaderPage
 import app.albayt.core.model.SleepTimer
 import app.albayt.core.model.SurahNameFont
 import app.albayt.core.model.VerseCollection

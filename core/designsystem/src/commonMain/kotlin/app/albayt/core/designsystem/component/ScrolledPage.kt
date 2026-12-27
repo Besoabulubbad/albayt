@@ -1,10 +1,13 @@
 package app.albayt.core.designsystem.component
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -20,13 +23,23 @@ import androidx.compose.ui.unit.Dp
 import kotlin.math.roundToInt
 
 /**
- * A page that fills a wide screen's width and is scrolled down to be read (a phone on its side; owner, 2026-12-22).
- * [top] stays free above the page, for a bar over it; [head] is the page's own line over its first line, and [foot]
- * follows its last line. Both scroll with the page.
+ * A page that fills its width and is scrolled down to be read where it is taller than its room (a phone on its side;
+ * owner, 2026-12-22). [top] stays free above the page, for a bar over it; [head] is the page's own line over its first
+ * line, and [foot] follows its last line. Both scroll with the page.
+ *
+ * [upright]: the page of an upright phone whose room is not its own to keep, since what stands under it comes and goes
+ * (a live's reciter). Its height is its width's alone, so nothing that takes from its room makes its letters smaller,
+ * draws its words apart or moves them. Its lines stand as close as the printed page's own, to have the most of them in
+ * sight; in a room taller than the page, [foot] stands at the room's bottom.
  */
-class ScrolledPage(val top: Dp, val head: @Composable () -> Unit = {}, val foot: @Composable () -> Unit) {
+class ScrolledPage(
+    val top: Dp,
+    val head: @Composable () -> Unit = {},
+    val upright: Boolean = false,
+    val foot: @Composable () -> Unit,
+) {
     /** This page with [head] over its first line. */
-    fun headed(head: @Composable () -> Unit) = ScrolledPage(top, head, foot)
+    fun headed(head: @Composable () -> Unit) = ScrolledPage(top, head, upright, foot)
 }
 
 /** Where a line is on its page, in pixels. */
@@ -43,17 +56,26 @@ internal fun PageScroll(page: ScrolledPage, viewport: Int, focus: LineSpan?, con
     // How far the page's first line is under the free space: the height of its head.
     var head by remember { mutableIntStateOf(0) }
     val still = LocalReducedMotion.current
-    LaunchedEffect(focus, viewport) {
+    // An upright page stays where it is when its room changes: only another line in focus moves it.
+    LaunchedEffect(focus, if (page.upright) null else viewport) {
         if (focus == null) return@LaunchedEffect
         val line = head + focus.top
         val seen = line >= state.value && top + line + focus.height <= state.value + viewport
         if (!seen) state.bringTo((line - focus.height * LINE_ABOVE).roundToInt().coerceAtLeast(0), still)
     }
+    val room = with(LocalDensity.current) { viewport.toDp() }
     Column(Modifier.fillMaxSize().verticalScroll(state)) {
-        Spacer(Modifier.height(page.top))
-        Box(Modifier.onSizeChanged { head = it.height }) { page.head() }
-        content()
-        page.foot()
+        Column(
+            Modifier.fillMaxWidth().then(if (page.upright) Modifier.heightIn(min = room) else Modifier),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column {
+                Spacer(Modifier.height(page.top))
+                Box(Modifier.onSizeChanged { head = it.height }) { page.head() }
+                content()
+            }
+            Column { page.foot() }
+        }
     }
 }
 

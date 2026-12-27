@@ -213,4 +213,32 @@ class ReaderInteractionTest {
         assertTrue(line.top >= 64.dp && line.bottom <= 180.dp, "the lit line is in sight, clear of the bar: $line")
         compose.onNodeWithText("آخر الصفحة").performScrollTo().assertIsDisplayed()
     }
+
+    @Test
+    fun an_upright_page_is_the_same_whatever_its_room_and_its_foot_stands_at_the_bottom_of_a_taller_one() {
+        var room by mutableStateOf(300.dp)
+        val page = ScrolledPage(top = 6.dp, upright = true) { BasicText("آخر الصفحة") }
+        compose.setContent {
+            AppTheme {
+                Box(Modifier.size(width = 390.dp, height = room)) {
+                    PrintedPage(
+                        lines = List(15) { line ->
+                            PrintedLine.Words(words(listOf("كلمة$line"), line + 1), centered = true)
+                        },
+                        scrolled = page,
+                        printedLineWidth = 14.7f,
+                    )
+                }
+            }
+        }
+        fun places() = List(15) { line -> stopsOf("كلمة$line")[0].fetchSemanticsNode().positionInRoot }
+        val low = places()
+        for (height in listOf(420.dp, 200.dp, 780.dp)) {
+            room = height
+            compose.waitForIdle()
+            assertEquals(low, places(), "in a room of $height")
+        }
+        val foot = compose.onNodeWithText("آخر الصفحة").getBoundsInRoot()
+        assertEquals(780.dp, foot.bottom, "the foot stands at the bottom of its room")
+    }
 }

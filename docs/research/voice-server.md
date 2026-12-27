@@ -398,7 +398,7 @@ The owner recited on his own phone (a Samsung S25, Android 17) and listened on a
 
 **His notes, and what the logs say of them:**
 
-- **"the first time the live started the quran pages where crumbled."** On the reciter's phone. Not explained yet.
+- **"the first time the live started the quran pages where crumbled."** On the reciter's phone, and again in the first seconds of the lives he held after it. The line in the foot that nobody heard him took from the page's height, and the page was drawn smaller for it, for as long as the line stood. Mended the same day ([screens/live.md](../specs/screens/live.md), "The page that never moves").
 - **86 seconds live and unheard.** The live began at 13:00:55 and his phone joined the sound at 13:02:21. His phone's log shows why: Android 17 asks for leave to reach devices on the local network, the page offered that question only after the live had begun, and he did not notice it until 13:02:20. Four seconds after his answer he was heard. The question belongs in the check before the live.
 - **"when he try to scroll in verses it's so laggy, but after sometime they fix them selrfs."** Not slow drawing, by the count above: the wheel moves an ayah at a time and each step waits for its verses and their page's font.
 - **"stop microfon option even when live is playing", "allowin microhone in pause", "make it blend with sound", and the listener's screen going dim** are work asked for, not faults of the voice.

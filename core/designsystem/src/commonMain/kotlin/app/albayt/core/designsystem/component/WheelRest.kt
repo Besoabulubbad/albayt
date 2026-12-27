@@ -12,6 +12,7 @@ import kotlin.math.sign
 // (WheelBook), so what stands still is the design's own, and what moves passes from one of its drawings to another.
 
 /** The measures of a wheel that do not change while it rolls. */
+@Suppress("LongParameterList") // each is one length of the board's
 internal class WheelSizes(
     /** The room between the wheel's head and its foot. */
     val height: Int,
@@ -159,41 +160,39 @@ internal class WheelNow(
         return if (before) {
             when (away) {
                 -1 -> from.before?.let { BesideNow(between(it.top, it.top - it.height), 1 - over, it.lines) }
-                // It comes from behind the band.
-                0 -> to.before.takeIf { over > 0f }?.let { BesideNow(between(from.bandTop, it.top), 1f, it.lines) }
+                // It comes from behind the band, faintly at first: its words are still going out of it there.
+                0 -> to.before.takeIf { over > 0f }?.let { BesideNow(between(from.bandTop, it.top), over, it.lines) }
                 else -> null
             }
         } else {
             when (away) {
                 1 -> from.after?.let {
-                    // It goes behind the band.
-                    BesideNow(between(it.top, to.bandTop + to.bandHeight - it.height), 1f, it.lines)
+                    // It goes behind the band, and fades as its words come into it: they are not read twice.
+                    BesideNow(between(it.top, to.bandTop + to.bandHeight - it.height), 1 - over, it.lines)
                 }
                 2 -> comes(from.far, to.after, Shares.faded, 1f)
-                3 -> if (over > 0f) comes(null, to.far, 0f, Shares.faded) else null
+                AFTER_THE_FAR -> comes(null, to.far, 0f, Shares.faded)
                 else -> null
             }
         }
     }
 
     /** From its rest [a], [faint] there, to its rest [b]: an ayah with no place at one of them comes up from under. */
+    @Suppress("ReturnCount") // at rest, nowhere to go, on its way
     private fun comes(a: BesideAt?, b: BesideAt?, faint: Float, full: Float): BesideNow? {
         if (over == 0f) return a?.let { BesideNow(it.top.toFloat(), faint, it.lines) }
         if (b == null) return null
         val top = between(a?.top ?: from.end, b.top)
         val alpha = between(if (a == null) 0f else faint, full)
-        if (a == null || a.lines == b.lines) return BesideNow(top, alpha, b.lines)
-        val lines = max(a.lines, b.lines)
-        return BesideNow(top, alpha, lines, between(a.lines, b.lines) / lines)
-    }
-
-    /** How much shows of the reciter's mark on the ayah at [at]: it goes as its ayah enters the band. */
-    fun markOf(at: Int): Float = when (at) {
-        place -> over
-        place + 1 -> 1 - over
-        else -> 1f
+        val most = max(a?.lines ?: 0, b.lines)
+        // The lines it has at only one of the two rests are drawn out or in.
+        val cut = if (a == null || a.lines == b.lines) null else between(a.lines, b.lines) / most
+        return BesideNow(top, alpha, most, cut)
     }
 }
+
+/** How many ayahs after the band the one is that comes in as the far one goes to its place: drawn on the way alone. */
+internal const val AFTER_THE_FAR = 3
 
 /** `.ia.p`, `.ia.nx`: an ayah beside the band shows two of its lines. */
 internal const val BESIDE_LINES = 2

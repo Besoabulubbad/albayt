@@ -419,17 +419,20 @@ class LiveViewModel(
 
     /** The person holds the wheel on the ayah at [place], or is still rolling it there. */
     private fun browse(place: Int, moving: Boolean) {
-        val page = currentState.page as? LivePage.OnAir ?: return
-        val at = page.live.place as? PlaceShown.At ?: return
         // The wheel is the recitation's: a break has none, and a phone that lost its connection holds it still.
-        if (page.returning || page.live.phase != Phase.Reciting || ahead[place] == null) return
+        val live = (currentState.page as? LivePage.OnAir)?.takeIf { !it.returning }?.live
+        val at = live?.takeIf { it.phase == Phase.Reciting }?.place as? PlaceShown.At
+        if (at == null || ahead[place] == null) return
         returning?.cancel()
-        // Left on the reciter's own ayah, it goes with him again.
-        if (!moving && place == at.reciter.place) return follow()
-        held = place
-        ahead.keep(reciter = at.reciter.place, wheel = place)
-        redraw()
-        if (!moving) returnLater()
+        if (!moving && place == at.reciter.place) {
+            // Left on the reciter's own ayah, it goes with him again.
+            follow()
+        } else {
+            held = place
+            ahead.keep(reciter = at.reciter.place, wheel = place)
+            redraw()
+            if (!moving) returnLater()
+        }
     }
 
     /** Back with the reciter after the rules' twenty seconds without a touch. */

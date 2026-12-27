@@ -1,6 +1,5 @@
 package app.albayt.core.designsystem.component
 
-import kotlin.math.abs
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -15,9 +14,7 @@ import kotlin.test.assertTrue
  */
 class WheelRestTest {
 
-    private val sizes = WheelSizes(
-        height = 430, line = 32f, bandMargin = 6, bandPad = 8, besidePad = 4, mark = 20,
-    )
+    private val sizes = WheelSizes(height = 430, line = 32f, bandMargin = 6, bandPad = 8, besidePad = 4, mark = 20)
     private val short = WheelAyah(tall = 40, lines = 1)
     private val middle = WheelAyah(tall = 120, lines = 3)
     private val long = WheelAyah(tall = 900, lines = 18)
@@ -104,8 +101,8 @@ class WheelRestTest {
                 (1..6).forEach { at ->
                     listOf(true, false).forEach { before ->
                         val then = arrived.beside(at, before)
-                            ?.takeIf { it.alpha > 0f && (before || !it.isBehind(arrived)) }
-                        val now = rests.beside(at, before)
+                            ?.takeIf { it.isSeen() && (before || !it.isBehind(arrived)) }
+                        val now = rests.beside(at, before)?.takeIf { it.lines > 0 }
                         assertEquals(now?.top, then?.top, "ayah $at, before the band: $before")
                         assertEquals(now?.alpha, then?.alpha)
                         if (then?.cut == null) assertEquals(now?.lines, then?.lines)
@@ -113,10 +110,14 @@ class WheelRestTest {
                 }
                 // And it leaves as it came: the first step on from a rest is where the rest is.
                 val leaves = WheelNow(form, place = 3, to, next, over = 1e-6f)
-                assertTrue(abs(leaves.bandTop - rests.bandTop) < 0.01f && abs(leaves.bandHeight - rests.bandHeight) < 0.01f)
+                assertEquals(rests.bandTop, leaves.bandTop, 0.01f)
+                assertEquals(rests.bandHeight, leaves.bandHeight, 0.01f)
             }
         }
     }
+
+    /** Whether anything of it is drawn: a line at least, and some of it. */
+    private fun BesideNow.isSeen() = alpha > 0f && lines > 0 && cut != 0f
 
     /** Whether this has gone behind the band, which is drawn over it; its mark, over it, is not seen any more. */
     private fun BesideNow.isBehind(now: WheelNow) =

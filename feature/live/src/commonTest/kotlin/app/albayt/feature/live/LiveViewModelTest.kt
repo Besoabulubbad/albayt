@@ -7,6 +7,7 @@ import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.domain.LiveLeaving
 import app.albayt.core.domain.LiveVerses
+import app.albayt.core.domain.VerseFonts
 import app.albayt.core.live.Ayah
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.LiveId
@@ -34,8 +35,8 @@ import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -80,7 +81,8 @@ class LiveViewModelTest {
         of: LiveId = live,
         on: StandInPhone = phone,
     ): LiveViewModel {
-        val verses = LiveVerses(quran, { page -> fonts.getOrPut(page) { MutableStateFlow(PageFont.Fallback) } }, dispatchers)
+        val ofPage = VerseFonts { page -> fonts.getOrPut(page) { MutableStateFlow(PageFont.Fallback) } }
+        val verses = LiveVerses(quran, ofPage, dispatchers)
         return LiveViewModel(of, lives, on.schedule, on.session, verses, LiveLeaving(lives, dispatchers), sound, beats)
             .also {
                 pages.put("live-${opened++}", it)
@@ -277,9 +279,10 @@ class LiveViewModelTest {
     }
 
     @Test
-    fun ten_pages_are_on_hand_on_both_sides_of_the_wheel_each_with_its_font_and_follow_it() = runAppTest { dispatchers ->
+    fun ten_pages_are_on_hand_on_both_sides_of_the_wheel_each_with_its_font() = runAppTest { dispatchers ->
         to(LiveScript.PLACE_SET)
         val page = page(dispatchers)
+
         // This small Quran prints ayah n on page n.
         fun ahead(around: Int) {
             val on = page.at.onHand.verses
@@ -320,7 +323,9 @@ class LiveViewModelTest {
         val moderator = house.phone("moderator").also { it.signInAs(Cast.otherModerator) }
         moderator.lives.ask(live, PresenceAsk.Enter())
         val shown = mutableListOf<PlaceShown>()
-        backgroundScope.launch { page.state.collect { state -> (state.page as? LivePage.OnAir)?.let { shown += it.live.place } } }
+        backgroundScope.launch {
+            page.state.collect { state -> (state.page as? LivePage.OnAir)?.let { shown += it.live.place } }
+        }
         runCurrent()
 
         // To the next ayah, and to one far away that is not on hand: the wheel stays until it can stand there.

@@ -108,10 +108,17 @@ internal class VersesAhead(
     private fun next(): IntRange? {
         val reciter = reciter ?: return null
         val wheel = wheel ?: reciter
-        if (last < 0) return AROUND.first + reciter..AROUND.last + reciter
-        listOf(reciter, wheel).forEach { place ->
-            around(place).filter { it !in onHand }.takeIf { it.isNotEmpty() }?.let { return it.min()..it.max() }
+        return if (last < 0) {
+            AROUND.first + reciter..AROUND.last + reciter
+        } else {
+            listOf(reciter, wheel).firstNotNullOfOrNull { place ->
+                around(place).filter { it !in onHand }.takeIf { it.isNotEmpty() }?.let { it.min()..it.max() }
+            } ?: onFrom(wheel)
         }
+    }
+
+    /** What to read next on one side of the ayah at [wheel], which is on hand with those around it. */
+    private fun onFrom(wheel: Int): IntRange? {
         val on = generateSequence(wheel) { it + 1 }.first { it !in onHand }
         val back = generateSequence(wheel) { it - 1 }.first { it !in onHand }
         val onwards = (on..minOf(on + RUN - 1, last)).takeIf { on <= last && isNear(on - 1, wheel) }
@@ -172,7 +179,7 @@ internal class VersesAhead(
 
         /**
          * How far ahead of the wheel ayahs are on hand: ten pages, or in the short surahs a hundred and twenty ayahs.
-         * That is more than the hardest throw passes. The phone keeps thirty pages' fonts ready to be read (ADR 0016).
+         * That is more than the hardest throw passes.
          */
         const val PAGES = 10
         const val AYAHS = 120

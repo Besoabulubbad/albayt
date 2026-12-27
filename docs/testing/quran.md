@@ -43,6 +43,8 @@ The real reader (`MushafScreen`) draws a real page, read by `ReadMushaf` as the 
 - **With and without a recitation under way:** the player bar takes height from the page.
 - **Two kinds of letters:** the pages' own fonts, when `QPC_WOFF_DIR` names a folder of them (`p1.woff` to `p604.woff`; never in the repository, ADR 0013), kept and made ready the way a downloaded font is; and Digital Khatt, as on a phone whose fonts are still coming down. Without the folder, the tests of the pages' own fonts are reported as skipped, never as passed.
 
+**The page of a live's reciter** ([live.md](../specs/screens/live.md), "The page that never moves") is laid out by the same check, from his own screen (`ReciterPageCheck`), since 27 December 2026: on the owner's own phone as he has it (384 by 780 dp at 450 to the inch, its two bars taken off), his phone's class, the narrowest and the design's. It has two rules of its own. Its letters are never smaller than the reader's on the same screen; and through a whole live in one composition, in every state its foot has, no word moves by a pixel. It has no list of known faults: it has none.
+
 **What it asserts, for every line of every page**
 
 - The screen holds the line's words as the verse data has them: each once, in order, on its own line.
@@ -66,8 +68,8 @@ The real reader (`MushafScreen`) draws a real page, read by `ReadMushaf` as the 
 
 | Run | Command | Takes | Lays out |
 |---|---|---|---|
-| With every check | part of `:app:shared:testAndroidHostTest`: `PageCheckTest` and `PageCheckBitesTest` | about 22 seconds of the task | 23 pages chosen for what they hold (listed in `PageCheckTest`): 1,380 layouts |
-| The whole Mushaf | `QPC_WOFF_DIR=<folder> ./gradlew :app:shared:testAndroidHostTest -PpageCheck=true --tests "app.albayt.app.shared.pagecheck.*"` | about two and a half minutes, one JVM a screen | 604 pages × 5 screens × 3 text sizes × with and without the player × 2 kinds of letters: 36,240 layouts, 542,640 lines, about 5 million words |
+| With every check | part of `:app:shared:testAndroidHostTest`: `PageCheckTest`, `ReciterPageCheckTest` and `PageCheckBitesTest` | about 30 seconds of the task | 23 pages chosen for what they hold (listed in `PageCheckTest`): 1,380 layouts; twelve under a live, and a whole live on three |
+| The whole Mushaf | `QPC_WOFF_DIR=<folder> ./gradlew :app:shared:testAndroidHostTest -PpageCheck=true --tests "app.albayt.app.shared.pagecheck.*"` | about two and a half minutes, one JVM a screen | 604 pages × 5 screens × 3 text sizes × with and without the player × 2 kinds of letters: 36,240 layouts, 542,640 lines, about 5 million words; and under a live, 604 pages × 2 screens × 3 text sizes × 2 kinds of letters: 7,248 layouts |
 
 - **The whole run is done, with the real fonts, with every version** (it is part of the version's check: `QPC_WOFF_DIR=<folder> tooling/check/change.sh --no-format -PpageCheck=true`, [release.md](../guides/release.md)), **and before merging any change to `PrintedPage`, the fonts or the layout:** the page and what it uses, the reader's page and the bars around it in `feature:mushaf`, the page fonts or how they are made ready, the layout data, and the versions of Compose and Robolectric. The PR says it was run and what it found. The fonts are never on GitHub, so this run is done on the developer's machine.
 - The whole run's classes are a package of their own (`pagecheck.whole`), which the build leaves out of an ordinary check. A class of it that ran without `-PpageCheck=true` fails at once and says so.
@@ -105,6 +107,8 @@ Run for the first time on 24 December 2026, it found three kinds of fault on rea
 - **At larger text with the player open,** the pages' own fonts, on the same two pages: on the owner's phone class 70.20 at 100%, 70.02 at 130% and 67.10 at 200%; on the design's phone 76.33, 76.33 and 75.35; on the narrowest phone 43.96, 42.67 and 39.74.
 - **How "the bar before" was measured.** That bar is no longer in the tree. Its page is the page with no bar on a screen shorter by the room that bar took (232 pixels, read from its pictures). The same way gives the new bar's page exactly (300 pixels), letter for letter, on the three phones, so it is the layout that was measured and not an estimate. The probe that did it was not kept.
 - **None of this was looked at on a phone.**
+
+**27 December 2026: what it had not seen.** The owner saw every page "crumbled" on the first live he held. The check had never laid that page out, and its pictures were of one page in Digital Khatt. The page is checked now. With it came a page drawn after a long sitting (`a_page_after_a_long_sitting_is_still_in_its_own_letters`): forty-nine pages' fonts asked for once, then page 50 and page 5, which on the code before was a page of letters of no verse.
 
 The check passes only while what it finds is exactly what is listed: a fault that is not listed fails it, and so does a listed fault that is gone, so mending one means taking it off the list. None of this has been looked at on a phone that showed the fault.
 

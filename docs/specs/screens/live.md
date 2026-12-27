@@ -181,12 +181,13 @@ Built 27 December 2026 (stage 5, the first whole slice of version 14 of [its map
   - **Back** leaves the check at once. A live set for «الآن» then stands on his line, ready, until he begins it, takes it off, or an hour passes (the rules).
 - **Reciting (S3).** The bar: the pill, the clock, how many listen, and the ⋯. The Mushaf page whole, as the reader draws it, under its own line; one line of words and the page bar; and the foot.
   - **The clock is the live's:** the time since it began, its breaks among it (the map's point 51). It does not go back when he returns.
+  - **The page is laid out once, at one size, for the whole live** (mended 27 December 2026; [below](#the-page-that-never-moves)). It is as wide as the reader's page on the same phone, so its letters are the reader's, and its height comes from its width alone. It stands at the top of its room. What the room does not hold is scrolled to: on a phone of the owner's size all fifteen lines and the live's one line are in sight, and the page bar is just under them.
   - **The page** opens at the first page of what is recited, or at the place already set. A swipe turns it, and it turns by itself when the place moves to another page. It does not move his own place of reading. The recited ayah stands on its band; no word is marked in it.
   - **A press on an ayah (S3b)** opens its two acts: «أنا هنا» moves the place for everyone, «اعرضها» keeps the ayah for the next break («البقرة ١٥٣ تُعرض للمستمعين في الاستراحة القادمة.»). Over the page bar: «موضعك عند المستمعين: البقرة ١٥٢», or while nobody has set a place «اضغط آية ثم «أنا هنا» ليرى المستمعون موضعك.»
   - **The foot** has the one round button, «أوقف للاستراحة», and «الميكروفونات مغلقة أثناء التلاوة»; in the room of «يتبعك تلقائيًا», which is the tracking's, how his microphone is.
 - **His microphone is open exactly while he recites and the voice server lets him speak.** The page opens it when both are so, and closes it in a break, at the end, and when he is no longer the reciter. One that something else closed (a call) is not opened behind his back.
   - **In a break it is closed, and the page says so.** The rules keep the reciter heard in a break (S5: "his microphone stays open"), because he speaks there with the room. The room is not built, so an open microphone in this form would send what he says at home to whoever listens. It comes back with S5.
-- **Whenever he is not heard the foot says so at once,** in a line a screen reader says over anything else:
+- **Whenever he is not heard the foot says so at once,** in a line a screen reader says over anything else. While his sound is being joined, which mends by itself in seconds, the line takes the place of the foot's last line and the foot is no taller. Every other line comes over the page's lower edge, with its button; the page under it stays where it is:
 
   | What is so | The line | What he can do |
   |---|---|---|
@@ -208,15 +209,26 @@ Built 27 December 2026 (stage 5, the first whole slice of version 14 of [its map
 - **Everything else is said plainly:** a role taken while he recites («لم يعد لك دور يتلو في هذا البث»), another person's live, no role, no account, a live that ended while he was away and how.
 - **What he presses is asked of the service, and the page shows its answer,** never the press. One that failed is said in a line with its cause.
 - **The screen stays lit** while he is on air and the page is in front (the map's point 50, for the reciter).
-- **Sizes.** Where the room left for the page's fifteen lines is lower than 0.95 of their width (a phone on its side; the largest text with a line that he is not heard) the page fills the width and is scrolled, as the reader's is. From 150% the foot's words stand under its button. In the 560 column on a wide screen.
+- **Sizes.** The page is scrolled wherever it is taller than its room (a small phone, a phone on its side, large text), and never made smaller for it. From 150% the foot's words stand under its button. The bar over the page keeps the room of its longest words and of a count of four digits, so that a change of state moves nothing. In the 560 column on a wide screen.
 - **Counted:** nothing: whoever holds a role is never counted, and the page has no `screen_name` (tracking plan, rule 6).
 - **Not drawn, each for the piece that builds it:** the chat's chip and S3d; the questions' chip, S6 and S6b; the nudge (S3c); the room (S5); the word marked in the recited ayah (the map's point 47); S2's level, tracking and moderators.
 
+#### The page that never moves
+
+On the first live the owner held, 27 December 2026, "the quran pages where crumbled", all of them, and "fixed it self after moving and some time"; and again in the first seconds of the next two. The letters were the right ones. **The foot changed the page's height:** the line that nobody heard him, and its button, took 118 dp of the 529 the page had on his phone (384 by 832 dp), and the page was fitted to what was left, with letters of 50 pixels where the reader has 70 and wide gaps between the words. It lasted as long as the line: 85 seconds in the first live, while his phone had not been given leave to reach the voice server on his Wi-Fi, and three to four in every live after, while the sound was joined.
+
+- **The page takes nothing from the foot, and the foot nothing from the page** (above). On the emulator with his phone's display, recorded from «ابدأ البث» to the open microphone: before, the page's frame ended at row 1629, and at 1763 four seconds later; now it ends at the same row in every frame.
+- **Three more faults were found on the way,** in what the reader and this page share, and mended for both:
+  - The frame of pages 1 and 2 was still drawn at its old size while the new one was made, and its bands ran over the words. Now the words stand on bare paper until their own frame is there.
+  - A page could be laid out in Digital Khatt before the phone had said which font it has. Now a page is drawn only once that is known, and its paper waits until then ([reader.md](reader.md), "The page's letters").
+  - After some thirty pages in one sitting the first pages' fonts had left the phone's cache, and a page turned back to was drawn in the phone's own font: letters of no verse. Found by reading, not seen by anyone.
+
 **Checked by**
 
+- `ReciterPageCheckTest`, in the page check ([quran.md](../../testing/quran.md#the-page-check)): twelve pages on four screens, at each text size, by every rule of the reader's page, their letters never smaller than the reader's; and a whole live walked through in one composition, 29 moments of it with every state of the foot, in which no word moves by a pixel at 100, 130 and 200%. The whole Mushaf on two screens with every version.
 - `ReciteViewModelTest`, over the stand-in and its real rules, a sound the test answers for and a small Mushaf, with a second phone that listens: the check and beginning, by each of the nine causes and with no answer; every reason he is not heard; the place, the ayah shown and the break as a listener is sent them; a cut shorter and longer than ten seconds; the page closed and opened again; the end; a role taken; an owner.
 - `ReciteScreenTest`, which lays the page out over the Mushaf's page 22 and reads it: each state's words, what each press asks, every line above with its act, what is not drawn, and the controls at 320 dp at the largest text.
 - `LiveReciterJourneyTest`, in the real shell over the app's own Quran, the stand-in and a voice a test answers for: an owner sets a live for now, allows the microphone, begins, says where he is, shows an ayah, pauses, goes on, loses his microphone and opens it, and ends it, while a second person listens; a «قارئ» begins the live he had set, and returns to it after the app was closed; a build with no voice offers none of it.
 - `LivePortionTest` (`:core:domain`): what a hizb, a juz, a surah and a range are in the Mushaf.
 - Pictures on Android of every state in light and dark at 100, 130 and 200%; the frames the board draws also at 320 dp, on a phone on its side and on a tablet.
-- A scripted drive for a developer's build, `tooling/flows/live-recite.yaml`. *Not run yet.*
+- A scripted drive for a developer's build, `tooling/flows/live-recite.yaml`: run whole on the emulator, 27 December 2026.

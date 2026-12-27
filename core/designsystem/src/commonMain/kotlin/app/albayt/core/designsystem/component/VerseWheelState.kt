@@ -90,7 +90,7 @@ internal class VerseWheelState(at: Int) {
         private set
 
     /** Whether the ayah at [place] is on the wheel now, or was a moment ago. */
-    fun sees(place: Int): Boolean = place - this.place in -1..DRAWN_AFTER
+    fun sees(place: Int): Boolean = place - this.place in -1..AFTER_THE_FAR
 
     /** Moves the wheel by [by] px of a finger's travel, onwards when positive; answers how much there was room for. */
     private fun roll(by: Float): Float {
@@ -99,31 +99,45 @@ internal class VerseWheelState(at: Int) {
             isTheirs = true
             isMoving = true
         }
+        return by - if (by > 0f) rollOn(by, book) else rollBack(by, book)
+    }
+
+    /** Onwards by [by]; answers what there was no room for: after the last ayah on hand the wheel stops at its end. */
+    private fun rollOn(by: Float, book: WheelBook): Float {
         var left = by
         while (left > 0f) {
-            val room = book.span(place) - past
+            val room = max(book.span(place) - past, 0f)
             if (left < room) {
                 past += left
-                return by
-            }
-            left -= max(room, 0f)
-            if (book.travel(place) == null) {
+                left = 0f
+            } else if (book.travel(place) == null) {
                 past = book.span(place)
-                return by - left
+                return left - room
+            } else {
+                left -= room
+                place += 1
+                past = 0f
             }
-            place += 1
-            past = 0f
         }
-        while (-left > past) {
-            left += past
-            past = 0f
-            // Nothing before it, or nothing on hand: it stops at the start of its ayah.
-            if (book.travel(place - 1) == null) return by - left
-            place -= 1
-            past = book.span(place)
+        return left
+    }
+
+    /** Back by [by], which is negative; answers what there was no room for: before the first it stops at its start. */
+    private fun rollBack(by: Float, book: WheelBook): Float {
+        var left = by
+        while (left < 0f) {
+            if (-left <= past) {
+                past += left
+                left = 0f
+            } else {
+                left += past
+                past = 0f
+                if (book.travel(place - 1) == null) return left
+                place -= 1
+                past = book.span(place)
+            }
         }
-        past += left
-        return by
+        return left
     }
 
     /** Back where the reciter is, the wheel is the recitation's again. */
@@ -312,9 +326,6 @@ internal class VerseWheelState(at: Int) {
 
         /** Less than this, in px, is no movement. */
         const val END = 0.5f
-
-        /** How many ayahs after the one it stands on a wheel between two draws. */
-        const val DRAWN_AFTER = 3
 
         /** From farther than this the wheel rolls only the last of the way. */
         const val ROLLED_THROUGH = 2

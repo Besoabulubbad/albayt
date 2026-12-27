@@ -3,12 +3,12 @@ package app.albayt.feature.live
 import app.albayt.core.common.Problem
 import app.albayt.core.domain.PlaceInMushaf
 import app.albayt.core.domain.PortionInMushaf
-import app.albayt.core.domain.ReaderPage
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.Phase
 import app.albayt.core.live.Refusal
 import app.albayt.core.model.AyahKey
 import app.albayt.core.model.PageFont
+import app.albayt.core.model.ReaderPage
 import app.albayt.core.model.SurahNameFont
 import app.albayt.core.ui.ScreenState
 import app.albayt.core.ui.UiEffect

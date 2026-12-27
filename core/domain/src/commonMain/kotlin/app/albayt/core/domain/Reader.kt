@@ -7,24 +7,10 @@ import app.albayt.core.model.MushafLine
 import app.albayt.core.model.MushafPage
 import app.albayt.core.model.MushafPosition
 import app.albayt.core.model.QuranWord
+import app.albayt.core.model.ReaderPage
 import app.albayt.core.model.Surah
 import app.albayt.core.quran.QuranReader
 import kotlinx.coroutines.flow.first
-
-/**
- * A printed page ready for the reader (design v8 C2): its lines, the surah open at its top, where it sits («الجزء ،
- * الحزب ، الربع»), the surahs whose bands it shows, and the basmala's words for its basmala lines: 1:1 without its
- * end mark, whose glyphs are drawn in page 1's font, the printed basmala's calligraphy.
- */
-data class ReaderPage(
-    val page: MushafPage,
-    val surah: Surah,
-    val juz: Int,
-    val hizb: Int,
-    val quarter: Int,
-    val bands: Map<Int, Surah>,
-    val basmala: List<QuranWord>,
-)
 
 /** Where the reader opens: a page, and the verse to show highlighted on arrival, if any. */
 data class ReaderStart(val page: Int, val verse: AyahKey?)

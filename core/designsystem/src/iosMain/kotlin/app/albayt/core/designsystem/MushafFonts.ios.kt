@@ -6,10 +6,10 @@ import app.albayt.core.model.PageFont
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 
-internal actual fun fontFamilyOf(identity: String, file: String?, bytes: ByteArray?): FontFamily =
+internal actual fun fontFamilyOf(identity: String, file: String?, bytes: ByteArray?): FontFamily? =
     FontFamily(Font(identity = identity, data = checkNotNull(bytes) { "iOS draws a downloaded font from bytes" }))
 
-internal actual fun exactPageFontFamily(font: PageFont.Exact): FontFamily = FontFamily(
+internal actual fun exactPageFontFamily(font: PageFont.Exact): FontFamily? = FontFamily(
     Font(
         identity = "qpc-v1-p${font.page}",
         data = checkNotNull(font.bytes) { "iOS draws a page font from bytes" },
