@@ -182,8 +182,10 @@ Built 27 December 2026 (the owner, after the first real live: "for who's in live
 
   | | Before | Now |
   |---|---|---|
-  | While a voice is heard | 60 | 21 to 23 |
+  | While a voice is heard | 60 | 24 |
   | In silence | 60 | 12, which is the dot's pulse |
+
+  The ring, the bars in two places and the dot step on one beat of 40 ms, so all of them together stay within the twenty-five of one voice.
 
   Rolling the wheel, the app's own work for a frame is the same with a voice and without: 1.8 ms and 1.9 in the middle. Android's tool calls most of the spaced-out frames of a page at rest late on the emulator: it gives a frame that follows a pause 16.7 ms and one in a run 33 to 50, and that emulator's drawing takes 16.5 whatever is drawn; the app's own work on them is a tenth of a millisecond.
 
