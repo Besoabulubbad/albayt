@@ -30,6 +30,9 @@ import androidx.compose.ui.unit.DpRect
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.designsystem.component.DrawnVerse
+import app.albayt.core.designsystem.component.LocalVerseProbe
+import app.albayt.core.designsystem.component.VerseProbe
 import app.albayt.core.domain.LiveVerse
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.PersonId
@@ -63,6 +66,9 @@ class LiveScreenTest {
     private var shown by mutableStateOf(LiveUiState())
     private var textScale by mutableStateOf(1f)
 
+    /** The verses as they were laid out, the latest last. */
+    private val drawn = mutableListOf<DrawnVerse>()
+
     private val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
     private val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
     private val saidByItself = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
@@ -79,7 +85,9 @@ class LiveScreenTest {
     private fun show(state: LiveUiState) {
         shown = state
         compose.setContent {
-            Scaled { AppTheme { LiveScreen(state = shown, onIntent = { asked += it }, still = true) } }
+            CompositionLocalProvider(LocalVerseProbe provides VerseProbe { drawn += it }) {
+                Scaled { AppTheme { LiveScreen(state = shown, onIntent = { asked += it }, still = true) } }
+            }
         }
         // The blocks of a page on its way come after 400 ms: the page is read once they stand.
         compose.mainClock.advanceTimeBy(BLOCKS_AFTER_MS)
@@ -133,6 +141,33 @@ class LiveScreenTest {
         // The sound is not in this version, and the page says so in one line.
         see("الاستماع يأتي في الإصدار القادم ، وهذه الصفحة تتابع موضع التلاوة.")
         compose.onAllNodes(saidByItself).assertCountEquals(0)
+    }
+
+    /**
+     * An ayah beside the band shows some of its lines. The words of its other lines are not drawn at all: when they
+     * were drawn and cut at the last line's edge, the top of one of their marks stood alone under the verse.
+     */
+    @Test
+    fun an_ayah_beside_the_band_draws_the_words_of_the_lines_it_shows_and_nothing_of_the_others() {
+        live(wheel(1))
+        val (before, at, next) = verses.take(3).map { verse -> verse.ayah.words.map { it.text } }
+        fun words(of: List<String>) = drawn.last { shown ->
+            val part = shown.words.map { it.drawn }
+            part.isNotEmpty() && (part == of.take(part.size) || part == of.takeLast(part.size))
+        }
+
+        assertEquals(at, words(at).words.map { it.drawn }, "the ayah in the band is whole")
+        val last = words(before).words
+        assertEquals(before.takeLast(last.size), last.map { it.drawn }, "the last lines of the ayah before it")
+        val first = words(next).words
+        assertEquals(next.take(first.size), first.map { it.drawn }, "the first lines of the ayah after it")
+        assertTrue(first.size < next.size, "the ayah after it is longer than what is shown of it")
+        listOf(before, at, next).map(::words).forEach { verse ->
+            verse.words.forEach { word ->
+                val inside = word.box.top >= verse.room.top - 1f && word.box.bottom <= verse.room.bottom + 1f
+                assertTrue(inside, "${word.drawn} at ${word.box} is outside ${verse.room}")
+            }
+        }
     }
 
     @Test

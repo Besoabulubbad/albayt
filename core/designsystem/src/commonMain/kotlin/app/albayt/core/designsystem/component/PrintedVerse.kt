@@ -18,7 +18,6 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -123,8 +122,9 @@ private fun toldToProbe(drawn: List<String>, font: FontFamily?, placed: () -> Pl
         snapshotFlow { placed() to at }.collect { (verse, where) ->
             if (verse == null || where == null || !where.isAttached) return@collect
             val room = where.roomInRoot()
-            val seen = verse.words.mapIndexed { i, word ->
-                DrawnWord(drawn[i], font, lit = i in verse.lit, box = word.box.translate(room.topLeft))
+            val up = Offset(0f, verse.lifted ?: 0f)
+            val seen = verse.drawn.map { i ->
+                DrawnWord(drawn[i], font, lit = i in verse.lit, box = verse.words[i].box.translate(room.topLeft - up))
             }
             // Its room is as tall as its lines, so a word is cut only if it is wider than the room.
             probe.drawn(DrawnVerse(seen, room, cut = verse.words.any { it.box.width > room.width }))
@@ -169,6 +169,16 @@ private class PlacedVerse(
      */
     val lifted: Float? = null,
 ) {
+    /**
+     * The words that are drawn, by their places in the verse: all of them, or those of the lines that are shown. A
+     * mark reaches out of its own line, so a line that is not shown is left out by its words: cut at the line's edge
+     * instead, the top of one of its marks would stand alone under the verse.
+     */
+    val drawn: List<Int> = words.indices.filter { lifted == null || inRoom(words[it].box) }
+
+    /** Whether the line that [box] stands in is one that is shown. */
+    fun inRoom(box: Rect): Boolean = lifted == null || (box.center.y - lifted) in 0f..height.toFloat()
+
     /**
      * The verse with only [lines] of it in its room, where it has more: the words are placed as they were. Where the
      * [room] it is given is less than those lines need, it shows as many whole lines as fit, and never a part of one.
@@ -261,16 +271,17 @@ private fun bands(words: List<PlacedWord>, row: IntArray, lit: Set<Int>, line: F
 
 private fun DrawScope.draw(verse: PlacedVerse, look: VerseLook) {
     val lifted = verse.lifted ?: return drawWhole(verse, look)
-    // Only the lines that are shown: the rest of a longer verse is above or below its room.
-    clipRect(0f, 0f, size.width, size.height) { translate(top = -lifted) { drawWhole(verse, look) } }
+    translate(top = -lifted) { drawWhole(verse, look) }
 }
 
 private fun DrawScope.drawWhole(verse: PlacedVerse, look: VerseLook) {
     if (look.band != null) {
         val corner = CornerRadius(Radius.band.toPx())
-        verse.bands.forEach { drawRoundRect(look.band, it.topLeft, Size(it.width, it.height), corner) }
+        verse.bands.filter(verse::inRoom)
+            .forEach { drawRoundRect(look.band, it.topLeft, Size(it.width, it.height), corner) }
     }
-    verse.words.forEachIndexed { i, word ->
+    verse.drawn.forEach { i ->
+        val word = verse.words[i]
         drawText(word.layout, color = if (i in verse.lit) look.litInk else look.ink, topLeft = word.topLeft)
     }
 }
