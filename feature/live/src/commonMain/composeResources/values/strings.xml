@@ -219,6 +219,43 @@
     <string name="recite_resume">أكمل التلاوة</string>
     <!-- Ours, in the place of «التشغيل يكمل التلاوة ، ويغلق المحادثة والميكروفونات»: neither the chat nor another microphone can be opened yet -->
     <string name="recite_resume_note">التشغيل يكمل التلاوة ، ويفتح ميكروفونك من جديد</string>
+    <!-- Ours, over S4's «ويغلق المحادثة والميكروفونات»: the same, once somebody else is on the stage -->
+    <string name="recite_resume_note_others">التشغيل يكمل التلاوة ، ويفتح ميكروفونك ، ويغلق ميكروفونات غيرك</string>
+    <!-- The places of a break (S4, S5): «المصحف» and «الغرفة ٩» -->
+    <string name="recite_place_page">المصحف</string>
+    <string name="recite_place_room">الغرفة %1$s</string>
+    <!-- The room (S5), with M5's words. No line follows a person's gender, and no name stands in a grammatical case: the board's «هدى تطلب الانضمام» is the name, and how long under it -->
+    <string name="recite_stage">على المنصة</string>
+    <string name="recite_requests">طلبات الانضمام</string>
+    <string name="recite_decline">ارفض</string>
+    <string name="recite_accept">اقبل</string>
+    <string name="recite_decline_said">ارفض الطلب: %1$s</string>
+    <string name="recite_accept_said">اقبل الطلب: %1$s</string>
+    <string name="recite_stage_full">المنصة ممتلئة. أنزِل أحدًا لتقبل طلبًا.</string>
+    <!-- Ours: nobody asks -->
+    <string name="recite_no_requests">لا طلبات انضمام الآن</string>
+    <string name="recite_no_requests_text">تظهر هنا طلبات الحديث معك في الاستراحة.</string>
+    <!-- How long a request has waited (M5: «منذ دقيقة»). The small numbers are ours -->
+    <string name="recite_waited_zero">الآن</string>
+    <string name="recite_waited_one">منذ دقيقة</string>
+    <string name="recite_waited_two">منذ دقيقتين</string>
+    <string name="recite_waited_few">منذ %1$s دقائق</string>
+    <string name="recite_waited_many">منذ %1$s دقيقة</string>
+    <!-- Ours, for a screen reader: how many ask to join, beside «الغرفة» -->
+    <string name="recite_asking_one">طلب انضمام واحد</string>
+    <string name="recite_asking_two">طلبا انضمام</string>
+    <string name="recite_asking_few">%1$s طلبات انضمام</string>
+    <string name="recite_asking_many">%1$s طلب انضمام</string>
+    <!-- What he may do about a person of the stage. The board writes «اكتم» and «أنزله»: without the pronoun, which would follow a gender -->
+    <string name="recite_mute">اكتم الميكروفون</string>
+    <string name="recite_mute_note">يبقى المقعد على المنصة ، ويمكن فتح الميكروفون من جديد.</string>
+    <string name="recite_take_down">أنزِل عن المنصة</string>
+    <string name="recite_take_down_note">عودة إلى المستمعين ، ويمكن طلب الانضمام من جديد.</string>
+    <string name="recite_remove">أخرِج من البث</string>
+    <string name="recite_remove_note">لا عودة إلى هذا البث حتى ينتهي.</string>
+    <string name="recite_remove_title">إخراج من البث؟</string>
+    <string name="recite_remove_no">تراجع</string>
+    <string name="recite_remove_yes">أخرِج</string>
 
     <!-- Ours: that he is not heard, and why; each with the one thing that can be done -->
     <string name="recite_unheard_joining">جارٍ وصل الصوت ، ولا يُسمع صوتك بعد.</string>

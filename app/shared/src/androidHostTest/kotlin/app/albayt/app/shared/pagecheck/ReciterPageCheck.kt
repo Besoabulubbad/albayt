@@ -4,10 +4,13 @@ import androidx.compose.runtime.Composable
 import app.albayt.core.common.Cause
 import app.albayt.core.common.Problem
 import app.albayt.core.domain.PlaceInMushaf
+import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
 import app.albayt.core.model.AyahKey
 import app.albayt.feature.live.Heard
+import app.albayt.feature.live.JoinRequest
 import app.albayt.feature.live.LiveMushaf
+import app.albayt.feature.live.OnStage
 import app.albayt.feature.live.PhoneAsks
 import app.albayt.feature.live.PhoneLeave
 import app.albayt.feature.live.PhoneLeaves
@@ -156,6 +159,10 @@ internal abstract class ReciterPageCheck : PageCheck() {
             add(Moment(live(Heard.Yes, Phase.Break).copy(shown = PLACE)))
             add(Moment(live(Heard.Failed(Problem.of(Cause.Lost)), Phase.Break).copy(shown = PLACE)))
             add(Moment(live(Heard.InBreak, Phase.ReciterAway).copy(shown = PLACE)))
+            // Somebody else on the stage, and somebody who asks to join it: other words in the foot, and a dot.
+            val others = List(2) { OnStage(PersonId("$it"), "سارة", null, micOpen = true, isReciter = it == 0) }
+            val asks = listOf(JoinRequest(PersonId("huda"), "هدى", null, minutes = 1))
+            add(Moment(live(Heard.InBreak, Phase.Break).copy(shown = PLACE, stage = others, requests = asks)))
             add(RECITING)
         }
     }

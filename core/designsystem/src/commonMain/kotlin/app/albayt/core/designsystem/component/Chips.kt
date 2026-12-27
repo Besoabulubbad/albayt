@@ -49,7 +49,10 @@ fun Chip(
     action: Boolean = false,
 ) = Chip(text, selected, onClick, Measure.chip, modifier, icon, trailing, action)
 
-/** A chip whose body is [height] tall: 32, or 36 as a row's one action (U8). */
+/**
+ * A chip whose body is [height] tall: 32, or 36 as a row's one action (U8). [said] is what a screen reader hears of it
+ * where its words alone do not say enough («اقبل», of one request among several).
+ */
 @Composable
 internal fun Chip(
     text: String,
@@ -60,6 +63,7 @@ internal fun Chip(
     icon: AppIcon? = null,
     trailing: AppIcon? = null,
     action: Boolean = false,
+    said: String? = null,
 ) {
     val colors = AppTheme.colors
     val shape = RoundedCornerShape(Radius.pill)
@@ -74,6 +78,7 @@ internal fun Chip(
         Row(
             modifier = Modifier
                 .heightIn(min = height)
+                .then(if (said == null) Modifier else Modifier.semantics { contentDescription = said })
                 .background(fill, shape)
                 .then(border)
                 .tappable(shape, if (action) Role.Button else Role.Tab, onClick, ink = content)
