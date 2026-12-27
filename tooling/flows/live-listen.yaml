@@ -21,6 +21,9 @@
 # screen twice: «انضم للبث» is the one card's, the stage is pressed by what only its strip says, and «مواعيد البث»
 # is the one button of the page that says the live ended. It asks for no leave of the phone, so the leaves Maestro
 # gives an app at its start change nothing here.
+# EVERY WAIT AFTER THE WAY IN IS SEVEN MINUTES LONG, longer than the live. Maestro counts a wait from the last press
+# and not from the step, and this flow mostly watches: a shorter one is used up before its step begins, and the step
+# then fails at once (three runs of 27 December 2026).
 appId: app.albayt
 tags:
   - developer
@@ -49,7 +52,7 @@ tags:
 # that the place is not known (L3h); and the page says that the sound is not in this version.
 - extendedWaitUntil:
     visible: "مباشر ، تلاوة"
-    timeout: 20000
+    timeout: 420000
 - assertVisible: "تلاوة المساء"
 - assertVisible: "نتأكد من الموضع"
 - assertVisible: "يظهر الموضع هنا حين يُحدَّد."
@@ -59,8 +62,10 @@ tags:
 # The reciter says where he is: the wheel follows, on the ayah the service named, drawn from the verse data.
 - extendedWaitUntil:
     visible: "يتبع القارئ"
-    timeout: 90000
-- assertVisible: "البقرة ١٤٢"
+    timeout: 420000
+- extendedWaitUntil:
+    visible: "البقرة ١٤٢"
+    timeout: 420000
 - assertVisible: "الجزء ٢"
 - assertNotVisible: "نتأكد من الموضع"
 - takeScreenshot: shots/live-listen-reciting
@@ -68,7 +73,7 @@ tags:
 # A moderator moves the place, and the wheel rolls.
 - extendedWaitUntil:
     visible: "البقرة ١٤٣"
-    timeout: 60000
+    timeout: 420000
 - takeScreenshot: shots/live-listen-moved
 
 # Everyone in the live (L3c), from the stage's strip, which is pressed by what a screen reader is told of it.
@@ -83,7 +88,7 @@ tags:
 # reciter has opened the chat, which is not in this version.
 - extendedWaitUntil:
     visible: "مباشر ، استراحة"
-    timeout: 90000
+    timeout: 420000
 - assertVisible: ".*آخر آية تُليت.*"
 - assertVisible: "فتح القارئ المحادثة"
 - assertVisible: "قراءة المحادثة والكتابة فيها تأتيان في إصدار قادم."
@@ -93,20 +98,20 @@ tags:
 # The recitation again: the wheel is back.
 - extendedWaitUntil:
     visible: "يتبع القارئ"
-    timeout: 120000
+    timeout: 420000
 - assertVisible: "مباشر ، تلاوة"
 
 # The reciter's connection drops (L6b): a break that waits for him, said in a line under the bar.
 - extendedWaitUntil:
     visible: "انقطع اتصال القارئ ، ننتظر عودته"
-    timeout: 90000
+    timeout: 420000
 - assertVisible: "مباشر ، استراحة"
 - takeScreenshot: shots/live-listen-reciter-away
 
 # He returns and ends the live (L5): the page says so, and the schedule opens in its place.
 - extendedWaitUntil:
     visible: "انتهى البث"
-    timeout: 120000
+    timeout: 420000
 - assertNotVisible: "مباشر ، استراحة"
 - takeScreenshot: shots/live-listen-ended
 - tapOn: "مواعيد البث"
