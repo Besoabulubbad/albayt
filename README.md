@@ -10,7 +10,7 @@
 
 </div>
 
-**البيت** ("the house") is a calm, non-profit home for the Quran, in Arabic. The printed page, a search that misses nothing, a recitation that lights the ayah as it is read, a radio where everyone hears the same moment, and, being built now, a live room where people gather around one recitation. No ads, and the Quran is its only source.
+**Albayt** (البيت, "the house") is a calm, non-profit home for the Quran, in Arabic. The printed page, a search that misses nothing, a recitation that lights the ayah as it is read, a radio where everyone hears the same moment, and, being built now, a live room where people gather around one recitation. No ads, and the Quran is its only source.
 
 **[Download for Android](https://github.com/Besoabulubbad/albayt/releases/latest)** (it updates itself), **[where it stands and what is left](STATUS.md)**, **[the plan](docs/plan.md)**. The iPhone app is built from the same code and comes later.
 
