@@ -24,6 +24,7 @@ import app.albayt.core.live.Refusal
 import app.albayt.core.live.Role
 import app.albayt.core.live.StageAsk
 import app.albayt.core.live.StateAsk
+import app.albayt.core.live.SubjectId
 import app.albayt.core.live.Way
 import app.albayt.core.realtime.Answer
 import app.albayt.core.realtime.InVoice
@@ -32,6 +33,7 @@ import app.albayt.core.realtime.LiveLink
 import app.albayt.core.realtime.ScheduleState
 import app.albayt.core.realtime.SentOut
 import app.albayt.core.realtime.SignInProvider
+import app.albayt.core.realtime.Subject
 import app.albayt.core.realtime.VoiceName
 import app.albayt.core.realtime.VoiceRoom
 import app.albayt.core.realtime.VoiceState
@@ -51,6 +53,8 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.addJsonObject
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.test.Test
@@ -169,6 +173,37 @@ class LivesOnFirebaseTest {
         }
         assertEquals(LiveLink.Out, phone.link)
         assertTrue(asked().isEmpty())
+    }
+
+    /** A subject's line is read where the service sends one, and what this app does not know is passed over. */
+    @Test
+    fun a_subject_comes_with_its_line_or_without_and_with_whatever_a_later_service_adds() = runTest {
+        val reciter = phone("ahmad", Role.Reciter)
+        val live = begun(reciter)
+        service.lives.spoil = { answer ->
+            val subjects = buildJsonArray {
+                addJsonObject {
+                    put("id", "words")
+                    put("name", "شرح كلمات")
+                    put("about", "معنى كلمة في الآية")
+                    put("later", 1)
+                }
+                addJsonObject {
+                    put("id", "recitation")
+                    put("name", "التلاوة")
+                }
+            }
+            JsonObject(answer + ("subjects" to subjects))
+        }
+        val phone = phone("reem")
+        phone.did(live, PresenceAsk.Enter(Way.Inside))
+        assertEquals(
+            listOf(
+                Subject(SubjectId("words"), "شرح كلمات", "معنى كلمة في الآية"),
+                Subject(SubjectId("recitation"), "التلاوة"),
+            ),
+            assertIs<LiveLink.In>(phone.link).seen.subjects,
+        )
     }
 
     @Test
