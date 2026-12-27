@@ -43,8 +43,9 @@ import kotlinx.coroutines.delay
  */
 @Composable
 fun OnAirDot(modifier: Modifier = Modifier, still: Boolean = false) {
-    var shows by remember { mutableFloatStateOf(1f) }
-    if (!still && !LocalReducedMotion.current) {
+    val pulses = !still && !LocalReducedMotion.current
+    var shows by remember(pulses) { mutableFloatStateOf(1f) }
+    if (pulses) {
         // In steps, and not with every frame the screen can draw: a dot that is on for hours would otherwise have the
         // phone draw sixty times a second for as long. On a dot this small the steps are not seen.
         LaunchedEffect(Unit) {
