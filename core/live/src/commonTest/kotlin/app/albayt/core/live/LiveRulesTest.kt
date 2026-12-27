@@ -332,19 +332,25 @@ class LiveRulesTest {
         assertEquals(Phase.ReciterAway, left.wait(5.minutes).with(moderator).wait(24.hours).phase)
     }
 
+    /** The owner, 27 December 2026. The design ended it at once below three listeners. */
     @Test
-    fun `with no moderator it ends as soon as fewer than three listen`() {
+    fun `it waits its ten minutes for the reciter however few listen`() {
         val members = (1..3).map { member("m$it") }
-        val away = begun().with(*members.toTypedArray()).drop(reciter).wait(10.seconds)
-        assertEquals(Phase.ReciterAway, away.phase)
-        assertEquals(Phase.Ended, away.go(members[0], PresenceAsk.Leave).phase)
-        // Two listeners and no moderator: it ends at the tenth second itself.
-        val two = begun().with(members[0], members[1]).drop(reciter)
-        assertEquals(Phase.Reciting, two.wait(9.seconds).phase)
-        assertEquals(Phase.Ended, two.wait(10.seconds).phase)
+        for (few in 0..3) {
+            val away = begun().with(*members.take(few).toTypedArray()).drop(reciter)
+            assertEquals(Phase.Reciting, away.wait(9.seconds).phase, "$few listen")
+            assertEquals(Phase.ReciterAway, away.wait(10.seconds).phase, "$few listen")
+            assertEquals(Phase.ReciterAway, away.wait(10.minutes - 1.seconds).phase, "$few listen")
+            assertEquals(Phase.Ended, away.wait(10.minutes).phase, "$few listen")
+            // Back within them, he has his live: in a break, until he presses play.
+            assertEquals(Phase.Break, away.wait(9.minutes).with(reciter).phase, "$few listen")
+        }
+        // And whoever leaves meanwhile ends nothing.
+        val one = begun().with(members[0]).drop(reciter).wait(1.minutes)
+        assertEquals(Phase.ReciterAway, one.go(members[0], PresenceAsk.Leave).phase)
         // The numbers are settings: the service may change them.
-        val one = begun(LiveNumbers(fewestListeners = 1)).with(members[0]).drop(reciter)
-        assertEquals(Phase.ReciterAway, one.wait(10.seconds).phase)
+        val short = begun(LiveNumbers(unattendedEndsAfter = 1.minutes)).with(members[0]).drop(reciter)
+        assertEquals(Phase.Ended, short.wait(1.minutes).phase)
     }
 
     @Test

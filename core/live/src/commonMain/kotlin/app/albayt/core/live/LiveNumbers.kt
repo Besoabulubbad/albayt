@@ -9,7 +9,7 @@ import kotlin.time.Duration.Companion.seconds
 /**
  * Every number of the live's rules, with the design's values as their start (the map of stage 5, point 35, proposed
  * and taken), so that a test can change any of them. The service may change the numbers that end an unattended live
- * (ADR 0038): [reciterAwayAfter], [unattendedEndsAfter] and [fewestListeners].
+ * (ADR 0038): [reciterAwayAfter] and [unattendedEndsAfter].
  *
  * Two of them are in no design and are PROPOSED: [remindBefore] (the map of stage 5, point 42) and [notBegunAfter]
  * (this module's own; docs/specs/live-rules.md, "Proposed").
@@ -21,8 +21,6 @@ data class LiveNumbers(
     val reciterAwayAfter: Duration = 10.seconds,
     /** With no moderator in it, a live whose reciter is away ends after this (point 13). */
     val unattendedEndsAfter: Duration = 10.minutes,
-    /** With no moderator in it, a live whose reciter is away ends below this many listeners (point 13). */
-    val fewestListeners: Int = FEWEST_LISTENERS,
     /** The longest message (the answers, point 17). */
     val messageLength: Int = MESSAGE_LENGTH,
     /** The counter shows from here (point 17). The screen's, kept with the rest. */
@@ -60,7 +58,6 @@ data class LiveNumbers(
 
     private companion object {
         const val STAGE_SEATS = 9
-        const val FEWEST_LISTENERS = 3
         const val MESSAGE_LENGTH = 300
         const val MESSAGE_COUNTER_FROM = 250
         const val REPORTS_THAT_HIDE = 3

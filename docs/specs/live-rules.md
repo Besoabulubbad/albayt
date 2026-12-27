@@ -146,7 +146,7 @@ The first that applies is the answer.
 | The reciter is in the live from no phone for ten seconds | استراحة, the reciter away. Everyone is told. Nobody else can become the reciter |
 | The reciter returns | Within the ten seconds, nothing happened. Later: «عاد القارئ», and a break until he presses play |
 | The reciter is away and a moderator is in the live | It stays open, with no limit |
-| The reciter is away and no moderator is in it | It ends ten minutes after he dropped, or after the last moderator left if that was later; and at once when fewer than three listen |
+| The reciter is away and no moderator is in it | It ends ten minutes after he dropped, or after the last moderator left if that was later, however many listen ([Ruled](#ruled), 3) |
 | Two hours after a live that kept its chat | The chat's text and its reports are gone |
 | A live that repeats ends, or is not begun | The service is told its next time: the next day of the repeat, the same minute of the reciter's own day, and the hizb after the last one recited (the same portion, when nothing was recited) |
 
@@ -170,14 +170,13 @@ Added with the schedule's own service ([realtime.md](realtime.md), "The schedule
 
 ## The numbers
 
-Each is a field of one value (`LiveNumbers`), with the design's number as its start, so that a test can change any of them (the map's point 35: proposed there, taken here). The service may change the three that end an unattended live (ADR 0038).
+Each is a field of one value (`LiveNumbers`), with the design's number as its start, so that a test can change any of them (the map's point 35: proposed there, taken here). The service may change the two that end an unattended live (ADR 0038).
 
 | Number | Start |
 |---|---|
 | Seats on the stage, with the reciter | 9 |
 | The reciter is away after | 10 seconds |
 | An unattended live ends after | 10 minutes |
-| An unattended live ends below | 3 listeners |
 | The longest message; its counter shows from | 300 characters; 250 |
 | Reports that hide a message | 3 |
 | One nudge in | 10 seconds |
@@ -333,6 +332,8 @@ What the owner has answered since the rules were first built. Each replaced a pr
    - Going on after a break opens it, whatever it was before.
    - Everyone in the live is shown it, as every seat's microphone is.
    - Back within ten seconds of a cut he finds it as he left it. Later the live is in a break, and it is closed.
+
+3. **A live waits ten minutes for its reciter, however many listen** (27 December 2026: "yes 10 minuets.", asked with the case in front of him). The design's answers (point 13) also ended it as soon as fewer than three listened, at the tenth second if they were fewer already. In a house of two phones there is one listener, so a reciter whose network was gone for eleven seconds, or who closed the app and opened it again, had lost his live. Now nobody's leaving ends it either: the ten minutes do, a moderator, or he himself.
 
 ## Proposed
 
