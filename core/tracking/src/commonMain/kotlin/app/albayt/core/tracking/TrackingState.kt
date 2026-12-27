@@ -6,8 +6,11 @@ import app.albayt.core.live.Moment
 /** Who put the shown place where it is. */
 enum class SetBy { ALock, APerson }
 
-/** A jump the engine locked on that is not yet proven: where its last lock was, and how many agreed so far. */
-data class Pending(val ayah: Ayah, val word: Int, val locks: Int)
+/**
+ * A jump, or a new ayah, that the engine locked on and that is not yet proven: where its last lock was, how many
+ * agreed so far, and the confidence of the least sure of them.
+ */
+data class Pending(val ayah: Ayah, val word: Int, val locks: Int, val least: Double)
 
 /** One report of the engine that waits for an earlier one. */
 data class Waiting(val number: Long, val hearing: Hearing)

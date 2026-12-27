@@ -61,24 +61,49 @@ private class Judge(val state: TrackingState, val numbers: TrackingNumbers, val 
             // The ayah a person put the wheel on is not news to anyone, also when it is outside the range.
             !state.holds(lock.ayah) ->
                 if (state.tellOutside && lock.ayah != shown?.ayah) held.copy(outside = lock.ayah) else held
-            shown != null && followsOn(shown, lock) -> when {
-                lock.ayah == shown.ayah -> if (lock.confidence >= numbers.followsConfidence) taken(heard, lock) else held
-                lock.confidence < numbers.newAyahConfidence -> held
-                // Not yet sure that the reciter went on: the wheel waits for the next word and says nothing of it.
-                else -> agreed(heard, heard, pending, lock, numbers.newAyahLocks)
-            }
-            lock.confidence >= numbers.jumpConfidence -> agreed(heard, held, pending, lock, numbers.jumpLocks)
+            shown != null && followsOn(shown, lock) -> goesOn(heard, shown, pending, lock)
+            lock.confidence >= numbers.jumpConfidence ->
+                agreed(heard, held, pending, lock, numbers.jumpLocks, numbers.jumpConfidence)
             else -> held
         }
     }
 
-    /** [lock] is taken once so many [locks] in a row agree, each following on from the one before; else [waits]. */
-    private fun agreed(heard: Followed, waits: Followed, pending: Pending?, lock: Candidate, locks: Int): Followed {
+    /** The next word of the shown ayah is taken for its own confidence; a new ayah when its locks agree. */
+    private fun goesOn(heard: Followed, shown: Place, pending: Pending?, lock: Candidate): Followed {
+        val entering = lock.ayah != shown.ayah
+        return when {
+            lock.confidence < (if (entering) numbers.newAyahConfidence else numbers.followsConfidence) ->
+                heard.copy(head = Head.Unsure)
+            // Not yet sure that the reciter went on: the wheel waits for the next word and says nothing of it.
+            entering -> agreed(heard, heard, pending, lock, numbers.newAyahLocks, numbers.newAyahConfidence)
+            else -> taken(heard, lock)
+        }
+    }
+
+    /**
+     * [lock] is taken once so many [locks] in a row agree, each following on from the one before and none less sure
+     * than [bar]; until then the wheel [waits].
+     */
+    @Suppress("LongParameterList") // what was heard, how the wheel waits, and the three things it waits for
+    private fun agreed(
+        heard: Followed,
+        waits: Followed,
+        pending: Pending?,
+        lock: Candidate,
+        locks: Int,
+        bar: Double,
+    ): Followed {
         val before = pending?.takeIf {
-            quran.ahead(Place(it.ayah, it.word), lock.ayah, lock.word, numbers.followsAhead) != null
+            it.least >= bar &&
+                quran.ahead(Place(it.ayah, it.word), lock.ayah, lock.word, numbers.followsAhead) != null
         }
         val now = (before?.locks ?: 0) + 1
-        return if (now >= locks) taken(heard, lock) else waits.copy(pending = Pending(lock.ayah, lock.word, now))
+        val least = minOf(before?.least ?: lock.confidence, lock.confidence)
+        return if (now >= locks) {
+            taken(heard, lock)
+        } else {
+            waits.copy(pending = Pending(lock.ayah, lock.word, now, least))
+        }
     }
 
     private fun followsOn(shown: Place, lock: Candidate): Boolean =
