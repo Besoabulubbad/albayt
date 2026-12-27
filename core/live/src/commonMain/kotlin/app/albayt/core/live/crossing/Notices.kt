@@ -27,7 +27,6 @@ private val PLAIN: Map<String, Notice> = mapOf(
     "RemovedFromTheLive" to Notice.RemovedFromTheLive,
     "ReportReceived" to Notice.ReportReceived,
     "ReportsChanged" to Notice.ReportsChanged,
-    "NudgeTakenBack" to Notice.NudgeTakenBack,
 )
 
 private fun of(what: String, vararg fields: Pair<String, Any?>): Tree = mapOf("what" to what, *fields)
@@ -38,7 +37,7 @@ fun Notice.asTree(): Tree = when (this) {
     Notice.AboutToBegin, Notice.Began, Notice.CalledOff, Notice.ReciterIsAway, Notice.ReciterIsBack,
     Notice.StageChanged, Notice.Accepted, Notice.Declined, Notice.StageIsFullNow, Notice.MutedByAModerator,
     Notice.TakenDown, Notice.StoppedWriting, Notice.RemovedFromTheLive, Notice.ReportReceived,
-    Notice.ReportsChanged, Notice.NudgeTakenBack,
+    Notice.ReportsChanged,
     -> of(PLAIN.entries.first { it.value == this }.key)
     is Notice.PhaseIs -> of("PhaseIs", "phase" to phase.name)
     is Notice.Ended -> of("Ended", "reason" to reason.name, "chatKept" to chatKept)
@@ -54,7 +53,9 @@ fun Notice.asTree(): Tree = when (this) {
     is Notice.ShownIs -> of("ShownIs", "ayah" to ayah.asTree())
     is Notice.QuestionsAre ->
         of("QuestionsAre", "ayah" to ayah.asTree(), "subject" to subject.value, "count" to count)
-    is Notice.Nudged -> of("Nudged", "ayah" to ayah.asTree(), "word" to word)
+    // Who did it is under "person", as in every notice that names one: the service reads it there.
+    is Notice.Nudged -> of("Nudged", "ayah" to ayah.asTree(), "word" to word, "person" to by?.value)
+    is Notice.NudgeTakenBack -> of("NudgeTakenBack", "person" to by?.value)
     is Notice.RoleIs -> of("RoleIs", "role" to role.name)
     is Notice.NextTimeIs -> of(
         "NextTimeIs",
@@ -85,7 +86,8 @@ private fun Tree.anotherNotice(name: String): Notice = when (name) {
     "PlaceIs" -> Notice.PlaceIs(ayah("ayah"))
     "ShownIs" -> Notice.ShownIs(ayah("ayah"))
     "QuestionsAre" -> Notice.QuestionsAre(ayah("ayah"), SubjectId(id("subject")), whole("count"))
-    "Nudged" -> Notice.Nudged(ayah("ayah"), maybe("word") { whole(it) })
+    "Nudged" -> Notice.Nudged(ayah("ayah"), maybe("word") { whole(it) }, maybe("person") { person(it) })
+    "NudgeTakenBack" -> Notice.NudgeTakenBack(maybe("person") { person(it) })
     "RoleIs" -> Notice.RoleIs(oneOf<Role>("role"))
     "NextTimeIs" -> Notice.NextTimeIs(
         NextTime(LocalDay(whole("day")), whole("minute"), maybe("portion") { portion(it) }),

@@ -739,6 +739,7 @@ The rules first, since they need no answer; then what a person is, behind a stan
 - Guards: the reciter's journey of [testing/live.md](../testing/live.md), layer 5, with a second device as the listener; a repeat across a change of clocks; a lost connection and a return.
 
 **15. The moderator** (M1, M2, M2b with S3c, M3 by hand, M4, M5, M6, M7, M8)
+- The rules tell the reciter who nudged him, for S3c (27 December 2026; [live-rules.md](live-rules.md)). The pages come after it: M1, M2, M2b, S3c and M5 first; then M3 with its field, M7 and M8. M4 sets the range that automatic tracking listens in, and comes with it (version 17). M6 is the reciter's own sheet.
 - Needs first: versions 13 and 14.
 - Guards: the moderator's journey on three devices; a nudge reaches the reciter only; the live held and ended while the reciter is away, and not while he is present.
 

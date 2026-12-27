@@ -3,6 +3,7 @@ package app.albayt.core.live
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.test.fail
 import kotlin.time.Duration
@@ -162,11 +163,17 @@ class LivePromisesTest {
             ) { "the state was changed by another after $event" }
         }
 
-        /** A question shows no name; a nudge reaches the reciter only; nobody is shown who reported or who blocked. */
+        /**
+         * A question shows no name; a nudge reaches the reciter only, with whose it is; nobody is shown who reported or
+         * who blocked.
+         */
         fun checkWhoIsTold(event: Event, outcome: Outcome) {
             for (tell in outcome.tell) {
                 when (tell.what) {
-                    is Notice.Nudged, Notice.NudgeTakenBack -> assertEquals(Audience.TheReciter, tell.to)
+                    is Notice.Nudged, is Notice.NudgeTakenBack -> {
+                        assertEquals(Audience.TheReciter, tell.to)
+                        assertEquals((event as Event.Asked).by.id, tell.what.names, "whose it is, and nobody else's")
+                    }
                     is Notice.QuestionsAre, Notice.ReportsChanged, is Notice.HandRaised, is Notice.HandGone ->
                         assertEquals(Audience.ThoseWhoRun, tell.to)
                     Notice.ReportReceived -> assertEquals(Audience.OnlyTo((event as Event.Asked).by.id), tell.to)
@@ -176,6 +183,7 @@ class LivePromisesTest {
                         )
                     else -> Unit
                 }
+                if (tell.what !is Notice.Nudged && tell.what !is Notice.NudgeTakenBack) assertNull(tell.what.names)
             }
         }
 

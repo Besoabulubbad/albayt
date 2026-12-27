@@ -414,7 +414,7 @@ class LiveRulesTest {
         assertEquals(Refusal.NotForTheReciter, reciting.ask(owner, PlaceAsk.Nudge(FIRST_AYAH)).refusal())
         assertEquals(Refusal.NotForTheReciter, reciting.ask(owner, PlaceAsk.TakeBackNudge).refusal())
         val nudged = reciting.ask(moderator, PlaceAsk.Nudge(FIRST_AYAH))
-        assertEquals(listOf(Tell(Audience.TheReciter, Notice.Nudged(FIRST_AYAH, null))), nudged.tell)
+        assertEquals(listOf(Tell(Audience.TheReciter, Notice.Nudged(FIRST_AYAH, null, moderator.id))), nudged.tell)
         // Nobody mutes, takes down, stops or removes him, another owner neither.
         for (ask in listOf(
             StageAsk.Mute(owner.id),
@@ -574,7 +574,7 @@ class LiveRulesTest {
     fun `a moderator nudges once in ten seconds and only the reciter is told`() {
         val senior = Kind.SeniorModerator.asker
         val outcome = Worlds.reciting.ask(moderator, PlaceAsk.Nudge(FIRST_AYAH, word = 3))
-        assertEquals(listOf(Tell(Audience.TheReciter, Notice.Nudged(FIRST_AYAH, 3))), outcome.tell)
+        assertEquals(listOf(Tell(Audience.TheReciter, Notice.Nudged(FIRST_AYAH, 3, moderator.id))), outcome.tell)
         val live = outcome.done()
         assertEquals(Refusal.TooSoon, live.ask(moderator, PlaceAsk.Nudge(FIRST_AYAH), after = 9.seconds).refusal())
         assertNull(live.ask(moderator, PlaceAsk.Nudge(FIRST_AYAH), after = 10.seconds).refusal())
@@ -582,7 +582,7 @@ class LiveRulesTest {
         assertNull(live.ask(senior, PlaceAsk.Nudge(FIRST_AYAH)).refusal())
         // Taking it back tells the reciter, and does not allow another sooner.
         val back = live.ask(moderator, PlaceAsk.TakeBackNudge, after = 2.seconds)
-        assertEquals(listOf(Tell(Audience.TheReciter, Notice.NudgeTakenBack)), back.tell)
+        assertEquals(listOf(Tell(Audience.TheReciter, Notice.NudgeTakenBack(moderator.id))), back.tell)
         assertEquals(
             Refusal.TooSoon,
             back.done().ask(moderator, PlaceAsk.Nudge(FIRST_AYAH), after = 1.seconds).refusal(),

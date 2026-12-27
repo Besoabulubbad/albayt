@@ -551,6 +551,24 @@ class LivesOnFirebaseTest {
     }
 
     @Test
+    fun whoever_nudged_has_a_face_in_the_live_by_the_time_the_nudge_is_said() = runTest {
+        val reciter = phone("ahmad", Role.Reciter)
+        val moderator = phone("layla", Role.Moderator)
+        val live = begun(reciter)
+        moderator.did(live, PresenceAsk.Enter())
+        val byThen = mutableListOf<Pair<PersonId?, Boolean>>()
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            reciter.lives.told.collect { said ->
+                val faces = (reciter.lives.state.value as LiveLink.In).seen.faces
+                if (said is Notice.Nudged) byThen += said.by to (said.by in faces)
+            }
+        }
+        moderator.did(live, PlaceAsk.Nudge(AYAH, word = 2))
+        reciter.accounts.refresh()
+        assertEquals(listOf<Pair<PersonId?, Boolean>>(moderator.view.me.person to true), byThen)
+    }
+
+    @Test
     fun every_refusal_and_every_cause_is_passed_on_and_nothing_is_guessed_from_an_answer_that_is_none() = runTest {
         val reciter = phone("ahmad", Role.Reciter)
         val phone = phone("reem")

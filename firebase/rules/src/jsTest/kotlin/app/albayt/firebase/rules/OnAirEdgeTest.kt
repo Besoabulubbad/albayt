@@ -159,6 +159,29 @@ class OnAirEdgeTest {
     }
 
     @Test
+    fun `a nudge gives the reciter the moderator's name and nobody else anything`() {
+        val live = onBreak().did("reciter", Role.Reciter, asked("Resume"))
+        val nudge = asked("Nudge", "ayah" to json("surah" to 1, "ayah" to 2), "word" to 1)
+        val nudged = live.ask("moderator", Role.Moderator, nudge)
+        assertNull(nudged.refused.unsafeCast<String?>())
+        fun seen(by: String, role: Role, said: String = text(nudged.tell)) =
+            read(onAirSeen(text(nudged.live), by, role.name, "phone-of-$by", emptyArray(), said, NOW))
+        fun named(of: dynamic) = of.named.unsafeCast<Array<String>>().toSet()
+        val reciter = seen("reciter", Role.Reciter)
+        val told = reciter.told.unsafeCast<Array<dynamic>>().single()
+        assertEquals("Nudged", told.what)
+        assertEquals("moderator", told.person)
+        assertEquals(setOf("reciter", "speaker", "moderator"), named(reciter))
+        for ((by, role) in listOf("speaker" to Role.Member, "moderator" to Role.Moderator)) {
+            val other = seen(by, role)
+            assertEquals(0, other.told.unsafeCast<Array<dynamic>>().size, by)
+            assertEquals(setOf("reciter", "speaker"), named(other), by)
+        }
+        // Once it was told, a moderator who only listens is named to nobody.
+        assertEquals(setOf("reciter", "speaker"), named(seen("reciter", Role.Reciter, said = "[]")))
+    }
+
+    @Test
     fun `blocking is counted as a change and a role and a deleted account take effect at once`() {
         val live = onBreak()
         val number = live.live.number.unsafeCast<Double>()

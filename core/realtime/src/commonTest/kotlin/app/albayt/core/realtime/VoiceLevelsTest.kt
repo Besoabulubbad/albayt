@@ -10,7 +10,7 @@ class VoiceLevelsTest {
     private fun decibels(down: Int) = 10.0.pow(-down / 20.0)
 
     @Test
-    fun `loudness goes by decibels, from a quiet room to a voice raised close to the microphone`() {
+    fun `loudness goes by decibels from a quiet room to a voice raised close to the microphone`() {
         assertEquals(0f, loudnessOf(0.0), "no sound at all")
         assertEquals(0f, loudnessOf(decibels(60)))
         assertEquals(0f, loudnessOf(decibels(50)), 0.001f)

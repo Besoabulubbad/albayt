@@ -127,13 +127,14 @@ The first that applies is the answer.
 | Show an ayah («اعرضها») | The reciter | While reciting it is the fixed ayah of the next break, and nobody is told yet; in a break it is shown at once |
 | Ask about an ayah | Anyone inside | In both states. One for each person, ayah and subject; the subject must be one of the live's |
 | Take a question back | Whoever asked | For five seconds |
-| Nudge | A moderator | While reciting; one in ten seconds for each moderator; told to the reciter alone. An owner who recites: "not for the reciter" (a nudge is to him, and he does not nudge himself) |
-| Take a nudge back | The moderator | For five seconds; it does not allow another sooner |
+| Nudge | A moderator | While reciting; one in ten seconds for each moderator; told to the reciter alone, with who nudged. An owner who recites: "not for the reciter" (a nudge is to him, and he does not nudge himself) |
+| Take a nudge back | The moderator | For five seconds; it does not allow another sooner. The reciter is told whose is gone: another's stays |
 
 - **Listeners never see a guessed verse.** While reciting they are shown the place; in a break, the fixed ayah. Either was set by the reciter or a moderator, or it is nothing: a live has no place until one of them sets one.
 - **A live that begins may begin with its place,** and that is no guess (27 December 2026). The rules set none by themselves. The reciter's page asks for the first ayah of the portion he announced, by «ابدأ البث», where the check had named that ayah to him beside the button: he said what he recites, was shown where it begins, and pressed. Refused or lost, the live has no place, as before.
 - **The fixed ayah of a break** is the one the reciter chose while reciting, or else the last place set. A choice does not outlive its break.
 - **A question shows no name.** Those who run the live are told a count for the ayah and the subject. Who asked stays with the service.
+- **A nudge shows the reciter whose it is** (S3c; 27 December 2026). His phone alone is sent that moderator's name, with the notice and not after it. So a moderator who only listens is known to him by nudging and by nothing else, and to everybody else not at all.
 
 ## What happens by itself
 

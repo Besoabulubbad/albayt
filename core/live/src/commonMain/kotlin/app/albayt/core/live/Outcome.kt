@@ -186,11 +186,14 @@ sealed interface Notice {
     /** To those who run the live: how many now ask about this ayah under this subject. */
     data class QuestionsAre(val ayah: Ayah, val subject: SubjectId, val count: Int) : Notice
 
-    /** To the reciter only. */
-    data class Nudged(val ayah: Ayah, val word: Int?) : Notice
+    /**
+     * To the reciter only, with who nudged: «one line says who nudged» (S3c). [by] is null where the service does not
+     * say (one older than the app).
+     */
+    data class Nudged(val ayah: Ayah, val word: Int?, val by: PersonId?) : Notice
 
-    /** To the reciter only. */
-    data object NudgeTakenBack : Notice
+    /** To the reciter only: [by] took back the nudge they had just given, and whatever another gave stays. */
+    data class NudgeTakenBack(val by: PersonId?) : Notice
 
     /** To the person whose role changed. */
     data class RoleIs(val role: Role) : Notice
@@ -198,6 +201,17 @@ sealed interface Notice {
     /** To the service: a live that repeats has its next time. */
     data class NextTimeIs(val next: NextTime) : Notice
 }
+
+/**
+ * Whom a notice names to a phone that its cut may not name: a moderator who nudged, to the reciter alone. Their face
+ * goes with the notice; one who only listens is given away to him by nothing else, and to nobody else by this.
+ */
+val Notice.names: PersonId?
+    get() = when (this) {
+        is Notice.Nudged -> by
+        is Notice.NudgeTakenBack -> by
+        else -> null
+    }
 
 data class Tell(val to: Audience, val what: Notice)
 

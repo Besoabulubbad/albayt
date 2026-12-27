@@ -160,7 +160,7 @@ class StandInPhone internal constructor(
         } else {
             ledger.schedule(person?.account?.id).also { lastSchedule = it }
         }
-        liveState.value = link(ledger)
+        liveState.value = link(ledger, told)
         passState.value = ledger.stillGood(passState.value, asker(ledger))
         val shownLeave = (noticesState.value as? NoticesState.Here)?.allowed ?: allowsNotices
         noticesState.value = if (person == null) NoticesState.NotHere else NoticesState.Here(wantsNotices, shownLeave)
@@ -170,7 +170,8 @@ class StandInPhone internal constructor(
         if (!cut) told.forEach(toldHere::tryEmit)
     }
 
-    private fun link(ledger: Ledger): LiveLink {
+    /** How this phone is in its live, with the faces of those whom what it is [told] names. */
+    private fun link(ledger: Ledger, told: List<Notice>): LiveLink {
         val id = following ?: return joining?.let { LiveLink.Joining(it) } ?: LiveLink.Out
         val asker = asker(ledger)
         val live = ledger.lives[id] ?: return LiveLink.Lost(id, Cause.Gone)
@@ -178,7 +179,7 @@ class StandInPhone internal constructor(
         return when {
             gaveUp || cut && !held -> LiveLink.Lost(id, Cause.Lost).also { gaveUp = true }
             cut -> LiveLink.Returning(lastSeen ?: ledger.seen(live, asker))
-            else -> LiveLink.In(ledger.seen(live, asker).also { lastSeen = it })
+            else -> LiveLink.In(ledger.seen(live, asker, told).also { lastSeen = it })
         }
     }
 

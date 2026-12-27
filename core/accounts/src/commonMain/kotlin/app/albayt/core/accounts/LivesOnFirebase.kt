@@ -325,9 +325,11 @@ internal class LivesOnFirebase(
                 is Got.Same -> mine.held
             }
         }
-        if (got is Got.Cut) sent(mine, got)
+        if (got is Got.Cut) paced(mine, got)
         val now = mine.held.view
         shown.value = LiveLink.In(mine.held)
+        // After the live it came with, which has the face of whomever a notice names.
+        if (got is Got.Cut) told(mine, got)
         // That it is over is all the service says of a live that is over: the notice of it is said here.
         if (before.phase.running && now.phase == Phase.Ended) {
             toldHere.tryEmit(Notice.Ended(now.endReason ?: EndReason.ReciterAway, chatKept = false))
@@ -335,11 +337,15 @@ internal class LivesOnFirebase(
         return now.takeIf { newer }
     }
 
-    /** What came with a cut beside the live itself: how often to ask, and what was told, each once. */
-    private fun sent(mine: Following, got: Got.Cut) {
+    /** How often the service wants to be asked, and how this phone is in the live by its word. */
+    private fun paced(mine: Following, got: Got.Cut) {
         mine.every = got.every
         mine.apartEvery = got.apart
         got.seen.view.me.way?.let { mine.way = it }
+    }
+
+    /** What was told with a cut, each notice once. */
+    private fun told(mine: Following, got: Got.Cut) {
         got.told.filter { (number, _) -> number > mine.told }.forEach { (_, notice) -> toldHere.tryEmit(notice) }
         mine.told = maxOf(mine.told, got.told.maxOfOrNull { it.first } ?: 0)
     }

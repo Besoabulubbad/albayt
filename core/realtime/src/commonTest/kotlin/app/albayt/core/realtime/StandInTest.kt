@@ -1,6 +1,7 @@
 package app.albayt.core.realtime
 
 import app.albayt.core.common.Cause
+import app.albayt.core.live.Ayah
 import app.albayt.core.live.ChatAsk
 import app.albayt.core.live.EndReason
 import app.albayt.core.live.LiveId
@@ -10,6 +11,7 @@ import app.albayt.core.live.MessageId
 import app.albayt.core.live.Notice
 import app.albayt.core.live.PartAccess
 import app.albayt.core.live.Phase
+import app.albayt.core.live.PlaceAsk
 import app.albayt.core.live.Plan
 import app.albayt.core.live.Portion
 import app.albayt.core.live.PresenceAsk
@@ -20,14 +22,17 @@ import app.albayt.core.live.StageAsk
 import app.albayt.core.live.StateAsk
 import app.albayt.core.live.SubjectDraft
 import app.albayt.core.live.Way
+import app.albayt.core.live.names
 import app.albayt.core.realtime.standin.Cast
 import app.albayt.core.realtime.standin.LiveScript
 import app.albayt.core.realtime.standin.Push
 import app.albayt.core.realtime.standin.Pushed
 import app.albayt.core.realtime.standin.StandInHouse
 import app.albayt.core.realtime.standin.StandInPhone
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -275,6 +280,36 @@ class StandInTest {
         house.script.stepTo(LiveScript.CHAT_CLOSES)
         assertEquals(Phase.Ended, phone.view().phase)
         assertTrue(phone.view().messages.isEmpty())
+    }
+
+    @Test
+    fun `a nudge reaches the reciter with the face of the moderator who only listens and nobody else`() = runTest {
+        val house = StandInHouse()
+        val reciter = house.phone("his-phone").apply { signInAs(Cast.reciter) }
+        reciter.lives.ask(house.scriptedLive, StateAsk.Begin)
+        val moderator = house.phone("her-phone").apply { signInAs(Cast.moderator) }
+        val listener = house.phone("a-listener").apply { signInAs(Cast.sara) }
+        for (phone in listOf(moderator, listener)) phone.lives.ask(house.scriptedLive, PresenceAsk.Enter())
+        val said = mutableListOf<Pair<Notice, String?>>()
+        val elsewhere = mutableListOf<Notice>()
+        val scope = CoroutineScope(UnconfinedTestDispatcher(testScheduler))
+        scope.launch { reciter.lives.told.collect { said += it to reciter.faces()[it.names ?: return@collect]?.name } }
+        for (phone in listOf(moderator, listener)) scope.launch { phone.lives.told.collect { elsewhere += it } }
+        assertNull(reciter.faces()[Cast.moderator.id], "one who only listens is not given away")
+
+        moderator.lives.ask(house.scriptedLive, PlaceAsk.Nudge(Ayah(2, 143), word = 1))
+        moderator.lives.ask(house.scriptedLive, PlaceAsk.TakeBackNudge)
+        val name = Cast.moderator.name
+        assertEquals(
+            listOf<Pair<Notice, String?>>(
+                Notice.Nudged(Ayah(2, 143), 1, Cast.moderator.id) to name,
+                Notice.NudgeTakenBack(Cast.moderator.id) to name,
+            ),
+            said,
+        )
+        assertEquals(emptyList(), elsewhere)
+        assertTrue(listOf(moderator, listener).none { it.view().moderators.contains(Cast.moderator.id) })
+        scope.cancel()
     }
 
     @Test
