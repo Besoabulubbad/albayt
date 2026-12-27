@@ -2,7 +2,7 @@
 
 27 December 2026. What was found of the engine that would listen to a reciter and say where he is, before anything of it enters the app. The measure is [testing/verse-tracking.md](../testing/verse-tracking.md); the tools are in `tooling/tracking-check`.
 
-**What went wrong first, and was undone.** The trial began by replaying علي جابر's recitation from `download.quranicaudio.com`, the files the app plays: seven surahs (1, 55, 56, 77, 78, 109 and 112). Quran Foundation's terms were read only after that, for the second set of recordings, and they forbid evaluating a model on their content. Everything was stopped, and the recordings, the engine's reports of them and every score were deleted. Nothing below comes from them. The owner's word on it, the same day: علي جابر's recordings were open for any use before the Foundation had them. That is his statement; it was not checked here, and it was not needed: the trial takes the recitation from another source, whose terms allow it.
+**What went wrong first, and was undone.** The trial began by replaying علي جابر's recitation from `download.quranicaudio.com`, the files the app plays: seven surahs (1, 55, 56, 77, 78, 109 and 112). Quran Foundation's terms were read only after that, for the second set of recordings, and they forbid evaluating a model on their content. Everything was stopped, and the recordings, the engine's reports of them and every score were deleted. Nothing below comes from them. The trial takes the recitation from another source, whose terms allow it.
 
 ## 1. May we use it?
 
