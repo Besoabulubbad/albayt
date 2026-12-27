@@ -84,6 +84,8 @@ while IFS= read -r file; do
         build-logic/* | gradle/* | settings.gradle.kts | build.gradle.kts | gradle.properties | config/* | gradlew*)
             whole="${whole:-the build changed ($file)}" ;;
         firebase/*) other="$other firebase" ;;
+        server/*.md) ;;
+        server/* | tooling/voice-trial/*) other="$other voice" ;;
         tooling/flows/*) other="$other flows" ;;
         # Documents, the design's own files, scripts and GitHub's settings build nothing.
         *.md | docs/* | design/* | tooling/* | .github/* | .claude/* | LICENSE | .gitignore | .mcp.json | iosApp/*) ;;
@@ -105,6 +107,7 @@ fi
 
 echo "The change: $(wc -l <<< "$changed" | tr -d ' ') files since ${since:0:8}."
 [[ " $other " == *" firebase "* ]] && echo "- The functions changed: run their own tests (cd firebase/functions && npm test)."
+[[ " $other " == *" voice "* ]] && echo "- The voice's programs on the Mac changed: run their tests (cd server && npm test; server/try.sh)."
 [[ " $other " == *" flows "* ]] && echo "- A scripted flow changed: run it on the emulator (tooling/flows/run.sh)."
 
 extra=()

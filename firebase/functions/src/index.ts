@@ -123,14 +123,17 @@ export const announceUpdate = onCall({ maxInstances: 1, timeoutSeconds: 180 }, a
 
 
 /**
- * Accounts and roles (ADR 0054): `account`, `house` and `tick`, in Belgium beside the database. They are deployed by
- * name, by `firebase/deploy-accounts.sh`, on the owner's yes to each step. `voicePass` and the emulator's own clock
- * are made only inside the emulator suite: outside it nothing asks for the voice server's secrets
- * (`test/guard.test.ts`).
+ * Accounts and roles (ADR 0054): `account`, `house` and `tick`; and the voice (ADR 0059): `voicePass` and
+ * `voiceProgram`, which need secrets. All in Belgium beside the database. They are deployed by name, by
+ * `firebase/deploy-accounts.sh`, on the owner's yes to each step: the three without the voice's secrets, and the
+ * two once those exist (`accounts/functions.ts` says how one does not wait for the other). The emulator's own clock
+ * and its way to give an order are made only inside the emulator suite (`test/guard.test.ts`).
  */
 const accounts = accountsFunctions(process.env.FUNCTIONS_EMULATOR === "true");
 export const account = accounts.account;
 export const house = accounts.house;
 export const tick = accounts.tick;
-export const voicePass = "voicePass" in accounts ? accounts.voicePass : undefined;
+export const voicePass = accounts.voicePass;
+export const voiceProgram = accounts.voiceProgram;
 export const trialClock = "trialClock" in accounts ? accounts.trialClock : undefined;
+export const trialVoice = "trialVoice" in accounts ? accounts.trialVoice : undefined;

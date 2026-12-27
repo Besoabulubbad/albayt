@@ -11,7 +11,9 @@
 # network connections?» Press «Allow». Without it the phones cannot reach the Mac; this Mac's own programs can.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
-kept="$here/../../build/voice-trial"
+# Where its key and the settings it is started from are kept. `server/start.sh` keeps the real ones outside the
+# repository; the trial's own are in the build folder.
+kept="${VOICE_KEPT:-$here/../../build/voice-trial}"
 mkdir -p "$kept"
 
 command -v livekit-server > /dev/null || { echo "The voice server is not installed. Run: brew install livekit" >&2; exit 1; }

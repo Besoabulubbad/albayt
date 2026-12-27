@@ -110,6 +110,19 @@ H4 and H4b are built (24 December 2026). The board gives one evening in one city
 
 The final package left three choices to the owner. The owner handed them to engineering on 23 December ("you decide"). Each takes the designer's own default.
 
+- **The service's orders to the voice server, and the program on the Mac** (no frame; engineering, 27 December 2026, to ADR 0059, which leaves these to engineering; `docs/specs/realtime.md`, "The service's orders to the voice server"). No screen is changed by them. Decided, not asked:
+  - **The numbers:** an order is answered within 5 seconds or has failed, and is refused by the program when it is older than 4; the program says that it is there every 30 seconds and counts as gone after 75; its sign-in is good for half an hour; an order nobody reads is deleted within a minute or two.
+  - **Nothing of an order is kept:** it is deleted as soon as its answer is read.
+  - **An order that opens something and gets no answer is undone:** a leave given is taken back, a room made is closed.
+  - **"It says it is alive" goes to a function,** with the program's word, so that its sign-in in the database can do two things and no third.
+  - **A removed person's tokens are refused fifty seconds ahead** of the removal.
+  - **The Mac is held awake while the voice runs,** and no longer: a Mac that falls asleep stops a live. Closing its lid still does.
+  - **The program and the voice server stop together:** when one ends, the other is stopped.
+  - **The voice server's real key and the program's word are in `~/albayt-voice`,** outside the repository, readable by the Mac's owner alone; the trial's made-up key stays in the build folder.
+  - **The database's rule for the lives' cards closed** (`lives/`, which anyone could read and nothing writes): the documents said it should with the next change of the rules, unless the owner chose otherwise by then (the map's point 57), and he has not.
+  - **A phone names itself to a live by a word drawn at each start of the app** and kept nowhere.
+  - **The words for a live that cannot begin because the voice server is not there** are for the screen that begins one: the reason has a name of its own (`VoiceNotThere`) and no sentence yet.
+
 - **The voice behind the seam: the notification that holds the sound, the local network's one line, and what the module decided where the documents were silent** (L7 and U6 for the notification; no frame for the rest; engineering, 26 December 2026, with `:core:voice`, to ADR 0058 and ADR 0059; `docs/specs/realtime.md`, "The voice"). No screen is built and no published build shows any of it. Decided, not asked:
   - **The notification while the sound is held.** The board draws the live's own (L7: the live's title, «مباشر ، تلاوة ، البقرة ١٥٢», «اكتم الصوت», «غادر»). The module knows neither a title nor a place, so until the live's control outside the app is built it shows the smallest true thing in the board's own words: «تستمع الآن» (W2d's line without its place) for a person who listens, «ميكروفونك مفتوح» (L4c) while their microphone is open, with no second line and no button. A tap opens the app. Quiet (no sound, no pop-up), ongoing.
   - **Its category in the phone's settings is «التشغيل»,** the board's own (U6), with the id `playback`, so that the notification of the recitation and the radio can join it when that is made the app's own.

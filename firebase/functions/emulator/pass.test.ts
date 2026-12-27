@@ -105,7 +105,7 @@ test("a pass is refused with the rules' reason: before it begins, after it ends,
     if (expected === null) assert.ok(called.result?.done, JSON.stringify(called));
     else assert.equal(called.result?.refused, expected, `${phase}, ${phone}`);
   }
-  assert.equal(await refusal("voicePass", listener.token, { ask: "live", live: "no-such-room", phone: "phone-a" }), "NoSuchLive");
+  assert.equal(await refusal("voicePass", listener.token, { ask: "live", live: "no-such-room", phone: "phone-a" }), "LiveEnded");
   assert.deepEqual((await call("voicePass", null, { ask: "live", live: "room-Reciting", phone: "phone-a" })).error, {
     message: "NeedsAccount",
     status: "UNAUTHENTICATED",

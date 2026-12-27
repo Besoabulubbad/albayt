@@ -90,6 +90,11 @@ internal class RequestsOnFirebase(
     /** Whose requests the state holds. */
     private var shownFor: PersonId? = null
 
+    /** Whether the room of [person]'s request is open, by the requests as the service last gave them. */
+    fun roomIsOpen(person: PersonId): Boolean =
+        (listOfNotNull(requests.value.mine) + requests.value.toAnswer.orEmpty())
+            .any { it.request.person == person && it.request.roomOpen }
+
     /** An account deleted on this phone takes what it was writing with it. */
     fun forget(person: PersonId) {
         drafts.keepDraft(person.value, null)
