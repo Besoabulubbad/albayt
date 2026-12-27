@@ -430,9 +430,9 @@ The reciter's own leave is in his pass, so none is ordered: when his live begins
 
 | A phone | Says it is there every | Calls in an hour | Has dropped after |
 |---|---|---|---|
-| A listener's, in the voice room | 30 seconds | 120, and one for each change | 40 seconds of silence, taken as dropped when it was last heard: so out at once, where the rules' own thirty seconds would have had it out ten seconds sooner |
+| A listener's, in the voice room | 30 seconds | 120, and one for each change | 40 seconds of silence, taken as dropped when it was next due: thirty seconds after its last word. The rules wait thirty more, so it is out a minute after its last word, and between thirty and sixty seconds after its cut began. *Mended 27 December 2026: taken as dropped at its last word, it was out at once, and a cut of eleven seconds could cost a person their hand or their seat* |
 | A listener's, in no room | 10 seconds | 360 | The same |
-| The reciter's | 3 seconds | 1,200 | 10 seconds of silence, which are the rules' own: he is away |
+| The reciter's | 3 seconds | 1,200 | 13 seconds of silence: the rules' ten from when he was next due. He is away between ten and thirteen seconds after his cut began. *Until 27 December 2026 the ten were counted from his last word, so a cut of eight could be enough* |
 
 - A call reads two documents and writes one. Fifty listeners for an hour are about 6,000 calls, and one more for each of them at each change. What Google gives free, on the plan we have, is two million calls a month, and 50,000 readings and 20,000 writings of the database a day ([Firebase's prices](https://firebase.google.com/pricing), read 27 December 2026). **The writings are met first:** after about three hours a day of a live with fifty listeners.
 - **Any asking tells the live the time first,** so with the reciter there nothing is later than three seconds. When he drops, the first phone that asks after his ten seconds brings the break: within thirty seconds with one listener, and sooner with each more. When no phone asks at all, the clock's own minute does it (`tick`): **a minute late at most,** and as late as Google runs it.

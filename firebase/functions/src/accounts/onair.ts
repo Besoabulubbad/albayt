@@ -16,7 +16,7 @@
  *   that a phone in the room knows at once that there is something newer to ask for.
  * - **A phone that is not heard from has dropped.** Each phone of a live has one small document of its own under it
  *   (`heard/{…}`), written again each time it asks. One that was silent too long has dropped, at the moment it was
- *   last heard; the rules do the rest. So a renewal writes nothing to the live, and fifty phones do not wait for
+ *   next due; the rules do the rest. So a renewal writes nothing to the live, and fifty phones do not wait for
  *   each other.
  * - **Time is told to a live by whoever asks of it,** before anything else, and by `tick` when nobody does.
  * - **The voice server follows the live.** What the rules say must be done there before a request is granted (a room
@@ -45,7 +45,10 @@ export const WAITS = {
   every: 30_000,
   /** A phone that is in no room: it learns of a change by asking, and by nothing else. */
   apartEvery: 10_000,
-  /** A phone other than the reciter's that was silent this long has dropped, at the moment it was last heard. */
+  /**
+   * A phone other than the reciter's that was silent this long has dropped, at the moment it was next due ([asSilent]).
+   * His is known to have dropped once the rules' ten seconds from that moment are over, and he is away with it.
+   */
   silentAfter: 40_000,
   /** How a live ended is kept this long after it, for the phones that were in it. */
   endKeptFor: 10 * 60_000,
@@ -135,11 +138,18 @@ async function stillSilent(tx: Transaction, phones: DocumentReference[], at: num
   return (await tx.getAll(...phones)).filter((each) => each.exists && (each.get("until") as number) <= at);
 }
 
-const asSilent = (each: DocumentSnapshot): rules.Silent => ({
-  person: each.get("person") as string,
-  phone: each.get("phone") as string,
-  at: each.get("at") as number,
-});
+/** How long after its last word a phone in the voice room is due to be heard from again. */
+const dueAgain = (live: rules.WholeLive, person: string): number => (recites(live, person) ? WAITS.reciterEvery : WAITS.every);
+
+/**
+ * What the rules are told of a phone that is silent, and when it dropped. That is not when it was last heard: until it
+ * was next due nothing was missed, and a cut may have begun at any moment of it. Dated from the last word, a
+ * listener's thirty seconds were over before a cut of eleven was, and the reciter's ten before one of eight.
+ */
+const asSilent = (live: rules.WholeLive) => (each: DocumentSnapshot): rules.Silent => {
+  const person = each.get("person") as string;
+  return { person, phone: each.get("phone") as string, at: (each.get("at") as number) + dueAgain(live, person) };
+};
 
 /**
  * Notes that [phone] of [person] was heard from at [asked], in the words a write takes: never before the moment it
@@ -148,7 +158,7 @@ const asSilent = (each: DocumentSnapshot): rules.Silent => ({
  */
 function hearing(live: rules.WholeLive, person: string, phone: string, asked: number) {
   const at = Math.max(asked, linkOf(live, person, phone)?.since ?? 0);
-  const mayBeSilent = recites(live, person) ? rules.ON_AIR.reciterAwayAfter : WAITS.silentAfter;
+  const mayBeSilent = recites(live, person) ? WAITS.reciterEvery + rules.ON_AIR.reciterAwayAfter : WAITS.silentAfter;
   return { person, phone, at, until: at + mayBeSilent };
 }
 
@@ -235,7 +245,7 @@ async function judged(
   const before = await beforeOf(tx, db, id);
   if (before === null || isOver(before)) return before;
   const silent = await stillSilent(tx, phones, at);
-  const moved = judge(before.live, before.kept?.holders ?? [], silent.map(asSilent));
+  const moved = judge(before.live, before.kept?.holders ?? [], silent.map(asSilent(before.live)));
   const wanted: Order[] = [
     ...(moved.room === "MakeRoom" ? [{ kind: "MakeRoom" as const, number: moved.live.number }] : []),
     ...(moved.needs ?? []),
