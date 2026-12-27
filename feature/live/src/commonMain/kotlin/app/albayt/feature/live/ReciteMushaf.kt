@@ -62,6 +62,8 @@ import org.jetbrains.compose.resources.stringResource
  *   smaller, draws its words apart or moves them. Its width is the reader's, so its letters are the reader's. What
  *   its room does not hold is scrolled to.
  * - The recited ayah stands on its tinted band; in a break the ayah the listeners are shown stands in an outline.
+ * - A page that a question opened ([LiveMushaf.aside]) opens at its ayah. No other shown ayah moves the page: he
+ *   chose it where he was looking.
  * - A press on an ayah is where he is, or in a break what the listeners are shown. A finger held on one while he
  *   recites has its two acts beside it (S3b): «اعرضها» and «أنا هنا». The bar shows only once a turn is over and never
  *   under a sheet.
@@ -79,7 +81,7 @@ internal fun ReciteMushaf(
     onIntent: (ReciteIntent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val opening = mushaf.opening
+    val opening = mushaf.aside?.page ?: mushaf.opening
     if (opening == null) {
         Box(modifier.fillMaxSize().background(AppTheme.page.paper))
         return
@@ -145,6 +147,7 @@ private fun Page(
         top = Space.s6,
         head = { MushafPageHead(page, format) },
         upright = true,
+        toShown = lit.shown != null && lit.shown == mushaf.aside?.ayah,
     ) {
         PageCaption(caption, Modifier.padding(top = Space.s6))
         MushafPageNumber(number, format)

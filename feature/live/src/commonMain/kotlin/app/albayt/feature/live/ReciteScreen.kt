@@ -92,6 +92,7 @@ import app.albayt.feature.live.resources.recite_closed_by_him
 import app.albayt.feature.live.resources.recite_end_lasted
 import app.albayt.feature.live.resources.recite_end_listeners
 import app.albayt.feature.live.resources.recite_end_no
+import app.albayt.feature.live.resources.recite_end_questions
 import app.albayt.feature.live.resources.recite_end_title
 import app.albayt.feature.live.resources.recite_end_yes
 import app.albayt.feature.live.resources.recite_ended_away
@@ -146,6 +147,7 @@ import app.albayt.feature.live.resources.recite_role_gone
 import app.albayt.feature.live.resources.recite_role_gone_text
 import app.albayt.feature.live.resources.recite_sent_in_break
 import app.albayt.feature.live.resources.recite_sent_now
+import app.albayt.feature.live.resources.recite_show_another
 import app.albayt.feature.live.resources.recite_shown
 import app.albayt.feature.live.resources.recite_shown_none
 import app.albayt.feature.live.resources.recite_silent
@@ -439,35 +441,66 @@ private fun ColumnScope.OnAir(
         more = TopBarBack(stringResource(Res.string.recite_more)) { onIntent(ReciteIntent.AskEnd) },
     )
     // A place he leaves is as he left it when he comes back: the page he was at above all, which he recites on from.
-    rememberSaveableStateHolder().SaveableStateProvider(state.place.name) {
+    // So a page that a question opened is a place of its own.
+    val whole = Modifier.weight(1f)
+    val aside = state.mushaf.aside?.takeIf { state.place == BreakPlace.Page }
+    rememberSaveableStateHolder().SaveableStateProvider(state.place.name + (aside?.nth ?: "")) {
         when (state.place) {
-            BreakPlace.Room -> Room(live, voices, enabled, format, onIntent, Modifier.weight(1f))
-            BreakPlace.Page -> Page(state, live, format, onIntent, Modifier.weight(1f))
+            BreakPlace.Page -> Page(state, live, format, onIntent, whole)
+            BreakPlace.Room -> Room(live, voices, enabled, format, onIntent, whole)
+            BreakPlace.Questions -> QuestionsPage(live.questions, state.subject, enabled, format, onIntent, whole)
         }
     }
-    val label = stringResource(if (live.reciting) Res.string.recite_break else Res.string.recite_resume)
+    state.answering?.let { AnsweringCard(it, live.questions, state.subject, enabled, short, format, onIntent) }
     if (live.unheard) {
-        Unheard(live, leaves, phone, LiveAct(label, { onIntent(ReciteIntent.StartBreak) }).takeIf { enabled }, onIntent)
-    } else {
-        ReciterFoot(
-            act = if (live.reciting) ReciterAct.Pause else ReciterAct.Play,
-            label = label,
-            onAct = { onIntent(if (live.reciting) ReciteIntent.StartBreak else ReciteIntent.Resume) },
-            microphone = ownMicrophone(live.heard, level) { onIntent(ReciteIntent.Microphone) },
-            caption = stringResource(
-                when {
-                    live.reciting -> Res.string.recite_mics_closed
-                    live.othersOnStage -> Res.string.recite_resume_note_others
-                    else -> Res.string.recite_resume_note
-                },
-            ),
-            passing = passing(live)?.let { stringResource(it) },
-            enabled = enabled,
-            short = short,
-            places = if (live.reciting) null else ({ BreakPlaces(live, state.place, format, onIntent) }),
-            notice = notice(live, leaves, phone, onIntent),
+        Unheard(
+            live,
+            leaves,
+            phone,
+            LiveAct(stringResource(Res.string.recite_break), { onIntent(ReciteIntent.StartBreak) }).takeIf { enabled },
+            onIntent,
         )
+    } else {
+        Foot(state, live, leaves, phone, format, short, onIntent, level)
     }
+}
+
+/**
+ * The foot of S3 and S4: the round button, his microphone's line, and in a break its places. With large text and on a
+ * short screen the card of an ayah that is shown (S6b) has the room of the places and of the foot's last line: its way
+ * back is to the list, where they stand again.
+ */
+@Composable
+private fun Foot(
+    state: ReciteUiState,
+    live: RecitedLive,
+    leaves: PhoneLeaves,
+    phone: PhoneAsks,
+    format: AppFormatter,
+    short: Boolean,
+    onIntent: (ReciteIntent) -> Unit,
+    level: () -> Float,
+) {
+    val cardAlone = state.answering != null && (short || LocalDensity.current.fontScale >= TextScales.large)
+    val label = stringResource(if (live.reciting) Res.string.recite_break else Res.string.recite_resume)
+    ReciterFoot(
+        act = if (live.reciting) ReciterAct.Pause else ReciterAct.Play,
+        label = label,
+        onAct = { onIntent(if (live.reciting) ReciteIntent.StartBreak else ReciteIntent.Resume) },
+        microphone = ownMicrophone(live.heard, level) { onIntent(ReciteIntent.Microphone) },
+        caption = stringResource(
+            when {
+                live.reciting -> Res.string.recite_mics_closed
+                live.othersOnStage -> Res.string.recite_resume_note_others
+                else -> Res.string.recite_resume_note
+            },
+        ).takeUnless { cardAlone },
+        passing = passing(live)?.let { stringResource(it) },
+        enabled = !state.busy && !live.returning,
+        short = short,
+        places = if (live.reciting || cardAlone) null else ({ BreakPlaces(live, state.place, format, onIntent) }),
+        notice = notice(live, leaves, phone, onIntent),
+    )
 }
 
 /** The Mushaf's page he reads from, and in a break the one the listeners' ayah is chosen on. */
@@ -483,7 +516,7 @@ private fun Page(
     lit = remember(live.going, live.place, live.shown) {
         LitAyah(live.going ?: live.place?.key, live.shown?.key)
     },
-    caption = caption(live, format),
+    caption = caption(state, live, format),
     barHidden = state.sheet != null,
     format = format,
     onIntent = onIntent,
@@ -512,12 +545,14 @@ private const val MANY = 9_999
 
 /** The one line over the page bar: where the listeners are shown him, or in a break what they are shown. */
 @Composable
-private fun caption(live: RecitedLive, format: AppFormatter): String {
+private fun caption(state: ReciteUiState, live: RecitedLive, format: AppFormatter): String {
     val place = if (live.reciting) live.place else live.shown
     return when {
         live.reciting && place == null -> stringResource(Res.string.recite_place_none)
         place == null -> stringResource(Res.string.recite_shown_none)
         live.reciting -> stringResource(Res.string.recite_place, placeWords(place, format))
+        // Which one is shown, the card over the foot says.
+        state.answering != null -> stringResource(Res.string.recite_show_another)
         else -> stringResource(Res.string.recite_shown, placeWords(place, format))
     }
 }
@@ -765,6 +800,13 @@ private fun EndSheet(state: ReciteUiState, format: AppFormatter, onIntent: (Reci
                 stringResource(Res.string.recite_end_listeners),
                 trailing = RowTrailing.Value(format.number(live.listeners)),
             )
+            if (live.questions.count > 0) {
+                Divider()
+                ListRow(
+                    stringResource(Res.string.recite_end_questions),
+                    trailing = RowTrailing.Value(onAyahsWords(live.questions, format)),
+                )
+            }
         }
     }
 }

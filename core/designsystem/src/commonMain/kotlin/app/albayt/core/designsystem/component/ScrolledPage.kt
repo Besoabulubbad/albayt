@@ -13,15 +13,17 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
 
 /**
@@ -33,40 +35,48 @@ import kotlin.math.roundToInt
  * (a live's reciter). Its height is its width's alone, so nothing that takes from its room makes its letters smaller,
  * draws its words apart or moves them. Its lines stand as close as the printed page's own, to have the most of them in
  * sight; in a room taller than the page, [foot] stands at the room's bottom.
+ *
+ * [toShown]: the page opens at the ayah that is shown ([PrintedLine.Words.shown]), as it does at one that is lit.
  */
 class ScrolledPage(
     val top: Dp,
     val head: @Composable () -> Unit = {},
     val upright: Boolean = false,
+    val toShown: Boolean = false,
     val foot: @Composable () -> Unit,
 ) {
     /** This page with [head] over its first line. */
-    fun headed(head: @Composable () -> Unit) = ScrolledPage(top, head, upright, foot)
+    fun headed(head: @Composable () -> Unit) = ScrolledPage(top, head, upright, toShown, foot)
 }
 
 /** Where a line is on its page, in pixels. */
 internal data class LineSpan(val top: Float, val height: Float)
 
+/** What a page is brought to: [first], a line, and how many lines from it on are to be in sight with it. */
+internal data class PageFocus(val first: LineSpan, val lines: Int = 1)
+
 /**
  * Scrolls [content] under [page]'s free space and its head. When [focus] (the line of the verse a jump landed on, or
- * of the ayah being recited) changes and is out of sight, it is brought just under that space.
+ * of the ayah being recited; or a shown ayah, whole) changes and is not all in sight, it is brought just under that
+ * space.
  */
 @Composable
-internal fun PageScroll(page: ScrolledPage, viewport: Int, focus: LineSpan?, content: @Composable () -> Unit) {
+internal fun PageScroll(page: ScrolledPage, viewport: Int, focus: PageFocus?, content: @Composable () -> Unit) {
     val state = rememberScrollState()
     val top = with(LocalDensity.current) { page.top.toPx() }
-    // How far the page's first line is under the free space: the height of its head.
-    var head by remember { mutableIntStateOf(0) }
+    // How far the page's first line is under the free space: the height of its head, once that has been laid out.
+    var head by remember { mutableStateOf<Int?>(null) }
     val still = LocalReducedMotion.current
     // An upright page stays where it is when its room changes, and where its reader has moved it to: only another line
     // in focus moves it, and not the same one lit again, after a while or when he comes back to the page.
     var broughtTo by rememberSaveable { mutableStateOf<Float?>(null) }
     LaunchedEffect(focus, if (page.upright) null else viewport) {
-        if (focus == null || page.upright && focus.top == broughtTo) return@LaunchedEffect
-        broughtTo = focus.top
-        val line = head + focus.top
-        val seen = line >= state.value && top + line + focus.height <= state.value + viewport
-        if (!seen) state.bringTo((line - focus.height * LINE_ABOVE).roundToInt().coerceAtLeast(0), still)
+        val first = focus?.first
+        if (first == null || page.upright && first.top == broughtTo) return@LaunchedEffect
+        broughtTo = first.top
+        val line = snapshotFlow { head }.filterNotNull().first() + first.top
+        val seen = line >= state.value && top + line + first.height * focus.lines <= state.value + viewport
+        if (!seen) state.bringTo((line - first.height * LINE_ABOVE).roundToInt().coerceAtLeast(0), still)
     }
     val room = with(LocalDensity.current) { viewport.toDp() }
     Column(Modifier.fillMaxSize().verticalScroll(state)) {

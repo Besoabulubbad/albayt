@@ -214,6 +214,8 @@
 
     <!-- S4 -->
     <string name="recite_shown">%1$s معروضة للمستمعين. اضغط آية أخرى لتعرضها.</string>
+    <!-- The same line while the card of a question says which ayah it is (S6b) -->
+    <string name="recite_show_another">اضغط آية أخرى لتعرضها.</string>
     <string name="recite_shown_none">لا آية معروضة للمستمعين. اضغط آية لتعرضها.</string>
     <!-- Ours: S4 draws the play with no words, beside the three places that are not built -->
     <string name="recite_resume">أكمل التلاوة</string>
@@ -256,6 +258,34 @@
     <string name="recite_remove_title">إخراج من البث؟</string>
     <string name="recite_remove_no">تراجع</string>
     <string name="recite_remove_yes">أخرِج</string>
+    <!-- The questions of a break (S6), and an ayah of them shown (S6b). Nobody who asked is named anywhere -->
+    <string name="recite_place_questions">الأسئلة %1$s</string>
+    <string name="recite_place_questions_none">الأسئلة</string>
+    <string name="recite_questions">أسئلة الآيات</string>
+    <string name="recite_questions_order">الأكثر سؤالًا أولًا</string>
+    <string name="recite_questions_all">الكل %1$s</string>
+    <!-- A subject the owner set, and how many asked under it: «شرح كلمات ١٤» -->
+    <string name="recite_subject_count">%1$s %2$s</string>
+    <string name="recite_questions_help">اضغط آية لتذهب إليها في المصحف وتعرضها للمستمعين ، ثم عُد لتختار غيرها.</string>
+    <!-- Ours: nobody has asked yet -->
+    <string name="recite_questions_none">لا أسئلة بعد</string>
+    <string name="recite_questions_none_text">تظهر هنا الآيات التي يسأل عنها المستمعون ، وعدد الأسئلة على كل آية.</string>
+    <string name="recite_asked_shown">معروضة للمستمعين ، %1$s</string>
+    <string name="recite_asked_list">القائمة</string>
+    <string name="recite_asked_next">التالية: %1$s</string>
+    <!-- Ours, for a screen reader: an ayah of the list that the listeners have been shown -->
+    <string name="recite_asked_was_shown">عُرضت للمستمعين</string>
+    <string name="recite_questions_one">سؤال واحد</string>
+    <string name="recite_questions_two">سؤالان</string>
+    <string name="recite_questions_few">%1$s أسئلة</string>
+    <string name="recite_questions_many">%1$s سؤالًا</string>
+    <string name="recite_questions_other">%1$s سؤال</string>
+    <!-- S7: «الأسئلة ، ٣٤ على ٣ آيات» -->
+    <string name="recite_end_questions">الأسئلة</string>
+    <string name="recite_on_ayahs_one">%1$s على آية واحدة</string>
+    <string name="recite_on_ayahs_two">%1$s على آيتين</string>
+    <string name="recite_on_ayahs_few">%1$s على %2$s آيات</string>
+    <string name="recite_on_ayahs_many">%1$s على %2$s آية</string>
 
     <!-- Ours: that he is not heard, and why; each with the one thing that can be done -->
     <string name="recite_unheard_joining">جارٍ وصل الصوت ، ولا يُسمع صوتك بعد.</string>

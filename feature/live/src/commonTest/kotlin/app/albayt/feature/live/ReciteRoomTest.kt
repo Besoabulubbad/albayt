@@ -1,26 +1,16 @@
 package app.albayt.feature.live
 
-import androidx.lifecycle.ViewModelStore
 import app.albayt.core.common.Cause
-import app.albayt.core.domain.LiveLeaving
-import app.albayt.core.domain.LivePortions
-import app.albayt.core.domain.ReadMushaf
 import app.albayt.core.live.PersonId
 import app.albayt.core.live.Phase
-import app.albayt.core.live.PresenceAsk
 import app.albayt.core.live.StageAsk
 import app.albayt.core.realtime.LiveLink
 import app.albayt.core.realtime.VoiceName
 import app.albayt.core.realtime.standin.Cast
-import app.albayt.core.realtime.standin.CastMember
-import app.albayt.core.realtime.standin.StandInHouse
 import app.albayt.core.realtime.standin.StandInPhone
-import app.albayt.core.testing.TestDispatcherProvider
 import app.albayt.core.testing.runAppTest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlin.test.Test
@@ -39,58 +29,8 @@ import kotlin.time.Duration.Companion.seconds
  * join and what each is answered, the full stage, what he may do about a person, and what play does to all of it.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
-class ReciteRoomTest {
+class ReciteRoomTest : ReciterInABreak() {
 
-    private val house = StandInHouse()
-    private val phone = house.phone("his-phone")
-    private val sound = FakeLiveSound()
-    private val pages = ViewModelStore()
-    private val beats = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
-    private val live = house.scriptedLive
-
-    private suspend fun TestScope.inABreak(dispatchers: TestDispatcherProvider): ReciteViewModel {
-        phone.signInAs(Cast.reciter)
-        phone.schedule.refresh()
-        val quran = PagedQuran()
-        val page = ReciteViewModel(
-            live,
-            phone.lives,
-            phone.schedule,
-            phone.session,
-            ReadMushaf(quran, StillReading()),
-            LivePortions(quran, quran),
-            NoPageFonts(),
-            LiveLeaving(phone.lives, dispatchers),
-            sound,
-            HouseClock(house),
-            beats,
-        ).also { pages.put("recite", it) }
-        runCurrent()
-        does(page, ReciteIntent.Begin)
-        sound.state.value = SoundState.On(maySpeak = true)
-        does(page, ReciteIntent.StartBreak)
-        assertEquals(Phase.Break, page.on.phase)
-        return page
-    }
-
-    private fun TestScope.does(page: ReciteViewModel, intent: ReciteIntent) {
-        page.onIntent(intent)
-        runCurrent()
-    }
-
-    /** Another person, inside the live from a phone of their own. */
-    private suspend fun TestScope.comes(who: CastMember): StandInPhone = house.phone("phone-of-${who.id.value}").also {
-        it.signInAs(who)
-        it.lives.ask(live, PresenceAsk.Enter())
-        runCurrent()
-    }
-
-    private suspend fun TestScope.asks(phone: StandInPhone, ask: StageAsk) {
-        phone.lives.ask(live, ask)
-        runCurrent()
-    }
-
-    private val ReciteViewModel.on: RecitedLive get() = assertNotNull(state.value.live, "${state.value.page}")
     private fun ReciteViewModel.names() = on.stage.map { it.name }
     private fun ReciteViewModel.asking() = on.requests.map { it.name }
     private fun StandInPhone.me() = assertIs<LiveLink.In>(lives.state.value).seen.view.me
