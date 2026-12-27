@@ -129,6 +129,7 @@ export class Line {
 
   open(told: (number: string, order: Record<string, unknown>) => Promise<OrderAnswer>, lost: (why: string) => void): Promise<void> {
     const orders = query(collection(getFirestore(this.app), COLLECTION), where("answer", "==", null));
+    let heard = false;
     return new Promise((resolve, reject) => {
       const late = setTimeout(() => reject(new Error("no answer from the database")), PATIENCE_MS);
       this.stop = onSnapshot(
@@ -137,6 +138,7 @@ export class Line {
         (now) => {
           this.hears = !now.metadata.fromCache;
           if (this.hears) {
+            heard = true;
             clearTimeout(late);
             resolve();
           }
@@ -149,8 +151,9 @@ export class Line {
         (error) => {
           this.hears = false;
           clearTimeout(late);
-          reject(error);
-          lost(error.code);
+          // A line that never heard was not opened, which is said by its opening; one that did is lost.
+          if (heard) lost(error.code);
+          else reject(error);
         },
       );
     });

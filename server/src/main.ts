@@ -58,7 +58,8 @@ let ending = false;
 /** Opens a new line before the old one is let go, so that no order falls between them; one fetched on both is one. */
 async function renew(): Promise<void> {
   const before = line;
-  const opened = await service.listen(
+  let opened: Line | null = null;
+  opened = await service.listen(
     (number, order) => orders.answer(number, order),
     (why) => {
       saidOnce(`The orders are no longer heard (${why}). Trying again.`);

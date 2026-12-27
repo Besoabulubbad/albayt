@@ -2,8 +2,8 @@
 
 The first real side of the seam to the service, on Android: the session, the person's own account, roles with the
 owner's page, the request to become a reciter, what the phone is told of the account, and the lives' schedule
-(`ScheduleOnFirebase`), on Firebase (ADR 0054, ADR 0057). A live and the pass into its voice it answers as a build
-with no service does.
+(`ScheduleOnFirebase`), and the pass into a room's sound (`VoiceDoorOnFirebase`), on Firebase (ADR 0054, ADR 0057,
+ADR 0059). A live it answers as a build with no service does.
 
 - `commonMain`: the rules (`AccountsOnFirebase` for the session and the account, `HouseOnFirebase` for roles and
   the owner's page, `RequestsOnFirebase` for the request to recite) over four narrow things (`Ports.kt`: the provider's sheet, the sign-in, the functions, what the
@@ -30,7 +30,7 @@ firebase/emulator.sh "cd ../.. && ./gradlew :core:accounts:testAndroidHostTest -
 `firebase/emulator.sh` gives its command a newer Java than Gradle is run with on this Mac; set `JAVA_HOME` back
 inside the command if the build asks for it.
 
-- `EmulatorContractTest`: the seam's contract for the four areas this module answers (23 promises).
+- `EmulatorContractTest`: the seam's contract for the areas this module answers (27 promises).
 - `EmulatorRequestFlowTest`: a request to recite from its first word to the role, its decline and a week, its
   taking back, and its sweep after thirty days.
 - `EmulatorFlowTest`: the sign-in from its first press to its end.

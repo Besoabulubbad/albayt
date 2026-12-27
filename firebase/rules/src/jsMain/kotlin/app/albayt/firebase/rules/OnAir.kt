@@ -35,7 +35,8 @@ import app.albayt.core.live.voiceFollows
 //   did. Their connections dropped then, and the rules are told so before anything else.
 // and answers what the voice server is owed for what time alone did ("owed"), with who holds its leave after it
 // ("held"); and for a request, what must be done before it is granted ("needs") and who holds the leave then
-// ("holders"). "room" is "MakeRoom" for a live that begins and "CloseRoom" for one that is over.
+// ("holders"). "room" is "MakeRoom" for a live that begins, and for one whose reciter returns, since the voice
+// server may have been away meanwhile and its rooms with it; and "CloseRoom" for one that is over.
 
 private fun asJs(value: Any?): dynamic = when (value) {
     null -> null
@@ -91,6 +92,7 @@ private fun brought(live: LiveState, silent: String, nowMs: Double): Outcome.Don
 private fun room(before: LiveState, after: LiveState): String? = when {
     !before.phase.running && after.phase.running -> VoiceOrderKind.MakeRoom.name
     before.phase.running && !after.phase.running -> VoiceOrderKind.CloseRoom.name
+    before.reciterLostAt != null && after.phase.running && after.reciterLostAt == null -> VoiceOrderKind.MakeRoom.name
     else -> null
 }
 

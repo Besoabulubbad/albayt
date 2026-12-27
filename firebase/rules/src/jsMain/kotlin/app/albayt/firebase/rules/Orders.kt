@@ -17,13 +17,17 @@ private val numbers = VoiceNumbers()
  * no answer.
  */
 @JsExport
-fun voiceOrderKinds(): String = text(
-    json(
-        *VoiceOrderKind.entries.map {
-            it.name to json("person" to it.namesAPerson, "number" to it.carriesANumber, "undoneBy" to it.undoneBy?.name)
-        }.toTypedArray(),
-    ),
-)
+fun voiceOrderKinds(): String {
+    val said = json()
+    for (kind in VoiceOrderKind.entries) {
+        said[kind.name] = json(
+            "person" to kind.namesAPerson,
+            "number" to kind.carriesANumber,
+            "undoneBy" to kind.undoneBy?.name,
+        )
+    }
+    return text(said)
+}
 
 /** What an order may be answered, by the names in the rules. */
 @JsExport

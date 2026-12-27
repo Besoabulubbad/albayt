@@ -1,5 +1,5 @@
 /**
- * `voicePass`: the pass into the voice server, its shape only (ADR 0054; part 4, step 6). Who is given one is the
+ * `voicePass`: the pass into the voice server (ADR 0054, ADR 0059). Who is given one is the
  * rules' `voiceRefusal`. The pass is a LiveKit token: a JWT signed with the voice server's secret, for one room, one
  * person and ten minutes. It is made with Node's own `crypto`; no library of the voice server is here.
  */
@@ -20,10 +20,13 @@ export async function pass(
   if (typeof live !== "string" || !NAME.test(live)) throw new Failed("invalid-argument", "Live");
   if (typeof phone !== "string" || !NAME.test(phone)) throw new Failed("invalid-argument", "Phone");
   const asker = await accountOf(house, by);
-  // The live as the service keeps it. The live itself is not built yet: in the trial a test writes this record.
+  // The live as the service keeps it while it runs (`onair.ts`).
   const kept = await house.db.doc(`liveStates/${live}`).get();
-  // A live that is not there is one that is over, as everywhere: nothing of one that is over is kept.
-  if (!kept.exists) return refused("LiveEnded");
+  if (!kept.exists) {
+    // One that has not begun is in the schedule alone; one that is in neither is over, as everywhere.
+    const phase = (await house.db.doc(`plans/${live}`).get()).get("phase") as string | undefined;
+    return refused(phase === "Scheduled" || phase === "AboutToBegin" ? "NotBegun" : "LiveEnded");
+  }
   const state = { id: live, ...kept.data() };
   const refusal = rules.voiceRefusal(state, { id: by, role: asker.role }, phone);
   if (refusal !== null) return refused(refusal);

@@ -22,6 +22,10 @@
  * - **The voice server follows the live.** What the rules say must be done there before a request is granted (a room
  *   made, a microphone given, taken or closed, a person put out) is ordered and answered first, and the request
  *   fails if it was not done; what time alone brings is ordered after it is kept, and owed again until it is done.
+ * - **A live whose voice is gone does not stay on air.** When the program beside the voice server is not heard from,
+ *   nobody hears the reciter, so he has dropped (ADR 0059: "handled by the rules of the reciter away"): the live is
+ *   in a break that waits for him, ends by the rules' own time when nobody attends it, and is his again only once
+ *   the voice server is there, which makes its room again.
  */
 import { FieldValue } from "firebase-admin/firestore";
 import { logger } from "firebase-functions/v2";
@@ -325,7 +329,10 @@ const overOf = (live: rules.WholeLive): Over => ({
 const taken = (needs: rules.VoiceNeed[]): string[] =>
   needs.filter((need) => need.kind === "TakeLeave" || need.kind === "Remove").map((need) => need.person);
 
-/** Has [needs] done on the voice server before what they are for is granted. A live begins only when it is there. */
+/**
+ * Has [needs] done on the voice server before what they are for is granted. A live begins, and its reciter returns
+ * to it, only when that server is there.
+ */
 async function prepared(house: House, id: string, needs: Order[]): Promise<void> {
   if (needs.some((order) => order.kind === "MakeRoom") && !(await voiceIsThere(house))) throw new NoVoice();
   await mustCarryOut(house, id, needs);
@@ -506,7 +513,7 @@ export async function seeLive(house: House, by: string, asked: Record<string, un
 
 /** The lives that are kept, by their ids, with their phase and when they ended. */
 async function keptLives(db: Firestore): Promise<QueryDocumentSnapshot[]> {
-  return (await db.collection("liveStates").select("over", "endedAt", "roomClosed").get()).docs;
+  return (await db.collection("liveStates").select("over", "phase", "endedAt", "roomClosed").get()).docs;
 }
 
 /**
@@ -543,6 +550,12 @@ export async function forgetInLives(house: House, person: string, at: number): P
   }
 }
 
+/** The reciter's phones, dropped now: with no voice server nobody hears him, wherever his phone is. */
+const unheard = (live: rules.WholeLive, at: number): rules.Silent[] =>
+  Object.entries(live.people[live.reciter]?.phones ?? {})
+    .filter(([, link]) => running(live.phase) && !link.lost)
+    .map(([phone]) => ({ person: live.reciter, phone, at }));
+
 export interface PassedOnAir {
   /** Lives that run and that time moved, and lives that were over whose end was forgotten. */
   onAir: number;
@@ -556,10 +569,14 @@ export interface PassedOnAir {
 export async function passOnAir(house: House, at: number): Promise<PassedOnAir> {
   const { db } = house;
   const passed: PassedOnAir = { onAir: 0, forgotten: 0 };
-  for (const live of await keptLives(db)) {
+  const lives = await keptLives(db);
+  const voice = lives.some((live) => running(live.get("phase") as string)) ? await voiceIsThere(house) : true;
+  for (const live of lives) {
     if (live.get("over") !== true) {
       try {
-        const step = await move(house, live.id, at, (now, holders, silent) => rules.onAirAt(now, holders, silent, at));
+        const step = await move(house, live.id, at, (now, holders, silent) =>
+          rules.onAirAt(now, holders, voice ? silent : [...silent, ...unheard(now, at)], at),
+        );
         if (step !== null && !isOver(step) && step.changed) passed.onAir += 1;
       } catch {
         // One live that could not be told the time does not keep the others from it. It is told again in a minute.

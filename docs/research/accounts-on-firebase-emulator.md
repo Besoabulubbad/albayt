@@ -307,7 +307,7 @@ tick            europe-west1  scheduled  at most 1 at once, 50 s  "every 1 minut
 | 13a | The main session | The way out: `firebase auth:export`, and the database's export if a bucket is wanted | `scripts/way-out.ts` finds the test person by Google's id | Deleting the files, and the bucket |
 | 14 | The owner | Say whether what was switched on stays | | |
 
-Line 10 is struck for now: no secret is set, and `voicePass` is not deployed.
+Line 10 was struck until the voice. **Since 27 December 2026 it is a step of its own, `voice`,** with three secrets and two functions (`voicePass`, `voiceProgram`), and the rules and the three functions are deployed again before it: the steps in order, with their commands, are in [the voice server's page](voice-server.md#the-real-project). None of them was run by whoever wrote them.
 
 **What line 9 also makes in the project,** which the plan's list did not name, read in the tool's code: the Cloud Scheduler API is switched on if it was off (the project has had no scheduled job), and the functions' images get a store in Belgium with a rule for cleaning it. A dry run, by the tool's own words, "may still enable APIs on the target project".
 

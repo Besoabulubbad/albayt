@@ -141,6 +141,8 @@ test("no live begins while the program beside the voice server is not heard from
 test("a live from its beginning to its end: each phone is sent its own cut, and the room's word is each state's number", async (t) => {
   const reciter = new Phone(as("Reciter"), await set(as("Reciter"), NOW));
   const { live } = reciter;
+  const pass = (phone: Phone) => call("voicePass", phone.who.token, { ask: "live", live, phone: phone.name });
+  assert.equal((await pass(reciter)).result?.refused, "NotBegun", "no pass before it begins");
   const [listener, moderator, card] = [new Phone(as("Member"), live), new Phone(as("Moderator"), live), new Phone(await member(), live)];
   assert.equal(await listener.no(enter(), NOW), "NotBegun");
   assert.equal(await listener.notSeen(NOW), "NotBegun");
@@ -158,6 +160,9 @@ test("a live from its beginning to its end: each phone is sent its own cut, and 
   assert.deepEqual([inside.view.phase, inside.view.me.way, inside.view.listeners], ["Reciting", "Inside", 1]);
   assert.deepEqual([inside.every, inside.apartEvery], [30_000, 10_000]);
   assert.ok(inside.number > begins.number);
+  // The pass is given to the phone the live holds, by the name it entered with, and to no other.
+  assert.ok((await pass(reciter)).result?.done && (await pass(listener)).result?.done);
+  assert.equal((await pass(new Phone(as("Member"), live, "another-phone"))).result?.refused, "NotInTheLive");
   await moderator.ask(enter(), NOW + 2 * SECOND);
   await card.ask(enter("Card"), NOW + 2 * SECOND);
   assert.deepEqual(await cardOf(live, NOW + 2 * SECOND).then((each) => [each?.phase, each?.listeners]), ["Reciting", 3]);
@@ -198,6 +203,7 @@ test("a live from its beginning to its end: each phone is sent its own cut, and 
   assert.deepEqual(acts(mac.take()), ["CloseRoom"]);
   assert.deepEqual(await listener.see(NOW + 11 * SECOND, plays.number), { number: ended.number, over: { reason: "ByTheReciter", at: NOW + 10 * SECOND } });
   assert.equal(await listener.no(enter(), NOW + 11 * SECOND), "LiveEnded");
+  assert.equal((await pass(listener)).result?.refused, "LiveEnded");
   assert.equal(await listener.no("Leave", NOW + 11 * SECOND), "LiveEnded");
   assert.equal(await cardOf(live, NOW + 11 * SECOND), undefined);
   // What is kept is that it ended, with nobody in it and no word of it; ten minutes later that is gone too.
@@ -285,7 +291,7 @@ test("a reciter who is not heard from for ten seconds is away, and returns to a 
   assert.deepEqual([back.view.phase, back.view.me.isReciter], ["Break", true]);
   assert.deepEqual(back.told.map((each) => each.what), ["ReciterIsBack", "PhaseIs"]);
   assert.equal((await reciter.ask("Resume", NOW + 43 * SECOND)).view.phase, "Reciting");
-  assert.deepEqual(acts(mac.take()), [], "his leave comes with his new pass");
+  assert.deepEqual(acts(mac.take()), ["MakeRoom"], "the room is there for him, and his leave comes with his new pass");
   await reciter.ask(END, NOW + 44 * SECOND);
 });
 
@@ -323,6 +329,32 @@ test("what the clock moves happens though no phone asks: the reciter away, then 
   const few = await begun(NOW, listeners.slice(0, 2));
   await clock("tick", NOW + 10 * SECOND);
   assert.equal(await cardOf(few.live, NOW + 10 * SECOND), undefined);
+});
+
+test("a live whose voice server is gone is its reciter away, and it ends or waits for him and never stays on air", async () => {
+  const listeners = [await member(), await member(), await member()];
+  const { live, reciter, phones } = await begun(NOW, listeners);
+  await reciter.see(NOW + 9 * SECOND);
+  // The program has not been heard from for a minute and a half: the clock's next minute says so to the live.
+  await mac.alive(Date.now() - 90 * SECOND);
+  await clock("tick", NOW + 10 * SECOND);
+  assert.equal(await reciter.notSeen(NOW + 12 * SECOND), "NotInTheLive");
+  assert.equal(await reciter.no(enter(), NOW + 12 * SECOND), "VoiceNotThere", "his phone is there, and nobody would hear him");
+  for (const phone of phones) await phone.see(NOW + 20 * SECOND);
+  assert.equal((await cardOf(live, NOW + 20 * SECOND))?.phase, "ReciterAway");
+  // The Mac returns: he enters to a break, and its room is made again.
+  await mac.alive();
+  mac.take();
+  assert.equal((await reciter.ask(enter(), NOW + 30 * SECOND)).view.phase, "Break");
+  assert.ok(acts(mac.take()).includes("MakeRoom"));
+  await reciter.ask("Resume", NOW + 31 * SECOND);
+  // Gone again and for good: nobody attends it, and it is over by the rules' own ten minutes.
+  await mac.alive(1);
+  await clock("tick", NOW + 32 * SECOND);
+  for (let at = 50; at <= 10 * 60 + 20; at += 30) for (const phone of phones) await phone.see(NOW + at * SECOND);
+  await clock("tick", NOW + 10 * MINUTE + 32 * SECOND);
+  assert.equal(await cardOf(live, NOW + 11 * MINUTE), undefined);
+  assert.equal((await phones[0].see(NOW + 11 * MINUTE)).over?.reason, "ReciterAway");
 });
 
 test("two asks at once are judged one after the other: nobody is lost, and a live begins once", async (t) => {
