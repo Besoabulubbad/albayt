@@ -330,18 +330,21 @@ After the owner accepted [ADR 0058](../adr/0058-the-voice-server-and-its-library
 - *Not explained.* The server's settings name the server itself as the address server, at the port its sound uses (`stun_servers: THIS_MAC:7882`), and a phone that obeys asks a plain question of that port. Whether that is what keeps its sound off UDP was not looked into. It is a question for whoever next changes the server's settings; a phone that reaches the server directly needs no address server at all.
 - *Not measured:* the library asking Google's servers when a server names none. It needs such a server and a network watched.
 
-**The size, in the app** (the `direct` release, shrunk, unsigned):
+**The size, and which builds carry the library** (the `direct` release, shrunk, unsigned; measured 27 December 2026 on the branch with `main` at #357):
 
-| | Before | After |
-|---|---|---|
-| The app's file | 10.8 MB (10,772,336 bytes) | 33.5 MB (33,539,007 bytes) |
-| Native code | 0.07 MB | 14.1 MB for `arm64-v8a` and 8.2 MB for `armeabi-v7a` |
-| Other code (`classes.dex`) | 9.2 MB | 10.2 MB |
-| The store's build (`play`) | not measured | 10.1 MB (10,052,369 bytes): nothing of the voice is in it |
+| The `direct` release | Its file | Native code | Other code (`classes.dex`) |
+|---|---|---|---|
+| `main`, before the module | 10,825,472 bytes | 0.07 MB, 8 files | 9,310,120 bytes |
+| With the module in the tree and **no voice server given**: every build published today | 10,825,556 bytes, 84 more | the same 8 files | 9,311,744 bytes: the seam's own few lines, and no class of the library |
+| **Given a voice server** (`-Palbayt.voiceServer=…`) | 33,592,243 bytes, **22.8 MB more** | 22.3 MB: 14.1 MB for `arm64-v8a` and 8.2 MB for `armeabi-v7a` | 10,321,880 bytes |
 
-- **It is more than the owner was told.** ADR 0058 gives "about 14 MB of native code and under 2 MB of other code, for one kind of processor", and he accepted "about 16 MB more". The app is one file for every phone, and carries the code of each kind of processor it runs on: the two kinds phones have add 22.8 MB. Left alone it would have been about 55 MB more, with the two Intel kinds; those are left out, and such a device has no voice.
+The store's build (`play`) is 10,052,369 bytes and holds nothing of the voice, whatever it is given.
+
+- **A build carries the library only when it is given the voice server's address.** The only address there is, is the owner's Mac on his own Wi-Fi, which is in no build other people get. So no published build carries the library: no module, no library, no native code, no microphone's permission, no service, nothing fetched from JitPack. `check…VoiceRules` reads every `direct` build for that against its setting, on every `check`.
+- **A build that carries it is larger than the owner was told.** ADR 0058 gives "about 14 MB of native code and under 2 MB of other code, for one kind of processor", and he accepted "about 16 MB more". The app is one file for every phone, and carries the code of each kind of processor it runs on: the two kinds phones have add 22.8 MB. Left alone it would have been about 55 MB more, with the two Intel kinds; those are left out, and such a device has no voice.
 - **To give each phone only its own kind** the release would be published as a file for each kind of processor, and the app's own update would choose among them. Not built; it is the release tooling's. With it a phone of today would take about 16 MB more, and an older 32-bit one about 9.
-- **Or 32-bit phones go without a live:** carrying `arm64-v8a` alone keeps the app at about 16 MB more, and a phone that runs only 32-bit code, which Android 8 and later still allow, would be told the voice is not there. *The owner's to choose; built here for both kinds.*
+- **Or 32-bit phones go without a live:** carrying `arm64-v8a` alone keeps the app at about 16 MB more, and a phone that runs only 32-bit code, which Android 8 and later still allow, would be told the voice is not there.
+- **Which of the two is the owner's to choose, before any published version carries the library.** He has not been asked. What is built carries both kinds, in a build given a voice server.
 
 **Not done here:** the sound going on with the screen off through the module's own service (it has no screen to leave; the trial app's showed it, and the owner's ear has not yet confirmed the mended kinds); any real phone; the iPhone.
 
