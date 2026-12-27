@@ -1,6 +1,8 @@
 #!/bin/bash
-# Fails if a Markdown file links to a file in the repository that is not there. Documents are the source of truth
-# (CLAUDE.md), and they are moved and split as they grow: this is run after any such move.
+# Fails if a Markdown file links to a file in the repository that is not there, or shows a picture that is not, or
+# describes the picture of an ayah by anything but its place (docs/guides/copy-and-accessibility.md, "For whom the work
+# is"). Documents are the source of truth (CLAUDE.md), and they are moved and split as they grow: this is run after any
+# such move.
 #   tooling/check/links.sh
 set -uo pipefail
 cd "$(dirname "$0")/../.."
@@ -13,7 +15,12 @@ for path in filter(None, files):
         continue
     text = open(path, encoding="utf-8").read()
     text = re.sub(r"```.*?```", "", text, flags=re.S)
-    for target in re.findall(r"\]\(([^)\s]+)\)", text):
+    for shown, said in re.findall(r'<img src="([^"]*/ayah-[^"]+)"(?: alt="([^"]*)")?', text):
+        if not re.fullmatch(r"سورة [\w ]+ ، (الآية|الآيتان|الآيات) [٠-٩ وإلى]+", said):
+            print(f"{path}: {shown} is described as '{said}', and not by its place")
+            bad += 1
+    pictures = re.findall(r'(?:src|srcset)="([^"\s]+)"', text)
+    for target in re.findall(r"\]\(([^)\s]+)\)", text) + pictures:
         if re.match(r"[a-z]+:|#|<", target):
             continue
         file = target.split("#")[0]

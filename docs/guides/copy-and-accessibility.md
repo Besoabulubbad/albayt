@@ -8,6 +8,21 @@ The rules of the Quran's text among other words, of direction, of copy, of acces
 
 **What is not here.** The look: colours, text styles, sizes, corners and durations are `design/v10/tokens.json` and the board, by name only (`CLAUDE.md`, "Tokens by name only"; [ADR 0001](../adr/0001-design-handoff-and-enforcement.md)). The words of each screen are `design/v10/COPY.md`. What a finished screen must meet is [the quality bar](quality-bar.md).
 
+## For whom the work is
+
+The work is for Allah. So the owner asked of whatever speaks for it, on 27 December 2026: "make it like it's for Allah not me not you". It holds for the main page of the repository, the public pages, a store's page and any word sent to people.
+
+- **Nobody is praised, neither the app, nor its makers, nor a person.** A page says what a thing does and how, and not how good it is. No names, no counts put up to impress ("no counts"), no comparison with another app.
+- **The voice is a business's and an engineer's:** what it is, whom it serves, how it is run, how it is built, where it stands. Plain words, true today.
+- **The only ornament belongs to the Book.** The Mushaf's pages are shown whole, with nothing over them and nothing cut. What is ours is ink on the page: no frames of phones, no blocks of colour.
+- **Nobody is called an owner.** The role is «المشرف العام» ([ADR 0040](../adr/0040-roles-and-access.md), as amended).
+- **An ayah stands in our documents where the page speaks of what the ayah speaks of,** and only there; few are better than many. The owner: "use verses in it's write place if needed. not neccery".
+  - It is asked for by its place and drawn whole from the app's own data, in the printed page's letters (`tooling/face`). It is never typed, and its picture is described by its place alone.
+  - It stands by itself, with its place under it. Nothing beside it explains it, says that it speaks of the app, or leans on it to praise the work.
+  - Today: ص ٢٩ over the engine, الأعراف ٢٠٤ over the live and القمر ١٧ over ease, on the main page; التوبة ١٠٥ over [where the work stands](../../STATUS.md); الكهف ٢٣ إلى ٢٤ over [the plan](../plan.md); الحجر ٩ over [the testing strategy](../testing/README.md).
+- **The name of Allah is written with care:** never cut at the end of a line, covered, struck through or made a decoration.
+- **What is not asked for is not said.** That the Quran is the only source is a rule of the work (below) and is not a thing we say of ourselves: the owner does not want the project described by it.
+
 ## 1. The Quran is the only source, in three labelled levels
 
 - **The Quran is the only source.** No hadith, no tafsir, and no person is cited as an authority.
