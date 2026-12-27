@@ -6,6 +6,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -562,7 +563,8 @@ private fun RoundMarkDisc(mark: RoundMark) {
 /**
  * The bottom row of a live (the board's `.bb`): the round button at the start and the wide one beside it, 8 apart,
  * 16 from the screen's sides, 6 above and 14 below. From large text (150%) they stand one over the other, the wide
- * one first, and the round one under it at the start. With no [wide] one the round button stands in its own place, and
+ * one first, and the round one under it at the start: but not in a room as wide as a phone on its side, which has the
+ * width for both and no height to give. With no [wide] one the round button stands in its own place, and
  * the row is as tall as it is with both.
  */
 @Composable
@@ -574,19 +576,23 @@ fun LiveBottomRow(
     val frame = modifier.fillMaxWidth().liveBottomRow()
     if (wide == null) {
         Box(frame) { round() }
-    } else if (LocalDensity.current.fontScale >= TextScales.large) {
-        Column(frame, verticalArrangement = Arrangement.spacedBy(Space.s8)) {
-            Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) { wide() }
-            round()
-        }
-    } else {
-        Row(
-            modifier = frame,
-            horizontalArrangement = Arrangement.spacedBy(Space.s8),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            round()
-            Box(Modifier.weight(1f), propagateMinConstraints = true) { wide() }
+        return
+    }
+    val large = LocalDensity.current.fontScale >= TextScales.large
+    BoxWithConstraints(frame) {
+        if (large && maxWidth < WIDE_ENOUGH) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.s8)) {
+                Box(Modifier.fillMaxWidth(), propagateMinConstraints = true) { wide() }
+                round()
+            }
+        } else {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(Space.s8),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                round()
+                Box(Modifier.weight(1f), propagateMinConstraints = true) { wide() }
+            }
         }
     }
 }
@@ -594,6 +600,9 @@ fun LiveBottomRow(
 /** `.bb`: 16 from the screen's sides, 6 above and 14 below. */
 internal fun Modifier.liveBottomRow(): Modifier =
     padding(start = Space.screenGutter, end = Space.screenGutter, top = Space.s6, bottom = Space.s14)
+
+/** From here on a live's two buttons stand side by side at any text size. */
+private val WIDE_ENOUGH: Dp = 480.dp
 
 /** `.strip`: the reciter's line is at least this tall. */
 private val STRIP: Dp = 56.dp

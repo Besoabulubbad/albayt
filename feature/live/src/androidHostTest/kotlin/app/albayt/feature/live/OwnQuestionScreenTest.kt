@@ -62,13 +62,14 @@ class OwnQuestionScreenTest {
         sheet: AskSheet? = null,
         said: LiveSaid? = null,
         returning: Boolean = false,
+        chatOpen: Boolean = false,
     ) {
         val first = shown == LiveUiState()
         val reciting = phase == Phase.Reciting
         val place = if (reciting) LiveSamples.wheel(band, 1) else LiveSamples.wheel(1, fixed = FixedWhy.Chosen)
         shown = LiveUiState(
             title = "تلاوة المساء",
-            page = LivePage.OnAir(OnAirLive(phase, 1420, emptyList(), 9, chatOpen = false, place = place), returning),
+            page = LivePage.OnAir(OnAirLive(phase, 1420, emptyList(), 9, chatOpen, place), returning),
             signedIn = true,
             standing = standing,
             asks = true,
@@ -110,8 +111,10 @@ class OwnQuestionScreenTest {
         named("اسأل عن الآية ١٤٣").assertExists()
         show(returning = true)
         named("اسأل عن الآية ١٤٣").assertIsNotEnabled()
-        // In a break the place beside the hand is the chat's (L4a).
+        // In a break it is about the fixed ayah (L4d), until the chat is on, whose field has its place (L4a).
         show(phase = Phase.Break)
+        assertEquals(LiveIntent.Ask, press(named("اسأل عن الآية ١٤٣")))
+        show(phase = Phase.Break, chatOpen = true)
         compose.onAllNodes(hasText("اسأل عن الآية", substring = true)).assertCountEquals(0)
     }
 

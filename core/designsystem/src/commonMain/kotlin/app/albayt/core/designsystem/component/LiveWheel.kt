@@ -16,8 +16,18 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.AlignmentLine
+import androidx.compose.ui.layout.HorizontalAlignmentLine
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
@@ -183,8 +193,9 @@ fun LiveEnteringBlocks(modifier: Modifier = Modifier) {
  * The middle of a live's page, between its bars: what stands [above] the wheel, the [wheel] itself, and what stands
  * [below] it. The wheel takes all the room the other two leave ("the wheel grows with the height", Z6). Where that
  * is less than the least a wheel needs (a short screen at the largest text), the wheel keeps that least and the
- * whole middle scrolls, so nothing is ever out of reach. That least is the board's, or the wheel's own where its head
- * and its foot are so tall that the board's would leave no room for a verse. In a break, which has no wheel
+ * whole middle scrolls, so nothing is ever out of reach: it opens where the ayah's room is in sight ([VersesEnd]).
+ * That least is the board's, or the wheel's own where its head and its foot are so tall that the board's would leave
+ * no room for a verse. In a break, which has no wheel
  * ([holdsWheel] is false), what stands in its place keeps only the height it needs itself.
  */
 @Composable
@@ -197,18 +208,31 @@ fun LiveMiddle(
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
         val room = constraints.maxHeight
+        val sight = remember { WheelSight() }
+        sight.room = room
+        val opensAt = remember { mutableIntStateOf(0) }
+        val scroll = rememberScrollState()
+        LaunchedEffect(opensAt.intValue) { scroll.scrollTo(opensAt.intValue) }
         Layout(
-            contents = listOf(above, wheel, below),
-            modifier = Modifier.reachesUp(VOICE_RING).verticalScroll(rememberScrollState()).padding(top = VOICE_RING),
+            contents = listOf(above, { CompositionLocalProvider(LocalWheelSight provides sight, wheel) }, below),
+            modifier = Modifier.reachesUp(VOICE_RING).verticalScroll(scroll).padding(top = VOICE_RING),
         ) { (aboves, wheels, belows), limits ->
             val loose = Constraints(minWidth = limits.maxWidth, maxWidth = limits.maxWidth)
             val over = aboves.map { it.measure(loose) }
             val under = belows.map { it.measure(loose) }
             val taken = over.sumOf { it.height } + under.sumOf { it.height }
             val own = wheels.maxOfOrNull { it.minIntrinsicHeight(limits.maxWidth) } ?: 0
-            val least = if (holdsWheel) maxOf(WHEEL_LEAST.roundToPx(), own) else own
+            // In a middle lower than the board's least that would only push the verses out of sight.
+            val least = if (holdsWheel && room >= WHEEL_LEAST.roundToPx()) maxOf(WHEEL_LEAST.roundToPx(), own) else own
             val tall = (room - taken).coerceAtLeast(least)
+            sight.fold = room - over.sumOf { it.height }
             val middle = wheels.map { it.measure(Constraints.fixed(limits.maxWidth, tall)) }
+            // The verses' end comes into sight, but never at the cost of their beginning.
+            val from = over.sumOf { it.height }
+            val end = middle.maxOfOrNull { it[VersesEnd] }?.takeIf { it != AlignmentLine.Unspecified }
+            val begin = middle.maxOfOrNull { it[VersesFrom] }?.takeIf { it != AlignmentLine.Unspecified }
+            opensAt.intValue =
+                if (end == null || begin == null) 0 else (from + end - room).coerceIn(0, from + begin)
             layout(limits.maxWidth, taken + tall) {
                 var y = 0
                 (over + middle + under).forEach { placed ->
@@ -221,12 +245,38 @@ fun LiveMiddle(
 }
 
 /**
+ * What a page has in sight at once, in px: its middle's own height ([room]), and how much of the wheel's card before
+ * anything is scrolled ([fold]). A finger on the verses moves them and not the page, so what they are given is never
+ * taller than the first and never goes on under the second.
+ */
+@Stable
+internal class WheelSight {
+    var room by mutableIntStateOf(Int.MAX_VALUE)
+    var fold by mutableIntStateOf(Int.MAX_VALUE)
+}
+
+internal val LocalWheelSight = staticCompositionLocalOf<WheelSight?> { null }
+
+/** Where the room of the verses begins in the wheel's card, and where the part of it that is always there ends. */
+internal val VersesFrom = HorizontalAlignmentLine(::minOf)
+internal val VersesEnd = HorizontalAlignmentLine(::maxOf)
+
+/** How far down a [SteadyRoom] what stands in it begins: over that it is empty now. */
+internal val SaidFrom = HorizontalAlignmentLine(::minOf)
+
+/**
  * A room whose height does not follow what stands in it: as tall as the tallest of [tallest], which is measured and
  * neither drawn nor heard, with [content] in its middle. For a line that comes and goes beside a verse that is read:
- * the verse keeps its place.
+ * the verse keeps its place. Where in it the [content] begins is told by [SaidFrom]; it stands at the room's end
+ * with [atEnd], so that what is free is one piece over it.
  */
 @Composable
-fun SteadyRoom(tallest: @Composable () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+fun SteadyRoom(
+    tallest: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    atEnd: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     val unseen: @Composable () -> Unit = {
         Layout(tallest, Modifier.clearAndSetSemantics { }) { all, limits ->
             val each = all.map { it.measure(limits.copy(minWidth = 0, minHeight = 0)) }
@@ -238,8 +288,10 @@ fun SteadyRoom(tallest: @Composable () -> Unit, modifier: Modifier = Modifier, c
         val room = sizes.maxOfOrNull { it.measure(loose).height } ?: 0
         val shown = lines.map { it.measure(loose) }
         val height = maxOf(room, shown.sumOf { it.height })
-        layout(limits.maxWidth, height) {
-            var y = (height - shown.sumOf { it.height }) / 2
+        val free = height - shown.sumOf { it.height }
+        val from = if (atEnd) free else free / 2
+        layout(limits.maxWidth, height, mapOf(SaidFrom to if (shown.isEmpty()) height else from)) {
+            var y = from
             shown.forEach { line ->
                 line.placeRelative(0, y)
                 y += line.height

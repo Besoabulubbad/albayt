@@ -364,14 +364,20 @@ private fun ColumnScope.OnAir(
         Middle(page, state, format, short, onIntent, voices, still)
         SaidLine(state, format, onIntent)
     }
-    LiveFoot(state.standing, askOf(state, live, format), enabled = !page.returning, voices.ofMe(live), onIntent)
+    LiveFoot(state.standing, askOf(state, live, short, format), enabled = !page.returning, voices.ofMe(live), onIntent)
 }
 
-/** «اسأل عن الآية ١٥٢», of the ayah in the band, while the live is recited; null where nothing can be asked. */
+/**
+ * «اسأل عن الآية ١٥٢», of the ayah in the band, or of a break's fixed ayah (L4d). Null where nothing can be asked, and
+ * in a break whose chat is on: its field has the place beside the hand then (L4a). Nor on a short screen for a person
+ * on the stage: over their own row it would leave less than a line of the ayah.
+ */
 @Composable
-private fun askOf(state: LiveUiState, live: OnAirLive, format: AppFormatter): String? {
+private fun askOf(state: LiveUiState, live: OnAirLive, short: Boolean, format: AppFormatter): String? {
     val at = live.place as? PlaceShown.At
-    if (!state.asks || at == null || live.phase != Phase.Reciting) return null
+    val isChats = live.phase != Phase.Reciting && live.chatOpen
+    val hasItsPlace = !isChats && !(short && state.standing is Standing.Seated)
+    if (!state.asks || at == null || !hasItsPlace) return null
     return stringResource(Res.string.live_ask, format.digits(at.band.key.ayah))
 }
 
@@ -554,19 +560,9 @@ private fun Wheel(
     still: Boolean,
 ) {
     val pageFonts = state.fonts
-    // There is somebody to return to only where there is a wheel that rolls.
-    val back = (page.live.place as? PlaceShown.At)?.takeIf { !page.returning }?.let { at ->
-        LiveAct(
-            stringResource(Res.string.live_wheel_return, format.digits(at.reciter.key.ayah)),
-            { onIntent(LiveIntent.ReturnToReciter) },
-        )
-    }
     val said = if (state.sound == SoundState.NotBuilt) null else soundSaid(state, page.returning, onIntent)
-    // At large text the way back has the foot, where nothing is said there: over the wheel it would hide the ayah.
-    val backInFoot = said == null && LocalDensity.current.fontScale >= TextScales.large
-    val foot = @Composable {
-        WheelFoot(state, page, short, said, back.takeIf { backInFoot })
-    }
+    val back = wayBack(state, page, short, format, isFree = said == null, onIntent)
+    val foot = @Composable { WheelFoot(state, page, short, said, back?.act.takeIf { back?.inFoot == true }) }
     when (val place = page.live.place) {
         PlaceShown.None -> VerseWheel(
             head = headOf(page, placed = false, at = null, format),
@@ -613,7 +609,7 @@ private fun Wheel(
                 pick = stringResource(Res.string.live_wheel_pick),
             ),
             here = stringResource(Res.string.live_wheel_here),
-            back = back.takeIf { !backInFoot },
+            back = back?.act.takeIf { back?.inFoot == false },
             loudness = voices.ofReciter(page.live),
             // On a short screen the wheel holds the recited ayah and the next (Z3).
             short = short,
@@ -621,6 +617,28 @@ private fun Wheel(
             foot = foot,
         )
     }
+}
+
+/** «عُد مع القارئ ، الآية ١٥٢», and whether it stands at the wheel's foot or over the wheel's end. */
+private class WayBack(val act: LiveAct, val inFoot: Boolean)
+
+/**
+ * The way back to the reciter, where there is a wheel that rolls. Over the wheel's end, as the board has it, it would
+ * hide the ayah at large text and on a short screen: it has the foot there, where that [isFree] and has the room.
+ */
+@Composable
+private fun wayBack(
+    state: LiveUiState,
+    page: LivePage.OnAir,
+    short: Boolean,
+    format: AppFormatter,
+    isFree: Boolean,
+    onIntent: (LiveIntent) -> Unit,
+): WayBack? {
+    val at = (page.live.place as? PlaceShown.At)?.takeIf { !page.returning } ?: return null
+    val words = stringResource(Res.string.live_wheel_return, format.digits(at.reciter.key.ayah))
+    val hides = LocalDensity.current.fontScale >= TextScales.large || short && state.sound != SoundState.NotBuilt
+    return WayBack(LiveAct(words, { onIntent(LiveIntent.ReturnToReciter) }), inFoot = isFree && hides)
 }
 
 /**
@@ -645,6 +663,8 @@ private fun WheelFoot(state: LiveUiState, page: LivePage.OnAir, short: Boolean, 
             if (back != null) WheelBack(back)
             if (state.sound != SoundState.NotBuilt) SoundsTallest()
         },
+        // At large text what is free over the words is worth lines of a long ayah.
+        atEnd = LocalDensity.current.fontScale >= TextScales.large,
     ) {
         when {
             said != null -> SoundWords(said)

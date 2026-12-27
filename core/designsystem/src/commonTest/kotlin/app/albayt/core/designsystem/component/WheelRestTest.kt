@@ -42,6 +42,25 @@ class WheelRestTest {
         assertEquals(listOf(0, 0, 0), listOf(rest.before, rest.after, rest.far).map { it?.lines }, "nothing beside it")
     }
 
+    /** What the foot leaves free is lent to an ayah that needs it, from its lower edge alone. */
+    @Test
+    fun an_ayah_taller_than_the_room_goes_on_into_what_is_free_under_it_and_no_other_moves_for_it() {
+        fun sizes(more: Int) = WheelSizes(430, 32f, bandMargin = 6, bandPad = 8, besidePad = 4, mark = 20, more = more)
+        fun on(more: Int, at: WheelAyah) = WheelRest.on(sizes(more), at, before = middle, after = middle, far = middle)
+        val (none, some) = on(0, long) to on(200, long)
+        assertEquals(none.bandTop, some.bandTop)
+        assertEquals(none.bandHeight + 200, some.bandHeight)
+        assertEquals(none.inside - 200, some.inside)
+        // One that is whole within it takes what it needs and no more.
+        val near = WheelAyah(tall = 450, lines = 9)
+        assertEquals(0, on(200, near).inside)
+        assertEquals(450 + 2 * 8, on(200, near).bandHeight)
+        listOf(short, middle).forEach { ayah ->
+            assertEquals(on(0, ayah).bandTop, on(200, ayah).bandTop)
+            assertEquals(on(0, ayah).after?.top, on(200, ayah).after?.top)
+        }
+    }
+
     @Test
     fun an_ayah_beside_a_tall_band_shows_as_many_whole_lines_as_its_part_holds_and_a_mark_never_stands_alone() {
         // 430 - (290 + 28) = 112 is left to three: 37 or 38 each, room for no line and 8 of its edges.
