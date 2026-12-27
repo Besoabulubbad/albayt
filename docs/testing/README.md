@@ -84,7 +84,7 @@ Three rhythms (ADR 0043, [the working rhythm](../guides/working-rhythm.md)): eve
 | What | Command | Needs |
 |---|---|---|
 | Speed tests | `./gradlew :tooling:benchmark:connectedBenchmarkAndroidTest` | A phone, with the app's `benchmark` build. On an emulator add `-Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR`; those numbers only show that the tests run |
-| Scripted flows | `./gradlew :app:android:installDirectDebug`, then `tooling/flows/run.sh` | A phone or an emulator, and Maestro |
+| Scripted flows | `./gradlew :app:android:installDirectDebug`, then `tooling/flows/run.sh` | A phone or an emulator, and Maestro. An emulator is started with `-no-audio`: `run.sh` runs on no other, and on none that holds this Mac's microphone or speaker (`tooling/flows/quiet.sh`) |
 
 - A bar is read only from a real phone, in the middle of the range, with the release build.
 - Each stage adds the measurements and the flows of its own screens; a flow that follows a screen is rewritten when that screen is.

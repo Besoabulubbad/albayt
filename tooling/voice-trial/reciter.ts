@@ -8,8 +8,8 @@
  *   VOICE_PORT=17880 server/try.sh "node --experimental-strip-types ../../tooling/voice-trial/reciter.ts 18556"
  *
  * [18556] is the port the app's emulator was given for its controller (`-grpc 18556`): `/voice` then puts a voice in its
- * microphone (`emulator-microphone.ts`), to be asked for once the app has it open, and after every opening. The app
- * beside it:
+ * microphone (`emulator-microphone.ts`), to be asked for once the app has it open. The emulator is started
+ * with `-no-audio` besides, as every one is. The app beside it:
  *
  *   ./gradlew :app:android:installDirectDebug -Palbayt.emulators=layla -Palbayt.voiceServer=ws://10.0.2.2:17880
  *
@@ -165,7 +165,9 @@ const does: Record<string, (url: URL) => Promise<object>> = {
   }),
   "/sounds": async (url) => {
     const last = Number(url.searchParams.get("ms") ?? 3000);
-    return { stretches: sounds(last), frames: frames(now() - last).length };
+    const loudest = Math.max(0, ...[...ear.sound.heard].flatMap(([who, heard]) =>
+      who === reciter.name ? [] : heard.sounds.filter(({ at }) => at >= now() - last).map(({ loud }) => loud)));
+    return { stretches: sounds(last), frames: frames(now() - last).length, loudest };
   },
   "/break": () => asked("StartBreak"),
   "/play": play,

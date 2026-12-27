@@ -5,7 +5,7 @@
  * send whatever is said in the room.
  *
  * The voice is this Mac's (`say`), counting: no verse, and nobody's. The emulator is started with a port of its own for
- * this (`emulator -avd <name> -port 5556 -grpc 18556 …`): given one by hand, it asks this Mac's programs for no word.
+ * this (`emulator -avd <name> -port 5556 -no-audio -grpc 18556 …`): given one by hand, it asks this Mac's programs for no word.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
@@ -42,8 +42,11 @@ export class EmulatorMicrophone {
   private readonly sound = voice();
   private readonly client: { injectAudio: (ended: (error: Error | null) => void) => Way };
 
-  /** [port]: the emulator's own for its controller (`-grpc`). */
+  /** [port]: the emulator's own for its controller (`-grpc`). It throws for an emulator that has the Mac's sound. */
   constructor(port: number) {
+    const process = execFileSync("lsof", ["-nP", "-t", `-iTCP:${port}`, "-sTCP:LISTEN"], { encoding: "utf8" }).trim().split("\n")[0];
+    const command = execFileSync("ps", ["-o", "command=", "-p", process], { encoding: "utf8" });
+    if (!command.includes(" -no-audio ")) throw new Error("start the emulator with -no-audio: a voice for it opens this Mac's own microphone otherwise");
     const grpc = packages("@grpc/grpc-js");
     const loader = packages("@grpc/proto-loader");
     const lib = join(homedir(), "Library/Android/sdk/emulator/lib");
@@ -54,9 +57,9 @@ export class EmulatorMicrophone {
 
   /**
    * A voice from now on, whether or not an app goes on listening. **Ask for it only while an app has the microphone
-   * open,** and again after every opening: the emulator (37.2.13) ends when a voice begins that nobody takes, and hands
-   * a microphone that was closed and opened again a steady noise in the voice's place, which a phone's noise
-   * suppression takes out. So nothing here begins one by itself, not even after one that ended.
+   * open:** the emulator (37.2.13) ends when a voice begins that nobody takes. So nothing here begins one by itself,
+   * not even after one that ended. **And only on an emulator started with `-no-audio`:** on any other this turns the
+   * Mac's own microphone on with it, and the room it stands in is heard.
    */
   async speak(): Promise<void> {
     this.quiet();
