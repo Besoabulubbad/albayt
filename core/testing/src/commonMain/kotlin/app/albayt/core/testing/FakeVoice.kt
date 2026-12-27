@@ -12,10 +12,14 @@ import app.albayt.core.realtime.VoicePass
 import app.albayt.core.realtime.VoiceRoom
 import app.albayt.core.realtime.VoiceState
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 /**
  * The sound of a room as a test says it is (docs/specs/realtime.md, "The voice"): no library and no server, for
@@ -36,6 +40,19 @@ class FakeVoice(private val self: VoiceName = VoiceName("this-phone-in-the-room"
         val here = (now as? VoiceState.In)?.now ?: return@combine emptyMap()
         levels.filterKeys { it != here.self || here.microphoneOpen }
     }.distinctUntilChanged()
+
+    /** How loud the phone's microphone is before a room; null for one the phone does not give. */
+    val microphone = MutableStateFlow<Float?>(null)
+
+    /** Whether the phone's microphone is open for a check now. */
+    val isChecked: Boolean get() = microphone.subscriptionCount.value > 0
+
+    /** As the real one, it is let go the moment a room is being joined. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    override val microphoneBeforeARoom: Flow<Float?> = state
+        .map { it is VoiceState.Left || it is VoiceState.Out || it is VoiceState.Failed }
+        .distinctUntilChanged()
+        .flatMapLatest { inNoRoom -> if (inNoRoom) microphone else flowOf(null) }
 
     /** Whether anybody looks at the levels now: nothing is measured while nobody does. */
     val isLookedAt: Boolean get() = sounds.subscriptionCount.value > 0

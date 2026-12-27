@@ -131,6 +131,14 @@ interface VoicePhone {
     fun microphoneAllowed(): Boolean
 
     /**
+     * The phone's microphone listened to on the phone alone, with no library: how loud it is
+     * ([app.albayt.core.realtime.loudnessOf]) each [app.albayt.core.realtime.LEVELS_EVERY]. It is open while this is
+     * collected and let go before the collecting ends; nothing of the sound is kept. It ends by itself when the
+     * microphone cannot be opened or is taken away, and does not throw.
+     */
+    fun microphone(): Flow<Float>
+
+    /**
      * Whether the person lets the app reach devices on the phone's own network. It is asked only for a voice server
      * that is there (ADR 0059); a phone that never asks its person such a thing answers yes.
      */

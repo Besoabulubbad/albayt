@@ -614,6 +614,7 @@ Not an area of the service: the voice server is another server, entered with the
 | In a room | This phone's own name there; **who is speaking now**, by the room's own names; **whether this phone has leave to speak**; **whether its microphone is open**; **the state's number** |
 | `join(pass)` | Leaves any other room first. Done, refused, or failed with its cause |
 | `openMicrophone()`, `closeMicrophone()` | This phone's own microphone |
+| `microphoneBeforeARoom` | How loud this phone's microphone is before any room, while somebody looks ([below](#the-microphone-before-a-room)) |
 | `onThisNetwork` | Whether the voice server is on the phone's own network, so that the person's leave to reach its devices is needed: a page that joins later asks for it before (the reciter's check) |
 | `leave()` | |
 
@@ -642,6 +643,17 @@ Since 27 December 2026 (the owner, after the first real live: a listener should 
 - **A page draws it eased** (`eased`, `VoiceEase`; the same piece for the listener's page and the reciter's): nine tenths of the way up in 120 ms, half of the way down in a quarter of a second, so that a long note holds and a breath does not flicker. A change too small to see (under a fortieth) is no change, so a page with no voice in it is not drawn again.
 - **A live's pages** read it as `LiveSound.levels`, with this phone's own apart (`own`).
 
+### The microphone before a room
+
+Since 27 December 2026, for the reciter's check (S2, «تكلّم لترى المستوى»). `Voice.microphoneBeforeARoom` gives how loud this phone's microphone is while the phone is in no room, on the same scale and as often as the levels.
+
+- **It is the one time the microphone is open with nothing sent.** The sound is measured on the phone and dropped as it is measured: no library, no server and no hold on the sound is involved, and nothing is kept. The phone shows its person that the microphone is open, and the page says that nothing is sent.
+- **Open only while it is collected.** The check collects it while it is in front (not behind another app, nor under the phone's own question) and until «ابدأ البث» is pressed.
+- **The microphone is one thing's at a time.** A joining that begins ends it, whoever still looks; and the room's own microphone waits until it has been let go (`RoomVoice`, one lock for both).
+- **Taken as the library takes it** on Android: the phone's source for a voice, one channel at 48,000 a second (`PhoneMicrophone`), so that the bar speaks of the microphone the live will have.
+- **Null where there is nothing to draw:** no leave, or a microphone the phone does not give or takes away. It never fails, and it decides nothing.
+- **Held by** `RoomVoiceTest` (nothing touched before somebody looks or without leave; let go before the room's opens, with a phone that takes 300 ms to let go), `PhoneMicrophoneTest` (its loudness in decibels, and let go when nobody looks and when it is taken away) and `VoiceLiveSoundTest`. *Only phones show:* a real voice in the bar, and how soon a real phone lets go.
+
 ### The state's number
 
 The voice server carries sound, and one thing more ([the trial](../research/voice-server.md), "How the live's state should travel"): the number of the live's state, as the room's word, written by the service after each change. The module reads the room's word on joining and whenever it changes, and gives it as a number.
@@ -668,7 +680,7 @@ The rules (`RoomVoice`) are shared Kotlin over three narrow things, and name no 
 | How a voice is sent | The library's `MUSIC_HIGH_QUALITY` bitrate for one channel (96 kbit/s); no silence detection (`dtx` off); redundancy (`red`) on | The owner's hour: with the defaults his voice "feels like old" |
 | The library's own cleaning | All on: echo cancelling, noise suppression, automatic gain, the high-pass filter. No other filter | The owner: "let's ship it ass it is ... and we will improve later" |
 | The sound's path | The media's, not the call's | The owner's hour |
-| The microphone | Opened only while it is sent (`disableAudioPrewarming`): the library would otherwise start it before the server takes it and keep it after | This page's own (**proposed**): a closed microphone is not the phone's to show as in use |
+| The microphone | In a room, opened only while it is sent (`disableAudioPrewarming`): the library would otherwise start it before the server takes it and keep it after | This page's own (**proposed**): a closed microphone is not the phone's to show as in use |
 | On entering | Hears whatever the server lets through; sends nothing by itself | "A listener only plays" |
 | Address servers | One, of the app's own: the voice server itself | Below |
 | The library's log | Off, as it is by default | A pass is never written |
@@ -686,7 +698,7 @@ The rules (`RoomVoice`) are shared Kotlin over three narrow things, and name no 
 
 | | |
 |---|---|
-| Added, in a build given a voice server | `RECORD_AUDIO` (the phone asks the person only when they open their microphone); `FOREGROUND_SERVICE_MICROPHONE`; `MODIFY_AUDIO_SETTINGS`; `BLUETOOTH` on Android 11 and older (a headset, to listen); the service `VoiceService` |
+| Added, in a build given a voice server | `RECORD_AUDIO` (the phone asks the person only when they open their microphone, or in the check before their own live); `FOREGROUND_SERVICE_MICROPHONE`; `MODIFY_AUDIO_SETTINGS`; `BLUETOOTH` on Android 11 and older (a headset, to listen); the service `VoiceService` |
 | Already there | `INTERNET`, `ACCESS_NETWORK_STATE`, `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `POST_NOTIFICATIONS` |
 | Taken out | `CAMERA`, `FOREGROUND_SERVICE_MEDIA_PROJECTION` and LiveKit's service for sharing the screen, in the module's own manifest. `check…VoiceRules` fails a `direct` build that holds any of the three |
 | Only with a voice server on the house's Wi-Fi | `ACCESS_LOCAL_NETWORK`, and plain traffic to that one host ([below](#the-address-and-the-houses-wi-fi)) |

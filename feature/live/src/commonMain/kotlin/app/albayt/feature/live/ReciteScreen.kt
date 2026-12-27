@@ -15,6 +15,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -101,6 +103,7 @@ import app.albayt.feature.live.resources.recite_join_here
 import app.albayt.feature.live.resources.recite_leave_text
 import app.albayt.feature.live.resources.recite_leave_title
 import app.albayt.feature.live.resources.recite_leave_yes
+import app.albayt.feature.live.resources.recite_listeners_none_yet
 import app.albayt.feature.live.resources.recite_loading
 import app.albayt.feature.live.resources.recite_mic
 import app.albayt.feature.live.resources.recite_mic_closed
@@ -109,6 +112,7 @@ import app.albayt.feature.live.resources.recite_mic_open
 import app.albayt.feature.live.resources.recite_mic_ready
 import app.albayt.feature.live.resources.recite_mic_refused
 import app.albayt.feature.live.resources.recite_mic_shut
+import app.albayt.feature.live.resources.recite_mic_speak
 import app.albayt.feature.live.resources.recite_mic_why
 import app.albayt.feature.live.resources.recite_mics_closed
 import app.albayt.feature.live.resources.recite_more
@@ -138,8 +142,11 @@ import app.albayt.feature.live.resources.recite_retry
 import app.albayt.feature.live.resources.recite_returned_break
 import app.albayt.feature.live.resources.recite_role_gone
 import app.albayt.feature.live.resources.recite_role_gone_text
+import app.albayt.feature.live.resources.recite_sent_in_break
+import app.albayt.feature.live.resources.recite_sent_now
 import app.albayt.feature.live.resources.recite_shown
 import app.albayt.feature.live.resources.recite_shown_none
+import app.albayt.feature.live.resources.recite_silent
 import app.albayt.feature.live.resources.recite_unheard_closed
 import app.albayt.feature.live.resources.recite_unheard_cut
 import app.albayt.feature.live.resources.recite_unheard_failed_break
@@ -183,8 +190,10 @@ class PhoneAsks(val microphone: () -> Unit, val localNetwork: () -> Unit)
  * The reciter's page of his live, stateless (design v10 S2, S3, S3b, S4, S7), by what [ReciteUiState.page] says:
  *
  * - **The check (S2):** the microphone, and where the voice server is on the house's Wi-Fi the leave to reach it, each
- *   with «اسمح» until the phone gives it, or its refusal with «افتح الإعدادات»; what his voice is taken by; the ayah
- *   the live begins at; and «ابدأ البث», off until every leave is given, so that nothing is asked once he is on air.
+ *   with «اسمح» until the phone gives it, or its refusal with «افتح الإعدادات»; how loud his microphone is before
+ *   anything is sent ([before], read while drawing; null where there is none to draw); what his voice is taken by;
+ *   the ayah the live begins at; and «ابدأ البث», off until every leave is given, so that nothing is asked once he is
+ *   on air.
  *   The rows of the tracking and of the moderators are not drawn: the place is set by hand, and nobody attends before
  *   it begins.
  * - **On air (S3, S4):** the bar with the pill, the clock, how many listen and the ⋯; the Mushaf page; and the foot
@@ -207,6 +216,7 @@ fun ReciteScreen(
     onIntent: (ReciteIntent) -> Unit,
     modifier: Modifier = Modifier,
     level: () -> Float = { 0f },
+    before: () -> Float? = { null },
     still: Boolean = false,
 ) {
     val language = LocalAppLanguage.current
@@ -223,7 +233,7 @@ fun ReciteScreen(
                         line = checkLine(state, format),
                     )
                     if (page is RecitePage.Check) {
-                        Check(page, state, leaves, phone, format, onIntent)
+                        Check(page, state, leaves, phone, format, onIntent, before)
                     } else {
                         Said(page, format, onIntent)
                     }
@@ -263,34 +273,15 @@ private fun ColumnScope.Check(
     phone: PhoneAsks,
     format: AppFormatter,
     onIntent: (ReciteIntent) -> Unit,
+    before: () -> Float?,
 ) {
     val network = leaves.network.takeIf { state.onThisNetwork }
     Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(vertical = Space.s4)) {
         RowList {
-            LeaveRow(
-                title = Res.string.recite_mic,
-                line = when (leaves.microphone) {
-                    PhoneLeave.Allowed -> Res.string.recite_mic_ready
-                    PhoneLeave.NotAsked -> Res.string.recite_mic_why
-                    PhoneLeave.Refused -> Res.string.recite_mic_refused
-                },
-                icon = AppIcon.Reciter,
-                leave = leaves.microphone,
-                ask = phone.microphone,
-            )
+            MicrophoneRow(leaves.microphone, phone.microphone, before)
             Divider()
             if (network != null) {
-                LeaveRow(
-                    title = Res.string.recite_network,
-                    line = when (network) {
-                        PhoneLeave.Allowed -> Res.string.recite_network_ready
-                        PhoneLeave.NotAsked -> Res.string.recite_network_why
-                        PhoneLeave.Refused -> Res.string.recite_network_refused
-                    },
-                    icon = AppIcon.OnAir,
-                    leave = network,
-                    ask = phone.localNetwork,
-                )
+                NetworkRow(network, phone.localNetwork)
                 Divider()
             }
             ListRow(
@@ -346,19 +337,60 @@ private fun Begin(page: RecitePage.Check, lacks: StringResource?, onIntent: (Rec
         )
     }
 
-/** One leave of the phone's (S2): what it is for with «اسمح», that it is given, or its refusal with the way on. */
+/** His microphone: its leave, and once that is given how loud it is, where there is a level to draw ([before]). */
 @Composable
-private fun LeaveRow(title: StringResource, line: StringResource, icon: AppIcon, leave: PhoneLeave, ask: () -> Unit) =
-    ListRow(
-        title = stringResource(title),
-        subtitle = stringResource(line),
-        icon = icon,
-        trailing = when (leave) {
-            PhoneLeave.Allowed -> RowTrailing.Check
-            PhoneLeave.NotAsked -> RowTrailing.Button(stringResource(Res.string.recite_allow), ask, filled = true)
-            PhoneLeave.Refused -> RowTrailing.Button(stringResource(Res.string.recite_open_settings), ask)
+private fun MicrophoneRow(leave: PhoneLeave, ask: () -> Unit, before: () -> Float?) {
+    // The row is made again when a level comes or goes, and not when it moves.
+    val measured by remember(before) { derivedStateOf { before() != null } }
+    LeaveRow(
+        title = Res.string.recite_mic,
+        line = when (leave) {
+            PhoneLeave.Allowed -> if (measured) Res.string.recite_mic_speak else Res.string.recite_mic_ready
+            PhoneLeave.NotAsked -> Res.string.recite_mic_why
+            PhoneLeave.Refused -> Res.string.recite_mic_refused
         },
+        icon = AppIcon.Reciter,
+        leave = leave,
+        ask = ask,
+        given = if (measured) RowTrailing.Voice { before() ?: 0f } else RowTrailing.Check,
     )
+}
+
+/** The leave to reach the voice server on the house's own Wi-Fi. */
+@Composable
+private fun NetworkRow(leave: PhoneLeave, ask: () -> Unit) = LeaveRow(
+    title = Res.string.recite_network,
+    line = when (leave) {
+        PhoneLeave.Allowed -> Res.string.recite_network_ready
+        PhoneLeave.NotAsked -> Res.string.recite_network_why
+        PhoneLeave.Refused -> Res.string.recite_network_refused
+    },
+    icon = AppIcon.OnAir,
+    leave = leave,
+    ask = ask,
+)
+
+/**
+ * One leave of the phone's (S2): what it is for with «اسمح», that it is [given], or its refusal with the way on.
+ */
+@Composable
+private fun LeaveRow(
+    title: StringResource,
+    line: StringResource,
+    icon: AppIcon,
+    leave: PhoneLeave,
+    ask: () -> Unit,
+    given: RowTrailing = RowTrailing.Check,
+) = ListRow(
+    title = stringResource(title),
+    subtitle = stringResource(line),
+    icon = icon,
+    trailing = when (leave) {
+        PhoneLeave.Allowed -> given
+        PhoneLeave.NotAsked -> RowTrailing.Button(stringResource(Res.string.recite_allow), ask, filled = true)
+        PhoneLeave.Refused -> RowTrailing.Button(stringResource(Res.string.recite_open_settings), ask)
+    },
+)
 
 /** Why a request did not come through: its cause's own line, that the voice is not there, or that no answer came. */
 @Composable
@@ -396,12 +428,7 @@ private fun ColumnScope.OnAir(
             clockWords(live.onAirFor, format),
             stringResource(Res.string.recite_clock_said, lastedWords(live.onAirFor, format)),
         ),
-        listeners = BarFact(
-            format.number(live.listeners),
-            listenersLine(live.listeners, format),
-            AppIcon.Listeners,
-            room = format.number(MANY),
-        ),
+        listeners = listenersFact(live, format),
         more = TopBarBack(stringResource(Res.string.recite_more)) { onIntent(ReciteIntent.AskEnd) },
     )
     ReciteMushaf(
@@ -435,6 +462,22 @@ private fun ColumnScope.OnAir(
             notice = notice(live, leaves, phone, onIntent),
         )
     }
+}
+
+/** How many listen: the number, and for nobody the words, by whether anybody has been there. */
+@Composable
+private fun listenersFact(live: RecitedLive, format: AppFormatter): BarFact {
+    val nobodyYet = stringResource(Res.string.recite_listeners_none_yet)
+    val nobodyNow = listenersLine(0, format)
+    val nobody = (if (live.someoneCame) nobodyNow else nobodyYet).takeIf { live.listeners == 0 }
+    return BarFact(
+        format.number(live.listeners),
+        nobody ?: listenersLine(live.listeners, format),
+        AppIcon.Listeners,
+        room = format.number(MANY),
+        words = nobody,
+        wordsRoom = listOf(nobodyYet, nobodyNow),
+    )
 }
 
 /** The number of listeners the bar keeps room for. */
@@ -480,12 +523,15 @@ private fun ownMicrophone(heard: Heard, level: () -> Float, onPress: () -> Unit)
  * itself. Null where the line is the foot's own.
  */
 private fun passing(live: RecitedLive): StringResource? = when {
-    live.heardNow -> Res.string.recite_heard_now
-    !live.reciting -> Res.string.recite_open_in_break.takeIf { live.heard == Heard.Yes }
-        ?: Res.string.recite_unheard_joining.takeIf { live.heard == Heard.Joining }
+    live.heardNow -> if (live.listeners > 0) Res.string.recite_heard_now else Res.string.recite_sent_now
+    !live.reciting -> when (live.heard) {
+        Heard.Yes -> if (live.listeners > 0) Res.string.recite_open_in_break else Res.string.recite_sent_in_break
+        Heard.Joining -> Res.string.recite_unheard_joining
+        else -> null
+    }
     live.heard == Heard.ClosedByHim -> Res.string.recite_closed_by_him
     live.heard == Heard.Cut -> Res.string.recite_unheard_cut
-    live.heard == Heard.Yes -> null
+    live.heard == Heard.Yes -> Res.string.recite_silent.takeIf { live.silent }
     else -> Res.string.recite_unheard_joining
 }
 

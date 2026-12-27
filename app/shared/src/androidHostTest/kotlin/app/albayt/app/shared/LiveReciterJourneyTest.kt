@@ -105,6 +105,7 @@ class LiveReciterJourneyTest {
     private val voice = FakeVoice().apply {
         joinsWithLeave = true
         onThisNetwork = true
+        microphone.value = 0.4f
     }
     private val sent = RecordingSink()
     private val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
@@ -161,7 +162,10 @@ class LiveReciterJourneyTest {
         // The voice server is on the house's Wi-Fi: this phone needs no leave for it, and the check says so.
         see("مسموح بالوصول إلى الجهاز الذي يحمل صوتك.")
         tap("اسمح")
-        see("مسموح به ، ويُفتح حين تبدأ.")
+        // Her microphone is measured for the check that is in front, in no room.
+        see("تكلّم لترى المستوى ، ولا يُرسل شيء بعد.")
+        assertTrue(voice.isChecked)
+        assertEquals(VoiceState.Left, voice.state.value)
         // What he announced begins here, and so does the live.
         see("تبدأ من")
         see("الفاتحة ١")
@@ -175,6 +179,7 @@ class LiveReciterJourneyTest {
         assertTrue(lit, "he reads from the page: the phone does not dim over it")
         runBlocking { listener.lives.ask(live, PresenceAsk.Enter()) }
         assertEquals(Phase.Reciting, seen().phase)
+        assertFalse(voice.isChecked, "the live has the microphone now")
         see("واحد يستمع")
         assertEquals(Ayah(1, 1), seen().place, "who enters is shown where he begins")
     }

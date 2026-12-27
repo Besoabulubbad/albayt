@@ -62,7 +62,10 @@ tags:
 - tapOn: "اسمح"
 - tapOn:
     id: "com.android.permissioncontroller:id/permission_allow_foreground_only_button"
-- assertVisible: "مسموح به ، ويُفتح حين تبدأ."
+# Her microphone is measured on the phone alone, and the page says that nothing is sent.
+- extendedWaitUntil:
+    visible: "تكلّم لترى المستوى ، ولا يُرسل شيء بعد."
+    timeout: 15000
 # The voice server is on the house's Wi-Fi: Android 17 asks for its leave, and here, before anybody waits for her.
 - runFlow:
     when:
@@ -92,6 +95,7 @@ tags:
 - extendedWaitUntil:
     visible: "موضعك عند المستمعين: الفاتحة ١"
     timeout: 30000
+- assertVisible: "لا أحد يستمع بعد"
 - takeScreenshot: shots/live-recite-reciting
 
 # One press on an ayah is where she is. The ayah is found by what a screen reader is told of it.
