@@ -55,6 +55,7 @@ Built 24 December 2026. What a search finds, in what order and how it is counted
 
 - **The first line,** under the field, says what was found, once: «٥٧ موضعًا في ٥٦ آية» for one word, «٤٢ آية» otherwise. «بحث متقدم» ends it, and stays there whatever is typed. From large text the chip goes under the count.
 - **Each result is a flat row** from one side of the screen to the other, with a hairline under it and no card: the whole verse, then one short line that says where it is, «السورة ٢ ، البقرة ١٥٣ ، الصفحة ٢٣». A tap opens the Mushaf at that ayah, lit, as before.
+- **A result that is opened puts the keyboard away at once,** and Back returns to the results where they were left, with no keyboard: they are what a person comes back for. A press in the field goes on writing ([shell.md](shell.md), "The keyboard").
 - **The verse is whole in every row,** however long (البقرة ٢٨٢ is taller than the screen), from the verse data, never typed and never cut. The words the search matched are lit: in the light look a band behind the whole word, in the dark look the word itself in the accent. A phrase is one band.
 - **A row shows its verse in the form chosen in الإعدادات, «عرض الآيات وأسماء السور»:**
   1. **«رسم المصحف»,** the form the app starts with: each word as its page prints it, in the page's own font; the end mark stays with the last word. While a page's font is not on the phone, Digital Khatt draws the verse by the same rules, and the page's own takes its place the moment it arrives.

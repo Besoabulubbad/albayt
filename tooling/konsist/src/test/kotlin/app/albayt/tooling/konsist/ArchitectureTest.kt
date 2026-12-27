@@ -86,6 +86,26 @@ class ArchitectureTest {
             }
     }
 
+    /**
+     * docs/specs/screens/shell.md, "The keyboard": only what is written on ends above the keyboard, and it is the
+     * field that says so. A field drawn anywhere else, or one that does not say it, would lie under the keyboard on
+     * a page newly made with it, and nobody would be told.
+     */
+    @Test
+    fun `a field is drawn only in core designsystem, and tells its page that it is written on`() {
+        val shipped = scope.files.filter { file -> TEST_SOURCES.none { file.projectPath.contains(it) } }
+        shipped.filterNot { it.path.contains("/core/designsystem/") }
+            .assertFalse(
+                additionalMessage = "Compose a field of core:designsystem: SearchField, NameField or NoteField.",
+            ) { file -> FIELD.containsMatchIn(file.text) }
+        val fields = shipped.filter { it.path.contains("/core/designsystem/") && FIELD.containsMatchIn(it.text) }
+        fields.assertTrue(
+            additionalMessage = "A field calls IsWrittenOn(), or its page ends under the keyboard (KeyboardRoom.kt).",
+        ) { file -> Regex("""\bIsWrittenOn\(\)""").containsMatchIn(file.text) }
+        // The rule reads something: the app has its three fields.
+        assertEquals(listOf("NameField", "NoteField", "SearchFieldLabels"), fields.map { it.name }.sorted())
+    }
+
     @Test
     fun `firebase is touched only by core firebase, core analytics and the app shells`() {
         scope.files
@@ -450,6 +470,10 @@ class ArchitectureTest {
             ACCOUNTS,
             VOICE,
         )
+
+        /** A call of any of Compose's fields: `BasicTextField(`, `BasicSecureTextField(`, Material's. */
+        val FIELD = Regex("""\b(Basic|BasicSecure|Outlined|Secure|OutlinedSecure)?TextField\(""")
+        val TEST_SOURCES = listOf("/commonTest/", "/androidHostTest/", "/androidDeviceTest/", "/iosTest/", "/test/")
         val MATERIAL_PACKAGES = listOf("androidx.compose.material3", "androidx.compose.material.")
         const val ACCOUNTS = "app.albayt.core.accounts."
         const val VOICE = "app.albayt.core.voice."

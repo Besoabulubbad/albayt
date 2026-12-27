@@ -129,6 +129,27 @@ class NavigationTest {
         assertEquals(listOf<NavKey>(HomeKey), keys())
     }
 
+    /** docs/specs/screens/shell.md, "The keyboard": the shell puts the keyboard away then. */
+    @Test
+    fun `whichever_way_another_place_comes_on_screen_the_shell_is_told_once_and_not_when_none_does`() {
+        var left = 0
+        val nav = StackNavigator(NavBackStack(HomeKey), onLeft = { left++ })
+        fun told(times: Int, move: () -> Unit) {
+            left = 0
+            move()
+            assertEquals(times, left, "${nav.top}")
+        }
+        told(times = 1) { nav.goTo(QuranHubKey) }
+        told(times = 0) { nav.goTo(QuranHubKey) }
+        told(times = 1) { nav.goTo(MushafSearchKey()) }
+        told(times = 1) { nav.goToReplacing(MushafKey(page = 3)) { it is MushafSearchKey } }
+        told(times = 1) { nav.returnTo(QuranHubKey) }
+        told(times = 0) { nav.popTo(QuranHubKey) }
+        told(times = 1) { nav.back() }
+        told(times = 0) { nav.back() }
+        told(times = 1) { nav.resetTo(listOf(QuranHubKey, MushafKey(page = 3))) }
+    }
+
     private companion object {
         /**
          * Tonight, the month, the next crescent, the notable moments, with the sun, why it changes, where it is,

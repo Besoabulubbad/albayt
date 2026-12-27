@@ -229,12 +229,12 @@ class InsetsOnlyInOwners(config: Config) : AlbaytRule(
         super.visitReferenceExpression(expression)
         val name = (expression as? KtNameReferenceExpression)?.getReferencedName() ?: return
         if (name in INSET_APIS) {
-            report(expression, "$name outside an inset owner: let AppScaffold, the sheets and the player bar do it.")
+            report(expression, "$name outside an inset owner: AppScaffold has the bars, KeyboardRoom the keyboard.")
         }
     }
 
     private companion object {
-        val DEFAULT_OWNERS = listOf("AppScaffold.kt", "AppSheet.kt", "AyahSheet.kt", "PlayerBar.kt")
+        val DEFAULT_OWNERS = listOf("AppScaffold.kt", "KeyboardRoom.kt")
         val INSET_APIS = setOf(
             "WindowInsets", "windowInsetsPadding", "statusBarsPadding", "navigationBarsPadding", "systemBarsPadding",
             "imePadding", "safeDrawingPadding", "safeContentPadding", "safeGesturesPadding", "displayCutoutPadding",

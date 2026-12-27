@@ -29,12 +29,18 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -125,6 +131,8 @@ fun SheetSurface(
  * - It is at most `size.sheetMaxWidth` wide, in the middle. Its scrim covers the whole width, the empty sides of
  *   the page's column too ([PageColumn]), and reaches the top of the screen, behind the phone's status bar
  *   ([LocalStripAbovePage]).
+ * - With a field in it, it stands on the keyboard, and the room above the keyboard is its room ([KeyboardRoom]);
+ *   the page under it and the scrim stay as they are. As it closes it puts its keyboard away at once.
  */
 @Composable
 fun ModalSheet(
@@ -154,6 +162,9 @@ fun ModalSheet(
         isBackEnabled = visible,
         onBackCompleted = onDismiss,
     )
+    val focus = LocalFocusManager.current
+    var written by remember { mutableStateOf(false) }
+    LaunchedEffect(visible) { if (!visible && written) focus.clearFocus() }
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         AnimatedVisibility(
             visible && scrim,
@@ -168,21 +179,25 @@ fun ModalSheet(
                     .clickable(remember { MutableInteractionSource() }, indication = null, onClick = onDismiss),
             )
         }
-        AnimatedVisibility(visible, enter = enter, exit = exit) {
-            BoxWithConstraints(
-                Modifier.fillMaxHeight(Shares.sheetMaxHeight),
-                contentAlignment = Alignment.BottomCenter,
-            ) {
-                SheetSurface(
-                    // The sheet takes every touch on it, so nothing falls through to the page beneath.
-                    modifier = Modifier.widthIn(max = Size.sheetMaxWidth).pointerInput(Unit) { detectTapGestures { } },
-                    scrolls = scrolls,
-                    // This room is the sheet's share of the screen, so the screen is short when it is under that
-                    // share of the short height.
-                    short = maxHeight < Size.shortHeightBelow * Shares.sheetMaxHeight,
-                    actions = actions,
-                    content = content,
-                )
+        AnimatedVisibility(visible, Modifier.onFocusChanged { written = it.hasFocus }, enter = enter, exit = exit) {
+            KeyboardRoom(contentAlignment = Alignment.BottomCenter) {
+                BoxWithConstraints(
+                    Modifier.fillMaxHeight(Shares.sheetMaxHeight),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    SheetSurface(
+                        // The sheet takes every touch on it, so nothing falls through to the page beneath.
+                        modifier = Modifier
+                            .widthIn(max = Size.sheetMaxWidth)
+                            .pointerInput(Unit) { detectTapGestures { } },
+                        scrolls = scrolls,
+                        // This room is the sheet's share of the screen, so the screen is short when it is under that
+                        // share of the short height.
+                        short = maxHeight < Size.shortHeightBelow * Shares.sheetMaxHeight,
+                        actions = actions,
+                        content = content,
+                    )
+                }
             }
         }
     }
