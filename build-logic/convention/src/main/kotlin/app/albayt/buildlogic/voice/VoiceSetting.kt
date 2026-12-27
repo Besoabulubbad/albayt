@@ -72,7 +72,7 @@ object VoiceNetwork {
     """.trimMargin()
 
     /**
-     * What is added to the app's manifest for [setting]: the leave to reach the local network, which Android 16 and
+     * What is added to the app's manifest for [setting]: the leave to reach the local network, which Android 17 and
      * later ask the person for, only for a voice server that is there; and the configuration above, only for a
      * plain address. For no setting, nothing.
      */

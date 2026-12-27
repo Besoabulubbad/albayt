@@ -45,7 +45,7 @@ function ready(): void {
   const devices = execFileSync(ADB, ["devices"], { encoding: "utf8" });
   if (!new RegExp(`^${DEVICE}\\s+device$`, "m").test(devices)) throw new Error(`${DEVICE} is not running`);
   adb("install", "-r", "-t", apk());
-  // The third is Android 16's: without it an app's packets to this Mac, a device of the local network, are dropped.
+  // The third is Android 17's: without it an app's packets to this Mac, a device of the local network, are dropped.
   for (const permission of ["RECORD_AUDIO", "POST_NOTIFICATIONS", "ACCESS_LOCAL_NETWORK"]) shell("pm", "grant", APP, `android.permission.${permission}`);
 }
 

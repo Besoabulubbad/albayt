@@ -53,13 +53,13 @@ class TrialActivity : Activity() {
     private fun needed(asked: Asked?): List<String> = buildList {
         if (asked != null && asked.speakHz > 0) add(Manifest.permission.RECORD_AUDIO)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) add(Manifest.permission.POST_NOTIFICATIONS)
-        // A server on the same Wi-Fi: Android 16 and later ask the person before an app reaches the local network.
+        // A server on the same Wi-Fi: Android 17 and later ask the person before an app reaches the local network.
         if (asked != null && Build.VERSION.SDK_INT >= LOCAL_NETWORK_SINCE) add(LOCAL_NETWORK)
     }
 
     private companion object {
         const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
-        const val LOCAL_NETWORK_SINCE = 36
+        const val LOCAL_NETWORK_SINCE = 37
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
