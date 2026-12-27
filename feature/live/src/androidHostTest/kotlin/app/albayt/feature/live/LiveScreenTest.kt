@@ -1,0 +1,480 @@
+package app.albayt.feature.live
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isRoot
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.DpRect
+import app.albayt.core.common.Cause
+import app.albayt.core.common.Problem
+import app.albayt.core.designsystem.AppTheme
+import app.albayt.core.domain.LiveVerse
+import app.albayt.core.live.EndReason
+import app.albayt.core.live.PersonId
+import app.albayt.core.live.Phase
+import app.albayt.core.live.Refusal
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * The listener's page of a live (design v10 L3a, L3c, L3d, L3h, L5, L6, L6a, L6b, L6d; docs/specs/screens/live.md,
+ * "The listener's page"), laid out for real and read and pressed as a screen reader and a finger do: what stands on
+ * the page in each of its states, what each line says, what a verse is heard as, what a press asks for, and that
+ * everything is reached at the largest text on the narrowest phone. The ayahs are the bundled data's.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE) // words are measured as a phone measures them
+@Config(sdk = [36], qualifiers = "w390dp-h844dp-xxhdpi")
+@Suppress("TooManyFunctions", "LargeClass") // one test for each state of the page
+class LiveScreenTest {
+
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val asked = mutableListOf<LiveIntent>()
+    private var shown by mutableStateOf(LiveUiState())
+    private var textScale by mutableStateOf(1f)
+
+    private val button = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Button)
+    private val heading = SemanticsMatcher.keyIsDefined(SemanticsProperties.Heading)
+    private val saidByItself = SemanticsMatcher.keyIsDefined(SemanticsProperties.LiveRegion)
+    private val pressed = SemanticsMatcher.keyIsDefined(SemanticsActions.OnClick)
+
+    private fun DpRect.rect() = Rect(left.value, top.value, right.value, bottom.value)
+
+    @Composable
+    private fun Scaled(content: @Composable () -> Unit) {
+        val density = LocalDensity.current
+        CompositionLocalProvider(LocalDensity provides Density(density.density, textScale), content = content)
+    }
+
+    private fun show(state: LiveUiState) {
+        shown = state
+        compose.setContent {
+            Scaled { AppTheme { LiveScreen(state = shown, onIntent = { asked += it }, still = true) } }
+        }
+        // The blocks of a page on its way come after 400 ms: the page is read once they stand.
+        compose.mainClock.advanceTimeBy(BLOCKS_AFTER_MS)
+        compose.waitForIdle()
+    }
+
+    private fun page(page: LivePage, title: String? = TITLE) = show(LiveUiState(title, page))
+
+    private fun live(
+        place: PlaceShown,
+        phase: Phase = Phase.Reciting,
+        returning: Boolean = false,
+        chatOpen: Boolean = false,
+        state: LiveUiState = LiveUiState(),
+    ) = show(
+        state.copy(
+            title = TITLE,
+            page = LivePage.OnAir(OnAirLive(phase, LISTENERS, stage, SEATS, chatOpen, place), returning),
+        ),
+    )
+
+    /** What a screen reader hears of a verse on this page: where it is, then its own words with their marks. */
+    private fun said(verse: LiveVerse) = "البقرة ${digits(verse.key.ayah)} ، ${verse.spoken}"
+
+    private fun see(words: String) = compose.onNodeWithText(words).assertExists()
+    private fun gone(words: String) = compose.onAllNodesWithText(words).assertCountEquals(0)
+
+    // ---- Reciting (L3a)
+
+    @Test
+    fun reciting_has_the_bar_the_stage_the_wheel_and_the_sounds_line() {
+        live(wheel(1))
+        compose.onNode(hasText(TITLE) and heading).assertExists()
+        see("١٬٤٢٠ يستمعون")
+        see("مباشر ، تلاوة")
+        // The strip is one button that opens everyone, heard as who recites and how many are on the stage.
+        compose.onNode(
+            hasContentDescription("القارئ: ⁨أحمد⁩ ، يقرأ الآن ، ٩ على المنصة ، اضغط لترى من في البث") and button,
+        ).performClick()
+        assertEquals(listOf<LiveIntent>(LiveIntent.OpenPeople), asked)
+
+        // The wheel's head: which ayah the band holds, its juz, and that it follows the reciter.
+        see("البقرة ١٤٣")
+        see("الجزء ٢")
+        see("يتبع القارئ")
+        see("اسحب لتقرأ ما قبلها وما بعدها ، واضغط آية لتختارها")
+        // The four ayahs, each heard as one thing by where it is and its own words: never a font's codes.
+        verses.forEach { compose.onNodeWithContentDescription(said(it)).assertExists() }
+        gone("القارئ هنا")
+        gone("تتصفّح")
+        // The sound is not in this version, and the page says so in one line.
+        see("الاستماع يأتي في الإصدار القادم ، وهذه الصفحة تتابع موضع التلاوة.")
+        compose.onAllNodes(saidByItself).assertCountEquals(0)
+    }
+
+    @Test
+    fun an_ayah_beside_the_band_is_pressed_to_choose_it_and_the_band_is_moved_by_name() {
+        live(wheel(1))
+        // The ayah before the band, the one after it and the far one are buttons.
+        compose.onNode(hasContentDescription(said(verses[0])) and button).performClick()
+        compose.onNode(hasContentDescription(said(verses[2])) and button).performClick()
+        compose.onNode(hasContentDescription(said(verses[3])) and button).performClick()
+        assertEquals(listOf<LiveIntent>(LiveIntent.Move(-1), LiveIntent.Move(1), LiveIntent.Move(2)), asked)
+        asked.clear()
+
+        // The band is no button: a screen reader moves it by the two actions it is offered, by name.
+        val band = compose.onNodeWithContentDescription(said(verses[1]))
+        band.assert(!pressed)
+        val actions = band.fetchSemanticsNode().config.getOrNull(SemanticsActions.CustomActions).orEmpty()
+        assertEquals(listOf("الآية التالية", "الآية السابقة"), actions.map { it.label })
+        actions.forEach { it.action() }
+        assertEquals(listOf<LiveIntent>(LiveIntent.Move(1), LiveIntent.Move(-1)), asked)
+    }
+
+    @Test
+    fun the_reciter_alone_with_no_name_is_named_by_the_role() {
+        val alone = listOf(OnStage(PersonId("r"), null, null, micOpen = true, isReciter = true))
+        show(
+            LiveUiState(
+                title = TITLE,
+                page = LivePage.OnAir(OnAirLive(Phase.Reciting, 0, alone, SEATS, false, wheel(0))),
+            ),
+        )
+        see("لا أحد يستمع الآن")
+        compose.onNode(hasContentDescription("القارئ ، يقرأ الآن ، واحد على المنصة ، اضغط لترى من في البث") and button)
+            .assertExists()
+        // The first of the four has no ayah before it here: the wheel draws three.
+        compose.onNodeWithContentDescription(said(verses[0])).assert(!pressed)
+        compose.onNode(hasContentDescription(said(verses[1])) and button).assertExists()
+    }
+
+    // ---- Browsing (L3d)
+
+    @Test
+    fun a_wheel_the_person_moved_says_so_marks_the_reciters_ayah_and_offers_the_way_back() {
+        live(PlaceShown.At(LiveSamples.around(0), verses[1]))
+        see("البقرة ١٤٢")
+        see("تتصفّح")
+        gone("يتبع القارئ")
+        // The reciter's ayah is the one after the band, and is heard with its mark.
+        compose.onNode(hasContentDescription("القارئ هنا ، ${said(verses[1])}") and button).assertExists()
+        compose.onNode(hasText("عُد مع القارئ ، الآية ١٤٣") and button).performClick()
+        assertEquals(listOf<LiveIntent>(LiveIntent.ReturnToReciter), asked)
+    }
+
+    // ---- No place (L3h)
+
+    @Test
+    fun a_live_with_no_place_shows_no_verse_and_says_that_the_place_is_not_known() {
+        live(PlaceShown.None)
+        see("نتأكد من الموضع")
+        see("يظهر الموضع هنا حين يُحدَّد.")
+        verses.forEach { compose.onAllNodes(hasContentDescription(said(it))).assertCountEquals(0) }
+        gone("البقرة ١٤٣")
+        gone("يتبع القارئ")
+    }
+
+    @Test
+    fun verses_the_phone_could_not_read_are_said_with_their_cause() {
+        live(PlaceShown.Unreadable(Problem.of(Cause.Unexpected)))
+        see("متوقف")
+        see("حدث خطأ غير متوقع.")
+        verses.forEach { compose.onAllNodes(hasContentDescription(said(it))).assertCountEquals(0) }
+    }
+
+    // ---- The phone's own connection (L6a)
+
+    @Test
+    fun a_lost_connection_turns_the_pill_grey_holds_the_wheel_and_says_that_the_phone_is_trying() {
+        live(wheel(1), returning = true)
+        see("انقطع الاتصال")
+        gone("مباشر ، تلاوة")
+        compose.onNode(hasContentDescription("القارئ: ⁨أحمد⁩ ، آخر من تكلّم ، ٩ على المنصة ، اضغط لترى من في البث"))
+            .assertExists()
+        see("متوقف")
+        // The wheel holds: its ayahs are there, and none of them is pressed.
+        verses.forEach { compose.onNodeWithContentDescription(said(it)).assert(!pressed) }
+        // The line is said by itself, once, when it comes.
+        compose.onNode(hasText("انقطع الاتصال ، نعيد المحاولة.") and saidByItself).assertExists()
+    }
+
+    @Test
+    fun the_return_and_the_reciters_return_are_each_said_in_one_line() {
+        live(wheel(1), state = LiveUiState(said = LiveSaid.Returned))
+        compose.onNode(hasText("عدت إلى البث") and saidByItself).assertExists()
+        shown = shown.copy(said = LiveSaid.ReciterIsBack)
+        compose.waitForIdle()
+        compose.onNode(hasText("عاد القارئ") and saidByItself).assertExists()
+        gone("عدت إلى البث")
+    }
+
+    // ---- A break (L4a, L4d, L6b)
+
+    @Test
+    fun a_break_has_the_fixed_ayah_and_says_that_the_chat_is_closed() {
+        live(fixed(FixedWhy.Chosen), Phase.Break)
+        see("مباشر ، استراحة")
+        compose.onNode(hasContentDescription("القارئ: ⁨أحمد⁩ ، في الاستراحة ، ٩ على المنصة ، اضغط لترى من في البث"))
+            .assertExists()
+        see("البقرة ١٤٣")
+        see("اختارها القارئ")
+        compose.onNodeWithContentDescription("اختارها القارئ ، ${said(verses[1])}").assert(!pressed)
+        // No wheel: one ayah, and nothing of the ayahs around it.
+        listOf(verses[0], verses[2]).forEach { compose.onAllNodes(hasContentDescription(said(it))).assertCountEquals(0) }
+        gone("يتبع القارئ")
+        see("المحادثة مغلقة الآن")
+        see("يفتحها القارئ حين يشاء.")
+    }
+
+    @Test
+    fun a_break_with_the_chat_open_says_that_the_chat_is_not_in_this_version() {
+        live(fixed(FixedWhy.LastRecited), Phase.Break, chatOpen = true)
+        see("آخر آية تُليت")
+        see("فتح القارئ المحادثة")
+        see("قراءة المحادثة والكتابة فيها تأتيان في إصدار قادم.")
+        gone("المحادثة مغلقة الآن")
+    }
+
+    @Test
+    fun a_break_that_shows_no_ayah_and_one_whose_reason_is_not_known_say_no_more_than_they_know() {
+        live(fixed(null), Phase.Break)
+        compose.onNodeWithContentDescription(said(verses[1])).assertExists()
+        listOf("اختارها القارئ", "آخر آية تُليت").forEach(::gone)
+        shown = shown.copy(page = LivePage.OnAir(OnAirLive(Phase.Break, LISTENERS, stage, SEATS, false, PlaceShown.None)))
+        compose.waitForIdle()
+        see("لا آية معروضة في هذه الاستراحة.")
+    }
+
+    @Test
+    fun the_reciter_away_is_said_in_a_line_under_the_bar() {
+        live(fixed(FixedWhy.LastRecited), Phase.ReciterAway)
+        see("مباشر ، استراحة")
+        see("انقطع اتصال القارئ ، ننتظر عودته")
+        compose.onNode(hasContentDescription("القارئ: ⁨أحمد⁩ ، منقطع الآن ، ٩ على المنصة ، اضغط لترى من في البث"))
+            .assertExists()
+        see("آخر آية تُليت")
+    }
+
+    // ---- Everyone in the live (L3c)
+
+    @Test
+    fun the_stage_opens_as_a_sheet_that_names_everyone_and_says_who_is_heard() {
+        live(wheel(1), state = LiveUiState(people = true))
+        compose.onNode(hasText("في البث") and heading).assertExists()
+        see("٩ من ٩ ، ١٬٤٢٠ يستمعون")
+        see("أثناء التلاوة يُسمع القارئ وحده.")
+        // Each person is heard as one thing: the name, the reciter's role, and the microphone as their state.
+        val reciter = compose.onNode(hasContentDescription("أحمد ، قارئ"))
+        reciter.assertExists()
+        assertEquals(
+            "الميكروفون مفتوح",
+            reciter.fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription),
+        )
+        stage.drop(1).forEach { person ->
+            val node = compose.onNode(hasContentDescription(checkNotNull(person.name)))
+            assertEquals(
+                "الميكروفون مغلق",
+                node.fetchSemanticsNode().config.getOrNull(SemanticsProperties.StateDescription),
+            )
+            // A listener only looks: nobody on the stage is pressed.
+            node.assert(!pressed)
+        }
+    }
+
+    @Test
+    fun in_a_break_the_sheet_does_not_say_that_only_the_reciter_is_heard() {
+        live(fixed(FixedWhy.Chosen), Phase.Break, state = LiveUiState(people = true))
+        see("في البث")
+        gone("أثناء التلاوة يُسمع القارئ وحده.")
+    }
+
+    // ---- Entering (L6), and not entered
+
+    @Test
+    fun entering_says_so_with_the_pill_off_and_nothing_of_a_live() {
+        page(LivePage.Entering(Phase.Reciting))
+        compose.onNode(hasText(TITLE) and heading).assertExists()
+        compose.onAllNodesWithText("جارٍ الدخول").assertCountEquals(2)
+        see("مباشر ، تلاوة")
+        gone("يتبع القارئ")
+        gone("الاستماع يأتي في الإصدار القادم ، وهذه الصفحة تتابع موضع التلاوة.")
+    }
+
+    @Test
+    fun entering_a_live_whose_title_and_state_are_not_known_says_only_what_it_knows() {
+        page(LivePage.Entering(), title = null)
+        compose.onNode(hasText("البث المباشر") and heading).assertExists()
+        see("مباشر")
+        gone("مباشر ، تلاوة")
+    }
+
+    @Test
+    fun ten_seconds_with_no_answer_says_that_the_phone_did_not_enter_and_offers_to_try_again() {
+        page(LivePage.NotEntered(null))
+        see("تعذّر الدخول")
+        compose.onNode(hasText("أعد المحاولة") and button).performClick()
+        assertEquals(listOf<LiveIntent>(LiveIntent.Retry), asked)
+    }
+
+    @Test
+    fun a_failure_to_enter_is_said_with_its_causes_own_line() {
+        page(LivePage.NotEntered(Problem.of(Cause.Service)))
+        see("تعذّر الدخول")
+        see("الخدمة لا تستجيب الآن ، حاول بعد قليل.")
+        compose.onNode(hasText("أعد المحاولة") and button).assertExists()
+
+        // What is gone cannot be tried again: the bar's way back is the way on.
+        shown = shown.copy(page = LivePage.NotEntered(Problem.of(Cause.Gone)))
+        compose.waitForIdle()
+        see("تعذّر الدخول")
+        gone("أعد المحاولة")
+        compose.onNode(hasContentDescription("رجوع") and button).performClick()
+        assertEquals(listOf<LiveIntent>(LiveIntent.Back), asked)
+    }
+
+    // ---- A live that is not running
+
+    @Test
+    fun a_live_that_has_not_begun_says_so_and_opens_the_schedule() {
+        page(LivePage.NotBegun(soon = false))
+        see("لم يبدأ هذا البث بعد")
+        see("موعده في مواعيد البث ، وتدخله هذه الصفحة حين يبدأ.")
+        compose.onNode(hasText("مواعيد البث") and button).performClick()
+        assertEquals(listOf<LiveIntent>(LiveIntent.OpenSchedule), asked)
+
+        shown = shown.copy(page = LivePage.NotBegun(soon = true))
+        compose.waitForIdle()
+        see("يبدأ بعد قليل ، وتدخله هذه الصفحة حين يبدأ.")
+    }
+
+    @Test
+    fun a_phone_that_stopped_trying_offers_to_enter_again_or_to_leave() {
+        page(LivePage.ConnectionLost(Cause.Lost))
+        see("تعذّر الاتصال")
+        compose.onNode(hasText("أعد المحاولة") and button).performClick()
+        compose.onNode(hasText("اخرج") and button).performClick()
+        assertEquals(listOf(LiveIntent.Retry, LiveIntent.Back), asked)
+    }
+
+    @Test
+    fun the_end_of_a_live_is_said_with_how_it_ended() {
+        page(LivePage.Ended(EndReason.ByTheReciter))
+        see("انتهى البث")
+        gone("انتهى البث ، انقطع اتصال القارئ")
+        compose.onNode(hasText("مواعيد البث") and button).performClick()
+        assertEquals(listOf<LiveIntent>(LiveIntent.OpenSchedule), asked)
+
+        shown = shown.copy(page = LivePage.Ended(EndReason.ReciterAway))
+        compose.waitForIdle()
+        see("انتهى البث ، انقطع اتصال القارئ")
+
+        shown = shown.copy(page = LivePage.Ended(EndReason.NotBegun))
+        compose.waitForIdle()
+        see("انتهى البث")
+        see("لم يبدأ هذا البث ، وانتهى موعده.")
+
+        shown = shown.copy(page = LivePage.Ended(null))
+        compose.waitForIdle()
+        see("انتهى البث")
+    }
+
+    @Test
+    fun a_removed_person_is_told_in_the_designs_words_and_a_refusal_is_said_plainly() {
+        page(LivePage.Removed)
+        see("أخرجك المشرف من هذا البث")
+        see("لا يمكنك دخوله حتى ينتهي. قواعد البيت في حسابي.")
+        compose.onNode(hasText("حسنًا") and button).performClick()
+        assertEquals(listOf<LiveIntent>(LiveIntent.Back), asked)
+
+        shown = shown.copy(page = LivePage.Refused(Refusal.NotInTheLive))
+        compose.waitForIdle()
+        see("لا يمكن دخول هذا البث الآن")
+        see("لم يقبل البث هذا الدخول. جرّب مرة أخرى من ذِكر.")
+    }
+
+    // ---- Sizes
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w320dp-h640dp-xxhdpi")
+    fun at_the_largest_text_on_the_narrowest_phone_everything_is_inside_the_screen_and_reached() {
+        textScale = LARGEST
+        live(wheel(1))
+        val screen = compose.onNode(isRoot()).getBoundsInRoot().rect()
+        fun inside(place: Rect, what: String) =
+            assertTrue(place.left >= screen.left && place.right <= screen.right, "«$what» leaves the screen: $place")
+        // The bar stays: its title and its pill, which has moved under the title (Z7).
+        val title = compose.onNodeWithText(TITLE).getBoundsInRoot().rect()
+        val pill = compose.onNodeWithText("مباشر ، تلاوة").getBoundsInRoot().rect()
+        inside(title, TITLE)
+        inside(pill, "the pill")
+        assertTrue(pill.top >= title.bottom, "the pill stands under the title: $pill, $title")
+        // The middle scrolls where it must: the band, whole, and the sound's line are reached.
+        val band = compose.onNodeWithContentDescription(said(verses[1])).performScrollTo().getBoundsInRoot().rect()
+        inside(band, "the band")
+        assertTrue(band.height > 0f)
+        listOf("يتبع القارئ", "الاستماع يأتي في الإصدار القادم ، وهذه الصفحة تتابع موضع التلاوة.").forEach { words ->
+            inside(compose.onNodeWithText(words).performScrollTo().getBoundsInRoot().rect(), words)
+        }
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "w740dp-h360dp-land-xxhdpi")
+    fun on_a_short_screen_the_stage_folds_into_the_bar_and_the_wheel_keeps_the_ayah_and_the_next() {
+        live(wheel(1))
+        // The bar's second line says who recites, and a press on it opens everyone (Z3).
+        compose.onNode(hasText("أحمد ، يقرأ الآن") and button).performClick()
+        assertEquals(listOf<LiveIntent>(LiveIntent.OpenPeople), asked)
+        gone("١٬٤٢٠ يستمعون")
+        compose.onAllNodes(hasContentDescription("القارئ: ⁨أحمد⁩ ، يقرأ الآن ، ٩ على المنصة ، اضغط لترى من في البث"))
+            .assertCountEquals(0)
+        // The recited ayah and the next; the ayah before, the far one and the line of help are dropped.
+        compose.onNodeWithContentDescription(said(verses[1])).assertExists()
+        compose.onNodeWithContentDescription(said(verses[2])).assertExists()
+        listOf(verses[0], verses[3]).forEach { compose.onAllNodes(hasContentDescription(said(it))).assertCountEquals(0) }
+        gone("اسحب لتقرأ ما قبلها وما بعدها ، واضغط آية لتختارها")
+    }
+
+    private companion object {
+        const val TITLE = "تلاوة المساء"
+        const val LISTENERS = 1420
+        const val SEATS = 9
+        const val LARGEST = 2f
+        const val BLOCKS_AFTER_MS = 500L
+        const val ARABIC_INDIC_ZERO = '٠'
+
+        val verses = LiveSamples.verses
+
+        val stage = listOf(OnStage(PersonId("ahmad"), "أحمد", 12, micOpen = true, isReciter = true)) +
+            listOf("خالد", "هدى", "سارة", "نور", "عمر", "ليلى", "يوسف", "مريم").map { name ->
+                OnStage(PersonId(name), name, null, micOpen = false, isReciter = false)
+            }
+
+        fun wheel(index: Int) = PlaceShown.At(LiveSamples.around(index), verses[index])
+
+        fun fixed(why: FixedWhy?) = PlaceShown.At(LiveSamples.around(1), verses[1], why)
+
+        fun digits(number: Int): String = number.toString().map { ARABIC_INDIC_ZERO + (it - '0') }.joinToString("")
+    }
+}

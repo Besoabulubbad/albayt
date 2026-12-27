@@ -227,13 +227,13 @@ private fun Bar(
         )
         is LivePage.OnAir -> {
             val live = page.live
-            val first = live.stage.firstOrNull()
             // On a short screen the stage is the bar's second line, and a press on it opens everyone (Z3).
-            val folded = short && first != null
+            val first = live.stage.firstOrNull().takeIf { short }
+            val folded = first != null
             LiveTopBar(
                 title = title,
                 back = back,
-                line = if (folded && first != null) {
+                line = if (first != null) {
                     format.parts(nameOf(first), stripLine(page))
                 } else {
                     listenersLine(live.listeners, format)

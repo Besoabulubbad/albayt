@@ -25,6 +25,8 @@ import app.albayt.core.realtime.SessionState
 import app.albayt.core.ui.ScreenViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
@@ -47,7 +49,7 @@ import kotlin.time.Duration.Companion.seconds
  * - **A lost connection** is the seam's to say: while the phone tries again the live is held as it was last seen,
  *   and nothing on it can be moved; when it stops trying the page offers to enter again or to leave.
  * - **A live that has not begun is entered when it begins,** as the schedule says it: the page asks the schedule
- *   again each minute while it waits.
+ *   again with each minute's beat while it waits.
  * - **Closing the page leaves the live,** whichever way it is closed ([LiveLeaving]).
  * - **The sound is not this page's** ([LiveSound]): it is told when the phone is in the live and when it has left.
  *
@@ -63,6 +65,8 @@ class LiveViewModel(
     private val verses: LiveVerses,
     private val leaving: LiveLeaving,
     private val sound: LiveSound,
+    /** A beat each time a live that has not begun should be asked about again: each minute, unless a test holds it. */
+    beats: Flow<Unit> = everyMinute(),
 ) : ScreenViewModel<LiveUiState, LiveIntent, LiveEffect>(
     LiveUiState(
         title = cardOf(schedule.state.value, live)?.title,
@@ -97,7 +101,6 @@ class LiveViewModel(
     private var moving: Job? = null
     private var returning: Job? = null
     private var saying: Job? = null
-    private var waiting: Job? = null
     private var soundAsked = false
     private val fontsFollowed = HashSet<Int>()
 
@@ -108,6 +111,8 @@ class LiveViewModel(
         launch { schedule.state.collect(::scheduled) }
         launch { session.state.collect { now -> setState { copy(signedIn = now is SessionState.SignedIn) } } }
         launch { sound.state.collect { now -> setState { copy(sound = now) } } }
+        // A service that sends nothing by itself is asked again while the page waits for a live to begin.
+        launch { beats.collect { if (currentState.page is LivePage.NotBegun) schedule.refresh() } }
     }
 
     override fun handle(intent: LiveIntent) {
@@ -176,17 +181,8 @@ class LiveViewModel(
         }
     }
 
-    /** The live is to come: the page waits for it, asking the schedule again each minute, and enters when it runs. */
-    private fun notBegun(soon: Boolean) {
-        setState { copy(page = LivePage.NotBegun(soon), people = false) }
-        if (waiting?.isActive == true) return
-        waiting = launch {
-            while (currentState.page is LivePage.NotBegun) {
-                delay(1.minutes)
-                schedule.refresh()
-            }
-        }
-    }
+    /** The live is to come: the page waits for it, and enters it when the schedule says that it runs. */
+    private fun notBegun(soon: Boolean) = setState { copy(page = LivePage.NotBegun(soon), people = false) }
 
     /** Work of this page that failed and that nothing caught, while it was entering: it did not enter. */
     override fun failed(cause: Cause) {
@@ -385,5 +381,13 @@ class LiveViewModel(
 
         fun cardOf(state: ScheduleState, live: LiveId) =
             (state as? ScheduleState.Known)?.lives?.firstOrNull { it.id == live }
+
+        /** A beat a minute, for as long as it is listened to. */
+        fun everyMinute(): Flow<Unit> = flow {
+            while (true) {
+                delay(1.minutes)
+                emit(Unit)
+            }
+        }
     }
 }
