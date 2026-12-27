@@ -356,7 +356,7 @@ The store's build (`play`) is 10,052,369 bytes and holds nothing of the voice, w
 
 | What | Result |
 |---|---|
-| From an order written by a function to its answer read by it (50 orders in each of four runs, other builds beside them) | 7 to 31 ms, the middle between 8 and 11 |
+| From an order written by a function to its answer read by it (50 orders in each of four runs, other builds beside them) | 6 to 31 ms, the middle between 8 and 11 |
 | The voice server's own part, as the program sees it | 2 to 11 ms |
 | A person still heard after the service asked for their leave to be taken, by an order (one try in each of three runs) | 6 to 7 ms |
 | A person still heard after the service asked for a mute, by an order (5 tries in each of three runs) | 38 to 133 ms, the middle between 49 and 58 |
