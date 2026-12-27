@@ -97,6 +97,9 @@ enum class Refusal {
     /** The hour a live was set or moved to has passed. */
     HourPassed,
 
+    /** The voice server has not been heard from, so nobody could be heard: no live begins (ADR 0059). */
+    VoiceNotThere,
+
     /** It is so already: the request arrived twice, or after what it asks for was done. Nothing changes. */
     AlreadySo,
 }
