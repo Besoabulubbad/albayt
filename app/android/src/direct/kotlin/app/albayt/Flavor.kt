@@ -32,7 +32,8 @@ internal object Flavor {
     fun modules(context: Application): List<Module> {
         val feed = context.getString(R.string.update_feed)
         val early = context.getString(R.string.update_feed_early)
-        val update = if (feed.isBlank()) emptyList() else listOf(updateModule(feed, early))
+        val own = context.getString(R.string.update_feed_version)
+        val update = if (feed.isBlank()) emptyList() else listOf(updateModule(feed, early, own))
         val accounts = accountsModule(context) { get<AppSettings>().earlyVersions }
         return update + listOfNotNull(accounts) + VoiceBuild.modules(context)
     }

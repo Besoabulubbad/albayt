@@ -5,7 +5,8 @@ import app.albayt.core.platform.AppRelease
 
 /**
  * The things the cycle works over, so every rule of it is tested without a phone. [feed] is the place everyone
- * asks; [early], when there is one, is the earlier place (ADR 0043).
+ * asks; [early], when there is one, is the earlier place (ADR 0043); [own], when there is one, is where a version
+ * stands under its own name, asked only when the phone was told of that version (ADR 0049).
  */
 class UpdatePorts(
     val feed: ReleaseFeed,
@@ -13,6 +14,7 @@ class UpdatePorts(
     val file: AppFile,
     val installer: Installer,
     val early: EarlyPlace? = null,
+    val own: VersionPlace? = null,
 )
 
 /**
@@ -25,6 +27,18 @@ class EarlyPlace(val feed: ReleaseFeed, val chosen: suspend () -> Boolean)
 fun interface ReleaseFeed {
     suspend fun latest(): AppRelease?
 }
+
+/**
+ * Where each version's small file stands under the version's own name (ADR 0049). The fixed addresses change what
+ * they name when a version is published, and are served from many places that do not change at the same moment; a
+ * version's own address never names another, so it is right from the first second. Null when it cannot be reached.
+ */
+fun interface VersionPlace {
+    suspend fun version(code: Int): AppRelease?
+}
+
+/** The word that the version numbered [code] is published (ADR 0049): to [everyone], or only to early versions. */
+data class Told(val code: Int, val everyone: Boolean)
 
 /** What the app remembers of the last version it learned of, so a required update holds offline and after a restart. */
 interface UpdateMemory {

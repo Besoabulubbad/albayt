@@ -27,24 +27,26 @@ import java.util.concurrent.TimeUnit
  * app file comes when the person presses «حدّث», there or in the app.
  *
  * It also runs at once when the phone is told that a version was published (ADR 0049). The word may arrive a
- * minute or two before the published file's fixed address shows that version, so while the check finds less than
- * it was told of, it is asked again, a few times.
+ * minute or two before the published file's fixed address shows that version, so the version's own address is asked
+ * then ([SelfUpdates]); and while the check still finds less than it was told of, it is asked again, a few times.
  */
 internal class UpdateCheckWorker(
     context: Context,
     parameters: WorkerParameters,
     private val updates: AppUpdates,
     private val notifications: UpdateNotifications,
+    private val check: suspend (Told?) -> CheckOutcome,
 ) : CoroutineWorker(context, parameters) {
 
     override suspend fun doWork(): Result {
-        val outcome = checked()
         val told = inputData.getInt(TOLD_OF, 0)
+        val word = if (told > 0) Told(told, everyone = inputData.getBoolean(TOLD_EVERYONE, false)) else null
+        val outcome = checked(word)
         val known = (updates.state.value as? UpdateState.Found)?.release?.version?.code ?: updates.running.code
         return if (outcome == Result.success() && known < told && runAttemptCount < TRIES) Result.retry() else outcome
     }
 
-    private suspend fun checked(): Result = when (updates.check()) {
+    private suspend fun checked(word: Told?): Result = when (check(word)) {
         CheckOutcome.Unreachable -> Result.retry()
         // Told once: a version the app already knew of, from here or from a check while it was open, is not new.
         CheckOutcome.Known -> Result.success()
@@ -64,13 +66,17 @@ internal class UpdateCheckWorker(
 /** The version the phone was told of, when the check runs because it was told. */
 internal const val TOLD_OF = "told"
 
+/** Whether that word went to everyone, or only to phones that chose early versions. */
+internal const val TOLD_EVERYONE = "told-everyone"
+
 /** How many times a check that was told of a version looks again for it. */
 private const val TRIES = 6
 
-/** Builds [UpdateCheckWorker] with the app's own updater. */
+/** Builds [UpdateCheckWorker] with the app's own updater; [check] asks it, with the word the phone was told. */
 class UpdateWorkerFactory internal constructor(
     private val updates: AppUpdates,
     private val notifications: UpdateNotifications,
+    private val check: suspend (Told?) -> CheckOutcome,
 ) : WorkerFactory() {
     override fun createWorker(
         appContext: Context,
@@ -78,7 +84,7 @@ class UpdateWorkerFactory internal constructor(
         workerParameters: WorkerParameters,
     ): ListenableWorker? =
         if (workerClassName == UpdateCheckWorker::class.java.name) {
-            UpdateCheckWorker(appContext, workerParameters, updates, notifications)
+            UpdateCheckWorker(appContext, workerParameters, updates, notifications, check)
         } else {
             null
         }
@@ -114,16 +120,17 @@ class UpdateSchedule internal constructor(
     /**
      * A message reached the phone (ADR 0049). When it is the word that a version is published, with the version's
      * number, that version is asked for now, not at the next check. Any other message is left alone, and so is the
-     * word of a version the app already is or already knows.
+     * word of a version the app already is or already knows. [everyone] says that the word went to every phone, and
+     * not only to those that chose early versions.
      */
-    fun told(message: Map<String, String>) {
+    fun told(message: Map<String, String>, everyone: Boolean) {
         val told = message[CODE]?.toIntOrNull()?.takeIf { message[KIND] == UPDATE } ?: return
         val known = (updates.state.value as? UpdateState.Found)?.release?.version?.code ?: updates.running.code
         if (told <= known) return
         val connected = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
         val check = OneTimeWorkRequestBuilder<UpdateCheckWorker>()
             .setConstraints(connected)
-            .setInputData(workDataOf(TOLD_OF to told))
+            .setInputData(workDataOf(TOLD_OF to told, TOLD_EVERYONE to everyone))
             .setBackoffCriteria(BackoffPolicy.LINEAR, WAIT_SECONDS, TimeUnit.SECONDS)
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(NOW, ExistingWorkPolicy.REPLACE, check)
