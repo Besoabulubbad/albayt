@@ -6,7 +6,7 @@
 
 ## Now
 
-**Version 0.19.1 is the newest early version** (27 December 2026; 0.19.0 was tried and not offered, 0.19.1 holds it all). One grave fault mended, an update that brings the app back, and what an owner sets:
+**Version 0.19.1 is the newest version, for everyone** (27 December 2026; the owner: "yes let's send the new version when we are done"; 0.19.0 was tried and not offered, 0.19.1 holds it all). Before it was offered it updated itself on both of his phones: the one with Android 17 was open again by itself in three tenths of a second; the one with Android 16 stayed closed, its notice came 1.7 seconds later, and a press on it opened the app. One grave fault mended, an update that brings the app back, and what an owner sets:
 
 - **A page of the Quran could be drawn in letters of no verse.** A person who read, searched from the page, and came back found the pages they had read in the phone's own font; so did one who read on for some thirty pages and turned back. The page fonts are kept ready for the newest pages only, and the file of an older page was deleted while a page still drew with it. It is in every version from 0.13.0 on. It was found on 27 December while the live's page was being mended, and the owner had met it: "I seen a page like that, in the app in other places, like searching and jumping to other verses." The steps are kept as a drive (`tooling/flows/long-sitting.yaml`): on 0.18.0 every page is wrong, on this version every page is right. Now a font that was given out stays for as long as the app runs, and a page whose font cannot be read is never drawn with its codes ([reader.md](docs/specs/screens/reader.md), "The page's letters"; [testing/quran.md](docs/testing/quran.md)).
 - **After its update the app comes back, or says how** (the owner, of his two phones: "one of them close the app the other dose not. it's unpredictabhle"). Android ends every app it updates; Android 17 opens it again, and 10 to 16 leave it closed. There the notice that the update is done now comes up over the screen, without a sound, and the app says before it closes which of the two it will be. On Android 8 and 9 it opens itself. **A phone on Android 9 could never update itself** (every file was refused); from this version it can, after one update by hand.
@@ -33,10 +33,10 @@ Before it, the same day, **version 0.18.0** (the owner, going to sleep: "I want 
 
 **Not in the app, the same night:** the owner tried the voice server with his own phone and accepted its library for the app ([ADR 0058](docs/adr/0058-the-voice-server-and-its-library.md)); the first voice is for phones on his Wi-Fi ([ADR 0059](docs/adr/0059-on-the-houses-wifi-first-and-the-services-orders-fetched-by-the-mac.md)). The voice module, the tracking rules and the listener's page are being built.
 
-**Not for everyone yet:** it waits for the owner's word. Everyone is on 0.14.1, which still has the writes that can be lost, and the page of the Quran drawn in letters of no verse.
+Everyone was on 0.14.1 until 27 December 2026, so 0.19.1 brings them everything since, the live excepted: no published version has one.
 
 
-**Version 0.14.1 is the newest version for everyone** (0.14.0 with one mend, below) (26 December 2026; the owner: "Next release make it for everyone"). What a person sees:
+**Version 0.14.1 was the newest version for everyone until 27 December** (0.14.0 with one mend, below) (26 December 2026; the owner: "Next release make it for everyone"). What a person sees:
 
 - **The radio in the Mushaf** (the owner: "ayah on air lit in the reader"). With the radio playing, «افتح السورة التي تُتلى» opens the Mushaf with the ayah on air lit and the page turning with it, as it does for a recitation; the radio's bar sits where the player bar is. Nothing is lit while the radio's place is not known. «استمع» on an ayah starts a recitation, which stops the radio.
 - **The radio's settings** (the owner: "Radio you can do settings"). A gear on the radio's page opens «إعدادات الإذاعة»: the sleep timer in one place, and «شغّلها عند فتح ذِكر». Two switches the design draws are not there because nothing would make them true yet: a lower quality on mobile data (the source has one file a surah), and the lock screen's switch (Android's own notification decides it).
