@@ -71,8 +71,8 @@ private fun LiveState.answerHand(by: Asker, person: PersonId, accept: Boolean): 
 
 /**
  * "In تلاوة every microphone but the reciter's is closed, and an open request is refused." The reciter's own is his to
- * open and to close in either state, and in a break it starts closed (the owner, 27 December 2026; live-rules.md,
- * "Ruled", 2). His seat may be on another of his phones: he is heard from the one whose sound the voice server has.
+ * open and to close in either state (the owner, 27 December 2026; live-rules.md, "Ruled", 2); that it starts closed in
+ * a break is engineering's. His seat may be on another of his phones: he is heard from the one whose sound the voice server has.
  */
 private fun LiveState.openMic(by: Asker): Verdict {
     val seat = seatOf(by.id)
