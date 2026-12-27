@@ -306,7 +306,7 @@ class EmulatorHouseTest {
         phone.start()
         phone.accounts.refresh()
         val owner = phone.me()
-        assertEquals(member.copy(role = Role.TopOwner), owner, "the same account, and the tag «مالك»")
+        assertEquals(member.copy(role = Role.TopOwner), owner, "the same account, and the tag «مشرف عام»")
         assertTrue(owner.role.holdsARole, "the session says a role is held, so nothing is counted from here on")
         assertTrue(phone.shown().browses && phone.shown().finds, "and «إدارة البيت» is offered")
         assertEquals(1, phone.sheet.asked, "Google's sheet was shown once, at the first sign-in")

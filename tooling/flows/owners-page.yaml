@@ -29,7 +29,7 @@ tags:
 - tapOn: "دخول"
 - tapOn: "تابع بحساب Apple"
 - assertVisible: "فاطمة"
-- assertVisible: "مالك"
+- assertVisible: "مشرف عام"
 
 # O1: the row on top of الإعدادات, which only an owner and a «مشرف أول» have.
 - tapOn: "الإعدادات"
@@ -52,7 +52,7 @@ tags:
 
 # O3: everyone, with full names and sign-in emails; the chips narrow the list.
 - tapOn: "الحسابات والأدوار"
-- assertVisible: "ملّاك"
+- assertVisible: "مشرفون عامّون"
 - assertVisible: "عبد الله الأمين"
 - assertVisible: "abdullah@example.org"
 - takeScreenshot: shots/owners-accounts
@@ -119,8 +119,8 @@ tags:
 # O4c: the first owner's page, as another owner sees it: the role's card, and no button.
 - tapOn: "الحسابات والأدوار"
 - tapOn: "عبد الله الأمين"
-- assertVisible: "يفعل كل شيء في إدارة البيت. الملّاك يُسمَّون على الخادم ، لا من التطبيق."
-- assertNotVisible: "أزل الملكية"
+- assertVisible: "يفعل كل شيء في إدارة البيت. يُسمّى على الخادم ، لا من التطبيق."
+- assertNotVisible: "أزل الإشراف العام"
 - assertNotVisible: "بلا دور"
 - takeScreenshot: shots/owners-owner
 - back

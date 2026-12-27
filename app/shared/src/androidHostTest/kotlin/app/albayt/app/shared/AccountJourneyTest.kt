@@ -163,7 +163,7 @@ class AccountJourneyTest {
         listOf("عدّل", SETTINGS, RULES, ABOUT, SIGN_OUT).forEach(::see)
         gone(SIGN_IN)
         // A member holds no role: no tag beside the name.
-        listOf("مالك", "مشرف", "مشرف أول", "قارئ").forEach(::gone)
+        listOf("مشرف عام", "مشرف", "مشرف أول", "قارئ").forEach(::gone)
     }
 
     /** The circle opens the pictures (A1c), where a press chooses and saves at once; «عدّل» keeps a new name. */
@@ -215,7 +215,7 @@ class AccountJourneyTest {
         tap(SIGN_IN)
         tap(APPLE)
         see("فاطمة")
-        see("مالك")
+        see("مشرف عام")
         assertEquals(Role.Owner, account().role)
 
         // From the moment she is signed in nothing more is counted, whatever her switch says: not the sign-in's
@@ -231,7 +231,7 @@ class AccountJourneyTest {
             "الاسم الذي يراه الناس",
             "رقمها بين ٣٦ صورة",
             "رقم حسابك",
-            "يراه الملّاك وحدهم",
+            "يراه المشرف العام وحده",
             "دورك ، ومتى انضممت",
         ).forEach(::see)
         scrollTo("لا نعدّ استخدامك ، لأن لك دورًا في البيت.")
@@ -246,7 +246,7 @@ class AccountJourneyTest {
         start(again)
         see(QURAN)
         compose.onNodeWithContentDescription(ACCOUNT).performClick()
-        see("مالك")
+        see("مشرف عام")
         compose.waitForIdle()
         assertEquals(emptyList(), again.events)
     }

@@ -48,11 +48,12 @@
     <string name="person_picture_mountain">جبل</string>
     <string name="person_picture_star">نجمة</string>
 
-    <!-- A role's tag (A1b's caption: «قارئ», «مشرف», «مشرف أول» or «مالك»). A role is named as a role, in one word
-         for everyone who holds it, never «مشرفة»: no line follows a person's gender (the owner, 26 December 2026;
-         docs/design-requests.md, "Three sets of words rewritten"). -->
+    <!-- A role's tag (A1b's caption, whose last word, «مالك», is «مشرف عام» since 27 December 2026: nobody is named
+         an owner here; ADR 0040). A role is named as a role, in the same words for everyone who holds it, never
+         «مشرفة»: no line follows a person's gender (the owner, 26 December 2026; docs/design-requests.md, "Three sets
+         of words rewritten"). -->
     <string name="person_role_reciter">قارئ</string>
     <string name="person_role_moderator">مشرف</string>
     <string name="person_role_senior_moderator">مشرف أول</string>
-    <string name="person_role_owner">مالك</string>
+    <string name="person_role_owner">مشرف عام</string>
 </resources>

@@ -79,7 +79,7 @@
     <string name="delete_yes">احذف حسابي</string>
     <string name="delete_busy">جارٍ الحذف</string>
     <string name="delete_failed">تعذّر الحذف</string>
-    <string name="delete_owner">حساب مالك البيت لا يُحذف من هنا.</string>
+    <string name="delete_owner">حساب المشرف العام لا يُحذف من هنا.</string>
 
     <!-- «صورتك» (A1c) -->
     <string name="picture_title">صورتك</string>
@@ -266,16 +266,16 @@
     <string name="keep_ours_picture_text">رقمها بين ٣٦ صورة</string>
     <string name="keep_ours_number">رقم حسابك</string>
     <string name="keep_ours_email">بريد الدخول</string>
-    <string name="keep_ours_email_text">يراه الملّاك وحدهم</string>
+    <string name="keep_ours_email_text">يراه المشرف العام وحده</string>
     <string name="keep_ours_full_name">الاسم الكامل</string>
-    <string name="keep_ours_full_name_text">يراه الملّاك والمشرف الأول</string>
+    <string name="keep_ours_full_name_text">يراه المشرف العام والمشرف الأول</string>
     <string name="keep_ours_ids">ما يعرّفنا به Google أنك أنت</string>
     <string name="keep_ours_ids_text">رقم من Google ورقم منّا لحسابك ، لا يراهما أحد</string>
     <string name="keep_ours_role">دورك ، ومتى انضممت</string>
     <!-- A part of the app opened for one account by name (O4, O6), kept with the role's record -->
-    <string name="keep_ours_role_text">وما فُتح لك من أقسام البيت باسمك ، إن فُتح. يراه الملّاك</string>
+    <string name="keep_ours_role_text">وما فُتح لك من أقسام البيت باسمك ، إن فُتح. يراه المشرف العام</string>
     <string name="keep_ours_record">سطور سجلّ الأدوار التي تذكرك</string>
-    <string name="keep_ours_record_text">من أعطاك دورًا أو أخذه ، أو فتح لك قسمًا باسمك أو أغلقه ، ومتى ، وما كان من ذلك بيدك. يراها الملّاك</string>
+    <string name="keep_ours_record_text">من أعطاك دورًا أو أخذه ، أو فتح لك قسمًا باسمك أو أغلقه ، ومتى ، وما كان من ذلك بيدك. يراها المشرف العام</string>
     <!-- A row is shown only for what is kept today (the owner, 26 December 2026): the questions, the blocked people
          and the lives' reminders have no row until their parts are built. The phone's address has one while the
          service holds it: for a person who lets the app notify of their account (ADR 0054, its amendment) -->
@@ -312,7 +312,7 @@
     <string name="keep_tool">ما تسجّله أداة العدّ بنفسها</string>
     <string name="keep_tool_text">رقم عشوائي لهذا التثبيت ، ونوع هاتفك ولغته ، وبلدك ومنطقتك من اتصالك. المدينة متوقفة.</string>
     <string name="keep_roles">من له دور في البيت</string>
-    <string name="keep_roles_text">المالك والمشرف والقارئ لا يُعدّ استخدامهم.</string>
+    <string name="keep_roles_text">المشرفون والقرّاء لا يُعدّ استخدامهم.</string>
     <!-- In the switch's place for a person who holds a role (A9's caption). The second line is engineering's: what the
          phone keeps so that such a person is not counted with no connection, and is told once of a change (H1e;
          docs/specs/realtime.md) -->
@@ -362,7 +362,7 @@
     <string name="accounts_search_clear">امسح</string>
     <string name="accounts_find_hint">ابحث بالاسم أو رقم الحساب ، أو البريد كاملًا.</string>
     <string name="accounts_all">الكل</string>
-    <string name="accounts_owners">ملّاك</string>
+    <string name="accounts_owners">مشرفون عامّون</string>
     <string name="accounts_moderators">مشرفون</string>
     <string name="accounts_reciters">قرّاء</string>
     <string name="accounts_members">أعضاء</string>
@@ -388,12 +388,12 @@
     <string name="role_senior">مشرف أول</string>
     <string name="role_senior_about">يعطي دور المشرف والقارئ ويزيلهما</string>
     <!-- O4c -->
-    <string name="role_owner">مالك</string>
-    <string name="role_owner_about">يفعل كل شيء في إدارة البيت. الملّاك يُسمَّون على الخادم ، لا من التطبيق.</string>
-    <string name="person_remove_ownership">أزل الملكية</string>
-    <string name="person_remove_ownership_note">يرى هذا الزر المالك الأول وحده.</string>
+    <string name="role_owner">مشرف عام</string>
+    <string name="role_owner_about">يفعل كل شيء في إدارة البيت. يُسمّى على الخادم ، لا من التطبيق.</string>
+    <string name="person_remove_ownership">أزل الإشراف العام</string>
+    <string name="person_remove_ownership_note">يرى هذا الزر المشرف العام الأول وحده.</string>
     <!-- Under the role of a «مشرف أول» as another «مشرف أول» sees it: engineering's -->
-    <string name="person_senior_note">يعطي هذا الدور ويزيله المالك وحده.</string>
+    <string name="person_senior_note">يعطي هذا الدور ويزيله المشرف العام وحده.</string>
     <string name="person_failed">تعذّر فتح الحساب</string>
     <string name="person_gone">لم يعد هذا الحساب موجودًا</string>
     <string name="person_changed_elsewhere">تغيّر دور هذا الحساب من حساب آخر.</string>
@@ -401,7 +401,7 @@
     <string name="role_the_reciter">دور القارئ</string>
     <string name="role_the_moderator">دور المشرف</string>
     <string name="role_the_senior">دور المشرف الأول</string>
-    <string name="role_the_ownership">الملكية</string>
+    <string name="role_the_ownership">الإشراف العام</string>
     <!-- O4b, the question before a role is taken away or lowered, and before ownership is taken (O4c). The board's
          «تزيل الإشراف عن أبي يوسف؟» and «يفقد أدوات المشرف فورًا … ويبقى عضوًا.» follow a name's case and a person's
          gender. %1$s is the role as a sentence names it, %2$s the name as its person wrote it -->
@@ -410,7 +410,7 @@
     <string name="take_moderator">تزول عن هذا الحساب أدوات المشرف فورًا ، حتى في بث يجري الآن.</string>
     <string name="take_senior">يزول عن هذا الحساب إعطاء الأدوار وأدوات المشرف فورًا ، حتى في بث يجري الآن.</string>
     <string name="take_senior_giving">يزول عن هذا الحساب إعطاء الأدوار وإزالتها فورًا.</string>
-    <string name="take_ownership">يزول عن هذا الحساب كل ما للمالك فورًا ، حتى في بث يجري الآن ، ويبقى بلا دور. والملكية لا تُعطى إلا من الخادم.</string>
+    <string name="take_ownership">يزول عن هذا الحساب كل ما للمشرف العام فورًا ، حتى في بث يجري الآن ، ويبقى بلا دور. والإشراف العام لا يُعطى إلا من الخادم.</string>
     <string name="take_then_member">ويبقى الحساب بلا دور.</string>
     <string name="take_then_role">ويصير للحساب %1$s.</string>
     <string name="take_words">%1$s %2$s</string>
@@ -422,11 +422,11 @@
     <string name="refused_own">لا أحد يغيّر دوره بنفسه.</string>
     <string name="refused_gives_nothing">ليس لك دور يعطي الأدوار ويزيلها.</string>
     <string name="refused_no_account">لم يعد هذا الحساب موجودًا.</string>
-    <string name="refused_top_owner">المالك الأول لا يُزال.</string>
-    <string name="refused_server">الملّاك يُسمَّون على الخادم ، لا من التطبيق.</string>
-    <string name="refused_only_top_owner">المالك الأول وحده يزيل الملكية.</string>
-    <string name="refused_owner_member">إزالة الملكية تترك الحساب بلا دور ، لا غير.</string>
-    <string name="refused_only_owner">دور المشرف الأول يعطيه المالك ويزيله ، لا غيره.</string>
+    <string name="refused_top_owner">المشرف العام الأول لا يُزال.</string>
+    <string name="refused_server">المشرف العام يُسمّى على الخادم ، لا من التطبيق.</string>
+    <string name="refused_only_top_owner">المشرف العام الأول وحده يزيل الإشراف العام.</string>
+    <string name="refused_owner_member">إزالة الإشراف العام تترك الحساب بلا دور ، لا غير.</string>
+    <string name="refused_only_owner">دور المشرف الأول يعطيه المشرف العام ويزيله ، لا غيره.</string>
     <string name="refused_already">لهذا الحساب هذا الدور الآن.</string>
 
     <!-- O5 «سجل التغييرات»: who did what to whom, and when. The board's «عبد الله جعل أبا يوسف مشرفًا» and «ليلى جعلت
@@ -435,9 +435,9 @@
     <string name="record_given">أُعطي %1$s إلى: %2$s</string>
     <string name="record_given_instead">أُعطي %1$s بدل %2$s إلى: %3$s</string>
     <string name="record_taken">أُزيل %1$s عن: %2$s</string>
-    <string name="record_ownership_given">أُعطيت الملكية إلى: %1$s</string>
-    <string name="record_ownership_taken">أُزيلت الملكية عن: %1$s</string>
-    <string name="record_top_owner">صار المالك الأول: %1$s</string>
+    <string name="record_ownership_given">أُعطي الإشراف العام إلى: %1$s</string>
+    <string name="record_ownership_taken">أُزيل الإشراف العام عن: %1$s</string>
+    <string name="record_top_owner">صار المشرف العام الأول: %1$s</string>
     <string name="record_by">من قِبل: %1$s</string>
     <string name="record_the_service">الخادم</string>
     <!-- A part of the app (O6). The board's «عبد الله فتح ضِياء لأربعة أشخاص» follows a person's gender, and a verb of
@@ -460,7 +460,7 @@
          No line follows a person's gender, and a name stands after a colon, as its person wrote it. -->
     <!-- The row of حسابي, for a member; and, once there is a request, its name and where it stands -->
     <string name="reciting_ask">اطلب أن تتلو</string>
-    <string name="reciting_ask_about">اكتب طلبك ، ويقرؤه الملّاك والمشرف الأول</string>
+    <string name="reciting_ask_about">اكتب طلبك ، ويقرؤه المشرف العام والمشرف الأول</string>
     <string name="reciting_title">طلبك أن تتلو</string>
     <string name="reciting_row_writing">لم يُرسل بعد</string>
     <string name="reciting_row_sent">أُرسل ، ولم يُردّ عليه بعد</string>
@@ -469,7 +469,7 @@
     <string name="reciting_row_declined">اعتُذر عنه</string>
     <!-- With no request: what one is, before «ابدأ الطلب» -->
     <string name="reciting_intro_title">اطلب أن تتلو في البيت</string>
-    <string name="reciting_intro_text">القارئ يتلو القرآن في بث البيت لمن يحضر. تكتب طلبك بكلماتك ، فيقرؤه الملّاك والمشرف الأول ، ويكتبون إليك هنا.</string>
+    <string name="reciting_intro_text">القارئ يتلو القرآن في بث البيت لمن يحضر. تكتب طلبك بكلماتك ، فيقرؤه المشرف العام والمشرف الأول ، ويكتبان إليك هنا.</string>
     <string name="reciting_intro_1">أربعة أسئلة ، وتحت كل سؤال لماذا نسأله. لا رقم هاتف ولا عنوان ولا وثيقة.</string>
     <string name="reciting_intro_2">يُحفظ ما تكتبه على هاتفك وأنت تكتب ، ولا يقرؤه أحد قبل أن ترسله.</string>
     <!-- Whether a notice of the answer or of a message reaches this phone (ADR 0054): it does; the service tells
@@ -515,7 +515,7 @@
     <!-- %1$s is when: «اليوم ، ٩:١٢ ص», «أمس ، ٧:٠٥ م», «٢١ ديسمبر» -->
     <string name="reciting_sent_at">أُرسل %1$s.</string>
     <string name="reciting_talked_at">آخر رسالة %1$s.</string>
-    <string name="reciting_open_text">يقرؤه الملّاك والمشرف الأول.</string>
+    <string name="reciting_open_text">يقرؤه المشرف العام والمشرف الأول.</string>
     <string name="reciting_take_back">اسحب الطلب</string>
     <string name="reciting_take_back_title">تسحب طلبك؟</string>
     <string name="reciting_take_back_text">يُحذف الطلب ومحادثته فورًا ، ولا يُستعاد شيء منهما. وتستطيع أن تطلب من جديد متى شئت.</string>
@@ -554,7 +554,7 @@
     <!-- The rules' own reasons (`RequestRefusal`), each in its sentence -->
     <string name="request_refused_role">لك دور في البيت ، والطلب لمن لا دور له.</string>
     <string name="request_refused_not_yours">هذا الطلب ليس لك أن تراه.</string>
-    <string name="request_refused_answers">يجيب عن الطلبات المالك والمشرف الأول ، لا غيرهما.</string>
+    <string name="request_refused_answers">يجيب عن الطلبات المشرف العام والمشرف الأول ، لا غيرهما.</string>
     <string name="request_refused_person">يكتب الطلب ويرسله ويسحبه من طلب ، لا غيره.</string>
     <string name="request_refused_one">لك طلب قائم ، ولا يُفتح طلبان معًا.</string>
     <string name="request_refused_not_yet">لم يمضِ أسبوع على الاعتذار بعد.</string>
