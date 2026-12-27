@@ -213,7 +213,7 @@ class ReciteScreenTest {
             Reason(Heard.Cut, "انقطع الاتصال ، فلا يسمعك أحد. نعيد المحاولة."),
             Reason(Heard.MicrophoneClosed, "أُغلق ميكروفونك ، فلا يسمعك أحد.", "افتح الميكروفون"),
             Reason(Heard.OtherPhone, "بثك مفتوح من هاتف آخر لك ، والصوت منه.", "أكمل من هذا الهاتف"),
-            Reason(Heard.Stopped, "توقف صوت البث على هذا الهاتف ، فلا يسمعك أحد.", RETRY),
+            Reason(Heard.Stopped, "توقّف صوت البث على هذا الهاتف ، فلا يسمعك أحد.", RETRY),
             Reason(
                 Heard.Failed(Problem.of(Cause.Service)),
                 "لا يسمعك أحد ، الخدمة لا تستجيب الآن ، حاول بعد قليل.",
@@ -222,7 +222,7 @@ class ReciteScreenTest {
             Reason(Heard.PhoneRefuses, "لا يسمعك أحد. الهاتف لا يسمح بالميكروفون.", "اسمح", asksPhone = "microphone"),
             Reason(
                 Heard.NeedsLocalNetwork,
-                "لا يسمعك أحد. خادم الصوت على شبكة البيت ، والهاتف يحتاج إذنك ليصل إليها.",
+                "لا يسمعك أحد. صوت البث يمر بجهاز على شبكة Wi-Fi هذه ، ويحتاج هاتفك إذنك ليصل إليه.",
                 "اسمح",
                 asksPhone = "network",
             ),

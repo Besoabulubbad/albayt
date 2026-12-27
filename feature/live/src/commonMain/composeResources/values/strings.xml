@@ -198,9 +198,9 @@
     <string name="recite_unheard_phone">لا يسمعك أحد. الهاتف لا يسمح بالميكروفون.</string>
     <string name="recite_unheard_closed">أُغلق ميكروفونك ، فلا يسمعك أحد.</string>
     <string name="recite_unheard_cut">انقطع الاتصال ، فلا يسمعك أحد. نعيد المحاولة.</string>
-    <string name="recite_unheard_network">لا يسمعك أحد. خادم الصوت على شبكة البيت ، والهاتف يحتاج إذنك ليصل إليها.</string>
+    <string name="recite_unheard_network">لا يسمعك أحد. صوت البث يمر بجهاز على شبكة Wi-Fi هذه ، ويحتاج هاتفك إذنك ليصل إليه.</string>
     <string name="recite_unheard_other">بثك مفتوح من هاتف آخر لك ، والصوت منه.</string>
-    <string name="recite_unheard_stopped">توقف صوت البث على هذا الهاتف ، فلا يسمعك أحد.</string>
+    <string name="recite_unheard_stopped">توقّف صوت البث على هذا الهاتف ، فلا يسمعك أحد.</string>
     <string name="recite_unheard_failed">لا يسمعك أحد ، %1$s</string>
     <string name="recite_unheard_failed_break">تعذّر وصل الصوت ، %1$s</string>
     <string name="recite_open_mic">افتح الميكروفون</string>

@@ -30,7 +30,7 @@ class LivePortions(private val quran: QuranReader, private val content: ContentR
                 val surah = quran.surahs().orReturn { return it }.firstOrNull { it.number == portion.number }
                 surah?.let { AyahKey(it.number, 1) to AyahKey(it.number, it.ayahCount) }
             }
-            is Portion.Range -> portion.from.key to portion.to.key
+            is Portion.Range -> portion.from.key?.let { from -> portion.to.key?.let { to -> from to to } }
         } ?: return AppResult.Success(null)
         val first = place(from).orReturn { return it }
         val last = place(to).orReturn { return it }
@@ -38,7 +38,8 @@ class LivePortions(private val quran: QuranReader, private val content: ContentR
     }
 
     /** Where [ayah] is, or null for an address the Quran does not have. */
-    suspend fun placeOf(ayah: Ayah): AppResult<PlaceInMushaf?> = place(ayah.key)
+    suspend fun placeOf(ayah: Ayah): AppResult<PlaceInMushaf?> =
+        ayah.key?.let { place(it) } ?: AppResult.Success(null)
 
     private suspend fun place(key: AyahKey): AppResult<PlaceInMushaf?> {
         val surah = quran.surahs().orReturn { return it }.firstOrNull { it.number == key.surah }
@@ -57,5 +58,10 @@ class LivePortions(private val quran: QuranReader, private val content: ContentR
 
     private fun Portion.Juz.lastHizbOf(): Int = number * Portion.HIZBS_IN_A_JUZ
 
-    private val Ayah.key: AyahKey get() = AyahKey(surah, ayah)
+    /** The address, or null for one that can be no ayah's: a live's rules do not check it. */
+    private val Ayah.key: AyahKey? get() = if (surah in SURAHS && ayah > 0) AyahKey(surah, ayah) else null
+
+    private companion object {
+        val SURAHS = 1..Portion.SURAHS
+    }
 }

@@ -44,7 +44,7 @@ Built 26 December 2026 in `core:designsystem` (stage 5, version 9 of [its map](.
 
 - ~~**The verse wheel** (`.lv`) and **the fixed ayah's card** (`.vs`).~~ Built 27 December 2026 with the listener's page (the table above, and "The listener's page" below), on the engine that draws a verse outside the page (`PrintedVerse`, which gained a colour for the whole verse and a cut to its first or last lines). **Left of the wheel:** the three states of a word, which need a word from the service, and it sends none while the place is set by hand (the map's point 47); a wheel that travels with the finger (it moves an ayah at a time); the fixed ayah's two-line form.
 - **A message, the composer** and the menu's titled form: with the chat (version 13).
-- **The reciter's foot, the card over it** and the grid of five: with the reciter (version 14). The stepper is built (above).
+- ~~**The reciter's foot.**~~ Built 27 December 2026 with [his page](#the-reciters-page-s2-s3-s3b-s4-s7): his bar (`ReciterTopBar`, S3's `.top`), the foot (`ReciterFoot`, `.dock2` and `.bigb`), the line that he is not heard (`NotHeardNotice`), the line over the page bar (`PageCaption`, `.pgc`), the shown ayah's outline on the page (`.shw`), and the icon `headphones`; pictured through his page. **Left:** the card over the foot (S6b) and the grid of five (S5), with the questions and the room.
 - **The moderator's tool row, a candidate, a reported message**: with the moderator (version 15) and automatic tracking (version 17).
 - **Z3, Z4, Z7 and Z8 as named cases** come with the screens they are forms of. The pieces that exist are pictured at 320 dp and at the three text sizes.
 
@@ -136,3 +136,56 @@ Built 27 December 2026 (stage 5, version 11 of [its map](../stage-5-map.md)): a 
 - `LiveSoundJourneyTest`, in the real shell over the stand-in and a voice a test answers for: heard from ذِكر's card, the radio stopped, the app off the screen and back, Back; a failure mended; another sound started in a live and the live brought back; the live's end.
 - Pictures of every line and of the sheet.
 - On the Android emulator with the voice server of a Mac: [the trial's page](../../research/voice-server.md#a-live-heard-in-the-app-27-december-2026).
+
+### The reciter's page (S2, S3, S3b, S4, S7)
+
+Built 27 December 2026 (stage 5, the first whole slice of version 14 of [its map](../stage-5-map.md)), in `:feature:live`, over the seam's `Lives`, the rules' `Begin`, `StartBreak`, `Resume`, `End`, `MovePlace` and `ShowAyah` ([live-rules.md](../live-rules.md)) and the live's sound (above). What was decided where the documents are silent is in [design-requests.md](../../design-requests.md), "Decided, not asked".
+
+- **Who sees it.** Whoever may recite (a «قارئ», an owner) in their own live, **in a build that has a sound for a live**: no published build has one. In a build without it nothing of beginning is offered anywhere, and a page restored from the app's history says «لا صوت للبث في هذه النسخة».
+- **The ways in** are on ذِكر ([dhikr.md](dhikr.md), "«بث جديد»"): «ابدأ» on his line once his live is about to begin; «التالي: فحص الصوت» after setting one for «الآن»; and «عُد إلى بثك» while his live runs, on his line and on its card.
+- **The check (S2), «فحص قبل البث».** Under the title: the live's title, and what it recites («الحزب ٣ ، البقرة ١٤٢ إلى ٢٠٢»).
+  - **«الميكروفون».** Not asked for yet: «يسمعك من في البث حين يكون ميكروفونك مفتوحًا ، ولا نسجّل شيئًا.» (X2's words) and «اسمح», which opens the phone's question. Refused: «لا نستطيع فتح الميكروفون» and «افتح الإعدادات». Allowed: «مسموح به ، ويُفتح حين تبدأ.» and a check. **No level is drawn:** the voice gives none before a live, and a bar that does not follow a voice would say what is not so.
+  - **«سماعة»:** «صوتك من ميكروفون الهاتف أو سماعة بسلك. سماعة البلوتوث صوتها كصوت المكالمة ، فلا نأخذ منها.» (ADR 0058).
+  - **Not drawn:** «تتبّع الآية» and «جرّب» (the place is set by hand), «المشرفون» (nobody attends a live before it begins, and the seam says nothing of who will), and the line about the tracking's accuracy.
+  - **«ابدأ البث»** is off until the microphone is allowed, with «لا يبدأ البث دون الميكروفون.» under it; then «يبدأ بالتلاوة. المحادثة مغلقة حتى تفتحها أنت.» On its way it says «جارٍ بدء البث». Failed, or with no answer in the rules' ten seconds, a line over it says so with the cause, and the same press tries again: one that had arrived is a way in.
+  - **Back** leaves the check at once. A live set for «الآن» then stands on his line, ready, until he begins it, takes it off, or an hour passes (the rules).
+- **Reciting (S3).** The bar: the pill, the clock, how many listen, and the ⋯. The Mushaf page whole, as the reader draws it, under its own line; one line of words and the page bar; and the foot.
+  - **The clock is the live's:** the time since it began, its breaks among it (the map's point 51). It does not go back when he returns.
+  - **The page** opens at the first page of what is recited, or at the place already set. A swipe turns it, and it turns by itself when the place moves to another page. It does not move his own place of reading. The recited ayah stands on its band; no word is marked in it.
+  - **A press on an ayah (S3b)** opens its two acts: «أنا هنا» moves the place for everyone, «اعرضها» keeps the ayah for the next break («البقرة ١٥٣ تُعرض للمستمعين في الاستراحة القادمة.»). Over the page bar: «موضعك عند المستمعين: البقرة ١٥٢», or while nobody has set a place «اضغط آية ثم «أنا هنا» ليرى المستمعون موضعك.»
+  - **The foot** has the one round button, «أوقف للاستراحة», and «الميكروفونات مغلقة أثناء التلاوة»; in the room of «يتبعك تلقائيًا», which is the tracking's, how his microphone is.
+- **His microphone is open exactly while he recites and the voice server lets him speak.** The page opens it when both are so, and closes it in a break, at the end, and when he is no longer the reciter. One that something else closed (a call) is not opened behind his back.
+  - **In a break it is closed, and the page says so.** The rules keep the reciter heard in a break (S5: "his microphone stays open"), because he speaks there with the room. The room is not built, so an open microphone in this form would send what he says at home to whoever listens. It comes back with S5.
+- **Whenever he is not heard the foot says so at once,** in a line a screen reader says over anything else:
+
+  | What is so | The line | What he can do |
+  |---|---|---|
+  | the sound is being joined | «جارٍ وصل الصوت ، ولا يُسمع صوتك بعد.» | |
+  | the voice server has not let him speak yet | «لم يُفتح لك الصوت بعد ، فلا يسمعك أحد.» | |
+  | his connection, or the sound's, dropped and returns by itself | «انقطع الاتصال ، فلا يسمعك أحد. نعيد المحاولة.» | |
+  | the phone does not allow the microphone | «لا يسمعك أحد. الهاتف لا يسمح بالميكروفون.» | «اسمح», or «افتح الإعدادات» |
+  | something else closed the microphone | «أُغلق ميكروفونك ، فلا يسمعك أحد.» | «افتح الميكروفون» |
+  | the phone may not reach the devices of its network | «لا يسمعك أحد. صوت البث يمر بجهاز على شبكة Wi-Fi هذه ، ويحتاج هاتفك إذنك ليصل إليه.» | «اسمح» |
+  | the live is open from another phone of his | «بثك مفتوح من هاتف آخر لك ، والصوت منه.» | «أكمل من هذا الهاتف» |
+  | another sound began, or the room was closed | «توقّف صوت البث على هذا الهاتف ، فلا يسمعك أحد.» | «أعد المحاولة» |
+  | it failed | «لا يسمعك أحد ، » and the cause's own line | «أعد المحاولة» |
+
+- **The break (S4), in its first form:** the pill, the shown ayah in an outline, «البقرة ١٥٣ معروضة للمستمعين. اضغط آية أخرى لتعرضها.» (or that none is shown), a press on an ayah that shows it at once, and the yellow play with «أكمل التلاوة». The three places (المصحف, الغرفة, الأسئلة) are not drawn: two of them are not built.
+- **The end (S7)** opens from the ⋯, and from Back, which on air always asks and never ends or leaves by accident. «أنهِ البث؟», what is recited, «المدة», «المستمعون», «تراجع» and «أنهِ البث». The switch that keeps the chat and the row of questions are not drawn, and no chat is kept. After it: «انتهى البث» and how long it lasted.
+- **His connection lost and back.** Within the rules' ten seconds nothing changed, and the page says «عدت إلى البث». Later the live is in a break: «عدت إلى البث ، وهو في استراحة. اضغط التشغيل لتكمل.» While it is gone the pill is grey and the button is off; the ⋯ then asks «تخرج من بثك؟» («لا اتصال الآن لننهيه. ينتظرك البث قليلًا ، ثم ينتهي وحده.»). A phone that stopped trying says «تعذّر الاتصال» with «أعد المحاولة» and «اخرج».
+- **The page closed, or the app, is a reciter whose connection dropped** (the rules, proposed 17): the live waits for him, or ends by itself. «عُد إلى بثك» is the way back.
+- **Everything else is said plainly:** a role taken while he recites («لم يعد لك دور يتلو في هذا البث»), another person's live, no role, no account, a live that ended while he was away and how.
+- **What he presses is asked of the service, and the page shows its answer,** never the press. One that failed is said in a line with its cause.
+- **The screen stays lit** while he is on air and the page is in front (the map's point 50, for the reciter).
+- **Sizes.** Where the page's room is lower than 1.2 of its width (a phone on its side; the largest text on a small phone) the page fills the width and is scrolled, as the reader's is. From 150% the foot's words stand under its button. In the 560 column on a wide screen.
+- **Counted:** nothing: whoever holds a role is never counted, and the page has no `screen_name` (tracking plan, rule 6).
+- **Not drawn, each for the piece that builds it:** the chat's chip and S3d; the questions' chip, S6 and S6b; the nudge (S3c); the room (S5); the word marked in the recited ayah (the map's point 47); S2's level, tracking and moderators.
+
+**Checked by**
+
+- `ReciteViewModelTest`, over the stand-in and its real rules, a sound the test answers for and a small Mushaf, with a second phone that listens: the check and beginning, by each of the nine causes and with no answer; every reason he is not heard; the place, the ayah shown and the break as a listener is sent them; a cut shorter and longer than ten seconds; the page closed and opened again; the end; a role taken; an owner.
+- `ReciteScreenTest`, which lays the page out over the Mushaf's page 22 and reads it: each state's words, what each press asks, every line above with its act, what is not drawn, and the controls at 320 dp at the largest text.
+- `LiveReciterJourneyTest`, in the real shell over the app's own Quran, the stand-in and a voice a test answers for: an owner sets a live for now, allows the microphone, begins, says where he is, shows an ayah, pauses, goes on, loses his microphone and opens it, and ends it, while a second person listens; a «قارئ» begins the live he had set, and returns to it after the app was closed; a build with no voice offers none of it.
+- `LivePortionTest` (`:core:domain`): what a hizb, a juz, a surah and a range are in the Mushaf.
+- Pictures on Android of every state in light and dark at 100, 130 and 200%; the frames the board draws also at 320 dp, on a phone on its side and on a tablet.
+- A scripted drive for a developer's build, `tooling/flows/live-recite.yaml`.
