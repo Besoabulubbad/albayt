@@ -35,7 +35,7 @@ fun voiceModule(context: Context, address: String): Module? {
     val app = context.applicationContext
     val runs = carries(Build.SUPPORTED_ABIS)
     return module {
-        single { VoiceLibrary(held = true) }
+        single<VoiceLibrary> { VoiceLibrary.Held }
         if (runs) {
             single<Voice> {
                 val network = get<NetworkInfo>()

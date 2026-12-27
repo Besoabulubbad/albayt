@@ -138,6 +138,18 @@ object NoVoice : Voice {
  * Whether this build holds a voice library behind [Voice] (ADR 0058). It is what «مصادر النص والصوت» reads: the
  * page names the library and its terms in a build that holds it, and says nothing of it in one that does not
  * ("the app says only what is true of its build"). It is true of the file, whether or not this phone can run the
- * library; a build bound to nothing says false ([realtimeModule]).
+ * library; a build bound to nothing says [None] ([realtimeModule]).
  */
-class VoiceLibrary(val held: Boolean)
+sealed interface VoiceLibrary {
+    val held: Boolean
+
+    /** This build holds no voice library. */
+    data object None : VoiceLibrary {
+        override val held = false
+    }
+
+    /** This build holds one. */
+    data object Held : VoiceLibrary {
+        override val held = true
+    }
+}
