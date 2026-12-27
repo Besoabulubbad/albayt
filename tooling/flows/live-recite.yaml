@@ -137,7 +137,7 @@ tags:
 - assertVisible: "افتح الميكروفون"
 - takeScreenshot: shots/live-recite-break
 - tapOn: "افتح الميكروفون"
-- assertVisible: "ميكروفونك مفتوح ، ويسمعك المستمعون."
+- assertVisible: "ميكروفونك مفتوح ، وصوتك يصل إلى البث."
 - tapOn: "الفاتحة ، الآية ٦.*"
 - extendedWaitUntil:
     visible: "الفاتحة ٦ معروضة للمستمعين. اضغط آية أخرى لتعرضها."

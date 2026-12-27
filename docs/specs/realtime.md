@@ -652,7 +652,7 @@ Since 27 December 2026, for the reciter's check (S2, «تكلّم لترى ال�
 - **The microphone is one thing's at a time.** A joining that begins ends it, whoever still looks; and the room's own microphone waits until it has been let go (`RoomVoice`, one lock for both).
 - **Taken as the library takes it** on Android: the phone's source for a voice, one channel at 48,000 a second (`PhoneMicrophone`), so that the bar speaks of the microphone the live will have.
 - **Null where there is nothing to draw:** no leave, or a microphone the phone does not give or takes away. It never fails, and it decides nothing.
-- **Held by** `RoomVoiceTest` (nothing touched before somebody looks or without leave; let go before the room's opens, with a phone that takes 300 ms to let go), `PhoneMicrophoneTest` (its loudness in decibels, and let go when nobody looks and when it is taken away) and `VoiceLiveSoundTest`. *Only phones show:* a real voice in the bar, and how soon a real phone lets go.
+- **Held by** `RoomVoiceTest` (nothing touched before somebody looks or without leave; let go before the room's opens, with a phone that takes 300 ms to let go), `PhoneMicrophoneTest` (its loudness in decibels, and let go when nobody looks and when it is taken away) and `VoiceLiveSoundTest`. **On an emulator with Android 13,** by the phone's own record of its microphone, 27 December 2026: open in the check, closed the moment another app is in front, open again on the way back, closed at «ابدأ البث», and the live's opened 1.9 seconds after that. *Only phones show:* a real voice in the bar, and how soon a real phone lets go.
 
 ### The state's number
 
